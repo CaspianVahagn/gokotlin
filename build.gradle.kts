@@ -88,16 +88,17 @@ project(":tests:runner") {
     // goldenTest (S0-06): `./gradlew goldenTest [-Pcase=<name>] [-PupdateGolden]`; spec 07#golden-case-flow
     val goldenTest = tasks.register<JavaExec>("goldenTest") {
         group = "verification"
-        description = "Runs every tests/golden case: compile, gofmt, vet, golden .go, go run, stdout (-Pcase=<name>, -PupdateGolden)"
+        description = "Runs every tests/golden and tests/debug case (Delve stage skipped without dlv): compile, gofmt, vet, golden .go, go run, stdout (-Pcase=<name>, -PupdateGolden)"
         val sourceSets = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
         classpath = sourceSets["main"].runtimeClasspath
         mainClass.set("gokotlin.tests.GoldenRunnerKt")
         workingDir = rootProject.projectDir
         val case = providers.gradleProperty("case").orNull
-        args = listOf("--golden", "tests/golden", "--work", "build/golden", "--rt", "rt") +
+        args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden", "--rt", "rt") +
             (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList()) +
             (if (providers.gradleProperty("updateGolden").isPresent) listOf("--update-golden") else emptyList())
         inputs.dir(rootProject.file("tests/golden"))
+        inputs.dir(rootProject.file("tests/debug"))
         inputs.dir(rootProject.file("stdlib/src"))
         outputs.upToDateWhen { false } // always run: the Go toolchain and rt are inputs too
     }

@@ -14,9 +14,13 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S0-04 | Go AST model + printer + gofmt pass | S0-00 | scout |
 | [x] | S0-05 | Codegen skeleton: hello + fib | S0-02, S0-03, S0-04 | scout |
 | [x] | S0-06 | Golden test runner (`goldenTest`) | S0-05 | scout |
-| [ ] | S0-07 | `//line` source mapping + Delve debug tests | S0-05, S0-06 | scout |
+| [x] | S0-07 | `//line` source mapping + Delve debug tests | S0-05, S0-06 | scout |
 | [x] | S0-08 | `docs/dialect.md` skeleton + ADR template | — | drone |
-| [ ] | S0-09 | Spike: `Int` = 64-bit vs frontend constant folding | S0-05 | research |
+| [x] | S0-09 | Spike: `Int` = 64-bit vs frontend constant folding | S0-05 | research |
+| [ ] | S0-09a | Bridge: 64-bit re-evaluation of Int constants | S0-05, S0-09 | scout |
+| [ ] | S0-09b | Guard: error on Int constants that overflow 32 bits | S0-05, S0-09 | drone |
+| [ ] | S0-09c | Policy: no IR const evaluation; IrConst Int payload width | S0-09 | drone |
+| [ ] | S0-09d | Stdlib: Int/Long MIN/MAX_VALUE, Char.code as intrinsics | S0-09, S1-01 | drone |
 
 ## S1 · Core language (M1)
 | ✓ | ID | Title | Depends on | Route |

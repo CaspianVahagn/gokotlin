@@ -51,6 +51,28 @@ class GoldenRunnerTest {
     }
 
     @Test
+    fun `delve transcript lacking an expected line is FAIL delve, or SKIP when dlv is missing`(@TempDir w: Path) {
+        val r = one(w, "fail_delve")
+        if (GoTool.findDlv() == null) {
+            assertEquals(Status.SKIP, r.status, r.detail)
+            assertTrue("dlv not found" in r.detail)
+        } else {
+            assertEquals(Status.FAIL, r.status, r.detail)
+            assertEquals(FailKind.DELVE, r.kind, r.detail)
+            assertTrue("this line is never printed" in r.detail, r.detail)
+        }
+    }
+
+    @Test
+    fun `tests-debug cases pass (or skip only the Delve stage without dlv)`(@TempDir w: Path) {
+        val results = GoldenRunner(repo.resolve("tests/debug"), w, repo.resolve("rt")).runAll()
+        assertTrue(results.map { it.name }.containsAll(listOf("fib", "panic")), results.map { it.name }.toString())
+        for (r in results) {
+            assertTrue(r.status == Status.PASS || r.status == Status.SKIP && GoTool.findDlv() == null, "${r.name}: ${r.status} ${r.detail}")
+        }
+    }
+
+    @Test
     fun `skip is reported with its reason and never counts as pass`(@TempDir w: Path) {
         val r = one(w, "skip_me")
         assertEquals(Status.SKIP, r.status)

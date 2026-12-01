@@ -1,15 +1,24 @@
 package gokotlin.goast
 
 /**
- * Hook for `//line` emission (S0-07). The printer calls [directiveFor] before every declaration and statement
- * that carries a [SourcePos], at the start of a line. A non-null result is written on its own line before the
- * node. The default [None] emits nothing; S0-04 deliberately emits no directives.
+ * Policy for `//line` emission (spec 02#line-emission). The printer calls [directiveFor] before every declaration
+ * and statement that carries a [SourcePos]. [last] is the position the Go line about to be written currently maps
+ * to (the last directive's position advanced by one line per newline printed since), or null before the first
+ * directive. A non-null result is the directive operand `file:line:col`; the printer writes it as `//line <operand>`
+ * on its own line at column 1, or as `/*line <operand>*/` when the node does not start a line.
+ * The default [None] emits nothing.
  */
 fun interface LineDirectivePolicy {
     fun directiveFor(pos: SourcePos, last: SourcePos?): String?
 
     companion object {
         val None = LineDirectivePolicy { _, _ -> null }
+
+        /** Emits `file:line:col` when file or line of a position differs from where the printer currently is; [path] maps the file name (relative paths, forward slashes). */
+        fun onChange(path: (String) -> String = { it }) = LineDirectivePolicy { pos, last ->
+            if (last != null && last.file == pos.file && last.line == pos.line) null
+            else "${path(pos.file)}:${pos.line}:${pos.col}"
+        }
     }
 }
 
@@ -32,7 +41,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     private var atLineStart = true
     private var noLit = false // composite literals of named type must be parenthesised in if/for/switch headers
 
-    /** Position of the last node that was offered to the [LineDirectivePolicy] (reserved for S0-07). */
+    /** The Kotlin position the Go line being written maps to: the last emitted directive, advanced by one line per newline since. */
     var lastPos: SourcePos? = null
         private set
 
@@ -65,6 +74,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     private fun nl() {
         sb.append('\n'); atLineStart = true
+        lastPos?.let { lastPos = it.copy(line = it.line + 1) }
     }
 
     /** Writes [s]; embedded newlines are re-indented at the current level. */
@@ -75,7 +85,13 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     private fun mark(pos: SourcePos?) {
         if (pos == null) return
-        lineDirectives.directiveFor(pos, lastPos)?.let { w(it); nl() }
+        val operand = lineDirectives.directiveFor(pos, lastPos) ?: return
+        if (atLineStart) {
+            sb.append("//line ").append(operand) // column 1: Go ignores an indented //line
+            nl()
+        } else {
+            raw("/*line $operand*/")
+        }
         lastPos = pos
     }
 

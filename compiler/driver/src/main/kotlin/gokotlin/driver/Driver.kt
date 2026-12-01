@@ -10,6 +10,7 @@ import gokotlin.frontend.FrontendResult
 import gokotlin.frontend.Severity
 import gokotlin.goast.Gofmt
 import gokotlin.goast.GofmtException
+import gokotlin.goast.LineDirectivePolicy
 import gokotlin.goast.Printer
 import java.nio.file.Files
 import java.nio.file.Path
@@ -27,13 +28,17 @@ class CompileResult(
     val ok: Boolean get() = exitCode == 0
 }
 
+/** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md). */
+enum class LinePaths { RELATIVE, ABSOLUTE }
+
 /** The compile sequence of spec 01-pipeline.md: analyze, lower, generate, print, gofmt, write. Deterministic. */
 object Driver {
     /**
      * Compiles [sources] into `<outDir>/<kt basename>.go`, all in Go package `main` (package mapping is S1-10 / S8-01).
-     * Paths in diagnostics are rendered relative to [root] when the source lies below it.
+     * Paths in diagnostics and (with [LinePaths.RELATIVE]) in `//line` directives are rendered relative to [root] when
+     * the source lies below it, with forward slashes; [LinePaths.ABSOLUTE] writes absolute paths (machine specific).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -56,7 +61,12 @@ object Driver {
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
         Files.createDirectories(outDir)
-        val printer = Printer()
+        fun linePath(f: String): String {
+            val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
+            val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
+            return shown.toString().replace('\\', '/')
+        }
+        val printer = Printer(LineDirectivePolicy.onChange(::linePath))
         val written = ArrayList<Path>()
         val gofmt = Gofmt()
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {

@@ -104,12 +104,36 @@ class GoldenRunner(
 
         // stdout == .out
         val want = c.text("out")
-        if (want == null) {
-            return if (panicSpec != null) CaseResult(c.name, Status.PASS, null, "run")
-            else fail(c, FailKind.STDOUT_DIFF, "stdout", "case has no .out file")
+        val passed = if (want == null) {
+            if (panicSpec != null) CaseResult(c.name, Status.PASS, null, "run")
+            else return fail(c, FailKind.STDOUT_DIFF, "stdout", "case has no .out file")
+        } else if (run.stdout == want) CaseResult(c.name, Status.PASS, null, "stdout")
+        else return fail(c, FailKind.STDOUT_DIFF, "stdout", diff(want, run.stdout))
+
+        return delve(c, out) ?: passed
+    }
+
+    /** Debug stage (spec 07#debug-cases-testsdebug): null when the case has no Delve script or everything matched. */
+    private fun delve(c: Case, out: Path): CaseResult? {
+        val scripts = c.delveScripts()
+        if (scripts.isEmpty()) return null
+        val dlv = GoTool.findDlv() ?: return CaseResult(c.name, Status.SKIP, null, "skip", "dlv not found (PATH or \$(go env GOPATH)/bin): debug stage not run")
+        val build = GoTool.buildDebug(out, DEBUG_BINARY)
+        if (build.exit != 0) return fail(c, FailKind.COMPILE, "debug", "go build -gcflags=all=\"-N -l\":\n${build.stderr}${build.stdout}")
+        for (script in scripts) {
+            val expectFile = script.resolveSibling(script.fileName.toString() + ".expect")
+            if (!Files.isRegularFile(expectFile)) return fail(c, FailKind.DELVE, "debug", "${script.fileName} has no ${expectFile.fileName}")
+            val r = GoTool.dlv(dlv, out, "./$DEBUG_BINARY", script)
+            val transcript = r.stdout + r.stderr
+            if (r.timedOut) return fail(c, FailKind.DELVE, "debug", "dlv timed out running ${script.fileName}\n$transcript")
+            var from = 0
+            for (line in Files.readAllLines(expectFile).map { it.trim() }.filter { it.isNotEmpty() }) {
+                val at = transcript.indexOf(line, from)
+                if (at < 0) return fail(c, FailKind.DELVE, "debug", "${script.fileName}: expected line not found (in order after offset $from): '$line'\ntranscript:\n$transcript")
+                from = at + line.length
+            }
         }
-        return if (run.stdout == want) CaseResult(c.name, Status.PASS, null, "stdout")
-        else fail(c, FailKind.STDOUT_DIFF, "stdout", diff(want, run.stdout))
+        return CaseResult(c.name, Status.PASS, null, "debug")
     }
 
     private fun writeGoMod(out: Path, goFiles: List<Path>) {
@@ -131,6 +155,7 @@ class GoldenRunner(
     }
 
     companion object {
+        const val DEBUG_BINARY = "case.bin"
         const val RT_MODULE = "github.com/gokotlin/gokotlin/rt"
 
         /** Summary table: case, stage, status; details of every FAIL below it. */
@@ -154,20 +179,25 @@ class GoldenRunner(
     }
 }
 
-/** CLI entry: `--golden <dir> --work <dir> --rt <dir> [--case <name>] [--update-golden]`. Exit 1 on any FAIL, 2 on usage errors. */
+/** CLI entry: `--golden <dir> [--golden <dir2>…] --work <dir> --rt <dir> [--case <name>] [--update-golden]`. Exit 1 on any FAIL, 2 on usage errors. */
 fun main(args: Array<String>) {
     fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
     val cwd = Path.of("").toAbsolutePath()
-    val golden = Path.of(opt("--golden") ?: "tests/golden").toAbsolutePath()
-    val work = Path.of(opt("--work") ?: "build/golden").toAbsolutePath()
+    val goldens = args.indices.filter { args[it] == "--golden" }.mapNotNull { args.getOrNull(it + 1) }.ifEmpty { listOf("tests/golden") }
+        .map { Path.of(it).toAbsolutePath() }
+    val workBase = Path.of(opt("--work") ?: "build/golden").toAbsolutePath()
     val rt = Path.of(opt("--rt") ?: "rt").toAbsolutePath()
     val only = opt("--case")?.takeIf { it.isNotBlank() }
     val update = "--update-golden" in args
-    if (only != null && Case.discover(golden).none { it.name == only }) {
-        System.err.println("no golden case '$only' in $golden (cwd $cwd)")
+    if (only != null && goldens.none { g -> Case.discover(g).any { it.name == only } }) {
+        System.err.println("no case '$only' in ${goldens.joinToString()} (cwd $cwd)")
         kotlin.system.exitProcess(2)
     }
-    val results = GoldenRunner(golden, work, rt, update).runAll(only)
+    // several roots (golden + debug): one work directory per root, results concatenated in root order
+    val results = goldens.flatMapIndexed { i, g ->
+        val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
+        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update).runAll(only)
+    }
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)
 }

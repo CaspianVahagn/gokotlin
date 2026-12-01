@@ -4,6 +4,7 @@ package main
 
 import "fmt"
 
+//line hello.kt:1:1
 func main() {
 	fmt.Println("hi")
 }

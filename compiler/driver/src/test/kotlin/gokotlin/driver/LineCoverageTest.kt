@@ -1,0 +1,96 @@
+package gokotlin.driver
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktDiagnostics
+import gokotlin.backend.IrToGo
+import gokotlin.backend.Phases
+import gokotlin.frontend.FrontendBridge
+import gokotlin.frontend.FrontendOptions
+import gokotlin.frontend.FrontendResult
+import gokotlin.goast.Block
+import gokotlin.goast.For
+import gokotlin.goast.ForRange
+import gokotlin.goast.FuncDecl
+import gokotlin.goast.GoFile
+import gokotlin.goast.GoStmt
+import gokotlin.goast.If
+import gokotlin.goast.Labeled
+import gokotlin.goast.Switch
+import gokotlin.goast.TypeSwitch
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** S0-07: the generated Go AST (not its text) maps every function and every statement of a function body to Kotlin. */
+class LineCoverageTest {
+    private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
+
+    private fun generate(kt: Path): List<GoFile> {
+        val fe = FrontendBridge.analyze(listOf(kt), FrontendOptions(root = repo))
+        check(fe is FrontendResult.Success) { fe.diagnostics.joinToString { it.render() } }
+        val diagnostics = GoktDiagnostics()
+        Phases.run(fe.irModule, GoktContext(fe.irBuiltIns, diagnostics))
+        val files = IrToGo(diagnostics).generate(fe.userFiles)
+        check(!diagnostics.hasErrors) { diagnostics.all.joinToString { it.render() } }
+        return files
+    }
+
+    private fun children(s: GoStmt): List<GoStmt> = when (s) {
+        is Block -> s.stmts
+        is If -> listOfNotNull(s.init) + s.then + listOfNotNull(s.els)
+        is For -> listOfNotNull(s.init, s.post) + s.body
+        is ForRange -> listOf(s.body)
+        is Switch -> listOfNotNull(s.init) + s.cases.flatMap { it.body }
+        is TypeSwitch -> listOfNotNull(s.init) + s.cases.flatMap { it.body }
+        is Labeled -> listOf(s.stmt)
+        else -> emptyList()
+    }
+
+    private fun check(f: FuncDecl, file: String, missing: MutableList<String>) {
+        if (f.pos == null) missing += "$file: func ${f.name} has no pos"
+        fun walk(s: GoStmt) {
+            if (s.pos == null) missing += "$file: ${f.name}: ${s::class.simpleName} has no pos: $s"
+            children(s).forEach(::walk)
+        }
+        f.body.stmts.forEach(::walk)
+    }
+
+    @Test
+    fun `every function and statement of the committed cases carries a source position`() {
+        val missing = ArrayList<String>()
+        var statements = 0
+        for (kt in listOf("tests/golden/hello.kt", "tests/golden/fib.kt", "tests/debug/fib.kt", "tests/debug/panic.kt")) {
+            for (file in generate(repo.resolve(kt))) {
+                for (d in file.decls.filterIsInstance<FuncDecl>()) {
+                    check(d, kt, missing)
+                    statements += d.body.stmts.size
+                }
+            }
+        }
+        assertTrue(statements > 10, "walked suspiciously few statements: $statements")
+        assertTrue(missing.isEmpty(), missing.joinToString("\n"))
+    }
+
+    @Test
+    fun `printed output maps every Go line back to the Kotlin line of its statement`(@TempDir dir: Path) {
+        // bidirectional check on text: following //line directives (and +1 per line) reproduces the Kotlin lines of the statements
+        val src = dir.resolve("m.kt")
+        Files.writeString(src, "fun f(n: Int): Int {\n    val a = n + 1\n\n    return a * 2\n}\n")
+        val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
+        assertTrue(r.ok, r.diagnostics.toString())
+        val go = Files.readAllLines(dir.resolve("out/m.go"))
+        var kt = -1
+        val mapped = ArrayList<Pair<String, Int>>()
+        for (line in go) {
+            val m = Regex("^//line m\\.kt:(\\d+):\\d+$").matchEntire(line)
+            if (m != null) { kt = m.groupValues[1].toInt() - 1; continue }
+            if (kt >= 0) kt++
+            mapped += line.trim() to kt
+        }
+        assertTrue(("func f(n int) int {" to 1) in mapped, mapped.toString())
+        assertTrue(("a := n + 1" to 2) in mapped, mapped.toString())
+        assertTrue(("return a * 2" to 4) in mapped, mapped.toString())
+    }
+}

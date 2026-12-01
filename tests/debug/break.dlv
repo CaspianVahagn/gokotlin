@@ -1,0 +1,8 @@
+# case: fib
+break fib.kt:3
+continue
+args
+stack
+next
+locals
+exit

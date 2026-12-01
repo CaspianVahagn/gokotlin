@@ -35,4 +35,23 @@ object GoTool {
     fun vet(dir: Path): ProcResult = exec(dir, "go", "vet", ".")
 
     fun run(dir: Path): ProcResult = exec(dir, "go", "run", ".")
+
+    fun buildDebug(dir: Path, output: String): ProcResult = exec(dir, "go", "build", "-gcflags=all=-N -l", "-o", output, ".")
+
+    /** `dlv` from PATH, else `$(go env GOPATH)/bin/dlv`; null when neither exists (the debug stage is then SKIPped, never passed). */
+    fun findDlv(): String? {
+        System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator).filter { it.isNotEmpty() }
+            .map { java.io.File(it, "dlv") }.firstOrNull { it.isFile && it.canExecute() }?.let { return it.path }
+        val gopath = exec(Path.of("."), "go", "env", "GOPATH").takeIf { it.exit == 0 }?.stdout?.trim().orEmpty()
+        return gopath.split(java.io.File.pathSeparator).filter { it.isNotEmpty() }
+            .map { java.io.File(it, "bin/dlv") }.firstOrNull { it.isFile && it.canExecute() }?.path
+    }
+
+    private val ANSI = Regex("\u001B\\[[0-9;]*m")
+
+    /** Runs `dlv exec <binary> --init <script>` in [dir]; the transcript (stdout then stderr) has ANSI colours removed. */
+    fun dlv(dlv: String, dir: Path, binary: String, script: Path): ProcResult {
+        val r = exec(dir, dlv, "exec", binary, "--init", script.toAbsolutePath().toString(), "--allow-non-terminal-interactive=true", timeoutSeconds = 90)
+        return ProcResult(r.exit, r.stdout.replace(ANSI, ""), r.stderr.replace(ANSI, ""), r.timedOut)
+    }
 }

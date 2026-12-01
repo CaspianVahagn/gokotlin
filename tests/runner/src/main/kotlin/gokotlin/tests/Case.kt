@@ -18,6 +18,19 @@ class Case(val name: String, val dir: Path, val sources: List<Path>) {
 
     fun text(suffix: String): String? = file(suffix)?.let { Files.readString(it) }
 
+    /**
+     * Delve scripts (`*.dlv` with a sibling `<script>.dlv.expect`) of this case, sorted by name. A script belongs to the
+     * case named in its first line `# case: <name>`, or else to the case with the same basename.
+     */
+    fun delveScripts(): List<Path> {
+        val all = Files.list(dir).use { s -> s.toList() }.filter { it.extension == "dlv" }.sortedBy { it.name }
+        return all.filter { script ->
+            val head = Files.readAllLines(script).firstOrNull()?.trim().orEmpty()
+            val target = if (head.startsWith("# case:")) head.removePrefix("# case:").trim() else script.nameWithoutExtension
+            target == name
+        }
+    }
+
     companion object {
         /** All cases below [root], sorted by name (deterministic order). */
         fun discover(root: Path): List<Case> {
@@ -50,6 +63,7 @@ enum class FailKind(val label: String) {
     RUNTIME("runtime"),
     TRACE("trace"),
     STDOUT_DIFF("stdout diff"),
+    DELVE("delve"),
 }
 
 class CaseResult(

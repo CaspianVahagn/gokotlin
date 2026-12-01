@@ -1,0 +1,8 @@
+Breakpoint 1 set at
+main.fib() ./fib.kt:3
+n = 2
+main.fib
+fib.kt:3
+main.main
+fib.kt:10
+prev = 1

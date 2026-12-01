@@ -297,14 +297,17 @@ class PrinterTest {
     }
 
     @Test
-    fun lineDirectiveHookIsCalledButEmitsNothingByDefault() {
-        val pos = SourcePos("a.kt", 3, 1)
-        val f = mainFile(ExprStmt(call(id("f")), pos))
-        assertEquals(Printer.print(mainFile(exprStmt(call(id("f"))))), Printer.print(f))
-        val seen = mutableListOf<SourcePos?>()
-        val p = Printer { pos2, last -> seen += last; if (last == null) "//line ${pos2.file}:${pos2.line}:${pos2.col}" else null }
-        val out = p.print(f)
-        assertTrue(out.contains("\t//line a.kt:3:1\n\tf()\n"), out)
-        assertEquals(pos, p.lastPos)
+    fun lineDirectivesAreEmittedAtColumnOneOnlyOnPositionChange() {
+        fun at(line: Int) = SourcePos("a.kt", line, 5)
+        val f = mainFile(
+            ExprStmt(call(id("f")), at(3)),
+            ExprStmt(call(id("g")), at(4)), // the Go line after f() already maps to Kotlin line 4: no directive
+            ExprStmt(call(id("h")), at(4)), // but this one is a Go line later: needs one
+            ExprStmt(call(id("i")), null), // no position: nothing to emit
+        )
+        val out = Printer(LineDirectivePolicy.onChange { "dir/$it" }).print(f)
+        assertEquals(listOf("dir/a.kt:3:5", "dir/a.kt:4:5"), Regex("(?m)^//line (.*)$").findAll(out).map { it.groupValues[1] }.toList(), out)
+        assertTrue("\n\t//line" !in out, "directives must sit at column 1: $out")
+        assertEquals(Printer.print(f).lines().size + 2, out.lines().size)
     }
 }

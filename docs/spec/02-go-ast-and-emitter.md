@@ -60,7 +60,7 @@ Statement / expression / type node kinds (one sealed subclass each):
 flowchart TD
   S([print statement]) --> HasPos{stmt.pos != null?}
   HasPos -->|no| Print[print stmt]
-  HasPos -->|yes| Same{pos.file,line == last emitted?}
+  HasPos -->|yes| Same{pos.file,line == implied pos?}
   Same -->|yes| Print
   Same -->|no| Col{at line start?}
   Col -->|yes| Emit["emit //line file.kt:line:col on own line"]
@@ -71,7 +71,9 @@ flowchart TD
   Print --> Done([next])
 ```
 
-- path in `//line` is relative to the module root (`tests/golden/fib.kt` style), forward slashes
+- implied pos = last directive advanced by one line per printed newline (Q34); comparing with the last *emitted* directive would mis-map e.g. `return` on the same Kotlin line as its `if`
+- `LineDirectivePolicy` returns `file:line:col`; the printer decides own-line vs inline `/*line …*/`
+- path in `//line` is relative to the .go file's directory by default (goldens stay machine-independent); `gokt compile --line-paths=absolute` for IDE source listing (Q3, measured in S0-07)
 - synthetic nodes (temporaries, generated helpers) inherit the pos of the Kotlin expression they came from
 - a function's first `//line` precedes `func`, so Delve stack frames show the `.kt` name
 

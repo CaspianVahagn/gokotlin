@@ -3,7 +3,7 @@ package gokotlin.driver
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokotlin-driver irDump [--all] <files.kt…> | compile <files.kt…> -o <outDir>"
+private const val USAGE = "usage: gokotlin-driver irDump [--all] <files.kt…> | compile <files.kt…> -o <outDir> [--line-paths=relative|absolute]"
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -24,12 +24,18 @@ fun main(args: Array<String>) {
                 exitProcess(2)
             }
             val outDir = Path.of(rest[o + 1])
-            val files = (rest.take(o) + rest.drop(o + 2)).map { Path.of(it) }
+            val lp = rest.firstOrNull { it.startsWith("--line-paths=") }?.substringAfter('=')
+            val linePaths = when (lp) {
+                null, "relative" -> LinePaths.RELATIVE
+                "absolute" -> LinePaths.ABSOLUTE
+                else -> { System.err.println("--line-paths expects relative|absolute"); exitProcess(2) }
+            }
+            val files = (rest.take(o) + rest.drop(o + 2)).filter { !it.startsWith("--line-paths=") }.map { Path.of(it) }
             if (files.isEmpty()) {
                 System.err.println("usage: compile <files.kt…> -o <outDir>")
                 exitProcess(2)
             }
-            val result = Driver.compile(files, outDir, Path.of("").toAbsolutePath())
+            val result = Driver.compile(files, outDir, Path.of("").toAbsolutePath(), linePaths)
             result.diagnostics.forEach { System.err.println(it) }
             result.internalError?.let { System.err.println(it) }
             exitProcess(result.exitCode)
