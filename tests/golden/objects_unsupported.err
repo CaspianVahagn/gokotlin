@@ -2,7 +2,4 @@ objects_unsupported.kt:3:1: error: unsupported: object Child that extends a clas
 objects_unsupported.kt:10:5: error: unsupported: companion object of P that implements a supertype (S3-03 follow-up)
 objects_unsupported.kt:15:1: error: unsupported: extension function ext on a companion object (S3-03 follow-up)
 objects_unsupported.kt:19:9: error: unsupported: init block in the companion object of Q (S3-03 follow-up)
-objects_unsupported.kt:26:13: error: unsupported: local or anonymous class <no name provided> (`object : Iface { ... }` is an S3-03 follow-up)
-objects_unsupported.kt:26:5: error: unsupported: type anonymous.<no name provided>
-objects_unsupported.kt:29:14: error: unsupported: call to anonymous.<no name provided>.<get-x> has no Go mapping
 

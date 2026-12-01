@@ -20,6 +20,7 @@ import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -68,7 +69,13 @@ class ForLoopsLowering : GoktLowering {
             // inner loops first: the body is rewritten before it is moved
             expression.transformChildrenVoid(this)
             if (expression.origin != IrStatementOrigin.FOR_LOOP) return expression
-            return lowerFor(expression) ?: expression
+            lowerFor(expression)?.let { return it }
+            // a `for` that stays a Go `for` over the methods of an iterator (S3-11, S3-19): its element is an ordinary variable of the body, not a
+            // header variable of a Go `range` (IrToGo declares only the header ones)
+            ((expression.statements.getOrNull(1) as? IrWhileLoop)?.body as? IrContainerExpression)?.statements?.firstOrNull()?.let { first ->
+                if (first is IrVariable && first.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) first.origin = IrDeclarationOrigin.DEFINED
+            }
+            return expression
         }
 
         private fun report(at: IrElement, message: String) {
@@ -87,6 +94,8 @@ class ForLoopsLowering : GoktLowering {
             val body = loop.body as? IrContainerExpression ?: return null
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
             // `for ((a, b) in xs)`: the element is a `<destruct>` temporary read by `component1()` / `component2()`
+            // `for (x in obj)` over a class of the user's code (S3-11, S3-19): IrToGo prints the iterator's methods, the loop stays as it is (see visitBlock)
+            if (isIteratorLoop(source)) return null
             if (loopVar.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return rangeOver(block, owner, source, loop, body)
             if (loopVar.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE) return null
 
@@ -208,6 +217,12 @@ class ForLoopsLowering : GoktLowering {
             loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, loopVars + userStmts)
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** True for a source of a class of the user's code: its iterator is a method of that class (S3-11, S3-19). */
+        private fun isIteratorLoop(source: IrExpression): Boolean {
+            val fq = (source.type.classOrNull?.owner ?: return false).kotlinFqName.asString()
+            return !fq.startsWith("kotlin.")
         }
 
         private fun notSupported(block: IrBlock, source: IrExpression): IrExpression? {

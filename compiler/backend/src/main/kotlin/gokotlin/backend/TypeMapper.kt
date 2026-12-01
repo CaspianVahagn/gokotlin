@@ -56,7 +56,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -252,6 +252,19 @@ object TypeMapper {
         return GoType.Pointer(GoType.Named("rt", "Lazy", listOf(typeArgument(arg) ?: return null)))
     }
 
+    /**
+     * `Iterator<T>` of the stdlib (S3-19) is the Go interface `rt.Iterator[T]` (rt/iterator.go): a class of the user's code that implements it has the
+     * methods, and nil is null. `Iterable<T>` stays the slice view of ADR-0004 (its user implementations are used through their class).
+     */
+    private fun iteratorType(type: IrType): GoType? {
+        if (!isIterator(type)) return null
+        val arg = ((type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Named("rt", "Iterator", listOf(typeArgument(arg) ?: return null))
+    }
+
+    /** True for `kotlin.collections.Iterator` (S3-19), nullable or not: the Go interface `rt.Iterator`. */
+    fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterator" 
+
     /** True for `kotlin.Lazy`, nullable or not (the Go `rt.Lazy` of S3-16). */
     fun isLazy(type: IrType): Boolean = fqName(type) == "kotlin.Lazy"
 
@@ -275,7 +288,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isIterator(type) || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null

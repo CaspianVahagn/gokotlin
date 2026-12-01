@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
@@ -69,6 +70,9 @@ interface ClassHost {
     /** The local qualifier of the Go package [path] in this file (the import is added). */
     fun importPkg(path: String): String
 
+    /** The Go expression that reads the local or parameter [d] at [at] in the function being generated (IrToGo's `local`). */
+    fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr?
+
     /** The Go arguments of a call of [callee] (positional, defaults already filled in by `DefaultArgsLowering`, a trailing `vararg` as a Go variadic). */
     fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs?
 
@@ -102,6 +106,9 @@ interface ClassHost {
 class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private val generics = Generics(host, names)
 
+    /** The anonymous object whose declaration is being generated (S3-17): its members read its captured values through its fields. */
+    private var frame: IrClass? = null
+
     /** True when [c] is a class of the user's code, whose members this codegen emits and calls. */
     fun isUserClass(c: IrClass): Boolean = names.type(c) != null
 
@@ -111,8 +118,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** Appends the Go declarations of [c]; a class that cannot be generated is reported (and nothing is emitted for it). */
     fun declare(c: IrClass, decls: MutableList<GoDecl>) {
+        val saved = frame
+        frame = c.takeIf { names.anonymousObject(it) != null }
+        try { declare0(c, decls) } finally { frame = saved }
+    }
+
+    private fun declare0(c: IrClass, decls: MutableList<GoDecl>) {
         if (c.kind == ClassKind.ANNOTATION_CLASS) return // an annotation (`@DslMarker`, S3-15) only informs the frontend: no Go form
         val typeName = names.type(c) ?: return
+        names.anonymousObject(c)?.problem?.let { (at, what) -> host.unsupported(at, what); return }
         if (!supported(c)) return
         if (c.isValue) { declareValue(c, typeName, decls); return }
         if (c.kind == ClassKind.INTERFACE) { declareInterface(c, typeName, decls); return }
@@ -124,6 +138,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val self = GoType.Pointer(GoType.Named(null, structName, generics.selfArguments(c)))
         val recv = names.receiver(c)
         val fields = ArrayList<Field>()
+        // the values an anonymous object captures are fields that its constructor sets (S3-17)
+        for (d in names.anonymousObject(c)?.captures.orEmpty()) fields += Field(names.captureField(c, d) ?: return, host.goType(c, d.type) ?: return)
         val ctors = ArrayList<GoDecl>()
         val members = ArrayList<GoDecl>()
         val vmethods = ArrayList<Method>() // the members of the interface of an open class (own, not inherited ones)
@@ -689,6 +705,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return FuncDecl(null, name, tparams = classTps + own, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f))
     }
 
+    /** A captured value of an anonymous object as a constructor parameter [param], which the constructor stores in the struct field [field] (S3-17). */
+    private class CapturedParam(val field: String, val param: Param)
+
+    private fun captureParams(c: IrClass): List<CapturedParam>? = names.anonymousObject(c)?.captures.orEmpty().map { d ->
+        CapturedParam(names.captureField(c, d) ?: return null, Param(names.captureParam(c, d) ?: return null, host.goType(c, d.type) ?: return null))
+    }
+
     /** Appends the Go constructor function(s) of [ctor] to [out]; false after a diagnostic. */
     private fun constructor(c: IrClass, ctor: IrConstructor, typeName: String, recv: String, out: MutableList<GoDecl>, tps: List<TypeParam>): Boolean {
         if (!TypeMapper.isOpenClass(c) && superclass(c) == null && exceptionSuper(c) == null) { out += plainConstructor(c, ctor, typeName, recv, tps) ?: return false; return true }
@@ -825,8 +848,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(ctor, "constructor of ${c.name} without a body"); return null }
         val selfArgs = generics.selfArguments(c)
         val named = GoType.Named(null, typeName, selfArgs)
-        val sig = host.signature(ctor, listOf(Param(null, GoType.Pointer(named))))
+        val plain = host.signature(ctor, listOf(Param(null, GoType.Pointer(named))))
         val p = host.pos(ctor)
+        // the captured values of an anonymous object come last, and the struct literal (or the first statements) stores them (S3-17)
+        val captureParams = captureParams(c) ?: return null
+        val sig = Signature(plain.params + captureParams.map { it.param }, plain.results, plain.variadic)
+        val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
         val block = host.inFunction(ctor, body) {
             val out = ArrayList<GoStmt>()
             var rest: List<IrStatement> = body.statements
@@ -838,9 +865,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val args = host.callArgs(first, target, host.pos(first)) ?: return@inFunction null
                 val delegate = names.constructor(target) ?: run { host.unsupported(first, "constructor without a Go name"); return@inFunction null }
                 out += Assign(listOf(Ident(recv)), ":=", listOf(Call(Ident(delegate), args.args, args.ellipsis, selfArgs, pos = host.pos(first))), host.pos(first))
+                for (cp in captureParams) out += Assign(listOf(Selector(Ident(recv), cp.field)), "=", listOf(Ident(cp.param.name!!)), p)
                 rest = rest.drop(1)
             } else {
-                val elts = ArrayList<GoExpr>()
+                val elts = ArrayList<GoExpr>(stores)
                 var n = 0
                 for (s in rest) {
                     val set = s as? IrSetField ?: break
@@ -1083,15 +1111,30 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val classArgs = c.typeArguments.take(cls.typeParameters.size).map { it ?: run { host.unsupported(c, "constructor call of ${cls.name} without all its type arguments"); return null } }
         if (cls.typeParameters.isNotEmpty() && TypeMapper.isErased(c.type)) { host.unsupported(c, "constructor call of ${cls.name} with a star projection or a use-site variance"); return null }
         val targs = host.typeArguments(c, ctor, cls.typeParameters, classArgs, args) ?: return null
-        return Call(Ident(name), args.args, args.ellipsis, targs, pos = host.pos(c))
+        // an anonymous object takes its captured values as the last arguments, read where the object is made (S3-17)
+        val captured = names.anonymousObject(cls)?.captures.orEmpty().map { d -> readValue(c, d) ?: return null }
+        return Call(Ident(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
     }
+
+    /**
+     * The field of the captured value [d] inside the anonymous object being generated, or null when [d] is no captured value of it: the value
+     * of a `val` or a parameter is read from the object's receiver, never from the Go variable of the enclosing function, which a closure
+     * does not reach from a method of a package-level struct.
+     */
+    fun capturedRead(at: IrElement, d: IrValueDeclaration): GoExpr? {
+        val c = frame ?: return null
+        return Selector(Ident(names.receiver(c), host.pos(at)), names.captureField(c, d) ?: return null, host.pos(at))
+    }
+
+    /** The Go value of [d] at [at] where an anonymous object is made or read: its own field inside an object, else the local (IrToGo). */
+    private fun readValue(at: IrElement, d: IrValueDeclaration): GoExpr? = capturedRead(at, d) ?: host.valueRead(at, d)
 
     /** True for a constructor call this codegen handles (so the caller knows `null` is a failure and not "not mine"). */
     fun handlesConstructor(c: IrConstructorCall): Boolean = isUserClass(c.symbol.owner.parentAsClass)
 }
 
 /** Library supertypes a class of the user's code may name: no Go interface, the methods they ask for are the overrides of [StdlibMembers]. */
-private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable")
+private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable")
 
 /**
  * True when the initialisers of [c] are constants only: after `ClassLowering` they are the stores at the start of its constructors, and

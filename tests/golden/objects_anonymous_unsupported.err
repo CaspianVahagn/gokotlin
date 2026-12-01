@@ -1,0 +1,2 @@
+objects_anonymous_unsupported.kt:6:21: error: unsupported: anonymous object that reads the `var` n of the enclosing function (S3-17: a copy of a variable does not see its later assignments)
+objects_anonymous_unsupported.kt:13:13: error: unsupported: anonymous object that extends a class (S3-17 follow-up: only an interface is supported)

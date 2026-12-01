@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
@@ -109,11 +110,16 @@ class GoNaming(userFiles: List<IrFile>) {
     private val initFunctions = HashMap<IrConstructor, String>()
     private val memberScopes = HashMap<IrClass, Set<String>>()
     private val typeParams = HashMap<IrTypeParameter, String>()
+    /** The anonymous objects of the user's code (S3-17) and their analysis; lookups only. */
+    private val anonymous = HashMap<IrClass, AnonymousAnalysis>()
+    /** The struct field of a captured value of an anonymous object (`k`), filled with the members. */
+    private val captureFields = HashMap<CaptureKey, String>()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
 
     init {
+        for (file in userFiles) for (d in file.declarations) if (d is IrClass && AnonymousObjects.isAnonymous(d)) anonymous[d] = AnonymousObjects.analyze(d)
         val entries = collectEntries(userFiles)
         val scope = PackageScope()
         resolve(entries, scope)
@@ -152,6 +158,19 @@ class GoNaming(userFiles: List<IrFile>) {
 
     /** The Go name of a class (struct, interface or enum type). */
     fun type(c: IrClass): String? = types[c]
+
+    /** The analysis of an anonymous object (S3-17): its captured values and what makes it unsupported; null for any other class. */
+    fun anonymousObject(c: IrClass): AnonymousAnalysis? = anonymous[c]
+
+    /** The struct field that holds the captured value [d] of the anonymous object [c] (`k`). */
+    fun captureField(c: IrClass, d: IrValueDeclaration): String? = captureFields[CaptureKey(c, d)]
+
+    /** The constructor parameter that sets [captureField] (`k_`): a name that no package-level name of the Go package takes, nor the receiver. */
+    fun captureParam(c: IrClass, d: IrValueDeclaration): String? = captureField(c, d)?.let { field ->
+        var n = field
+        while (n in packageLevelNames || n in GoNameRules.IMPORT_QUALIFIERS || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
+        n
+    }
 
     /** The package variable of a constant object (`Counter`), or the accessor function of a lazy one (S3-03). */
     fun objectGlobal(c: IrClass): String? = objectParts[ObjectPart(c, "global")]
@@ -327,6 +346,9 @@ class GoNaming(userFiles: List<IrFile>) {
     /** Key of the `initShape` function of one constructor of an open class. */
     private data class InitKey(val ctor: IrConstructor)
 
+    /** Key of the struct field of a captured value of an anonymous object (S3-17). */
+    private data class CaptureKey(val cls: IrClass, val decl: IrValueDeclaration)
+
     /** Keys of the package-level names of an object: `global`, `instance`, `once` (see [objectGlobal]). */
     private data class ObjectPart(val obj: IrClass, val part: String)
 
@@ -477,6 +499,11 @@ class GoNaming(userFiles: List<IrFile>) {
      */
     private fun nameMembers(c: IrClass) {
         val entries = ArrayList<Entry>()
+        // a captured value of an anonymous object is a field of the struct (S3-17), named like the members
+        for (d in anonymous[c]?.captures.orEmpty()) {
+            val n = GoNameRules.sanitize(d.name.asString())
+            entries += Entry(CaptureKey(c, d), false, n, GoNameRules.withCase(n, false), emptyList())
+        }
         fun method(f: IrSimpleFunction, base: String, exported: Boolean) {
             // the extension receiver of a member extension is a parameter of the method: overloads differ by it (S3-10)
             val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { typeName(it.type) }
@@ -522,6 +549,7 @@ class GoNaming(userFiles: List<IrFile>) {
         for (e in entries) when (val d = e.decl) {
             is IrProperty -> fields[d] = e.goName
             is IrSimpleFunction -> if (e.fixed != null || !d.isFakeOverride) methods[d] = e.goName
+            is CaptureKey -> captureFields[d] = e.goName
             else -> {}
         }
         val reserved = setOf(receiver(c))

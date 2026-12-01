@@ -21,6 +21,10 @@ public interface Iterable<out T> {
     public operator fun iterator(): Iterator<T>
 }
 
+// `for (x in it)` over an iterator (S3-19): an iterator is its own iterator, as in the Kotlin stdlib. The Go form is the receiver itself (no copy)
+@GoIntrinsic("\$0")
+public operator fun <T> Iterator<T>.iterator(): Iterator<T>
+
 public interface MutableIterable<out T> : Iterable<T>
 
 public interface Collection<out E> : Iterable<E> {

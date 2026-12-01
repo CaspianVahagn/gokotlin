@@ -1,0 +1,1 @@
+iterators_unsupported.kt:11:29: error: unsupported: a class of the user's code as kotlin.collections.Iterable (a slice view, ADR-0004: S3-19 follow-up, use the class type)

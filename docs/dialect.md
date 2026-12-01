@@ -635,9 +635,55 @@ func PointOrigin() *Point { return NewPoint(0, 0) }
 | `@JvmStatic` | ignored (every companion member is package-level already) |
 
 - Not yet, each reported at its `.kt` position: a companion implementing an interface or any other supertype, an extension function on a
-  companion, an `init` block in a companion, a custom accessor of a companion property, an anonymous object `object : Iface { ... }`
-  (S3-17), an `object` that extends a class (S3-06 follow-up).
+  companion, an `init` block in a companion, a custom accessor of a companion property, an `object` that extends a class (S3-06 follow-up).
 - An object whose initialiser reads the object itself deadlocks on its `sync.Once` (Q93).
+
+### Anonymous objects (S3-17)
+
+`object : Shape { ... }` and `object { val x = 1 }` in a function body, a property initialiser or a member are a package-level struct and one
+value of it. Go has no methods on a type declared in a function, so the class is lifted to the file: its name is the enclosing declaration's name
+and a counter, in source order (`makeObj1` for the first object in `fun make`, `mainObj2` for the second one in `main`). The struct, its methods
+and the interface it implements (through the method set, S3-05) are generated as for a class.
+
+```kotlin
+interface Shape { fun area(): Double }
+
+fun make(k: Double): Shape = object : Shape {
+    override fun area() = k * 2
+}
+```
+```go
+type makeObj1 struct {
+	k float64
+}
+
+func newMakeObj1(k float64) *makeObj1 {
+	return &makeObj1{k: k}
+}
+
+func (m *makeObj1) Area() float64 {
+	return m.k * 2
+}
+
+func Make(k float64) Shape {
+	return newMakeObj1(k)
+}
+```
+
+| Kotlin | Go |
+|---|---|
+| `object : Shape { override fun area() = ... }` | the struct `makeObj1` with the method `Area()`; the value is `newMakeObj1(captured...)` |
+| `object { val x = 1 }` | the struct `mainObj3` with the field `X`, and `o.x` is `o.X` |
+| a captured parameter or `val` of the enclosing function | a field of the struct, set by the constructor from a parameter of the same name (`newCounterObj1(base int)`; the parameter gets a `_` suffix only where it would hide a package-level name) |
+| a member that calls another member of the object (`area()` in `doubled()`) | the method on the receiver, as in a class |
+| an object made inside a member of another object | lifted too; the outer object captures what the inner one captures |
+
+- **Captures (decision, S3-17):** a captured value is copied into a field when the object is made. That is right for a parameter or a `val`,
+  which never change after that. A captured `var` is reported at its read (`unsupported: anonymous object that reads the var n of the enclosing
+  function`), because a copy does not see a later assignment (Go closures would, but the object is a struct, not a closure). `this` of an
+  enclosing class and a local function captured by the object are reported too (S3-17 follow-up).
+- Not yet: an object that extends a class (`object : Base() { }`, reported at the `object` keyword; only interfaces are supported), a named
+  local class (`class Local` in a function).
 
 ### Nullability (S3-09)
 
@@ -836,8 +882,12 @@ An operator of a class of the user's code is a method call. The names are the op
 | `val (a, b) = v` (`component1`, `component2`) | `_t1 := v; a := _t1.Component1(); b := _t1.Component2()` |
 | `operator fun Int.times(v: V)` (extension) | `Int_times(i, v)` (S3-10 naming) |
 
-- `compareTo` is the only library supertype with a method that a class may override (Comparable, S3-11); a class that implements
-  `kotlin.collections.Iterator` or `Iterable` is still unsupported (Q106), its `iterator()` and the iterator class work without the supertypes.
+- `compareTo` is the library supertype of S3-11 (Comparable). A class of the user's code that implements `kotlin.collections.Iterator<T>` or
+  `Iterable<T>` (S3-19) has the Go methods of the rt interfaces (`rt.Iterator[T]`, rt/iterator.go): `next()` is `Next()`, `hasNext()` is
+  `HasNext()`, `iterator()` is `Iterator()`. The loops over them are the ones above: `for (x in it)` over an iterator is `it.HasNext()` / `it.Next()`
+  (the stdlib's `Iterator<T>.iterator()` is the `@GoIntrinsic("$0")` identity: the iterator itself, no copy), and `for (x in obj)` over an `Iterable` class calls its `Iterator()`.
+- `Iterable<T>` as a type stays the slice view of ADR-0004: a class of the user's code that implements it is used through its class type, and
+  `val xs: Iterable<Int> = Bag()` is reported (Q124). A call of `iterator()` on a library collection (`list.iterator()`) has no Go mapping yet.
 - The operators of the standard library types are the mappings of S1-01 and S2-03; the `==` of references is in the section above.
 
 ### Generics (S3-13, ADR-0003)

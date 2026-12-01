@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
@@ -126,6 +127,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         override fun importPkg(path: String): String = imports.use(path)
 
+        override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { Ident(it, pos(at)) }
+
         override fun pos(e: IrElement): SourcePos? {
             if (e.startOffset < 0) return null
             val fe = file.fileEntry
@@ -146,7 +149,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         override fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t)?.also { if (TypeMapper.isException(t) || TypeMapper.isLazy(t)) imports.use(Templates.RT) } // `rt.Exception` and `rt.Lazy` need the import of rt
+            TypeMapper.map(t)?.also { if (TypeMapper.isException(t) || TypeMapper.isLazy(t) || TypeMapper.isIterator(t)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy` and `rt.Iterator` need the import of rt
                 ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
@@ -298,6 +301,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
                 override fun visitCall(expression: IrCall) { found += expression.symbol; super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
+                // an anonymous object is made where it is read: the values it captures are read there (S3-17)
+                override fun visitConstructorCall(expression: IrConstructorCall) {
+                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found += it.symbol }
+                    super.visitConstructorCall(expression)
+                }
             }, null)
             return found
         }
@@ -411,13 +419,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
                 is IrBlock -> when (e.origin) {
                     null -> out += block(e)
-                    IrStatementOrigin.OBJECT_LITERAL -> unsupported(e, "anonymous object `object : Iface { ... }` (S3-03 follow-up)")
+                    IrStatementOrigin.OBJECT_LITERAL -> unsupported(e, "anonymous object that LocalObjectLowering did not lift (S3-17)")
                     else -> unsupported(e, "block with origin ${e.origin}")
                 }
                 is IrSetField -> setField(e)?.let { out += it }
                 is IrCall -> callStatement(e)?.let { out += it }
                 is IrConst, is IrGetValue -> { /* a value without effect: nothing to emit */ }
-                is IrClass -> unsupported(e, "local or anonymous class ${e.name.asString()} (`object : Iface { ... }` is an S3-03 follow-up)")
+                is IrClass -> unsupported(e, "local class ${e.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
                 else -> unsupported(e, describe(e))
             }
         }
@@ -427,6 +435,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * loop that follows (`while <iterator>.hasNext()`, a plain `for` in Go, see [whileLoop]) reads it under that name.
          */
         private fun userIterator(v: IrVariable, out: MutableList<GoStmt>) {
+            // an iterator that is a read of a value that never changes (a `val`, a parameter) is that value: no copy (the iterator is taken once)
+            (v.initializer as? IrGetValue)?.let { read ->
+                val owner = read.symbol.owner
+                if (owner is IrValueParameter || (owner is IrVariable && !owner.isVar)) {
+                    loopIterators[v.symbol] = local(read, owner) ?: return
+                    return
+                }
+            }
             val init = v.initializer?.let { expr(it) } ?: run { unsupported(v, "for loop without an iterator"); return }
             val name = freshTemp()
             loopIterators[v.symbol] = name
@@ -816,7 +832,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
-                is IrGetValue -> if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
+                is IrGetValue -> classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
                 } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value (internal: not boxed)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrCall -> call(e)
@@ -826,7 +842,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrBlock -> when (e.origin) {
                     IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE -> adaptedReference(e)
                     GoktOrigins.INIT_FUNC -> initFunc(e)
-                    IrStatementOrigin.OBJECT_LITERAL -> { unsupported(e, "anonymous object `object : Iface { ... }` (S3-03 follow-up)"); null }
+                    IrStatementOrigin.OBJECT_LITERAL -> { unsupported(e, "anonymous object that LocalObjectLowering did not lift (S3-17)"); null }
                     else -> { unsupported(e, describe(e)); null }
                 }
                 is IrWhen -> logical(e)
@@ -998,6 +1014,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
             if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
+            StdlibMembers.libraryIteratorName(callee)?.let { name ->
+                val recv = expr(c.arguments[0] ?: return null) ?: return null
+                return Call(Selector(recv, name, p), emptyList(), pos = p)
+            }
             if (isTypeParamCompare(c)) return compareCall(c)
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
@@ -1125,6 +1146,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
+            // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
+            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: S3-19 follow-up, use the class type)"); null }
             else expr(e)
 
         /** `rt.Zero[T]()`: the zero value of the type parameter [t], Kotlin's `null` of a `T?` (S3-13, ADR-0003). */

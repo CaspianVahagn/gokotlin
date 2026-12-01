@@ -22,12 +22,5 @@ class Q {
     }
 }
 
-fun anonymous(): Int {
-    val o = object {
-        val x = 1
-    }
-    return o.x
-}
-
 fun main() {
 }
