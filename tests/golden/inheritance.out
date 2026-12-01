@@ -1,0 +1,29 @@
+round circle area=3.0
+round circle area=3.0/round circle area=3.0
+[circle]round circle area=3.0
+circle r=1.0
+square area=4.0
+square area=4.0/square area=4.0
+[square]square area=4.0
+square
+cube square area=9.0
+cube square area=9.0/cube square area=9.0
+[square]cube square area=9.0
+square
+B
+B
+A
+Base init sees derived m=0
+derived m=0
+7
+dog says woof on 4 legs
+animal says ... on 2 legs
+16
+11
+tagged named
+LR
+true
+false
+1.0
+false
+true

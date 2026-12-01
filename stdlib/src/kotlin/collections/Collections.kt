@@ -60,7 +60,9 @@ public interface Map<K, out V> {
     @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.GetOrDefault(\$0, \$1, \$2)")
     public fun getOrDefault(key: K, defaultValue: @UnsafeVariance V): V
 
-    // `m[k]` is `V?`; its Go form needs nullable types (S3-09). The loop `for ((k, v) in m)` is compiled by the for-loop lowering.
+    // `m[k]` is `V?` (S3-09): the box of the value (`*int`) or nil, for a class reference the map's own value (nil when missing).
+    // The loop `for ((k, v) in m)` is compiled by the for-loop lowering.
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Lookup(\$0, \$1)", refTarget = "\$0[\$1]")
     public operator fun get(key: K): V?
 
     public val keys: Set<K>

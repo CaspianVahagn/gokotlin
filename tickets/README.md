@@ -59,11 +59,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-03 | `object`, `companion object` | S3-01 | drone |
 | [x] | S3-04 | Enum classes | S3-01, S1-03 | scout |
 | [x] | S3-05 | Interfaces + default methods | S3-01 | scout |
-| [ ] | S3-06 | Inheritance (`open`/`abstract`/`override`/`super`) + ADR-0002 | S3-05 | scout |
+| [x] | S3-06 | Inheritance (`open`/`abstract`/`override`/`super`) + ADR-0002 | S3-05 | scout |
 | [ ] | S3-07 | Sealed classes/interfaces + exhaustive `when` | S3-06, S3-08 | drone |
-| [ ] | S3-08 | `is`/`!is`/`as`/`as?`, smart casts | S3-05 | drone |
-| [ ] | S3-09 | Null safety: `?.`, `?:`, `!!`, nullable primitives | S3-01 | scout |
-| [ ] | S3-10 | Extension functions & properties | S3-01 | drone |
+| [x] | S3-08 | `is`/`!is`/`as`/`as?`, smart casts | S3-05 | drone |
+| [x] | S3-09 | Null safety: `?.`, `?:`, `!!`, nullable primitives | S3-01 | scout |
+| [x] | S3-10 | Extension functions & properties | S3-01 | drone |
 | [ ] | S3-11 | Operator overloading | S3-01 | drone |
 | [ ] | S3-12 | Equality, `hashCode`, `toString` (D20) | S3-01 | drone |
 | [ ] | S3-13 | Generics + ADR-0003 | S3-05 | scout |
@@ -71,6 +71,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
 | [ ] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
 | [ ] | S3-17 | Anonymous objects `object : Iface { ... }` (local struct + instance) | S3-03, S3-05 | drone |
+| [ ] | S3-18 | Member extensions in open classes, interfaces, enums; extension properties in classes | S3-10, S3-06 | scout |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |

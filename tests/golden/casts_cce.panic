@@ -1,0 +1,1 @@
+panic: ClassCastException: *main.Dog cannot be cast to Circle

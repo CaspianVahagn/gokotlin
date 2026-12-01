@@ -1,6 +1,7 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.Builtins
+import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrElement
@@ -102,6 +103,8 @@ class GoNaming(userFiles: List<IrFile>) {
     private val enumTables = HashMap<IrProperty, String>()
     private val enumNameTables = HashMap<IrClass, String>()
     private val objectParts = HashMap<ObjectPart, String>()
+    private val initFunctions = HashMap<IrConstructor, String>()
+    private val memberScopes = HashMap<IrClass, Set<String>>()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
@@ -119,6 +122,7 @@ class GoNaming(userFiles: List<IrFile>) {
                 is IrEnumEntry -> enumEntries[d] = e.goName
                 is EnumNamesKey -> enumNameTables[d.enumClass] = e.goName
                 is IrConstructor -> constructors[d] = e.goName
+                is InitKey -> initFunctions[d.ctor] = e.goName
                 else -> {}
             }
         }
@@ -157,6 +161,15 @@ class GoNaming(userFiles: List<IrFile>) {
     /** The Go name of the constructor function of [c] (`NewPoint`; `newPoint` when the class or the constructor is not public). */
     fun constructor(c: IrConstructor): String? = constructors[c]
 
+    /** The struct of an open or abstract class (`ShapeBase`); the class name itself is its virtual-method interface (S3-06, ADR-0002). */
+    fun baseType(c: IrClass): String? = objectParts[ObjectPart(c, "base")]
+
+    /** The function `initShape(s *ShapeBase, ...)` that runs the constructor [c] of an open class on an allocated value (ADR-0002). */
+    fun initFunction(c: IrConstructor): String? = initFunctions[c]
+
+    /** The unexported marker method of an open class (`isShape`) that makes `x is Shape` a type assertion that only subclasses satisfy. */
+    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(c.name.asString()).replaceFirstChar { it.uppercaseChar() }
+
     /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
     fun field(p: IrProperty): String? = fields[p] ?: enumTables[p]
 
@@ -172,7 +185,9 @@ class GoNaming(userFiles: List<IrFile>) {
      * property that overrides one has to provide the methods (so its field is `x_` and a read of it is `p.X()`).
      */
     fun hasAccessorMethods(p: IrProperty): Boolean =
-        (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
+        (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } ||
+            // a property of an open class is reached through the interface value: methods (S3-06)
+            ((p.parent as? IrClass)?.let { TypeMapper.isOpenClass(it) } == true && p.visibility != DescriptorVisibilities.PRIVATE) || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
             listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
 
     /** The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. */
@@ -223,6 +238,12 @@ class GoNaming(userFiles: List<IrFile>) {
                     // one constructor function per constructor, `NewPoint` / `newPoint`, overloads mangled like functions
                     for (c in d.declarations.filterIsInstance<IrConstructor>()) {
                         out += Entry(c, true, "New$base", GoNameRules.withCase("New$base", exported && GoNameRules.isExported(c)), c.parameters.map { typeName(it.type) })
+                    }
+                    // an open class: the struct `ShapeBase` (the class name is its interface) and one `initShape` per constructor (S3-06)
+                    if (TypeMapper.isOpenClass(d)) {
+                        out += Entry(ObjectPart(d, "base"), false, base + "Base", GoNameRules.withCase(base + "Base", exported), emptyList())
+                        val init = "init" + base.replaceFirstChar { it.uppercaseChar() }
+                        for (c in d.declarations.filterIsInstance<IrConstructor>()) out += Entry(InitKey(c), true, init, init, c.parameters.map { typeName(it.type) })
                     }
                     if (d.kind == ClassKind.ENUM_CLASS) enumEntriesOf(d, base, exported, out)
                     // the body of a default method of an interface is a package function `shape_describe(self Shape)`, never exported
@@ -279,6 +300,9 @@ class GoNaming(userFiles: List<IrFile>) {
 
     /** Table key of the `colorNames` variable of an enum class. */
     private data class EnumNamesKey(val enumClass: IrClass)
+
+    /** Key of the `initShape` function of one constructor of an open class. */
+    private data class InitKey(val ctor: IrConstructor)
 
     /** Keys of the package-level names of an object: `global`, `instance`, `once` (see [objectGlobal]). */
     private data class ObjectPart(val obj: IrClass, val part: String)
@@ -377,8 +401,9 @@ class GoNaming(userFiles: List<IrFile>) {
         fun numbered(name: String): String {
             if (taken.add(name)) return name
             var n = 2
-            while (!taken.add("${name}_$n")) n++
-            return "${name}_$n"
+            val sep = if (name.endsWith("_")) "" else "_" // `sound_` is `sound_2`, not `sound__2`
+            while (!taken.add("$name$sep$n")) n++
+            return "$name$sep$n"
         }
 
         /** `name_`, `name__`, ... for an escaped name. */
@@ -419,7 +444,8 @@ class GoNaming(userFiles: List<IrFile>) {
     private fun nameMembers(c: IrClass) {
         val entries = ArrayList<Entry>()
         fun method(f: IrSimpleFunction, base: String, exported: Boolean) {
-            val params = f.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) }
+            // the extension receiver of a member extension is a parameter of the method: overloads differ by it (S3-10)
+            val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { typeName(it.type) }
             val e = Entry(f, true, base, GoNameRules.withCase(base, exported), params)
             e.fixed = f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
@@ -446,7 +472,16 @@ class GoNaming(userFiles: List<IrFile>) {
             }
             else -> {}
         }
-        resolve(entries, PackageScope(), packageLevel = false)
+        // what the superclasses already named is taken (a derived field never shadows a base member in silence), and so are the
+        // synthetic members of an open class (S3-06)
+        val scope = PackageScope()
+        TypeMapper.superclass(c)?.let { sup ->
+            memberScopes[sup]?.let { scope.taken.addAll(it) }
+            embeddedName(sup)?.let { scope.taken.add(it) }
+        }
+        if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)) }
+        resolve(entries, scope, packageLevel = false)
+        memberScopes[c] = LinkedHashSet(scope.taken)
         for (e in entries) when (val d = e.decl) {
             is IrProperty -> fields[d] = e.goName
             is IrSimpleFunction -> if (e.fixed != null || !d.isFakeOverride) methods[d] = e.goName
@@ -455,6 +490,9 @@ class GoNaming(userFiles: List<IrFile>) {
         val reserved = setOf(receiver(c))
         for (b in bodies) nameLocals(rootsOf(b).ifEmpty { listOf(b) }, reserved)
     }
+
+    /** The name of the struct that [c] embeds in its subclasses (`ShapeBase`). */
+    private fun embeddedName(c: IrClass): String? = baseType(c)
 
     private fun nameLocals(roots: List<IrElement>, reserved: Set<String> = emptySet()) {
         val found = ArrayList<IrDeclaration>()
@@ -474,8 +512,11 @@ class GoNaming(userFiles: List<IrFile>) {
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()
-        for (d in shown) rawName(d)!!.let { if (fine(it)) mapping[it] = it }
+        // the receiver of an extension function is named after its type (`s` for a String), after the names of the body are known
+        val receivers = shown.filter { it is IrValueParameter && it.kind == IrParameterKind.ExtensionReceiver }
+        for (d in shown) if (d !in receivers) rawName(d)!!.let { if (fine(it)) mapping[it] = it }
         for (d in shown) {
+            if (d in receivers) continue
             val raw = rawName(d)!!
             if (raw in mapping) continue
             var n = GoNameRules.sanitize(raw)
@@ -483,12 +524,21 @@ class GoNaming(userFiles: List<IrFile>) {
             while (n in claimed || n in mapping.values) n += "_"
             mapping[raw] = n
         }
-        for (d in shown) locals[d] = mapping.getValue(rawName(d)!!)
+        for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(rawName(d)!!)
+        for (d in receivers) {
+            var n = receiverName((d as IrValueParameter).type)
+            while (!fine(n) || n in claimed || n in mapping.values) n += "_"
+            locals[d] = n
+        }
     }
+
+    /** The Go name of an extension receiver of type [t]: the first letter of its class name (`s` for `String`, `c` for `Circle`). */
+    private fun receiverName(t: IrType): String =
+        (t as? IrSimpleType)?.classFqName?.shortName()?.asString()?.firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
 
     private fun rawName(d: IrDeclaration): String? = when (d) {
         is IrVariable -> d.name.asString()
-        is IrValueParameter -> d.name.asString()
+        is IrValueParameter -> if (d.kind == IrParameterKind.ExtensionReceiver) "<receiver>" else d.name.asString()
         is IrSimpleFunction -> d.name.asString()
         else -> null
     }
@@ -496,7 +546,7 @@ class GoNaming(userFiles: List<IrFile>) {
     /** User-written names only: compiler temporaries keep their own `_t<n>`, special names (`<anonymous>`, `<unused var>`) have none. */
     private fun isNamed(d: IrDeclaration): Boolean {
         val name = rawName(d) ?: return false
-        if (name.startsWith("<")) return false
+        if (name.startsWith("<") && name != "<receiver>") return false
         return !(d is IrVariable && d.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE)
     }
 }

@@ -1,0 +1,1 @@
+casts_unsupported.kt:3:13: error: unsupported: instanceof from kotlin.Any to kotlin.collections.List (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)

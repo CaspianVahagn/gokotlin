@@ -4,7 +4,6 @@ fun main() {
     val byDouble = mutableMapOf<Double, Int>()
     val bySet = setOf(listOf(1))
     println(xs)
-    println(m["a"])
     val first = xs.removeAt(0)
     val set = setOf(1).toString()
 }

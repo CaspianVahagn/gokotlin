@@ -11,6 +11,9 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.superTypes
 
 /** Kotlin -> Go type mapping for the primitives of dialect rules D1-D9; everything else is unsupported for now. */
 object TypeMapper {
@@ -39,7 +42,39 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type)
+
+    /** `Any` / `Any?` is the Go empty interface `any` (S3-08): a value of any Go type, `nil` for `Any?` (null). */
+    private fun anyType(type: IrType): GoType? = if (isAny(type)) GoType.Named(null, "any") else null
+
+    /** True for `kotlin.Any`, nullable or not. */
+    fun isAny(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Any"
+
+    /** True for a non-null primitive of the table above (`Int`, `Long`, `String`, ...): the Go types a type test of an `Any` can name (S3-08). */
+    fun isPrimitive(type: IrType): Boolean = fqName(type)?.let { PRIMITIVES.containsKey(it) } == true
+
+    // ------------------------------------------------------------ nullable value types (S3-09)
+
+    /**
+     * The Go type of the value inside a nullable value type: `Int?` -> `int`, `String?` -> `string`, `Color?` -> `Color`; null for anything else
+     * (including a nullable class or interface, whose Go type already has `nil`). A nullable value is a pointer to a box that is never written after
+     * it was made, so copying the pointer is copying the value.
+     */
+    fun boxedElem(type: IrType): GoType? {
+        if (type !is IrSimpleType || !type.isMarkedNullable()) return null
+        val inner = type.makeNotNull()
+        val fq = fqName(inner)
+        if (fq != null && fq != "kotlin.text.StringBuilder") PRIMITIVES[fq]?.let { return GoType.Named(null, it) }
+        return if (isEnum(inner)) classType(inner) else null
+    }
+
+    private fun boxedType(type: IrType): GoType? = boxedElem(type)?.let { GoType.Pointer(it) }
+
+    /** True for a nullable type that is a pointer to a box: `Int?`, `String?`, `Color?` (S3-09). */
+    fun isBoxed(type: IrType): Boolean = boxedElem(type) != null
+
+    /** The non-null Kotlin type behind a boxed nullable type: `Int?` -> `Int`. */
+    fun unboxedFq(type: IrType): String? = (type as? IrSimpleType)?.takeIf { it.isMarkedNullable() }?.makeNotNull()?.let { fqName(it) }
 
     // ------------------------------------------------------------ user classes (S3-01)
 
@@ -73,6 +108,8 @@ object TypeMapper {
         return when {
             c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isData && !c.isValue && !c.isInner -> GoType.Pointer(GoType.Named(null, name))
             c.kind == ClassKind.INTERFACE -> GoType.Named(null, name)
+            // an open or abstract class is the Go interface of its virtual methods, nil is null (S3-06, ADR-0002)
+            isOpenClass(c) && !c.isData && !c.isValue && !c.isInner -> GoType.Named(null, name)
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
             c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
             else -> null
@@ -85,11 +122,21 @@ object TypeMapper {
     /** True for a (non-null) enum type: the Go `type Color int`. */
     fun isEnum(type: IrType): Boolean = userClass(type)?.kind == ClassKind.ENUM_CLASS && classType(type) != null
 
-    /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && userClass(type)?.kind == ClassKind.INTERFACE) }
+    /** True for a class that can have subclasses (`open`, `abstract`): it has the `self` field and the virtual-method interface (S3-06, ADR-0002). */
+    fun isOpenClass(c: IrClass): Boolean = c.kind == ClassKind.CLASS && (c.modality == Modality.OPEN || c.modality == Modality.ABSTRACT)
 
-    /** True when [type] is a Go interface of a user interface (an assignment of a nullable class reference to it needs a nil check, S3-05). */
-    fun isInterface(type: IrType): Boolean = userClass(type)?.kind == ClassKind.INTERFACE && classType(type) != null
+    /** The direct superclass of a plain class (not `Any`, not an interface), or null. */
+    fun superclass(c: IrClass): IrClass? {
+        if (c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT) return null
+        return c.superTypes.mapNotNull { (it as? IrSimpleType)?.classOrNull?.takeIf { s -> s.isBound }?.owner }
+            .firstOrNull { it.kind == ClassKind.CLASS && it.kotlinFqName.asString() != "kotlin.Any" }
+    }
+
+    /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
+    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && isInterface(type)) } || isBoxed(type) || isAny(type)
+
+    /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
+    fun isInterface(type: IrType): Boolean = userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null
 
     private const val COLLECTIONS = "kotlin.collections."
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"

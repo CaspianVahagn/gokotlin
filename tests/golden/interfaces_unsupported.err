@@ -1,2 +1,1 @@
-interfaces_unsupported.kt:10:34: error: unsupported: super call `super<A>.hi()` (S3-06)
-interfaces_unsupported.kt:19:16: error: unsupported: SAM conversion of a lambda to `Check` (a `fun interface` can be declared and implemented by a class, but a lambda cannot stand for it yet; Q87)
+interfaces_unsupported.kt:6:16: error: unsupported: SAM conversion of a lambda to `Check` (a `fun interface` can be declared and implemented by a class, but a lambda cannot stand for it yet; Q87)

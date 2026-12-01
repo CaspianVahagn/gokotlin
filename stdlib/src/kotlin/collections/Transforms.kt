@@ -7,7 +7,7 @@ import gokotlin.internal.GoIntrinsic
 // Collection transforms (S2-04). Each operator is an ordinary Kotlin `inline` function over `List<T>` (a Go slice, ADR-0004): the
 // backend inlines it, every stage is a plain Go loop and no lambda or function call remains. Results are new lists (copy semantics,
 // also for `take` / `drop`). The type parameters are `reified` so that the locals keep their Go types (Q60, Q66).
-// Pair results (`zip`, `associate`) are S2-08; `mapNotNull` / `filterNotNull` need nullable types (S3-09); Set, array and Map.Entry
+// Pair results (`zip`, `associate`) are S2-08; `mapNotNull` / `filterNotNull` are at the end (S3-09); Set, array and Map.Entry
 // receivers are not provided yet (see docs/dialect.md#transforms-s2-04).
 
 /** Reserves room for [additional] more elements without changing the length (`slices.Grow`), so a loop of `add`s does not regrow. */
@@ -268,6 +268,34 @@ public inline fun <reified T> List<T>.windowed(size: Int): List<List<T>> {
     val result = mutableListOf<List<T>>()
     for (start in 0 until this.size - size + 1) {
         result.add(copyRange(start, start + size))
+    }
+    return result
+}
+
+// ------------------------------------------------------------ nullable elements (S3-09)
+
+/**
+ * The elements that are not `null`, in order; a `List<Int?>` is `[]*int` and the result `[]int`. The `!!` is the unboxing: the smart cast of a
+ * type parameter has no cast node in the IR to carry it (the check cannot fail).
+ */
+public inline fun <reified T : Any> List<T?>.filterNotNull(): List<T> {
+    val result = mutableListOf<T>()
+    for (element in this) {
+        if (element != null) {
+            result.add(element!!)
+        }
+    }
+    return result
+}
+
+/** The results of [transform] that are not `null`, in order. */
+public inline fun <reified T, reified R : Any> List<T>.mapNotNull(transform: (T) -> R?): List<R> {
+    val result = mutableListOf<R>()
+    for (element in this) {
+        val value = transform(element)
+        if (value != null) {
+            result.add(value!!)
+        }
     }
     return result
 }

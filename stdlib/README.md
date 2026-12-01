@@ -57,7 +57,7 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 
 ## `@GoIntrinsic`
 
-`@GoIntrinsic(target, into = "", statement = false)` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
+`@GoIntrinsic(target, into = "", statement = false, refTarget = "")` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
 
 `target` is a Go expression, parsed when the call is generated:
 
@@ -73,6 +73,7 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 
 - **Imports** are registered when the template is expanded: one import per package and file (an alias only when the name collides), none for a file that does not use the function. Locals named like such a package (`slices`, `strings`, `maps`, ...) are renamed (`strings_`, Q58; the list is `GoNameRules.IMPORT_QUALIFIERS`, extend it with every package a template names).
 - `into = "$0"` turns the call into the statement `$0 = <target>` (`@GoIntrinsic("append($0, $1)", into = "$0")` is `xs = append(xs, v)`); `into = "$0[$1]"` assigns an element. `statement = true` marks a target that is a Go call statement (`delete($0, $1)`). Both are only valid as a statement: the Kotlin result (`Boolean`, the old value) cannot be used (Q63).
+- `refTarget` is a second template for a call whose result is a nullable class reference or interface (S3-09): that Go type has `nil` itself, while `Int?` / `String?` / an enum `?` is a pointer to a box and uses `target`. `Map.get` is `` `rt`.Lookup($0, $1) `` for the box and `$0[$1]` for a class value.
 - **Every argument is evaluated exactly once, in Kotlin's order.** An argument that the template writes twice and that is not a plain read, is moved into a `_t<n>` first; one the template does not write is evaluated for its effect (or dropped if pure); an argument the template reorders moves the others too (`IntrinsicLowering`).
 - A `MutableList` argument or receiver is the *slice* in a template (`$0` is `xs` or `*l`, ADR-0004), unless the parameter is a type parameter (`mutableListOf(a, b)` stores the lists themselves). A `String`/`Int` result must be what the Kotlin type maps to (`len` is `Int`; for `Long` write `int64(len($0))`); a parameter of type `Any?` receives what Kotlin prints (`Char`, `Double` as strings).
 - A function returning a `MutableList` that creates one writes it `&[]$T0{...}`: that form is what the list analysis treats as a fresh list.

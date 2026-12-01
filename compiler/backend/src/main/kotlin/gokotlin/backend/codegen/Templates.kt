@@ -61,6 +61,12 @@ object Templates {
         }
     }
 
+    /** A nullable value type (a box, S3-09) as the Go string Kotlin prints: its value, or `null`. */
+    fun nullableToString(fq: String?, e: GoExpr, pos: SourcePos?, imports: ImportRegistry): GoExpr {
+        val name = when (fq) { "kotlin.Double" -> "StrDouble"; "kotlin.Float" -> "StrFloat"; "kotlin.Char" -> "StrChar"; else -> "Str" }
+        return Call(Selector(Ident(imports.use(RT)), name), listOf(e), pos = pos)
+    }
+
     /** `a + b + c` for [parts], literals merged; an empty list is `""`. The result is always a Go `string`. */
     fun concat(parts: List<Part>, pos: SourcePos?): GoExpr {
         val merged = ArrayList<Part>()

@@ -72,7 +72,7 @@ s := _t1
 
 - Evaluation order is Kotlin's: operands to the left of a hoisted `if` that could change are evaluated into temporaries first (`g(a(), if (c) b() else d())` calls `a` first); `else if` chains share one temporary; a condition that needs statements of its own is evaluated only when the earlier ones failed.
 - `return` / `throw` branches assign nothing; an `if`/`when` used as a statement allocates no temporary; `while (cond)` with a condition that needs statements becomes `for { ...; if !cond { break }; body }`.
-- `try` as an expression (S4-02) and `?:` / `?.` (S3-09) are not supported yet.
+- `try` as an expression (S4-02) is not supported yet; `?:` and `?.` work since S3-09 (see [Nullability](#nullability-s3-09)).
 
 ### `when` (S1-03)
 
@@ -146,7 +146,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 
 - **Floating point prints like Kotlin, not like Go:** `1.0` is `1.0` (Go's `fmt` prints `1`), `1e10` is `1.0E10`, `0.00001` is `1.0E-5`, plain notation from `0.001` up to (excluding) `10^7`, always one digit after the point, `NaN`, `Infinity`, `-Infinity`. The helper lives in the `rt` module (`rt.FormatDouble`, shortest digits as the JVM prints them). `println(x)` of a `Double`, `Float` or `Char` passes the same string (`println(5.0)` prints `5.0`, `println('c')` prints `c`). Generated code that formats a floating point value therefore imports `github.com/gokotlin/gokotlin/rt`.
 - `String + x` (`String.plus(Any?)`) is converted the same way. The parts are evaluated left to right; a read of a `var` that a later part changes (`"$c ${bump()}"`) is copied to a temporary first (as for call arguments).
-- Not supported yet: a nullable value in a template (`"$s"` with `s: String?` prints `null` in Kotlin, S3-09) and `toString()` of user classes (S3-12). A `Float`/`Double` that is boxed into `Any` and printed there still prints through `fmt` (`5`), boxing arrives with S3.
+- A nullable value type in a template prints its value or `null` (`rt.Str(s)`, S3-09). Not supported yet: `toString()` of user classes and a nullable class reference in a template (S3-12). A `Float`/`Double` that is boxed into `Any` and printed there still prints through `fmt` (`5`), boxing arrives with S3.
 
 ### Default, named and `vararg` arguments (S1-06)
 
@@ -228,8 +228,7 @@ function. Guarantees and limits:
 - Variables declared by an inlined callee never capture user variables: on a clash they are renamed (`x_1`).
 - `noinline` and `crossinline` lambda parameters and `::f` arguments stay function values (a Go func literal / function name).
 - `//line` of every statement that comes from an inlined body is the line of the call (see [debugging.md](debugging.md)).
-- Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (`takeIf`/`takeUnless` need nullable
-  results, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
+- Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (their result is `T?`: `Int?` is `*int`, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
   receivers (`this` is the receiver local); on a class instance they read the fields through plain selectors (`with(p) { x + y }` is `p.X + p.Y`, S3-01).
 - Not yet: `reified` type parameters with `is T` (needs `Any`, S3-08), inline properties and inline classes (S3-14), generic inline
   functions whose type argument is not a primitive or `String`.
@@ -262,7 +261,7 @@ function. Guarantees and limits:
 - A `List` parameter given a `MutableList` receives the slice as it is at the call; a `List` that is *kept* does not follow later `add`s of the list it came from. Keep the `MutableList` for that.
 - **Iteration order of maps and sets is Go's, unspecified and randomised (D14).** Programs must not depend on it; tests print sorted keys or use single entries. Strings are iterated by code point (`for (c in s)` is `for _, c := range s`, a Go `rune` is a Kotlin `Char`).
 - **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `m.getValue(k)` of a missing key is the zero value (Kotlin throws); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
-- **Not supported yet (reported at the call):** `m[k]` (it is `V?`, nullable types are S3-09: use `getOrDefault` / `getValue`); printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type (Q11); `Pair` as a value (S2-08); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
+- **Not supported yet (reported at the call):** printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type (Q11); `Pair` as a value (S2-08); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
 
 ### Transforms (S2-04)
 
@@ -291,7 +290,8 @@ plain Go loop, the lambda is inlined (no closure) and the result is a new list. 
 - **Differences from Kotlin:** `take(n)`, `drop(n)`, `chunked(n)` and `windowed(n)` with a negative or zero size give an empty result
   or a Go panic instead of Kotlin's `IllegalArgumentException` (S2-09 / S4); `sorted()` and `sortedBy { }` need a key that compares with Go
   operators (numbers, `String`, `Char`); a key of a user class that implements `Comparable` is not supported yet.
-- **Not in this section yet:** `mapNotNull`, `filterNotNull` (nullable results, S3-09); `zip`, `associate`, `mapValues`, `Map.filter` (`Pair` and
+- `filterNotNull()` and `mapNotNull { }` (S3-09) keep the elements that are not `null`; `List<Int?>` is `[]*int`, the result `[]int`.
+- **Not in this section yet:** `zip`, `associate`, `mapValues`, `Map.filter` (`Pair` and
   `Map.Entry` values, S2-08); `Set`, array, `Iterable` and `Sequence` receivers; `sortedWith` and comparators.
 
 ### Aggregates and search (S2-05)
@@ -315,7 +315,7 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
   empty list (or with no match) abort with a Go `panic("...")` carrying Kotlin's message (`List is empty.`); the Kotlin exception types
   (`NoSuchElementException`, `UnsupportedOperationException`) are S4-02. `sum`, `count`, `any`, `all`, `none`, `average` of an empty list are
   the mathematical values (`average` is NaN).
-- **Nullable results** (`firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `reduceOrNull`) are S3-09.
+- **Nullable results** (`firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `maxByOrNull`, `reduceOrNull`; S3-09) are the same loops with an empty result of `null` (`nil`, a `*int` for `Int`).
 - **`min` / `max` / `minBy` / `maxBy` on `Double`:** a NaN is not ordered as in Kotlin (`minOf`/`maxOf` propagate it): the result depends on
   where the NaN is in the list.
 - **Not yet:** `sumOf` for `Long` and `Double` selectors (the overloads by lambda result type are ambiguous, Q78); `sumOf` returns an `Int`
@@ -351,7 +351,7 @@ count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"h�
   Code that counts characters uses `runeCount()`; a `padStart` with a non-ASCII pad character overshoots.
 - `lines()` splits on `\n` only: a `\r\n` line keeps its `\r` (Kotlin also splits on `\r`).
 - `trim` and friends use Go's `unicode.IsSpace`, which is close to Kotlin's `isWhitespace` but not the same set.
-- `toInt`, `toLong`, `toDouble` panic with Kotlin's `NumberFormatException` message; `toIntOrNull` and `toDoubleOrNull` are S3-09. A negative
+- `toInt`, `toLong`, `toDouble` panic with Kotlin's `NumberFormatException` message; `toIntOrNull()` and `toDoubleOrNull()` return `null` (a `*int` / `*float64`, S3-09). A negative
   `repeat`, an out-of-range `substring` and `first()` / `last()` of an empty string are Go panics until S4-02.
 - `StringBuilder.append` and `appendLine` are statements: their `StringBuilder` result cannot be used (no chaining yet, Q63). A
   `StringBuilder` in a signature needs the `strings` import, which only the constructor registers (Q79).
@@ -422,8 +422,8 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
 | `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
 
-- Not yet: `open` / `abstract` / `super` and `override` of anything but an interface member (S3-06), `data` (S3-02), `object` / `companion` (S3-03), generics (S3-13), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
-- Not yet: `?.`, `?:`, `!!` and smart casts on nullable class references (S3-09); a nullable reference can be declared, compared with `null` and passed around.
+- Not yet: `data` (S3-02), `object` / `companion` (S3-03), generics (S3-13), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
+- Nullable references: see [Nullability](#nullability-s3-09).
 - Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
 
 ### Interfaces (S3-05)
@@ -460,8 +460,99 @@ func (c *Circle) Describe() string { return shape_describe(c) } // forwarding me
 | a nullable class reference used as an interface value | `rt.IfaceOrNil[Shape](p)`: a nil `*Circle` inside a Go interface would be non-nil, the call turns it into the nil interface (assignments, arguments, returns) |
 
 - Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
-- Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is reported as unsupported until S3-06.
-- Not yet: generic interfaces (S3-13), interface delegation `by` (S3-16), sealed interfaces (S3-07), `is Shape` checks (S3-08), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+- Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is the package function of that default, `a_f(c)` (S3-06).
+- Not yet: generic interfaces (S3-13), interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+
+### Inheritance and its cost (S3-06, [ADR-0002](adr/0002-inheritance-lowering.md))
+
+A class is `final` unless it is `open` or `abstract`. Go's struct embedding promotes methods but does not make them virtual, so an open class is **two Go
+types** and a final class stays one struct (no `self`, no interface: nothing of the cost below).
+
+```kotlin
+abstract class Shape(val name: String) { abstract fun area(): Double; open fun describe() = name + " area=" + area(); fun twice() = describe() + describe() }
+class Circle(val r: Double) : Shape("circle") { override fun area() = 3.0 * r * r; override fun describe() = "round " + super.describe() }
+```
+```go
+type Shape interface { isShape(); Name() string; Area() float64; Describe() string; Twice() string }
+type ShapeBase struct { self Shape; name_ string }
+func initShape(s *ShapeBase, name string) { s.name_ = name }
+func (s *ShapeBase) Describe() string { return s.name_ + " area=" + rt.FormatDouble(s.self.Area()) }   // virtual: through self
+
+type Circle struct { ShapeBase; R float64 }
+func NewCircle(r float64) *Circle { c := &Circle{}; c.ShapeBase.self = c; initShape(&c.ShapeBase, "circle"); c.R = r; return c }
+func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() }                          // super.describe(): static
+```
+
+| Kotlin | Go |
+|---|---|
+| `open class Shape` / `abstract class Shape` | the **interface** `Shape` (all members, the type of every Kotlin value of that class, `nil` is `null`) and the struct `ShapeBase` with a field `self` and the data |
+| `class Circle : Shape(...)` (final) | `type Circle struct { ShapeBase; ... }`, `*Circle` as its value type; no `self` field of its own |
+| `open class Square : Shape(...)` | the interface `Square` (embeds `Shape`), the struct `SquareBase` (embeds `ShapeBase`, has its own `self`) |
+| `open` / `override` / `abstract` member | a method of the interface; an abstract member has no method on the struct; an override is a method of the subclass with the **same Go name** |
+| a virtual call inside the class (`describe()` in `twice()`) | `s.self.Describe()`; `this` as a value is `s.self` |
+| `final`, `private` member, any call inside a final class | a static method call |
+| `super.f()` | `c.ShapeBase.F()` (static, the embedded struct); `super<I>.f()` of an interface default: `i_f(c)` |
+| constructor of an open class | `initShape(s *ShapeBase, ...)` runs the constructor on an allocated value; `NewShape(...) Shape` (not for an abstract class) allocates, sets `self`, calls it |
+| constructor of a subclass | allocates, **sets `self` of every open level first**, then calls `initBase(&c.ShapeBase, args)` and runs its own initialisers and body |
+| property of an open class | accessor methods `Name()` / `SetName(v)` on the interface, the field is `name_` (inside its own class a final property is the field); `protected` is unexported |
+| field of a subclass named like a base member | mangled: `sound_2` |
+| `x is Shape`, `x !is Shape` | `rt.Is[Shape](x)` (a type assertion; an unexported marker method `isShape()` keeps unrelated types out), `!rt.Is[...]` |
+| `x as Shape`, `x as? Shape` | `rt.As[Shape](x, "Shape")` (panics with a ClassCastException message when it fails, S3-08), `rt.AsOrNil[Shape](x)`; a smart cast after `is` is `s.(*Circle).R`, or a narrowed temporary inside `if (s is Circle)` (see Casts) |
+| `a === b` of references of classes / interfaces | `a == b` (a pointer and an interface value that holds it compare in Go) |
+
+- **A base constructor or `init` block that calls an open method reaches the override**, as in Kotlin, because `self` is set before any initialiser runs. The subclass's own
+  properties are not initialised yet: they hold the Go zero value (`0`, `false`, `""`; Kotlin shows `0`, `false`, `null`; Q95).
+- Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
+  still a pointer to one struct; nothing is copied.
+- Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
+- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, generic open classes (S3-13), a class that extends an exception
+  or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
+
+### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
+
+`Any` is Go's `any`. A value of `Any` holds a Go value of its Kotlin type: `Int` is `int`, `Long` is `int64`, `String` is `string`, a final class is a `*T`, an
+interface or open class is the interface value. `(x as Any) is Int` is true for `3` and false for `3L`.
+
+| Kotlin | Go |
+|---|---|
+| `x is T`, `x !is T` | `rt.Is[T](x)`, `!rt.Is[T](x)` |
+| `x as T` (primitive, class, interface) | `rt.As[T](x, "T")`: `x` when it holds a T, else a panic with `ClassCastException: <Go type of x> cannot be cast to T` (catchable with S4-01) |
+| `x as? T` (class, interface) | `rt.AsOrNil[T](x)`: `x` or nil |
+| `x as? Int` (primitive) | `rt.AsPtrOrNil[int](x)`: a `*int`, the box of `Int?` |
+| `x as Any` of a non-null value | `x` |
+| smart cast of `x` to `T` in a branch of `if (x is T)` | `if _t1, _t2 := x.(T); _t2 { ... _t1 ... }`; without a use of the value it is `_, _t2 := x.(T)` |
+| any other smart cast of `x` to `T` | `x.(T)` |
+| `isT<String>(v)` of `inline fun <reified T> isT(x: Any) = x is T` | `rt.Is[string](v)`: the inlined body (no helper function of its own) |
+
+- The operand must be `Any` or an interface / open class of the user's code. The target is a primitive, `Any`, or a class or interface of the user's
+  code. Anything else (`is List<*>`, `is Color`, `as Circle?`, `is Int?`) is reported unsupported at the operator.
+- `Int?` (a box, `*int`) given to `Any` is reported unsupported: the box would be stored instead of the value (Q103).
+- The comma-ok narrowing applies to an `if` / `when` branch whose condition is one `is` test of a local `val` or parameter, or a conjunction of such tests
+  without an `else`, where each conjunct after the first becomes a nested `if`. With an `else`, a conjunction keeps `rt.Is` and the repeated assertion (Q101).
+- A comparison on a smart-cast `Any` (`x > 2` after `x is Int`) is unsupported (Q102, the same gap as Q99).
+- A failed `as` is a Go panic with the ClassCastException text until S4-01 (Q100). `null as T` panics with the NullPointerException text.
+
+### Extensions (S3-10)
+
+An extension function is a package-level Go function with the receiver as its first parameter, named `<Receiver>_<name>` (D22: exported when the
+declaration is public; the receiver's type is part of the name, so same-named extensions on different receivers do not clash). The receiver's Go
+parameter is named after its type (`s` for a `String`) and gets a `_` suffix when the body has a local of that name.
+
+| Kotlin | Go |
+|---|---|
+| `fun String.shout() = uppercase() + "!"`; `"a".shout()` | `func String_shout(s string) string { return strings.ToUpper(s) + "!" }`; `String_shout("a")` |
+| `fun Int.twice(): Int`; `5.twice()` | `func Int_twice(i int) int`; `Int_twice(5)` |
+| `fun String.describe()` and `fun Int.describe()` | `String_describe(s string)` and `Int_describe(i int)` |
+| `fun String?.orEmpty2(): String = this ?: "empty"` | `func StringOrNull_orEmpty2(s *string) string`: a nullable receiver is a pointer, `nil` is null |
+| `fun Named.hello() = "hello " + label()` (an interface receiver) | `func Named_hello(n Named) string { return "hello " + n.Label() }`: the calls on the receiver dispatch dynamically |
+| `val String.doubled: String get() = this + this` | `func String_getDoubled(s string) string`; a read is the call `String_getDoubled(x)`, no field |
+| `var Box.value: Int` with `get` and `set` | `Box_getValue(b *Box) int` and `Box_setValue(b *Box, x int)`; `b.value = 50` is the call `Box_setValue(b, 50)` |
+| `fun Int.greet()` declared in a final class `Greeter` | a method `func (g *Greeter) Greet(i int) string`; `4.greet()` in the class is `g.Greet(4)` |
+
+- Not yet, each reported with its position: an extension property declared in a class (S3-10 follow-up), an extension member of an open class, an interface
+  or an enum (it would belong to the virtual method set), an extension on a companion object (S3-03 follow-up), a generic receiver (S3-13), a lambda with
+  receiver (S3-15).
+- `s[i]` on a `String` is typed `Byte` by the stdlib stub, so `val c: Char = s[i]` does not compile (Q104).
 
 ### Enums (S3-04)
 
@@ -504,7 +595,7 @@ func ColorValueOf(name string) Color { /* switch name { case "RED": return Color
 | `when (c) { RED -> ..; GREEN -> .. }` | `switch c { case ColorRed: ... }`; a `when` that covers every entry has no dead `default` panic (as a value, its last case is the `default:`) |
 | `Map<Color, V>`, `c == Color.RED` | `map[Color]V`, `c == ColorRed` |
 
-- Not yet: entries with their own body or abstract members, an enum constructor that does more than set properties (an `init` block with statements), a secondary constructor (all Q89); a nullable enum `Color?` (S3-09).
+- Not yet: entries with their own body or abstract members, an enum constructor that does more than set properties (an `init` block with statements), a secondary constructor (all Q89); a nullable enum `Color?` is `*Color` (S3-09).
 - Package-level tables are initialised by Go in dependency order, not source order (see top-level properties), which is what makes `val shout = label + "!"` work.
 
 ### Objects and companions (S3-03)
@@ -545,8 +636,35 @@ func PointOrigin() *Point { return NewPoint(0, 0) }
 
 - Not yet, each reported at its `.kt` position: a companion implementing an interface or any other supertype, an extension function on a
   companion, an `init` block in a companion, a custom accessor of a companion property, an anonymous object `object : Iface { ... }`
-  (S3-17), inheritance of an object (S3-06).
+  (S3-17), an `object` that extends a class (S3-06 follow-up).
 - An object whose initialiser reads the object itself deadlocks on its `sync.Once` (Q93).
+
+### Nullability (S3-09)
+
+A nullable class or interface is the Go value that already has `nil` (`*T`, an interface value). A nullable **value type** (`Int?`, `String?`, `Color?`, ...) is a
+pointer to a box: `Int?` is `*int`, `String?` is `*string`, `Double?` is `*float64`, an enum `Color?` is `*Color`. A box is made by `rt.Ptr(v)` and is never written
+afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := a`, and `a = 6` makes a new box instead of writing into the old one (`b` keeps 5).
+
+| Kotlin | Go |
+|---|---|
+| `val n: Int? = 3`, `return 5` in a function of `Int?`, an argument of `Int?`, `listOf<Int?>(1, null)` | `rt.Ptr(3)` (the type argument only when Go would default the constant to another type: `rt.Ptr[int64](3)`); `[]*int{rt.Ptr(1), nil}` |
+| `null` | `nil` |
+| `if (n != null) n + 1`, any smart cast of `Int?` to `Int` | `*n + 1`: the box is read, no `*` in the Kotlin source |
+| `n == 3`, `n != 3` | `rt.EqVal(n, 3)`, `!rt.EqVal(n, 3)`: equality of the values, never of the addresses |
+| `a == b`, both `Int?` | `rt.EqPtr(a, b)` (both `null` is equal) |
+| `n == null`, `c == null` | `n == nil`, `c == nil` |
+| `a?.b?.c` | a chain of temporaries and `if _t == nil { _t2 = nil } else { _t2 = _t.B }`; the receiver is evaluated once (`_t1 := top(t)`) |
+| `x ?: y` | `_t := x; if _t == nil { r = y } else { r = *_t }`; `x ?: return v` / `x ?: throw ...` branch ends in `return v` / `panic(...)` |
+| `x?.let { ... }`, `a?.f()` as a statement | the safe-call branch above; `let` is inlined (S2-02) |
+| `n!!`, `c!!` | `rt.Deref(n)` (value) / `rt.NotNil(c)` (reference); `nil` panics with `NullPointerException` |
+| `"$n"`, `println(n)` of `Int?` | `rt.Str(n)` (the value, or `null`); `Double?` / `Float?` / `Char?` use `rt.StrDouble` / `rt.StrFloat` / `rt.StrChar` |
+| `map[k]` (`Map.get`) | `rt.Lookup(m, k)` for a value type (the box, `nil` when the key is missing: a stored `0` is not null), `m[k]` for a class value |
+| `xs.firstOrNull()`, `find { }`, `minOrNull()`, ... | inline loops that end in `nil`; `takeIf { }` / `takeUnless { }` are `if cond { rt.Ptr(v) } else { nil }` |
+| `s.toIntOrNull()`, `toDoubleOrNull()` | `strutil.AtoiOrNil(s)`, `strutil.ParseFloatOrNil(s)` |
+
+- `x!!` on `null` is a Go panic whose message is `NullPointerException`; the exception class (and `catch`) arrives with S4-01 (Q97). `throw Throwable("message")` is `panic("message")` until then.
+- Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `lateinit` checks, `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
+- A nullable class reference stored into an interface type goes through `rt.IfaceOrNil` (S3-05), unchanged.
 
 ## Stage S4 · Exceptions
 

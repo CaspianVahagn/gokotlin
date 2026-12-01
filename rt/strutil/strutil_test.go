@@ -96,3 +96,41 @@ func TestMalformedPanics(t *testing.T) {
 		}()
 	}
 }
+
+func TestAtoiOrNil(t *testing.T) {
+	seven := 7
+	tests := []struct {
+		in   string
+		want *int
+	}{
+		{"7", &seven},
+		{"x7", nil},
+		{"", nil},
+		{"7.5", nil},
+		{"99999999999999999999", nil},
+	}
+	for _, tt := range tests {
+		got := AtoiOrNil(tt.in)
+		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+			t.Errorf("AtoiOrNil(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestParseFloatOrNil(t *testing.T) {
+	half := 0.5
+	tests := []struct {
+		in   string
+		want *float64
+	}{
+		{"0.5", &half},
+		{"abc", nil},
+		{"", nil},
+	}
+	for _, tt := range tests {
+		got := ParseFloatOrNil(tt.in)
+		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+			t.Errorf("ParseFloatOrNil(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}

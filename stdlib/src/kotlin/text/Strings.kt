@@ -74,15 +74,23 @@ public fun String.runeCount(): Int
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Bytes(\$0)")
 public fun String.bytes(): List<Byte>
 
-/** A decimal `Int`; a bad input is a Go panic with Kotlin's NumberFormatException message until S4-02. `toIntOrNull` is S3-09. */
+/** A decimal `Int`; a bad input is a Go panic with Kotlin's NumberFormatException message until S4-02. */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Atoi(\$0)")
 public fun String.toInt(): Int
+
+/** The decimal `Int` or `null` (a `*int`, S3-09). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.AtoiOrNil(\$0)")
+public fun String.toIntOrNull(): Int?
 
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.ParseInt64(\$0)")
 public fun String.toLong(): Long
 
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.ParseFloat(\$0)")
 public fun String.toDouble(): Double
+
+/** The number or `null` (a `*float64`, S3-09). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.ParseFloatOrNil(\$0)")
+public fun String.toDoubleOrNull(): Double?
 
 /** The string padded at the start with [padChar] to [length] bytes (D7); the pad is ASCII for an exact length. */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.PadStart(\$0, \$1, \$2)")

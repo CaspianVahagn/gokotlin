@@ -4,7 +4,7 @@ class Outer(val n: Int) {
 
 class Plain(val v: Int)
 
-open class Base(val b: Int)
+data class Pt(val x: Int)
 
 fun main() {
     val p = Plain(1)

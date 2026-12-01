@@ -18,6 +18,15 @@ func Atoi(s string) int {
 	return n
 }
 
+// AtoiOrNil is Kotlin's String.toIntOrNull: the box of a decimal Int, or nil (null) on bad input (S3-09).
+func AtoiOrNil(s string) *int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return nil
+	}
+	return &n
+}
+
 // ParseInt64 is Kotlin's String.toLong.
 func ParseInt64(s string) int64 {
 	n, err := strconv.ParseInt(s, 10, 64)
@@ -34,6 +43,15 @@ func ParseFloat(s string) float64 {
 		panic(numberFormatError(s))
 	}
 	return f
+}
+
+// ParseFloatOrNil is Kotlin's String.toDoubleOrNull: the box of the number, or nil (null) on bad input (S3-09).
+func ParseFloatOrNil(s string) *float64 {
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return nil
+	}
+	return &f
 }
 
 // PadStart is Kotlin's String.padStart: s after as many copies of c as are needed to reach n bytes.

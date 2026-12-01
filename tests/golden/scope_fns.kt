@@ -11,4 +11,8 @@ fun main() {
     println(w)
     val u = run { 7 + 1 }
     println(u)
+    println(7.takeIf { it > 5 })
+    println(7.takeIf { it > 10 })
+    println(7.takeUnless { it > 10 })
+    println("kt".takeIf { it.length > 5 } ?: "short")
 }

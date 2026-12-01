@@ -131,10 +131,12 @@ class CallLoweringTest {
     }
 
     @Test
-    fun `a nullable value in a template is reported`(@TempDir dir: Path) {
-        val r = compile(dir, "private fun f(s: String?) = \"\$s\"\n\nfun main() {\n    println(f(null))\n}\n")
+    fun `a nullable class reference in a template is reported, a nullable value prints its value or null`(@TempDir dir: Path) {
+        val r = compile(dir, "class Box\n\nprivate fun f(b: Box?) = \"\$b\"\n\nfun main() {\n    println(f(null))\n}\n")
         assertEquals(1, r.exitCode)
         assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:") && "error: unsupported:" in it }, r.diagnostics.toString())
+        val code = go(dir, "private fun f(s: String?, n: Int?) = \"\$s \$n\"\n\nfun main() {\n    println(f(null, 2))\n}\n")
+        assertTrue("rt.Str(s) + \" \" + rt.Str(n)" in code, code)
     }
 
     // ---------------------------------------------------------------- top-level properties

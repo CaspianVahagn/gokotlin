@@ -6,7 +6,8 @@ import gokotlin.internal.GoIntrinsic
 
 // Collection aggregates and search (S2-05). Inline Kotlin over `List<T>`: a reduction is a loop over the elements with a local
 // accumulator, an early exit (`any`, `all`, `first(predicate)`, `indexOfFirst`) is a `break`, so no full scan is made and no
-// lambda or stdlib call remains. The nullable forms (`firstOrNull`, `find`, `minOrNull`, `reduceOrNull`, ...) need S3-09.
+// lambda or stdlib call remains. The nullable forms (`firstOrNull`, `find`, `minOrNull`, `reduceOrNull`, ...) are S3-09: the same loops,
+// an empty result is `null` (a `*int` for `Int`, `nil` for a class reference).
 
 /**
  * Aborts the program with a Go panic carrying [message]. The empty-collection exceptions of Kotlin (`NoSuchElementException`,
@@ -193,6 +194,121 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.maxBy(selector:
         }
     }
     return best
+}
+
+// ------------------------------------------------------------ the nullable forms (S3-09)
+
+public inline fun <reified T> List<T>.firstOrNull(): T? {
+    if (isEmpty()) {
+        return null
+    }
+    return this[0]
+}
+
+/** The first element for which [predicate] holds, or `null`; the scan stops there. */
+public inline fun <reified T> List<T>.firstOrNull(predicate: (T) -> Boolean): T? {
+    for (element in this) {
+        if (predicate(element)) {
+            return element
+        }
+    }
+    return null
+}
+
+public inline fun <reified T> List<T>.find(predicate: (T) -> Boolean): T? {
+    for (element in this) {
+        if (predicate(element)) {
+            return element
+        }
+    }
+    return null
+}
+
+public inline fun <reified T> List<T>.lastOrNull(): T? {
+    if (isEmpty()) {
+        return null
+    }
+    return this[size - 1]
+}
+
+/** The last element for which [predicate] holds, or `null`; the scan runs from the end. */
+public inline fun <reified T> List<T>.lastOrNull(predicate: (T) -> Boolean): T? {
+    for (i in 0 until size) {
+        val element = this[size - 1 - i]
+        if (predicate(element)) {
+            return element
+        }
+    }
+    return null
+}
+
+public inline fun <reified T : Comparable<T>> List<T>.minOrNull(): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        if (orderedLess(element, best)) {
+            best = element
+        }
+    }
+    return best
+}
+
+public inline fun <reified T : Comparable<T>> List<T>.maxOrNull(): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    for (element in this) {
+        if (orderedGreater(element, best)) {
+            best = element
+        }
+    }
+    return best
+}
+
+public inline fun <reified T, reified K : Comparable<K>> List<T>.minByOrNull(selector: (T) -> K): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        if (orderedLess(key, bestKey)) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+public inline fun <reified T, reified K : Comparable<K>> List<T>.maxByOrNull(selector: (T) -> K): T? {
+    if (isEmpty()) {
+        return null
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        if (orderedGreater(key, bestKey)) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+public inline fun <reified S, reified T : S> List<T>.reduceOrNull(operation: (acc: S, T) -> S): S? {
+    if (isEmpty()) {
+        return null
+    }
+    var accumulator: S = this[0]
+    for (i in 1 until size) {
+        accumulator = operation(accumulator, this[i])
+    }
+    return accumulator
 }
 
 // `sum` and `average` by element type: the sum of `Int` is an `Int` (wraps as Int arithmetic does), `Long` a `Long`, `Double` a `Double`.

@@ -92,8 +92,7 @@ object Builtins {
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS) return CalleeKind.Primitive(owner, name)
-            val hint = if (name == "get" && owner.startsWith("kotlin.collections.") && owner.endsWith("Map")) " (`map[key]` is `V?`, which needs nullable types, S3-09; use getOrDefault(key, default) or getValue(key))" else ""
-            return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping$hint")
+            return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping")
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
         val property = callee.correspondingPropertySymbol?.owner
@@ -139,7 +138,8 @@ object Builtins {
         f.annotations.firstOrNull { it.type.classFqName == GO_INTRINSIC }?.let { ann ->
             val target = (ann.arguments.getOrNull(0) as? IrConst)?.value as? String ?: return null
             val into = ((ann.arguments.getOrNull(1) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
-            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true)
+            val ref = ((ann.arguments.getOrNull(3) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
+            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref)
         }
         if (f is IrSimpleFunction && f.isFakeOverride) {
             for (o in f.overriddenSymbols) intrinsic(o.owner)?.let { return it }

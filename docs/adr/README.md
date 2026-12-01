@@ -14,6 +14,7 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | # | Title | Status | Ticket |
 |---|---|---|---|
 | 0001 | frontend-configuration | Accepted | S0-01 |
-| 0002 | inheritance-lowering | Planned | S3-06 |
+| 0002 | inheritance-lowering | Accepted | S3-06 |
 | 0003 | generics | Planned | S3-13 |
 | 0004 | mutablelist-representation | Accepted | S2-03 |
+| 0005 | casts | Accepted | S3-08 |
