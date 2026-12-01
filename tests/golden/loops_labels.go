@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line loops_labels.kt:1:1
-func find() int {
+func Find() int {
 	found := -1
 outer:
 //line loops_labels.kt:3:12
@@ -25,7 +25,7 @@ outer:
 	return found
 }
 
-func grid() {
+func Grid() {
 outer:
 //line loops_labels.kt:16:12
 	for i := 1; i <= 3; i++ {
@@ -45,7 +45,7 @@ outer:
 	}
 }
 
-func whileLabel() int {
+func WhileLabel() int {
 	n := 0
 scan:
 //line loops_labels.kt:27:11
@@ -70,7 +70,7 @@ scan:
 }
 
 //line loops_labels.kt:40:1
-func twice() {
+func Twice() {
 a:
 //line loops_labels.kt:41:8
 	for i := 0; i <= 2; i++ {
@@ -98,7 +98,7 @@ a2:
 }
 
 //line loops_labels.kt:56:1
-func inWhen() {
+func InWhen() {
 loop:
 //line loops_labels.kt:57:5
 	for i := 1; i <= 5; i++ {
@@ -117,7 +117,7 @@ loop:
 }
 
 //line loops_labels.kt:67:1
-func plain() {
+func Plain() {
 	for i := 0; i <= 2; i++ {
 		for j := 0; j <= 2; j++ {
 			if j == 1 {
@@ -130,7 +130,7 @@ func plain() {
 	}
 }
 
-func unusedLabel() {
+func UnusedLabel() {
 	for i := 0; i <= 1; i++ {
 //line loops_labels.kt:77:29
 		fmt.Println(i)
@@ -139,11 +139,11 @@ func unusedLabel() {
 
 //line loops_labels.kt:80:1
 func main() {
-	fmt.Println(find())
-	grid()
-	fmt.Println(whileLabel())
-	twice()
-	inWhen()
-	plain()
-	unusedLabel()
+	fmt.Println(Find())
+	Grid()
+	fmt.Println(WhileLabel())
+	Twice()
+	InWhen()
+	Plain()
+	UnusedLabel()
 }

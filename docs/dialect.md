@@ -160,21 +160,42 @@ fun sum(vararg xs: Int)                       // sum(1, 2) / sum(*arr)  -> sum(1
 - Arrays are only what `vararg` needs so far: `arrayOf` / `intArrayOf` ... literals, `size`, `a[i]` and `a[i] = v`. Constructors with a size, `for (x in array)` and the array functions come with the collections (S2-03).
 - Defaults of constructors (S3-01), of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
 
+### Names (S1-10)
+
+Every Go name comes from one place (`GoNaming`), so a declaration and each reference to it always agree.
+
+| Kotlin | Go |
+|---|---|
+| `fun fib()` (public, the default) | `func Fib()`: exported |
+| `internal fun`, `private fun`, `private val` | unexported (`foo`, first letter lower case) |
+| `fun main()` | `func main()`: never capitalised |
+| a Go keyword (`type`, `range`, `func`, `map`, ...) | suffix `_`: `type_`; if `type_` exists the suffix repeats (`type__`) |
+| a predeclared name the generated code uses (`len`, `append`, `make`, `string`, `int`, `error`, `nil`, `true`, ...) as a local or top-level name | suffix `_`: `len_`, `string_` (the generated code keeps calling the real `len`) |
+| a name of the shape `_t<digits>` | `_t1_` (the compiler temporaries are `_t<n>`) |
+| `init` as a top-level name | `init_` / exported `Init` |
+| backticked names (`` `my name` ``) | invalid characters become `_` (`my_name`); a clash with an existing name adds `_` |
+| overloads: several functions with one name | every one mangled by its parameter types: `parse_String`, `parse_Int`, `parse_Int_Int`, `parse_None` (no parameters) |
+| `foo` and `Foo` both public, a property and a function of one name, equal names in two files | the first in declaration order keeps the name, the others get `_2`, `_3` |
+| a local named like a package-level Go name or an imported package (`fmt`, `math`, ...) | suffix `_`, so `val sum = sum(xs)` still calls the function |
+
+- Public overloads are mangled the same way as private ones for now; an exported API with overloads will need `@GoName` (S6, Q55).
+- A rename by suffix is silent today (Q56). All user files are one Go package `main` (Q57).
+
 ### Top-level properties and `const val` (S1-09)
 
 | Kotlin | Go |
 |---|---|
 | `const val MAX = 10` | `const MAX = 10` (`const BIG int64 = 1099511627776` when the Go default type would differ) |
-| `val greeting = "hi " + name()` | `var greeting = "hi " + name()` |
-| `var counter = 0`, `counter++`, `counter = 1` | `var counter = 0`, `counter++`, `counter = 1` (the default accessors are the variable itself) |
-| `val twice: Int get() = n * 2` | `func getTwice() int { return n * 2 }`, a read is `getTwice()` |
-| `var t = 0; set(v) { field = v * 2 }` | `var t = 0` and `func setT(v int) { t = v * 2 }`, a write is `setT(4)` |
-| an initializer that needs statements | `var label = func() string { ...; return _t1 }()` |
+| `val greeting = "hi " + name()` | `var Greeting = "hi " + Name()` (`public`; `private val` gives `greeting`) |
+| `var counter = 0`, `counter++`, `counter = 1` | `var Counter = 0`, `Counter++`, `Counter = 1` (the default accessors are the variable itself) |
+| `val twice: Int get() = n * 2` | `func GetTwice() int { return N * 2 }`, a read is `GetTwice()` |
+| `var t = 0; set(v) { field = v * 2 }` | `var T = 0` and `func SetT(v int) { T = v * 2 }`, a write is `SetT(4)` |
+| an initializer that needs statements | `var Label = func() string { ...; return _t1 }()` |
 
 - **Initialisation order differs from Kotlin.** Kotlin runs top-level initializers in textual order; Go initialises package variables in *dependency order*. With `val derived = next()` above `val base = 5` and `fun next() = base + 1`, Kotlin on the JVM reads `base` as `0` and `derived` is `1`; gokotlin initialises `base` first and `derived` is `6`. (A direct forward reference `val b = a + 1` before `val a = 5` is a Kotlin compile error, it only happens through a function.) Initializers with side effects run in Go's order; a dependency cycle through functions (`val x = f()` where `f` reads `x`) is a Go compile error ("initialization cycle"), not a `0` as on the JVM. Across several files of one package Go's dependency analysis applies too, and otherwise the order in which the files are given to the compiler.
 - A `const val` read is replaced by its value by the frontend, so the generated Go declares `const MAX = 10` and uses `10`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
 - **Evaluation order:** Kotlin reads `counter` in `counter + bump()` before the call; Go reads it after. A read of a `var` property (or of an array element) next to a later call is copied to a temporary first (`_t1 := counter`), as for closure variables (Q41, Q48).
-- Names are the Kotlin names (no exported capitalisation until S1-10); a property and a function of the same name clash in Go and are reported as unsupported. Delegated properties (`by lazy`, S3-16), extension properties (S3-10) and `lateinit` (S3-01) are reported.
+- Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties (`by lazy`, S3-16), extension properties (S3-10) and `lateinit` (S3-01) are reported.
 
 ### Unused locals (S1-11)
 

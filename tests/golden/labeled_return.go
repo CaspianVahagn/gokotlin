@@ -5,17 +5,17 @@ package main
 import "fmt"
 
 //line labeled_return.kt:1:1
-func apply(f func(int) int, x int) int {
+func Apply(f func(int) int, x int) int {
 //line labeled_return.kt:1:47
 	return f(x)
 }
 
 //line labeled_return.kt:3:1
-func runIt(f func()) {
+func RunIt(f func()) {
 	f()
 }
 
-func outer(n int) int {
+func Outer(n int) int {
 	double := func(x int) int {
 //line labeled_return.kt:8:38
 		if x < 0 {
@@ -26,7 +26,7 @@ func outer(n int) int {
 		return x * 2
 	}
 //line labeled_return.kt:9:5
-	r := apply(func(x int) int {
+	r := Apply(func(x int) int {
 		if x > 100 {
 //line labeled_return.kt:10:22
 			return 100
@@ -38,9 +38,9 @@ func outer(n int) int {
 }
 
 func main() {
-	fmt.Println(outer(-5))
-	fmt.Println(outer(7))
-	fmt.Println(apply(func(x int) int {
+	fmt.Println(Outer(-5))
+	fmt.Println(Outer(7))
+	fmt.Println(Apply(func(x int) int {
 //line labeled_return.kt:19:30
 		if x > 100 {
 //line labeled_return.kt:19:39
@@ -50,12 +50,12 @@ func main() {
 		return x + 1
 	}, 500))
 //line labeled_return.kt:20:5
-	runIt(func() {
+	RunIt(func() {
 		fmt.Println("before")
 		return
 	})
 	stop := true
-	runIt(func() {
+	RunIt(func() {
 		fmt.Println("one")
 		if stop {
 //line labeled_return.kt:27:19

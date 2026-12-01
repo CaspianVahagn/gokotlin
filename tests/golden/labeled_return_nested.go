@@ -5,13 +5,13 @@ package main
 import "fmt"
 
 //line labeled_return_nested.kt:1:1
-func apply(f func(int) int, x int) int {
+func Apply(f func(int) int, x int) int {
 //line labeled_return_nested.kt:1:47
 	return f(x)
 }
 
 //line labeled_return_nested.kt:3:1
-func outerReturns(n int) int {
+func OuterReturns(n int) int {
 //line labeled_return_nested.kt:5:9
 	if n < 0 {
 //line labeled_return_nested.kt:5:16
@@ -34,7 +34,7 @@ func outerReturns(n int) int {
 //line labeled_return_nested.kt:12:17
 		return g(a) + 1
 	}
-	return f(n) + apply(func(x int) int {
+	return f(n) + Apply(func(x int) int {
 //line labeled_return_nested.kt:14:36
 		if x == 3 {
 //line labeled_return_nested.kt:14:44
@@ -47,8 +47,8 @@ func outerReturns(n int) int {
 
 //line labeled_return_nested.kt:17:1
 func main() {
-	fmt.Println(outerReturns(-4))
-	fmt.Println(outerReturns(0))
-	fmt.Println(outerReturns(3))
-	fmt.Println(outerReturns(50))
+	fmt.Println(OuterReturns(-4))
+	fmt.Println(OuterReturns(0))
+	fmt.Println(OuterReturns(3))
+	fmt.Println(OuterReturns(50))
 }

@@ -247,22 +247,43 @@ data class BasicLit(val kind: LitKind, val value: String, override val pos: Sour
         fun int(v: Long, pos: SourcePos? = null) = BasicLit(LitKind.INT, v.toString(), pos)
         fun string(s: String, pos: SourcePos? = null) = BasicLit(LitKind.STRING, quote(s), pos)
 
-        /** Go interpreted string literal; non-ASCII and control characters are escaped, so output is plain ASCII. */
+        /**
+         * Go interpreted string literal; non-ASCII and control characters are escaped, so output is plain ASCII. Works on code
+         * points: a surrogate pair is one `\U0001f600`. A lone surrogate has no Go spelling ([hasLoneSurrogate] tells beforehand,
+         * callers report it as a diagnostic); it throws here.
+         */
         fun quote(s: String): String {
             val sb = StringBuilder("\"")
-            for (c in s) {
+            var i = 0
+            while (i < s.length) {
+                val cp = s.codePointAt(i)
+                i += Character.charCount(cp)
                 when {
-                    c == '"' -> sb.append("\\\"")
-                    c == '\\' -> sb.append("\\\\")
-                    c == '\n' -> sb.append("\\n")
-                    c == '\r' -> sb.append("\\r")
-                    c == '\t' -> sb.append("\\t")
-                    c.code < 0x20 || c.code == 0x7f -> sb.append("\\x%02x".format(c.code))
-                    c.code < 0x7f -> sb.append(c)
-                    else -> sb.append("\\u%04x".format(c.code)) // UTF-16 units: surrogates are handled by the caller
+                    cp in 0xD800..0xDFFF -> throw IllegalArgumentException("a lone surrogate cannot be written as a Go string literal")
+                    cp == '"'.code -> sb.append("\\\"")
+                    cp == '\\'.code -> sb.append("\\\\")
+                    cp == '\n'.code -> sb.append("\\n")
+                    cp == '\r'.code -> sb.append("\\r")
+                    cp == '\t'.code -> sb.append("\\t")
+                    cp < 0x20 || cp == 0x7f -> sb.append("\\x%02x".format(cp))
+                    cp < 0x7f -> sb.append(cp.toChar())
+                    cp < 0x10000 -> sb.append("\\u%04x".format(cp))
+                    else -> sb.append("\\U%08x".format(cp))
                 }
             }
             return sb.append('"').toString()
+        }
+
+        /** True when [s] has a UTF-16 surrogate that is not half of a valid pair. */
+        fun hasLoneSurrogate(s: String): Boolean {
+            var i = 0
+            while (i < s.length) {
+                val c = s[i]
+                if (Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1])) { i += 2; continue }
+                if (Character.isSurrogate(c)) return true
+                i++
+            }
+            return false
         }
     }
 }

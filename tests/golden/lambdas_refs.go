@@ -5,22 +5,22 @@ package main
 import "fmt"
 
 //line lambdas_refs.kt:1:1
-func ret(x int) int {
+func Ret(x int) int {
 //line lambdas_refs.kt:1:25
 	return x
 }
 
 //line lambdas_refs.kt:2:1
-func run0(f func(int)) {
+func Run0(f func(int)) {
 //line lambdas_refs.kt:2:30
 	f(1)
 }
 
 //line lambdas_refs.kt:3:1
 func main() {
-	run0(func(p0 int) {
+	Run0(func(p0 int) {
 //line lambdas_refs.kt:4:10
-		ret(p0)
+		Ret(p0)
 	})
 //line lambdas_refs.kt:5:5
 	loc := func(x int) int {

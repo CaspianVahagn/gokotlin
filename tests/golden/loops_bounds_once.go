@@ -5,33 +5,33 @@ package main
 import "fmt"
 
 //line loops_bounds_once.kt:1:1
-func bound(n int) int {
+func Bound(n int) int {
 	fmt.Println("bound")
 	return n
 }
 
-func start(n int) int {
+func Start(n int) int {
 	fmt.Println("start")
 	return n
 }
 
 func main() {
 //line loops_bounds_once.kt:13:18
-	_t1 := bound(2)
+	_t1 := Bound(2)
 //line loops_bounds_once.kt:13:5
 	for i := 0; i <= _t1; i++ {
 //line loops_bounds_once.kt:13:28
 		fmt.Println(i)
 	}
-	_t2 := start(1)
+	_t2 := Start(1)
 //line loops_bounds_once.kt:15:25
-	_t3 := bound(3)
+	_t3 := Bound(3)
 //line loops_bounds_once.kt:15:5
 	for i := _t2; i <= _t3; i++ {
 //line loops_bounds_once.kt:15:35
 		fmt.Println(i)
 	}
-	for i := start(0); i < 2; i++ {
+	for i := Start(0); i < 2; i++ {
 //line loops_bounds_once.kt:17:33
 		fmt.Println(i)
 	}
@@ -42,16 +42,16 @@ func main() {
 		limit = 1
 		fmt.Println(i)
 	}
-	_t5 := bound(2)
+	_t5 := Bound(2)
 //line loops_bounds_once.kt:24:31
-	_t6 := start(0)
+	_t6 := Start(0)
 //line loops_bounds_once.kt:24:5
 	for i := _t5; i >= _t6; i-- {
 //line loops_bounds_once.kt:24:41
 		fmt.Println(i)
 	}
 //line loops_bounds_once.kt:25:5
-	for i := bound(3) - 1; i >= 0; i-- {
+	for i := Bound(3) - 1; i >= 0; i-- {
 //line loops_bounds_once.kt:25:46
 		fmt.Println(i)
 	}

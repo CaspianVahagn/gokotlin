@@ -1,7 +1,7 @@
 Breakpoint 1 set at
-main.fib() ./fib.kt:3
+main.Fib() ./fib.kt:3
 n = 2
-main.fib
+main.Fib
 fib.kt:3
 main.main
 fib.kt:10

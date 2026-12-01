@@ -19,7 +19,7 @@ fun interface GoktLowering {
 /**
  * The ordered lowering list. Holds the passes implemented so far; later tickets insert in the order of the spec's
  * "Lowering order" diagram (inline S2-01, default args S1-06, local functions S1-07,
- * templates S1-05, classes S3, try/catch S4, naming S1-10). Reordering is allowed and must be recorded here.
+ * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
  * Current order (S1-03/S1-04/S1-06): call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
  * calls), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs

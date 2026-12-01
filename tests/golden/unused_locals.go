@@ -5,12 +5,12 @@ package main
 import "fmt"
 
 //line unused_locals.kt:1:1
-func sideEffect() int {
+func SideEffect() int {
 	fmt.Println("side")
 	return 7
 }
 
-func other(n int) {
+func Other(n int) {
 //line unused_locals.kt:8:5
 	var last int64 = 0
 //line unused_locals.kt:8:5
@@ -31,11 +31,11 @@ func main() {
 //line unused_locals.kt:17:5
 	_ = b
 	b = 3
-	c := sideEffect()
+	c := SideEffect()
 //line unused_locals.kt:19:5
 	_ = c
 	used := 5
 	fmt.Println(used)
-	other(2)
+	Other(2)
 	fmt.Println("ok")
 }

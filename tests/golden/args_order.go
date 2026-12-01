@@ -5,65 +5,65 @@ package main
 import "fmt"
 
 //line args_order.kt:1:1
-var counter = 0
+var Counter = 0
 
-func x() int {
+func X() int {
 	fmt.Println("x")
 	return 1
 }
 
-func y() int {
+func Y() int {
 	fmt.Println("y")
 	return 2
 }
 
-func z() int {
+func Z() int {
 	fmt.Println("z")
 	return 3
 }
 
-func next() int {
-	counter++
-	return counter
+func Next() int {
+	Counter++
+	return Counter
 }
 
-func diff(a int, b int) int {
+func Diff(a int, b int) int {
 //line args_order.kt:23:33
 	return a - b
 }
 
-func mid(a int, b int, c int) int {
+func Mid(a int, b int, c int) int {
 //line args_order.kt:26:61
 	return a*100 + b*10 + c
 }
 
-func dep(a int, b int, c int) int {
+func Dep(a int, b int, c int) int {
 //line args_order.kt:29:71
 	return a*100 + b*10 + c
 }
 
-func reads(a int, b int) int {
+func Reads(a int, b int) int {
 //line args_order.kt:32:49
 	return a*10 + b
 }
 
 //line args_order.kt:34:1
 func main() {
-	_t1 := x()
+	_t1 := X()
 //line args_order.kt:35:31
-	_t2 := y()
+	_t2 := Y()
 //line args_order.kt:35:5
-	fmt.Println(diff(_t2, _t1))
-	_t3 := z()
+	fmt.Println(Diff(_t2, _t1))
+	_t3 := Z()
 //line args_order.kt:36:5
-	fmt.Println(mid(1, y(), _t3))
-	_t4 := x()
+	fmt.Println(Mid(1, Y(), _t3))
+	_t4 := X()
 //line args_order.kt:37:13
 	_t5 := _t4 + 1
 //line args_order.kt:37:5
-	fmt.Println(dep(_t4, _t5, _t5*2))
-	fmt.Println(dep(x(), 5, 5*2))
-	_t6 := next()
+	fmt.Println(Dep(_t4, _t5, _t5*2))
+	fmt.Println(Dep(X(), 5, 5*2))
+	_t6 := Next()
 //line args_order.kt:39:5
-	fmt.Println(reads(_t6, counter))
+	fmt.Println(Reads(_t6, Counter))
 }

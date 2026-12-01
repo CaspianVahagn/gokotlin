@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line loops.kt:1:1
-func counting(n int) {
+func Counting(n int) {
 	for i := 0; i < n; i++ {
 //line loops.kt:2:26
 		fmt.Println(i)
@@ -23,7 +23,7 @@ func counting(n int) {
 }
 
 //line loops.kt:7:1
-func down(n int) {
+func Down(n int) {
 	for i := n; i >= 0; i-- {
 //line loops.kt:8:27
 		fmt.Println(i)
@@ -46,7 +46,7 @@ func down(n int) {
 }
 
 //line loops.kt:14:1
-func backwards(n int) {
+func Backwards(n int) {
 	for i := 3; i >= 1; i-- {
 //line loops.kt:15:34
 		fmt.Println(i)
@@ -64,7 +64,7 @@ func backwards(n int) {
 }
 
 //line loops.kt:20:1
-func letters() {
+func Letters() {
 	for c := 'a'; c <= 'e'; c++ {
 //line loops.kt:21:25
 		fmt.Println(int(c))
@@ -77,7 +77,7 @@ func letters() {
 }
 
 //line loops.kt:25:1
-func longs(n int64) {
+func Longs(n int64) {
 	var total int64 = 0
 	for i := int64(1); i <= n; i++ {
 //line loops.kt:27:22
@@ -87,7 +87,7 @@ func longs(n int64) {
 	fmt.Println(total)
 }
 
-func empty() {
+func Empty() {
 	for i := 5; i <= 1; i++ {
 //line loops.kt:32:21
 		fmt.Println(i)
@@ -105,7 +105,7 @@ func empty() {
 }
 
 //line loops.kt:37:1
-func sum(n int) int {
+func Sum(n int) int {
 	s := 0
 	for i := 1; i <= n; i++ {
 		if i%2 == 0 {
@@ -123,7 +123,7 @@ func sum(n int) int {
 	return s
 }
 
-func table(n int) {
+func Table(n int) {
 	for i := 1; i <= n; i++ {
 		for j := i; j <= n; j++ {
 			fmt.Println(i*10 + j)
@@ -131,7 +131,7 @@ func table(n int) {
 	}
 }
 
-func whileLoops() {
+func WhileLoops() {
 	i := 0
 	for i < 3 {
 		fmt.Println(i)
@@ -160,13 +160,13 @@ func whileLoops() {
 }
 
 func main() {
-	counting(3)
-	down(7)
-	backwards(3)
-	letters()
-	longs(4)
-	empty()
-	fmt.Println(sum(20))
-	table(2)
-	whileLoops()
+	Counting(3)
+	Down(7)
+	Backwards(3)
+	Letters()
+	Longs(4)
+	Empty()
+	fmt.Println(Sum(20))
+	Table(2)
+	WhileLoops()
 }

@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line trailing_lambda.kt:1:1
-func repeatN(n int, body func(int)) {
+func RepeatN(n int, body func(int)) {
 	for i := 1; i <= n; i++ {
 //line trailing_lambda.kt:2:21
 		body(i)
@@ -13,7 +13,7 @@ func repeatN(n int, body func(int)) {
 }
 
 //line trailing_lambda.kt:5:1
-func fold(start int, n int, step func(int, int) int) int {
+func Fold(start int, n int, step func(int, int) int) int {
 	acc := start
 	for i := 1; i <= n; i++ {
 //line trailing_lambda.kt:7:21
@@ -23,26 +23,26 @@ func fold(start int, n int, step func(int, int) int) int {
 	return acc
 }
 
-func withLabel(label string, body func()) {
+func WithLabel(label string, body func()) {
 	fmt.Println(label)
 	body()
 }
 
 func main() {
-	repeatN(3, func(it int) {
+	RepeatN(3, func(it int) {
 //line trailing_lambda.kt:17:18
 		fmt.Println(it)
 	})
 //line trailing_lambda.kt:18:5
-	fmt.Println(fold(0, 4, func(acc int, i int) int {
+	fmt.Println(Fold(0, 4, func(acc int, i int) int {
 //line trailing_lambda.kt:18:43
 		return acc + i
 	}))
 //line trailing_lambda.kt:19:5
-	withLabel("start", func() {
+	WithLabel("start", func() {
 		fmt.Println("inside")
 	})
-	repeatN(2, func(i int) {
+	RepeatN(2, func(i int) {
 //line trailing_lambda.kt:22:23
 		fmt.Println(i * 10)
 	})

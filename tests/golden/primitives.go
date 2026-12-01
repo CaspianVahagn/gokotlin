@@ -10,7 +10,7 @@ import (
 )
 
 //line primitives.kt:1:1
-func widths() {
+func Widths() {
 	i := 7
 	l := int64(i) * 2
 	s := int16(300)
@@ -33,7 +33,7 @@ func widths() {
 	fmt.Println(rt.FormatDouble(float64(f) * 3))
 }
 
-func division() {
+func Division() {
 	fmt.Println(7 / 2)
 	fmt.Println(-7 % 3)
 	a := -7
@@ -44,7 +44,7 @@ func division() {
 	fmt.Println(rt.FormatDouble(math.Mod(-7.5, 2)))
 }
 
-func bits() {
+func Bits() {
 	x := 12
 	fmt.Println(1 << 3)
 	fmt.Println(x << 2)
@@ -63,7 +63,7 @@ func bits() {
 	fmt.Println(x)
 }
 
-func chars() {
+func Chars() {
 	c := 'a'
 	n := 3
 	up := c + 1
@@ -79,7 +79,7 @@ func chars() {
 	fmt.Println(rune(97) == c)
 }
 
-func counters() {
+func Counters() {
 	i := 0
 	i++
 	i++
@@ -103,7 +103,7 @@ func counters() {
 	fmt.Println(int(c))
 }
 
-func conversions() {
+func Conversions() {
 	d := 3.99
 	fmt.Println(int(d))
 	fmt.Println(int(-d))
@@ -117,7 +117,7 @@ func conversions() {
 	fmt.Println(rt.FormatFloat(float32(5) / 2))
 }
 
-func flags() {
+func Flags() {
 	t := true
 	f := false
 	fmt.Println(t && f)
@@ -133,11 +133,11 @@ func flags() {
 }
 
 func main() {
-	widths()
-	division()
-	bits()
-	chars()
-	counters()
-	conversions()
-	flags()
+	Widths()
+	Division()
+	Bits()
+	Chars()
+	Counters()
+	Conversions()
+	Flags()
 }

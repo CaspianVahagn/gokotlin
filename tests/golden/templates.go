@@ -10,12 +10,12 @@ import (
 )
 
 //line templates.kt:1:1
-func name() string {
+func Name() string {
 	fmt.Println("name")
 	return "n"
 }
 
-func num() int {
+func Num() int {
 	fmt.Println("num")
 	return 7
 }
@@ -35,7 +35,7 @@ func main() {
 	raw := "line1\n  line2 \"q\" \\n " + s + "\nline3"
 //line templates.kt:26:5
 	fmt.Println(raw)
-	fmt.Println(strconv.Itoa(num()) + " then " + name() + " then " + strconv.Itoa(num()))
+	fmt.Println(strconv.Itoa(Num()) + " then " + Name() + " then " + strconv.Itoa(Num()))
 	var small int8 = 3
 	var short int16 = -4
 	fmt.Println(strconv.Itoa(int(small)) + " " + strconv.Itoa(int(short)))

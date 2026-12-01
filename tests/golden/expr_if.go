@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line expr_if.kt:1:1
-func sign(x int) string {
+func Sign(x int) string {
 	var _t1 string
 //line expr_if.kt:2:17
 	if x > 0 {
@@ -20,7 +20,7 @@ func sign(x int) string {
 	return s
 }
 
-func classify(x int) string {
+func Classify(x int) string {
 	var _t1 string
 //line expr_if.kt:7:17
 	if x < 0 {
@@ -41,7 +41,7 @@ func classify(x int) string {
 	return c
 }
 
-func early(c bool) int {
+func Early(c bool) int {
 	var _t1 int
 //line expr_if.kt:12:17
 	if c {
@@ -56,7 +56,7 @@ func early(c bool) int {
 	return v + 1
 }
 
-func pick(c bool, a int, b int) int {
+func Pick(c bool, a int, b int) int {
 //line expr_if.kt:16:45
 	var _t1 int
 //line expr_if.kt:16:49
@@ -72,7 +72,7 @@ func pick(c bool, a int, b int) int {
 }
 
 //line expr_if.kt:18:1
-func shout(msg string) {
+func Shout(msg string) {
 //line expr_if.kt:20:9
 	if msg == "hi" {
 //line expr_if.kt:20:22
@@ -84,7 +84,7 @@ func shout(msg string) {
 }
 
 //line expr_if.kt:23:1
-func condIf(a int) int {
+func CondIf(a int) int {
 	var _t1 bool
 //line expr_if.kt:24:13
 	if a > 5 {
@@ -103,7 +103,7 @@ func condIf(a int) int {
 	return 0
 }
 
-func loop() int {
+func Loop() int {
 	i := 0
 	for {
 //line expr_if.kt:30:12
@@ -127,7 +127,7 @@ func loop() int {
 	return i
 }
 
-func nested(a int, b int) int {
+func Nested(a int, b int) int {
 	var _t1 int
 //line expr_if.kt:37:17
 	if a > 0 {
@@ -150,27 +150,27 @@ func nested(a int, b int) int {
 }
 
 func main() {
-	fmt.Println(sign(5))
-	fmt.Println(sign(-5))
-	fmt.Println(classify(-3))
-	fmt.Println(classify(0))
-	fmt.Println(classify(4))
-	fmt.Println(classify(40))
-	fmt.Println(early(true))
-	fmt.Println(early(false))
-	fmt.Println(pick(true, 1, 2))
-	fmt.Println(pick(false, 1, 2))
-	shout("hi")
-	shout("x")
-	fmt.Println(condIf(9))
-	fmt.Println(condIf(1))
-	fmt.Println(loop())
-	fmt.Println(nested(3, 4))
-	fmt.Println(nested(3, -4))
-	fmt.Println(nested(-3, 4))
+	fmt.Println(Sign(5))
+	fmt.Println(Sign(-5))
+	fmt.Println(Classify(-3))
+	fmt.Println(Classify(0))
+	fmt.Println(Classify(4))
+	fmt.Println(Classify(40))
+	fmt.Println(Early(true))
+	fmt.Println(Early(false))
+	fmt.Println(Pick(true, 1, 2))
+	fmt.Println(Pick(false, 1, 2))
+	Shout("hi")
+	Shout("x")
+	fmt.Println(CondIf(9))
+	fmt.Println(CondIf(1))
+	fmt.Println(Loop())
+	fmt.Println(Nested(3, 4))
+	fmt.Println(Nested(3, -4))
+	fmt.Println(Nested(-3, 4))
 	var _t1 int
 //line expr_if.kt:63:21
-	if nested(1, 1) > 2 {
+	if Nested(1, 1) > 2 {
 //line expr_if.kt:63:39
 		_t1 = 10
 	} else {

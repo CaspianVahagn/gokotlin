@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line local_fun.kt:1:1
-func outer(n int) int {
+func Outer(n int) int {
 	sq := func(x int) int {
 //line local_fun.kt:2:27
 		return x * x
@@ -48,7 +48,7 @@ func outer(n int) int {
 }
 
 func main() {
-	fmt.Println(outer(3))
+	fmt.Println(Outer(3))
 	greet := func() {
 		fmt.Println("hello from a local fun")
 	}

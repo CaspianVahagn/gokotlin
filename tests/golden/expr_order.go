@@ -5,34 +5,34 @@ package main
 import "fmt"
 
 //line expr_order.kt:1:1
-func a() int {
+func A() int {
 	fmt.Println("a")
 	return 1
 }
 
-func b() int {
+func B() int {
 	fmt.Println("b")
 	return 2
 }
 
-func d() int {
+func D() int {
 	fmt.Println("d")
 	return 3
 }
 
-func g(x int, y int) int {
+func G(x int, y int) int {
 //line expr_order.kt:16:40
 	return x*10 + y
 }
 
 //line expr_order.kt:18:1
-func h(x int, y int, z int) int {
+func H(x int, y int, z int) int {
 //line expr_order.kt:18:58
 	return x*100 + y*10 + z
 }
 
 //line expr_order.kt:20:1
-func cond(c bool) bool {
+func Cond(c bool) bool {
 	fmt.Println("cond")
 	return c
 }
@@ -40,62 +40,62 @@ func cond(c bool) bool {
 func main() {
 	c := true
 //line expr_order.kt:28:15
-	_t1 := a()
+	_t1 := A()
 //line expr_order.kt:28:20
 	var _t2 int
 //line expr_order.kt:28:24
 	if c {
 //line expr_order.kt:28:27
-		_t2 = b()
+		_t2 = B()
 	} else {
 //line expr_order.kt:28:36
-		_t2 = d()
+		_t2 = D()
 	}
 //line expr_order.kt:28:5
-	fmt.Println(g(_t1, _t2))
+	fmt.Println(G(_t1, _t2))
 	c = false
-	_t3 := a()
+	_t3 := A()
 //line expr_order.kt:30:20
 	var _t4 int
 //line expr_order.kt:30:24
 	if c {
 //line expr_order.kt:30:27
-		_t4 = b()
+		_t4 = B()
 	} else {
 //line expr_order.kt:30:36
-		_t4 = d()
+		_t4 = D()
 	}
 //line expr_order.kt:30:5
-	fmt.Println(g(_t3, _t4))
+	fmt.Println(G(_t3, _t4))
 //line expr_order.kt:32:15
-	_t5 := a()
+	_t5 := A()
 //line expr_order.kt:32:20
 	var _t6 int
 //line expr_order.kt:32:24
 	if c {
 //line expr_order.kt:32:27
-		_t6 = b()
+		_t6 = B()
 	} else {
 //line expr_order.kt:32:36
-		_t6 = d()
+		_t6 = D()
 	}
 //line expr_order.kt:32:41
 	var _t7 int
 //line expr_order.kt:32:45
 	if c {
 //line expr_order.kt:32:48
-		_t7 = d()
+		_t7 = D()
 	} else {
 //line expr_order.kt:32:57
-		_t7 = b()
+		_t7 = B()
 	}
 //line expr_order.kt:32:5
-	fmt.Println(h(_t5, _t6, _t7))
+	fmt.Println(H(_t5, _t6, _t7))
 //line expr_order.kt:34:5
 	k := 5
 	var _t8 int
 //line expr_order.kt:35:22
-	if cond(true) {
+	if Cond(true) {
 //line expr_order.kt:35:34
 		_t8 = 7
 	} else {
@@ -103,13 +103,13 @@ func main() {
 		_t8 = 8
 	}
 //line expr_order.kt:35:5
-	fmt.Println(g(k, _t8))
+	fmt.Println(G(k, _t8))
 //line expr_order.kt:37:15
 	_t9 := k
 //line expr_order.kt:37:18
 	var _t10 int
 //line expr_order.kt:37:22
-	if cond(true) {
+	if Cond(true) {
 //line expr_order.kt:37:36
 		k = 9
 //line expr_order.kt:37:43
@@ -119,15 +119,15 @@ func main() {
 		_t10 = 8
 	}
 //line expr_order.kt:37:5
-	fmt.Println(g(_t9, _t10))
+	fmt.Println(G(_t9, _t10))
 	fmt.Println(k)
 //line expr_order.kt:40:13
 	var _t11 int
 //line expr_order.kt:40:17
-	if cond(false) {
+	if Cond(false) {
 //line expr_order.kt:40:30
 		_t11 = 1
-	} else if cond(true) {
+	} else if Cond(true) {
 //line expr_order.kt:40:53
 		_t11 = 2
 	} else {

@@ -33,27 +33,27 @@ class ExpressionLoweringTest {
 
     @Test
     fun `if as initializer uses one temporary assigned in each branch`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(x: Int): String {\n    val s = if (x > 0) \"pos\" else \"neg\"\n    return s\n}\n")
+        val code = go(dir, "private fun f(x: Int): String {\n    val s = if (x > 0) \"pos\" else \"neg\"\n    return s\n}\n")
         val f = body(code, "f")
         assertTrue("var _t1 string\n\tif x > 0 {\n\t\t_t1 = \"pos\"\n\t} else {\n\t\t_t1 = \"neg\"\n\t}\n\ts := _t1" in f, f)
     }
 
     @Test
     fun `if as a statement allocates no temporary`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(x: Int) {\n    if (x > 0) println(1) else println(2)\n    when {\n        x < 0 -> println(3)\n        else -> println(4)\n    }\n}\n")
+        val code = go(dir, "private fun f(x: Int) {\n    if (x > 0) println(1) else println(2)\n    when {\n        x < 0 -> println(3)\n        else -> println(4)\n    }\n}\n")
         assertFalse("_t" in code, code)
     }
 
     @Test
     fun `Nothing branch assigns nothing`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(c: Boolean): Int {\n    val v = if (c) 1 else return 2\n    return v\n}\n")
+        val code = go(dir, "private fun f(c: Boolean): Int {\n    val v = if (c) 1 else return 2\n    return v\n}\n")
         val f = body(code, "f")
         assertTrue("} else {\n\t\treturn 2\n\t}" in f, f)
     }
 
     @Test
     fun `earlier impure operand is spilled before a hoisted if, pure ones are not`(@TempDir dir: Path) {
-        val code = go(dir, "fun a(): Int = 1\nfun g(x: Int, y: Int): Int = x + y\nfun f(c: Boolean, k: Int): Int {\n    val p = g(k, if (c) 1 else 2)\n    return g(a(), if (c) 1 else 2) + p\n}\n")
+        val code = go(dir, "private fun a(): Int = 1\nprivate fun g(x: Int, y: Int): Int = x + y\nprivate fun f(c: Boolean, k: Int): Int {\n    val p = g(k, if (c) 1 else 2)\n    return g(a(), if (c) 1 else 2) + p\n}\n")
         val f = body(code, "f")
         assertTrue("g(k, _t1)" in f, f)
         assertTrue("_t2 := a()" in f && "g(_t2, _t3)" in f, f)
@@ -61,7 +61,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `else if chain shares one temporary`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(x: Int): Int {\n    val v = if (x < 0) 1 else if (x == 0) 2 else 3\n    return v\n}\n")
+        val code = go(dir, "private fun f(x: Int): Int {\n    val v = if (x < 0) 1 else if (x == 0) 2 else 3\n    return v\n}\n")
         assertEquals(1, Regex("var _t\\d+").findAll(body(code, "f")).count(), code)
     }
 
@@ -82,7 +82,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `while with a statement-needing condition re-evaluates it every iteration`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(): Int {\n    var i = 0\n    while (if (i < 3) true else false) { i = i + 1 }\n    return i\n}\n")
+        val code = go(dir, "private fun f(): Int {\n    var i = 0\n    while (if (i < 3) true else false) { i = i + 1 }\n    return i\n}\n")
         val f = body(code, "f")
         assertTrue("for {\n\t\tvar _t1 bool" in f && "if !_t1 {\n\t\t\tbreak" in f, f)
     }
@@ -91,7 +91,7 @@ class ExpressionLoweringTest {
     fun `primitive operators become Go operators and conversions`(@TempDir dir: Path) {
         val code = go(
             dir,
-            "fun f(a: Int, l: Long, c: Char, d: Double): Int {\n" +
+            "private fun f(a: Int, l: Long, c: Char, d: Double): Int {\n" +
                 "    val x: Long = a.toLong() * 2\n    val y = a + l\n    val u = a ushr 3\n    val v = l ushr 3\n    val z = c + 1\n" +
                 "    val m = d % 2.0\n    var n = 0\n    n++\n    n += 2\n    return c.code + u + (a shl 1) + n + m.toInt() + (v + x + y + z.code).toInt()\n}\n",
         )
@@ -119,14 +119,14 @@ class ExpressionLoweringTest {
 
     @Test
     fun `when on constants is a switch and needs no subject temporary for a parameter`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun f(x: Int): Int {\n    when (x) {\n        1, 2 -> return 10\n        3 -> return 20\n        else -> return 30\n    }\n}\n"), "f")
+        val f = body(go(dir, "private fun f(x: Int): Int {\n    when (x) {\n        1, 2 -> return 10\n        3 -> return 20\n        else -> return 30\n    }\n}\n"), "f")
         assertTrue("switch x {\n\tcase 1, 2:" in f && "\tcase 3:" in f && "\tdefault:" in f, f)
         assertFalse("_t" in f, f)
     }
 
     @Test
     fun `repeated constants keep the first branch only`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun f(x: Int): Int {\n    return when (x) {\n        1 -> 10\n        1, 2 -> 20\n        2 -> 30\n        else -> 40\n    }\n}\n"), "f")
+        val f = body(go(dir, "private fun f(x: Int): Int {\n    return when (x) {\n        1 -> 10\n        1, 2 -> 20\n        2 -> 30\n        else -> 40\n    }\n}\n"), "f")
         assertEquals(1, Regex("case 1").findAll(f).count(), f)
         assertEquals(1, Regex("case 2").findAll(f).count(), f)
         assertTrue("_t1 = 10" in f && "_t1 = 20" in f && "30" !in f, f)
@@ -134,14 +134,14 @@ class ExpressionLoweringTest {
 
     @Test
     fun `when with a range branch or on a Double stays an if chain`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(x: Int, d: Double): Int {\n    val a = when (x) {\n        0 -> 1\n        in 1..5 -> 2\n        else -> 3\n    }\n    val b = when (d) {\n        1.5 -> 1\n        else -> 2\n    }\n    return a + b\n}\n")
+        val code = go(dir, "private fun f(x: Int, d: Double): Int {\n    val a = when (x) {\n        0 -> 1\n        in 1..5 -> 2\n        else -> 3\n    }\n    val b = when (d) {\n        1.5 -> 1\n        else -> 2\n    }\n    return a + b\n}\n")
         assertFalse("switch" in code, code)
         assertTrue("if x == 0 {" in code && "x >= 1 && x <= 5" in code && "d == 1.5" in code, code)
     }
 
     @Test
     fun `subject with an effect is evaluated once into a temporary`(@TempDir dir: Path) {
-        val code = go(dir, "fun g(): Int = 1\nfun f(): Int {\n    when (g()) {\n        1 -> return 1\n        else -> return 2\n    }\n}\n")
+        val code = go(dir, "private fun g(): Int = 1\nprivate fun f(): Int {\n    when (g()) {\n        1 -> return 1\n        else -> return 2\n    }\n}\n")
         val f = body(code, "f")
         assertEquals(1, Regex("g\\(\\)").findAll(f).count(), f)
         assertTrue("_t1 := g()" in f && "switch _t1 {" in f, f)
@@ -151,8 +151,8 @@ class ExpressionLoweringTest {
     fun `break in a switch inside a loop names the loop, a plain break does not`(@TempDir dir: Path) {
         val code = go(
             dir,
-            "fun f(n: Int) {\n    for (i in 0..n) {\n        when (i) {\n            1 -> break\n            else -> println(i)\n        }\n    }\n}\n" +
-                "fun g(n: Int) {\n    for (i in 0..n) {\n        if (i == 1) break\n    }\n}\n",
+            "private fun f(n: Int) {\n    for (i in 0..n) {\n        when (i) {\n            1 -> break\n            else -> println(i)\n        }\n    }\n}\n" +
+                "private fun g(n: Int) {\n    for (i in 0..n) {\n        if (i == 1) break\n    }\n}\n",
         )
         assertTrue("loop:\n\tfor i := 0; i <= n; i++ {" in body(code, "f") && "break loop" in body(code, "f"), code)
         assertFalse("loop" in body(code, "g"), code)
@@ -162,8 +162,8 @@ class ExpressionLoweringTest {
     fun `type tests on one subject select the type switch strategy`(@TempDir dir: Path) {
         // classes arrive with S3, so this checks the strategy on IR: nothing maps `Any` to Go yet
         val src = dir.resolve("t.kt")
-        Files.writeString(src, "fun f(a: Any): Int {\n    return when (a) {\n        is Int -> 1\n        is String, is Char -> 2\n        else -> 3\n    }\n}\n" +
-            "fun g(a: Any, n: Int): Int {\n    return when (a) {\n        is Int -> 1\n        !is String -> 2\n        else -> 3\n    }\n}\n")
+        Files.writeString(src, "private fun f(a: Any): Int {\n    return when (a) {\n        is Int -> 1\n        is String, is Char -> 2\n        else -> 3\n    }\n}\n" +
+            "private fun g(a: Any, n: Int): Int {\n    return when (a) {\n        is Int -> 1\n        !is String -> 2\n        else -> 3\n    }\n}\n")
         val repo = Path.of("../..").toAbsolutePath().normalize()
         val fe = FrontendBridge.analyze(listOf(src), FrontendOptions(root = repo)) as FrontendResult.Success
         Phases.run(fe.irModule, GoktContext(fe.irBuiltIns, GoktDiagnostics()))
@@ -183,7 +183,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `a counting loop has no range object and a non-constant bound is read once`(@TempDir dir: Path) {
-        val code = go(dir, "fun h(): Int = 3\nfun f() {\n    for (i in 0..h()) println(i)\n}\n")
+        val code = go(dir, "private fun h(): Int = 3\nprivate fun f() {\n    for (i in 0..h()) println(i)\n}\n")
         val f = body(code, "f")
         assertTrue("_t1 := h()\n" in f && "for i := 0; i <= _t1; i++ {" in f, f)
         assertFalse("Range" in code || "iterator" in code.lowercase(), code)
@@ -191,19 +191,19 @@ class ExpressionLoweringTest {
 
     @Test
     fun `do while keeps the condition inside the body scope`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun f(n: Int): Int {\n    var k = n\n    do {\n        val h = k / 2\n        k = h\n    } while (h > 1)\n    return k\n}\n"), "f")
+        val f = body(go(dir, "private fun f(n: Int): Int {\n    var k = n\n    do {\n        val h = k / 2\n        k = h\n    } while (h > 1)\n    return k\n}\n"), "f")
         assertTrue("for {\n\t\th := k / 2\n\t\tk = h\n\t\tif h <= 1 {\n\t\t\tbreak" in f, f)
     }
 
     @Test
     fun `unsupported loop forms are reported with a position`(@TempDir dir: Path) {
-        val step = diagnostics(dir, "fun f(k: Int) {\n    for (i in 0..10 step k) println(i)\n}\n")
+        val step = diagnostics(dir, "private fun f(k: Int) {\n    for (i in 0..10 step k) println(i)\n}\n")
         assertTrue(step.any { "d.kt:2:" in it && "non-constant step" in it }, step.toString())
-        val zero = diagnostics(dir, "fun f() {\n    for (i in 0..10 step 0) println(i)\n}\n")
+        val zero = diagnostics(dir, "private fun f() {\n    for (i in 0..10 step 0) println(i)\n}\n")
         assertTrue(zero.any { "step must be positive" in it }, zero.toString())
-        val range = diagnostics(dir, "fun f(r: IntRange) {\n    for (i in r) println(i)\n}\n")
+        val range = diagnostics(dir, "private fun f(r: IntRange) {\n    for (i in r) println(i)\n}\n")
         assertTrue(range.any { "for loop over kotlin.ranges.IntRange" in it }, range.toString())
-        val cont = diagnostics(dir, "fun f() {\n    var i = 0\n    do {\n        i++\n        if (i < 3) continue\n    } while (i < 5)\n}\n")
+        val cont = diagnostics(dir, "private fun f() {\n    var i = 0\n    do {\n        i++\n        if (i < 3) continue\n    } while (i < 5)\n}\n")
         assertTrue(cont.any { "continue in a do-while" in it }, cont.toString())
     }
 
@@ -211,7 +211,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `only never-read locals get a blank assignment`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun f(): Int {\n    val a = 1\n    var b = 2\n    b = 3\n    var c = 0\n    c++\n    val d = 4\n    return d\n}\n"), "f")
+        val f = body(go(dir, "private fun f(): Int {\n    val a = 1\n    var b = 2\n    b = 3\n    var c = 0\n    c++\n    val d = 4\n    return d\n}\n"), "f")
         assertTrue("_ = a" in f && "_ = b" in f, f)
         assertFalse("_ = c" in f || "_ = d" in f, f) // `c++` counts as a use in Go, `d` is returned
     }
@@ -220,7 +220,7 @@ class ExpressionLoweringTest {
 
     @Test
     fun `temporaries restart in every func literal and a closure variable is not boxed`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(c: Boolean): Int {\n    var n = 0\n    val g = { x: Int -> n += x; if (c) 1 else 2 }\n    val h = if (c) 3 else 4\n    return g(1) + h\n}\n")
+        val code = go(dir, "private fun f(c: Boolean): Int {\n    var n = 0\n    val g = { x: Int -> n += x; if (c) 1 else 2 }\n    val h = if (c) 3 else 4\n    return g(1) + h\n}\n")
         val f = body(code, "f")
         assertEquals(2, Regex("var _t1 int").findAll(f).count(), f) // one in the literal, one in f, same name, separate scopes
         assertFalse("Ref" in code || "&n" in code || "new(" in code, code)
@@ -229,34 +229,34 @@ class ExpressionLoweringTest {
 
     @Test
     fun `a var written by a closure is read before a later call, as in Kotlin`(@TempDir dir: Path) {
-        val code = go(dir, "fun g(a: Int, b: Int): Int = a * 10 + b\nfun f(): Int {\n    var c = 0\n    fun bump(): Int {\n        c++\n        return c\n    }\n    return g(c, bump())\n}\n")
+        val code = go(dir, "private fun g(a: Int, b: Int): Int = a * 10 + b\nprivate fun f(): Int {\n    var c = 0\n    fun bump(): Int {\n        c++\n        return c\n    }\n    return g(c, bump())\n}\n")
         val f = body(code, "f")
         assertTrue("_t1 := c\n" in f && "g(_t1, bump())" in f, f)
         // no closure writes the variable: no spill, the output of plain code does not change
-        val plain = body(go(dir, "fun g(a: Int, b: Int): Int = a * 10 + b\nfun h(): Int = 1\nfun f(): Int {\n    var c = 0\n    c = 2\n    return g(c, h())\n}\n"), "f")
+        val plain = body(go(dir, "private fun g(a: Int, b: Int): Int = a * 10 + b\nprivate fun h(): Int = 1\nprivate fun f(): Int {\n    var c = 0\n    c = 2\n    return g(c, h())\n}\n"), "f")
         assertFalse("_t1" in plain, plain)
     }
 
     @Test
     fun `a local function that is never called keeps Go compiling`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun f() {\n    fun unused(x: Int) = x\n    fun used() {}\n    used()\n}\n"), "f")
+        val f = body(go(dir, "private fun f() {\n    fun unused(x: Int) = x\n    fun used() {}\n    used()\n}\n"), "f")
         assertTrue("_ = unused" in f && "_ = used" !in f, f)
     }
 
     @Test
     fun `unit lambdas return nothing and a labeled return is a plain return`(@TempDir dir: Path) {
-        val f = body(go(dir, "fun run(f: () -> Unit) { f() }\nfun f() {\n    run lbl@{\n        if (true) return@lbl\n        println(1)\n    }\n    val g = lbl@{ x: Int -> if (x < 0) return@lbl 0; x * 2 }\n    println(g(1))\n}\n"), "f")
+        val f = body(go(dir, "private fun run(f: () -> Unit) { f() }\nprivate fun f() {\n    run lbl@{\n        if (true) return@lbl\n        println(1)\n    }\n    val g = lbl@{ x: Int -> if (x < 0) return@lbl 0; x * 2 }\n    println(g(1))\n}\n"), "f")
         assertTrue("run(func() {" in f && "\n\t\t\treturn\n" in f && "struct{}" !in f, f)
         assertTrue("return 0\n" in f && "return x * 2" in f, f)
     }
 
     @Test
     fun `unsupported lambda forms are reported with a position`(@TempDir dir: Path) {
-        val nonLocal = diagnostics(dir, "inline fun each(f: (Int) -> Unit) { f(1) }\nfun f() {\n    each { return }\n}\n")
+        val nonLocal = diagnostics(dir, "private inline fun each(f: (Int) -> Unit) { f(1) }\nprivate fun f() {\n    each { return }\n}\n")
         assertTrue(nonLocal.any { "d.kt:3:" in it && "S2-01" in it }, nonLocal.toString())
-        val generic = diagnostics(dir, "fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
+        val generic = diagnostics(dir, "private fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
         assertTrue(generic.any { "d.kt:2:" in it && "S3-13" in it }, generic.toString())
-        val receiver = diagnostics(dir, "fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(1)\n}\n")
+        val receiver = diagnostics(dir, "private fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(1)\n}\n")
         assertTrue(receiver.isNotEmpty(), receiver.toString())
     }
 }

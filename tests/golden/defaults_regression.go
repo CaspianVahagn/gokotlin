@@ -5,13 +5,13 @@ package main
 import "fmt"
 
 //line defaults_regression.kt:2:1
-func f(a int) int {
+func F(a int) int {
 //line defaults_regression.kt:2:22
 	return a
 }
 
 //line defaults_regression.kt:4:1
 func main() {
-	fmt.Println(f(1))
-	fmt.Println(f(7))
+	fmt.Println(F(1))
+	fmt.Println(F(7))
 }

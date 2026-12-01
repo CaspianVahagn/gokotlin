@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -44,9 +45,9 @@ sealed interface CalleeKind {
     /** `String.plus(Any?)`: Go `+` with the right operand converted to a string (S1-05). */
     data object StringPlus : CalleeKind
 
-    /** The default accessor of a top-level property: a read or write of the Go package variable [name] (S1-09). */
-    data class PropertyRead(val name: String) : CalleeKind
-    data class PropertyWrite(val name: String) : CalleeKind
+    /** The default accessor of a top-level property: a read or write of the Go package variable of [property] (S1-09; its name is `GoNaming.property`). */
+    data class PropertyRead(val property: IrProperty) : CalleeKind
+    data class PropertyWrite(val property: IrProperty) : CalleeKind
 
     data class Unsupported(val what: String) : CalleeKind
 }
@@ -89,7 +90,7 @@ object Builtins {
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
         val property = callee.correspondingPropertySymbol?.owner
         if (parent is IrFile && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
-            return if (callee.isSetter()) CalleeKind.PropertyWrite(property.name.asString()) else CalleeKind.PropertyRead(property.name.asString())
+            return if (callee.isSetter()) CalleeKind.PropertyWrite(property) else CalleeKind.PropertyRead(property)
         }
         if (parent is IrFile && !callee.isFakeOverride) return CalleeKind.UserFunction
         return CalleeKind.Unsupported("call to $name")
@@ -108,8 +109,8 @@ object Builtins {
     private fun IrSimpleFunction.isSetter(): Boolean = correspondingPropertySymbol?.owner?.setter === this
 
     /**
-     * The Go name of a top-level function. A custom property accessor is a function `getX` / `setX` (S1-09; the naming rules of
-     * S1-10 will replace this), everything else keeps its Kotlin name.
+     * The Kotlin-level base name of a top-level function: a custom property accessor is `getX` / `setX` (S1-09), everything else
+     * keeps its name. Escaping, export case and overload mangling are `codegen.GoNaming` (S1-10); nothing else may print this.
      */
     fun goFunctionName(f: IrSimpleFunction): String {
         val property = f.correspondingPropertySymbol?.owner ?: return f.name.asString()

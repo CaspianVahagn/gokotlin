@@ -22,21 +22,21 @@ const RATIO = 0.5
 //line toplevel_props.kt:5:7
 const INITIAL = 'x'
 
-var greeting = "hi " + name()
+var Greeting = "hi " + Name()
 
-var counter = 0
+var Counter = 0
 
 //line toplevel_props.kt:12:1
-var derived = next()
+var Derived = Next()
 
 //line toplevel_props.kt:13:1
-var base = 5
+var Base = 5
 
-var bucket = func() string {
+var Bucket = func() string {
 //line toplevel_props.kt:15:22
 	var _t1 string
 //line toplevel_props.kt:15:26
-	if base > 3 {
+	if Base > 3 {
 //line toplevel_props.kt:15:36
 		_t1 = "big"
 	} else {
@@ -47,38 +47,38 @@ var bucket = func() string {
 	return _t1
 }()
 
-func getDoubled() int {
+func GetDoubled() int {
 //line toplevel_props.kt:18:24
-	return counter * 2
+	return Counter * 2
 }
 
 //line toplevel_props.kt:20:1
-var tracked = 0
+var Tracked = 0
 
 //line toplevel_props.kt:21:5
-func setTracked(v int) {
-	tracked = v * 2
+func SetTracked(v int) {
+	Tracked = v * 2
 }
 
-func name() string {
+func Name() string {
 //line toplevel_props.kt:25:21
 	return "there"
 }
 
 //line toplevel_props.kt:27:1
-func next() int {
+func Next() int {
 //line toplevel_props.kt:27:22
-	return base + 1
+	return Base + 1
 }
 
 //line toplevel_props.kt:29:1
-func bump() {
-	counter++
+func Bump() {
+	Counter++
 }
 
-func bumped() int {
-	counter += 10
-	return counter
+func Bumped() int {
+	Counter += 10
+	return Counter
 }
 
 func main() {
@@ -87,22 +87,22 @@ func main() {
 	fmt.Println(int64(1099511627776))
 	fmt.Println("0.5")
 	fmt.Println("x")
-	fmt.Println(greeting)
-	fmt.Println(derived)
-	fmt.Println(bucket)
-	bump()
-	bump()
-	fmt.Println(counter)
-	counter = counter + 5
-	counter += 2
-	counter--
-	fmt.Println(counter)
-	fmt.Println(getDoubled())
-	setTracked(4)
-	fmt.Println(tracked)
+	fmt.Println(Greeting)
+	fmt.Println(Derived)
+	fmt.Println(Bucket)
+	Bump()
+	Bump()
+	fmt.Println(Counter)
+	Counter = Counter + 5
+	Counter += 2
+	Counter--
+	fmt.Println(Counter)
+	fmt.Println(GetDoubled())
+	SetTracked(4)
+	fmt.Println(Tracked)
 //line toplevel_props.kt:58:13
-	_t1 := counter
+	_t1 := Counter
 //line toplevel_props.kt:58:5
-	fmt.Println(_t1 + bumped())
-	fmt.Println("lbl " + strconv.Itoa(counter) + " " + strconv.Itoa(base))
+	fmt.Println(_t1 + Bumped())
+	fmt.Println("lbl " + strconv.Itoa(Counter) + " " + strconv.Itoa(Base))
 }

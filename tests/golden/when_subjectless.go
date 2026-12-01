@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line when_subjectless.kt:1:1
-func sign(x int) string {
+func Sign(x int) string {
 	var _t1 string
 	if x < 0 {
 //line when_subjectless.kt:3:18
@@ -22,7 +22,7 @@ func sign(x int) string {
 }
 
 //line when_subjectless.kt:10:1
-func equalities(x int) string {
+func Equalities(x int) string {
 	var _t1 string
 	if x == 1 {
 //line when_subjectless.kt:12:19
@@ -39,7 +39,7 @@ func equalities(x int) string {
 }
 
 //line when_subjectless.kt:18:1
-func both(a bool, b bool) string {
+func Both(a bool, b bool) string {
 //line when_subjectless.kt:20:9
 	if a && b {
 //line when_subjectless.kt:20:19
@@ -51,28 +51,28 @@ func both(a bool, b bool) string {
 	return "none"
 }
 
-func inRange(x int, lo int, hi int) bool {
+func InRange(x int, lo int, hi int) bool {
 	return x >= lo && x <= hi
 }
 
-func outside(x int) bool {
+func Outside(x int) bool {
 //line when_subjectless.kt:30:48
 	return x < 0 || x >= 10
 }
 
 //line when_subjectless.kt:32:1
 func main() {
-	fmt.Println(sign(-4))
-	fmt.Println(sign(0))
-	fmt.Println(sign(8))
-	fmt.Println(equalities(1))
-	fmt.Println(equalities(2))
-	fmt.Println(equalities(3))
-	fmt.Println(both(true, true))
-	fmt.Println(both(false, true))
-	fmt.Println(both(false, false))
-	fmt.Println(inRange(3, 1, 5))
-	fmt.Println(inRange(7, 1, 5))
-	fmt.Println(outside(10))
-	fmt.Println(outside(9))
+	fmt.Println(Sign(-4))
+	fmt.Println(Sign(0))
+	fmt.Println(Sign(8))
+	fmt.Println(Equalities(1))
+	fmt.Println(Equalities(2))
+	fmt.Println(Equalities(3))
+	fmt.Println(Both(true, true))
+	fmt.Println(Both(false, true))
+	fmt.Println(Both(false, false))
+	fmt.Println(InRange(3, 1, 5))
+	fmt.Println(InRange(7, 1, 5))
+	fmt.Println(Outside(10))
+	fmt.Println(Outside(9))
 }

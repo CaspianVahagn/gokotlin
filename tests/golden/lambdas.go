@@ -5,23 +5,23 @@ package main
 import "fmt"
 
 //line lambdas.kt:1:1
-func apply(f func(int) int, x int) int {
+func Apply(f func(int) int, x int) int {
 //line lambdas.kt:1:47
 	return f(x)
 }
 
 //line lambdas.kt:3:1
-func twice(x int) int {
+func Twice(x int) int {
 //line lambdas.kt:3:31
 	return x * 2
 }
 
 //line lambdas.kt:5:1
-func runIt(f func()) {
+func RunIt(f func()) {
 	f()
 }
 
-func adder(n int) func(int) int {
+func Adder(n int) func(int) int {
 //line lambdas.kt:9:45
 	return func(it int) int {
 //line lambdas.kt:9:43
@@ -30,7 +30,7 @@ func adder(n int) func(int) int {
 }
 
 //line lambdas.kt:11:1
-func compose(f func(int) int, g func(int) int) func(int) int {
+func Compose(f func(int) int, g func(int) int) func(int) int {
 //line lambdas.kt:11:79
 	return func(x int) int {
 //line lambdas.kt:11:77
@@ -46,20 +46,20 @@ func main() {
 	}
 //line lambdas.kt:15:5
 	fmt.Println(inc(1))
-	fmt.Println(apply(func(x int) int {
+	fmt.Println(Apply(func(x int) int {
 //line lambdas.kt:16:31
 		return x * 3
 	}, 4))
 //line lambdas.kt:17:5
-	fmt.Println(apply(twice, 5))
-	runIt(func() {
+	fmt.Println(Apply(Twice, 5))
+	RunIt(func() {
 //line lambdas.kt:18:13
 		fmt.Println("unit lambda")
 	})
 //line lambdas.kt:19:5
-	add5 := adder(5)
+	add5 := Adder(5)
 	fmt.Println(add5(10))
-	fmt.Println(compose(inc, twice)(3))
+	fmt.Println(Compose(inc, Twice)(3))
 	anon := func(x int) int {
 //line lambdas.kt:22:35
 		return x + 7

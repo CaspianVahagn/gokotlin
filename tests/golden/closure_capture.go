@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line closure_capture.kt:1:1
-func makeCounter() func() int {
+func MakeCounter() func() int {
 	count := 0
 	return func() int {
 		count++
@@ -13,7 +13,7 @@ func makeCounter() func() int {
 	}
 }
 
-func add(a int, b int) int {
+func Add(a int, b int) int {
 //line closure_capture.kt:9:42
 	return a*10 + b
 }
@@ -49,8 +49,8 @@ func main() {
 	plus(4)
 	show()
 //line closure_capture.kt:27:5
-	a := makeCounter()
-	b := makeCounter()
+	a := MakeCounter()
+	b := MakeCounter()
 	a()
 	a()
 	fmt.Println(a())
@@ -62,8 +62,8 @@ func main() {
 	}
 	_t1 := c
 //line closure_capture.kt:39:5
-	fmt.Println(add(_t1, bump()))
-	fmt.Println(add(bump(), c))
+	fmt.Println(Add(_t1, bump()))
+	fmt.Println(Add(bump(), c))
 //line closure_capture.kt:43:5
 	last := func() int {
 //line closure_capture.kt:43:30

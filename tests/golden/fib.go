@@ -5,19 +5,19 @@ package main
 import "fmt"
 
 //line fib.kt:1:1
-func fib(n int) int {
+func Fib(n int) int {
 	if n < 2 {
 //line fib.kt:2:16
 		return n
 	}
 //line fib.kt:3:5
-	return fib(n-1) + fib(n-2)
+	return Fib(n-1) + Fib(n-2)
 }
 
 func main() {
 	i := 0
 	for i < 10 {
-		fmt.Println(fib(i))
+		fmt.Println(Fib(i))
 		i = i + 1
 	}
 }

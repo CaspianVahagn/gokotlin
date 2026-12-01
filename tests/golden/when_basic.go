@@ -5,12 +5,12 @@ package main
 import "fmt"
 
 //line when_basic.kt:1:1
-func noisy(n int) int {
+func Noisy(n int) int {
 	fmt.Println("eval")
 	return n
 }
 
-func small(x int) string {
+func Small(x int) string {
 	switch x {
 	case 1, 2:
 //line when_basic.kt:8:17
@@ -24,7 +24,7 @@ func small(x int) string {
 	}
 }
 
-func word(s string) int {
+func Word(s string) int {
 	var _t1 int
 //line when_basic.kt:15:13
 	switch s {
@@ -44,7 +44,7 @@ func word(s string) int {
 	return n
 }
 
-func kind(c rune) string {
+func Kind(c rune) string {
 	switch c {
 	case 'a', 'e', 'i', 'o', 'u':
 //line when_basic.kt:25:36
@@ -57,7 +57,7 @@ func kind(c rune) string {
 }
 
 //line when_basic.kt:32:1
-func first(x int) string {
+func First(x int) string {
 	var _t1 string
 //line when_basic.kt:33:12
 	switch x {
@@ -75,7 +75,7 @@ func first(x int) string {
 }
 
 //line when_basic.kt:41:1
-func bucket(x int) string {
+func Bucket(x int) string {
 	var _t1 string
 	if x >= 1 && x <= 5 {
 //line when_basic.kt:43:20
@@ -95,7 +95,7 @@ func bucket(x int) string {
 }
 
 //line when_basic.kt:51:1
-func mixed(x int) string {
+func Mixed(x int) string {
 	var _t1 string
 	if x == 0 {
 //line when_basic.kt:53:14
@@ -112,7 +112,7 @@ func mixed(x int) string {
 }
 
 //line when_basic.kt:59:1
-func doubles(d float64) string {
+func Doubles(d float64) string {
 	var _t1 string
 	if d == 1.5 {
 //line when_basic.kt:61:16
@@ -129,8 +129,8 @@ func doubles(d float64) string {
 }
 
 //line when_basic.kt:68:1
-func once(n int) string {
-	_t1 := noisy(n)
+func Once(n int) string {
+	_t1 := Noisy(n)
 //line when_basic.kt:69:12
 	var _t2 string
 //line when_basic.kt:69:12
@@ -150,8 +150,8 @@ func once(n int) string {
 }
 
 //line when_basic.kt:76:1
-func bound() string {
-	v := noisy(8) * 2
+func Bound() string {
+	v := Noisy(8) * 2
 //line when_basic.kt:77:12
 	var _t1 string
 	if v >= 0 && v <= 5 {
@@ -169,7 +169,7 @@ func bound() string {
 }
 
 //line when_basic.kt:85:1
-func loop() int {
+func Loop() int {
 	i := 0
 	sum := 0
 loop:
@@ -192,31 +192,31 @@ loop:
 }
 
 func main() {
-	fmt.Println(small(1))
-	fmt.Println(small(2))
-	fmt.Println(small(3))
-	fmt.Println(small(9))
-	fmt.Println(word("b"))
-	fmt.Println(word("c"))
-	fmt.Println(word("z"))
-	fmt.Println(kind('e'))
-	fmt.Println(kind(' '))
-	fmt.Println(kind('x'))
-	fmt.Println(first(1))
-	fmt.Println(first(2))
-	fmt.Println(first(3))
-	fmt.Println(bucket(3))
-	fmt.Println(bucket(7))
-	fmt.Println(bucket(500))
-	fmt.Println(bucket(50))
-	fmt.Println(mixed(0))
-	fmt.Println(mixed(5))
-	fmt.Println(mixed(50))
-	fmt.Println(doubles(2.5))
-	fmt.Println(doubles(3.5))
-	fmt.Println(once(1))
-	fmt.Println(once(2))
-	fmt.Println(once(3))
-	fmt.Println(bound())
-	fmt.Println(loop())
+	fmt.Println(Small(1))
+	fmt.Println(Small(2))
+	fmt.Println(Small(3))
+	fmt.Println(Small(9))
+	fmt.Println(Word("b"))
+	fmt.Println(Word("c"))
+	fmt.Println(Word("z"))
+	fmt.Println(Kind('e'))
+	fmt.Println(Kind(' '))
+	fmt.Println(Kind('x'))
+	fmt.Println(First(1))
+	fmt.Println(First(2))
+	fmt.Println(First(3))
+	fmt.Println(Bucket(3))
+	fmt.Println(Bucket(7))
+	fmt.Println(Bucket(500))
+	fmt.Println(Bucket(50))
+	fmt.Println(Mixed(0))
+	fmt.Println(Mixed(5))
+	fmt.Println(Mixed(50))
+	fmt.Println(Doubles(2.5))
+	fmt.Println(Doubles(3.5))
+	fmt.Println(Once(1))
+	fmt.Println(Once(2))
+	fmt.Println(Once(3))
+	fmt.Println(Bound())
+	fmt.Println(Loop())
 }

@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.GoNaming
 import gokotlin.backend.codegen.GoTyping
 import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
@@ -8,6 +9,7 @@ import gokotlin.backend.codegen.Operators
 import gokotlin.backend.codegen.Templates
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -35,7 +37,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
-        return userFiles.map { FileGen(it, users).generate() }
+        val names = GoNaming(userFiles)
+        return userFiles.map { FileGen(it, users, names).generate() }
     }
 
     private companion object {
@@ -47,8 +50,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>) {
-        private val imports = ImportRegistry()
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming) {
+        private val imports = ImportRegistry(names.packageLevelNames)
         private var currentFn: IrSimpleFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
         private var breakables = ArrayList<IrElement>()
@@ -67,7 +70,6 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
             }
-            checkNames(decls)
             return GoFile("main", imports.toImports(), decls, SourcePos(file.fileEntry.name, 1, 1))
         }
 
@@ -84,10 +86,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, "unsupported: $what"))
         }
 
-        /** A name safe to put in the Go AST; Go keywords and invalid names are reported (escaping is S1-10). */
+        /** A name safe to put in the Go AST. [GoNaming] already escaped everything it knows; what is left (compiler-made special names) is reported. */
         private fun ident(e: IrElement, name: String): String? =
             if (GoNames.isValidIdentifier(name) && name !in GoNames.KEYWORDS) name
-            else { unsupported(e, "name '$name' is not a valid Go identifier (escaping is S1-10)"); null }
+            else { unsupported(e, "name '$name' is not a valid Go identifier"); null }
+
+        private fun local(e: IrElement, d: IrDeclaration): String? = ident(e, names.local(d))
+        private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         private fun goType(e: IrElement, t: IrType): GoType? =
             TypeMapper.map(t) ?: run { unsupported(e, "type ${TypeMapper.describe(t)}"); null }
@@ -109,7 +114,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
 
         private fun backingVariable(p: IrProperty, field: org.jetbrains.kotlin.ir.declarations.IrField, decls: MutableList<GoDecl>) {
-            val name = ident(p, p.name.asString()) ?: return
+            val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = goType(p, field.type) ?: return
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer (lateinit: S3-01)"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else expr(initExpr)
@@ -127,22 +132,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
         }
 
-        /** Package-level names share one Go namespace: a property and a function (or two properties of different files) of one name do not compile. */
-        private fun checkNames(decls: List<GoDecl>) {
-            val seen = HashSet<String>()
-            for (d in decls) {
-                val (name, pos) = when (d) {
-                    is FuncDecl -> d.name to d.pos
-                    is VarDecl -> d.name to d.pos
-                    is ConstDecl -> d.name to d.pos
-                    else -> continue
-                }
-                if (!seen.add(name)) diagnostics.report(GoktDiagnostic(file.fileEntry.name, pos?.line ?: 0, pos?.col ?: 0, "unsupported: the Go name '$name' is declared twice in this file (a property and a function share one namespace in Go; renaming is S1-10)"))
-            }
-        }
-
         private fun function(f: IrSimpleFunction): FuncDecl? {
-            val name = ident(f, Builtins.goFunctionName(f))
+            val name = topLevel(f, f)
             val body = f.body
             if (f.typeParameters.isNotEmpty() || f.dispatchReceiverParameter != null || f.parameters.any { it.kind != IrParameterKind.Regular }) {
                 unsupported(f, "function shape of ${f.name} (receivers and generics)"); return null
@@ -161,7 +152,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (f.parameters.dropLast(1).any { it.varargElementType != null }) unsupported(f, "vararg parameter that is not the last one of ${f.name} (a Go variadic parameter is last; S1-06)")
             val params = f.parameters.map { p ->
                 // `{ _, y -> }`: the IR names the unused parameter `<anonymous parameter 0>` or `<unused var>`
-                val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else ident(p, p.name.asString()) ?: "_"
+                val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else local(p, p) ?: "_"
                 val elem = p.varargElementType
                 Param(n, goType(p, if (elem != null && p === f.parameters.last()) elem else p.type) ?: GoType.Any())
             }
@@ -212,7 +203,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /** `name := func(...) {...}`; a function that calls itself is declared first (`var name func(...)`), then assigned. */
         private fun localFunction(f: IrSimpleFunction, out: MutableList<GoStmt>) {
-            val name = ident(f, f.name.asString()) ?: return
+            val name = local(f, f) ?: return
             val lit = funcLit(f) ?: return
             val p = pos(f)
             if (callsItself(f)) {
@@ -254,7 +245,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 else -> false
             }
             if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
-            return ident(e, target!!.name.asString())?.let { Ident(it, pos(e)) }
+            return (if (target!!.parent is IrFile) topLevel(e, target) else local(e, target))?.let { Ident(it, pos(e)) }
         }
 
         // ------------------------------------------------------------ statements
@@ -309,7 +300,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** `x = v`; `x++` / `x--` / `x += v` when the IR is exactly the desugared form of those (readability, same meaning). */
         private fun setValue(e: IrSetValue): GoStmt? {
             val v = expr(e.value) ?: return null
-            val n = ident(e, e.symbol.owner.name.asString()) ?: return null
+            val n = local(e, e.symbol.owner) ?: return null
             return assignment(n, e.origin, e.value, v, pos(e)) { (it as? IrGetValue)?.symbol == e.symbol }
         }
 
@@ -332,8 +323,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is CalleeKind.PropertyWrite -> {
                     val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                     val v = expr(value) ?: return null
-                    val n = ident(c, kind.name) ?: return null
-                    return assignment(n, c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.name) }
+                    val n = propertyName(c, kind.property) ?: return null
+                    return assignment(n, c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
                 is CalleeKind.ArrayOp -> if (kind.op == "set") {
                     val args = c.arguments
@@ -353,12 +344,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private fun packageVariable(e: IrElement, f: org.jetbrains.kotlin.ir.declarations.IrField): String? {
             if (f.parent !is IrFile) { unsupported(e, "field access of ${f.name} (member properties are S3-01)"); return null }
-            return ident(e, f.correspondingPropertySymbol?.owner?.name?.asString() ?: f.name.asString())
+            val property = f.correspondingPropertySymbol?.owner ?: run { unsupported(e, "field ${f.name} without a property"); return null }
+            return propertyName(e, property)
         }
+
+        private fun propertyName(e: IrElement, p: IrProperty): String? =
+            names.property(p)?.let { ident(e, it) } ?: run { unsupported(e, "property ${p.name} has no Go name"); null }
 
         private fun variable(v: IrVariable, out: MutableList<GoStmt>) {
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) { inductionVar = v; return } // printed by the loop's header
-            val name = ident(v, v.name.asString()) ?: return
+            val name = local(v, v) ?: return
             val type = goType(v, v.type) ?: return
             val init = v.initializer?.let { expr(it) ?: return }
             val p = pos(v)
@@ -411,7 +406,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun rangeFor(w: IrWhileLoop): GoStmt? {
             val v = inductionVar ?: run { unsupported(w, "counting loop without its induction variable"); return null }
             inductionVar = null
-            val name = ident(v, v.name.asString()) ?: return null
+            val name = local(v, v) ?: return null
             val type = goType(v, v.type) ?: return null
             val first = v.initializer?.let { expr(it) } ?: return null
             val natural = TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(first)
@@ -544,7 +539,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetField -> packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
-                is IrGetValue -> ident(e, e.symbol.owner.name.asString())?.let { Ident(it, p) }
+                is IrGetValue -> local(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrCall -> call(e)
                 is IrFunctionExpression -> funcLit(e.function)
                 is IrFunctionReference -> functionReference(e)
@@ -581,7 +576,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val p = pos(c)
             val v = c.value
             return when (v) {
-                is String -> BasicLit.string(v, p)
+                is String -> if (BasicLit.hasLoneSurrogate(v)) { unsupported(c, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); null } else BasicLit.string(v, p)
                 is Boolean -> Ident(v.toString(), p)
                 is Int -> number(v.toLong(), p)
                 is Long -> number(v, p)
@@ -632,9 +627,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is CalleeKind.UserFunction -> {
                     val file = callee.fileOrNull
                     if (file == null || file !in userFiles) { unsupported(c, "call to ${callee.name} outside user code"); return null }
-                    userCall(c, callee, Builtins.goFunctionName(callee), p)
+                    userCall(c, callee, topLevel(c, callee), p)
                 }
-                is CalleeKind.LocalFunction -> userCall(c, callee, callee.name.asString(), p)
+                is CalleeKind.LocalFunction -> userCall(c, callee, local(c, callee), p)
                 is CalleeKind.Invoke -> {
                     val fn = expr(args[0] ?: return null) ?: return null
                     Call(fn, goArgs(c, args.drop(1)) ?: return null, pos = p)
@@ -645,8 +640,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     sliceOf(args.singleOrNull() as? IrVararg, type, p)
                 }
                 is CalleeKind.ArrayOp -> arrayOp(c, kind, p)
-                is CalleeKind.PropertyRead -> ident(c, kind.name)?.let { Ident(it, p) }
-                is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.name} used as a value"); null }
+                is CalleeKind.PropertyRead -> propertyName(c, kind.property)?.let { Ident(it, p) }
+                is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.property.name} used as a value"); null }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
             }
         }
@@ -656,8 +651,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
 
         /** A call of a user function (top-level or local): positional arguments, a trailing `vararg` as a Go variadic (S1-06). */
-        private fun userCall(c: IrCall, callee: IrSimpleFunction, goName: String, p: SourcePos?): GoExpr? {
-            val name = ident(c, goName) ?: return null
+        private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?): GoExpr? {
+            if (name == null) return null
             val args = ArrayList<GoExpr>()
             var ellipsis = false
             for ((i, param) in callee.parameters.withIndex()) {
@@ -733,6 +728,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 e is IrConst -> {
                     val text = if (e.value == null) "null" else Templates.constantText(e.value)
                     if (text == null) { unsupported(e, "constant ${TypeMapper.describe(e.type)} in a string template"); return false }
+                    if (BasicLit.hasLoneSurrogate(text)) { unsupported(e, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); return false }
                     out += Templates.Part.Text(text)
                     return true
                 }

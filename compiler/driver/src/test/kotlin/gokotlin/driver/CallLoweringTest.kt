@@ -28,14 +28,14 @@ class CallLoweringTest {
 
     @Test
     fun `a call with an omitted default argument is generated, not dropped`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(a: Int = 1) = a\n\nfun main() {\n    println(f())\n}\n")
+        val code = go(dir, "private fun f(a: Int = 1) = a\n\nfun main() {\n    println(f())\n}\n")
         assertTrue("fmt.Println(f(1))" in body(code, "main"), code)
         assertTrue("\"fmt\"" in code, code)
     }
 
     @Test
     fun `no Go function for a default argument stub exists`(@TempDir dir: Path) {
-        val code = go(dir, "fun f(a: Int = 1, b: String = \"s\") = a\n\nfun main() {\n    println(f())\n}\n")
+        val code = go(dir, "private fun f(a: Int = 1, b: String = \"s\") = a\n\nfun main() {\n    println(f())\n}\n")
         assertFalse("default" in code.lowercase(), code)
         assertEquals(1, Regex("(?m)^func f\\(").findAll(code).count(), code)
     }
@@ -60,7 +60,7 @@ class CallLoweringTest {
 
     @Test
     fun `a default that reads an earlier parameter sees the argument, a side effecting argument runs once`(@TempDir dir: Path) {
-        val code = go(dir, "fun x(): Int = 1\nfun f(a: Int, b: Int = a * 2) = a + b\nfun main() {\n    println(f(3))\n    println(f(x()))\n}\n")
+        val code = go(dir, "private fun x(): Int = 1\nprivate fun f(a: Int, b: Int = a * 2) = a + b\nfun main() {\n    println(f(3))\n    println(f(x()))\n}\n")
         val m = body(code, "main")
         assertTrue("fmt.Println(f(3, 3*2))" in m, m)
         assertTrue("_t1 := x()" in m && "f(_t1, _t1*2)" in m, m)
@@ -68,14 +68,14 @@ class CallLoweringTest {
 
     @Test
     fun `a default with a call runs after the passed arguments`(@TempDir dir: Path) {
-        val code = go(dir, "fun y(): Int = 2\nfun z(): Int = 3\nfun f(a: Int, b: Int = y(), c: Int) = a + b + c\nfun main() {\n    println(f(1, c = z()))\n}\n")
+        val code = go(dir, "private fun y(): Int = 2\nprivate fun z(): Int = 3\nprivate fun f(a: Int, b: Int = y(), c: Int) = a + b + c\nfun main() {\n    println(f(1, c = z()))\n}\n")
         val m = body(code, "main")
         assertTrue(m.indexOf("_t1 := z()") in 0 until m.indexOf("f(1, y(), _t1)"), m)
     }
 
     @Test
     fun `named arguments are evaluated in source order and passed positionally`(@TempDir dir: Path) {
-        val code = go(dir, "fun x(): Int = 1\nfun y(): Int = 2\nfun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
+        val code = go(dir, "private fun x(): Int = 1\nprivate fun y(): Int = 2\nprivate fun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
         val m = body(code, "main")
         assertTrue(m.indexOf("_t1 := x()") in 0 until m.indexOf("_t2 := y()") && "h(_t2, _t1)" in m, m)
     }
@@ -88,7 +88,7 @@ class CallLoweringTest {
 
     @Test
     fun `a reference to a function with defaults is a literal that fills them in`(@TempDir dir: Path) {
-        val code = go(dir, "fun greet(n: String, g: String = \"Hi\") = g + n\nfun main() {\n    val f: (String) -> String = ::greet\n    println(f(\"x\"))\n}\n")
+        val code = go(dir, "private fun greet(n: String, g: String = \"Hi\") = g + n\nfun main() {\n    val f: (String) -> String = ::greet\n    println(f(\"x\"))\n}\n")
         assertTrue("return greet(p0, \"Hi\")" in body(code, "main"), code)
     }
 
@@ -98,7 +98,7 @@ class CallLoweringTest {
     fun `vararg is a Go variadic, elements spread and mixed`(@TempDir dir: Path) {
         val code = go(
             dir,
-            "fun sum(vararg xs: Int): Int = xs.size\nfun main() {\n    val a = intArrayOf(1, 2)\n    println(sum())\n    println(sum(1, 2))\n    println(sum(*a))\n    println(sum(0, *a, 3))\n}\n",
+            "private fun sum(vararg xs: Int): Int = xs.size\nfun main() {\n    val a = intArrayOf(1, 2)\n    println(sum())\n    println(sum(1, 2))\n    println(sum(*a))\n    println(sum(0, *a, 3))\n}\n",
         )
         assertTrue("func sum(xs ...int) int" in code, code)
         val m = body(code, "main")
@@ -132,7 +132,7 @@ class CallLoweringTest {
 
     @Test
     fun `a nullable value in a template is reported`(@TempDir dir: Path) {
-        val r = compile(dir, "fun f(s: String?) = \"\$s\"\n\nfun main() {\n    println(f(null))\n}\n")
+        val r = compile(dir, "private fun f(s: String?) = \"\$s\"\n\nfun main() {\n    println(f(null))\n}\n")
         assertEquals(1, r.exitCode)
         assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:") && "error: unsupported:" in it }, r.diagnostics.toString())
     }
@@ -141,37 +141,46 @@ class CallLoweringTest {
 
     @Test
     fun `const val is a Go const, other properties are package variables`(@TempDir dir: Path) {
-        val code = go(dir, "const val MAX = 10\nconst val BIG = 1L shl 40\nval greeting = \"hi \" + name()\nvar counter = 0\nfun name() = \"x\"\nfun main() {\n    counter++\n    println(counter + MAX)\n}\n")
+        val code = go(dir, "const val MAX = 10\nconst val BIG = 1L shl 40\nval greeting = \"hi \" + name()\nvar counter = 0\nprivate fun name() = \"x\"\nfun main() {\n    counter++\n    println(counter + MAX)\n}\n")
         assertTrue("const MAX = 10" in code, code)
         assertTrue("const BIG int64 = 1099511627776" in code, code)
-        assertTrue("var greeting = \"hi \" + name()" in code, code)
-        assertTrue("var counter = 0" in code, code)
-        assertTrue("\tcounter++" in code, code)
+        assertTrue("var Greeting = \"hi \" + name()" in code, code)
+        assertTrue("var Counter = 0" in code, code)
+        assertTrue("\tCounter++" in code, code)
     }
 
     @Test
     fun `an initializer that needs statements becomes an immediately called function`(@TempDir dir: Path) {
         val code = go(dir, "val a = 5\nval label: String = if (a > 3) \"big\" else \"small\"\nfun main() {\n    println(label)\n}\n")
-        assertTrue("var label = func() string {" in code && "}()" in code, code)
+        assertTrue("var Label = func() string {" in code && "}()" in code, code)
     }
 
     @Test
     fun `a custom accessor is a function`(@TempDir dir: Path) {
         val code = go(dir, "var n = 1\nval twice: Int\n    get() = n * 2\nfun main() {\n    println(twice)\n}\n")
-        assertTrue("func getTwice() int" in code && "fmt.Println(getTwice())" in code, code)
+        assertTrue("func GetTwice() int" in code && "fmt.Println(GetTwice())" in code, code)
     }
 
     @Test
     fun `a var property read before a call that changes it is read first`(@TempDir dir: Path) {
-        val code = go(dir, "var c = 0\nfun bump(): Int {\n    c += 10\n    return c\n}\nfun main() {\n    println(c + bump())\n}\n")
+        val code = go(dir, "var c = 0\nprivate fun bump(): Int {\n    c += 10\n    return c\n}\nfun main() {\n    println(c + bump())\n}\n")
         val m = body(code, "main")
-        assertTrue("_t1 := c" in m && "_t1 + bump()" in m, m)
+        assertTrue("_t1 := C" in m && "_t1 + bump()" in m, m)
     }
 
     @Test
-    fun `a property and a function with the same Go name are reported`(@TempDir dir: Path) {
-        val r = compile(dir, "val name = \"x\"\nfun name() = 1\nfun main() {\n    println(name)\n}\n")
-        assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { "the Go name 'name' is declared twice" in it }, r.diagnostics.toString())
+    fun `a property and a function with the same Kotlin name get distinct Go names`(@TempDir dir: Path) {
+        val code = go(dir, "val name = \"x\"\nfun name() = 1\nfun main() {\n    println(name)\n    println(name())\n}\n")
+        assertTrue("var Name = \"x\"" in code && "func Name_2() int" in code, code)
+        assertTrue("fmt.Println(Name)" in code && "fmt.Println(Name_2())" in code, code)
+    }
+
+    @Test
+    fun `a lone surrogate in a string is a diagnostic, a surrogate pair is one escape`(@TempDir dir: Path) {
+        val r = compile(dir, "fun main() {\n    println(\"a\\uD83Db\")\n}\n")
+        assertEquals(1, r.exitCode, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:2:") && "lone surrogate" in it }, r.diagnostics.toString())
+        val code = go(dir, "fun main() {\n    println(\"\\uD83D\\uDE00\")\n}\n")
+        assertTrue("fmt.Println(\"\\U0001f600\")" in code, code)
     }
 }

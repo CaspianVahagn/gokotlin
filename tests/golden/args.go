@@ -5,19 +5,19 @@ package main
 import "fmt"
 
 //line args.kt:1:1
-func greet(n string, g string) string {
+func Greet(n string, g string) string {
 //line args.kt:1:50
 	return g + ", " + n
 }
 
 //line args.kt:3:1
-func scaled(a int, b int) int {
+func Scaled(a int, b int) int {
 //line args.kt:3:43
 	return a + b
 }
 
 //line args.kt:5:1
-func sum(xs ...int) int {
+func Sum(xs ...int) int {
 	total := 0
 	_t1 := len(xs)
 //line args.kt:7:5
@@ -29,34 +29,34 @@ func sum(xs ...int) int {
 	return total
 }
 
-func count(label string, names ...string) int {
+func Count(label string, names ...string) int {
 //line args.kt:11:65
 	return len(names)
 }
 
 //line args.kt:13:1
-func forward(xs ...int) int {
+func Forward(xs ...int) int {
 //line args.kt:13:44
-	return sum(xs...)
+	return Sum(xs...)
 }
 
 //line args.kt:15:1
 func main() {
-	fmt.Println(greet("A", "Hi"))
-	fmt.Println(greet("B", "Yo"))
-	fmt.Println(greet("C", "Hey"))
-	fmt.Println(scaled(5, 5*2))
-	fmt.Println(scaled(5, 1))
-	fmt.Println(scaled(2, 1))
-	fmt.Println(sum())
-	fmt.Println(sum(1, 2))
+	fmt.Println(Greet("A", "Hi"))
+	fmt.Println(Greet("B", "Yo"))
+	fmt.Println(Greet("C", "Hey"))
+	fmt.Println(Scaled(5, 5*2))
+	fmt.Println(Scaled(5, 1))
+	fmt.Println(Scaled(2, 1))
+	fmt.Println(Sum())
+	fmt.Println(Sum(1, 2))
 	arr := []int{10, 20}
-	fmt.Println(sum(arr...))
-	fmt.Println(sum(append(append([]int{0}, arr...), 3)...))
-	fmt.Println(forward(4, 5))
-	fmt.Println(count("x", "a", "b", "c"))
-	fmt.Println(count("x"))
+	fmt.Println(Sum(arr...))
+	fmt.Println(Sum(append(append([]int{0}, arr...), 3)...))
+	fmt.Println(Forward(4, 5))
+	fmt.Println(Count("x", "a", "b", "c"))
+	fmt.Println(Count("x"))
 	names := []string{"p", "q"}
-	fmt.Println(count("y", names...))
-	fmt.Println(count("z", append(append([]string(nil), names...), "r")...))
+	fmt.Println(Count("y", names...))
+	fmt.Println(Count("z", append(append([]string(nil), names...), "r")...))
 }

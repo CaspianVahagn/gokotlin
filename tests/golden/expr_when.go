@@ -5,7 +5,7 @@ package main
 import "fmt"
 
 //line expr_when.kt:1:1
-func name(n int) string {
+func Name(n int) string {
 	var _t1 string
 //line expr_when.kt:2:13
 	switch n {
@@ -25,7 +25,7 @@ func name(n int) string {
 	return s
 }
 
-func grade(score int) string {
+func Grade(score int) string {
 	var _t1 string
 	if score >= 90 {
 //line expr_when.kt:12:24
@@ -46,7 +46,7 @@ func grade(score int) string {
 	return g
 }
 
-func risky(n int) int {
+func Risky(n int) int {
 	var _t1 int
 //line expr_when.kt:21:13
 	switch n {
@@ -66,7 +66,7 @@ func risky(n int) int {
 	return r + 1
 }
 
-func both(a bool, b bool) string {
+func Both(a bool, b bool) string {
 	var _t1 string
 	if a && b {
 //line expr_when.kt:31:19
@@ -84,7 +84,7 @@ func both(a bool, b bool) string {
 	return x
 }
 
-func label(n int) {
+func Label(n int) {
 //line expr_when.kt:41:9
 	if n < 0 {
 //line expr_when.kt:41:18
@@ -99,20 +99,20 @@ func label(n int) {
 }
 
 func main() {
-	fmt.Println(name(1))
-	fmt.Println(name(2))
-	fmt.Println(name(3))
-	fmt.Println(grade(95))
-	fmt.Println(grade(85))
-	fmt.Println(grade(75))
-	fmt.Println(grade(10))
-	fmt.Println(risky(0))
-	fmt.Println(risky(1))
-	fmt.Println(risky(5))
-	fmt.Println(both(true, true))
-	fmt.Println(both(true, false))
-	fmt.Println(both(false, false))
-	label(-1)
-	label(0)
-	label(1)
+	fmt.Println(Name(1))
+	fmt.Println(Name(2))
+	fmt.Println(Name(3))
+	fmt.Println(Grade(95))
+	fmt.Println(Grade(85))
+	fmt.Println(Grade(75))
+	fmt.Println(Grade(10))
+	fmt.Println(Risky(0))
+	fmt.Println(Risky(1))
+	fmt.Println(Risky(5))
+	fmt.Println(Both(true, true))
+	fmt.Println(Both(true, false))
+	fmt.Println(Both(false, false))
+	Label(-1)
+	Label(0)
+	Label(1)
 }
