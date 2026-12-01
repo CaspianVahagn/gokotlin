@@ -158,7 +158,8 @@ class ForLoopsLowering : GoktLowering {
                     next++
                 }
             }
-            val rest = body.statements.drop(next)
+            var rest = body.statements.drop(next)
+            var elementTemp = false
 
             // which collection, and which part of it the loop variables are
             var coll = source
@@ -191,18 +192,28 @@ class ForLoopsLowering : GoktLowering {
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
-                destructured -> return notSupported(block, source)
+                // `for ((a, b) in pairs)` over the elements of a list, set or array (S2-08): the loop variable is the `<destruct>` temporary, the components
+                // stay the ordinary `val a = <destruct>.component1()` statements of the body (a field read for a Pair, a Triple or a data class)
                 srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in SETS -> {
                     origin = GoktOrigins.RANGE_KEY
                     loopVars = listOf(first)
+                    if (destructured) { rest = body.statements.drop(1); elementTemp = true }
                 }
                 srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String" || srcType == "kotlin.enums.EnumEntries") -> {
                     origin = GoktOrigins.RANGE_VALUE
                     loopVars = listOf(first)
+                    if (destructured) { rest = body.statements.drop(1); elementTemp = true }
                 }
+                destructured -> return notSupported(block, source)
                 else -> return notSupported(block, source)
             }
-            for (v in loopVars) { v.initializer = null; v.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+            // the `<destruct>` temporary of a destructured element stays a compiler temporary: the loop variable `_t<n>`
+            // (an inlined `forEach { (a, b) -> }` has it as its element variable, named `destruct` by the inliner)
+            if (!destructured && first.name.asString() == "destruct") elementTemp = true
+            for (v in loopVars) {
+                v.initializer = null
+                if (v === first && elementTemp) { v.name = Name.identifier("_t"); v.origin = IrDeclarationOrigin.IR_TEMPORARY_VARIABLE } else v.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE
+            }
 
             val stmts = ArrayList<IrStatement>()
             if (!noControlFlow(coll)) {

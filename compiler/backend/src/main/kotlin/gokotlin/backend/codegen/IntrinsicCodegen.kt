@@ -308,7 +308,8 @@ private class TemplateParser(
 
     private fun primary(): GoExpr {
         val t = peek()
-        if (isTypeStart(t)) return typeOperand()
+        // `pkg`.Name[$T0, $T1]{...}: a literal of a generic type of another package (`&`rt`.Pair[$T0, $T1]{First: $0}`)
+        if (isTypeStart(t) || (t is Tok.Path && isOp(peek(1), ".") && peek(2) is Tok.Ident && isOp(peek(3), "["))) return typeOperand()
         next()
         return when (t) {
             is Tok.Num -> BasicLit(if ('.' in t.text) LitKind.FLOAT else LitKind.INT, t.text, pos)
@@ -361,6 +362,17 @@ private class TemplateParser(
             t is Tok.Ident && t.text == "map" -> { expect("["); val k = type(); expect("]"); GoType.Map(k, type(), pos) }
             t is Tok.Ident && t.text == "struct" -> { expect("{"); expect("}"); GoType.Struct(emptyList(), pos) }
             t is Tok.Ident && t.text == "any" -> GoType.Any(pos)
+            t is Tok.Path -> {
+                expect(".")
+                val n = next() as? Tok.Ident ?: fail("expected a name after the import path")
+                val targs = ArrayList<GoType>()
+                if (isOp(peek(), "[")) {
+                    next()
+                    while (true) { targs += type(); if (isOp(peek(), ",")) next() else break }
+                    expect("]")
+                }
+                GoType.Named(imports.use(t.path), n.text, targs, pos = pos)
+            }
             t is Tok.Ident -> {
                 if (isOp(peek(), ".") && peek(1) is Tok.Ident) { next(); val n = next() as Tok.Ident; GoType.Named(imports.use(t.text), n.text, pos = pos) }
                 else GoType.Named(null, t.text, pos = pos)

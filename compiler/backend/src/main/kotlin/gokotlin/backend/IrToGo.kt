@@ -149,7 +149,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         override fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t)?.also { if (TypeMapper.isException(t) || TypeMapper.isLazy(t) || TypeMapper.isIterator(t)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy` and `rt.Iterator` need the import of rt
+            TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
                 ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
@@ -392,7 +392,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private fun isNoOp(e: IrElement): Boolean = when (e) {
             is IrConst, is IrGetValue -> true
-            is IrVariable -> e.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE // printed by the loop header
+            is IrVariable -> e.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE || e.symbol in loopIterators // printed by the loop header, or an alias of another temporary
             is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT // its operand is a statement of its own
             is IrCall -> Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead // reading a variable has no effect
             else -> false
@@ -529,6 +529,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun variable(v: IrVariable, out: MutableList<GoStmt>) {
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) { inductionVar = v; return } // printed by the loop's header
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_ITERATOR) { userIterator(v, out); return } // `for x in obj` over a user class (S3-11)
+            // `val (a, b) = <inlined call>` copies the temporary that holds the call's result into the `<destruct>` temporary: the second one is the first (S2-08)
+            val source = (v.initializer as? IrGetValue)?.symbol?.owner as? IrVariable
+            if (v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !v.isVar && source != null && source.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) {
+                loopIterators[v.symbol] = local(source, source) ?: return
+                return
+            }
             val name = local(v, v) ?: return
             val private = lists.isPrivate(v.symbol)
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
@@ -1073,9 +1079,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 override fun args(n: Int): List<GoExpr> = cache.getOrPut(n) {
                     val param = callee.parameters.getOrNull(n)
                     val a = args[n]
-                    if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a) // no element: an empty vararg
+                    if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a, param.varargElementType?.classFqName?.asString() == "kotlin.Pair") // no element: an empty vararg
                     if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")
-                    listOf(intrinsicArg(a, param) ?: throw Reported)
+                    listOf(intrinsicArg(a, param, at, callee) ?: throw Reported)
                 }
 
                 override fun resultType(): GoType {
@@ -1098,15 +1104,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
         }
 
-        /** The elements of a `vararg` argument as Go expressions; a `Pair` element written `k to v` is the map entry `k: v` (a map literal, S2-03). */
-        private fun varargHole(at: IrElement, a: IrExpression): List<GoExpr> {
+        /** The elements of a `vararg` argument as Go expressions; a `Pair` element of a map literal written `k to v` is the map entry `k: v` (S2-03); [entries] says that the vararg is one of Pairs. */
+        private fun varargHole(at: IrElement, a: IrExpression, entries: Boolean): List<GoExpr> {
             val v = a as? IrVararg ?: throw IntrinsicException("vararg argument ${describe(a)}")
             return v.elements.map { el ->
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
-                val pair = (e as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
+                val pair = (e as? IrCall)?.takeIf { entries && it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
                 if (pair != null) KeyValue(expr(pair.arguments[0]!!) ?: throw Reported, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
-                else if (TypeMapper.fqName(e.type) == "kotlin.Pair") throw IntrinsicException("a Pair value as an element (only `a to b` literals; Pair is S2-08)")
+                else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
                 else exprAs(e, v.varargElementType) ?: throw Reported
             }
         }
@@ -1115,8 +1121,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * An argument of an intrinsic: a `MutableList` is its slice (templates are written for slices, ADR-0004) unless the parameter is
          * a type parameter (`mutableListOf(a, b)` stores the lists themselves); a parameter of type `Any?` gets what Kotlin would print.
          */
-        private fun intrinsicArg(a: IrExpression, param: IrValueParameter?): GoExpr? = when {
+        private fun intrinsicArg(a: IrExpression, param: IrValueParameter?, at: IrElement, callee: IrFunction): GoExpr? = when {
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
+            // a Pair or Triple holds the type its type arguments say: a `MutableList` given as `List<T>` is stored as the slice, not as the list (S2-08)
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && isTupleMaker(callee) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // `Exception(message: String?, cause: Throwable?)` takes the box of a `String` and a nil interface for a nil user class (S4-01)
             param != null && param.kind == IrParameterKind.Regular && (TypeMapper.isBoxed(param.type) || TypeMapper.isException(param.type)) -> exprAs(a, param.type)
@@ -1273,6 +1281,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return GoArgs(args, ellipsis)
         }
 
+        /** True for the constructors of `Pair` and `Triple` and for `a to b`. */
+        private fun isTupleMaker(f: IrFunction): Boolean =
+            (f is IrConstructor && f.parentAsClass.kotlinFqName.asString().let { it == "kotlin.Pair" || it == "kotlin.Triple" }) ||
+                (f is IrSimpleFunction && f.name.asString() == "to" && f.parent is IrFile)
+
         private fun varargParts(v: IrVararg): List<VarargPart> =
             v.elements.map { if (it is IrSpreadElement) VarargPart(it.expression, true) else VarargPart(it as IrExpression, false) }
 
@@ -1341,7 +1354,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 return true
             }
             // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
-            if (TypeMapper.isException(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
@@ -1394,6 +1407,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (TypeMapper.userClass(a.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) return objectText(a, g)
             // an exception prints `Kind: message` (it is a Go error, fmt prints it so); a nullable one may be nil, which fmt prints as `<nil>`, not `null` (S4-01)
             if (TypeMapper.isException(a.type) && a.type.isMarkedNullable()) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
+            // a Pair or Triple prints `(1, 2)`, a null one `null` (S2-08)
+            if (TypeMapper.isTuple(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)
             if (TypeMapper.isAny(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
@@ -1574,6 +1589,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val cls = TypeMapper.userClass(a.type)
             val sameClass = cls != null && cls === TypeMapper.userClass(b.type)
             val call: GoExpr = when {
+                // Pair and Triple are data classes: `equals` compares the components (D20, S2-08)
+                TypeMapper.isTuple(a.type) && TypeMapper.isTuple(b.type) -> {
+                    val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
+                    Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                }
                 TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
                     Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
                 sameClass && cls!!.isValue -> return bin(op, a, b, p) // a value class is its underlying Go value: `==` compares it (S3-14)

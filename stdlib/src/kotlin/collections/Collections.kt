@@ -72,10 +72,18 @@ public interface Map<K, out V> {
     public val keys: Set<K>
     public val values: Collection<V>
 
+    // The Go struct value `rt.Entry[K, V]` (S2-08): only the lambdas of `Map.filter` / `mapValues` / `mapKeys` receive one; a `for` loop has none.
     public interface Entry<out K, out V> {
+        @get:GoIntrinsic("\$0.Key")
         public val key: K
+
+        @get:GoIntrinsic("\$0.Value")
         public val value: V
+
+        @GoIntrinsic("\$0.Key")
         public operator fun component1(): K
+
+        @GoIntrinsic("\$0.Value")
         public operator fun component2(): V
     }
 }

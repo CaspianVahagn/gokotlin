@@ -28,17 +28,15 @@ func main() {
 		_t1 = result
 	}
 //line collection_chain.kt:4:35
-	_t2 := _t1
-//line collection_chain.kt:4:35
 	var _t3 []int
 //line collection_chain.kt:4:35
 	{
 //line collection_chain.kt:4:35
 		result := []int{}
 //line collection_chain.kt:4:35
-		result = slices.Grow(result, len(_t2))
+		result = slices.Grow(result, len(_t1))
 //line collection_chain.kt:4:35
-		for _, it := range _t2 {
+		for _, it := range _t1 {
 //line collection_chain.kt:4:35
 			result = append(result, it*2)
 		}
@@ -46,15 +44,13 @@ func main() {
 		_t3 = result
 	}
 //line collection_chain.kt:4:50
-	_t4 := _t3
-//line collection_chain.kt:4:50
 	var _t5 []int
 //line collection_chain.kt:4:50
 	{
 //line collection_chain.kt:4:50
 		result := []int{}
 //line collection_chain.kt:4:50
-		for _, it := range _t4 {
+		for _, it := range _t3 {
 //line collection_chain.kt:4:50
 			if it > 2 {
 //line collection_chain.kt:4:50

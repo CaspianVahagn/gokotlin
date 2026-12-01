@@ -69,16 +69,14 @@ func main() {
 		_t4 = nil
 	}
 //line scope_fns.kt:17:13
-	_t5 := _t4
-//line scope_fns.kt:17:13
 	var _t6 string
 //line scope_fns.kt:17:13
-	if _t5 == nil {
+	if _t4 == nil {
 //line scope_fns.kt:17:46
 		_t6 = "short"
 	} else {
 //line scope_fns.kt:17:13
-		_t6 = *_t5
+		_t6 = *_t4
 	}
 //line scope_fns.kt:17:5
 	fmt.Println(_t6)

@@ -316,15 +316,13 @@ func main() {
 		_t2 = result
 	}
 //line enums.kt:69:43
-	_t3 := _t2
-//line enums.kt:69:43
 	var _t4 string
 //line enums.kt:69:43
 	{
 //line enums.kt:69:43
 		result := ""
 //line enums.kt:69:43
-		_t5 := len(_t3)
+		_t5 := len(_t2)
 //line enums.kt:69:43
 		for i := 0; i < _t5; i++ {
 //line enums.kt:69:43
@@ -333,7 +331,7 @@ func main() {
 				result += ","
 			}
 //line enums.kt:69:43
-			result += _t3[i]
+			result += _t2[i]
 		}
 //line enums.kt:69:43
 		_t4 = result

@@ -7,7 +7,7 @@ import gokotlin.internal.GoIntrinsic
 // Collection transforms (S2-04). Each operator is an ordinary Kotlin `inline` function over `List<T>` (a Go slice, ADR-0004): the
 // backend inlines it, every stage is a plain Go loop and no lambda or function call remains. Results are new lists (copy semantics,
 // also for `take` / `drop`). The type parameters are `reified` so that the locals keep their Go types (Q60, Q66).
-// Pair results (`zip`, `associate`) are S2-08; `mapNotNull` / `filterNotNull` are at the end (S3-09); Set, array and Map.Entry
+// `zip`, `associate`, `partition` and `unzip` (S2-08) are at the end; `mapNotNull` / `filterNotNull` are at the end (S3-09); Set, array and Map.Entry
 // receivers are not provided yet (see docs/dialect.md#transforms-s2-04).
 
 /** Reserves room for [additional] more elements without changing the length (`slices.Grow`), so a loop of `add`s does not regrow. */
@@ -296,6 +296,72 @@ public inline fun <reified T, reified R : Any> List<T>.mapNotNull(transform: (T)
         if (value != null) {
             result.add(value!!)
         }
+    }
+    return result
+}
+
+// ------------------------------------------------------------ Pair results (S2-08)
+
+/** The pairs of the elements at the same index; the result has the length of the shorter list. */
+public inline fun <reified T, reified R> List<T>.zip(other: List<R>): List<Pair<T, R>> {
+    val n = if (size < other.size) size else other.size
+    val result = mutableListOf<Pair<T, R>>()
+    result.ensureCapacity(n)
+    for (i in 0 until n) {
+        result.add(Pair(this[i], other[i]))
+    }
+    return result
+}
+
+public inline fun <reified T, reified R, reified V> List<T>.zip(other: List<R>, transform: (T, R) -> V): List<V> {
+    val n = if (size < other.size) size else other.size
+    val result = mutableListOf<V>()
+    result.ensureCapacity(n)
+    for (i in 0 until n) {
+        result.add(transform(this[i], other[i]))
+    }
+    return result
+}
+
+/** The last pair of each key wins, as in Kotlin. */
+public inline fun <reified T, reified K, reified V> List<T>.associate(transform: (T) -> Pair<K, V>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for (element in this) {
+        val pair = transform(element)
+        result[pair.first] = pair.second
+    }
+    return result
+}
+
+/** The elements for which [predicate] holds, and the others, each in order. */
+public inline fun <reified T> List<T>.partition(predicate: (T) -> Boolean): Pair<List<T>, List<T>> {
+    val matching = mutableListOf<T>()
+    val rest = mutableListOf<T>()
+    for (element in this) {
+        if (predicate(element)) {
+            matching.add(element)
+        } else {
+            rest.add(element)
+        }
+    }
+    return Pair<List<T>, List<T>>(matching, rest)
+}
+
+public inline fun <reified A, reified B> List<Pair<A, B>>.unzip(): Pair<List<A>, List<B>> {
+    val firsts = mutableListOf<A>()
+    val seconds = mutableListOf<B>()
+    for (pair in this) {
+        firsts.add(pair.first)
+        seconds.add(pair.second)
+    }
+    return Pair<List<A>, List<B>>(firsts, seconds)
+}
+
+/** The entries of a map as pairs; the order is that of Go's map (random). */
+public inline fun <reified K, reified V> Map<K, V>.toList(): List<Pair<K, V>> {
+    val result = mutableListOf<Pair<K, V>>()
+    for ((key, value) in this) {
+        result.add(Pair(key, value))
     }
     return result
 }

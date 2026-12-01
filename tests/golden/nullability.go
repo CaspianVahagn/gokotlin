@@ -68,41 +68,35 @@ func TagOf(t *Top) string {
 //line nullability.kt:16:38
 		_t2 = _t1.Mid
 	}
-//line nullability.kt:16:38
-	_t3 := _t2
 //line nullability.kt:16:43
 	var _t4 *Leaf
 //line nullability.kt:16:43
-	if _t3 == nil {
+	if _t2 == nil {
 //line nullability.kt:16:43
 		_t4 = nil
 	} else {
 //line nullability.kt:16:43
-		_t4 = _t3.Leaf
+		_t4 = _t2.Leaf
 	}
-//line nullability.kt:16:43
-	_t5 := _t4
 //line nullability.kt:16:49
 	var _t6 *string
 //line nullability.kt:16:49
-	if _t5 == nil {
+	if _t4 == nil {
 //line nullability.kt:16:49
 		_t6 = nil
 	} else {
 //line nullability.kt:16:49
-		_t6 = _t5.Tag
+		_t6 = _t4.Tag
 	}
-//line nullability.kt:16:30
-	_t7 := _t6
 //line nullability.kt:16:30
 	var _t8 string
 //line nullability.kt:16:30
-	if _t7 == nil {
+	if _t6 == nil {
 //line nullability.kt:16:56
 		_t8 = "none"
 	} else {
 //line nullability.kt:16:30
-		_t8 = *_t7
+		_t8 = *_t6
 	}
 //line nullability.kt:16:62
 	return _t8
@@ -122,41 +116,35 @@ func SizeOf(t *Top) int {
 //line nullability.kt:18:31
 		_t2 = _t1.Mid
 	}
-//line nullability.kt:18:31
-	_t3 := _t2
 //line nullability.kt:18:36
 	var _t4 *Leaf
 //line nullability.kt:18:36
-	if _t3 == nil {
+	if _t2 == nil {
 //line nullability.kt:18:36
 		_t4 = nil
 	} else {
 //line nullability.kt:18:36
-		_t4 = _t3.Leaf
+		_t4 = _t2.Leaf
 	}
-//line nullability.kt:18:36
-	_t5 := _t4
 //line nullability.kt:18:42
 	var _t6 *int
 //line nullability.kt:18:42
-	if _t5 == nil {
+	if _t4 == nil {
 //line nullability.kt:18:42
 		_t6 = nil
 	} else {
 //line nullability.kt:18:42
-		_t6 = _t5.Size
+		_t6 = _t4.Size
 	}
-//line nullability.kt:18:28
-	_t7 := _t6
 //line nullability.kt:18:28
 	var _t8 int
 //line nullability.kt:18:28
-	if _t7 == nil {
+	if _t6 == nil {
 //line nullability.kt:18:50
 		_t8 = -1
 	} else {
 //line nullability.kt:18:28
-		_t8 = *_t7
+		_t8 = *_t6
 	}
 //line nullability.kt:18:52
 	return _t8
@@ -279,16 +267,14 @@ func LenPlus(s *string) int {
 		_t2 = rt.Ptr(len(_t3) + 1)
 	}
 //line nullability.kt:40:32
-	_t4 := _t2
-//line nullability.kt:40:32
 	var _t5 int
 //line nullability.kt:40:32
-	if _t4 == nil {
+	if _t2 == nil {
 //line nullability.kt:40:60
 		_t5 = 0
 	} else {
 //line nullability.kt:40:32
-		_t5 = *_t4
+		_t5 = *_t2
 	}
 //line nullability.kt:40:61
 	return _t5
@@ -483,15 +469,13 @@ func main() {
 		_t5 = result
 	}
 //line nullability.kt:104:32
-	_t6 := _t5
-//line nullability.kt:104:32
 	var _t7 int
 //line nullability.kt:104:32
 	{
 //line nullability.kt:104:32
 		total := 0
 //line nullability.kt:104:32
-		for _, element := range _t6 {
+		for _, element := range _t5 {
 //line nullability.kt:104:32
 			total += element
 		}
@@ -531,15 +515,13 @@ func main() {
 		_t9 = result
 	}
 //line nullability.kt:105:82
-	_t11 := _t9
-//line nullability.kt:105:82
 	var _t12 int
 //line nullability.kt:105:82
 	{
 //line nullability.kt:105:82
 		total := 0
 //line nullability.kt:105:82
-		for _, element := range _t11 {
+		for _, element := range _t9 {
 //line nullability.kt:105:82
 			total += element
 		}
@@ -568,15 +550,13 @@ func main() {
 		_t13 = result
 	}
 //line nullability.kt:107:51
-	_t14 := _t13
-//line nullability.kt:107:51
 	var _t15 int
 //line nullability.kt:107:51
 	{
 //line nullability.kt:107:51
 		total := 0
 //line nullability.kt:107:51
-		for _, element := range _t14 {
+		for _, element := range _t13 {
 //line nullability.kt:107:51
 			total += element
 		}

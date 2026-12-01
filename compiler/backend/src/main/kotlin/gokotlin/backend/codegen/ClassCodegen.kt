@@ -152,7 +152,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         fun virtualMember(f: IrSimpleFunction) {
             if (!virtual || f.isFakeOverride) return
             val name = names.method(f) ?: return
-            if (f.typeParameters.isEmpty() && f.parameters.none { it.kind == IrParameterKind.ExtensionReceiver }) vmethods += Method(name, host.signature(f))
+            if (f.typeParameters.isEmpty()) vmethods += Method(name, host.signature(f))
         }
         // an abstract generic member has no body that could report it (`method`): Go interface methods cannot be generic
         fun abstractMember(f: IrSimpleFunction) {
@@ -162,7 +162,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             is IrProperty -> {
                 if (!d.isFakeOverride) {
                     if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (S3-16: only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
-                    if (d.getter?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true) { host.unsupported(d, "extension property ${d.name} (S3-10)"); failed = true; continue }
                     d.backingField?.let { f ->
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
@@ -642,10 +641,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.declarations.any { it is IrClass && !it.isCompanion } -> no("nested class in ${c.name} (a class inside a class is not supported yet)")
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
-            // a member extension of a final class is a method with the receiver as its first parameter (S3-10); in an interface or an open class it
-            // would have to be in the virtual method set, which is not designed yet
-            (c.kind != ClassKind.CLASS || TypeMapper.isOpenClass(c)) && c.declarations.any { it is IrSimpleFunction && it.parameters.any { p -> p.kind == IrParameterKind.ExtensionReceiver } } ->
-                no("member extension in ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-10 follow-up: only in a final class)")
             c.superTypes.any { t -> TypeMapper.userClass(t)?.let { it.typeParameters.isNotEmpty() && TypeMapper.isOpenClass(it) } == true } ->
                 no("${c.name} extends a generic open class (S3-22: the open-class scheme of ADR-0002 does not carry type parameters yet)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null } ->

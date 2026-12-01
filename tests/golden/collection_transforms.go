@@ -615,10 +615,8 @@ func main() {
 //line collection_transforms.kt:51:22
 		_t49 = result
 	}
-//line collection_transforms.kt:51:22
-	_t51 := _t49
 //line collection_transforms.kt:51:5
-	for _, chunk := range _t51 {
+	for _, chunk := range _t49 {
 		fmt.Println(Render(chunk))
 	}
 	_t52 := []int{1, 2, 3, 4}
@@ -638,10 +636,8 @@ func main() {
 //line collection_transforms.kt:54:39
 		_t53 = result
 	}
-//line collection_transforms.kt:54:39
-	_t55 := _t53
 //line collection_transforms.kt:54:5
-	for _, window := range _t55 {
+	for _, window := range _t53 {
 		fmt.Println(Render(window))
 	}
 //line collection_transforms.kt:59:21

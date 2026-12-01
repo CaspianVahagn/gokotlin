@@ -199,7 +199,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 - **Initialisation order differs from Kotlin.** Kotlin runs top-level initializers in textual order; Go initialises package variables in *dependency order*. With `val derived = next()` above `val base = 5` and `fun next() = base + 1`, Kotlin on the JVM reads `base` as `0` and `derived` is `1`; gokotlin initialises `base` first and `derived` is `6`. (A direct forward reference `val b = a + 1` before `val a = 5` is a Kotlin compile error, it only happens through a function.) Initializers with side effects run in Go's order; a dependency cycle through functions (`val x = f()` where `f` reads `x`) is a Go compile error ("initialization cycle"), not a `0` as on the JVM. Across several files of one package Go's dependency analysis applies too, and otherwise the order in which the files are given to the compiler.
 - A `const val` read is replaced by its value by the frontend, so the generated Go declares `const MAX = 10` and uses `10`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
 - **Evaluation order:** Kotlin reads `counter` in `counter + bump()` before the call; Go reads it after. A read of a `var` property (or of an array element) next to a later call is copied to a temporary first (`_t1 := counter`), as for closure variables (Q41, Q48).
-- Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties (`by lazy`, S3-16), extension properties (S3-10) and `lateinit` (S3-01) are reported.
+- Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties other than `by lazy` (S3-16) and `lateinit` (S3-01) are reported.
 
 ### Unused locals (S1-11)
 
@@ -261,7 +261,7 @@ function. Guarantees and limits:
 - A `List` parameter given a `MutableList` receives the slice as it is at the call; a `List` that is *kept* does not follow later `add`s of the list it came from. Keep the `MutableList` for that.
 - **Iteration order of maps and sets is Go's, unspecified and randomised (D14).** Programs must not depend on it; tests print sorted keys or use single entries. Strings are iterated by code point (`for (c in s)` is `for _, c := range s`, a Go `rune` is a Kotlin `Char`).
 - **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `m.getValue(k)` of a missing key is the zero value (Kotlin throws); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
-- **Not supported yet (reported at the call):** printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type (Q11); `Pair` as a value (S2-08); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
+- **Not supported yet (reported at the call):** printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type, a `Pair` too (Q11); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
 
 ### Transforms (S2-04)
 
@@ -291,8 +291,9 @@ plain Go loop, the lambda is inlined (no closure) and the result is a new list. 
   or a Go panic instead of Kotlin's `IllegalArgumentException` (S2-09 / S4); `sorted()` and `sortedBy { }` need a key that compares with Go
   operators (numbers, `String`, `Char`); a key of a user class that implements `Comparable` is not supported yet.
 - `filterNotNull()` and `mapNotNull { }` (S3-09) keep the elements that are not `null`; `List<Int?>` is `[]*int`, the result `[]int`.
-- **Not in this section yet:** `zip`, `associate`, `mapValues`, `Map.filter` (`Pair` and
-  `Map.Entry` values, S2-08); `Set`, array, `Iterable` and `Sequence` receivers; `sortedWith` and comparators.
+- `zip` (with or without a `transform`), `associate`, `partition`, `unzip` and `Map.toList()` (S2-08) build or read `Pair`s, see [Pair, Triple and destructuring](#pair-triple-and-destructuring-s2-08);
+  `Map.filter { }`, `mapValues { }` and `mapKeys { }` take a `Map.Entry` lambda (`it.key`, `it.value`, or `{ (k, v) -> }`).
+- **Not in this section yet:** `Set`, array, `Iterable` and `Sequence` receivers; `sortedWith` and comparators.
 
 ### Aggregates and search (S2-05)
 
@@ -422,7 +423,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
 | `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
 
-- Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
+- Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), nested and inner classes, delegated properties other than `by lazy`. Each is reported as `unsupported: ...` with the ticket.
 - Nullable references: see [Nullability](#nullability-s3-09).
 - Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
 
@@ -549,9 +550,11 @@ parameter is named after its type (`s` for a `String`) and gets a `_` suffix whe
 | `var Box.value: Int` with `get` and `set` | `Box_getValue(b *Box) int` and `Box_setValue(b *Box, x int)`; `b.value = 50` is the call `Box_setValue(b, 50)` |
 | `fun Int.greet()` declared in a final class `Greeter` | a method `func (g *Greeter) Greet(i int) string`; `4.greet()` in the class is `g.Greet(4)` |
 
-- Not yet, each reported with its position: an extension property declared in a class (S3-10 follow-up), an extension member of an open class, an interface
-  or an enum (it would belong to the virtual method set), an extension on a companion object (S3-03 follow-up), a lambda with
-  receiver (S3-15).
+- A member extension (function or property) of an `open` class, an interface or an enum (S3-18) is a method with the extension receiver as its first
+  parameter. The dispatch receiver is virtual like any member (ADR-0002: part of the virtual interface, called through `self`; an interface default is the
+  package function `fmt_g(self Fmt, i int)`), the extension receiver is static: `open fun Int.f()` is `F(i int)` and `3.f()` in the class is `b.self.F(3)`.
+  An extension property in a class is a getter (and setter) method: `val Int.label` is `Label(i int)` and `var Int.scaled` adds `SetScaled(i int, v int)`.
+- Not yet, each reported with its position: an extension on a companion object (S3-03 follow-up), a lambda with receiver (S3-15).
 - `s[i]` on a `String` is typed `Byte` by the stdlib stub, so `val c: Char = s[i]` does not compile (Q104).
 
 ### Enums (S3-04)
@@ -764,7 +767,30 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
   `String` Java's hash over the UTF-16 units (the `rt` helpers of `rt/hash.go`). The values are reproduced; Kotlin does not promise them (D21).
 - A `Double` or `Float` field compares with Go's `==` (`NaN != NaN`, `0.0 == -0.0`), where Kotlin's data class uses `compareTo` (`NaN == NaN`,
   `0.0 != -0.0`). Kept as a known difference (Q117).
-- Not in this section: `Pair` and `Triple` (S2-08), `@GoTag` (S5-09).
+- Not in this section: `@GoTag` (S5-09). `Pair` and `Triple` are in [their own section](#pair-triple-and-destructuring-s2-08).
+
+### Pair, Triple and destructuring (S2-08)
+
+`Pair` and `Triple` are hand-written in `rt/tuples.go` ([ADR-0007](adr/0007-pair-triple-in-rt.md)); the stdlib declares them with intrinsics.
+
+| Kotlin | Go |
+|---|---|
+| `Pair<Int, String>` / `Triple<A, B, C>` | `*rt.Pair[int, string]` / `*rt.Triple[A, B, C]`; a nullable one is the same pointer, `nil` is null |
+| `Pair(1, "x")`, `1 to "x"` | `&rt.Pair[int, string]{First: 1, Second: "x"}` (inside `mapOf(...)` the `a to b` is the entry `a: b`, no pair) |
+| `p.first`, `p.second`, `t.third` | `p.First`, `p.Second`, `t.Third` |
+| `println(p)`, `"$p"`, `p.toString()` | `(1, x)`: `rt.ToString(p)`, components printed as Kotlin prints them (`null`, `5.0`) |
+| `p == q` | `rt.Equals(p, q)` (`rt.EqualsRef` when one is nullable): components are compared with `equals` (D20) |
+| `p.copy(second = 5)`, `pair.toList()` | inline extensions; a new pair, a new list |
+| `val (a, b) = p` | `a := p.First`, `b := p.Second` (the pair is stored in a `_t<n>` first when it is not a variable); no `component1` call |
+| `val (_, b) = p` | the unused component has no variable at all |
+| `for ((k, v) in map)` | `for k, v := range m`: no entry exists; `for ((a, b) in listOfPairs)` is `for _, _t1 := range xs { a := _t1.First; b := _t1.Second }` |
+| `list.forEach { (a, b) -> }`, `p.let { (a, b) -> }` | the same field reads at the start of the inlined body |
+| `Map.Entry<K, V>` in the lambda of `filter` / `mapValues` / `mapKeys` | the struct value `rt.Entry[K, V]{Key: key, Value: value}`, made per pair on the stack |
+
+- Destructuring works for every type with `componentN`: `Pair`, `Triple`, user data classes (S3-02), `Map.Entry`.
+- **Differences from Kotlin:** Go generics are invariant, so a `Pair<Int, Dog>` is not accepted where a `Pair<Any, Animal>` is expected (Q125, S3-27); `x is Pair<*, *>`
+  and `hashCode()` of a pair through `Any` are not supported; a `Pair` as a map key or set element is reported (Q11: only primitive keys keep Kotlin's equality).
+- The order of the entries that `Map.filter`, `mapValues`, `toList` visit is the random order of Go maps (D14): print sorted keys or single entries.
 
 ### Value classes (S3-14)
 

@@ -228,10 +228,8 @@ func main() {
 	_t4 := i
 //line operators.kt:65:7
 	i = _t4 + 1
-//line operators.kt:65:7
-	_t5 := _t4
 //line operators.kt:65:5
-	_t3.Set(_t5, _t3.Get(_t5)+10)
+	_t3.Set(_t4, _t3.Get(_t4)+10)
 	fmt.Println(s.Get(0))
 	fmt.Println(i)
 	p := NewPair2(1, 2)

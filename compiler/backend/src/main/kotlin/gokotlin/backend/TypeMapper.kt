@@ -56,7 +56,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: tupleType(type) ?: entryType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -265,6 +265,40 @@ object TypeMapper {
     /** True for `kotlin.collections.Iterator` (S3-19), nullable or not: the Go interface `rt.Iterator`. */
     fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterator" 
 
+    // ------------------------------------------------------------ Pair, Triple and Map.Entry (S2-08, ADR-0007)
+
+    private val TUPLES = linkedMapOf("kotlin.Pair" to "Pair", "kotlin.Triple" to "Triple")
+
+    /** `Pair<A, B>` / `Triple<A, B, C>` is the Go pointer to `rt.Pair[A, B]` / `rt.Triple[A, B, C]` (rt/tuples.go); `nil` is a null tuple. */
+    private fun tupleType(type: IrType): GoType? {
+        if (type !is IrSimpleType) return null
+        val name = TUPLES[type.classFqName?.asString()] ?: return null
+        val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        return GoType.Pointer(GoType.Named("rt", name, targs))
+    }
+
+    /** True for `kotlin.Pair` and `kotlin.Triple`, nullable or not. */
+    fun isTuple(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in TUPLES
+
+    /** `Map.Entry<K, V>` is the Go struct value `rt.Entry[K, V]`, which the lambdas of `Map.filter` and `mapValues` receive; a nullable entry has no mapping. */
+    private fun entryType(type: IrType): GoType? {
+        if (!isEntry(type) || type !is IrSimpleType || type.isMarkedNullable()) return null
+        val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        return GoType.Named("rt", "Entry", targs)
+    }
+
+    /** True for `kotlin.collections.Map.Entry`, nullable or not. */
+    fun isEntry(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Map.Entry"
+
+    /** True when [t] mentions a type of the package `rt`: the file then imports it. */
+    fun usesRt(t: GoType): Boolean = when (t) {
+        is GoType.Named -> t.pkg == "rt" || t.targs.any(::usesRt)
+        is GoType.Pointer -> usesRt(t.elem)
+        is GoType.Slice -> usesRt(t.elem)
+        is GoType.Map -> usesRt(t.key) || usesRt(t.value)
+        else -> false
+    }
+
     /** True for `kotlin.Lazy`, nullable or not (the Go `rt.Lazy` of S3-16). */
     fun isLazy(type: IrType): Boolean = fqName(type) == "kotlin.Lazy"
 
@@ -288,7 +322,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isIterator(type) || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isTuple(type) || isIterator(type) || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null

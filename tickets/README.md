@@ -47,7 +47,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S2-05 | Collection aggregates (fold, any, first, joinToString, sum, …) | S2-03 | drone |
 | [x] | S2-06 | `@GoIntrinsic` mechanism | S2-01 | scout |
 | [x] | S2-07 | Strings API | S2-06, S2-03 | drone |
-| [ ] | S2-08 | `Pair`, `Triple`, `to`, destructuring | S3-02 | drone |
+| [x] | S2-08 | `Pair`, `Triple`, `to`, destructuring | S3-02 | drone |
 | [ ] | S2-09 | Preconditions: `require`, `check`, `error`, `TODO` | S4-02 | drone |
 | [x] | S2-10 | `kotlin.math` → Go `math` | S2-06 | drone |
 
@@ -71,7 +71,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
 | [x] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
 | [x] | S3-17 | Anonymous objects `object : Iface { ... }` (local struct + instance) | S3-03, S3-05 | drone |
-| [ ] | S3-18 | Member extensions in open classes, interfaces, enums; extension properties in classes | S3-10, S3-06 | scout |
+| [x] | S3-18 | Member extensions in open classes, interfaces, enums; extension properties in classes | S3-10, S3-06 | scout |
 | [x] | S3-19 | Library supertypes: `Iterator`, `Iterable` of user classes (S3-11 follow-up) | S3-11 | drone |
 | [ ] | S3-20 | Equality follow-ups: `hashCode` of `Any`, enum `toString`, float bits (S3-12 follow-up) | S3-12 | drone |
 | [ ] | S3-21 | Type tests of final-class operands fold to constants (S3-07 / S3-08 follow-up) | S3-08 | drone |
@@ -80,6 +80,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
 | [ ] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
 | [ ] | S3-26 | Anonymous objects follow-ups: captured `var`, `this`, local functions, superclasses (S3-17 follow-up, Q123) | S3-17 | scout |
+| [ ] | S3-27 | `Pair` / `Triple` follow-ups: variance, type tests, literal destructuring (S2-08 follow-up) | S2-08 | drone |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |

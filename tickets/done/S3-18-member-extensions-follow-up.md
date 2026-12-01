@@ -24,11 +24,11 @@ in a class.
 - `docs/dialect.md` – "Extensions": remove the three items from "Not yet".
 
 ## Acceptance criteria
-- [ ] `open class A { fun Int.f() = .. }` and a subclass override: calls through `A` and through the subclass are dynamic (ADR-0002 shape)
-- [ ] `interface I { fun Int.g(): String = ... }` a default member extension, overridden by a class, called through `I`
-- [ ] a member extension property of a class: `val Int.label: String get() = ...` is a method call at the use site
-- [ ] `./gradlew goldenTest` green incl. new case; `gofmt -l` empty, `go vet` clean on generated Go
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `open class A { fun Int.f() = .. }` and a subclass override: calls through `A` and through the subclass are dynamic (ADR-0002 shape)
+- [x] `interface I { fun Int.g(): String = ... }` a default member extension, overridden by a class, called through `I`
+- [x] a member extension property of a class: `val Int.label: String get() = ...` is a method call at the use site
+- [x] `./gradlew goldenTest` green incl. new case; `gofmt -l` empty, `go vet` clean on generated Go
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - S3-10 keeps these as `unsupported` with the position. Its receiver naming (`receiverName`, [GoNames] `nameLocals`) and the signature with the receiver
@@ -38,8 +38,8 @@ in a class.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: lifted the four rejections in `ClassCodegen` (`supported`, the extension-property check in `declare0`, and the exclusion of extensions in `virtualMember`; `declareInterface.member` needed no change, the extension receiver was already part of `host.signature` and of the S3-10 overload naming). A member extension is a method with the extension receiver as first parameter. Kotlin dispatches the dispatch receiver virtually, so an `open`/`override` member extension is part of the virtual interface and is called through `self` (`b.self.F(3)`); an interface default is the package function `fmt_g(self Fmt, i int)`. Extension properties of a class are getter/setter methods; enums get plain methods. Golden `extensions_members` (the `.out` proves that `Derived` overrides are reached from `Base.call()`).
+- Deviations from ticket/spec (+ ADR link): the ticket Note guessed a plain struct method; Kotlin semantics make it virtual in the dispatch receiver, so it is in the virtual interface. No change to the ADR-0002 scheme, no addendum.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew goldenTest -Pcase=extensions_members` PASS; LineCoverageTest incl. the new golden; full check below
