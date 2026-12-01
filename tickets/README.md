@@ -81,7 +81,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | S4-01 | `rt.Throwable` + stdlib exception hierarchy | S3-06 | scout |
+| [x] | S4-01 | `rt.Throwable` + stdlib exception hierarchy | S3-06 | scout |
 | [ ] | S4-02 | `throw`, `try`/`catch`/`finally` (statement + expression) | S4-01, S1-02 | scout |
 | [ ] | S4-03 | Go runtime panics → Kotlin exceptions | S4-02 | drone |
 | [ ] | S4-04 | `use {}` | S4-02 | drone |

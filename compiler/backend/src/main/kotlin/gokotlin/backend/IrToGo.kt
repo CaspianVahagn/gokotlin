@@ -146,7 +146,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         override fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t) ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
+            TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } // `rt.Exception` needs the import of rt
+                ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
 
@@ -890,8 +891,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
-            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
-            return if (ok) TypeMapper.map(t) else null
+            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
+            return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
 
         private fun typeOperatorProblem(e: IrTypeOperatorCall): String = when (e.operator) {
@@ -991,7 +992,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val callee = c.symbol.owner
             val p = pos(c)
             val args = c.arguments
-            if (classes.isMember(callee)) return classes.call(c)
+            // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
+            if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
             if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
@@ -1094,6 +1096,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun intrinsicArg(a: IrExpression, param: IrValueParameter?): GoExpr? = when {
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
+            // `Exception(message: String?, cause: Throwable?)` takes the box of a `String` and a nil interface for a nil user class (S4-01)
+            param != null && param.kind == IrParameterKind.Regular && (TypeMapper.isBoxed(param.type) || TypeMapper.isException(param.type)) -> exprAs(a, param.type)
             param != null && param.kind == IrParameterKind.Regular && TypeMapper.isSliceView(param.type) -> exprAs(a, param.type) // not a receiver: `size` of a Set is `len(s)`
             else -> sliceOrExpr(a)
         }
@@ -1312,6 +1316,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 out += Templates.Part.Dynamic(objectText(e, expr(e) ?: return false) ?: return false)
                 return true
             }
+            // an exception prints `Kind: message` (S4-01): the run-time function (a null one is "null")
+            if (TypeMapper.isException(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
@@ -1362,6 +1368,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val g = expr(a) ?: return null
             // a class or interface of the program prints its toString (S3-12)
             if (TypeMapper.userClass(a.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) return objectText(a, g)
+            // an exception prints `Kind: message` (it is a Go error, fmt prints it so); a nullable one may be nil, which fmt prints as `<nil>`, not `null` (S4-01)
+            if (TypeMapper.isException(a.type) && a.type.isMarkedNullable()) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)
             if (TypeMapper.isAny(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)

@@ -127,6 +127,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         var failed = false
         // an open class is the pair of the struct (data, non-virtual part, `self`) and the interface of its virtual methods (ADR-0002)
         if (sup != null) fields += Field(null, GoType.Named(null, structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }))
+        // a stdlib exception as the superclass: embed the struct of `rt` (ADR-0006)
+        exceptionSuper(c)?.let { fields += Field(null, GoType.Named(host.importPkg(Templates.RT), TypeMapper.exceptionName(it)!! + "Base")) }
         if (virtual) fields += Field("self", GoType.Named(null, typeName))
         fun virtualMember(f: IrSimpleFunction) {
             if (!virtual || f.isFakeOverride) return
@@ -171,7 +173,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (failed) return
         if (virtual) {
-            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) })?.let { host.goType(c, t) ?: return } }
+            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t))?.let { host.goType(c, t) ?: return } }
             val marker = names.marker(c)
             decls += TypeDecl(typeName, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
             decls += TypeDecl(structName, type = GoType.Struct(fields), pos = host.pos(c))
@@ -182,6 +184,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             decls += ctors
         }
         decls += members
+        if (isException(c)) decls += FuncDecl(Receiver(recv, self), "Kind", sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, "string")))),
+            body = Block(listOf(Return(listOf(BasicLit.string(c.name.asString(), host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
         decls += sealedMarkers(c, recv, self)
         if (c.kind == ClassKind.OBJECT) objectInstance(c, typeName, decls)
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
@@ -212,6 +216,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         walk(c)
         return out.toList()
     }
+
+    /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`), or null. */
+    private fun exceptionSuper(c: IrClass): IrClass? =
+        if (c.kind != ClassKind.CLASS) null else c.superTypes.firstNotNullOfOrNull { TypeMapper.exceptionClass(it) }
+
+    /** True when [c] is an exception class of the user's code: its chain of superclasses ends in a stdlib exception (S4-01, ADR-0006). */
+    private fun isException(c: IrClass): Boolean = exceptionSuper(c) != null || superclass(c)?.let(::isException) == true
 
     /** The user class [c] extends, or null. */
     private fun superclass(c: IrClass): IrClass? = TypeMapper.superclass(c)?.takeIf(::isUserClass)
@@ -521,8 +532,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 no("member extension in ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-10 follow-up: only in a final class)")
             c.superTypes.any { t -> TypeMapper.userClass(t)?.let { it.typeParameters.isNotEmpty() && TypeMapper.isOpenClass(it) } == true } ->
                 no("${c.name} extends a generic open class (S3-22: the open-class scheme of ADR-0002 does not carry type parameters yet)")
-            c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null } ->
-                no("${c.name} with a supertype that is not a class or interface of the user's code (exceptions S4-01)")
+            c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null } ->
+                no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true
         }
     }
@@ -580,7 +591,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** Appends the Go constructor function(s) of [ctor] to [out]; false after a diagnostic. */
     private fun constructor(c: IrClass, ctor: IrConstructor, typeName: String, recv: String, out: MutableList<GoDecl>, tps: List<TypeParam>): Boolean {
-        if (!TypeMapper.isOpenClass(c) && superclass(c) == null) { out += plainConstructor(c, ctor, typeName, recv, tps) ?: return false; return true }
+        if (!TypeMapper.isOpenClass(c) && superclass(c) == null && exceptionSuper(c) == null) { out += plainConstructor(c, ctor, typeName, recv, tps) ?: return false; return true }
         return inheritedConstructor(c, ctor, typeName, recv, out, tps)
     }
 
@@ -634,6 +645,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 } else if (toSameClass) {
                     val delegate = names.initFunction(target) ?: run { host.unsupported(first, "constructor without a Go name"); return@inFunction null }
                     list += ExprStmt(Call(Ident(delegate), listOf<GoExpr>(Ident(recv)) + args.args, args.ellipsis, pos = at), at)
+                } else if (TypeMapper.exceptionName(target.parentAsClass) != null) {
+                    list += throwableInit(first, target, args, recv, virtual) ?: return@inFunction null
                 } else {
                     val sup = target.parentAsClass
                     val delegate = names.initFunction(target) ?: run { host.unsupported(first, "constructor of ${sup.name} without an init function (a class of the user's code that is open)"); return@inFunction null }
@@ -668,6 +681,26 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         full += Return(listOf(Ident(recv)), p)
         out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Pointer(structType))), sig.variadic), body = Block(full, p), pos = p)
         return true
+    }
+
+    /**
+     * The delegation of a user exception class to the constructor [target] of a stdlib exception (ADR-0006): `rt.InitThrowable(&e.ThrowableBase, self, message, cause)`
+     * where `self` is the most-derived object (`e.self` of an open class, `e` itself of a final one). `Exception(cause)` is `rt.InitThrowableCause`.
+     */
+    private fun throwableInit(at: IrElement, target: IrConstructor, args: GoArgs, recv: String, virtual: Boolean): GoStmt? {
+        val p = host.pos(at)
+        val rt = Ident(host.importPkg(Templates.RT))
+        val params = target.parameters.filter { it.kind == IrParameterKind.Regular }
+        val base = Unary("&", Selector(Ident(recv), "ThrowableBase"), p)
+        val self: GoExpr = if (virtual) Selector(Ident(recv), "self") else Ident(recv)
+        val nil = Ident("nil")
+        val single = params.singleOrNull()
+        return when {
+            params.isEmpty() -> ExprStmt(Call(Selector(rt, "InitThrowable"), listOf(base, self, nil, nil), pos = p), p)
+            single != null && TypeMapper.isException(single.type) -> ExprStmt(Call(Selector(rt, "InitThrowableCause"), listOf(base, self) + args.args, pos = p), p)
+            params.size == 1 -> ExprStmt(Call(Selector(rt, "InitThrowable"), listOf(base, self) + args.args + nil, pos = p), p)
+            else -> ExprStmt(Call(Selector(rt, "InitThrowable"), listOf(base, self) + args.args, pos = p), p)
+        }
     }
 
     /** `x.self = x` for every open level of [c], the level itself as `x.self`, an open superclass as `x.ShapeBase.self`. */
@@ -879,6 +912,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     fun hasToString(c: IrClass): Boolean = overrides(c, "toString")
 
     private fun overrides(c: IrClass, member: String): Boolean =
+        (member == "toString" && exceptionSuper(c) != null) || // an exception has the String() of rt.ThrowableBase
         c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == member && StdlibMembers.overridesAny(it) } ||
             superclass(c)?.let { overrides(it, member) } == true
 

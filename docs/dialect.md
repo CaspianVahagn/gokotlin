@@ -800,7 +800,32 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 
 ## Stage S4 · Exceptions
 
-Not yet implemented (ticket S4-xx, see [tickets/README.md](../tickets/README.md)).
+### The exception classes (S4-01, ADR-0006)
+
+`Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`,
+`ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException` and `GoError` (a Go `error` seen as an exception) are declared in the stdlib and written by hand in `rt/throwable.go`.
+Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)` (the message of the last is the text of the cause), the properties `message` and `cause`, and `printStackTrace()` /
+`stackTraceToString()`.
+
+```kotlin
+class AppEx(m: String) : Exception(m)
+val e = IllegalStateException("x", RuntimeException("y"))
+println(e)                 // IllegalStateException: x
+println(e.cause?.message)  // y
+```
+
+```go
+type AppEx struct{ rt.ExceptionBase }        // the struct of the superclass is embedded
+func NewAppEx(m string) *AppEx { a := &AppEx{}; rt.InitThrowable(&a.ThrowableBase, a, rt.Ptr(m), nil); return a }
+func (a *AppEx) Kind() string { return "AppEx" }
+```
+
+- A Kotlin value of an exception class is the Go interface `rt.Exception` (`nil` is null); every exception is a Go `error` (`Error()` is `Kind: message`, or `Kind` for a null message) with `Unwrap()` = the cause.
+  `is Exception` / `!is RuntimeException` are type assertions (`rt.Is[rt.Exception]`).
+- The stack is captured when the exception is **constructed**, not when it is thrown; `stackTraceToString()` / `printStackTrace()` print one `at function (file:line)` per frame and the causes after `Caused by:`.
+- User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
+- `throw`, `try`/`catch`, and the exceptions of the runtime (`!!`, a failed `as`, an index out of range) arrive with S4-02 / S4-03; until then `throw Throwable("m")` is a panic with the text.
+- Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` collide with the Go methods of `rt.Throwable` (Q116).
 
 ## Stage S5 · Using Go libraries
 

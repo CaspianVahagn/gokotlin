@@ -1,0 +1,470 @@
+package rt
+
+import (
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+)
+
+// The exception classes of the standard library (S4-01, ADR-0006). Each Kotlin class `X` is, as ADR-0002 prescribes for an open class, a Go
+// interface `X` (the type of every Kotlin value of that class; `nil` is `null`), a struct `XBase` that a subclass embeds, and an unexported marker
+// method `isX()` that only `XBase` defines (so `is X` is a Go type assertion, and `is RuntimeException` is false for an `Exception`). The structs
+// embed their superclass' struct, so the markers of every ancestor are promoted. The constructors `NewX` return the interface and are called by
+// the code generated for `X(...)`; a user subclass calls `InitThrowable` from the generated constructor of its own class.
+//
+// Every value of these types is also a Go `error`: `Error()` is `Kind: message` (Kotlin's `toString`), `Unwrap()` is the cause.
+
+// Throwable is `kotlin.Throwable`: a Go `error` with a message, a cause, the Kotlin class name and the stack of its construction.
+type Throwable interface {
+	error
+	isThrowable()
+	// Message is Kotlin's `message` (`nil` is null); a subclass may override it.
+	Message() *string
+	// Cause is Kotlin's `cause` (`nil` is null).
+	Cause() Throwable
+	// Kind is the name of the Kotlin class of the object (`IllegalStateException`), the prefix of its text. Every generated exception class defines it.
+	Kind() string
+	// Stack holds the program counters of the construction (`runtime.Callers`), innermost first.
+	Stack() []uintptr
+	// Unwrap is the cause for `errors.Unwrap` / `errors.Is`; it is a nil `error` (not a typed nil) when there is no cause.
+	Unwrap() error
+}
+
+// ThrowableBase holds the state of every Throwable; the fields are set by InitThrowable.
+type ThrowableBase struct {
+	self    Throwable
+	message *string
+	cause   Throwable
+	stack   []uintptr
+}
+
+func (*ThrowableBase) isThrowable() {}
+
+// Kind is the name of the Kotlin class.
+func (*ThrowableBase) Kind() string { return "Throwable" }
+
+// Message is the message, nil when there is none.
+func (b *ThrowableBase) Message() *string { return b.message }
+
+// Cause is the cause, nil when there is none.
+func (b *ThrowableBase) Cause() Throwable { return b.cause }
+
+// Stack is the stack captured when the exception was constructed.
+func (b *ThrowableBase) Stack() []uintptr { return b.stack }
+
+// Unwrap is the cause as an error, a nil error when there is none (a nil Throwable stored in an error would not be nil).
+func (b *ThrowableBase) Unwrap() error {
+	if b.cause == nil {
+		return nil
+	}
+	return b.cause
+}
+
+// Error is Kotlin's `toString`: `Kind: message`, or just `Kind` when the message is null. It asks the most-derived object, so an override of
+// `message` and the `Kind` of a subclass are used.
+func (b *ThrowableBase) Error() string {
+	var self Throwable = b
+	if b.self != nil {
+		self = b.self
+	}
+	if m := self.Message(); m != nil {
+		return self.Kind() + ": " + *m
+	}
+	return self.Kind()
+}
+
+// String is Error: Kotlin's `toString` of an exception (the method that `rt.ToString` and a string template call).
+func (b *ThrowableBase) String() string { return b.Error() }
+
+// InitThrowable runs the constructor of Throwable on b: self is the most-derived object (what `this` is in Kotlin), the stack is captured now,
+// at construction, and not when the exception is thrown. The generated constructor of a user subclass calls it for its stdlib superclass.
+func InitThrowable(b *ThrowableBase, self Throwable, message *string, cause Throwable) {
+	b.self = self
+	b.message = message
+	b.cause = cause
+	pcs := make([]uintptr, 32)
+	b.stack = pcs[:runtime.Callers(2, pcs)]
+}
+
+// InitThrowableCause is InitThrowable for the constructor `Exception(cause)`: the message is the text of the cause.
+func InitThrowableCause(b *ThrowableBase, self Throwable, cause Throwable) {
+	InitThrowable(b, self, CauseMessage(cause), cause)
+}
+
+// CauseMessage is the message of the constructor `Exception(cause)`: the text of the cause, nil for a null cause.
+func CauseMessage(cause Throwable) *string {
+	if cause == nil {
+		return nil
+	}
+	s := cause.Error()
+	return &s
+}
+
+// NewThrowable is `Throwable(message, cause)`.
+func NewThrowable(message *string, cause Throwable) Throwable {
+	b := &ThrowableBase{}
+	InitThrowable(b, b, message, cause)
+	return b
+}
+
+// NewThrowableCause is `Throwable(cause)`: the message is the text of the cause.
+func NewThrowableCause(cause Throwable) Throwable { return NewThrowable(CauseMessage(cause), cause) }
+
+// Exception is `kotlin.Exception`.
+type Exception interface {
+	Throwable
+	isException()
+}
+
+// ExceptionBase is the struct of `Exception`; a subclass embeds it.
+type ExceptionBase struct{ ThrowableBase }
+
+func (*ExceptionBase) isException() {}
+
+// Kind is the name of the Kotlin class.
+func (*ExceptionBase) Kind() string { return "Exception" }
+
+// NewException is `Exception(message, cause)`.
+func NewException(message *string, cause Throwable) Exception {
+	b := &ExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewExceptionCause is `Exception(cause)`: the message is the text of the cause.
+func NewExceptionCause(cause Throwable) Exception { return NewException(CauseMessage(cause), cause) }
+
+// Error is `kotlin.Error`.
+type Error interface {
+	Throwable
+	isError()
+}
+
+// ErrorBase is the struct of `Error`; a subclass embeds it.
+type ErrorBase struct{ ThrowableBase }
+
+func (*ErrorBase) isError() {}
+
+// Kind is the name of the Kotlin class.
+func (*ErrorBase) Kind() string { return "Error" }
+
+// NewError is `Error(message, cause)`.
+func NewError(message *string, cause Throwable) Error {
+	b := &ErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewErrorCause is `Error(cause)`: the message is the text of the cause.
+func NewErrorCause(cause Throwable) Error { return NewError(CauseMessage(cause), cause) }
+
+// RuntimeException is `kotlin.RuntimeException`.
+type RuntimeException interface {
+	Exception
+	isRuntimeException()
+}
+
+// RuntimeExceptionBase is the struct of `RuntimeException`; a subclass embeds it.
+type RuntimeExceptionBase struct{ ExceptionBase }
+
+func (*RuntimeExceptionBase) isRuntimeException() {}
+
+// Kind is the name of the Kotlin class.
+func (*RuntimeExceptionBase) Kind() string { return "RuntimeException" }
+
+// NewRuntimeException is `RuntimeException(message, cause)`.
+func NewRuntimeException(message *string, cause Throwable) RuntimeException {
+	b := &RuntimeExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewRuntimeExceptionCause is `RuntimeException(cause)`: the message is the text of the cause.
+func NewRuntimeExceptionCause(cause Throwable) RuntimeException {
+	return NewRuntimeException(CauseMessage(cause), cause)
+}
+
+// IllegalArgumentException is `kotlin.IllegalArgumentException`.
+type IllegalArgumentException interface {
+	RuntimeException
+	isIllegalArgumentException()
+}
+
+// IllegalArgumentExceptionBase is the struct of `IllegalArgumentException`; a subclass embeds it.
+type IllegalArgumentExceptionBase struct{ RuntimeExceptionBase }
+
+func (*IllegalArgumentExceptionBase) isIllegalArgumentException() {}
+
+// Kind is the name of the Kotlin class.
+func (*IllegalArgumentExceptionBase) Kind() string { return "IllegalArgumentException" }
+
+// NewIllegalArgumentException is `IllegalArgumentException(message, cause)`.
+func NewIllegalArgumentException(message *string, cause Throwable) IllegalArgumentException {
+	b := &IllegalArgumentExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewIllegalArgumentExceptionCause is `IllegalArgumentException(cause)`: the message is the text of the cause.
+func NewIllegalArgumentExceptionCause(cause Throwable) IllegalArgumentException {
+	return NewIllegalArgumentException(CauseMessage(cause), cause)
+}
+
+// IllegalStateException is `kotlin.IllegalStateException`.
+type IllegalStateException interface {
+	RuntimeException
+	isIllegalStateException()
+}
+
+// IllegalStateExceptionBase is the struct of `IllegalStateException`; a subclass embeds it.
+type IllegalStateExceptionBase struct{ RuntimeExceptionBase }
+
+func (*IllegalStateExceptionBase) isIllegalStateException() {}
+
+// Kind is the name of the Kotlin class.
+func (*IllegalStateExceptionBase) Kind() string { return "IllegalStateException" }
+
+// NewIllegalStateException is `IllegalStateException(message, cause)`.
+func NewIllegalStateException(message *string, cause Throwable) IllegalStateException {
+	b := &IllegalStateExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewIllegalStateExceptionCause is `IllegalStateException(cause)`: the message is the text of the cause.
+func NewIllegalStateExceptionCause(cause Throwable) IllegalStateException {
+	return NewIllegalStateException(CauseMessage(cause), cause)
+}
+
+// NullPointerException is `kotlin.NullPointerException`.
+type NullPointerException interface {
+	RuntimeException
+	isNullPointerException()
+}
+
+// NullPointerExceptionBase is the struct of `NullPointerException`; a subclass embeds it.
+type NullPointerExceptionBase struct{ RuntimeExceptionBase }
+
+func (*NullPointerExceptionBase) isNullPointerException() {}
+
+// Kind is the name of the Kotlin class.
+func (*NullPointerExceptionBase) Kind() string { return "NullPointerException" }
+
+// NewNullPointerException is `NullPointerException(message, cause)`.
+func NewNullPointerException(message *string, cause Throwable) NullPointerException {
+	b := &NullPointerExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNullPointerExceptionCause is `NullPointerException(cause)`: the message is the text of the cause.
+func NewNullPointerExceptionCause(cause Throwable) NullPointerException {
+	return NewNullPointerException(CauseMessage(cause), cause)
+}
+
+// IndexOutOfBoundsException is `kotlin.IndexOutOfBoundsException`.
+type IndexOutOfBoundsException interface {
+	RuntimeException
+	isIndexOutOfBoundsException()
+}
+
+// IndexOutOfBoundsExceptionBase is the struct of `IndexOutOfBoundsException`; a subclass embeds it.
+type IndexOutOfBoundsExceptionBase struct{ RuntimeExceptionBase }
+
+func (*IndexOutOfBoundsExceptionBase) isIndexOutOfBoundsException() {}
+
+// Kind is the name of the Kotlin class.
+func (*IndexOutOfBoundsExceptionBase) Kind() string { return "IndexOutOfBoundsException" }
+
+// NewIndexOutOfBoundsException is `IndexOutOfBoundsException(message, cause)`.
+func NewIndexOutOfBoundsException(message *string, cause Throwable) IndexOutOfBoundsException {
+	b := &IndexOutOfBoundsExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewIndexOutOfBoundsExceptionCause is `IndexOutOfBoundsException(cause)`: the message is the text of the cause.
+func NewIndexOutOfBoundsExceptionCause(cause Throwable) IndexOutOfBoundsException {
+	return NewIndexOutOfBoundsException(CauseMessage(cause), cause)
+}
+
+// ArithmeticException is `kotlin.ArithmeticException`.
+type ArithmeticException interface {
+	RuntimeException
+	isArithmeticException()
+}
+
+// ArithmeticExceptionBase is the struct of `ArithmeticException`; a subclass embeds it.
+type ArithmeticExceptionBase struct{ RuntimeExceptionBase }
+
+func (*ArithmeticExceptionBase) isArithmeticException() {}
+
+// Kind is the name of the Kotlin class.
+func (*ArithmeticExceptionBase) Kind() string { return "ArithmeticException" }
+
+// NewArithmeticException is `ArithmeticException(message, cause)`.
+func NewArithmeticException(message *string, cause Throwable) ArithmeticException {
+	b := &ArithmeticExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewArithmeticExceptionCause is `ArithmeticException(cause)`: the message is the text of the cause.
+func NewArithmeticExceptionCause(cause Throwable) ArithmeticException {
+	return NewArithmeticException(CauseMessage(cause), cause)
+}
+
+// ClassCastException is `kotlin.ClassCastException`.
+type ClassCastException interface {
+	RuntimeException
+	isClassCastException()
+}
+
+// ClassCastExceptionBase is the struct of `ClassCastException`; a subclass embeds it.
+type ClassCastExceptionBase struct{ RuntimeExceptionBase }
+
+func (*ClassCastExceptionBase) isClassCastException() {}
+
+// Kind is the name of the Kotlin class.
+func (*ClassCastExceptionBase) Kind() string { return "ClassCastException" }
+
+// NewClassCastException is `ClassCastException(message, cause)`.
+func NewClassCastException(message *string, cause Throwable) ClassCastException {
+	b := &ClassCastExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewClassCastExceptionCause is `ClassCastException(cause)`: the message is the text of the cause.
+func NewClassCastExceptionCause(cause Throwable) ClassCastException {
+	return NewClassCastException(CauseMessage(cause), cause)
+}
+
+// UnsupportedOperationException is `kotlin.UnsupportedOperationException`.
+type UnsupportedOperationException interface {
+	RuntimeException
+	isUnsupportedOperationException()
+}
+
+// UnsupportedOperationExceptionBase is the struct of `UnsupportedOperationException`; a subclass embeds it.
+type UnsupportedOperationExceptionBase struct{ RuntimeExceptionBase }
+
+func (*UnsupportedOperationExceptionBase) isUnsupportedOperationException() {}
+
+// Kind is the name of the Kotlin class.
+func (*UnsupportedOperationExceptionBase) Kind() string { return "UnsupportedOperationException" }
+
+// NewUnsupportedOperationException is `UnsupportedOperationException(message, cause)`.
+func NewUnsupportedOperationException(message *string, cause Throwable) UnsupportedOperationException {
+	b := &UnsupportedOperationExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewUnsupportedOperationExceptionCause is `UnsupportedOperationException(cause)`: the message is the text of the cause.
+func NewUnsupportedOperationExceptionCause(cause Throwable) UnsupportedOperationException {
+	return NewUnsupportedOperationException(CauseMessage(cause), cause)
+}
+
+// NoSuchElementException is `kotlin.NoSuchElementException`.
+type NoSuchElementException interface {
+	RuntimeException
+	isNoSuchElementException()
+}
+
+// NoSuchElementExceptionBase is the struct of `NoSuchElementException`; a subclass embeds it.
+type NoSuchElementExceptionBase struct{ RuntimeExceptionBase }
+
+func (*NoSuchElementExceptionBase) isNoSuchElementException() {}
+
+// Kind is the name of the Kotlin class.
+func (*NoSuchElementExceptionBase) Kind() string { return "NoSuchElementException" }
+
+// NewNoSuchElementException is `NoSuchElementException(message, cause)`.
+func NewNoSuchElementException(message *string, cause Throwable) NoSuchElementException {
+	b := &NoSuchElementExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNoSuchElementExceptionCause is `NoSuchElementException(cause)`: the message is the text of the cause.
+func NewNoSuchElementExceptionCause(cause Throwable) NoSuchElementException {
+	return NewNoSuchElementException(CauseMessage(cause), cause)
+}
+
+// GoError is a Go `error` that was panicked or returned and is seen as a Kotlin exception (S4-03, S5): its text is the text of the error, and
+// `Unwrap` is the error itself, so `errors.Is` / `errors.As` reach it.
+type GoError interface {
+	Exception
+	isGoError()
+}
+
+// GoErrorBase is the struct of GoError.
+type GoErrorBase struct {
+	ExceptionBase
+	// Err is the wrapped error.
+	Err error
+}
+
+func (*GoErrorBase) isGoError() {}
+
+// Kind is the name of the Kotlin class.
+func (*GoErrorBase) Kind() string { return "GoError" }
+
+// Unwrap is the wrapped error.
+func (b *GoErrorBase) Unwrap() error { return b.Err }
+
+// NewGoError wraps err; its message is the text of err.
+func NewGoError(err error) GoError {
+	b := &GoErrorBase{Err: err}
+	m := err.Error()
+	InitThrowable(&b.ThrowableBase, b, &m, nil)
+	return b
+}
+
+// ToThrowable is the exception for a recovered panic value (the full conversion of Go runtime errors is S4-03): a Throwable is itself, an error
+// is a GoError, anything else a RuntimeException with the text of the value.
+func ToThrowable(v any) Throwable {
+	switch x := v.(type) {
+	case Throwable:
+		return x
+	case error:
+		return NewGoError(x)
+	default:
+		m := fmt.Sprint(v)
+		return NewRuntimeException(&m, nil)
+	}
+}
+
+// StackTraceToString is Kotlin's `stackTraceToString()`: the text of t, one `\tat function (file:line)` line per frame of its stack, then the same
+// for every cause behind `Caused by: `.
+func StackTraceToString(t Throwable) string {
+	var sb strings.Builder
+	sb.WriteString(t.Error())
+	writeFrames(&sb, t.Stack())
+	for c := t.Cause(); c != nil; c = c.Cause() {
+		sb.WriteString("\nCaused by: " + c.Error())
+		writeFrames(&sb, c.Stack())
+	}
+	return sb.String()
+}
+
+func writeFrames(sb *strings.Builder, stack []uintptr) {
+	if len(stack) == 0 {
+		return
+	}
+	frames := runtime.CallersFrames(stack)
+	for {
+		f, more := frames.Next()
+		fmt.Fprintf(sb, "\n\tat %s (%s:%d)", f.Function, f.File, f.Line)
+		if !more {
+			break
+		}
+	}
+}
+
+// PrintStackTrace is Kotlin's `printStackTrace()`: StackTraceToString and a newline on the standard error.
+func PrintStackTrace(t Throwable) {
+	fmt.Fprintln(os.Stderr, StackTraceToString(t))
+}

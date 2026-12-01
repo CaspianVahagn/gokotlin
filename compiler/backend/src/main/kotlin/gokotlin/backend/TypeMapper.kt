@@ -55,7 +55,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -222,6 +222,26 @@ object TypeMapper {
         }
     }
 
+    // ------------------------------------------------------------ the exception classes of the stdlib (S4-01, ADR-0006)
+
+    /** The stdlib exception classes (`stdlib/src/kotlin/Throwable.kt`, `Exceptions.kt`), each the Go interface of the same name in `rt`; keep in step with `rt/throwable.go`. */
+    val EXCEPTIONS: Set<String> = linkedSetOf(
+        "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "IllegalStateException", "NullPointerException",
+        "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException", "GoError",
+    )
+
+    /** The name of the `rt` type of a stdlib exception class, or null for any other class. */
+    fun exceptionName(c: IrClass): String? = c.kotlinFqName.asString().removePrefix("kotlin.").takeIf { c.kotlinFqName.asString().startsWith("kotlin.") && "." !in it && it in EXCEPTIONS }
+
+    /** The stdlib exception class a type is an instance of (nullable or not), or null. */
+    fun exceptionClass(type: IrType): IrClass? = ((type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner)?.takeIf { exceptionName(it) != null }
+
+    /** An exception is the Go interface `rt.X`: `nil` is null, nullable or not. */
+    private fun exceptionType(type: IrType): GoType? = exceptionClass(type)?.let { GoType.Named("rt", exceptionName(it)!!) }
+
+    /** True when [type] is a stdlib exception class (`Throwable`, `Exception`, ...). */
+    fun isException(type: IrType): Boolean = exceptionClass(type) != null
+
     /** True when [type] is an enum class (nullable or not), whether or not it has a Go name yet: for lowerings, which run before naming. */
     fun isEnumClass(type: IrType): Boolean = (type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.kind == ClassKind.ENUM_CLASS
 
@@ -239,10 +259,10 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
-    fun isInterface(type: IrType): Boolean = userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null
+    fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null
 
     private const val COLLECTIONS = "kotlin.collections."
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"

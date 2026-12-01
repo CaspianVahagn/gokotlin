@@ -1,0 +1,182 @@
+package rt
+
+import (
+	"errors"
+	"io"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func str(s string) *string { return &s }
+
+// appEx is what the code generated for `class AppEx(m: String) : Exception(m)` looks like.
+type appEx struct{ ExceptionBase }
+
+func (*appEx) Kind() string { return "AppEx" }
+
+func newAppEx(m string) *appEx {
+	a := &appEx{}
+	InitThrowable(&a.ThrowableBase, a, &m, nil)
+	return a
+}
+
+func TestMessageAndCause(t *testing.T) {
+	cause := NewRuntimeException(str("y"), nil)
+	e := NewIllegalStateException(str("x"), cause)
+	if m := e.Message(); m == nil || *m != "x" {
+		t.Fatalf("message = %v", m)
+	}
+	if c := e.Cause(); c == nil || *c.Message() != "y" {
+		t.Fatalf("cause = %v", c)
+	}
+	if NewIllegalStateException(nil, nil).Message() != nil {
+		t.Fatal("a null message must stay nil")
+	}
+	if NewIllegalStateException(nil, nil).Cause() != nil {
+		t.Fatal("a null cause must be a nil interface")
+	}
+}
+
+func TestErrorText(t *testing.T) {
+	tests := []struct {
+		name string
+		e    Throwable
+		want string
+	}{
+		{"message", NewIllegalStateException(str("x"), nil), "IllegalStateException: x"},
+		{"no message", NewIllegalStateException(nil, nil), "IllegalStateException"},
+		{"throwable", NewThrowable(str("m"), nil), "Throwable: m"},
+		{"user subclass", newAppEx("boom"), "AppEx: boom"},
+		{"go error", NewGoError(io.EOF), "GoError: EOF"},
+		{"cause as message", NewException(CauseMessage(NewError(str("c"), nil)), nil), "Exception: Error: c"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.e.Error(); got != tt.want {
+				t.Fatalf("Error() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIsChecks(t *testing.T) {
+	tests := []struct {
+		name string
+		x    any
+		is   map[string]bool
+	}{
+		{"user subclass of Exception", newAppEx("m"), map[string]bool{"Throwable": true, "Exception": true, "RuntimeException": false, "Error": false}},
+		{"IllegalState", NewIllegalStateException(nil, nil), map[string]bool{"Throwable": true, "Exception": true, "RuntimeException": true, "IllegalState": true, "IllegalArgument": false}},
+		{"Error", NewError(nil, nil), map[string]bool{"Throwable": true, "Exception": false, "RuntimeException": false}},
+		{"GoError", NewGoError(io.EOF), map[string]bool{"Throwable": true, "Exception": true, "RuntimeException": false, "GoError": true}},
+		{"plain string", "x", map[string]bool{"Throwable": false}},
+		{"nil", nil, map[string]bool{"Throwable": false}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := map[string]bool{
+				"Throwable": Is[Throwable](tt.x), "Exception": Is[Exception](tt.x), "RuntimeException": Is[RuntimeException](tt.x), "Error": Is[Error](tt.x),
+				"IllegalState": Is[IllegalStateException](tt.x), "IllegalArgument": Is[IllegalArgumentException](tt.x), "GoError": Is[GoError](tt.x),
+			}
+			for k, want := range tt.is {
+				if got[k] != want {
+					t.Errorf("is %s = %v, want %v", k, got[k], want)
+				}
+			}
+		})
+	}
+}
+
+func TestSatisfiesErrorAndUnwrap(t *testing.T) {
+	cause := NewIllegalArgumentException(str("y"), nil)
+	var err error = NewRuntimeException(str("x"), cause)
+	if got := errors.Unwrap(err); got != error(cause) {
+		t.Fatalf("Unwrap = %v, want the cause", got)
+	}
+	if !errors.Is(err, cause) {
+		t.Fatal("errors.Is does not reach the cause")
+	}
+	var target IllegalArgumentException
+	if !errors.As(err, &target) {
+		t.Fatal("errors.As does not find the IllegalArgumentException")
+	}
+	// the typed-nil trap: no cause is a nil error, not a nil Throwable inside an error
+	if got := errors.Unwrap(NewRuntimeException(str("x"), nil)); got != nil {
+		t.Fatalf("Unwrap without a cause = %#v, want nil", got)
+	}
+	if got := errors.Unwrap(NewGoError(io.EOF)); got != io.EOF {
+		t.Fatalf("GoError.Unwrap = %v, want io.EOF", got)
+	}
+}
+
+//go:noinline
+func construct() Throwable { return NewIllegalStateException(str("x"), nil) }
+
+//go:noinline
+func throw(e Throwable) (recovered any) {
+	defer func() { recovered = recover() }()
+	panic(e)
+}
+
+func frames(stack []uintptr) string {
+	var names []string
+	fs := runtime.CallersFrames(stack)
+	for {
+		f, more := fs.Next()
+		names = append(names, f.Function)
+		if !more {
+			break
+		}
+	}
+	return strings.Join(names, "\n")
+}
+
+func TestStackIsCapturedAtConstruction(t *testing.T) {
+	e := construct()
+	got := throw(e).(Throwable)
+	text := frames(got.Stack())
+	if !strings.Contains(text, "rt.construct") {
+		t.Fatalf("stack does not name the constructing function:\n%s", text)
+	}
+	if strings.Contains(text, "rt.throw") {
+		t.Fatalf("stack names the throwing function, it must be captured at construction:\n%s", text)
+	}
+	if st := StackTraceToString(e); !strings.HasPrefix(st, "IllegalStateException: x\n\tat ") {
+		t.Fatalf("StackTraceToString = %q", st)
+	}
+}
+
+func TestStackTraceToStringShowsCauses(t *testing.T) {
+	e := NewRuntimeException(str("outer"), NewIllegalStateException(str("inner"), nil))
+	if st := StackTraceToString(e); !strings.Contains(st, "\nCaused by: IllegalStateException: inner") {
+		t.Fatalf("no cause in %q", st)
+	}
+}
+
+func TestToThrowable(t *testing.T) {
+	own := NewIllegalStateException(str("x"), nil)
+	if ToThrowable(own) != Throwable(own) {
+		t.Fatal("a Throwable must stay as it is")
+	}
+	if _, ok := ToThrowable(io.EOF).(GoError); !ok {
+		t.Fatal("an error must become a GoError")
+	}
+	if got := ToThrowable("boom").Error(); got != "RuntimeException: boom" {
+		t.Fatalf("other value = %q", got)
+	}
+}
+
+// an override of message in a subclass is what Error() prints
+type loud struct{ ExceptionBase }
+
+func (*loud) Kind() string     { return "Loud" }
+func (*loud) Message() *string { return str("overridden") }
+
+func TestOverriddenMessageIsUsed(t *testing.T) {
+	l := &loud{}
+	InitThrowable(&l.ThrowableBase, l, str("ignored"), nil)
+	if got := l.Error(); got != "Loud: overridden" {
+		t.Fatalf("Error() = %q", got)
+	}
+}

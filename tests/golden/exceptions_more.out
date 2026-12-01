@@ -1,0 +1,8 @@
+custom
+MsgEx: custom
+null
+IllegalStateException: on
+null
+IllegalStateException: inner
+IllegalStateException: inner
+t: Exception: IllegalStateException: inner

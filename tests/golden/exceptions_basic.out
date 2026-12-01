@@ -1,0 +1,30 @@
+x
+y
+IllegalStateException: x
+IllegalArgumentException
+null
+RuntimeException: IllegalStateException: x
+plain
+AppEx: boom
+boom
+true
+true
+false
+true
+true
+EX
+ISE
+RTE
+T
+42
+CodedEx: coded
+derived 3 base deep
+true
+true
+false
+DerivedEx: deep
+null
+true
+true
+false
+boom
