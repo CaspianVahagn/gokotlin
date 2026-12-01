@@ -38,13 +38,13 @@ public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
 @GoIntrinsic("\$0[\$1]")
 public fun <K, V> Map<K, V>.getValue(key: K): V
 
-public inline fun <reified E> buildList(builderAction: MutableList<E>.() -> Unit): List<E> {
+public inline fun <E> buildList(builderAction: MutableList<E>.() -> Unit): List<E> {
     val list = mutableListOf<E>()
     list.builderAction()
     return list
 }
 
-public inline fun <reified K, reified V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): Map<K, V> {
+public inline fun <K, V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): Map<K, V> {
     val map = mutableMapOf<K, V>()
     map.builderAction()
     return map

@@ -550,7 +550,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             // ... not when the variable is an interface that the initializer's class only implements: `var g Greeter = b`
             val upcast = TypeMapper.isInterface(v.type) && v.initializer?.type?.let { TypeMapper.userClass(it) != TypeMapper.userClass(v.type) } == true
-            val natural = init != null && !upcast && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
+            // ... nor an `Any` that holds a class or exception: `val any: Any = B(1)` is `var any_ any = NewB(1)`, so that `any is B` is a type assertion on an interface
+            val toAny = TypeMapper.isAny(v.type) && v.initializer?.type?.let { !TypeMapper.isAny(it) && (TypeMapper.userClass(it) != null || TypeMapper.isException(it)) } == true
+            val natural = init != null && !upcast && !toAny && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
                 init == null -> VarStmt(name, type, null, p)
                 natural -> Assign(listOf(Ident(name)), ":=", listOf(init), p)
@@ -1114,7 +1116,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private fun expandIntrinsic(at: IrElement, args: List<IrExpression?>, callee: IrFunction, spec0: IntrinsicSpec, p: SourcePos?): Expansion? {
             // a nullable class reference needs no box: some intrinsics have a second template for it (`Map.get`)
-            val spec = if (spec0.refTarget != null && (at as? IrExpression)?.type?.let { TypeMapper.isNilable(it) && !TypeMapper.isBoxed(it) } == true) spec0.forReference() else spec0
+            val spec1 = if (spec0.refTarget != null && (at as? IrExpression)?.type?.let { TypeMapper.isNilable(it) && !TypeMapper.isBoxed(it) } == true) spec0.forReference() else spec0
+            // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
+            val spec = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             val reported = diagnostics.all.size
             val holes = object : IntrinsicHoles {
                 private val cache = HashMap<Int, List<GoExpr>>()
@@ -1180,8 +1184,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
+            // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
+            if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
             // `null` where a `T?` is expected inside a generic declaration: the zero value of T, which is nil for the nullable instantiations (ADR-0003)
-            if (e is IrConst && e.value == null && expected != null && TypeMapper.isTypeParam(expected)) zero(e, expected)
+            else if (e is IrConst && e.value == null && expected != null && TypeMapper.isTypeParam(expected)) zero(e, expected)
             else if (e is IrConst && e.value == null && expected != null && TypeMapper.isNilable(expected)) Ident("nil", pos(e))
             // the branch of an elvis (`n ?: 0`) gives the box itself where the type is already non-null: the value is read out of it (S3-09)
             else if (expected != null && !expected.isMarkedNullable() && TypeMapper.isBoxed(e.type) && TypeMapper.map(expected) == TypeMapper.boxedElem(e.type))
@@ -1584,7 +1590,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && isTypeParamCompare(cmp)) return compareCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2) {
                 val k = Builtins.classify(cmp.symbol.owner, 2)
-                if (k is CalleeKind.Primitive && k.name == "compareTo") {
+                if ((k is CalleeKind.Primitive && k.name == "compareTo") || isPrimitiveComparableCompare(cmp)) {
                     val ops = cmp.arguments.map { a ->
                         val g = a?.let { expr(it) } ?: return null
                         Operand(g, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
@@ -1655,6 +1661,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun isTypeParamCompare(c: IrCall): Boolean =
             c.symbol.owner.name.asString() == "compareTo" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Comparable" &&
                 c.arguments.size == 2 && c.arguments[0]?.type?.let { TypeMapper.isTypeParam(it) } == true
+
+        /**
+         * True for `a.compareTo(b)` of `kotlin.Comparable` whose operands are primitives: the inlined body of `min()` / `sortedBy` over a `K : Comparable<K>`
+         * keeps the interface member as its callee, but the inliner has substituted `Int` / `String` / ... for `K` (S3-23), so it is the Go operator.
+         */
+        private fun isPrimitiveComparableCompare(c: IrCall): Boolean =
+            c.symbol.owner.name.asString() == "compareTo" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Comparable" && c.arguments.size == 2 &&
+                c.arguments.all { a -> a?.type?.let { TypeMapper.fqName(it) }?.let { it in Operators.OWNERS || it == "kotlin.String" } == true }
 
         /** `rt.Compare(a, b)`: Go has no constraint for `Comparable<T>` that admits both `int` and a class with a CompareTo method (ADR-0003). */
         private fun compareCall(c: IrCall): GoExpr? =

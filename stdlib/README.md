@@ -57,7 +57,7 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 
 ## `@GoIntrinsic`
 
-`@GoIntrinsic(target, into = "", statement = false, refTarget = "")` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
+`@GoIntrinsic(target, into = "", statement = false, refTarget = "", unorderedTarget = "")` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
 
 `target` is a Go expression, parsed when the call is generated:
 
@@ -78,7 +78,8 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 - A `MutableList` argument or receiver is the *slice* in a template (`$0` is `xs` or `*l`, ADR-0004), unless the parameter is a type parameter (`mutableListOf(a, b)` stores the lists themselves). A `String`/`Int` result must be what the Kotlin type maps to (`len` is `Int`; for `Long` write `int64(len($0))`); a parameter of type `Any?` receives what Kotlin prints (`Char`, `Double` as strings).
 - A function returning a `MutableList` that creates one writes it `&[]$T0{...}`: that form is what the list analysis treats as a fresh list.
 - Go has no generic methods, so templates call package functions (`slices.Contains($0, $1)`), not methods of the receiver.
-- **Reified type parameters:** the IR inliner replaces a non-reified type parameter by `Any?` (Q60), so an inline stdlib function with a local of type `E` (`buildList`, `getOrPut`) declares its type parameters `reified`; nothing is checked at run time.
+- `unorderedTarget` is the template for a call whose first type argument is a type parameter or a class of the program (S3-23): no Go `cmp.Ordered` type. `sorted()` is `slices.Sorted(slices.Values($0))` for `Int` / `String` and `rt.Sorted($0)` (the order of `rt.Compare`) for a `T : Comparable<T>` or a class that implements `Comparable`.
+- **Type parameters of inline functions:** declare them plain (no `reified`). The IR inliner would replace a non-reified type parameter by `Any?` (Q60); `InlinePhase` marks the type parameters of every `inline` function reified in the IR before inlining, so the locals of the body keep the Go type of the caller's type argument, a type parameter of a generic user function included (S3-23).
 
 ## Constants (S0-09)
 

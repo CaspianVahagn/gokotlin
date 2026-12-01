@@ -230,8 +230,8 @@ function. Guarantees and limits:
 - `//line` of every statement that comes from an inlined body is the line of the call (see [debugging.md](debugging.md)).
 - Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (their result is `T?`: `Int?` is `*int`, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
   receivers (`this` is the receiver local); on a class instance they read the fields through plain selectors (`with(p) { x + y }` is `p.X + p.Y`, S3-01).
-- Not yet: `reified` type parameters with `is T` (needs `Any`, S3-08), inline properties and inline classes (S3-14), generic inline
-  functions whose type argument is not a primitive or `String`.
+- A user `inline fun <T>` with a local of type `T` keeps the Go type of the call's type argument, a type parameter of the caller included (`mutableListOf<T>()` is `[]T{}`, S3-23).
+- Not yet: inline properties and inline classes (S3-14).
 
 ### Collections (S2-03)
 
@@ -506,7 +506,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
-- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, generic open classes (S3-22), a class that extends an exception
+- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, a generic *member* of an open class (Q12), a class that extends an exception
   or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
 
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
@@ -964,11 +964,12 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 - Go infers the type arguments of a call when it can; they are written when it cannot (`EmptyBox[*int]()`, `Show[int64](3)`, `Drain[int](counter, 3)`).
 - A type parameter is the Go type parameter of the same name; a `fun <T>` inside `class Box<T>` is `T_` in the lifted function.
 - A declaration that uses `T?` needs a type argument that has `nil` in Go: `class Opt<T>(val v: T?)` takes `Opt<Int?>`, `Opt<Shape>`, `Opt<Any>`, not `Opt<Int>` (reported with its position, Q112).
-- Not supported, each reported with its position: a generic `open` / `abstract` class (S3-22) and a class that extends one; a generic member of an interface, of an open class, an
+- A generic `open`, `abstract` or `sealed` class follows the inheritance scheme with type parameters: `open class Wrapper<T>` is `Wrapper[T]` (interface) + `WrapperBase[T]` (struct) + `NewWrapper[T]`, and `class IntWrapper : Wrapper<Int>()` embeds `WrapperBase[int]`.
+- Not supported, each reported with its position: a generic member of an interface, of an open class, an
   `abstract` / `open` / `override` generic member (Go methods cannot be generic and the lifted function cannot dispatch virtually); a generic local function or lambda; a bound
   that is a final class of the program; `Map<K, V>` / `Set<K>` with a type-parameter key; `Unit` as the type argument of a parameter that a function type mentions;
   a member access, `is` or `as` on a star-projected `Box<*>`.
-- The standard library's `inline` collection functions declare `reified` type parameters (Q66), so a generic user function cannot call `xs.map { }` on a `List<T>` yet (S3-23).
+- A generic user function can call the standard library's inline collection functions on its own type parameter (`xs.map(f)`, `xs.filter(p)`, `xs.lastOrNull()`, `xs.max()` and `xs.sorted()` of a `T : Comparable<T>`, `buildList { }`, S3-23): the inlined body keeps `T` (`result := []R{}`). A comparison of two `T : Comparable<T>` values is `rt.Compare`, `sorted()` of one is `rt.Sorted`.
 - `Source<Circle>` is not assignable to `Source<Shape>` in Go, whatever the declared `out` (Q88).
 
 ## Stage S4 · Exceptions

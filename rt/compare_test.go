@@ -2,6 +2,7 @@ package rt
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -82,5 +83,26 @@ func TestZeroAndIsNil(t *testing.T) {
 	}
 	if got := mustPanic(func() { NotNil(p) }); got != "NullPointerException" {
 		t.Errorf("NotNil of a nil pointer: %q", got)
+	}
+}
+
+func TestSorted(t *testing.T) {
+	in := []int{3, 1, 2}
+	if got := Sorted(in); !slices.Equal(got, []int{1, 2, 3}) {
+		t.Fatalf("ints: got %v", got)
+	}
+	if !slices.Equal(in, []int{3, 1, 2}) {
+		t.Fatalf("the receiver changed: %v", in)
+	}
+	if got := Sorted([]string{"b", "a"}); !slices.Equal(got, []string{"a", "b"}) {
+		t.Fatalf("strings: got %v", got)
+	}
+	vs := []*version{{2, 0}, {1, 9}, {1, 2}}
+	got := Sorted(vs)
+	if got[0] != vs[2] || got[1] != vs[1] || got[2] != vs[0] {
+		t.Fatalf("classes: got %v", got)
+	}
+	if got := Sorted([]int(nil)); len(got) != 0 {
+		t.Fatalf("empty: got %v", got)
 	}
 }

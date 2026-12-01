@@ -217,7 +217,7 @@ func main() {
 //line exceptions_basic.kt:52:5
 	fmt.Println(rt.Str(_t4))
 	fmt.Println(strings.HasPrefix(rt.StackTraceToString(a), "AppEx: boom"))
-	any_ := a
+	var any_ any = a
 	fmt.Println(rt.Is[rt.Exception](any_))
 	fmt.Println(rt.Is[rt.Error](any_))
 	fmt.Println(rt.Str(rt.As[rt.Exception](any_, "kotlin.Exception").Message()))

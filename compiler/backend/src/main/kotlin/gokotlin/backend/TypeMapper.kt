@@ -70,6 +70,9 @@ object TypeMapper {
 
     fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
 
+    /** True when [type] is a type parameter or a class of the program, a value class included (not an enum, whose Go type is an integer): no Go `cmp.Ordered` type, the order is `rt.Compare` (S3-23). */
+    fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
+
     /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
     private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp -> typeParamNames.get()?.let { GoType.Named(null, it(tp)) } }
 
@@ -219,7 +222,7 @@ object TypeMapper {
             c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner -> GoType.Pointer(GoType.Named(null, name, targs))
             c.kind == ClassKind.INTERFACE -> GoType.Named(null, name, targs)
             // an open or abstract class is the Go interface of its virtual methods, nil is null (S3-06, ADR-0002)
-            isOpenClass(c) && !c.isValue && !c.isInner -> if (targs.isEmpty()) GoType.Named(null, name) else null
+            isOpenClass(c) && !c.isValue && !c.isInner -> GoType.Named(null, name, targs)
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
             c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
             // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07)

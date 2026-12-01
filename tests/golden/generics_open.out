@@ -1,0 +1,19 @@
+int wrapper 4
+int wrapper 4/int wrapper 4
+5
+tag:x/tag:x
+x
+mid wrapper l,3
+l!
+l!
+mid wrapper s,1/mid wrapper s,1
+wrapper plain
+false
+true
+false
+false
+true
+sq=9
+const=7
+ok 5
+fail bad

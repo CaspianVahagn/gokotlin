@@ -12,7 +12,7 @@ import gokotlin.internal.GoIntrinsic
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
 public fun <K, V> mapEntry(key: K, value: V): Map.Entry<K, V>
 
-public inline fun <reified K, reified V> Map<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
+public inline fun <K, V> Map<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (predicate(mapEntry(key, value))) {
@@ -22,7 +22,7 @@ public inline fun <reified K, reified V> Map<K, V>.filter(predicate: (Map.Entry<
     return result
 }
 
-public inline fun <reified K, reified V, reified R> Map<K, V>.mapValues(transform: (Map.Entry<K, V>) -> R): Map<K, R> {
+public inline fun <K, V, R> Map<K, V>.mapValues(transform: (Map.Entry<K, V>) -> R): Map<K, R> {
     val result = mutableMapOf<K, R>()
     for ((key, value) in this) {
         result[key] = transform(mapEntry(key, value))
@@ -31,7 +31,7 @@ public inline fun <reified K, reified V, reified R> Map<K, V>.mapValues(transfor
 }
 
 /** When two entries map to one key the later one wins (the order of a Go map is random, so which one is later is not defined). */
-public inline fun <reified K, reified V, reified R> Map<K, V>.mapKeys(transform: (Map.Entry<K, V>) -> R): Map<R, V> {
+public inline fun <K, V, R> Map<K, V>.mapKeys(transform: (Map.Entry<K, V>) -> R): Map<R, V> {
     val result = mutableMapOf<R, V>()
     for ((key, value) in this) {
         result[transform(mapEntry(key, value))] = value
@@ -39,7 +39,7 @@ public inline fun <reified K, reified V, reified R> Map<K, V>.mapKeys(transform:
     return result
 }
 
-public inline fun <reified K, reified V> Map<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K, V> {
+public inline fun <K, V> Map<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K, V> {
     val result = mutableMapOf<K, V>()
     for ((key, value) in this) {
         if (predicate(key)) {

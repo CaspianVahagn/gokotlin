@@ -116,7 +116,7 @@ a non-generic interface per class, which is not worth its cost for the POC (Q113
 - a type parameter as the operand of `is` / `as` is converted to `any` first (`any(x).(int)`); `x as T` is `rt.As[T]`.
 - `==` of two values of a type parameter is `rt.Equals` (S3-12); `"$x"` and `println(x)` of one are `rt.ToString`.
 - `reified` is handled by the inliner (S2-01): a call of an inline function leaves no Go function behind.
-- the standard library's `inline` collection functions declare their type parameters `reified` (Q66), so a generic user function cannot call `xs.map { }` on a `List<T>` yet (S3-23).
+- the standard library's `inline` functions have plain type parameters since S3-23: `InlinePhase` marks the type parameters of every `inline` function reified in the IR before the inliner runs, so the inliner substitutes the call's type argument (a type parameter of the caller included) instead of the upper bound `Any?`; a generic user function can call `xs.map { }` on a `List<T>`.
 
 ## Consequences
 
@@ -131,3 +131,20 @@ a non-generic interface per class, which is not worth its cost for the POC (Q113
 - **A struct of function values per generic interface method** to dispatch generic members virtually: invented types for something that is rare; the diagnostic says what to do instead (a non-generic member, or a top-level generic function).
 - **`*T` for `T?`**: the type of a call result would differ from `T?` as the caller sees it (`**Point` against `*Point`).
 - **Explicit type arguments at every call**: `Max[int](3, 9)` where Go infers it is noise.
+
+## Addendum (S3-22): generic open, abstract and sealed classes
+
+The scheme of ADR-0002 is unchanged; it only carries the type parameters of the class (spec as written above, the sentence "a generic class that is `open`, `abstract` or `sealed` is not supported" no longer holds):
+
+```go
+type Wrapper[T any] interface { isWrapper(); V() T; Get() T; ... }
+type WrapperBase[T any] struct { self Wrapper[T]; v_ T }
+func initWrapper[T any](w *WrapperBase[T], v T)
+func NewWrapper[T any](v T) Wrapper[T]                 // not for an abstract or sealed class
+type IntWrapper struct { WrapperBase[int] }            // class IntWrapper : Wrapper<Int>()
+type Sub[T any] struct { WrapperBase[T]; Tag string }  // class Sub<T> : Wrapper<T>()
+```
+A subclass embeds the instantiated base struct (Go allows `WrapperBase[int]` and `WrapperBase[T]` as embedded fields, and the field name is `WrapperBase`), so the selves (`i.WrapperBase.self = i`), `super.f()` (`i.WrapperBase.Describe()`)
+and the base `init` call (`initWrapper(&i.WrapperBase, n)`, the type arguments are inferred from the first argument) are the non-generic forms. The marker method is declared on the generic base (`func (w *WrapperBase[T]) isWrapper()`)
+and promoted. `x is IntWrapper` / `x as Wrapper<Int>` are `rt.Is[*IntWrapper]` / `rt.As[Wrapper[int]]`; the Go type carries the type argument, so `Sub<String>` is not a `Wrapper<Int>` (stricter than the JVM, as for `Box`).
+`is Wrapper<*>` stays reported (Q113). Generic members of open classes stay reported (Q12).

@@ -3,6 +3,7 @@ package rt
 import (
 	"fmt"
 	"reflect"
+	"slices"
 )
 
 // Comparer is a class of the program that implements Kotlin's Comparable<T>: the generated method CompareTo (S3-11).
@@ -90,4 +91,12 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// Sorted is `xs.sorted()` of a list whose element type is a type parameter with the bound `Comparable<T>` or a class of the program: a new, stably sorted
+// slice in the order of Compare (S3-23). The elements of a Go ordered type use `slices.Sorted` in the generated code instead.
+func Sorted[T any](xs []T) []T {
+	out := slices.Clone(xs)
+	slices.SortStableFunc(out, Compare[T])
+	return out
 }

@@ -32,7 +32,7 @@ class IntrinsicException(message: String) : Exception(message)
  * without a value (`delete(m, k)`). A target that is only a (qualified)
  * function name is a call with all arguments (`fmt.Println` is `fmt.Println($*)`).
  */
-class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null) {
+class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null) {
     val target: String = if (FUNCTION_NAME.matches(target)) "$target($*)" else target
 
     /** The placeholders in the order Go evaluates them (the assigned place first); -1 stands for `$*` (every argument, in order). */
@@ -62,6 +62,9 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
 
     /** The spec to use when the call's result is a nullable class reference or interface (see `GoIntrinsic.refTarget`): [refTarget] as the target. */
     fun forReference(): IntrinsicSpec = if (refTarget == null) this else IntrinsicSpec(refTarget, into, statement)
+
+    /** The spec to use when the first type argument has no Go order (see `GoIntrinsic.unorderedTarget`): [unorderedTarget] as the target. */
+    fun forUnordered(): IntrinsicSpec = if (unorderedTarget == null) this else IntrinsicSpec(unorderedTarget, into, statement)
 
     val isStatement: Boolean get() = into != null || statement
     override fun toString(): String = if (into == null) target else "$into = $target"

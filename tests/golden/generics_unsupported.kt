@@ -6,8 +6,6 @@ abstract class Base {
     abstract fun <R> pick(x: R): R
 }
 
-open class Wrapper<T>(val v: T)
-
 class Fixed(val n: Int)
 
 fun <T : Fixed> bound(t: T): T = t
@@ -18,7 +16,9 @@ class Box<T>(val v: T) {
 
 class Opt<T>(val v: T?)
 
-class Child : Wrapper<Int>(1)
+open class Holder<T>(val v: T) {
+    fun <R> convert(x: R): R = x
+}
 
 open class Lifted {
     fun <R> plain(x: R): R = x

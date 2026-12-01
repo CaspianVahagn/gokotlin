@@ -146,7 +146,7 @@ func main() {
 	fmt.Println(NewP(1) == nil)
 	p := NewP(1)
 	fmt.Println(rt.Equals(p, p))
-	a := NewP(1)
+	var a any = NewP(1)
 	fmt.Println(rt.Equals(a, NewP(1)))
 	fmt.Println(rt.Equals(a, 3))
 	var nothing *P = nil

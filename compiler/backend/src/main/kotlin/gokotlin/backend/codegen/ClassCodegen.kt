@@ -145,10 +145,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val vmethods = ArrayList<Method>() // the members of the interface of an open class (own, not inherited ones)
         var failed = false
         // an open class is the pair of the struct (data, non-virtual part, `self`) and the interface of its virtual methods (ADR-0002)
-        if (sup != null) fields += Field(null, GoType.Named(null, structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }))
+        if (sup != null) fields += Field(null, GoType.Named(null, structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }, superArguments(c, sup) ?: return))
         // a stdlib exception as the superclass: embed the struct of `rt` (ADR-0006)
         exceptionSuper(c)?.let { fields += Field(null, GoType.Named(host.importPkg(Templates.RT), TypeMapper.exceptionName(it)!! + "Base")) }
-        if (virtual) fields += Field("self", GoType.Named(null, typeName))
+        if (virtual) fields += Field("self", GoType.Named(null, typeName, generics.selfArguments(c)))
         fun virtualMember(f: IrSimpleFunction) {
             if (!virtual || f.isFakeOverride) return
             val name = names.method(f) ?: return
@@ -198,8 +198,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (virtual) {
             val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t))?.let { host.goType(c, t) ?: return } }
             val marker = names.marker(c)
-            decls += TypeDecl(typeName, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
-            decls += TypeDecl(structName, type = GoType.Struct(fields), pos = host.pos(c))
+            decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
+            decls += TypeDecl(structName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
             decls += ctors
             decls += FuncDecl(Receiver(recv, self), marker, sig = Signature(), body = Block(emptyList(), host.pos(c)), pos = host.pos(c))
         } else {
@@ -255,6 +255,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The Go struct that holds the data of [c]: `ShapeBase` for an open class, the class itself otherwise. */
     private fun structName(c: IrClass): String? = if (TypeMapper.isOpenClass(c)) names.baseType(c) else names.type(c)
+
+    /** The Go type arguments of the superclass [sup] of [c] as [c] names it (`class IntWrapper : Wrapper<Int>()` embeds `WrapperBase[int]`); null after a diagnostic. */
+    private fun superArguments(c: IrClass, sup: IrClass): List<GoType>? =
+        if (sup.typeParameters.isEmpty()) emptyList() else interfaceArguments(c.defaultType, sup, c)
 
     /** The classes with a `self` field in the chain of [c] (itself first when it is open, then the open superclasses), the most derived first. */
     private fun levels(c: IrClass): List<IrClass> {
@@ -567,7 +571,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun userInterface(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE }
 
     /** The superclass that [t] names when it is an open class of the user's code (a class cannot extend a final one). */
-    private fun userSuperclass(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.CLASS && TypeMapper.isOpenClass(it) && it.typeParameters.isEmpty() }
+    private fun userSuperclass(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.CLASS && TypeMapper.isOpenClass(it) }
 
     /** The default body (in an interface) that the member [f], possibly a fake override, runs; null when it has none. */
     private fun defaultTarget(f: IrSimpleFunction): IrSimpleFunction? {
@@ -637,12 +641,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
             c.kind == ClassKind.OBJECT && TypeMapper.superclass(c) != null -> no("object ${c.name} that extends a class (S3-06 follow-up)")
             c.typeParameters.isNotEmpty() && c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE -> no("generic ${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
-            c.typeParameters.isNotEmpty() && c.kind == ClassKind.CLASS && c.modality != Modality.FINAL -> no("generic ${c.modality.name.lowercase()} class ${c.name} (S3-22: the open-class scheme of ADR-0002 does not carry type parameters yet)")
             c.declarations.any { it is IrClass && !it.isCompanion } -> no("nested class in ${c.name} (a class inside a class is not supported yet)")
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
-            c.superTypes.any { t -> TypeMapper.userClass(t)?.let { it.typeParameters.isNotEmpty() && TypeMapper.isOpenClass(it) } == true } ->
-                no("${c.name} extends a generic open class (S3-22: the open-class scheme of ADR-0002 does not carry type parameters yet)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null } ->
                 no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true
@@ -778,14 +779,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val params = sig.params
         val callParams = params.map { Ident(it.name!!) as GoExpr }
         if (virtual) {
-            out += FuncDecl(null, initName!!, sig = Signature(listOf(Param(recv, GoType.Pointer(structType))) + params, emptyList(), sig.variadic), body = Block(stmts, p), pos = p)
+            out += FuncDecl(null, initName!!, tparams = tps, sig = Signature(listOf(Param(recv, GoType.Pointer(structType))) + params, emptyList(), sig.variadic), body = Block(stmts, p), pos = p)
             if (c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED) return true // a sealed class is abstract for its construction (S3-07)
             val alloc = ArrayList<GoStmt>()
             alloc += Assign(listOf(Ident(recv)), ":=", listOf(Unary("&", CompositeLit(structType, emptyList(), p), p)), p)
             alloc += selves(c, recv, p)
             alloc += ExprStmt(Call(Ident(initName), listOf<GoExpr>(Ident(recv)) + callParams, sig.variadic, pos = p), p)
             alloc += Return(listOf(Ident(recv)), p)
-            out += FuncDecl(null, newName, sig = Signature(params, listOf(Param(null, GoType.Named(null, typeName))), sig.variadic), body = Block(alloc, p), pos = p)
+            out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Named(null, typeName, selfArgs))), sig.variadic), body = Block(alloc, p), pos = p)
             return true
         }
         val full = ArrayList<GoStmt>()

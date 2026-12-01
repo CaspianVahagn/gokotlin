@@ -5,7 +5,7 @@ package kotlin.collections
 // separate overload, not a nullable default, because `transform` has no nullable type yet (S3-09). A `strings.Builder` is the
 // S2-07 `buildString` form; the concatenation is quadratic in the length of the result.
 
-public inline fun <reified T> List<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String {
+public inline fun <T> List<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String {
     var result = prefix
     for (i in 0 until size) {
         if (i > 0) {
@@ -16,7 +16,7 @@ public inline fun <reified T> List<T>.joinToString(separator: String = ", ", pre
     return result + postfix
 }
 
-public inline fun <reified T> List<T>.joinToString(
+public inline fun <T> List<T>.joinToString(
     separator: String = ", ",
     prefix: String = "",
     postfix: String = "",

@@ -139,7 +139,8 @@ object Builtins {
             val target = (ann.arguments.getOrNull(0) as? IrConst)?.value as? String ?: return null
             val into = ((ann.arguments.getOrNull(1) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
             val ref = ((ann.arguments.getOrNull(3) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
-            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref)
+            val unordered = ((ann.arguments.getOrNull(4) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
+            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref, unordered)
         }
         if (f is IrSimpleFunction && f.isFakeOverride) {
             for (o in f.overriddenSymbols) intrinsic(o.owner)?.let { return it }

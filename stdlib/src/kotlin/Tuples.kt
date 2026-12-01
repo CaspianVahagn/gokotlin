@@ -52,10 +52,10 @@ public class Triple<out A, out B, out C> @GoIntrinsic("&`github.com/gokotlin/gok
 @GoIntrinsic("&`github.com/gokotlin/gokotlin/rt`.Pair[\$T0, \$T1]{First: \$0, Second: \$1}")
 public infix fun <A, B> A.to(that: B): Pair<A, B>
 
-public inline fun <reified A, reified B> Pair<A, B>.copy(first: A = this.first, second: B = this.second): Pair<A, B> = Pair(first, second)
+public inline fun <A, B> Pair<A, B>.copy(first: A = this.first, second: B = this.second): Pair<A, B> = Pair(first, second)
 
-public inline fun <reified A, reified B, reified C> Triple<A, B, C>.copy(first: A = this.first, second: B = this.second, third: C = this.third): Triple<A, B, C> = Triple(first, second, third)
+public inline fun <A, B, C> Triple<A, B, C>.copy(first: A = this.first, second: B = this.second, third: C = this.third): Triple<A, B, C> = Triple(first, second, third)
 
-public inline fun <reified T> Pair<T, T>.toList(): List<T> = listOf(first, second)
+public inline fun <T> Pair<T, T>.toList(): List<T> = listOf(first, second)
 
-public inline fun <reified T> Triple<T, T, T>.toList(): List<T> = listOf(first, second, third)
+public inline fun <T> Triple<T, T, T>.toList(): List<T> = listOf(first, second, third)

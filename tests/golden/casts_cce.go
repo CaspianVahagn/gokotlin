@@ -30,7 +30,7 @@ func NewDog() *Dog {
 
 //line casts_cce.kt:4:1
 func main() {
-	a := NewDog()
+	var a any = NewDog()
 	fmt.Println("before")
 	c := rt.As[*Circle](a, "Circle")
 	fmt.Println("unreachable " + rt.FormatDouble(c.R))

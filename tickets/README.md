@@ -75,8 +75,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-19 | Library supertypes: `Iterator`, `Iterable` of user classes (S3-11 follow-up) | S3-11 | drone |
 | [x] | S3-20 | Equality follow-ups: `hashCode` of `Any`, enum `toString`, float bits (S3-12 follow-up) | S3-12 | drone |
 | [x] | S3-21 | Type tests of final-class operands fold to constants (S3-07 / S3-08 follow-up) | S3-08 | drone |
-| [ ] | S3-22 | Generic open, abstract and sealed classes (S3-13 follow-up) | S3-13, S3-06 | scout |
-| [ ] | S3-23 | Generic user code over the stdlib's inline functions (S3-13 follow-up) | S3-13, S2-03 | scout |
+| [x] | S3-22 | Generic open, abstract and sealed classes (S3-13 follow-up) | S3-13, S3-06 | scout |
+| [x] | S3-23 | Generic user code over the stdlib's inline functions (S3-13 follow-up) | S3-13, S2-03 | scout |
 | [ ] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
 | [ ] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
 | [ ] | S3-26 | Anonymous objects follow-ups: captured `var`, `this`, local functions, superclasses (S3-17 follow-up, Q123) | S3-17 | scout |

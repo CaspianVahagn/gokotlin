@@ -54,17 +54,14 @@ public interface MutableMap<K, V> : Map<K, V> {
 @GoIntrinsic("\$2", into = "\$0[\$1]")
 public operator fun <K, V> MutableMap<K, V>.set(key: K, value: V)
 
-// The type parameters of the inline functions below are `reified` only so that the inliner gives the locals of the body their real
-// type (`Int`) instead of the upper bound `Any?` (Q60); nothing is checked at run time.
-
 /** `list.remove(x)`: the first element equal to [element]. Written over `indexOf` / `removeAt`, no Go function exists. */
-public inline fun <reified E> MutableList<E>.remove(element: E): Boolean {
+public inline fun <E> MutableList<E>.remove(element: E): Boolean {
     val index = indexOf(element)
     if (index >= 0) removeAt(index)
     return index >= 0
 }
 
-public inline fun <reified K, reified V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
+public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
     if (!containsKey(key)) {
         this[key] = defaultValue()
     }

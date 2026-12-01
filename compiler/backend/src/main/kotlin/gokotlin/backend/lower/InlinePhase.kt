@@ -23,7 +23,10 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrRichFunctionReferenceImpl
 import org.jetbrains.kotlin.ir.types.classOrFail
 import org.jetbrains.kotlin.ir.util.isInlineParameter
 import org.jetbrains.kotlin.ir.util.selectSAMOverriddenFunction
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -70,12 +73,31 @@ class InlinePhase : GoktLowering {
                 return if (f.isInline && f.body != null) f else null
             }
         }
+        module.files.forEach { MarkReified.lower(it) }
         module.files.forEach { UpgradeInlineLambdas(resolver).lower(it) }
         val inliner = object : FunctionInlining(lowering, resolver) {}
         module.files.forEach { inliner.lower(it) }
     }
 
     private fun unsupported(): Nothing = error("not available in the gokotlin inliner context")
+}
+
+/**
+ * S3-23: the inliner substitutes the type arguments of the call site into the inlined body only for a `reified` type parameter; for any other it
+ * substitutes the upper bound (`Any?`, Q60), so a local `val result = mutableListOf<R>()` of an inlined `map` would be a `MutableList<Any?>` and
+ * lose its Go type. The frontend has already checked the program (so a generic user function may call `xs.map { }` on its own `T`); here every
+ * type parameter of an `inline` function is marked reified in the IR, which makes the inliner substitute the real type argument (a type
+ * parameter of the caller included). Nothing else in the IR depends on the flag, and nothing is checked at run time.
+ */
+private object MarkReified : IrVisitorVoid() {
+    fun lower(file: IrFile) = file.acceptVoid(this)
+
+    override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+
+    override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+        if (declaration.isInline) for (p in declaration.typeParameters) p.isReified = true
+        super.visitSimpleFunction(declaration)
+    }
 }
 
 /**

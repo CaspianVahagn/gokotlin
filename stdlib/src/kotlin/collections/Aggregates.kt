@@ -16,7 +16,7 @@ import gokotlin.internal.GoIntrinsic
 @GoIntrinsic("panic(\$0)")
 public fun panicEmptyCollection(message: String): Nothing
 
-public inline fun <reified T, reified R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): R {
+public inline fun <T, R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): R {
     var accumulator = initial
     for (element in this) {
         accumulator = operation(accumulator, element)
@@ -25,7 +25,7 @@ public inline fun <reified T, reified R> List<T>.fold(initial: R, operation: (ac
 }
 
 /** Fails on an empty list (Kotlin: `UnsupportedOperationException`, S4-02). */
-public inline fun <reified S, reified T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
+public inline fun <S, T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
     if (isEmpty()) {
         panicEmptyCollection("Empty collection can't be reduced.")
     }
@@ -38,7 +38,7 @@ public inline fun <reified S, reified T : S> List<T>.reduce(operation: (acc: S, 
 
 public inline fun <T> List<T>.any(): Boolean = size > 0
 
-public inline fun <reified T> List<T>.any(predicate: (T) -> Boolean): Boolean {
+public inline fun <T> List<T>.any(predicate: (T) -> Boolean): Boolean {
     var found = false
     for (element in this) {
         if (predicate(element)) {
@@ -51,7 +51,7 @@ public inline fun <reified T> List<T>.any(predicate: (T) -> Boolean): Boolean {
 
 public inline fun <T> List<T>.none(): Boolean = size == 0
 
-public inline fun <reified T> List<T>.none(predicate: (T) -> Boolean): Boolean {
+public inline fun <T> List<T>.none(predicate: (T) -> Boolean): Boolean {
     var found = false
     for (element in this) {
         if (predicate(element)) {
@@ -62,7 +62,7 @@ public inline fun <reified T> List<T>.none(predicate: (T) -> Boolean): Boolean {
     return !found
 }
 
-public inline fun <reified T> List<T>.all(predicate: (T) -> Boolean): Boolean {
+public inline fun <T> List<T>.all(predicate: (T) -> Boolean): Boolean {
     var holds = true
     for (element in this) {
         if (!predicate(element)) {
@@ -75,7 +75,7 @@ public inline fun <reified T> List<T>.all(predicate: (T) -> Boolean): Boolean {
 
 public inline fun <T> List<T>.count(): Int = size
 
-public inline fun <reified T> List<T>.count(predicate: (T) -> Boolean): Int {
+public inline fun <T> List<T>.count(predicate: (T) -> Boolean): Int {
     var total = 0
     for (element in this) {
         if (predicate(element)) {
@@ -86,7 +86,7 @@ public inline fun <reified T> List<T>.count(predicate: (T) -> Boolean): Int {
 }
 
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
-public inline fun <reified T> List<T>.first(): T {
+public inline fun <T> List<T>.first(): T {
     if (isEmpty()) {
         panicEmptyCollection("List is empty.")
     }
@@ -94,7 +94,7 @@ public inline fun <reified T> List<T>.first(): T {
 }
 
 /** The first element for which [predicate] holds; the scan stops there. Fails when there is none (S4-02). */
-public inline fun <reified T> List<T>.first(predicate: (T) -> Boolean): T {
+public inline fun <T> List<T>.first(predicate: (T) -> Boolean): T {
     for (element in this) {
         if (predicate(element)) {
             return element
@@ -104,7 +104,7 @@ public inline fun <reified T> List<T>.first(predicate: (T) -> Boolean): T {
 }
 
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
-public inline fun <reified T> List<T>.last(): T {
+public inline fun <T> List<T>.last(): T {
     if (isEmpty()) {
         panicEmptyCollection("List is empty.")
     }
@@ -112,7 +112,7 @@ public inline fun <reified T> List<T>.last(): T {
 }
 
 /** The last element for which [predicate] holds; the scan runs from the end and stops there. Fails when there is none (S4-02). */
-public inline fun <reified T> List<T>.last(predicate: (T) -> Boolean): T {
+public inline fun <T> List<T>.last(predicate: (T) -> Boolean): T {
     for (i in 0 until size) {
         val element = this[size - 1 - i]
         if (predicate(element)) {
@@ -123,7 +123,7 @@ public inline fun <reified T> List<T>.last(predicate: (T) -> Boolean): T {
 }
 
 /** The index of the first element for which [predicate] holds, or -1 (Kotlin's `indexOfFirst`). */
-public inline fun <reified T> List<T>.indexOfFirst(predicate: (T) -> Boolean): Int {
+public inline fun <T> List<T>.indexOfFirst(predicate: (T) -> Boolean): Int {
     var index = -1
     for (i in 0 until size) {
         if (predicate(this[i])) {
@@ -135,13 +135,13 @@ public inline fun <reified T> List<T>.indexOfFirst(predicate: (T) -> Boolean): I
 }
 
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
-public inline fun <reified T : Comparable<T>> List<T>.min(): T {
+public inline fun <T : Comparable<T>> List<T>.min(): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
     }
     var best = this[0]
     for (element in this) {
-        if (orderedLess(element, best)) {
+        if (element < best) {
             best = element
         }
     }
@@ -149,13 +149,13 @@ public inline fun <reified T : Comparable<T>> List<T>.min(): T {
 }
 
 /** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
-public inline fun <reified T : Comparable<T>> List<T>.max(): T {
+public inline fun <T : Comparable<T>> List<T>.max(): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
     }
     var best = this[0]
     for (element in this) {
-        if (orderedGreater(element, best)) {
+        if (element > best) {
             best = element
         }
     }
@@ -163,7 +163,7 @@ public inline fun <reified T : Comparable<T>> List<T>.max(): T {
 }
 
 /** The first element with the smallest key; fails on an empty list (S4-02). Doubles: NaN keys are not ordered as in Kotlin (see dialect.md). */
-public inline fun <reified T, reified K : Comparable<K>> List<T>.minBy(selector: (T) -> K): T {
+public inline fun <T, K : Comparable<K>> List<T>.minBy(selector: (T) -> K): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
     }
@@ -171,7 +171,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.minBy(selector:
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        if (orderedLess(key, bestKey)) {
+        if (key < bestKey) {
             best = this[i]
             bestKey = key
         }
@@ -180,7 +180,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.minBy(selector:
 }
 
 /** The first element with the largest key; fails on an empty list (S4-02). */
-public inline fun <reified T, reified K : Comparable<K>> List<T>.maxBy(selector: (T) -> K): T {
+public inline fun <T, K : Comparable<K>> List<T>.maxBy(selector: (T) -> K): T {
     if (isEmpty()) {
         panicEmptyCollection("Collection is empty.")
     }
@@ -188,7 +188,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.maxBy(selector:
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        if (orderedGreater(key, bestKey)) {
+        if (key > bestKey) {
             best = this[i]
             bestKey = key
         }
@@ -198,7 +198,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.maxBy(selector:
 
 // ------------------------------------------------------------ the nullable forms (S3-09)
 
-public inline fun <reified T> List<T>.firstOrNull(): T? {
+public inline fun <T> List<T>.firstOrNull(): T? {
     if (isEmpty()) {
         return null
     }
@@ -206,7 +206,7 @@ public inline fun <reified T> List<T>.firstOrNull(): T? {
 }
 
 /** The first element for which [predicate] holds, or `null`; the scan stops there. */
-public inline fun <reified T> List<T>.firstOrNull(predicate: (T) -> Boolean): T? {
+public inline fun <T> List<T>.firstOrNull(predicate: (T) -> Boolean): T? {
     for (element in this) {
         if (predicate(element)) {
             return element
@@ -215,7 +215,7 @@ public inline fun <reified T> List<T>.firstOrNull(predicate: (T) -> Boolean): T?
     return null
 }
 
-public inline fun <reified T> List<T>.find(predicate: (T) -> Boolean): T? {
+public inline fun <T> List<T>.find(predicate: (T) -> Boolean): T? {
     for (element in this) {
         if (predicate(element)) {
             return element
@@ -224,7 +224,7 @@ public inline fun <reified T> List<T>.find(predicate: (T) -> Boolean): T? {
     return null
 }
 
-public inline fun <reified T> List<T>.lastOrNull(): T? {
+public inline fun <T> List<T>.lastOrNull(): T? {
     if (isEmpty()) {
         return null
     }
@@ -232,7 +232,7 @@ public inline fun <reified T> List<T>.lastOrNull(): T? {
 }
 
 /** The last element for which [predicate] holds, or `null`; the scan runs from the end. */
-public inline fun <reified T> List<T>.lastOrNull(predicate: (T) -> Boolean): T? {
+public inline fun <T> List<T>.lastOrNull(predicate: (T) -> Boolean): T? {
     for (i in 0 until size) {
         val element = this[size - 1 - i]
         if (predicate(element)) {
@@ -242,33 +242,33 @@ public inline fun <reified T> List<T>.lastOrNull(predicate: (T) -> Boolean): T? 
     return null
 }
 
-public inline fun <reified T : Comparable<T>> List<T>.minOrNull(): T? {
+public inline fun <T : Comparable<T>> List<T>.minOrNull(): T? {
     if (isEmpty()) {
         return null
     }
     var best = this[0]
     for (element in this) {
-        if (orderedLess(element, best)) {
+        if (element < best) {
             best = element
         }
     }
     return best
 }
 
-public inline fun <reified T : Comparable<T>> List<T>.maxOrNull(): T? {
+public inline fun <T : Comparable<T>> List<T>.maxOrNull(): T? {
     if (isEmpty()) {
         return null
     }
     var best = this[0]
     for (element in this) {
-        if (orderedGreater(element, best)) {
+        if (element > best) {
             best = element
         }
     }
     return best
 }
 
-public inline fun <reified T, reified K : Comparable<K>> List<T>.minByOrNull(selector: (T) -> K): T? {
+public inline fun <T, K : Comparable<K>> List<T>.minByOrNull(selector: (T) -> K): T? {
     if (isEmpty()) {
         return null
     }
@@ -276,7 +276,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.minByOrNull(sel
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        if (orderedLess(key, bestKey)) {
+        if (key < bestKey) {
             best = this[i]
             bestKey = key
         }
@@ -284,7 +284,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.minByOrNull(sel
     return best
 }
 
-public inline fun <reified T, reified K : Comparable<K>> List<T>.maxByOrNull(selector: (T) -> K): T? {
+public inline fun <T, K : Comparable<K>> List<T>.maxByOrNull(selector: (T) -> K): T? {
     if (isEmpty()) {
         return null
     }
@@ -292,7 +292,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.maxByOrNull(sel
     var bestKey = selector(best)
     for (i in 1 until size) {
         val key = selector(this[i])
-        if (orderedGreater(key, bestKey)) {
+        if (key > bestKey) {
             best = this[i]
             bestKey = key
         }
@@ -300,7 +300,7 @@ public inline fun <reified T, reified K : Comparable<K>> List<T>.maxByOrNull(sel
     return best
 }
 
-public inline fun <reified S, reified T : S> List<T>.reduceOrNull(operation: (acc: S, T) -> S): S? {
+public inline fun <S, T : S> List<T>.reduceOrNull(operation: (acc: S, T) -> S): S? {
     if (isEmpty()) {
         return null
     }
@@ -364,7 +364,7 @@ public inline fun List<Double>.average(): Double {
 
 // `sumOf` for an `Int` selector only: the `Long` and `Double` overloads need the lambda-return-type resolution that the frontend
 // does not apply yet (the overloads are ambiguous, Q78).
-public inline fun <reified T> List<T>.sumOf(selector: (T) -> Int): Int {
+public inline fun <T> List<T>.sumOf(selector: (T) -> Int): Int {
     var total = 0
     for (element in this) {
         total += selector(element)
