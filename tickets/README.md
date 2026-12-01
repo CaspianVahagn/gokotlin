@@ -90,12 +90,14 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S4-01 | `rt.Throwable` + stdlib exception hierarchy | S3-06 | scout |
 | [x] | S4-02 | `throw`, `try`/`catch`/`finally` (statement + expression) | S4-01, S1-02 | scout |
 | [ ] | S4-03 | Go runtime panics → Kotlin exceptions | S4-02 | drone |
-| [ ] | S4-04 | `use {}` | S4-02 | drone |
-| [ ] | S4-05 | `Result<T>`, `runCatching` | S4-02, S3-13 | drone |
-| [ ] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
-| [ ] | S4-07 | Kotlin-level failure tests: `require` in a value class `init`, `lazy` retry (S3-14 / S3-16 follow-up) | S4-02, S2-09 | drone |
+| [x] | S4-04 | `use {}` | S4-02 | drone |
+| [x] | S4-05 | `Result<T>`, `runCatching` | S4-02, S3-13 | drone |
+| [x] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
+| [x] | S4-07 | Kotlin-level failure tests: `require` in a value class `init`, `lazy` retry (S3-14 / S3-16 follow-up) | S4-02, S2-09 | drone |
 | [ ] | S4-08 | The standard library throws real exception types (`NoSuchElementException`, ...) instead of string panics | S4-02 | drone |
 | [ ] | S4-09 | Go runtime panic follow-ups: `GoError` cause, Kotlin-level GoError / RuntimeException tests (S4-03 follow-up, Q140, Q141) | S4-03 | drone |
+| [ ] | S4-10 | `//line` of the call that closes a try closure (the frame of a try shows the next line; follow-up of S4-06) | S4-06, S0-07 | drone |
+| [ ] | S4-11 | Discarded inline results and `return` after never-completing blocks (go vet; Q143, Q144) | S4-04 | drone |
 
 ## S5 · Go interop (M3)
 | ✓ | ID | Title | Depends on | Route |

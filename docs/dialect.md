@@ -1101,10 +1101,59 @@ func() {
 - `return`, `break` and `continue` in the body or a catch that leave the closure set a flag (a `bool`, or an `int` numbering the ways out when there are several), the value of a `return` goes in a temporary, and the closure returns;
   after the call the flag is tested and the jump is made (`if _t1 { return _t2 }`, `continue outer`). The `finally` block runs before the jump. A `try` whose body and catches all leave (type `Nothing`) makes its last jump unconditional, so it can end a function; one that
   always throws is followed by `panic(rt.Unreachable())`.
-- An uncaught exception ends the program as Kotlin does: the generated `main` starts with `defer rt.Uncaught()`, which prints `Exception in thread "main" <Kind>: <message>` and the frames (`at function (file:line)`, the `.kt` lines through `//line`; S4-06 cleans them up) on the standard error and exits with status 2.
+- An uncaught exception ends the program as Kotlin does: the generated `main` starts with `defer rt.Uncaught()`, which prints `Exception in thread "main" <Kind>: <message>` and the frames (`at function (file:line)`, the `.kt` lines through `//line`, see [Stack traces](#stack-traces-s4-06)) on the standard error and exits with status 2.
   The `NullPointerException` of `!!`, the `ClassCastException` of a failed `as` and the `IllegalArgumentException` of `valueOf` are ordinary exceptions and are handled the same way (Q90, Q97, Q100).
 - Not supported, reported with their position: a `return`, `break` or `continue` that leaves a `finally` block (in Kotlin it would cancel the exception in flight), a `return` inside a `try` in a constructor. Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
 - A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03 (the stdlib's string panics: Q135).
+
+### `use` and `Closeable` (S4-04)
+
+`AutoCloseable` and `Closeable` are the Go interfaces `rt.AutoCloseable` / `rt.Closeable` (rt/closeable.go): a class of the program that implements one has the method `Close()` (its `close()`). `use` is an inline extension of `Closeable?` (`stdlib/src/kotlin/Closeable.kt`), written as Kotlin's own: the block runs in a `try`, the resource is closed in the `finally`, and a close failure after a failed block is added to the block's exception.
+
+```kotlin
+class Res(val name: String) : Closeable {
+    override fun close() { println("close " + name) }
+}
+val n = Res("a").use { r -> println("using " + r.name); 7 }   // using a, close a; n is 7
+```
+
+- The block's value is the value of `use`; a `return` inside the block returns from the enclosing function and still closes the resource (the `finally` runs first).
+- The resource is closed once, after the block, before the `finally` of an enclosing `try`. A `null` receiver is not closed.
+- A close failure after a block that succeeded is the exception that goes on. After a block that threw too, the close failure is added to the block's exception with `addSuppressed`, the block's exception goes on: `e.suppressed` is the list of the close failures (`Throwable.addSuppressed(exception)` and the `suppressed` property are the rt methods `AddSuppressed` / `Suppressed`, rt/throwable.go). Adding `null` or the exception itself is an exception of its own (as on the JVM).
+- Not supported: `use` of a Go `io.Closer` (its `Close() error`, S5-04, Q145), and `use` of several resources in one call (nest them).
+
+### `Result<T>` and `runCatching` (S4-05)
+
+`Result<T>` is a stdlib class whose Go form is the pointer `*rt.Result[T]` (rt/result.go, the same pattern as `Pair`, ADR-0007): a success holds the value, a failure the `Throwable` that was caught (no sum type). `runCatching { }` and `T.runCatching { }` are inline functions around one `try` that catches `Throwable`, so a runtime error such as a division by zero is a failure with an `ArithmeticException`.
+
+```kotlin
+val r = runCatching { 10 / d }.map { it * 2 }
+println(r.fold({ v -> "ok " + v }, { e -> "err " + e.message }))
+val n: Int = r.getOrThrow()     // rethrows the same exception object
+```
+
+- Members: `isSuccess`, `isFailure`, `getOrNull()`, `exceptionOrNull()`, `getOrThrow()`, `getOrElse`, `getOrDefault`, `fold`, `map`, `mapCatching`, `onSuccess`, `onFailure`, `recover`, and the companion `Result.success(v)` / `Result.failure(e)`. They are inline extensions (`stdlib/src/kotlin/Result.kt`), so no closure is made beyond the `try` of `runCatching`; `toString()` is `Success(5)` / `Failure(ArithmeticException: / by zero)`.
+- Not Kotlin's API: `value` and `failure` are public members that the inline extensions read (there is no `@PublishedApi` in this stdlib); `failure` is only meaningful after `isFailure`. `recoverCatching` is not provided.
+- A `Result` is not a value class (no `(T, error)` conversion; that is S5-07 / S6).
+- Not supported: `Result.failure(IllegalStateException("x"))` with a constructor call nested inside another call's argument (the companion call is then spilled into a temporary of its type; Q146). Bind the exception to a `val` first.
+
+### Stack traces (S4-06)
+
+A `Throwable` records the stack of its construction (`runtime.Callers`), and `printStackTrace()` / `stackTraceToString()` / an uncaught exception print it with the `.kt` file and line of each frame (the `//line` directives of the generated Go):
+
+```
+Exception in thread "main" Boom: too deep 3
+	at main.Level3 (stacktrace.kt:5)
+	at main.Level2 (stacktrace.kt:9)
+	at main.Rethrowing (stacktrace.kt:37)
+	at main.main (stacktrace.kt:47)
+```
+
+- Only the frames of the program are printed: a function `f` is `main.F`, a method `(*C).m` is `main.(*C).m`. The runtime and `rt` frames are dropped, and so are the constructor frames of the exception itself (`main.NewBoom` of `Boom`).
+- The body of a `try` (and of a lambda that Go makes a closure) is shown as its enclosing function: `main.Rethrowing.func1` is `main.Rethrowing`.
+- A cause is printed after the exception as `Caused by: <its text>` with its own frames.
+- The file is the one of the `//line` directive (relative to the generated file, Q3). The line of a `try`'s caller frame can be the line after the `try` (Q147, S4-10).
+- Not in the trace: column numbers, the `Caused by` chain beyond the text of each cause, and the frames of goroutines other than the one that threw.
 
 ## Stage S5 · Using Go libraries
 

@@ -1,0 +1,11 @@
+Exception in thread "main" Boom: too deep 3
+main.Level3 (
+stacktrace.kt:5)
+main.Level2 (
+stacktrace.kt:9)
+main.Level1 (
+stacktrace.kt:11)
+main.Rethrowing (
+stacktrace.kt:37)
+main.main (
+stacktrace.kt:47)

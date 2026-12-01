@@ -1184,7 +1184,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 }
 
 /** Library supertypes a class of the user's code may name: no Go interface, the methods they ask for are the overrides of [StdlibMembers]. */
-private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable")
+private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable", "kotlin.AutoCloseable", "kotlin.Closeable")
 
 /**
  * True when the initialisers of [c] are constants only: after `ClassLowering` they are the stores at the start of its constructors, and

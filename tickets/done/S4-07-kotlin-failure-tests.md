@@ -32,8 +32,8 @@ Cover the failing paths that the S3-14 and S3-16 goldens could not test without 
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: added `tests/golden/value_class_require.kt` (a failing `require` in a value class `init`, caught by `try`, prints the message; the exception stops the construction) and `tests/golden/delegation_retry.kt` (a `lazy` whose initialiser throws once: the exception reaches the reader, the next reads run the initialiser again and return 42, `attempts` is 2). Both registered in `LineCoverageTest`. Q119 and Q121 closed in `docs/open-questions.md`. No compiler change was needed.
+- Deviations from ticket/spec (+ ADR link): none. `require` (S2-09) was used instead of the `throw` fallback in the ticket.
+- Findings / open questions added to docs/open-questions.md: none (Q119, Q121 resolved)
+- Verification: `./gradlew goldenTest -Pcase=value_class_require` and `-Pcase=delegation_retry` pass; full `./gradlew check` (125 cases) pass.

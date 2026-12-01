@@ -1,0 +1,18 @@
+using a
+close a
+normal 7
+close b
+caught body suppressed 0
+close c
+caught body2 suppressed 1
+suppressed close failed: c
+ok d
+close d
+caught close failed: d suppressed 0
+early e
+close e
+early 5
+in use
+close f
+after use
+finally

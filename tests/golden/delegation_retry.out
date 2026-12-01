@@ -1,0 +1,6 @@
+init 1
+caught first try fails
+init 2
+42
+42
+attempts 2

@@ -16,6 +16,18 @@ object StdlibMembers {
     /** The members of `kotlin.collections.Iterator` (S3-19) and their Go methods of the rt interface `rt.Iterator`. */
     private val ITERATOR_NAMES = mapOf("hasNext" to "HasNext", "next" to "Next")
 
+    /** The name of the member `close` of `kotlin.AutoCloseable` and `kotlin.Closeable` (S4-04). */
+    private const val CLOSE_NAME = "close"
+
+    /** True for an override of `kotlin.AutoCloseable.close` or `kotlin.Closeable.close`, directly or through a superclass (S4-04): the Go method `Close()`. */
+    fun overridesCloseable(f: IrSimpleFunction): Boolean = f.name.asString() == CLOSE_NAME && f.overriddenSymbols.any { o -> isLibraryCloseableMember(o.owner) || overridesCloseable(o.owner) }
+
+    private fun isLibraryCloseableMember(f: IrSimpleFunction): Boolean =
+        f.name.asString() == CLOSE_NAME && (ownerIs(f.parent, "kotlin.AutoCloseable") || ownerIs(f.parent, "kotlin.Closeable"))
+
+    /** The Go method of a call of `close()` on a receiver of the library type `AutoCloseable` / `Closeable` (S4-04), or null for any other function. */
+    fun libraryCloseableName(f: IrSimpleFunction): String? = if (isLibraryCloseableMember(f)) "Close" else null
+
     /** True for `f` or an override of it that is a member of `kotlin.Any` (`toString`, `hashCode`, `equals`), directly or through a superclass. */
     fun overridesAny(f: IrSimpleFunction): Boolean = f.name.asString() in ANY_NAMES && f.overriddenSymbols.any { o -> ownerIs(o.owner.parent, "kotlin.Any") || overridesAny(o.owner) }
 
@@ -50,7 +62,7 @@ object StdlibMembers {
     fun isAnyMember(f: IrSimpleFunction): Boolean = ownerIs(f.parent, "kotlin.Any")
 
     /** True when [f] is a library member that the codegen knows: an `Any` override, the `Comparable` one, or `message` / `cause` of `Throwable`. */
-    fun overridesKnown(f: IrSimpleFunction): Boolean = overridesAny(f) || overridesComparable(f) || overridesThrowable(f) || overridesIterator(f)
+    fun overridesKnown(f: IrSimpleFunction): Boolean = overridesAny(f) || overridesComparable(f) || overridesThrowable(f) || overridesIterator(f) || overridesCloseable(f)
 
     private fun ownerIs(parent: Any?, fqName: String): Boolean = (parent as? IrClass)?.kotlinFqName?.asString() == fqName
 }

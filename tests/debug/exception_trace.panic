@@ -1,0 +1,7 @@
+Exception in thread "main" IllegalStateException: zero
+main.Inner (
+exception_trace.kt:2)
+main.Outer (
+exception_trace.kt:6)
+main.main (
+exception_trace.kt:10)

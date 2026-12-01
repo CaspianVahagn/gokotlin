@@ -1275,6 +1275,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
                 return Call(Selector(recv, name, p), emptyList(), pos = p)
             }
+            // `r.close()` on a receiver of the library type AutoCloseable / Closeable (S4-04): the Go method of the rt interface
+            StdlibMembers.libraryCloseableName(callee)?.let { name ->
+                val recv = expr(c.arguments[0] ?: return null) ?: return null
+                return Call(Selector(recv, name, p), emptyList(), pos = p)
+            }
             if (isTypeParamCompare(c)) return compareCall(c)
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
@@ -1321,7 +1326,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return Assign(listOf(place), "=", listOf(x.value), p)
         }
 
-        private fun expandIntrinsic(at: IrElement, args: List<IrExpression?>, callee: IrFunction, spec0: IntrinsicSpec, p: SourcePos?): Expansion? {
+        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec0: IntrinsicSpec, p: SourcePos?): Expansion? {
+            // a member of a companion object is package-level (S3-03): its dispatch receiver, the companion instance, is neither an argument nor a parameter of the template (`Result.success`)
+            val receiver = if ((callee.parent as? IrClass)?.isCompanion == true && callee.dispatchReceiverParameter != null) 1 else 0
+            val args = args0.drop(receiver)
+            val params = callee.parameters.drop(receiver)
             // a nullable class reference needs no box: some intrinsics have a second template for it (`Map.get`)
             val spec1 = if (spec0.refTarget != null && (at as? IrExpression)?.type?.let { TypeMapper.isNilable(it) && !TypeMapper.isBoxed(it) } == true) spec0.forReference() else spec0
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
@@ -1332,7 +1341,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 override val argCount: Int get() = args.size
 
                 override fun args(n: Int): List<GoExpr> = cache.getOrPut(n) {
-                    val param = callee.parameters.getOrNull(n)
+                    val param = params.getOrNull(n)
                     val a = args[n]
                     if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a, param.varargElementType?.classFqName?.asString() == "kotlin.Pair") // no element: an empty vararg
                     if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")

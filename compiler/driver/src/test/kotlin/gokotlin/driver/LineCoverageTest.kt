@@ -122,7 +122,7 @@ class LineCoverageTest {
             "tests/golden/extensions.kt", "tests/golden/extensions_members.kt", "tests/golden/pairs.kt", "tests/golden/destructuring.kt", "tests/golden/pair_transforms.kt", "tests/golden/equality.kt", "tests/golden/sealed.kt", "tests/golden/sealed_open.kt",
             "tests/golden/operators.kt", "tests/golden/generics.kt", "tests/golden/generics_more.kt", "tests/golden/generics_sealed.kt", "tests/golden/generics_open.kt", "tests/golden/generics_stdlib.kt",
             "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt", "tests/golden/try_catch.kt", "tests/golden/try_catch_more.kt", "tests/golden/throw_uncaught.kt", "tests/golden/data_class.kt", "tests/golden/value_class.kt", "tests/golden/dsl_builder.kt", "tests/golden/delegation.kt",
-            "tests/golden/preconditions.kt", "tests/golden/precondition_panic.kt", "tests/golden/todo_nothing.kt", "tests/golden/delegation_top.kt", "tests/golden/pairs_variance.kt", "tests/golden/runtime_panics.kt")) {
+            "tests/golden/preconditions.kt", "tests/golden/precondition_panic.kt", "tests/golden/todo_nothing.kt", "tests/golden/delegation_top.kt", "tests/golden/pairs_variance.kt", "tests/golden/runtime_panics.kt", "tests/golden/value_class_require.kt", "tests/golden/delegation_retry.kt", "tests/golden/use.kt", "tests/golden/result.kt", "tests/golden/stacktrace.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

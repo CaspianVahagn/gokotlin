@@ -35,8 +35,8 @@ Lower `use {}` on `Closeable`/Go `io.Closer` to a deferred close with suppressed
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `stdlib/src/kotlin/Closeable.kt` (`AutoCloseable`, `Closeable`, inline `use` as Kotlin's own try/catch/finally with `addSuppressed`; no `UseLowering.kt`, the S4-02 try lowering gives the `defer` shape). Go side: `rt/closeable.go` (`rt.AutoCloseable`, `rt.Closeable` with `Close()`), `TypeMapper.closeableType`, `ClassCodegen.LIBRARY_SUPERTYPES`, `StdlibMembers.overridesCloseable` / `libraryCloseableName` (call of `close()` is `.Close()`), `IrToGo` call branch. `rt/throwable.go`: `AddSuppressed` (null and self rejected as on the JVM) and `Suppressed` (a copy); `rt/suppressed_test.go` table-driven. `stdlib/src/kotlin/Throwable.kt`: `addSuppressed`, `suppressed`. `tests/golden/use.kt` + `.out` + `.go`: normal exit, body throws, body and close throw (suppressed), close throws, return from the block, order before an enclosing `finally`.
+- Deviations from ticket/spec (+ ADR link): the golden's blocks that only throw are written as `if (...) throw` followed by nothing (Unit), not `{ throw }`: those trigger Q144, and a block with an `Int` result discarded at statement level triggers Q143. Go `io.Closer` adaptation is not done (Q145, S5-04). The `Closeable` mapping follows the `Iterator` precedent (S3-19), not a new mechanism.
+- Findings / open questions added to docs/open-questions.md: Q143, Q144, Q145
+- Verification: `./gradlew goldenTest -Pcase=use` pass; full `./gradlew check` (125 cases) pass.

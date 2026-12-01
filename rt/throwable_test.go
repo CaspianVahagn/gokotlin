@@ -142,7 +142,8 @@ func TestStackIsCapturedAtConstruction(t *testing.T) {
 	if strings.Contains(text, "rt.throw") {
 		t.Fatalf("stack names the throwing function, it must be captured at construction:\n%s", text)
 	}
-	if st := StackTraceToString(e); !strings.HasPrefix(st, "IllegalStateException: x\n\tat ") {
+	// the printed trace keeps the frames of the program only (S4-06): the frames of this test binary are not printed
+	if st := StackTraceToString(e); st != "IllegalStateException: x" {
 		t.Fatalf("StackTraceToString = %q", st)
 	}
 }

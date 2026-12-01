@@ -3,7 +3,9 @@ package rt
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +31,10 @@ type Throwable interface {
 	Stack() []uintptr
 	// Unwrap is the cause for `errors.Unwrap` / `errors.Is`; it is a nil `error` (not a typed nil) when there is no cause.
 	Unwrap() error
+	// AddSuppressed is Kotlin's `addSuppressed` (S4-04): the exception is recorded after the earlier ones.
+	AddSuppressed(exception Throwable)
+	// Suppressed is Kotlin's `suppressed`: a copy of the recorded exceptions, in the order they were added.
+	Suppressed() []Throwable
 }
 
 // ThrowableBase holds the state of every Throwable; the fields are set by InitThrowable.
@@ -37,6 +43,8 @@ type ThrowableBase struct {
 	message *string
 	cause   Throwable
 	stack   []uintptr
+	// suppressed are the exceptions added by AddSuppressed (the close failures of `use`, S4-04), in order.
+	suppressed []Throwable
 }
 
 func (*ThrowableBase) isThrowable() {}
@@ -61,6 +69,27 @@ func (b *ThrowableBase) Unwrap() error {
 	return b.cause
 }
 
+// AddSuppressed records exception as suppressed by b (Kotlin's `addSuppressed`, the JVM rules): a null exception is a
+// NullPointerException and a self-suppression an IllegalArgumentException, both panics that the Kotlin code sees as exceptions.
+func (b *ThrowableBase) AddSuppressed(exception Throwable) {
+	if exception == nil {
+		m := "Cannot suppress a null exception."
+		panic(NewNullPointerException(&m, nil))
+	}
+	self := Throwable(b)
+	if b.self != nil {
+		self = b.self
+	}
+	if exception == self {
+		m := "Self-suppression not permitted"
+		panic(NewIllegalArgumentException(&m, nil))
+	}
+	b.suppressed = append(b.suppressed, exception)
+}
+
+// Suppressed is a copy of the exceptions added by AddSuppressed (nil when there are none).
+func (b *ThrowableBase) Suppressed() []Throwable { return slices.Clone(b.suppressed) }
+
 // Error is Kotlin's `toString`: `Kind: message`, or just `Kind` when the message is null. It asks the most-derived object, so an override of
 // `message` and the `Kind` of a subclass are used.
 func (b *ThrowableBase) Error() string {
@@ -79,12 +108,32 @@ func (b *ThrowableBase) String() string { return b.Error() }
 
 // InitThrowable runs the constructor of Throwable on b: self is the most-derived object (what `this` is in Kotlin), the stack is captured now,
 // at construction, and not when the exception is thrown. The generated constructor of a user subclass calls it for its stdlib superclass.
+// The frames of the constructors of the exception itself are not kept (the JVM does not show them either, S4-06).
 func InitThrowable(b *ThrowableBase, self Throwable, message *string, cause Throwable) {
 	b.self = self
 	b.message = message
 	b.cause = cause
 	pcs := make([]uintptr, 32)
-	b.stack = pcs[:runtime.Callers(2, pcs)]
+	pcs = pcs[:runtime.Callers(2, pcs)]
+	b.stack = pcs[constructorFrames(pcs, self.Kind()):]
+}
+
+// constructorFrames is the number of leading frames of pcs that are the constructors of the exception of class kind: `NewBoom` and `initBoom` of
+// the generated code (a superclass' init that a subclass calls is not one of them, see docs/dialect.md).
+func constructorFrames(pcs []uintptr, kind string) int {
+	frames := runtime.CallersFrames(pcs)
+	n := 0
+	for {
+		f, more := frames.Next()
+		name, ok := kotlinFunction(f.Function)
+		if !ok || !(name == programPackage+"New"+kind || name == programPackage+"init"+kind) {
+			return n
+		}
+		n++
+		if !more {
+			return n
+		}
+	}
 }
 
 // InitThrowableCause is InitThrowable for the constructor `Exception(cause)`: the message is the text of the cause.
@@ -479,11 +528,28 @@ func writeFrames(sb *strings.Builder, stack []uintptr) {
 	frames := runtime.CallersFrames(stack)
 	for {
 		f, more := frames.Next()
-		fmt.Fprintf(sb, "\n\tat %s (%s:%d)", f.Function, f.File, f.Line)
+		if name, ok := kotlinFunction(f.Function); ok {
+			fmt.Fprintf(sb, "\n\tat %s (%s:%d)", name, f.File, f.Line)
+		}
 		if !more {
 			break
 		}
 	}
+}
+
+// programPackage is the Go package of the generated code: its functions are the Kotlin frames of a trace (S4-06).
+const programPackage = "main."
+
+// closureSuffix is the suffix that the Go compiler gives a function literal of a function: `main.Guarded.func1` (the body of a try), `main.F.func1.2`.
+var closureSuffix = regexp.MustCompile(`(\.func\d+(\.\d+)*)+$`)
+
+// kotlinFunction is the name of the Kotlin function of the Go function fn of a frame (`main.Level3.func1` is `main.Level3`: a try body or a lambda
+// is shown as its enclosing function). False for a frame that is not the program's: the runtime, rt and the Go library are dropped.
+func kotlinFunction(fn string) (string, bool) {
+	if !strings.HasPrefix(fn, programPackage) {
+		return "", false
+	}
+	return closureSuffix.ReplaceAllString(fn, ""), true
 }
 
 // PrintStackTrace is Kotlin's `printStackTrace()`: StackTraceToString and a newline on the standard error.

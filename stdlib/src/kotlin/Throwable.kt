@@ -31,6 +31,14 @@ public open class Throwable {
 
     @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.PrintStackTrace(\$0)", statement = true)
     public fun printStackTrace()
+
+    /** Records [exception] as suppressed by this one (S4-04): the close failure of `use` when the body failed too. */
+    @GoIntrinsic("\$0.AddSuppressed(\$1)", statement = true)
+    public fun addSuppressed(exception: Throwable)
+
+    /** The exceptions added by [addSuppressed], in order. */
+    @get:GoIntrinsic("\$0.Suppressed()")
+    public val suppressed: Array<Throwable>
 }
 
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.StackTraceToString(\$0)")

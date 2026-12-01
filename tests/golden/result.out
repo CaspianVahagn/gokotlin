@@ -1,0 +1,17 @@
+is success true
+fold ok 10
+10
+40
+null
+-100
+20
+-1
+failure true negative -3
+rethrown negative -3
+divide true / by zero
+Success(2)
+99
+failed negative -4
+true
+bad
+4
