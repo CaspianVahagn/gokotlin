@@ -1,0 +1,85 @@
+# gokotlin
+
+Kotlin dialect compiled to idiomatic Go source; `go build` does the rest. Compiler runs on the JVM at build time only.
+Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, type system + exceptions, consuming Go libraries). Export to Go (S6), coroutines (S7), full tooling (S8) and hardening (S9) are out of scope.
+
+## Where the truth lives
+
+| What | Where |
+|---|---|
+| Master plan, dialect rules D1–D22 | `gokotlin-implementation-plan.md` |
+| Locked decisions (stack, versions, scope) | `docs/spec/00-decisions.md` |
+| Diagram-first spec per area | `docs/spec/01-…07-*.md` |
+| Tickets (index + order) | `tickets/README.md`, open in `tickets/tbd/`, finished in `tickets/done/` |
+| Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC) |
+| ADRs | `docs/adr/NNNN-title.md` |
+| User-facing dialect reference | `docs/dialect.md` |
+| Research notes (Kotlin internals, versions) | `docs/research/` |
+
+If code and spec disagree, the spec wins unless an ADR says otherwise. Do not silently diverge from plan §2 or `00-decisions.md`: write an ADR and update `docs/dialect.md`.
+
+## Layout
+
+```
+compiler/frontend-bridge  ONLY module that may import Kotlin FIR/CLI/pipeline internals
+compiler/goast            Go AST + printer + gofmt wrapper (no Kotlin compiler dependency)
+compiler/backend          gokotlin IR lowerings (Phases.kt) + IR -> Go AST
+compiler/driver           wires bridge + backend, writes .go, runs gofmt / gokt-bind
+stdlib/                   gokotlin stdlib in Kotlin (kotlin.* package, stdlib-compilation mode)
+rt/                       Go module: runtime support (Throwable, helpers)
+bind/                     Go module: gokt-bind (Go package API -> JSON)
+cli/                      `gokt` command (build, run)
+tests/golden|debug|interop|e2e, tests/runner
+```
+
+## Toolchain
+
+- Toolchain via **mise** (`mise.toml`: Temurin 25, Gradle 9.5.0 only for wrapper generation). Run JVM commands as `mise exec -- ./gradlew …` or inside an activated mise shell.
+- JDK 25, Gradle wrapper, Kotlin **2.4.21** (`kotlin-compiler-embeddable`, pinned in `gradle/libs.versions.toml`; plugin and embedded compiler must match)
+- Go 1.27.x (`go.work` covers `rt` and `bind`), `gofmt`, Delve 1.27.x for debug tests
+- No CI in the POC: the local commands below are the gate
+
+## Commands
+
+```bash
+./gradlew build                 # compile + unit tests (JVM side)
+./gradlew goldenTest            # all golden + debug cases (S0-06); -Pcase=<name> for one; -PupdateGolden to rewrite .go
+./gradlew e2eTest               # tests/e2e apps via gokt build + go test (S5-10)
+./gradlew check                 # build + goldenTest
+./gradlew :compiler:driver:irDump -Pfiles=path/to/x.kt   # IR dump for debugging (S0-02)
+(cd rt && go vet ./... && go test ./...)
+(cd bind && go vet ./... && go test ./...)
+```
+Commands that do not exist yet are introduced by the ticket named next to them; until then skip them and say so.
+
+## Definition of Done (every ticket)
+
+1. Golden tests added/updated, `./gradlew goldenTest` green.
+2. Generated Go: `gofmt -l` prints nothing, `go vet` clean.
+3. Readable output: Kotlin local names kept, temporaries `_t<n>`, no dead code from lowerings, no leftover calls to inlined stdlib functions.
+4. Every generated statement with a Kotlin origin carries a correct `//line` mapping (from S0-07 on).
+5. `docs/dialect.md` updated if user-visible behaviour changed.
+6. Output deterministic (same input → byte-identical files): no iteration over unordered hash maps in emitters.
+
+## Ticket workflow
+
+1. Pick the next ticket from `tickets/README.md` whose dependencies are in `tickets/done/`.
+2. Read the ticket in full plus the spec sections it cites. Acceptance criteria are the contract.
+3. Implement, then run the verification commands.
+4. Append a **Completion note** (date, summary, deviations + ADR links, findings added, verification commands + result) to the ticket, `git mv tickets/tbd/<file> tickets/done/`, tick `[x]` in `tickets/README.md`.
+5. Open questions and findings that do not block: add a `Q<n>` row to `docs/open-questions.md` and continue. Only stop and ask when a ticket genuinely cannot proceed.
+6. New work discovered: create a ticket in `tickets/tbd/` from `tickets/TEMPLATE.md` and add it to the index; do not widen the current ticket.
+
+Implementation of ticket chunks can be orchestrated with the `implementation-sentinel` skill (drone/scout routing is hinted in the index).
+
+## Conventions
+
+- Compiler code: Kotlin, packages `gokotlin.<module>`; JUnit 5 for unit tests.
+- Reuse Kotlin IR lowerings (`compiler/ir/backend.common`, `ir.inline`, `backend.wasm`) before writing new ones; see `docs/research/2026-12-kotlin-compiler-embedding.md`. `SharedVariablesLowering` is not wanted (Go closures capture by reference).
+- Unsupported Kotlin constructs → a `GoktDiagnostic` with `.kt:line:col`, never an exception or silently wrong Go.
+- Stdlib: implement in Kotlin with `inline` first; `@GoIntrinsic` only when a direct Go mapping is clearly better.
+- Generated files start with `// Code generated by gokotlin. DO NOT EDIT.`
+- Go naming per plan §3.2: keyword escaping, exported = capitalised (D22), overload mangling.
+- Go code in `rt/` and `bind/`: gofmt, `go vet`, table-driven tests, no third-party deps except `golang.org/x/tools` in `bind/`.
+- Kotlin compiler internals change every release: keep usages few, named in ADR-0001, and inside `frontend-bridge` (IR API in `backend` is allowed).
+- Do not commit unless asked. Never commit `build/`, `out/` or generated bindings.

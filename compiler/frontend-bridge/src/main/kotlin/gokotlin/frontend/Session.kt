@@ -1,0 +1,147 @@
+package gokotlin.frontend
+
+import org.jetbrains.kotlin.CoreEnvironmentDeprecation
+import org.jetbrains.kotlin.KtIoFileSourceFile
+import org.jetbrains.kotlin.KtSourceFile
+import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
+import org.jetbrains.kotlin.builtins.KotlinBuiltIns
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.cli.common.prepareWasmSessions
+import org.jetbrains.kotlin.cli.create
+import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
+import org.jetbrains.kotlin.config.AnalysisFlags
+import org.jetbrains.kotlin.config.ApiVersion
+import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.config.LanguageVersion
+import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
+import org.jetbrains.kotlin.config.MessageCollectorAccess
+import org.jetbrains.kotlin.config.languageVersionSettings
+import org.jetbrains.kotlin.config.messageCollector
+import org.jetbrains.kotlin.config.moduleName
+import org.jetbrains.kotlin.diagnostics.Severity as KSeverity
+import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl
+import org.jetbrains.kotlin.fir.DependencyListForCliModule
+import org.jetbrains.kotlin.fir.backend.Fir2IrConfiguration
+import org.jetbrains.kotlin.fir.backend.Fir2IrExtensions
+import org.jetbrains.kotlin.fir.backend.Fir2IrVisibilityConverter
+import org.jetbrains.kotlin.fir.pipeline.AllModulesFrontendOutput
+import org.jetbrains.kotlin.fir.pipeline.buildResolveAndCheckFirViaLightTree
+import org.jetbrains.kotlin.fir.pipeline.convertToIrAndActualize
+import org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir.JsManglerIr
+import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
+import org.jetbrains.kotlin.js.config.wasmCompilation
+import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.storage.LockBasedStorageManager
+import java.nio.file.Path
+
+/**
+ * Q20: fir2ir takes a descriptor-based `KotlinBuiltIns`; `DefaultBuiltIns.Instance` would load `.kotlin_builtins` from the
+ * host kotlin-stdlib on the compiler's classpath. With `stdlibCompilation` fir2ir resolves builtins from the module itself, so
+ * this never-initialised instance is enough and fails loudly (-> `Failure` with an internal error) if anything ever needs it.
+ * If a future construct trips over it, fall back to `DefaultBuiltIns.Instance` (see docs/open-questions.md Q20).
+ */
+private object NoDescriptorBuiltIns : KotlinBuiltIns(LockBasedStorageManager("gokotlin-no-descriptor-builtins"))
+
+/**
+ * The ADR-0001 pipeline: Wasm-style FIR session without libraries, LightTree, common checkers only
+ * (`runPlatformCheckers` is deliberately not called), FIR to IR via `convertToIrAndActualize`.
+ * All FIR/CLI/IntelliJ types stay in this file.
+ */
+internal object Pipeline {
+    @OptIn(CoreEnvironmentDeprecation::class, CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+    private val environmentReady: Boolean by lazy {
+        // LightTree needs the IntelliJ application; it is process-wide, created once and never disposed.
+        val configuration = CompilerConfiguration.create(DiagnosticsCollectorImpl(), MessageCollector.NONE)
+        configuration.moduleName = "bootstrap"
+        KotlinCoreEnvironment.createForProduction(Disposer.newDisposable("gokotlin-frontend"), configuration, EnvironmentConfigFiles.JS_CONFIG_FILES)
+        true
+    }
+
+    @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+    fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
+        val diagnostics = DiagnosticsCollectorImpl()
+        val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
+        val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + userSources
+        fun fail(extra: Diagnostic? = null): FrontendResult.Failure =
+            FrontendResult.Failure(collect(diagnostics, options) + listOfNotNull(extra))
+        try {
+            check(environmentReady)
+            val configuration = CompilerConfiguration.create(diagnostics, MessageCollector.NONE)
+            configuration.moduleName = options.moduleName
+            configuration.languageVersionSettings = LanguageVersionSettingsImpl(
+                LanguageVersion.LATEST_STABLE, ApiVersion.LATEST_STABLE,
+                analysisFlags = mapOf(
+                    AnalysisFlags.stdlibCompilation to true, // builtins come from the module itself
+                    AnalysisFlags.allowKotlinPackage to true, // stdlib sources declare `package kotlin`
+                    AnalysisFlags.dontWarnOnErrorSuppression to true, // bodyless stdlib stubs use @file:Suppress (Q24)
+                ),
+            )
+            configuration.wasmCompilation = true
+
+            val moduleName = Name.special("<${options.moduleName}>")
+            val sessions = prepareWasmSessions(
+                files, configuration, moduleName, emptyList(),
+                DependencyListForCliModule.build(moduleName) {},
+                emptyList(),
+                { false }, { _, _ -> true }, null,
+            )
+            val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
+            if (diagnostics.hasErrors) return fail()
+
+            val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
+                Fir2IrExtensions.Default,
+                Fir2IrConfiguration.forKlibCompilation(configuration, diagnostics),
+                emptyList<IrGenerationExtension>(),
+                JsManglerIr,
+                Fir2IrVisibilityConverter.Default,
+                NoDescriptorBuiltIns,
+                ::IrTypeSystemContextImpl,
+                null,
+                { emptyList() },
+            )
+            if (diagnostics.hasErrors) return fail()
+
+            val userPaths = userSources.map { it.path }
+            val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options))
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            return fail(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL"))
+        }
+    }
+
+    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions): List<Diagnostic> {
+        val root = options.root?.toAbsolutePath()?.normalize()
+        val result = ArrayList<Diagnostic>()
+        for ((file, list) in diagnostics.diagnosticsByFile) {
+            val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
+            val shown = file?.let { displayPath(it.path ?: "", root) }
+            for (d in list) {
+                val (line, col) = d.firstRange?.let { lineCol(text, it.startOffset) } ?: (0 to 0)
+                result += Diagnostic(severity(d.severity), shown, line, col, d.renderMessage(), d.factoryName)
+            }
+        }
+        return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
+    }
+
+    private fun displayPath(path: String, root: Path?): String {
+        if (path.startsWith(StdlibSources.PREFIX) || root == null) return path
+        val p = Path.of(path).toAbsolutePath().normalize()
+        return if (p.startsWith(root)) root.relativize(p).toString() else path
+    }
+
+    private fun severity(s: KSeverity) = when (s) {
+        KSeverity.ERROR -> Severity.ERROR
+        KSeverity.WARNING, KSeverity.FIXED_WARNING -> Severity.WARNING
+        else -> Severity.INFO
+    }
+
+    private fun lineCol(text: String, offset: Int): Pair<Int, Int> {
+        var line = 1
+        var lineStart = 0
+        for (i in 0 until minOf(offset, text.length)) if (text[i] == '\n') { line++; lineStart = i + 1 }
+        return line to (offset - lineStart + 1)
+    }
+}

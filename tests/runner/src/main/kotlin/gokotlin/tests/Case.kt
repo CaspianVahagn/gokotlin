@@ -1,0 +1,63 @@
+package gokotlin.tests
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.extension
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
+
+/**
+ * One golden case (spec 07). A single-file case is `<root>/<name>.kt` with `<root>/<name>.<suffix>` siblings;
+ * a directory case is `<root>/<name>/` holding its `.kt` files and `<name>.<suffix>` files at its root.
+ * Expected generated Go for a generated `X.go` is `X.go` next to the sources (single file: `<name>.go`).
+ */
+class Case(val name: String, val dir: Path, val sources: List<Path>) {
+    /** `<dir>/<name>.<suffix>` when it exists. */
+    fun file(suffix: String): Path? = dir.resolve("$name.$suffix").takeIf { Files.isRegularFile(it) }
+
+    fun text(suffix: String): String? = file(suffix)?.let { Files.readString(it) }
+
+    companion object {
+        /** All cases below [root], sorted by name (deterministic order). */
+        fun discover(root: Path): List<Case> {
+            if (!Files.isDirectory(root)) return emptyList()
+            val entries = Files.list(root).use { s -> s.toList() }.sortedBy { it.name }
+            val cases = ArrayList<Case>()
+            for (e in entries) {
+                if (e.isDirectory()) {
+                    val kts = Files.list(e).use { s -> s.toList() }.filter { it.extension == "kt" }.sortedBy { it.name }
+                    if (kts.isNotEmpty()) cases += Case(e.name, e, kts)
+                } else if (e.extension == "kt") {
+                    cases += Case(e.nameWithoutExtension, root, listOf(e))
+                }
+            }
+            return cases.sortedBy { it.name }
+        }
+    }
+}
+
+/** What a case run ended in. */
+enum class Status { PASS, FAIL, SKIP }
+
+/** The FAIL kinds of the flowchart in spec 07. */
+enum class FailKind(val label: String) {
+    COMPILE("compile"),
+    DIAG_DIFF("diag diff"),
+    GOFMT("gofmt"),
+    VET("vet"),
+    GOLDEN_DIFF("golden diff"),
+    RUNTIME("runtime"),
+    TRACE("trace"),
+    STDOUT_DIFF("stdout diff"),
+}
+
+class CaseResult(
+    val name: String,
+    val status: Status,
+    /** Set for [Status.FAIL]. */
+    val kind: FailKind?,
+    /** Last stage reached ("compile", "diag", "gofmt", "vet", "golden", "run", "stdout", "skip"). */
+    val stage: String,
+    val detail: String = "",
+)

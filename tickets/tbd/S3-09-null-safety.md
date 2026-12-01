@@ -1,0 +1,46 @@
+# S3-09 · Null safety: `?.`, `?:`, `!!`, nullable primitives
+
+| Field | Value |
+|---|---|
+| Stage / WP | S3.9 (plan) |
+| Depends on | S3-01 |
+| Route | scout |
+| Spec | docs/spec/04-type-system.md#constraints |
+
+## Goal
+Lower nullable types and operators to nil checks with temporaries; nullable primitives become pointers.
+
+## Scope
+- in: `T?` class/interface -> `*T`/interface nil; `Int?` -> `*int`, `String?` -> `*string`; `?.` chains, `?:`, `!!` -> `rt.NPE()` panic (`NullPointerException`), `x?.let { }`, `if (x != null)` smart cast (auto-deref), safe-call as statement and value, equality of nullable primitives by value, boxing helper `rt.Ptr(v)`, `T?` in collections (`[]*int`).
+- out: `!!` on Go-interop results (S5-05); `let`/`also` inlining itself (S2-02); platform types.
+- out: Q7 (how Go results map to nullable) is S5, not here.
+
+## Deliverables
+- `tests/golden/nullability.kt` + `.out` + `.go` (new) – chain `a?.b?.c`, elvis with return/throw, `!!` failure (`.panic`), `Int?` arithmetic after smart cast
+- `tests/golden/nullability_npe.kt` + `.out` + `.panic` (new)
+- `compiler/backend/src/main/kotlin/gokotlin/backend/lower/NullSafetyLowering.kt` (new) – safe call/elvis -> temporaries (builds on S1-02 expression lowering)
+- `rt/null.go` (new) – `Ptr[T]`, `NPE()`, `Deref`; `rt/null_test.go`
+- `docs/dialect.md` – "Nullability"
+
+## Acceptance criteria
+- [ ] `a?.b?.c ?: "x"` emits sequential nil checks into `_tN`, receiver evaluated exactly once (side-effect test in `.out`)
+- [ ] `val n: Int? = 3; n!! + 1` -> deref, result 4; `val m: Int? = null; m!!` panics `NullPointerException`
+- [ ] `n == 3` where `n: Int?` compares value, not address
+- [ ] `if (n != null) n + 1` auto-derefs without `*n` visible in Kotlin source
+- [ ] `x ?: return` and `x ?: throw` use a branch ending in return/panic
+- [ ] `go test ./...` in rt/ passes
+- [ ] `./gradlew goldenTest` green incl. new cases; `gofmt -l` empty, `go vet` clean on generated Go
+- [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes
+- Pointer-to-primitive aliasing: `val a: Int? = b` must copy (`rt.Ptr(*b)`), never share the pointer.
+- Typed-nil trap: nullable class ref assigned to interface type (`Shape? = circleOrNull`) must emit nil check, else interface != nil.
+- Nil deref of a real Go `*T` receiver is converted to NullPointerException by S4-03.
+
+<!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
+## Completion note
+- Date:
+- Summary: what was built, where
+- Deviations from ticket/spec (+ ADR link):
+- Findings / open questions added to docs/open-questions.md: Q…
+- Verification: commands run + result

@@ -1,0 +1,17 @@
+# Gradle / JVM
+.gradle/
+build/
+*.class
+.kotlin/
+# IDE
+.idea/
+*.iml
+.vscode/
+# Go
+/tests/**/out/
+*.test
+__debug_bin*
+# gokotlin generated
+build/gokt/
+/bind/bind
+/bind/gokt-bind

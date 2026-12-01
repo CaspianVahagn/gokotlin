@@ -1,0 +1,14 @@
+[versions]
+# Pinned by ticket S0-01 (ADR-0001). The embedded compiler and the Gradle Kotlin plugin MUST match.
+kotlin = "2.4.21"
+jdk = "25"
+junit = "5.11.4"
+
+[libraries]
+kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

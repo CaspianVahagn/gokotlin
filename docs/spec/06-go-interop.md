@@ -1,0 +1,183 @@
+# 06 · Consuming Go libraries (S5)
+
+## Goal
+
+Kotlin code calls any Go package listed in `go.mod` through generated `external` stubs, with Go errors surfacing as Kotlin exceptions.
+
+## Flow
+
+```mermaid
+flowchart TD
+  Start([gokt build]) --> Mod[read go.mod + go.sum]
+  Mod --> Key[cache key = module@version + go version + bind schema version]
+  Key --> Hit{cache hit?}
+  Hit -->|yes| Json[(build/gokt/bind/*.json)]
+  Hit -->|no| Bind[gokt-bind packages...]
+  Bind --> BOk{load ok?}
+  BOk -->|no| Fail([report go/packages errors, exit 1])
+  BOk -->|yes| Json
+  Json --> Stub[stub generator]
+  Stub --> Kt[(build/gokt/bindings/go/**.kt)]
+  Kt --> FE[frontend: sources + stubs + stdlib]
+  FE --> Codegen[codegen: calls into Go]
+```
+
+Which packages are bound: every Go import path referenced by a Kotlin `import go.<path>.*`, plus transitive types reachable from their exported API (stubbed as opaque if their package is not imported).
+
+## Sequence: bind
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant D as Driver
+  participant B as gokt-bind
+  participant P as go/packages
+  participant T as go/types
+
+  D->>B: gokt-bind -dir <module> -out <dir> net/http encoding/json
+  B->>P: Load(NeedTypes|NeedSyntax|NeedDeps)
+  alt errors
+    P-->>B: package errors
+    B-->>D: exit 1, errors on stderr
+  else ok
+    P-->>B: []*Package
+    B->>T: walk exported scope
+    B->>T: Implements(T / *T, I) for every named type × interface in scope
+    B-->>D: <pkg>.json (schema v1), exit 0
+  end
+```
+
+## Bind JSON schema v1
+
+```mermaid
+erDiagram
+  PACKAGE ||--o{ TYPE : declares
+  PACKAGE ||--o{ FUNC : declares
+  PACKAGE ||--o{ VALUE : declares
+  TYPE ||--o{ FIELD : has
+  TYPE ||--o{ METHOD : has
+  TYPE ||--o{ TYPE_PARAM : has
+  TYPE ||--o{ IMPLEMENTS : satisfies
+  FUNC ||--o{ PARAM : takes
+  FUNC ||--o{ RESULT : returns
+  FUNC ||--o{ TYPE_PARAM : has
+  METHOD ||--o{ PARAM : takes
+  METHOD ||--o{ RESULT : returns
+
+  PACKAGE {
+    int schemaVersion
+    string path PK
+    string name
+    string module
+    string moduleVersion
+    string goVersion
+  }
+  TYPE {
+    string name PK
+    string kind "struct|interface|named|alias"
+    json underlying "TypeRef"
+    string doc
+  }
+  FIELD {
+    string name
+    json type "TypeRef"
+    bool embedded
+    string tag
+  }
+  METHOD {
+    string name
+    bool pointerRecv
+    bool variadic
+    string doc
+  }
+  FUNC {
+    string name PK
+    bool variadic
+    string doc
+  }
+  PARAM {
+    string name
+    json type "TypeRef"
+  }
+  RESULT {
+    string name
+    json type "TypeRef"
+  }
+  TYPE_PARAM {
+    string name
+    json constraint "TypeRef"
+  }
+  IMPLEMENTS {
+    string iface "pkg.Name"
+    bool viaPointer
+  }
+  VALUE {
+    string name PK
+    string kind "const|var"
+    json type "TypeRef"
+    string constValue
+  }
+```
+
+`TypeRef` = `{kind: basic|named|pointer|slice|array|map|chan|func|interface|struct|typeparam, …}`, recursive.
+
+## Stub mapping
+
+```mermaid
+flowchart TD
+  F([Go func F]) --> Res{results}
+  Res -->|none| U["fun f(...)"]
+  Res -->|R| One["fun f(...): R"]
+  Res -->|error| E0["fun f(...) — throws GoError"]
+  Res -->|R, error| E1["fun f(...): R — throws<br/>fun fResult(...): Result&lt;R&gt;"]
+  Res -->|A, B| T2["fun f(...): Tuple2&lt;A,B&gt;"]
+  Res -->|A, B, error| T2E["fun f(...): Tuple2&lt;A,B&gt; — throws"]
+```
+
+Type mapping follows plan §S5.3 table. Package `net/http` → Kotlin `package go.net.http`; names lowerCamel for funcs, unchanged for types.
+
+## Sequence: call into Go returning error
+
+```mermaid
+sequenceDiagram
+  participant K as Kotlin code (generated Go)
+  participant G as os.ReadFile
+  K->>G: _t1, _t2 := os.ReadFile(path)
+  G-->>K: data, err
+  alt err != nil
+    K->>K: panic(rt.NewGoError(_t2))
+  else ok
+    K->>K: use _t1
+  end
+```
+
+## Kotlin class implementing a Go interface
+
+```mermaid
+classDiagram
+  class Writer { <<external interface go.io.Writer>> write(p: ByteArray): Int }
+  class Upper { <<Kotlin class>> override write(p) }
+  class UpperGo { <<emitted Go>> Write(p []byte) (int, error) }
+  Writer <|.. Upper
+  Upper ..> UpperGo : emits exact Go method set
+```
+
+- method on Go interface implemented in Kotlin: thrown exception → returned `error` (recover wrapper); normal return → `nil` error
+- `@GoTag("json:\"name\"")` on property → struct tag (S5-09)
+
+## Interop intrinsics (S5-05, S5-06)
+
+| Kotlin | Go |
+|---|---|
+| `defer { … }` | `defer func() { … }()` |
+| `go { … }` | `go func() { … }()` |
+| `Chan<T>(cap)`, `ch.send(v)`, `ch.receive()`, `ch.close()`, `for (x in ch)` | `make(chan T, cap)`, `ch <- v`, `<-ch`, `close(ch)`, `for x := range ch` |
+| `select { onReceive(ch) { v -> }; onSend(ch, v) { }; default { } }` | `select { case v := <-ch: …; case ch <- v: …; default: … }` |
+| `ptr(x)` / `deref(p)` | `&x` / `*p` |
+
+## Constraints
+
+- bind JSON is deterministic (sorted keys and members) → golden-testable
+- bind JSON encoding notes (schema v1): one file per package named `<import path with "/" replaced by "_">.json`; `goVersion` is major.minor only; struct fields keep declaration order, all other members are sorted by name; variadic params keep the slice type `[]T` with `variadic: true`; `IMPLEMENTS.iface` is `<import path>.<Name>`; constraint unions are recorded in `TypeRef.unions`, embedded interfaces in `embeds`, interfaces with unexported methods carry `sealed: true`; generic type params are `TYPE.typeParams` / `FUNC.typeParams`
+- stubs never hand-edited; regenerated when cache key changes
+- untranslatable API (unsafe.Pointer, complex generics constraints) → stub omitted + comment in stub file, never a frontend error

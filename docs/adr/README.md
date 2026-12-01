@@ -1,0 +1,19 @@
+# Architecture decision records
+
+Decisions that change or extend the locked plan (`gokotlin-implementation-plan.md` §2 and `docs/spec/00-decisions.md`) are recorded here.
+
+## Rules
+
+- File name: `NNNN-kebab-case-title.md`, where `NNNN` is a 4-digit number.
+- Numbers are never renumbered. Copy `0000-template.md` and use the next free number.
+- Never edit an accepted decision in place to change it. Write a new ADR and mark the old one `Superseded by NNNN`.
+- Each ADR is linked from the ticket that needs it and from `docs/dialect.md` when user-visible behaviour changes.
+
+## Index
+
+| # | Title | Status | Ticket |
+|---|---|---|---|
+| 0001 | frontend-configuration | Accepted | S0-01 |
+| 0002 | inheritance-lowering | Planned | S3-06 |
+| 0003 | generics | Planned | S3-13 |
+| 0004 | mutablelist-representation | Planned | S2-03 |

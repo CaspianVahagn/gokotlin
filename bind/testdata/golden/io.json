@@ -1,0 +1,2570 @@
+{
+  "schemaVersion": 1,
+  "path": "io",
+  "name": "io",
+  "module": "std",
+  "moduleVersion": "",
+  "goVersion": "go1.27",
+  "types": [
+    {
+      "name": "ByteReader",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "ByteReader is the interface that wraps the ReadByte method.\n\nReadByte reads and returns the next byte from the input or\nany error encountered. If ReadByte returns an error, no input\nbyte was consumed, and the returned byte value is undefined.\n\nReadByte provides an efficient interface for byte-at-time\nprocessing. A [Reader] that does not implement  ByteReader\ncan be wrapped using bufio.NewReader to add this method.\n",
+      "methods": [
+        {
+          "name": "ReadByte",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "byte"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ByteScanner",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "ByteReader",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ByteScanner is the interface that adds the UnreadByte method to the\nbasic ReadByte method.\n\nUnreadByte causes the next call to ReadByte to return the last byte read.\nIf the last operation was not a successful call to ReadByte, UnreadByte may\nreturn an error, unread the last byte read (or the byte prior to the\nlast-unread byte), or (in implementations that support the [Seeker] interface)\nseek to one byte before the current offset.\n",
+      "methods": [
+        {
+          "name": "ReadByte",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "byte"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnreadByte",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ByteWriter",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "ByteWriter is the interface that wraps the WriteByte method.\n",
+      "methods": [
+        {
+          "name": "WriteByte",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "c",
+              "type": {
+                "kind": "basic",
+                "name": "byte"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Closer",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Closer is the interface that wraps the basic Close method.\n\nThe behavior of Close after the first call is undefined.\nSpecific implementations may document their own behavior.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LimitedReader",
+      "kind": "struct",
+      "doc": "A LimitedReader reads from R but limits the amount of\ndata returned to just N bytes. Each call to Read\nupdates N to reflect the new amount remaining.\nRead returns EOF when N <= 0 or when the underlying R returns EOF.\n",
+      "fields": [
+        {
+          "name": "R",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          "embedded": false
+        },
+        {
+          "name": "N",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Reader",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "OffsetWriter",
+      "kind": "struct",
+      "doc": "An OffsetWriter maps writes at offset base to offset base+off in the underlying writer.\n",
+      "methods": [
+        {
+          "name": "Seek",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteAt",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Seeker",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.WriteSeeker",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.WriterAt",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "PipeReader",
+      "kind": "struct",
+      "doc": "A PipeReader is the read half of a pipe.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Close closes the reader; subsequent writes to the\nwrite half of the pipe will return the error [ErrClosedPipe].\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CloseWithError",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "CloseWithError closes the reader; subsequent writes\nto the write half of the pipe will return the error err.\n\nCloseWithError never overwrites the previous error if it exists\nand always returns nil.\n",
+          "params": [
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Read implements the standard Read interface:\nit reads data from the pipe, blocking until a writer\narrives or the write end is closed.\nIf the write end is closed with an error, that error is\nreturned as err; otherwise err is EOF.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.ReadCloser",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "PipeWriter",
+      "kind": "struct",
+      "doc": "A PipeWriter is the write half of a pipe.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Close closes the writer; subsequent reads from the\nread half of the pipe will return no bytes and EOF.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CloseWithError",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "CloseWithError closes the writer; subsequent reads from the\nread half of the pipe will return no bytes and the error err,\nor EOF if err is nil.\n\nCloseWithError never overwrites the previous error if it exists\nand always returns nil.\n",
+          "params": [
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Write implements the standard Write interface:\nit writes data to the pipe, blocking until one or more readers\nhave consumed all the data or the read end is closed.\nIf the read end is closed with an error, that err is\nreturned as err; otherwise err is [ErrClosedPipe].\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.WriteCloser",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "ReadCloser",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Closer",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadCloser is the interface that groups the basic Read and Close methods.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadSeekCloser",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Seeker",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Closer",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadSeekCloser is the interface that groups the basic Read, Seek and Close\nmethods.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seek",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadSeeker",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Seeker",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadSeeker is the interface that groups the basic Read and Seek methods.\n",
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seek",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadWriteCloser",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Closer",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadWriteCloser is the interface that groups the basic Read, Write and Close methods.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadWriteSeeker",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Seeker",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadWriteSeeker is the interface that groups the basic Read, Write and Seek methods.\n",
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seek",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReadWriter",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "ReadWriter is the interface that groups the basic Read and Write methods.\n",
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reader",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Reader is the interface that wraps the basic Read method.\n\nRead reads up to len(p) bytes into p. It returns the number of bytes\nread (0 <= n <= len(p)) and any error encountered. Even if Read\nreturns n < len(p), it may use all of p as scratch space during the call.\nIf some data is available but not len(p) bytes, Read conventionally\nreturns what is available instead of waiting for more.\n\nWhen Read encounters an error or end-of-file condition after\nsuccessfully reading n > 0 bytes, it returns the number of\nbytes read. It may return the (non-nil) error from the same call\nor return the error (and n == 0) from a subsequent call.\nAn instance of this general case is that a Reader returning\na non-zero number of bytes at the end of the input stream may\nreturn either err == EOF or err == nil. The next Read should\nreturn 0, EOF.\n\nCallers should always process the n > 0 bytes returned before\nconsidering the error err. Doing so correctly handles I/O errors\nthat happen after reading some bytes and also both of the\nallowed EOF behaviors.\n\nIf len(p) == 0, Read should always return n == 0. It may return a\nnon-nil error if some error condition is known, such as EOF.\n\nImplementations of Read are discouraged from returning a\nzero byte count with a nil error, except when len(p) == 0.\nCallers should treat a return of 0 and nil as indicating that\nnothing happened; in particular it does not indicate EOF.\n\nImplementations must not retain p.\n",
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReaderAt",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "ReaderAt is the interface that wraps the basic ReadAt method.\n\nReadAt reads len(p) bytes into p starting at offset off in the\nunderlying input source. It returns the number of bytes\nread (0 <= n <= len(p)) and any error encountered.\n\nWhen ReadAt returns n < len(p), it returns a non-nil error\nexplaining why more bytes were not returned. In this respect,\nReadAt is stricter than Read.\n\nEven if ReadAt returns n < len(p), it may use all of p as scratch\nspace during the call. If some data is available but not len(p) bytes,\nReadAt blocks until either all the data is available or an error occurs.\nIn this respect ReadAt is different from Read.\n\nIf the n = len(p) bytes returned by ReadAt are at the end of the\ninput source, ReadAt may return either err == EOF or err == nil.\n\nIf ReadAt is reading from an input source with a seek offset,\nReadAt should not affect nor be affected by the underlying\nseek offset.\n\nClients of ReadAt can execute parallel ReadAt calls on the\nsame input source.\n\nImplementations must not retain p.\n",
+      "methods": [
+        {
+          "name": "ReadAt",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ReaderFrom",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "ReaderFrom is the interface that wraps the ReadFrom method.\n\nReadFrom reads data from r until EOF or error.\nThe return value n is the number of bytes read.\nAny error except EOF encountered during the read is also returned.\n\nThe [Copy] function uses [ReaderFrom] if available.\n",
+      "methods": [
+        {
+          "name": "ReadFrom",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "named",
+                "name": "Reader",
+                "pkg": "io"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RuneReader",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "RuneReader is the interface that wraps the ReadRune method.\n\nReadRune reads a single encoded Unicode character\nand returns the rune and its size in bytes. If no character is\navailable, err will be set.\n",
+      "methods": [
+        {
+          "name": "ReadRune",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            },
+            {
+              "name": "size",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RuneScanner",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "RuneReader",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "RuneScanner is the interface that adds the UnreadRune method to the\nbasic ReadRune method.\n\nUnreadRune causes the next call to ReadRune to return the last rune read.\nIf the last operation was not a successful call to ReadRune, UnreadRune may\nreturn an error, unread the last rune read (or the rune prior to the\nlast-unread rune), or (in implementations that support the [Seeker] interface)\nseek to the start of the rune before the current offset.\n",
+      "methods": [
+        {
+          "name": "ReadRune",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            },
+            {
+              "name": "size",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnreadRune",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SectionReader",
+      "kind": "struct",
+      "doc": "SectionReader implements Read, Seek, and ReadAt on a section\nof an underlying [ReaderAt].\n",
+      "methods": [
+        {
+          "name": "Outer",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Outer returns the underlying [ReaderAt] and offsets for the section.\n\nThe returned values are the same that were passed to [NewSectionReader]\nwhen the [SectionReader] was created.\n",
+          "results": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "named",
+                "name": "ReaderAt",
+                "pkg": "io"
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReadAt",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seek",
+          "pointerRecv": true,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Size",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Size returns the size of the section in bytes.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.ReadSeeker",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.ReaderAt",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "Seeker",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Seeker is the interface that wraps the basic Seek method.\n\nSeek sets the offset for the next Read or Write to offset,\ninterpreted according to whence:\n[SeekStart] means relative to the start of the file,\n[SeekCurrent] means relative to the current offset, and\n[SeekEnd] means relative to the end\n(for example, offset = -2 specifies the penultimate byte of the file).\nSeek returns the new offset relative to the start of the\nfile or an error, if any.\n\nSeeking to an offset before the start of the file is an error.\nSeeking to any positive offset may be allowed, but if the new offset exceeds\nthe size of the underlying object the behavior of subsequent I/O operations\nis implementation-dependent.\n",
+      "methods": [
+        {
+          "name": "Seek",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "StringWriter",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "StringWriter is the interface that wraps the WriteString method.\n",
+      "methods": [
+        {
+          "name": "WriteString",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "s",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WriteCloser",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Closer",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "WriteCloser is the interface that groups the basic Write and Close methods.\n",
+      "methods": [
+        {
+          "name": "Close",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WriteSeeker",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface",
+        "embeds": [
+          {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          },
+          {
+            "kind": "named",
+            "name": "Seeker",
+            "pkg": "io"
+          }
+        ]
+      },
+      "doc": "WriteSeeker is the interface that groups the basic Write and Seek methods.\n",
+      "methods": [
+        {
+          "name": "Seek",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Writer",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Writer is the interface that wraps the basic Write method.\n\nWrite writes len(p) bytes from p to the underlying data stream.\nIt returns the number of bytes written from p (0 <= n <= len(p))\nand any error encountered that caused the write to stop early.\nWrite must return a non-nil error if it returns n < len(p).\nWrite must not modify the slice data, even temporarily.\n\nImplementations must not retain p.\n",
+      "methods": [
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WriterAt",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "WriterAt is the interface that wraps the basic WriteAt method.\n\nWriteAt writes len(p) bytes from p to the underlying data stream\nat offset off. It returns the number of bytes written from p (0 <= n <= len(p))\nand any error encountered that caused the write to stop early.\nWriteAt must return a non-nil error if it returns n < len(p).\n\nIf WriteAt is writing to a destination with a seek offset,\nWriteAt should not affect nor be affected by the underlying\nseek offset.\n\nClients of WriteAt can execute parallel WriteAt calls on the same\ndestination if the ranges do not overlap.\n\nImplementations must not retain p.\n",
+      "methods": [
+        {
+          "name": "WriteAt",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WriterTo",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "WriterTo is the interface that wraps the WriteTo method.\n\nWriteTo writes data to w until there's no more data to write or\nwhen an error occurs. The return value n is the number of bytes\nwritten. Any error encountered during the write is also returned.\n\nThe Copy function uses WriterTo if available.\n",
+      "methods": [
+        {
+          "name": "WriteTo",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "w",
+              "type": {
+                "kind": "named",
+                "name": "Writer",
+                "pkg": "io"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "funcs": [
+    {
+      "name": "Copy",
+      "variadic": false,
+      "doc": "Copy copies from src to dst until either EOF is reached\non src or an error occurs. It returns the number of bytes\ncopied and the first error encountered while copying, if any.\n\nA successful Copy returns err == nil, not err == EOF.\nBecause Copy is defined to read from src until EOF, it does\nnot treat an EOF from Read as an error to be reported.\n\nIf src implements [WriterTo],\nthe copy is implemented by calling src.WriteTo(dst).\nOtherwise, if dst implements [ReaderFrom],\nthe copy is implemented by calling dst.ReadFrom(src).\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "written",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CopyBuffer",
+      "variadic": false,
+      "doc": "CopyBuffer is identical to Copy except that it stages through the\nprovided buffer (if one is required) rather than allocating a\ntemporary one. If buf is nil, one is allocated; otherwise if it has\nzero length, CopyBuffer panics.\n\nIf either src implements [WriterTo] or dst implements [ReaderFrom],\nbuf will not be used to perform the copy.\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "buf",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "written",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CopyN",
+      "variadic": false,
+      "doc": "CopyN copies n bytes (or until an error) from src to dst.\nIt returns the number of bytes copied and the earliest\nerror encountered while copying.\nOn return, written == n if and only if err == nil.\n\nIf dst implements [ReaderFrom], the copy is implemented using it.\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "written",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LimitReader",
+      "variadic": false,
+      "doc": "LimitReader returns a Reader that reads from r\nbut stops with EOF after n bytes.\nThe underlying implementation is a *LimitedReader.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MultiReader",
+      "variadic": true,
+      "doc": "MultiReader returns a Reader that's the logical concatenation of\nthe provided input readers. They're read sequentially. Once all\ninputs have returned EOF, Read will return EOF.  If any of the readers\nreturn a non-nil, non-EOF error, Read will return that error.\n",
+      "params": [
+        {
+          "name": "readers",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "Reader",
+              "pkg": "io"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MultiWriter",
+      "variadic": true,
+      "doc": "MultiWriter creates a writer that duplicates its writes to all the\nprovided writers, similar to the Unix tee(1) command.\n\nEach write is written to each listed writer, one at a time.\nIf a listed writer returns an error, that overall write operation\nstops and returns the error; it does not continue down the list.\n",
+      "params": [
+        {
+          "name": "writers",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "Writer",
+              "pkg": "io"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewOffsetWriter",
+      "variadic": false,
+      "doc": "NewOffsetWriter returns an [OffsetWriter] that writes to w\nstarting at offset off.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "WriterAt",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "off",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "OffsetWriter",
+              "pkg": "io"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewSectionReader",
+      "variadic": false,
+      "doc": "NewSectionReader returns a [SectionReader] that reads from r\nstarting at offset off and stops with EOF after n bytes.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "ReaderAt",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "off",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "SectionReader",
+              "pkg": "io"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "NopCloser",
+      "variadic": false,
+      "doc": "NopCloser returns a [ReadCloser] with a no-op Close method wrapping\nthe provided [Reader] r.\nIf r implements [WriterTo], the returned [ReadCloser] will implement [WriterTo]\nby forwarding calls to r.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "ReadCloser",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pipe",
+      "variadic": false,
+      "doc": "Pipe creates a synchronous in-memory pipe.\nIt can be used to connect code expecting an [io.Reader]\nwith code expecting an [io.Writer].\n\nReads and Writes on the pipe are matched one to one\nexcept when multiple Reads are needed to consume a single Write.\nThat is, each Write to the [PipeWriter] blocks until it has satisfied\none or more Reads from the [PipeReader] that fully consume\nthe written data.\nThe data is copied directly from the Write to the corresponding\nRead (or Reads); there is no internal buffering.\n\nIt is safe to call Read and Write in parallel with each other or with Close.\nParallel calls to Read and parallel calls to Write are also safe:\nthe individual calls will be gated sequentially.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "PipeReader",
+              "pkg": "io"
+            }
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "PipeWriter",
+              "pkg": "io"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ReadAll",
+      "variadic": false,
+      "doc": "ReadAll reads from r until an error or EOF and returns the data it read.\nA successful call returns err == nil, not err == EOF. Because ReadAll is\ndefined to read from src until EOF, it does not treat an EOF from Read\nas an error to be reported.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ReadAtLeast",
+      "variadic": false,
+      "doc": "ReadAtLeast reads from r into buf until it has read at least min bytes.\nIt returns the number of bytes copied and an error if fewer bytes were read.\nThe error is EOF only if no bytes were read.\nIf an EOF happens after reading fewer than min bytes,\nReadAtLeast returns [ErrUnexpectedEOF].\nIf min is greater than the length of buf, ReadAtLeast returns [ErrShortBuffer].\nOn return, n >= min if and only if err == nil.\nIf r returns an error having read at least min bytes, the error is dropped.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "buf",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "min",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ReadFull",
+      "variadic": false,
+      "doc": "ReadFull reads exactly len(buf) bytes from r into buf.\nIt returns the number of bytes copied and an error if fewer bytes were read.\nThe error is EOF only if no bytes were read.\nIf an EOF happens after reading some but not all the bytes,\nReadFull returns [ErrUnexpectedEOF].\nOn return, n == len(buf) if and only if err == nil.\nIf r returns an error having read at least len(buf) bytes, the error is dropped.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "buf",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TeeReader",
+      "variadic": false,
+      "doc": "TeeReader returns a [Reader] that writes to w what it reads from r.\nAll reads from r performed through it are matched with\ncorresponding writes to w. There is no internal buffering -\nthe write must complete before the read completes.\nAny error encountered while writing is reported as a read error.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "WriteString",
+      "variadic": false,
+      "doc": "WriteString writes the contents of the string s to w, which accepts a slice of bytes.\nIf w implements [StringWriter], [StringWriter.WriteString] is invoked directly.\nOtherwise, [Writer.Write] is called exactly once.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    }
+  ],
+  "values": [
+    {
+      "name": "Discard",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "Writer",
+        "pkg": "io"
+      },
+      "doc": "Discard is a [Writer] on which all Write calls succeed\nwithout doing anything.\n"
+    },
+    {
+      "name": "EOF",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "EOF is the error returned by Read when no more input is available.\n(Read must return EOF itself, not an error wrapping EOF,\nbecause callers will test for EOF using ==.)\nFunctions should return EOF only to signal a graceful end of input.\nIf the EOF occurs unexpectedly in a structured data stream,\nthe appropriate error is either [ErrUnexpectedEOF] or some other error\ngiving more detail.\n"
+    },
+    {
+      "name": "ErrClosedPipe",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "ErrClosedPipe is the error used for read or write operations on a closed pipe.\n"
+    },
+    {
+      "name": "ErrNoProgress",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "ErrNoProgress is returned by some clients of a [Reader] when\nmany calls to Read have failed to return any data or error,\nusually the sign of a broken [Reader] implementation.\n"
+    },
+    {
+      "name": "ErrShortBuffer",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "ErrShortBuffer means that a read required a longer buffer than was provided.\n"
+    },
+    {
+      "name": "ErrShortWrite",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "ErrShortWrite means that a write accepted fewer bytes than requested\nbut failed to return an explicit error.\n"
+    },
+    {
+      "name": "ErrUnexpectedEOF",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "error"
+      },
+      "doc": "ErrUnexpectedEOF means that EOF was encountered in the\nmiddle of reading a fixed-size block or data structure.\n"
+    },
+    {
+      "name": "SeekCurrent",
+      "kind": "const",
+      "type": {
+        "kind": "basic",
+        "name": "untyped int"
+      },
+      "constValue": "1"
+    },
+    {
+      "name": "SeekEnd",
+      "kind": "const",
+      "type": {
+        "kind": "basic",
+        "name": "untyped int"
+      },
+      "constValue": "2"
+    },
+    {
+      "name": "SeekStart",
+      "kind": "const",
+      "type": {
+        "kind": "basic",
+        "name": "untyped int"
+      },
+      "constValue": "0"
+    }
+  ]
+}

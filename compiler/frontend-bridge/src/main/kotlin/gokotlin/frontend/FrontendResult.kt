@@ -1,0 +1,30 @@
+package gokotlin.frontend
+
+import org.jetbrains.kotlin.ir.IrBuiltIns
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.util.SymbolTable
+
+sealed interface FrontendResult {
+    /** Non-error diagnostics are kept so the driver can print warnings. */
+    val diagnostics: List<Diagnostic>
+
+    /**
+     * One IR module holding the gokotlin stdlib sources and the user sources (ADR-0001).
+     * Only IR types are exposed, never FIR/CLI types (T11).
+     */
+    class Success(
+        val irModule: IrModuleFragment,
+        val irBuiltIns: IrBuiltIns,
+        val symbolTable: SymbolTable,
+        /** IR files that come from the caller's sources, in the order given; the rest of `irModule.files` is stdlib. */
+        val userFiles: List<IrFile>,
+        override val diagnostics: List<Diagnostic>,
+    ) : FrontendResult {
+        val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } }
+    }
+
+    class Failure(override val diagnostics: List<Diagnostic>) : FrontendResult {
+        val errors: List<Diagnostic> get() = diagnostics.filter { it.severity == Severity.ERROR }
+    }
+}

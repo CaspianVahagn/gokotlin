@@ -1,0 +1,101 @@
+# Tickets: gokotlin 0.1.0 POC (M0–M3)
+
+Workflow: open tickets live in `tickets/tbd/`. When done, append a **Completion note** (see `TEMPLATE.md`), move the file to `tickets/done/` and tick it here.
+Order = index order, respecting `Depends on`. Route is a hint for the implementation-sentinel (`drone` small · `scout` large/core · `research` spike, produces ADR/notes).
+Findings and open questions go to `docs/open-questions.md`; they do not block a ticket.
+
+## S0 · Pipeline (M0) — blocks everything
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [x] | S0-00 | Toolchain prerequisites + Gradle wrapper | — | drone |
+| [x] | S0-01 | Spike: frontend configuration + custom stdlib, ADR-0001 | S0-00 | research |
+| [x] | S0-02 | frontend-bridge: sources → IrModuleFragment, `irDump` | S0-01 | scout |
+| [x] | S0-03 | Minimal gokotlin stdlib (builtins) + build wiring | S0-01 | scout |
+| [x] | S0-04 | Go AST model + printer + gofmt pass | S0-00 | scout |
+| [x] | S0-05 | Codegen skeleton: hello + fib | S0-02, S0-03, S0-04 | scout |
+| [x] | S0-06 | Golden test runner (`goldenTest`) | S0-05 | scout |
+| [ ] | S0-07 | `//line` source mapping + Delve debug tests | S0-05, S0-06 | scout |
+| [x] | S0-08 | `docs/dialect.md` skeleton + ADR template | — | drone |
+| [ ] | S0-09 | Spike: `Int` = 64-bit vs frontend constant folding | S0-05 | research |
+
+## S1 · Core language (M1)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | S1-01 | Primitive types, operators, conversions | S0-06 | drone |
+| [ ] | S1-02 | `if`/`when`/block as expressions → statements + temporaries | S0-06 | scout |
+| [ ] | S1-03 | `when` → switch / if-chain / type switch skeleton | S1-02 | drone |
+| [ ] | S1-04 | Loops, ranges, `repeat`, labeled break/continue | S1-01 | scout |
+| [ ] | S1-05 | String templates | S1-01 | drone |
+| [ ] | S1-06 | Default & named args, `vararg` | S0-06 | drone |
+| [ ] | S1-07 | Local functions, lambdas, closures, function types | S1-02 | scout |
+| [ ] | S1-08 | Labeled returns in non-inline lambdas | S1-07 | drone |
+| [ ] | S1-09 | Top-level properties, `const val` | S0-06 | drone |
+| [ ] | S1-10 | Naming: keyword escaping, export case, overload mangling | S0-06 | drone |
+
+## S2 · Inline stdlib (M1)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | S2-01 | IR inliner integration (`inline`, `reified`, `crossinline`, `noinline`) | S1-07 | scout |
+| [ ] | S2-02 | Scope functions | S2-01 | drone |
+| [ ] | S2-03 | Collections core (List/Map/Set) + ADR on `MutableList` representation | S2-01, S1-04 | scout |
+| [ ] | S2-04 | Collection transforms (map, filter, flatMap, groupBy, …) | S2-03 | drone |
+| [ ] | S2-05 | Collection aggregates (fold, any, first, joinToString, sum, …) | S2-03 | drone |
+| [ ] | S2-06 | `@GoIntrinsic` mechanism | S2-01 | scout |
+| [ ] | S2-07 | Strings API | S2-06, S2-03 | drone |
+| [ ] | S2-08 | `Pair`, `Triple`, `to`, destructuring | S3-02 | drone |
+| [ ] | S2-09 | Preconditions: `require`, `check`, `error`, `TODO` | S4-02 | drone |
+| [ ] | S2-10 | `kotlin.math` → Go `math` | S2-06 | drone |
+
+## S3 · Type system (M2)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | S3-01 | Final classes: constructors, `init`, properties, accessors | S1-10 | scout |
+| [ ] | S3-02 | Data classes | S3-01, S3-12 | drone |
+| [ ] | S3-03 | `object`, `companion object` | S3-01 | drone |
+| [ ] | S3-04 | Enum classes | S3-01, S1-03 | scout |
+| [ ] | S3-05 | Interfaces + default methods | S3-01 | scout |
+| [ ] | S3-06 | Inheritance (`open`/`abstract`/`override`/`super`) + ADR-0002 | S3-05 | scout |
+| [ ] | S3-07 | Sealed classes/interfaces + exhaustive `when` | S3-06, S3-08 | drone |
+| [ ] | S3-08 | `is`/`!is`/`as`/`as?`, smart casts | S3-05 | drone |
+| [ ] | S3-09 | Null safety: `?.`, `?:`, `!!`, nullable primitives | S3-01 | scout |
+| [ ] | S3-10 | Extension functions & properties | S3-01 | drone |
+| [ ] | S3-11 | Operator overloading | S3-01 | drone |
+| [ ] | S3-12 | Equality, `hashCode`, `toString` (D20) | S3-01 | drone |
+| [ ] | S3-13 | Generics + ADR-0003 | S3-05 | scout |
+| [ ] | S3-14 | `value class` | S3-01 | drone |
+| [ ] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
+| [ ] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
+
+## S4 · Exceptions (M2)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | S4-01 | `rt.Throwable` + stdlib exception hierarchy | S3-06 | scout |
+| [ ] | S4-02 | `throw`, `try`/`catch`/`finally` (statement + expression) | S4-01, S1-02 | scout |
+| [ ] | S4-03 | Go runtime panics → Kotlin exceptions | S4-02 | drone |
+| [ ] | S4-04 | `use {}` | S4-02 | drone |
+| [ ] | S4-05 | `Result<T>`, `runCatching` | S4-02, S3-13 | drone |
+| [ ] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
+
+## S5 · Go interop (M3)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [x] | S5-01 | gokt-bind: load packages → JSON schema v1 | S0-00 | scout |
+| [x] | S5-02 | gokt-bind: interface satisfaction | S5-01 | drone |
+| [ ] | S5-03 | Binding cache | S5-01 | drone |
+| [ ] | S5-04 | Kotlin stub generator | S5-02, S3-13, S4-01 | scout |
+| [ ] | S5-05 | Intrinsics: `defer`, `go`, `ptr`, `deref` | S1-07 | drone |
+| [ ] | S5-06 | `Chan<T>` + `select` | S5-05, S3-13 | scout |
+| [ ] | S5-07 | Codegen for calls into Go (errors, tuples, deref, imports) | S5-04 | scout |
+| [ ] | S5-08 | Kotlin classes implementing Go interfaces | S5-07 | scout |
+| [ ] | S5-09 | `@GoTag` + e2e/json | S5-07, S3-02 | drone |
+| [ ] | S5-10 | e2e: http_server, third_party uuid, `io.Writer` | S5-08, S8-01 | drone |
+
+## S8 · Minimal tooling
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | S8-01 | `gokt build` / `gokt run` (lite) | S0-06, S5-03, S5-04 | drone |
+
+## Release
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | R-01 | 0.1.0 POC: docs, findings triage, tag | all above | drone |

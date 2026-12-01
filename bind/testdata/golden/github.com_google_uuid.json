@@ -1,0 +1,1606 @@
+{
+  "schemaVersion": 1,
+  "path": "github.com/google/uuid",
+  "name": "uuid",
+  "module": "github.com/google/uuid",
+  "moduleVersion": "v1.6.0",
+  "goVersion": "go1.27",
+  "types": [
+    {
+      "name": "Domain",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "byte"
+      },
+      "doc": "A Domain represents a Version 2 domain\n",
+      "methods": [
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "NullUUID",
+      "kind": "struct",
+      "doc": "NullUUID represents a UUID that may be null.\nNullUUID implements the SQL driver.Scanner interface so\nit can be used as a scan destination:\n\n var u uuid.NullUUID\n err := db.QueryRow(\"SELECT name FROM foo WHERE id=?\", id).Scan(&u)\n ...\n if u.Valid {\n    // use u.UUID\n } else {\n    // NULL value\n }\n",
+      "fields": [
+        {
+          "name": "UUID",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Valid",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "MarshalBinary",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalBinary implements encoding.BinaryMarshaler.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MarshalJSON",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalJSON implements json.Marshaler.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MarshalText",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalText implements encoding.TextMarshaler.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scan",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Scan implements the SQL driver.Scanner interface.\n",
+          "params": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "interface"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalBinary",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalBinary implements encoding.BinaryUnmarshaler.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalJSON",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalJSON implements json.Unmarshaler.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalText",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalText implements encoding.TextUnmarshaler.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Value",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Value implements the driver Valuer interface.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Value",
+                "pkg": "database/sql/driver"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "database/sql/driver.Valuer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "Time",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "int64"
+      },
+      "doc": "A Time represents a time as the number of 100's of nanoseconds since 15 Oct\n1582.\n",
+      "methods": [
+        {
+          "name": "UnixTime",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "UnixTime converts t the number of seconds and nanoseconds using the Unix\nepoch of 1 Jan 1970.\n",
+          "results": [
+            {
+              "name": "sec",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "nsec",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UUID",
+      "kind": "named",
+      "underlying": {
+        "kind": "array",
+        "elem": {
+          "kind": "basic",
+          "name": "byte"
+        },
+        "len": 16
+      },
+      "doc": "A UUID is a 128 bit (16 byte) Universal Unique IDentifier as defined in RFC\n4122.\n",
+      "methods": [
+        {
+          "name": "ClockSequence",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "ClockSequence returns the clock sequence encoded in uuid.\nThe clock sequence is only well defined for version 1 and 2 UUIDs.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Domain",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Domain returns the domain for a Version 2 UUID.  Domains are only defined\nfor Version 2 UUIDs.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Domain",
+                "pkg": "github.com/google/uuid"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "ID returns the id for a Version 2 UUID. IDs are only defined for Version 2\nUUIDs.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "uint32"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MarshalBinary",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalBinary implements encoding.BinaryMarshaler.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MarshalText",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalText implements encoding.TextMarshaler.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "NodeID",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "NodeID returns the 6 byte node id encoded in uuid.  It returns nil if uuid is\nnot valid.  The NodeID is only well defined for version 1 and 2 UUIDs.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scan",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Scan implements sql.Scanner so UUIDs can be read from databases transparently.\nCurrently, database types that map to string and []byte are supported. Please\nconsult database-specific driver documentation for matching types.\n",
+          "params": [
+            {
+              "name": "src",
+              "type": {
+                "kind": "interface"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "String returns the string form of uuid, xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n, or \"\" if uuid is invalid.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Time",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Time returns the time in 100s of nanoseconds since 15 Oct 1582 encoded in\nuuid.  The time is only defined for version 1, 2, 6 and 7 UUIDs.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Time",
+                "pkg": "github.com/google/uuid"
+              }
+            }
+          ]
+        },
+        {
+          "name": "URN",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "URN returns the RFC 2141 URN form of uuid,\nurn:uuid:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx,  or \"\" if uuid is invalid.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalBinary",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalBinary implements encoding.BinaryUnmarshaler.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalText",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalText implements encoding.TextUnmarshaler.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Value",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Value implements sql.Valuer so that UUIDs can be written to databases\ntransparently. Currently, UUIDs map to strings. Please consult\ndatabase-specific driver documentation for matching types.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Value",
+                "pkg": "database/sql/driver"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Variant",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Variant returns the variant encoded in uuid.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Variant",
+                "pkg": "github.com/google/uuid"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Version returns the version of uuid.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Version",
+                "pkg": "github.com/google/uuid"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "database/sql/driver.Valuer",
+          "viaPointer": false
+        },
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "UUIDs",
+      "kind": "named",
+      "underlying": {
+        "kind": "slice",
+        "elem": {
+          "kind": "named",
+          "name": "UUID",
+          "pkg": "github.com/google/uuid"
+        }
+      },
+      "doc": "UUIDs is a slice of UUID types.\n",
+      "methods": [
+        {
+          "name": "Strings",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Strings returns a string slice containing the string form of each UUID in uuids.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "string"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Variant",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "byte"
+      },
+      "doc": "A Variant represents a UUID's variant.\n",
+      "methods": [
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "Version",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "byte"
+      },
+      "doc": "A Version represents a UUID's version.\n",
+      "methods": [
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    }
+  ],
+  "funcs": [
+    {
+      "name": "ClockSequence",
+      "variadic": false,
+      "doc": "ClockSequence returns the current clock sequence, generating one if not\nalready set.  The clock sequence is only used for Version 1 UUIDs.\n\nThe uuid package does not use global static storage for the clock sequence or\nthe last time a UUID was generated.  Unless SetClockSequence is used, a new\nrandom clock sequence is generated the first time a clock sequence is\nrequested by ClockSequence, GetTime, or NewUUID.  (section 4.2.1.1)\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DisableRandPool",
+      "variadic": false,
+      "doc": "DisableRandPool disables the randomness pool if it was previously\nenabled with EnableRandPool.\n\nBoth EnableRandPool and DisableRandPool are not thread-safe and should\nonly be called when there is no possibility that New or any other\nUUID Version 4 generation function will be called concurrently.\n"
+    },
+    {
+      "name": "EnableRandPool",
+      "variadic": false,
+      "doc": "EnableRandPool enables internal randomness pool used for Random\n(Version 4) UUID generation. The pool contains random bytes read from\nthe random number generator on demand in batches. Enabling the pool\nmay improve the UUID generation throughput significantly.\n\nSince the pool is stored on the Go heap, this feature may be a bad fit\nfor security sensitive applications.\n\nBoth EnableRandPool and DisableRandPool are not thread-safe and should\nonly be called when there is no possibility that New or any other\nUUID Version 4 generation function will be called concurrently.\n"
+    },
+    {
+      "name": "FromBytes",
+      "variadic": false,
+      "doc": "FromBytes creates a new UUID from a byte slice. Returns an error if the slice\ndoes not have a length of 16. The bytes are copied from the slice.\n",
+      "params": [
+        {
+          "name": "b",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "uuid",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GetTime",
+      "variadic": false,
+      "doc": "GetTime returns the current Time (100s of nanoseconds since 15 Oct 1582) and\nclock sequence as well as adjusting the clock sequence as needed.  An error\nis returned if the current time cannot be determined.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Time",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "uint16"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "IsInvalidLengthError",
+      "variadic": false,
+      "doc": "IsInvalidLengthError is matcher function for custom error invalidLengthError\n",
+      "params": [
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Must",
+      "variadic": false,
+      "doc": "Must returns uuid if err is nil and panics otherwise.\n",
+      "params": [
+        {
+          "name": "uuid",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MustParse",
+      "variadic": false,
+      "doc": "MustParse is like Parse but panics if the string cannot be parsed.\nIt simplifies safe initialization of global variables holding compiled UUIDs.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "New",
+      "variadic": false,
+      "doc": "New creates a new random UUID or panics.  New is equivalent to\nthe expression\n\n   uuid.Must(uuid.NewRandom())\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewDCEGroup",
+      "variadic": false,
+      "doc": "NewDCEGroup returns a DCE Security (Version 2) UUID in the group\ndomain with the id returned by os.Getgid.\n\n NewDCESecurity(Group, uint32(os.Getgid()))\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewDCEPerson",
+      "variadic": false,
+      "doc": "NewDCEPerson returns a DCE Security (Version 2) UUID in the person\ndomain with the id returned by os.Getuid.\n\n NewDCESecurity(Person, uint32(os.Getuid()))\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewDCESecurity",
+      "variadic": false,
+      "doc": "NewDCESecurity returns a DCE Security (Version 2) UUID.\n\nThe domain should be one of Person, Group or Org.\nOn a POSIX system the id should be the users UID for the Person\ndomain and the users GID for the Group.  The meaning of id for\nthe domain Org or on non-POSIX systems is site defined.\n\nFor a given domain/id pair the same token may be returned for up to\n7 minutes and 10 seconds.\n",
+      "params": [
+        {
+          "name": "domain",
+          "type": {
+            "kind": "named",
+            "name": "Domain",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "basic",
+            "name": "uint32"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewHash",
+      "variadic": false,
+      "doc": "NewHash returns a new UUID derived from the hash of space concatenated with\ndata generated by h.  The hash should be at least 16 byte in length.  The\nfirst 16 bytes of the hash are used to form the UUID.  The version of the\nUUID will be the lower 4 bits of version.  NewHash is used to implement\nNewMD5 and NewSHA1.\n",
+      "params": [
+        {
+          "name": "h",
+          "type": {
+            "kind": "named",
+            "name": "Hash",
+            "pkg": "hash"
+          }
+        },
+        {
+          "name": "space",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "version",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewMD5",
+      "variadic": false,
+      "doc": "NewMD5 returns a new MD5 (Version 3) UUID based on the\nsupplied name space and data.  It is the same as calling:\n\n NewHash(md5.New(), space, data, 3)\n",
+      "params": [
+        {
+          "name": "space",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewRandom",
+      "variadic": false,
+      "doc": "NewRandom returns a Random (Version 4) UUID.\n\nThe strength of the UUIDs is based on the strength of the crypto/rand\npackage.\n\nUses the randomness pool if it was enabled with EnableRandPool.\n\nA note about uniqueness derived from the UUID Wikipedia entry:\n\n Randomly generated UUIDs have 122 random bits.  One's annual risk of being\n hit by a meteorite is estimated to be one chance in 17 billion, that\n means the probability is about 0.00000000006 (6 × 10−11),\n equivalent to the odds of creating a few tens of trillions of UUIDs in a\n year and having one duplicate.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewRandomFromReader",
+      "variadic": false,
+      "doc": "NewRandomFromReader returns a UUID based on bytes read from a given io.Reader.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewSHA1",
+      "variadic": false,
+      "doc": "NewSHA1 returns a new SHA1 (Version 5) UUID based on the\nsupplied name space and data.  It is the same as calling:\n\n NewHash(sha1.New(), space, data, 5)\n",
+      "params": [
+        {
+          "name": "space",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewString",
+      "variadic": false,
+      "doc": "NewString creates a new random UUID and returns it as a string or panics.\nNewString is equivalent to the expression\n\n   uuid.New().String()\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewUUID",
+      "variadic": false,
+      "doc": "NewUUID returns a Version 1 UUID based on the current NodeID and clock\nsequence, and the current time.  If the NodeID has not been set by SetNodeID\nor SetNodeInterface then it will be set automatically.  If the NodeID cannot\nbe set NewUUID returns nil.  If clock sequence has not been set by\nSetClockSequence then it will be set automatically.  If GetTime fails to\nreturn the current NewUUID returns nil and an error.\n\nIn most cases, New should be used.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewV6",
+      "variadic": false,
+      "doc": "UUID version 6 is a field-compatible version of UUIDv1, reordered for improved DB locality.\nIt is expected that UUIDv6 will primarily be used in contexts where there are existing v1 UUIDs.\nSystems that do not involve legacy UUIDv1 SHOULD consider using UUIDv7 instead.\n\nsee https://datatracker.ietf.org/doc/html/draft-peabody-dispatch-new-uuid-format-03#uuidv6\n\nNewV6 returns a Version 6 UUID based on the current NodeID and clock\nsequence, and the current time. If the NodeID has not been set by SetNodeID\nor SetNodeInterface then it will be set automatically. If the NodeID cannot\nbe set NewV6 set NodeID is random bits automatically . If clock sequence has not been set by\nSetClockSequence then it will be set automatically. If GetTime fails to\nreturn the current NewV6 returns Nil and an error.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewV7",
+      "variadic": false,
+      "doc": "UUID version 7 features a time-ordered value field derived from the widely\nimplemented and well known Unix Epoch timestamp source,\nthe number of milliseconds seconds since midnight 1 Jan 1970 UTC, leap seconds excluded.\nAs well as improved entropy characteristics over versions 1 or 6.\n\nsee https://datatracker.ietf.org/doc/html/draft-peabody-dispatch-new-uuid-format-03#name-uuid-version-7\n\nImplementations SHOULD utilize UUID version 7 over UUID version 1 and 6 if possible.\n\nNewV7 returns a Version 7 UUID based on the current time(Unix Epoch).\nUses the randomness pool if it was enabled with EnableRandPool.\nOn error, NewV7 returns Nil and an error\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewV7FromReader",
+      "variadic": false,
+      "doc": "NewV7FromReader returns a Version 7 UUID based on the current time(Unix Epoch).\nit use NewRandomFromReader fill random bits.\nOn error, NewV7FromReader returns Nil and an error.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NodeID",
+      "variadic": false,
+      "doc": "NodeID returns a slice of a copy of the current Node ID, setting the Node ID\nif not already set.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "NodeInterface",
+      "variadic": false,
+      "doc": "NodeInterface returns the name of the interface from which the NodeID was\nderived.  The interface \"user\" is returned if the NodeID was set by\nSetNodeID.\n",
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parse",
+      "variadic": false,
+      "doc": "Parse decodes s into a UUID or returns an error if it cannot be parsed.  Both\nthe standard UUID forms defined in RFC 4122\n(xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx and\nurn:uuid:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx) are decoded.  In addition,\nParse accepts non-standard strings such as the raw hex encoding\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx and 38 byte \"Microsoft style\" encodings,\ne.g.  {xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}.  Only the middle 36 bytes are\nexamined in the latter case.  Parse should not be used to validate strings as\nit parses non-standard encodings as indicated above.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ParseBytes",
+      "variadic": false,
+      "doc": "ParseBytes is like Parse, except it parses a byte slice instead of a string.\n",
+      "params": [
+        {
+          "name": "b",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "UUID",
+            "pkg": "github.com/google/uuid"
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SetClockSequence",
+      "variadic": false,
+      "doc": "SetClockSequence sets the clock sequence to the lower 14 bits of seq.  Setting to\n-1 causes a new sequence to be generated.\n",
+      "params": [
+        {
+          "name": "seq",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SetNodeID",
+      "variadic": false,
+      "doc": "SetNodeID sets the Node ID to be used for Version 1 UUIDs.  The first 6 bytes\nof id are used.  If id is less than 6 bytes then false is returned and the\nNode ID is not set.\n",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SetNodeInterface",
+      "variadic": false,
+      "doc": "SetNodeInterface selects the hardware address to be used for Version 1 UUIDs.\nIf name is \"\" then the first usable interface found will be used or a random\nNode ID will be generated.  If a named interface cannot be found then false\nis returned.\n\nSetNodeInterface never fails when name is \"\".\n",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SetRand",
+      "variadic": false,
+      "doc": "SetRand sets the random number generator to r, which implements io.Reader.\nIf r.Read returns an error when the package requests random data then\na panic will be issued.\n\nCalling SetRand with nil sets the random number generator to the default\ngenerator.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validate",
+      "variadic": false,
+      "doc": "Validate returns an error if s is not a properly formatted UUID in one of the following formats:\n  xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n  urn:uuid:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\n  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  {xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}\nIt returns an error if the format is invalid, otherwise nil.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    }
+  ],
+  "values": [
+    {
+      "name": "Future",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Variant",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "4"
+    },
+    {
+      "name": "Group",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Domain",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "1"
+    },
+    {
+      "name": "Invalid",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Variant",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "0"
+    },
+    {
+      "name": "Max",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      },
+      "doc": "The Max UUID is special form of UUID that is specified to have all 128 bits set to 1.\n"
+    },
+    {
+      "name": "Microsoft",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Variant",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "3"
+    },
+    {
+      "name": "NameSpaceDNS",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      }
+    },
+    {
+      "name": "NameSpaceOID",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      }
+    },
+    {
+      "name": "NameSpaceURL",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      }
+    },
+    {
+      "name": "NameSpaceX500",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      }
+    },
+    {
+      "name": "Nil",
+      "kind": "var",
+      "type": {
+        "kind": "named",
+        "name": "UUID",
+        "pkg": "github.com/google/uuid"
+      }
+    },
+    {
+      "name": "Org",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Domain",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "2"
+    },
+    {
+      "name": "Person",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Domain",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "0"
+    },
+    {
+      "name": "RFC4122",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Variant",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "1"
+    },
+    {
+      "name": "Reserved",
+      "kind": "const",
+      "type": {
+        "kind": "named",
+        "name": "Variant",
+        "pkg": "github.com/google/uuid"
+      },
+      "constValue": "2"
+    }
+  ]
+}

@@ -1,0 +1,591 @@
+package gokotlin.goast
+
+/**
+ * Hook for `//line` emission (S0-07). The printer calls [directiveFor] before every declaration and statement
+ * that carries a [SourcePos], at the start of a line. A non-null result is written on its own line before the
+ * node. The default [None] emits nothing; S0-04 deliberately emits no directives.
+ */
+fun interface LineDirectivePolicy {
+    fun directiveFor(pos: SourcePos, last: SourcePos?): String?
+
+    companion object {
+        val None = LineDirectivePolicy { _, _ -> null }
+    }
+}
+
+/**
+ * Prints the Go AST as source text.
+ *
+ * Formatting choice: the printer reproduces gofmt's layout (tabs, binary-operator spacing by nesting depth,
+ * `case` alignment, label dedent, struct-field column alignment, `for`/`if`/`switch` header forms), so that for
+ * the supported node kinds `print(x) == gofmt(print(x))` holds, which the tests assert. Known limits where gofmt
+ * may still rewrite (never reorder) the text: struct fields whose types span several lines are not column-aligned,
+ * and a very long line is never wrapped. The driver pipes the output through gofmt anyway ([Gofmt]); gofmt never
+ * adds or removes lines for printer output, which `//line` placement relies on.
+ *
+ * Binary expressions are parenthesised from operator precedence, so ASTs built without [Paren] still print
+ * correct code. Output is deterministic: only ordered lists are iterated.
+ */
+class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePolicy.None) {
+    private val sb = StringBuilder()
+    private var indent = 0
+    private var atLineStart = true
+    private var noLit = false // composite literals of named type must be parenthesised in if/for/switch headers
+
+    /** Position of the last node that was offered to the [LineDirectivePolicy] (reserved for S0-07). */
+    var lastPos: SourcePos? = null
+        private set
+
+    fun print(node: GoNode): String {
+        reset()
+        when (node) {
+            is GoFile -> file(node)
+            is GoDecl -> decl(node)
+            is GoStmt -> stmt(node)
+            is GoExpr -> expr(node)
+            is GoType -> type(node)
+        }
+        return sb.toString()
+    }
+
+    private fun reset() {
+        sb.setLength(0); indent = 0; atLineStart = true; noLit = false; lastPos = null
+    }
+
+    // ------------------------------------------------------------ writer
+
+    private fun raw(s: String) {
+        if (s.isEmpty()) return
+        if (atLineStart) {
+            repeat(indent) { sb.append('\t') }
+            atLineStart = false
+        }
+        sb.append(s)
+    }
+
+    private fun nl() {
+        sb.append('\n'); atLineStart = true
+    }
+
+    /** Writes [s]; embedded newlines are re-indented at the current level. */
+    private fun w(s: String) {
+        val parts = s.split('\n')
+        parts.forEachIndexed { i, p -> if (i > 0) nl(); raw(p) }
+    }
+
+    private fun mark(pos: SourcePos?) {
+        if (pos == null) return
+        lineDirectives.directiveFor(pos, lastPos)?.let { w(it); nl() }
+        lastPos = pos
+    }
+
+    private fun <T> join(items: List<T>, sep: String = ", ", f: (T) -> Unit) {
+        items.forEachIndexed { i, it -> if (i > 0) w(sep); f(it) }
+    }
+
+    private inline fun <T> litScope(allowed: Boolean, f: () -> T): T {
+        val saved = noLit
+        noLit = !allowed
+        try { return f() } finally { noLit = saved }
+    }
+
+    // ------------------------------------------------------------ file / decls
+
+    private fun file(f: GoFile) {
+        w(HEADER); nl(); nl()
+        w("package ${f.pkg}"); nl()
+        if (f.imports.isNotEmpty()) {
+            nl()
+            imports(f.imports)
+        }
+        for (d in f.decls) {
+            nl()
+            decl(d)
+        }
+    }
+
+    private fun imports(all: List<GoImport>) {
+        val cmp = compareBy<GoImport>({ it.path }, { it.alias ?: "" })
+        val std = all.filter { Imports.isStd(it.path) }.distinct().sortedWith(cmp)
+        val other = all.filter { !Imports.isStd(it.path) }.distinct().sortedWith(cmp)
+        fun spec(i: GoImport) = (i.alias?.let { "$it " } ?: "") + BasicLit.quote(i.path)
+        if (all.distinct().size == 1) {
+            w("import ${spec(all.first())}"); nl()
+            return
+        }
+        w("import ("); nl()
+        indent++
+        std.forEach { w(spec(it)); nl() }
+        if (std.isNotEmpty() && other.isNotEmpty()) nl()
+        other.forEach { w(spec(it)); nl() }
+        indent--
+        w(")"); nl()
+    }
+
+    private fun decl(d: GoDecl) {
+        mark(d.pos)
+        when (d) {
+            is FuncDecl -> {
+                w("func ")
+                d.recv?.let { r ->
+                    w("(")
+                    r.name?.let { w("$it ") }
+                    type(r.type)
+                    w(") ")
+                }
+                w(d.name)
+                typeParams(d.tparams)
+                signature(d.sig)
+                w(" ")
+                block(d.body, emptyInline = true)
+                nl()
+            }
+            is TypeDecl -> {
+                w("type ${d.name}")
+                typeParams(d.tparams)
+                w(if (d.alias) " = " else " ")
+                type(d.type)
+                nl()
+            }
+            is VarDecl -> {
+                w("var ${d.name}")
+                d.type?.let { w(" "); type(it) }
+                d.init?.let { w(" = "); expr(it) }
+                nl()
+            }
+            is ConstDecl -> {
+                w("const ${d.name}")
+                d.type?.let { w(" "); type(it) }
+                w(" = "); expr(d.value)
+                nl()
+            }
+        }
+    }
+
+    private fun typeParams(tps: List<TypeParam>) {
+        if (tps.isEmpty()) return
+        w("[")
+        join(tps) { w("${it.name} "); type(it.constraint) }
+        w("]")
+    }
+
+    private fun signature(sig: Signature) {
+        w("(")
+        sig.params.forEachIndexed { i, p ->
+            if (i > 0) w(", ")
+            p.name?.let { w("$it ") }
+            if (sig.variadic && i == sig.params.lastIndex) w("...")
+            type(p.type)
+        }
+        w(")")
+        when {
+            sig.results.isEmpty() -> {}
+            sig.results.size == 1 && sig.results[0].name == null -> { w(" "); type(sig.results[0].type) }
+            else -> {
+                w(" (")
+                join(sig.results) { p -> p.name?.let { w("$it ") }; type(p.type) }
+                w(")")
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ statements
+
+    /** Block `{ ... }` without trailing newline. */
+    private fun block(b: Block, emptyInline: Boolean = false) {
+        if (b.stmts.isEmpty() && emptyInline) { w("{}"); return }
+        w("{"); nl()
+        indent++
+        litScope(true) { b.stmts.forEach { stmt(it) } }
+        indent--
+        w("}")
+    }
+
+    private fun stmtList(list: List<GoStmt>) {
+        indent++
+        list.forEach { stmt(it) }
+        indent--
+    }
+
+    /** Prints [s] as a full statement (ends the line). */
+    private fun stmt(s: GoStmt) {
+        mark(s.pos)
+        when (s) {
+            is Block -> { block(s); nl() }
+            is ExprStmt, is Assign, is IncDec, is Send -> { simple(s); nl() }
+            is VarStmt -> {
+                w("var ${s.name}")
+                s.type?.let { w(" "); type(it) }
+                s.init?.let { w(" = "); expr(it) }
+                nl()
+            }
+            is If -> { ifStmt(s); nl() }
+            is For -> {
+                w("for")
+                forHeader(s)
+                w(" "); block(s.body); nl()
+            }
+            is ForRange -> {
+                w("for")
+                litScope(false) {
+                    if (s.key != null) {
+                        w(" "); expr(s.key)
+                        s.value?.let { w(", "); expr(it) }
+                        w(if (s.define) " := " else " = ")
+                    } else w(" ")
+                    w("range "); expr(s.x)
+                }
+                w(" "); block(s.body); nl()
+            }
+            is Switch -> {
+                w("switch")
+                litScope(false) {
+                    s.init?.let { w(" "); simple(it); w(";") }
+                    s.tag?.let { w(" "); expr(it) }
+                }
+                w(" {"); nl()
+                s.cases.forEach { c ->
+                    if (c.exprs == null) w("default:")
+                    else { w("case "); join(c.exprs) { expr(it) }; w(":") }
+                    nl(); stmtList(c.body)
+                }
+                w("}"); nl()
+            }
+            is TypeSwitch -> {
+                w("switch")
+                litScope(false) {
+                    s.init?.let { w(" "); simple(it); w(";") }
+                    w(" ")
+                    s.bind?.let { w("$it := ") }
+                    expr(s.x, 7); w(".(type)")
+                }
+                w(" {"); nl()
+                s.cases.forEach { c ->
+                    if (c.types == null) w("default:")
+                    else { w("case "); join(c.types) { type(it) }; w(":") }
+                    nl(); stmtList(c.body)
+                }
+                w("}"); nl()
+            }
+            is Select -> {
+                if (s.cases.isEmpty()) { w("select {}"); nl(); return }
+                w("select {"); nl()
+                s.cases.forEach { c ->
+                    if (c.comm == null) w("default:") else { w("case "); simple(c.comm); w(":") }
+                    nl(); stmtList(c.body)
+                }
+                w("}"); nl()
+            }
+            is Return -> {
+                w("return")
+                if (s.results.isNotEmpty()) { w(" "); join(s.results) { expr(it) } }
+                nl()
+            }
+            is Break -> { w("break"); s.label?.let { w(" $it") }; nl() }
+            is Continue -> { w("continue"); s.label?.let { w(" $it") }; nl() }
+            is Goto -> { w("goto ${s.label}"); nl() }
+            is Labeled -> {
+                val saved = indent
+                indent = maxOf(0, indent - 1)
+                w("${s.label}:"); nl()
+                indent = saved
+                stmt(s.stmt)
+            }
+            is Go -> { w("go "); expr(s.call); nl() }
+            is Defer -> { w("defer "); expr(s.call); nl() }
+        }
+    }
+
+    /** Statements allowed in headers, printed without trailing newline. */
+    private fun simple(s: GoStmt) {
+        when (s) {
+            is ExprStmt -> expr(s.expr)
+            is Assign -> { join(s.lhs) { expr(it) }; w(" ${s.op} "); join(s.rhs) { expr(it) } }
+            is IncDec -> { expr(s.x); w(if (s.inc) "++" else "--") }
+            is Send -> { expr(s.ch); w(" <- "); expr(s.value) }
+            else -> error("not a simple statement: ${s::class.simpleName}")
+        }
+    }
+
+    private fun ifStmt(s: If) {
+        w("if ")
+        litScope(false) {
+            s.init?.let { simple(it); w("; ") }
+            expr(s.cond)
+        }
+        w(" "); block(s.then)
+        when (val e = s.els) {
+            null -> {}
+            is Block -> { w(" else "); block(e) }
+            is If -> { w(" else "); ifStmt(e) }
+            else -> error("bad else")
+        }
+    }
+
+    /** Mirrors go/printer controlClause for `for`. */
+    private fun forHeader(s: For) {
+        litScope(false) {
+            if (s.init == null && s.post == null) {
+                s.cond?.let { w(" "); expr(it) }
+            } else {
+                w(" ")
+                s.init?.let { simple(it) }
+                w("; ")
+                s.cond?.let { expr(it) }
+                w(";")
+                if (s.post != null) { w(" "); simple(s.post) }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ expressions
+
+    private fun expr(e: GoExpr, prec1: Int = 0, depth: Int = 1) {
+        when (e) {
+            is Ident -> w(e.name)
+            is BasicLit -> w(e.value)
+            is Binary -> binary(e, prec1, cutoff(e, depth), depth)
+            is Unary -> {
+                if (UNARY_PREC < prec1) paren { expr(e, 0, reduceDepth(depth)) }
+                else {
+                    w(e.op)
+                    if (startsWith(e.x, e.op.last())) w(" ")
+                    expr(e.x, UNARY_PREC, depth)
+                }
+            }
+            is Star -> {
+                if (UNARY_PREC < prec1) paren { expr(e, 0, reduceDepth(depth)) }
+                else { w("*"); expr(e.x, UNARY_PREC, depth) }
+            }
+            is Paren -> paren { expr(e.x, 0, reduceDepth(depth)) }
+            is Selector -> { expr(e.x, HIGHEST_PREC, depth); w(".${e.sel}") }
+            is Index -> {
+                expr(e.x, HIGHEST_PREC, 1)
+                w("[")
+                litScope(true) { join(e.indices) { expr(it, 0, depth + 1) } }
+                w("]")
+            }
+            is Slice -> slice(e, depth)
+            is TypeAssert -> { expr(e.x, HIGHEST_PREC, depth); w(".("); type(e.type); w(")") }
+            is Call -> {
+                expr(e.fn, HIGHEST_PREC, depth)
+                if (e.targs.isNotEmpty()) { w("["); join(e.targs) { type(it) }; w("]") }
+                w("(")
+                litScope(true) {
+                    val d = if (e.args.size > 1) depth + 1 else depth
+                    join(e.args) { expr(it, 0, d) }
+                }
+                if (e.ellipsis) w("...")
+                w(")")
+            }
+            is KeyValue -> { expr(e.key); w(": "); expr(e.value) }
+            is CompositeLit -> {
+                val wrap = noLit && e.type != null
+                if (wrap) w("(")
+                e.type?.let { type(it) }
+                w("{")
+                litScope(true) { join(e.elts) { expr(it) } }
+                w("}")
+                if (wrap) w(")")
+            }
+            is FuncLit -> {
+                w("func"); signature(e.sig); w(" ")
+                litScope(true) { block(e.body, emptyInline = true) }
+            }
+            is Conversion -> {
+                val t = e.type
+                val needParens = t is GoType.Pointer || t is GoType.Func || (t is GoType.Chan && t.dir == ChanDir.RECV)
+                if (needParens) paren { type(t) } else type(t)
+                w("(")
+                litScope(true) { expr(e.x) }
+                w(")")
+            }
+            is TypeExpr -> type(e.type)
+        }
+    }
+
+    private inline fun paren(f: () -> Unit) {
+        w("("); litScope(true) { f() }; w(")")
+    }
+
+    private fun startsWith(e: GoExpr, c: Char): Boolean = when (e) {
+        is Unary -> e.op.first() == c
+        is Star -> c == '*'
+        is Binary -> startsWith(e.l, c)
+        else -> false
+    }
+
+    private fun binary(b: Binary, prec1: Int, cutoff: Int, depth: Int) {
+        val prec = b.prec
+        if (prec < prec1) {
+            paren { expr(b, 0, reduceDepth(depth)) }
+            return
+        }
+        val blanks = prec < cutoff
+        expr(b.l, prec, depth + diffPrec(b.l, prec))
+        w(if (blanks) " ${b.op} " else b.op)
+        expr(b.r, prec + 1, depth + 1)
+    }
+
+    private fun slice(s: Slice, depth: Int) {
+        expr(s.x, HIGHEST_PREC, 1)
+        w("[")
+        val idx = listOf(s.lo, s.hi, s.max).let { if (s.max != null) it else it.take(2) }
+        var blanks = false
+        if (depth <= 1) {
+            val count = idx.count { it != null }
+            blanks = count > 1 && idx.any { it is Binary }
+        }
+        litScope(true) {
+            idx.forEachIndexed { i, x ->
+                if (i > 0) {
+                    if (idx[i - 1] != null && blanks) w(" ")
+                    w(":")
+                    if (x != null && blanks) w(" ")
+                }
+                if (x != null) expr(x, 0, depth + 1)
+            }
+        }
+        w("]")
+    }
+
+    // gofmt's binary-expression spacing (go/printer nodes.go), mirrored so printed text is gofmt-stable.
+
+    private fun diffPrec(e: GoExpr, prec: Int): Int = if (e is Binary && e.prec == prec) 0 else 1
+    private fun reduceDepth(d: Int) = maxOf(1, d - 1)
+
+    private fun cutoff(e: Binary, depth: Int): Int {
+        val walk = walkBinary(e)
+        if (walk.maxProblem > 0) return walk.maxProblem + 1
+        if (walk.has4 && walk.has5) return if (depth == 1) 5 else 4
+        return if (depth == 1) 6 else 4
+    }
+
+    private class Walk(var has4: Boolean = false, var has5: Boolean = false, var maxProblem: Int = 0)
+
+    private fun walkBinary(e: Binary): Walk {
+        val r = Walk()
+        when (e.prec) { 4 -> r.has4 = true; 5 -> r.has5 = true }
+        val l = e.l
+        if (l is Binary && l.prec >= e.prec) merge(r, walkBinary(l))
+        when (val y = e.r) {
+            is Binary -> if (y.prec > e.prec) merge(r, walkBinary(y))
+            is Star -> if (e.op == "/") r.maxProblem = 5
+            is Unary -> when (e.op + y.op) {
+                "/*", "&&", "&^" -> r.maxProblem = 5
+                "++", "--" -> if (r.maxProblem < 4) r.maxProblem = 4
+            }
+            else -> {}
+        }
+        return r
+    }
+
+    private fun merge(into: Walk, o: Walk) {
+        into.has4 = into.has4 || o.has4
+        into.has5 = into.has5 || o.has5
+        into.maxProblem = maxOf(into.maxProblem, o.maxProblem)
+    }
+
+    // ------------------------------------------------------------ types
+
+    private fun type(t: GoType) {
+        when (t) {
+            is GoType.Named -> {
+                t.pkg?.let { w("$it.") }
+                w(t.name)
+                if (t.targs.isNotEmpty()) { w("["); join(t.targs) { type(it) }; w("]") }
+            }
+            is GoType.Pointer -> { w("*"); type(t.elem) }
+            is GoType.Slice -> { w("[]"); type(t.elem) }
+            is GoType.Array -> {
+                w("[")
+                if (t.len == null) w("...") else litScope(true) { expr(t.len) }
+                w("]"); type(t.elem)
+            }
+            is GoType.Map -> { w("map["); type(t.key); w("]"); type(t.value) }
+            is GoType.Chan -> {
+                w(when (t.dir) { ChanDir.BOTH -> "chan "; ChanDir.SEND -> "chan<- "; ChanDir.RECV -> "<-chan " })
+                val e = t.elem
+                if (t.dir == ChanDir.BOTH && e is GoType.Chan && e.dir == ChanDir.RECV) paren { type(e) } else type(e)
+            }
+            is GoType.Func -> { w("func"); signature(t.sig) }
+            is GoType.Struct -> struct(t)
+            is GoType.Interface -> iface(t)
+            is GoType.Union -> join(t.terms, " | ") { if (it.tilde) w("~"); type(it.type) }
+            is GoType.Any -> w("any")
+        }
+    }
+
+    private fun struct(t: GoType.Struct) {
+        if (t.fields.isEmpty()) { w("struct{}"); return }
+        w("struct {"); nl()
+        indent++
+        val rows = t.fields.map { f ->
+            val ty = render(f.type)
+            val cells = mutableListOf<String>()
+            if (f.name != null) cells += f.name
+            cells += ty
+            if (f.tag != null) cells += if ('`' !in f.tag) "`${f.tag}`" else BasicLit.quote(f.tag)
+            // Row cells are tab-terminated except the last; multi-line types end alignment runs.
+            Row(cells, multiline = '\n' in ty)
+        }
+        align(rows).forEach { w(it); nl() }
+        indent--
+        w("}")
+    }
+
+    private fun iface(t: GoType.Interface) {
+        if (t.methods.isEmpty() && t.embeds.isEmpty()) { w("interface{}"); return }
+        w("interface {"); nl()
+        indent++
+        t.methods.forEach { m -> w(m.name); signature(m.sig); nl() }
+        t.embeds.forEach { type(it); nl() }
+        indent--
+        w("}")
+    }
+
+    /** Renders a type at indent 0 into a string (used for aligned struct rows). */
+    private fun render(t: GoType): String = Printer(lineDirectives).print(t)
+
+    private class Row(val cells: List<String>, val multiline: Boolean)
+
+    /**
+     * Minimal text/tabwriter emulation as used by gofmt (padding 1, spaces): a column is the cell at the same
+     * index in a run of consecutive rows that all have a tab-terminated cell there; width is the run maximum + 1.
+     */
+    private fun align(rows: List<Row>): List<String> {
+        val widths = Array(rows.size) { IntArray(MAX_COLS) { 0 } }
+        for (c in 0 until MAX_COLS) {
+            var i = 0
+            while (i < rows.size) {
+                if (c < rows[i].cells.size - 1 && !rows[i].multiline) {
+                    var j = i
+                    var max = 0
+                    while (j < rows.size && c < rows[j].cells.size - 1 && !rows[j].multiline) {
+                        max = maxOf(max, rows[j].cells[c].length); j++
+                    }
+                    for (k in i until j) widths[k][c] = max + 1
+                    i = j
+                } else i++
+            }
+        }
+        return rows.mapIndexed { r, row ->
+            buildString {
+                row.cells.forEachIndexed { c, cell ->
+                    append(cell)
+                    if (c < row.cells.size - 1) repeat(maxOf(1, widths[r][c] - cell.length)) { append(' ') }
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val HEADER = "// Code generated by gokotlin. DO NOT EDIT."
+        private const val UNARY_PREC = 6
+        private const val HIGHEST_PREC = 7
+        private const val MAX_COLS = 3
+
+        fun print(node: GoNode, lineDirectives: LineDirectivePolicy = LineDirectivePolicy.None): String =
+            Printer(lineDirectives).print(node)
+    }
+}

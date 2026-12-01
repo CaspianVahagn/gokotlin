@@ -1,0 +1,1 @@
+pass_err.kt:2:16: error: Initializer type mismatch: expected 'Int', actual 'String'.

@@ -1,0 +1,118 @@
+package walk_test
+
+import (
+	"flag"
+	"os"
+	"reflect"
+	"testing"
+
+	"github.com/gokotlin/gokotlin/bind/internal/load"
+	"github.com/gokotlin/gokotlin/bind/internal/model"
+	"github.com/gokotlin/gokotlin/bind/internal/walk"
+)
+
+// Accepted so that `go test ./... -update` (golden rewrite in internal/app) does
+// not fail with an unknown flag here.
+var _ = flag.Bool("update", false, "no-op; see internal/app")
+
+func loadPkg(t *testing.T, path string) *model.Package {
+	t.Helper()
+	env := append(os.Environ(), "GOWORK=off")
+	pkgs, err := load.Packages("../../testdata/gomod", env, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return walk.Package(pkgs[0])
+}
+
+func find(t *testing.T, p *model.Package, name string) model.Type {
+	t.Helper()
+	for _, ty := range p.Types {
+		if ty.Name == name {
+			return ty
+		}
+	}
+	t.Fatalf("type %s not found", name)
+	return model.Type{}
+}
+
+func TestImplements(t *testing.T) {
+	p := loadPkg(t, "example.com/gomod/synthetic")
+	const s = "example.com/gomod/synthetic."
+	tests := []struct {
+		typ  string
+		want []model.Implements
+	}{
+		{"Dog", []model.Implements{{Iface: s + "Speaker"}}},
+		{"File", []model.Implements{{Iface: s + "Closer", ViaPointer: true}}},
+		{"Rock", nil},
+		{"Both", []model.Implements{{Iface: s + "Closer", ViaPointer: true}, {Iface: s + "Speaker"}}},
+		{"Impl", []model.Implements{{Iface: s + "Sealed"}}},
+		{"Name", []model.Implements{{Iface: s + "Speaker"}}},
+		{"Box", nil},     // generic: skipped
+		{"Speaker", nil}, // interfaces do not get IMPLEMENTS
+		{"Empty", nil},
+		{"Number", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.typ, func(t *testing.T) {
+			if got := find(t, p, tc.typ).Implements; !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("implements = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStdlibImplements(t *testing.T) {
+	tests := []struct {
+		pkg, typ string
+		want     model.Implements
+	}{
+		{"strings", "Builder", model.Implements{Iface: "io.Writer", ViaPointer: true}},
+		{"strings", "Reader", model.Implements{Iface: "io.Reader", ViaPointer: true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.pkg+"."+tc.typ, func(t *testing.T) {
+			got := find(t, loadPkg(t, tc.pkg), tc.typ).Implements
+			for _, g := range got {
+				if g == tc.want {
+					return
+				}
+			}
+			t.Errorf("%v lacks %v", got, tc.want)
+		})
+	}
+}
+
+func TestTypeRefKinds(t *testing.T) {
+	p := loadPkg(t, "example.com/gomod/synthetic")
+	box := find(t, p, "Box")
+	if len(box.TypeParams) != 1 || box.TypeParams[0].Constraint.Name != "any" {
+		t.Errorf("Box type params = %+v", box.TypeParams)
+	}
+	num := find(t, p, "Number")
+	u := num.Underlying
+	if u == nil || len(u.Unions) != 1 || len(u.Unions[0]) != 2 || !u.Unions[0][0].Tilde {
+		t.Errorf("Number underlying = %+v", u)
+	}
+	// Untranslatable constructs are recorded, not dropped.
+	var ptr *model.Value
+	for i := range p.Values {
+		if p.Values[i].Name == "RawPtr" {
+			ptr = &p.Values[i]
+		}
+	}
+	if ptr == nil || ptr.Type.Kind != "basic" || ptr.Type.Name != "unsafe.Pointer" {
+		t.Errorf("RawPtr = %+v", ptr)
+	}
+	var fn *model.Func
+	for i := range p.Funcs {
+		if p.Funcs[i].Name == "Sum" {
+			fn = &p.Funcs[i]
+		}
+	}
+	if fn == nil || !fn.Variadic || len(fn.TypeParams) != 1 ||
+		fn.TypeParams[0].Constraint.Name != "Number" || fn.Params[0].Type.Kind != "slice" {
+		t.Errorf("Sum = %+v", fn)
+	}
+}

@@ -1,0 +1,114 @@
+package walk
+
+import (
+	"go/types"
+	"sort"
+	"strings"
+
+	"github.com/gokotlin/gokotlin/bind/internal/model"
+	"golang.org/x/tools/go/packages"
+)
+
+// Interface satisfaction (S5-02).
+//
+// For every exported, non-generic, defined (non-alias) non-interface type T of
+// the bound package P, addImplements records each interface I in scope that
+// T or *T satisfies (types.Implements): viaPointer=false if T itself
+// satisfies I (then *T does too), viaPointer=true if only *T does.
+//
+// Interfaces in scope are the exported, non-generic, defined (non-alias)
+// interfaces declared in P and in the packages P imports directly, excluding
+// "internal" and "vendor" packages that Kotlin code could not import anyway.
+// The scope depends only on P, so the output does not change with the other
+// packages requested in the same run. An interface is skipped when it is:
+//   - empty (every type satisfies it),
+//   - constraint-only (its type set is not defined by methods alone),
+//   - generic (would need instantiation),
+//   - sealed (has unexported methods) and declared in another package than T.
+//
+// Generic named types T are skipped as well (no canonical instantiation).
+// Implements entries are sorted by interface path, then viaPointer.
+func addImplements(out *model.Package, pkg *packages.Package) {
+	ifaces := ifacesInScope(pkg)
+	if len(ifaces) == 0 {
+		return
+	}
+	scope := pkg.Types.Scope()
+	for i := range out.Types {
+		t := &out.Types[i]
+		if t.Kind != "named" && t.Kind != "struct" || len(t.TypeParams) > 0 {
+			continue
+		}
+		named, ok := scope.Lookup(t.Name).Type().(*types.Named)
+		if !ok {
+			continue
+		}
+		ptr := types.NewPointer(named)
+		for _, in := range ifaces {
+			if in.sealed && in.pkgPath != pkg.PkgPath {
+				continue
+			}
+			switch {
+			case types.Implements(named, in.iface):
+				t.Implements = append(t.Implements, model.Implements{Iface: in.name})
+			case types.Implements(ptr, in.iface):
+				t.Implements = append(t.Implements, model.Implements{Iface: in.name, ViaPointer: true})
+			}
+		}
+	}
+}
+
+type scopedIface struct {
+	name, pkgPath string
+	iface         *types.Interface
+	sealed        bool
+}
+
+func ifacesInScope(pkg *packages.Package) []scopedIface {
+	pkgs := []*types.Package{pkg.Types}
+	for _, imp := range pkg.Imports {
+		if !hidden(imp.PkgPath) && imp.Types != nil {
+			pkgs = append(pkgs, imp.Types)
+		}
+	}
+	seen := map[string]bool{}
+	var out []scopedIface
+	for _, p := range pkgs {
+		sc := p.Scope()
+		for _, n := range sc.Names() {
+			tn, ok := sc.Lookup(n).(*types.TypeName)
+			if !ok || !tn.Exported() || tn.IsAlias() {
+				continue
+			}
+			named, ok := tn.Type().(*types.Named)
+			if !ok || named.TypeParams().Len() > 0 {
+				continue
+			}
+			it, ok := named.Underlying().(*types.Interface)
+			if !ok || it.NumMethods() == 0 || !it.IsMethodSet() {
+				continue
+			}
+			key := p.Path() + "." + n
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			sealed := false
+			for i := 0; i < it.NumMethods(); i++ {
+				sealed = sealed || !it.Method(i).Exported()
+			}
+			out = append(out, scopedIface{name: key, pkgPath: p.Path(), iface: it, sealed: sealed})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].name < out[j].name })
+	return out
+}
+
+func hidden(path string) bool {
+	for _, e := range strings.Split(path, "/") {
+		if e == "internal" || e == "vendor" {
+			return true
+		}
+	}
+	return false
+}

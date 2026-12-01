@@ -1,0 +1,95 @@
+# 0001 · Frontend configuration: direct in-process FIR to IR, stdlib as sources
+
+## Status
+
+Accepted
+
+## Date
+
+2026-12-01
+
+## Context
+
+Plan §2 / `00-decisions.md` T3 left open how gokotlin drives the K2 frontend: (a) compile the stdlib to a klib and deserialize it, or (b) run FIR to IR in-process. Constraints: Kotlin 2.4.21 (`kotlin-compiler-embeddable`), a stdlib with **no JVM and no JS code**, and the IR inliner (S2-01) needs the bodies of stdlib `inline` functions. Ticket S0-01 built a throwaway prototype (`spikes/s0-01`) to decide. Facts below were produced by running it, not assumed.
+
+Verified in the 2.4.21 embeddable jar (no switch to unshaded `kotlin-compiler` needed): `cli.pipeline.web.*` (Web/Wasm phases), `fir.pipeline.*` (`convertToIrAndActualize`), `fir.backend.Fir2IrConverter`, `ir.inline.*` (`FunctionInlining`, `InlineFunctionResolver`), `backend.common.*`, `backend.wasm.*`. IntelliJ is shaded under `org.jetbrains.kotlin.com.intellij`.
+
+## Decision
+
+**Option (b): direct in-process FIR to IR. The gokotlin stdlib is compiled as Kotlin sources, in the same module as the user sources, on every compilation. No klib is produced or read.**
+
+### Session type and entry points
+
+- Wasm-style session: `org.jetbrains.kotlin.cli.common.prepareWasmSessions(...)` with `resolvedLibraries = emptyList()`, `DependencyListForCliModule` without dependencies, one source session. Target stays `WasmTarget.JS` (default). Reason: the Wasm builtins need no JS stdlib; the JS target would need `kotlin.js.*` declarations.
+- Sources are parsed with LightTree: `buildResolveAndCheckFirViaLightTree` (files = stdlib sources followed by user and generated binding sources).
+- FIR to IR: `AllModulesFrontendOutput(outputs).convertToIrAndActualize(Fir2IrExtensions.Default, Fir2IrConfiguration.forKlibCompilation(...), emptyList(), JsManglerIr, Fir2IrVisibilityConverter.Default, DefaultBuiltIns.Instance, ::IrTypeSystemContextImpl, null, { emptyList() })` yields `Fir2IrActualizedResult { irModuleFragment, irBuiltIns, symbolTable, ... }`. This is the body of `WebFir2IrPipelinePhase.transformFirToIr` without the library-descriptor loop.
+- Configuration must come from `CompilerConfiguration.create(diagnosticsCollector, messageCollector)` (registers `diagnosticFactoriesStorage` and the extension storage; a bare `CompilerConfiguration()` fails in `createSourceSession`). `LanguageVersionSettingsImpl(LATEST_STABLE, LATEST_STABLE, analysisFlags = ...)` carries the flags, `moduleName` and `wasmCompilation` are set on the configuration.
+- LightTree needs the IntelliJ application: `KotlinCoreEnvironment.createForProduction(disposable, configuration, EnvironmentConfigFiles.JS_CONFIG_FILES)` is called once and its result ignored (`@CoreEnvironmentDeprecation`). No stdlib roots are configured.
+
+### Flags
+
+| CLI flag in the research doc | How it is set | Needed |
+|---|---|---|
+| `-Xstdlib-compilation` | `AnalysisFlags.stdlibCompilation = true` | yes: fir2ir resolves builtins from the module itself (`IrBuiltInsOverFir.moduleDescriptor`), not from `moduleData.dependencies.first()` |
+| `-Xallow-kotlin-package` | `AnalysisFlags.allowKotlinPackage = true` | yes: sources declare `package kotlin` |
+| (none) | `AnalysisFlags.dontWarnOnErrorSuppression = true` | cosmetic, silences `ERROR_SUPPRESSION` for the bodyless stub declarations |
+| `-Xexpect-actual-classes`, `-Xklib-ir-inliner`, `-Xir-module-name`, `-Xsuppress-missing-builtins-error` | not set | no: they only matter for the klib-producing stdlib build |
+
+### Stdlib sources and inline bodies
+
+The stdlib and the user program are one FIR module, hence one `IrModuleFragment`: every stdlib `inline` function **has its body in the same IR tree**. The inliner needs no deserialization. Proof (`:spikes:s0-01:runInline`): stdlib `inline fun <R> run(block: () -> R): R = block()` called from user code is inlined by `FunctionInlining` with a 5-line `InlineFunctionResolver` that returns `symbol.owner` when `isInline && body != null`; the dump shows an `INLINED_BLOCK` whose `inlinedFunctionFileEntry` is the stdlib source file.
+
+Consequence for S2-01: use `ir.inline.FunctionInlining` + a custom `InlineFunctionResolver` (both `public abstract`). The ready-made `PreSerialization*FunctionInlining` classes are `internal` and cannot be used (their names are also crossed: `...IntraModule...` is built with `inlineCrossModuleFunctions = true`).
+
+### Platform checkers
+
+`runPlatformCheckers` (the Wasm-JS/WASI FIR checker set) must **not** be called. Both sets reject things the dialect needs: `external fun` gives `WRONG_JS_INTEROP_TYPE` (JS) or `WASI_EXTERNAL_FUNCTION_WITHOUT_IMPORT` (WASI); Wasm-JS also registers `FirWasmJsCastChecker`/`FirWasmJsEqualityChecker` as session components. The common checkers run inside `resolveAndCheckFir` (`MppCheckerKind.Common`) and are kept. Verified with `:spikes:s0-01:runExternalNoPlatformCheckers`. `runWebKlibCallCheckers` / `WasmKlibCheckers` (IR level, in `WebFir2IrPipelinePhase`) are likewise not called. Go-specific restrictions become gokotlin diagnostics in the backend (CLAUDE.md convention), not FIR checkers.
+
+### Internal APIs used (S9.2 upgrade checklist)
+
+All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may be used in `:compiler:backend`.
+
+| Area | Class / function | Package | Where |
+|---|---|---|---|
+| config | `CompilerConfiguration.Companion.create`, `diagnosticsCollector`, `diagnosticFactoriesStorage` | `org.jetbrains.kotlin.cli` / `.cli.common` | bridge |
+| config | `CompilerConfiguration.Internals`, `MessageCollectorAccess` (opt-ins), `languageVersionSettings`, `moduleName`, `messageCollector` | `org.jetbrains.kotlin.config` | bridge |
+| config | `wasmCompilation`, `wasmTarget` | `org.jetbrains.kotlin.js.config`, `org.jetbrains.kotlin.wasm.config` | bridge |
+| flags | `AnalysisFlags.stdlibCompilation`, `.allowKotlinPackage`, `.dontWarnOnErrorSuppression`, `LanguageVersionSettingsImpl` | `org.jetbrains.kotlin.config` | bridge |
+| environment | `KotlinCoreEnvironment.createForProduction`, `EnvironmentConfigFiles` | `org.jetbrains.kotlin.cli.jvm.compiler` | bridge |
+| sessions | `prepareWasmSessions`, `SessionWithSources` | `org.jetbrains.kotlin.cli.common` (`FirSessionConstructionUtils.kt`) | bridge |
+| sessions | `DependencyListForCliModule`, `FirWasmSessionFactory` (indirect) | `org.jetbrains.kotlin.fir`, `.fir.session` | bridge |
+| FIR | `buildResolveAndCheckFirViaLightTree`, `runPlatformCheckers` (not called), `SingleModuleFrontendOutput`, `AllModulesFrontendOutput` | `org.jetbrains.kotlin.fir.pipeline` | bridge |
+| FIR | `KtIoFileSourceFile`, `KtSourceFile`, `DiagnosticsCollectorImpl`, `KtDiagnostic` | `org.jetbrains.kotlin`, `.diagnostics.impl` | bridge |
+| fir2ir | `convertToIrAndActualize`, `Fir2IrActualizedResult`, `Fir2IrConfiguration.forKlibCompilation`, `Fir2IrExtensions.Default`, `Fir2IrVisibilityConverter.Default` | `org.jetbrains.kotlin.fir.pipeline`, `.fir.backend` | bridge |
+| fir2ir | `JsManglerIr`, `IrTypeSystemContextImpl`, `DefaultBuiltIns.Instance` | `org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir`, `.ir.types`, `.builtins` | bridge |
+| inliner | `FunctionInlining`, `InlineFunctionResolver`, `PreSerializationLoweringContext`, `PreSerializationSymbols.Impl`, `BodyLoweringPass` | `org.jetbrains.kotlin.ir.inline`, `.backend.common`, `.backend.common.ir` | backend |
+| IR | `IrModuleFragment`, `IrBuiltIns`, `dump()`, `KtDiagnosticReporterWithImplicitIrBasedContext` | `org.jetbrains.kotlin.ir.*` | backend / driver (`irDump`) |
+
+### Rules for the stub stdlib (details in `docs/research/s0-01-builtins.md`)
+
+- Eager builtin set (all primitives, 9 array classes, ~30 collection/reflect/function interfaces, `Enum`, `Annotation`, `Deprecated`, `Comparable`, `Throwable`) must exist; fir2ir throws `Class ... is not found` otherwise.
+- `Enum` constructor parameters need default values.
+- Bodyless declarations use `@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", ...)` (as the JVM builtins do) or real bodies.
+
+### Int constant folding (input for S0-09)
+
+- `const val K = 2147483647 + 1` is folded **in the frontend** to `-2147483648` (32-bit wrap) by `FirExpressionEvaluator` (`org.jetbrains.kotlin.fir.expressions`, `isCompileTimeBuiltinCall`: callee must be `fromStdlib()` and match a built-in operation table keyed on `callableId` and operand types). Same evaluator for annotation arguments and default values.
+- Plain expressions (`val a = 2147483647 + 1`, `1 + 2 * 3`) are **not** folded by FIR or fir2ir: the IR keeps `CALL Int.plus` with `CONST Int` arguments (`:spikes:s0-01:runFold`). Folding of those happens only in IR lowerings we choose to run (`ConstEvaluationLowering`).
+- No flag that changes the width or disables the evaluator was found in the evaluator source (only the `IntrinsicConstEvaluation` language feature switches between table lookup and `@IntrinsicConstEvaluation`-annotated functions; not tested). Integer literal typing (ILT, `2147483648` typed as `Long`) is frontend logic too; not tested. If D1 (`Int` = 64-bit) is kept, `const val` arithmetic and literal range checks need a decision in S0-09 (options: reject/diagnose in the bridge by walking FIR, or re-evaluate `const` initializers from the IR).
+
+## Consequences
+
+- **S0-02** (bridge): implement exactly the pipeline above behind `FrontendBridge`; expose `IrModuleFragment` + `IrBuiltIns` + our own diagnostics type, never FIR types. Delete `spikes/` afterwards. Configuration/opt-in details in this ADR are the starting point.
+- **S0-03** (stdlib): the stdlib is a plain source directory with `package kotlin...` declarations; no klib, no Gradle task that compiles it to an artifact. `:stdlib` only packages the `.kt` files (and `rt/` Go runtime). Start from the eager list in the builtins doc. Frontend cost grows with stdlib size on every run; spike with 16 tiny files: about 1.7 s wall including JVM start. Re-measure after S2; klib caching (option a) stays the escape hatch (Q23).
+- **S2-01** (inliner): bodies are available for free; write a gokotlin `InlineFunctionResolver` (and own `PreSerializationSymbols`, since the Web/Wasm ones eagerly require `kotlin.internal.SharedVariableBox`, `...SyntheticConstructorMarker`; they are unused for Go). Do not run `SharedVariablesLowering`.
+- `docs/spec/01-pipeline.md` flow shows "gokotlin stdlib klib/IR" as an input to FIR; it is actually "stdlib sources" in the same FIR session. Update the diagram when S0-02 lands (not changed by the spike).
+- Dialect doc: no user-visible change.
+- Risks: (1) error-suppression for bodyless stubs is officially unspecified; (2) `DefaultBuiltIns.Instance` reads descriptor builtins from the compiler's own classpath (Q20); (3) every Kotlin bump may move the internals listed above.
+
+## Alternatives rejected
+
+- **(a) klib then deserialize** (`WebKlibSerializationPipelinePhase`, `WebIrLoadingPipelinePhase`, `WebKlibInliningPipelinePhase` exist in the jar): gives incremental stdlib builds and pre-inlined bodies, but needs the klib writer, `JsFactories` descriptor loading, mangler consistency, `-Xklib-ir-inliner` semantics and the `NonLinkingIrInlineFunctionDeserializer` path for cross-module inline bodies, plus a stdlib build step in Gradle. None of it is needed to reach the milestone M0 goal. Not prototyped (time-box); revisit if stdlib compile time dominates (Q23).
+- **JS-like session** (`prepareJsSessions`): needs the JS builtins/`kotlin.js` declarations and JS checkers; no benefit.
+- **Common/metadata session**: no fir2ir for platform code; actualization pipeline unnecessary here.
+- **Reusing `WasmPreSerializationLoweringContext`**: constructing it throws (`kotlin/internal/SharedVariableBox is not found`); a gokotlin context is a few lines (see `spikes/s0-01/.../Main.kt` `runInliner`).
+- **Switching to unshaded `kotlin-compiler`**: not needed, all required classes are in the embeddable jar.

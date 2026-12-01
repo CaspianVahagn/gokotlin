@@ -1,0 +1,173 @@
+package gokotlin.tests
+
+import gokotlin.driver.Driver
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+
+/**
+ * Runs golden cases through the flow of spec 07#golden-case-flow-gradlew-goldentest.
+ *
+ * - [goldenRoot]: directory with the cases; diagnostics are rendered relative to it (`name.kt:3:5: error: ...`).
+ * - [workRoot]: per-case output module `<workRoot>/<case>/` (go.mod + generated `.go`), recreated on every run.
+ * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
+ * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
+ * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
+ */
+class GoldenRunner(
+    private val goldenRoot: Path,
+    private val workRoot: Path,
+    private val rtDir: Path,
+    private val updateGolden: Boolean = false,
+    private val afterCompile: (Case, List<Path>) -> Unit = { _, _ -> },
+    private val parallelism: Int = minOf(4, Runtime.getRuntime().availableProcessors()),
+) {
+    /** The frontend bridge is one-at-a-time (Q27); everything after compilation runs in parallel. */
+    private val compileLock = Any()
+
+    /** Results in case-name order regardless of completion order. */
+    fun runAll(only: String? = null): List<CaseResult> {
+        val cases = Case.discover(goldenRoot).filter { only == null || it.name == only }
+        val pool = Executors.newFixedThreadPool(parallelism.coerceAtLeast(1))
+        try {
+            return cases.map { c -> pool.submit(Callable { runCase(c) }) }.map { it.get() }
+        } finally {
+            pool.shutdown()
+        }
+    }
+
+    fun runCase(c: Case): CaseResult {
+        try {
+            return flow(c)
+        } catch (e: Exception) {
+            return fail(c, FailKind.COMPILE, "compile", "runner error: $e")
+        }
+    }
+
+    private fun flow(c: Case): CaseResult {
+        c.text("skip")?.let { return CaseResult(c.name, Status.SKIP, null, "skip", it.trim()) }
+
+        val out = workRoot.resolve(c.name)
+        out.toFile().deleteRecursively()
+        Files.createDirectories(out)
+
+        // compile -> out/<case>/*.go
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, goldenRoot) }
+        val errExpected = c.text("err")
+        if (compiled.exitCode == 1) {
+            val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
+            val got = normalize(compiled.diagnostics.joinToString("\n"))
+            return if (got == normalize(expected)) CaseResult(c.name, Status.PASS, null, "diag")
+            else fail(c, FailKind.DIAG_DIFF, "diag", diff(normalize(expected), got))
+        }
+        if (compiled.exitCode != 0) return fail(c, FailKind.COMPILE, "compile", compiled.internalError ?: "internal error (exit ${compiled.exitCode})")
+        if (errExpected != null) return fail(c, FailKind.DIAG_DIFF, "diag", "expected diagnostics, but the case compiled:\n${normalize(errExpected)}")
+
+        val goFiles = compiled.files
+        afterCompile(c, goFiles)
+        writeGoMod(out, goFiles)
+
+        // gofmt -l
+        val fmt = GoTool.gofmtList(out, goFiles)
+        if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return fail(c, FailKind.GOFMT, "gofmt", "gofmt -l lists:\n${fmt.stdout}${fmt.stderr}")
+
+        // go vet
+        val vet = GoTool.vet(out)
+        if (vet.exit != 0) return fail(c, FailKind.VET, "vet", vet.stderr + vet.stdout)
+
+        // expected .go files
+        for (f in goFiles) {
+            val expected = c.dir.resolve(f.fileName.toString())
+            val actual = Files.readString(f)
+            if (Files.isRegularFile(expected)) {
+                val want = Files.readString(expected)
+                if (want == actual) continue
+                if (updateGolden) Files.writeString(expected, actual)
+                else return fail(c, FailKind.GOLDEN_DIFF, "golden", "${expected.fileName}:\n" + diff(want, actual))
+            } else if (updateGolden) {
+                Files.writeString(expected, actual)
+            }
+        }
+
+        // go run
+        val run = GoTool.run(out)
+        val panicSpec = c.text("panic")
+        if (run.timedOut) return fail(c, FailKind.RUNTIME, "run", "go run timed out\n${run.stderr}")
+        if (panicSpec != null) {
+            if (run.exit == 0) return fail(c, FailKind.TRACE, "run", "expected a panic (.panic exists) but the program exited 0")
+            val missing = panicSpec.lines().map { it.trim() }.filter { it.isNotEmpty() }.filter { it !in run.stderr }
+            if (missing.isNotEmpty()) return fail(c, FailKind.TRACE, "run", "stderr lacks ${missing.joinToString()}:\n${run.stderr}")
+        } else if (run.exit != 0) {
+            return fail(c, FailKind.RUNTIME, "run", "exit ${run.exit}\n${run.stderr}")
+        }
+
+        // stdout == .out
+        val want = c.text("out")
+        if (want == null) {
+            return if (panicSpec != null) CaseResult(c.name, Status.PASS, null, "run")
+            else fail(c, FailKind.STDOUT_DIFF, "stdout", "case has no .out file")
+        }
+        return if (run.stdout == want) CaseResult(c.name, Status.PASS, null, "stdout")
+        else fail(c, FailKind.STDOUT_DIFF, "stdout", diff(want, run.stdout))
+    }
+
+    private fun writeGoMod(out: Path, goFiles: List<Path>) {
+        val usesRt = goFiles.any { Files.readString(it).contains("\"$RT_MODULE") }
+        val sb = StringBuilder("module goldencase\n\ngo 1.27\n")
+        if (usesRt) sb.append("\nrequire $RT_MODULE v0.0.0\n\nreplace $RT_MODULE => ${rtDir.toAbsolutePath().normalize()}\n")
+        Files.writeString(out.resolve("go.mod"), sb.toString())
+    }
+
+    private fun fail(c: Case, kind: FailKind, stage: String, detail: String) = CaseResult(c.name, Status.FAIL, kind, stage, detail)
+
+    private fun normalize(s: String): String = s.lines().joinToString("\n") { it.trimEnd() }.trim()
+
+    private fun diff(expected: String, actual: String): String {
+        val e = expected.lines()
+        val a = actual.lines()
+        val i = (0 until minOf(e.size, a.size)).firstOrNull { e[it] != a[it] } ?: minOf(e.size, a.size)
+        return "first difference at line ${i + 1}:\n  expected: ${e.getOrNull(i) ?: "<end>"}\n  actual:   ${a.getOrNull(i) ?: "<end>"}"
+    }
+
+    companion object {
+        const val RT_MODULE = "github.com/gokotlin/gokotlin/rt"
+
+        /** Summary table: case, stage, status; details of every FAIL below it. */
+        fun summary(results: List<CaseResult>): String {
+            val w = maxOf(4, results.maxOfOrNull { it.name.length } ?: 0)
+            val sb = StringBuilder()
+            sb.appendLine("%-${w}s  %-8s  %s".format("case", "stage", "result"))
+            for (r in results) {
+                val res = if (r.status == Status.FAIL) "FAIL (${r.kind!!.label})" else r.status.name
+                sb.appendLine("%-${w}s  %-8s  %s".format(r.name, r.stage, res))
+            }
+            val n = { s: Status -> results.count { it.status == s } }
+            sb.appendLine("${n(Status.PASS)} passed, ${n(Status.FAIL)} failed, ${n(Status.SKIP)} skipped")
+            for (r in results) {
+                if (r.status == Status.FAIL || r.status == Status.SKIP && r.detail.isNotEmpty()) {
+                    sb.appendLine().appendLine("${r.status} ${r.name}: ${r.detail.prependIndent("  ").trimStart()}")
+                }
+            }
+            return sb.toString()
+        }
+    }
+}
+
+/** CLI entry: `--golden <dir> --work <dir> --rt <dir> [--case <name>] [--update-golden]`. Exit 1 on any FAIL, 2 on usage errors. */
+fun main(args: Array<String>) {
+    fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
+    val cwd = Path.of("").toAbsolutePath()
+    val golden = Path.of(opt("--golden") ?: "tests/golden").toAbsolutePath()
+    val work = Path.of(opt("--work") ?: "build/golden").toAbsolutePath()
+    val rt = Path.of(opt("--rt") ?: "rt").toAbsolutePath()
+    val only = opt("--case")?.takeIf { it.isNotBlank() }
+    val update = "--update-golden" in args
+    if (only != null && Case.discover(golden).none { it.name == only }) {
+        System.err.println("no golden case '$only' in $golden (cwd $cwd)")
+        kotlin.system.exitProcess(2)
+    }
+    val results = GoldenRunner(golden, work, rt, update).runAll(only)
+    print(GoldenRunner.summary(results))
+    kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)
+}
