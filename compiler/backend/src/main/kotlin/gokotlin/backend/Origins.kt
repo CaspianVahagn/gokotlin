@@ -24,4 +24,10 @@ object GoktOrigins {
 
     /** `IrDoWhileLoop` whose test was moved into the body as `if (!cond) break` (a `continue` in it would skip that test). */
     val DO_WHILE = IrStatementOriginImpl("GOKT_DO_WHILE")
+
+    /**
+     * Initializer of a top-level property that needs statements (S1-09): `IrBlock` whose only statement is a local-function-shaped
+     * `IrSimpleFunction` (no parameters, returns the property type). Printed as `func() T { ... }()`.
+     */
+    val INIT_FUNC = IrStatementOriginImpl("GOKT_INIT_FUNC")
 }

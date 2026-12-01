@@ -8,7 +8,12 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.codegen.TempNames
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -55,15 +60,47 @@ import org.jetbrains.kotlin.name.Name
  */
 class ExpressionToStatementLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        for (file in module.files) for (d in file.declarations) declaration(d, ctx)
+        for (file in module.files) for (d in file.declarations) declaration(d, ctx, file)
     }
 
-    private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext) {
+    private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
             is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
-            is IrClass -> d.declarations.forEach { declaration(it, ctx) }
+            is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
+            is IrProperty -> {
+                d.getter?.let { declaration(it, ctx, file) }
+                d.setter?.let { declaration(it, ctx, file) }
+                d.backingField?.let { initializer(it, ctx, file) }
+            }
             else -> {}
         }
+    }
+
+    /**
+     * The initializer of a top-level property (S1-09) is lowered like the body of a function `() -> T` that returns it. When that
+     * needs no statements the initializer stays the plain expression; otherwise it becomes a block of origin
+     * [GoktOrigins.INIT_FUNC] holding that function, which IrToGo prints as `var x = func() T { ...; return v }()`.
+     */
+    private fun initializer(field: IrField, ctx: GoktContext, file: IrFile) {
+        val body = field.initializer ?: return
+        val init = body.expression
+        if (init is IrConst) return
+        val fn = ctx.irBuiltIns.irFactory.buildFun {
+            name = Name.identifier("<init-${field.name}>")
+            returnType = field.type
+            startOffset = init.startOffset
+            endOffset = init.endOffset
+        }
+        fn.parent = file
+        val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
+        block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
+        fn.body = block
+        FunctionLowering(fn, ctx, ClosureWrites.of(fn)).run()
+        val single = block.statements.singleOrNull() as? IrReturn
+        if (single != null) { body.expression = single.value; return }
+        val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
+        wrapper.statements += fn
+        body.expression = wrapper
     }
 }
 
@@ -169,6 +206,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
             }
 
+            override fun visitStringConcatenation(expression: IrStringConcatenation) {
+                if (hasClosureHazard(expression.arguments)) found = true else super.visitStringConcatenation(expression)
+            }
+
             override fun visitVariable(declaration: IrVariable) {
                 if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) found = true else super.visitVariable(declaration)
             }
@@ -209,6 +250,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
             }
 
+            override fun visitStringConcatenation(expression: IrStringConcatenation) {
+                if (hasClosureHazard(expression.arguments)) found = true else super.visitStringConcatenation(expression)
+            }
+
             override fun visitFunction(declaration: IrFunction) {}
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
         }, null)
@@ -228,6 +273,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 out += s
             }
             is IrSetValue -> { s.value = value(s.value, out); out += s }
+            is IrSetField -> { s.value = value(s.value, out); out += s }
             is IrReturn -> { s.value = value(s.value, out); out += s }
             is IrThrow -> { s.value = value(s.value, out); out += s }
             is IrTypeOperatorCall ->
@@ -266,19 +312,39 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         when (c.origin) {
             IrStatementOrigin.POSTFIX_INCR, IrStatementOrigin.POSTFIX_DECR -> {
                 val tmp = st.getOrNull(0) as? IrVariable ?: return null
-                val set = st.getOrNull(1) as? IrSetValue ?: return null
-                val call = set.value as? IrCall ?: return null
-                val read = tmp.initializer as? IrGetValue ?: return null
-                if (st.size != 3 || read.symbol != set.symbol || (call.arguments[0] as? IrGetValue)?.symbol != tmp.symbol) return null
-                call.arguments[0] = IrGetValueImpl(read.startOffset, read.endOffset, read.type, read.symbol, null)
+                val init = tmp.initializer ?: return null
+                val set = st.getOrNull(1) ?: return null
+                if (st.size != 3 || (st[2] as? IrGetValue)?.symbol != tmp.symbol) return null
+                val call: IrCall
+                when {
+                    set is IrSetValue && init is IrGetValue && init.symbol == set.symbol -> call = set.value as? IrCall ?: return null
+                    set is IrCall && isDefaultSetter(set) && init is IrCall && isGetterOf(init, set) -> call = set.arguments.last() as? IrCall ?: return null
+                    else -> return null
+                }
+                if ((call.arguments[0] as? IrGetValue)?.symbol != tmp.symbol) return null
+                // `{ val tmp = i; i = tmp.inc(); tmp }` -> `i = i.inc()`: the temporary read becomes a read of the variable itself
+                call.arguments[0] = if (init is IrGetValue) IrGetValueImpl(init.startOffset, init.endOffset, init.type, init.symbol, null) else init
                 return set
             }
             IrStatementOrigin.PREFIX_INCR, IrStatementOrigin.PREFIX_DECR -> {
-                val set = st.getOrNull(0) as? IrSetValue ?: return null
-                return if (st.size == 2 && (st[1] as? IrGetValue)?.symbol == set.symbol) set else null
+                val set = st.getOrNull(0) ?: return null
+                if (st.size != 2) return null
+                return when {
+                    set is IrSetValue && (st[1] as? IrGetValue)?.symbol == set.symbol -> set
+                    set is IrCall && isDefaultSetter(set) && (st[1] as? IrCall)?.let { isGetterOf(it, set) } == true -> set
+                    else -> null
+                }
             }
             else -> return null
         }
+    }
+
+    private fun isDefaultSetter(c: IrCall): Boolean = Builtins.classify(c.symbol.owner, c.arguments.size) is CalleeKind.PropertyWrite
+
+    /** [get] reads the property that the setter call [set] writes (both default accessors of a top-level property). */
+    private fun isGetterOf(get: IrCall, set: IrCall): Boolean {
+        val g = get.symbol.owner.correspondingPropertySymbol
+        return g != null && g == set.symbol.owner.correspondingPropertySymbol && Builtins.classify(get.symbol.owner, get.arguments.size) is CalleeKind.PropertyRead
     }
 
     private fun whileLoop(w: IrWhileLoop, out: MutableList<IrStatement>) {
@@ -369,6 +435,15 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 e
             }
             is IrMemberAccessExpression<*> -> { operands(e.arguments, pre); e }
+            is IrVararg -> {
+                val parts = e.elements.map { (it as? IrSpreadElement)?.expression ?: it as IrExpression }.toMutableList<IrExpression?>()
+                operands(parts, pre)
+                e.elements.forEachIndexed { i, el ->
+                    val v = parts[i]!!
+                    if (el is IrSpreadElement) el.expression = v else e.elements[i] = v
+                }
+                e
+            }
             else -> e
         }
     }
@@ -381,7 +456,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>) {
         val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { value(it, p) } } }
         val last = parts.indexOfLast { it.first.isNotEmpty() }
-        val lastCall = if (closureWrites.isEmpty) -1 else parts.indexOfLast { p -> p.second?.let { containsCall(it) } == true }
+        val lastCall = parts.indexOfLast { p -> p.second?.let { containsCall(it) } == true }
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
@@ -399,16 +474,25 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
 
     /** True when an operand reads a closure-assigned `var` and a later operand contains a call. */
     private fun hasClosureHazard(args: List<IrExpression?>): Boolean {
-        if (closureWrites.isEmpty) return false
         val firstRead = args.indexOfFirst { it != null && readsClosureVar(it) }
         return firstRead >= 0 && args.drop(firstRead + 1).any { it != null && containsCall(it) }
     }
 
+    /**
+     * True when [e] reads something that a call elsewhere may change: a `var` that a closure assigns (Q41), a `var` top-level property
+     * (S1-09, Q48) or an array element. Go leaves the order of such a read and a later call unspecified.
+     */
     private fun readsClosureVar(e: IrElement): Boolean {
         var found = false
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
             override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in closureWrites) found = true }
+            override fun visitCall(expression: IrCall) {
+                val callee = expression.symbol.owner
+                val kind = Builtins.classify(callee, expression.arguments.size)
+                if ((kind is CalleeKind.PropertyRead && callee.correspondingPropertySymbol?.owner?.isVar == true) || (kind is CalleeKind.ArrayOp && kind.op == "get")) found = true
+                else super.visitCall(expression)
+            }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
         }, null)
         return found
@@ -442,7 +526,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
             override fun visitCall(expression: IrCall) {
                 val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
-                if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive) super.visitCall(expression) else found = true
+                if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive || kind is CalleeKind.StringPlus || kind is CalleeKind.ArrayOp ||
+                    kind is CalleeKind.ArrayFactory || kind is CalleeKind.PropertyRead) super.visitCall(expression) else found = true
             }
             override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
         }, null)

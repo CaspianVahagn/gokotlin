@@ -1,0 +1,207 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.Builtins
+import gokotlin.backend.CalleeKind
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktDiagnostic
+import gokotlin.backend.GoktLowering
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationParent
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
+import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.Name
+
+/**
+ * S1-06 default arguments at the call site (spec 03-core-language.md#functions--lambdas-s1-06--s1-09). fir2ir leaves a `null`
+ * argument slot where a call omits a parameter that has a default; this pass puts a copy of the default expression there, so no
+ * `$default` stub function exists (`DefaultArgumentStubGenerator` was evaluated and rejected: it produces exactly those stubs).
+ *
+ * - The copy reads the *call's* values for the parameters it mentions (`fun f(a: Int, b: Int = a * 2)`, `f(x)` becomes `f(x, x*2)`).
+ * - Kotlin evaluates the passed arguments in order, then the defaults. Go evaluates `f(p(), d())` left to right, which differs when
+ *   a default sits left of a passed argument (`f(1, c = z())` with a `b = y()` default). So when a default has any effect or
+ *   reads global state (it contains a call) every passed argument that is not trivially pure moves into a temporary first, and
+ *   a passed argument that a default reads and that is not a constant or a `val` read is moved too (it must not run twice).
+ *   Temporaries go into an `ARGUMENTS_REORDERING_FOR_CALL` block, the shape fir2ir uses for named arguments, which the expression
+ *   lowering turns into statements before the call.
+ * - Every node of the copy gets the offsets of the call, so `//line` points at the call site, not at the declaration.
+ *
+ * Named arguments need nothing here: fir2ir already evaluates them in source order into temporaries and passes them positionally.
+ * A vararg parameter has no default; an omitted vararg stays `null` and means an empty list (IrToGo).
+ */
+class DefaultArgsLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx))
+    }
+
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext) : IrElementTransformerVoid() {
+        private val kit = IrKit(ctx)
+        private var parent: IrDeclarationParent = file
+        private var depth = 0
+
+        override fun visitFunction(declaration: IrFunction): IrStatement {
+            val saved = parent
+            parent = declaration
+            try { return super.visitFunction(declaration) } finally { parent = saved }
+        }
+
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            return fill(expression)
+        }
+
+        private fun fill(call: IrCall): IrExpression {
+            val callee = call.symbol.owner
+            val params = callee.parameters
+            if (call.arguments.size != params.size) return call
+            val missing = params.indices.filter { call.arguments[it] == null && params[it].defaultValue != null }
+            if (missing.isEmpty()) return call
+            if (depth >= MAX_DEPTH) {
+                report(call, "default arguments of ${callee.name} nest too deeply (a default that calls its own function?)")
+                return call
+            }
+            depth++
+            try { return fillMissing(call, callee, missing) } finally { depth-- }
+        }
+
+        private fun fillMissing(call: IrCall, callee: IrSimpleFunction, missing: List<Int>): IrExpression {
+            val params = callee.parameters
+            val index = HashMap<IrValueSymbol, Int>()
+            params.forEachIndexed { i, p -> index[p.symbol] = i }
+
+            // the defaults, copied and given the call's offsets; the parameters they mention are substituted below
+            val copies = HashMap<Int, IrExpression>()
+            for (i in missing) {
+                val copy = params[i].defaultValue!!.expression.deepCopyWithSymbols(parent)
+                setOffsets(copy, call.startOffset, call.endOffset)
+                copies[i] = copy
+            }
+            val impure = copies.values.any { hasCall(it) }
+            val referenced = HashSet<Int>()
+            for (copy in copies.values) referenced += mentioned(copy, index)
+
+            // which operands move into temporaries
+            val spill = LinkedHashSet<Int>()
+            for (i in params.indices) {
+                val arg = call.arguments[i]
+                if (arg != null) {
+                    if ((impure && !kit.isPure(arg)) || (i in referenced && !stable(arg))) spill += i
+                } else if (i in copies && i in referenced && !stable(copies.getValue(i))) {
+                    spill += i
+                }
+            }
+            // a default that moves into a temporary runs after the passed arguments: they have to be in temporaries before it
+            if (spill.any { call.arguments[it] == null }) {
+                for (i in params.indices) if (call.arguments[i] != null && !kit.isPure(call.arguments[i]!!)) spill += i
+            }
+
+            val temps = HashMap<Int, IrVariable>()
+            val decls = ArrayList<IrStatement>()
+            fun spillOf(i: Int, e: IrExpression) {
+                val t = buildVariable(parent, e.startOffset, e.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), e.type, isVar = false)
+                t.initializer = e
+                temps[i] = t
+                decls += t
+            }
+            // provided arguments first (source order), then the defaults in declaration order
+            val resolved = HashMap<Int, IrExpression>()
+            for (i in params.indices) call.arguments[i]?.let { resolved[i] = it }
+            fun valueOf(i: Int, at: IrElement): IrExpression? {
+                temps[i]?.let { return IrGetValueImpl(at.startOffset, at.endOffset, it.type, it.symbol, null) }
+                val e = resolved[i] ?: return null
+                return if (i in referenced && stable(e)) e.deepCopyWithSymbols(parent) else e
+            }
+            for (i in params.indices) {
+                val arg = call.arguments[i] ?: continue
+                if (i in spill) spillOf(i, arg)
+            }
+            for (i in missing) {
+                val substituted = substitute(copies.getValue(i), index) { j -> valueOf(j, call) }
+                val filled = substituted.transform(this, null) as IrExpression // defaults of the calls inside the default
+                resolved[i] = filled
+                if (i in spill) spillOf(i, filled)
+            }
+
+            for (i in params.indices) {
+                if (i in missing || call.arguments[i] != null) {
+                    val arg = if (i in temps) IrGetValueImpl(call.startOffset, call.endOffset, temps.getValue(i).type, temps.getValue(i).symbol, null) else resolved[i]
+                    call.arguments[i] = arg
+                }
+            }
+            if (decls.isEmpty()) return call
+            val block = IrBlockImpl(call.startOffset, call.endOffset, call.type, IrStatementOrigin.ARGUMENTS_REORDERING_FOR_CALL)
+            block.statements += decls
+            block.statements += call
+            return block
+        }
+
+        /** Constants and reads of a `val` / parameter / temporary: the same value however often and whenever they are evaluated. */
+        private fun stable(e: IrExpression): Boolean = e is IrConst || kit.isStable(e) && e is IrGetValue
+
+        /** Replaces the reads of parameters of the callee in [e] by [value] of that parameter. */
+        private fun substitute(e: IrExpression, index: Map<IrValueSymbol, Int>, value: (Int) -> IrExpression?): IrExpression =
+            e.transform(object : IrElementTransformerVoid() {
+                override fun visitGetValue(expression: IrGetValue): IrExpression {
+                    val i = index[expression.symbol] ?: return expression
+                    return value(i) ?: expression
+                }
+            }, null) as IrExpression
+
+        private fun mentioned(e: IrExpression, index: Map<IrValueSymbol, Int>): Set<Int> {
+            val found = HashSet<Int>()
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { index[expression.symbol]?.let { found += it } }
+            }, null)
+            return found
+        }
+
+        /** True when evaluating [e] may have an effect or read mutable state: anything but constants, reads and primitive operators. */
+        private fun hasCall(e: IrExpression): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitCall(expression: IrCall) {
+                    val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
+                    if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive || kind is CalleeKind.StringPlus) super.visitCall(expression) else found = true
+                }
+                override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
+            }, null)
+            return found
+        }
+
+        private fun setOffsets(e: IrElement, start: Int, end: Int) {
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) {
+                    element.startOffset = start
+                    element.endOffset = end
+                    element.acceptChildren(this, null)
+                }
+            }, null)
+        }
+
+        private fun report(at: IrElement, message: String) {
+            val fe = file.fileEntry
+            val line = if (at.startOffset >= 0) fe.getLineNumber(at.startOffset) + 1 else 0
+            val col = if (at.startOffset >= 0) fe.getColumnNumber(at.startOffset) + 1 else 0
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, line, col, "unsupported: $message"))
+        }
+    }
+
+    private companion object {
+        const val MAX_DEPTH = 16
+    }
+}

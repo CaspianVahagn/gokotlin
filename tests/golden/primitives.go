@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"math"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line primitives.kt:1:1
@@ -19,16 +21,16 @@ func widths() {
 	fmt.Println(l)
 	fmt.Println(s)
 	fmt.Println(b)
-	fmt.Println(f)
-	fmt.Println(d)
+	fmt.Println(rt.FormatFloat(f))
+	fmt.Println(rt.FormatDouble(d))
 	fmt.Println(big)
 	fmt.Println(int(b) + int(b))
 	fmt.Println(int(s) * 2)
 	fmt.Println(int64(i) + big)
 	fmt.Println(int64(i) + big)
-	fmt.Println(f * 3)
-	fmt.Println(d + float64(i))
-	fmt.Println(float64(f) * 3)
+	fmt.Println(rt.FormatFloat(f * 3))
+	fmt.Println(rt.FormatDouble(d + float64(i)))
+	fmt.Println(rt.FormatDouble(float64(f) * 3))
 }
 
 func division() {
@@ -37,9 +39,9 @@ func division() {
 	a := -7
 	fmt.Println(a / 2)
 	fmt.Println(a % 3)
-	fmt.Println(7.5 / 2)
-	fmt.Println(math.Mod(7.5, 2))
-	fmt.Println(math.Mod(-7.5, 2))
+	fmt.Println(rt.FormatDouble(7.5 / 2))
+	fmt.Println(rt.FormatDouble(math.Mod(7.5, 2)))
+	fmt.Println(rt.FormatDouble(math.Mod(-7.5, 2)))
 }
 
 func bits() {
@@ -91,7 +93,7 @@ func counters() {
 	d := 1.5
 	d += 1
 	d *= 3
-	fmt.Println(d)
+	fmt.Println(rt.FormatDouble(d))
 	var l int64 = 10
 	l++
 	l += 5
@@ -111,8 +113,8 @@ func conversions() {
 	fmt.Println(int(b) + 1)
 	fmt.Println(int8(44))
 	fmt.Println(int16(0))
-	fmt.Println(float64(5) / 2)
-	fmt.Println(float32(5) / 2)
+	fmt.Println(rt.FormatDouble(float64(5) / 2))
+	fmt.Println(rt.FormatFloat(float32(5) / 2))
 }
 
 func flags() {

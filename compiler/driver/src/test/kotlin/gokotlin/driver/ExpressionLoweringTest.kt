@@ -101,12 +101,10 @@ class ExpressionLoweringTest {
     }
 
     @Test
-    fun `Char passed as Any is reported, not printed as a number`(@TempDir dir: Path) {
-        val src = dir.resolve("src").also { Files.createDirectories(it) }.resolve("c.kt")
-        Files.writeString(src, "fun main() {\n    println('a')\n}\n")
-        val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
-        assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { "Char passed as Any?" in it }, r.diagnostics.toString())
+    fun `Char passed as Any is printed as the character, not as a number`(@TempDir dir: Path) {
+        // S1-05 / Q39: a rune given to fmt prints as its code, so the character is passed as the string Kotlin prints
+        val code = go(dir, "fun main() {\n    val c = 'a'\n    println(c)\n    println('b')\n}\n")
+        assertTrue("fmt.Println(string(c))" in code && "fmt.Println(\"b\")" in code, code)
     }
 
     private fun diagnostics(dir: Path, source: String): List<String> {

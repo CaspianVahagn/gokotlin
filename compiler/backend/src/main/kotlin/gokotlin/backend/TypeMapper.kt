@@ -4,6 +4,7 @@ import gokotlin.backend.codegen.FuncTypes
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 
@@ -34,7 +35,16 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type)
+
+    /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */
+    private fun arrayType(type: IrType): GoType? {
+        val fq = fqName(type) ?: return null
+        if (!Builtins.isArrayClass(fq)) return null
+        val elem: GoType? = if (fq == "kotlin.Array") ((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type?.let(::map)
+        else mapFq(fq.removeSuffix("Array"))
+        return elem?.let { GoType.Slice(it) }
+    }
 
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) }
 

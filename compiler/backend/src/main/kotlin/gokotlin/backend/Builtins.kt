@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.Operators
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -34,6 +35,19 @@ sealed interface CalleeKind {
     /** A top-level function from user code. */
     data object UserFunction : CalleeKind
 
+    /** `Array<T>` / `IntArray` / ... are Go slices: [op] is `size` (`len(a)`), `get` (`a[i]`) or `set` (`a[i] = v`, statement only). */
+    data class ArrayOp(val op: String) : CalleeKind
+
+    /** `arrayOf(...)`, `intArrayOf(...)`: a slice literal (the elements arrive as one `vararg`). */
+    data object ArrayFactory : CalleeKind
+
+    /** `String.plus(Any?)`: Go `+` with the right operand converted to a string (S1-05). */
+    data object StringPlus : CalleeKind
+
+    /** The default accessor of a top-level property: a read or write of the Go package variable [name] (S1-09). */
+    data class PropertyRead(val name: String) : CalleeKind
+    data class PropertyWrite(val name: String) : CalleeKind
+
     data class Unsupported(val what: String) : CalleeKind
 }
 
@@ -62,12 +76,45 @@ object Builtins {
         if (parent is IrClass && name == "invoke" && FuncTypes.isFunctionClass(parent.kotlinFqName.asString())) return CalleeKind.Invoke
         if (parent is IrClass) {
             val owner = parent.kotlinFqName.asString()
+            if (owner in ARRAY_CLASSES) return when (name) {
+                "<get-size>" -> CalleeKind.ArrayOp("size")
+                "get", "set" -> CalleeKind.ArrayOp(name)
+                else -> CalleeKind.Unsupported("call to $owner.$name")
+            }
+            if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS) return CalleeKind.Primitive(owner, name)
             return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name")
         }
+        if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
+        val property = callee.correspondingPropertySymbol?.owner
+        if (parent is IrFile && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
+            return if (callee.isSetter()) CalleeKind.PropertyWrite(property.name.asString()) else CalleeKind.PropertyRead(property.name.asString())
+        }
         if (parent is IrFile && !callee.isFakeOverride) return CalleeKind.UserFunction
         return CalleeKind.Unsupported("call to $name")
+    }
+
+    private val ARRAY_CLASSES: Set<String> = linkedSetOf(
+        "kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray",
+        "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray",
+    )
+    private val ARRAY_FACTORIES: Set<String> = linkedSetOf(
+        "arrayOf", "booleanArrayOf", "charArrayOf", "byteArrayOf", "shortArrayOf", "intArrayOf", "longArrayOf", "floatArrayOf", "doubleArrayOf",
+    )
+
+    fun isArrayClass(fq: String?): Boolean = fq in ARRAY_CLASSES
+
+    private fun IrSimpleFunction.isSetter(): Boolean = correspondingPropertySymbol?.owner?.setter === this
+
+    /**
+     * The Go name of a top-level function. A custom property accessor is a function `getX` / `setX` (S1-09; the naming rules of
+     * S1-10 will replace this), everything else keeps its Kotlin name.
+     */
+    fun goFunctionName(f: IrSimpleFunction): String {
+        val property = f.correspondingPropertySymbol?.owner ?: return f.name.asString()
+        val n = property.name.asString()
+        return (if (property.setter === f) "set" else "get") + n.replaceFirstChar { it.uppercaseChar() }
     }
 
     fun isComparable(fqName: String?): Boolean = fqName in COMPARABLE

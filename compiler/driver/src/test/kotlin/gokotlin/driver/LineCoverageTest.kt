@@ -17,6 +17,8 @@ import gokotlin.goast.FuncLit
 import gokotlin.goast.GoExpr
 import gokotlin.goast.Return
 import gokotlin.goast.Unary
+import gokotlin.goast.ConstDecl
+import gokotlin.goast.VarDecl
 import gokotlin.goast.VarStmt
 import gokotlin.goast.For
 import gokotlin.goast.ForRange
@@ -82,14 +84,15 @@ class LineCoverageTest {
         return out
     }
 
+    private fun walk(s: GoStmt, file: String, missing: MutableList<String>, owner: String = "initializer") {
+        if (s.pos == null) missing += "$file: $owner: ${s::class.simpleName} has no pos: $s"
+        children(s).forEach { walk(it, file, missing, owner) }
+        literals(s).forEach { lit -> lit.body.stmts.forEach { walk(it, file, missing, owner) } } // lambdas and local functions are statements of their own
+    }
+
     private fun check(f: FuncDecl, file: String, missing: MutableList<String>) {
         if (f.pos == null) missing += "$file: func ${f.name} has no pos"
-        fun walk(s: GoStmt) {
-            if (s.pos == null) missing += "$file: ${f.name}: ${s::class.simpleName} has no pos: $s"
-            children(s).forEach(::walk)
-            literals(s).forEach { lit -> lit.body.stmts.forEach(::walk) } // lambdas and local functions are statements of their own
-        }
-        f.body.stmts.forEach(::walk)
+        f.body.stmts.forEach { walk(it, file, missing, f.name) }
     }
 
     @Test
@@ -101,11 +104,23 @@ class LineCoverageTest {
             "tests/golden/when_basic.kt", "tests/golden/when_subjectless.kt", "tests/golden/loops.kt", "tests/golden/loops_labels.kt",
             "tests/golden/loops_bounds_once.kt", "tests/golden/unused_locals.kt",
             "tests/golden/local_fun.kt", "tests/golden/lambdas.kt", "tests/golden/lambdas_refs.kt", "tests/golden/trailing_lambda.kt", "tests/golden/closure_capture.kt",
-            "tests/golden/labeled_return.kt", "tests/golden/labeled_return_nested.kt")) {
+            "tests/golden/labeled_return.kt", "tests/golden/labeled_return_nested.kt",
+            "tests/golden/defaults_regression.kt", "tests/golden/args.kt", "tests/golden/args_order.kt", "tests/golden/toplevel_props.kt", "tests/golden/templates.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)
                     statements += d.body.stmts.size
+                }
+                // package-level variables and constants (S1-09), and the statements of a function literal that initialises one
+                for (d in file.decls) {
+                    when (d) {
+                        is VarDecl -> {
+                            if (d.pos == null) missing += "$kt: var ${d.name} has no pos"
+                            literals(VarStmt(d.name, d.type, d.init)).forEach { lit -> lit.body.stmts.forEach { walk(it, kt, missing) } }
+                        }
+                        is ConstDecl -> if (d.pos == null) missing += "$kt: const ${d.name} has no pos"
+                        else -> {}
+                    }
                 }
             }
         }

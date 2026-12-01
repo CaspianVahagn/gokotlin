@@ -1,0 +1,177 @@
+package gokotlin.driver
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** S1-06 (default / named / vararg arguments), S1-05 (string templates) and S1-09 (top-level properties): shape of the generated Go and diagnostics. */
+class CallLoweringTest {
+    private fun compile(dir: Path, source: String): CompileResult {
+        val src = dir.resolve("src").also { Files.createDirectories(it) }.resolve("t.kt")
+        Files.writeString(src, source)
+        return Driver.compile(listOf(src), dir.resolve("out"), dir)
+    }
+
+    private fun go(dir: Path, source: String): String {
+        val r = compile(dir, source)
+        assertTrue(r.ok, r.diagnostics.toString())
+        return Files.readAllLines(dir.resolve("out/t.go")).filterNot { it.startsWith("//line") }.joinToString("\n")
+    }
+
+    private fun body(code: String, fn: String): String = code.substringAfter("func $fn(").substringBefore("\n}\n")
+
+    // ---------------------------------------------------------------- the dropped-call bug
+
+    @Test
+    fun `a call with an omitted default argument is generated, not dropped`(@TempDir dir: Path) {
+        val code = go(dir, "fun f(a: Int = 1) = a\n\nfun main() {\n    println(f())\n}\n")
+        assertTrue("fmt.Println(f(1))" in body(code, "main"), code)
+        assertTrue("\"fmt\"" in code, code)
+    }
+
+    @Test
+    fun `no Go function for a default argument stub exists`(@TempDir dir: Path) {
+        val code = go(dir, "fun f(a: Int = 1, b: String = \"s\") = a\n\nfun main() {\n    println(f())\n}\n")
+        assertFalse("default" in code.lowercase(), code)
+        assertEquals(1, Regex("(?m)^func f\\(").findAll(code).count(), code)
+    }
+
+    @Test
+    fun `an unsupported call is a diagnostic with a position, the statement is not dropped`(@TempDir dir: Path) {
+        val r = compile(dir, "fun main() {\n    println(\"a\".compareTo(\"b\"))\n}\n")
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:2:") && "error: unsupported: call to kotlin.String.compareTo" in it }, r.diagnostics.toString())
+        assertFalse(Files.exists(dir.resolve("out/t.go")))
+    }
+
+    @Test
+    fun `a vararg parameter that is not last is reported at the declaration and at the call`(@TempDir dir: Path) {
+        val r = compile(dir, "fun v(vararg xs: Int, tail: Int) = tail\n\nfun main() {\n    println(v(1, 2, tail = 3))\n}\n")
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:1:1: error: unsupported: vararg parameter that is not the last") }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:4:") && "vararg parameter that is not the last" in it }, r.diagnostics.toString())
+    }
+
+    // ---------------------------------------------------------------- default and named arguments
+
+    @Test
+    fun `a default that reads an earlier parameter sees the argument, a side effecting argument runs once`(@TempDir dir: Path) {
+        val code = go(dir, "fun x(): Int = 1\nfun f(a: Int, b: Int = a * 2) = a + b\nfun main() {\n    println(f(3))\n    println(f(x()))\n}\n")
+        val m = body(code, "main")
+        assertTrue("fmt.Println(f(3, 3*2))" in m, m)
+        assertTrue("_t1 := x()" in m && "f(_t1, _t1*2)" in m, m)
+    }
+
+    @Test
+    fun `a default with a call runs after the passed arguments`(@TempDir dir: Path) {
+        val code = go(dir, "fun y(): Int = 2\nfun z(): Int = 3\nfun f(a: Int, b: Int = y(), c: Int) = a + b + c\nfun main() {\n    println(f(1, c = z()))\n}\n")
+        val m = body(code, "main")
+        assertTrue(m.indexOf("_t1 := z()") in 0 until m.indexOf("f(1, y(), _t1)"), m)
+    }
+
+    @Test
+    fun `named arguments are evaluated in source order and passed positionally`(@TempDir dir: Path) {
+        val code = go(dir, "fun x(): Int = 1\nfun y(): Int = 2\nfun h(a: Int, b: Int) = a - b\nfun main() {\n    println(h(b = x(), a = y()))\n}\n")
+        val m = body(code, "main")
+        assertTrue(m.indexOf("_t1 := x()") in 0 until m.indexOf("_t2 := y()") && "h(_t2, _t1)" in m, m)
+    }
+
+    @Test
+    fun `defaults of a local function are filled in at its calls`(@TempDir dir: Path) {
+        val code = go(dir, "fun main() {\n    val k = 3\n    fun add(a: Int, b: Int = k) = a + b\n    println(add(1))\n}\n")
+        assertTrue("add(1, k)" in body(code, "main"), code)
+    }
+
+    @Test
+    fun `a reference to a function with defaults is a literal that fills them in`(@TempDir dir: Path) {
+        val code = go(dir, "fun greet(n: String, g: String = \"Hi\") = g + n\nfun main() {\n    val f: (String) -> String = ::greet\n    println(f(\"x\"))\n}\n")
+        assertTrue("return greet(p0, \"Hi\")" in body(code, "main"), code)
+    }
+
+    // ---------------------------------------------------------------- vararg
+
+    @Test
+    fun `vararg is a Go variadic, elements spread and mixed`(@TempDir dir: Path) {
+        val code = go(
+            dir,
+            "fun sum(vararg xs: Int): Int = xs.size\nfun main() {\n    val a = intArrayOf(1, 2)\n    println(sum())\n    println(sum(1, 2))\n    println(sum(*a))\n    println(sum(0, *a, 3))\n}\n",
+        )
+        assertTrue("func sum(xs ...int) int" in code, code)
+        val m = body(code, "main")
+        assertTrue("sum()" in m && "sum(1, 2)" in m && "sum(a...)" in m && "sum(append(append([]int{0}, a...), 3)...)" in m, m)
+    }
+
+    // ---------------------------------------------------------------- string templates
+
+    @Test
+    fun `string parts need no import and literals are merged`(@TempDir dir: Path) {
+        val code = go(dir, "fun main() {\n    val a = \"x\"\n    val b = \"y\"\n    println(\"\${a}\${b}\")\n    println(\"p\${a}q\" + \"r\")\n}\n")
+        assertFalse("strconv" in code, code)
+        val m = body(code, "main")
+        assertTrue("fmt.Println(a + b)" in m && "fmt.Println(\"p\" + a + \"qr\")" in m, m)
+    }
+
+    @Test
+    fun `Int Long Boolean Char and Double interpolate Kotlin style`(@TempDir dir: Path) {
+        val code = go(dir, "fun main() {\n    val i = 1\n    val l = 2L\n    val b = true\n    val c = 'c'\n    val d = 1.0\n    println(\"\$i \$l \$b \$c \$d\")\n}\n")
+        assertTrue("strconv.Itoa(i)" in code && "strconv.FormatInt(l, 10)" in code && "strconv.FormatBool(b)" in code, code)
+        assertTrue("string(c)" in code && "rt.FormatDouble(d)" in code, code)
+        assertTrue("\"github.com/gokotlin/gokotlin/rt\"" in code, code)
+    }
+
+    @Test
+    fun `println of a Double and a Char prints what Kotlin prints`(@TempDir dir: Path) {
+        val code = go(dir, "fun main() {\n    val d = 2.0\n    println(d)\n    println(5.0)\n    println('c')\n}\n")
+        val m = body(code, "main")
+        assertTrue("fmt.Println(rt.FormatDouble(d))" in m && "fmt.Println(\"5.0\")" in m && "fmt.Println(\"c\")" in m, m)
+    }
+
+    @Test
+    fun `a nullable value in a template is reported`(@TempDir dir: Path) {
+        val r = compile(dir, "fun f(s: String?) = \"\$s\"\n\nfun main() {\n    println(f(null))\n}\n")
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:") && "error: unsupported:" in it }, r.diagnostics.toString())
+    }
+
+    // ---------------------------------------------------------------- top-level properties
+
+    @Test
+    fun `const val is a Go const, other properties are package variables`(@TempDir dir: Path) {
+        val code = go(dir, "const val MAX = 10\nconst val BIG = 1L shl 40\nval greeting = \"hi \" + name()\nvar counter = 0\nfun name() = \"x\"\nfun main() {\n    counter++\n    println(counter + MAX)\n}\n")
+        assertTrue("const MAX = 10" in code, code)
+        assertTrue("const BIG int64 = 1099511627776" in code, code)
+        assertTrue("var greeting = \"hi \" + name()" in code, code)
+        assertTrue("var counter = 0" in code, code)
+        assertTrue("\tcounter++" in code, code)
+    }
+
+    @Test
+    fun `an initializer that needs statements becomes an immediately called function`(@TempDir dir: Path) {
+        val code = go(dir, "val a = 5\nval label: String = if (a > 3) \"big\" else \"small\"\nfun main() {\n    println(label)\n}\n")
+        assertTrue("var label = func() string {" in code && "}()" in code, code)
+    }
+
+    @Test
+    fun `a custom accessor is a function`(@TempDir dir: Path) {
+        val code = go(dir, "var n = 1\nval twice: Int\n    get() = n * 2\nfun main() {\n    println(twice)\n}\n")
+        assertTrue("func getTwice() int" in code && "fmt.Println(getTwice())" in code, code)
+    }
+
+    @Test
+    fun `a var property read before a call that changes it is read first`(@TempDir dir: Path) {
+        val code = go(dir, "var c = 0\nfun bump(): Int {\n    c += 10\n    return c\n}\nfun main() {\n    println(c + bump())\n}\n")
+        val m = body(code, "main")
+        assertTrue("_t1 := c" in m && "_t1 + bump()" in m, m)
+    }
+
+    @Test
+    fun `a property and a function with the same Go name are reported`(@TempDir dir: Path) {
+        val r = compile(dir, "val name = \"x\"\nfun name() = 1\nfun main() {\n    println(name)\n}\n")
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.any { "the Go name 'name' is declared twice" in it }, r.diagnostics.toString())
+    }
+}

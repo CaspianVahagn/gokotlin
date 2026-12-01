@@ -42,7 +42,8 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 | `Char` `plus(Int) minus(Char) minus(Int) inc dec code` | rune arithmetic (`c + 1`), `int(a - b)`, `int(c)` |
 | `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=` (also `Char`, mixed widths); otherwise unsupported until `cmp.Compare` |
 | `Number.toByte/toShort/toInt/toLong/toFloat/toDouble`, `Int.toChar` | Go conversions `int8(x)`, `int16(x)`, `int(x)`, `int64(x)`, `float32(x)`, `float64(x)`, `rune(x)`; constants are folded with Kotlin semantics |
-| `String.plus(Any?)` | Go string concatenation (non-string operand formatted with `fmt.Sprint`) |
+| `String.plus(Any?)` | Go string concatenation, the operand converted by its Kotlin type like a string template part (`strconv`, `rt.FormatDouble`, `string(c)`; S1-05) |
+| `Array<T>` / `IntArray` / ... `size`, `get`, `set`; `arrayOf`, `intArrayOf`, ... | Go slice `[]T`: `len(a)`, `a[i]`, `a[i] = v`, slice literal `[]T{...}` (S1-06, only what `vararg` needs; the rest is S2-03) |
 | `Int/Long/Char.rangeTo`, `rangeUntil`, `kotlin.ranges.until/downTo/step/reversed`, `IntRange/LongRange/CharRange/*Progression` (type shells, `contains`, `iterator`), `IntIterator/LongIterator/CharIterator.hasNext/next` | no Go counterpart: the lowerings (`RangeContainsLowering`, `ForLoopsLowering`) turn `x in a..b` into comparisons and `for` over a range into a counting loop; any other use is reported as unsupported |
 | `Any.equals/hashCode/toString`, `Enum.name/ordinal/compareTo` | provided by the backend (`==`, runtime helpers); mapping finalised with S0-05 / S3 |
 

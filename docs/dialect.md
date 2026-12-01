@@ -33,7 +33,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 
 ## Stage S1 · Core language
 
-Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expressions (S1-02), `when` strategies (S1-03), loops and ranges (S1-04), local functions, lambdas and closures (S1-07, S1-08) and unused locals (S1-11). The rest of S1 (S1-05 ..) is still open, see [tickets/README.md](../tickets/README.md).
+Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expressions (S1-02), `when` strategies (S1-03), loops and ranges (S1-04), string templates (S1-05), default, named and `vararg` arguments (S1-06), local functions, lambdas and closures (S1-07, S1-08), top-level properties and `const val` (S1-09) and unused locals (S1-11). The rest of S1 (S1-10 ..) is still open, see [tickets/README.md](../tickets/README.md).
 
 ### Numbers and characters (S1-01)
 
@@ -50,7 +50,7 @@ Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expr
 - `shl`, `shr`, `and`, `or`, `xor`, `inv` are `<<`, `>>`, `&`, `|`, `^`, `^x`; `ushr` is `int(uint(x) >> n)` (`int64(uint64(x) >> n)` for `Long`), so it shifts in zeros across the full 64 bits. **Difference:** Kotlin masks the shift count to the type width; Go does not, so a count at or above 64 gives 0 and a negative count panics.
 - `i++`, `i--`, `i += n`, ... print as `i++`, `i += n` when the result is unused; Boolean `and` / `or` become `&&` / `||` only when the right operand has no effect (otherwise compile error "unsupported"), `xor` is `!=`.
 - Constant conversions (`300.toByte()`, `3.9.toInt()`) are computed by the compiler with Kotlin semantics (`int8(44)`, `int(3)`).
-- **Differences from Kotlin:** Go constant expressions do not wrap (`9223372036854775807L + 1L` is a Go compile error, a non-constant one wraps); `Float`/`Double` print through `fmt` (`5` instead of `5.0`); a `Char` cannot yet be passed where `Any?` is expected (reported as unsupported).
+- **Differences from Kotlin:** Go constant expressions do not wrap (`9223372036854775807L + 1L` is a Go compile error, a non-constant one wraps); `Float`/`Double` and `Char` are converted to a string first, see [String templates](#string-templates-s1-05).
 
 ### `if`, `when` and blocks as expressions (S1-02)
 
@@ -124,7 +124,57 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - A `for (i in 1..n)` loop variable is new in every iteration in Kotlin and in Go 1.22+, so lambdas created in a loop capture that iteration's `i`.
 - **Evaluation order:** Kotlin reads `c` in `g(c, bump())` before the call; Go would read it after. When a `var` is assigned by some lambda or local function, its read is copied to a temporary (`_t1 := c`) before a later argument that calls something.
 - A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
-- Not supported yet (reported with a position): generic lambdas and local functions (S3-13), lambdas with receiver (S3-15), default arguments of local functions (S1-06), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
+- Not supported yet (reported with a position): generic lambdas and local functions (S3-13), lambdas with receiver (S3-15), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
+
+### String templates (S1-05)
+
+`"x=$x"` is Go string concatenation, with each non-`String` part converted by its Kotlin type; adjacent literals (also constants such as `'c'`, `1.5` or `7` inside a template) are merged at compile time and `strconv` / `rt` are imported only when used.
+
+| Kotlin type | Go |
+|---|---|
+| `String` | the value itself (`"${a}${b}"` is `a + b`) |
+| `Int` / `Short` / `Byte` | `strconv.Itoa(x)` (`int(x)` for the narrow types) |
+| `Long` | `strconv.FormatInt(x, 10)` |
+| `Boolean` | `strconv.FormatBool(x)` |
+| `Char` | `string(c)` (the character, not its code) |
+| `Double` / `Float` | `rt.FormatDouble(x)` / `rt.FormatFloat(x)` |
+| `Any` | `fmt.Sprint(x)` |
+
+- **Floating point prints like Kotlin, not like Go:** `1.0` is `1.0` (Go's `fmt` prints `1`), `1e10` is `1.0E10`, `0.00001` is `1.0E-5`, plain notation from `0.001` up to (excluding) `10^7`, always one digit after the point, `NaN`, `Infinity`, `-Infinity`. The helper lives in the `rt` module (`rt.FormatDouble`, shortest digits as the JVM prints them). `println(x)` of a `Double`, `Float` or `Char` passes the same string (`println(5.0)` prints `5.0`, `println('c')` prints `c`). Generated code that formats a floating point value therefore imports `github.com/gokotlin/gokotlin/rt`.
+- `String + x` (`String.plus(Any?)`) is converted the same way. The parts are evaluated left to right; a read of a `var` that a later part changes (`"$c ${bump()}"`) is copied to a temporary first (as for call arguments).
+- Not supported yet: a nullable value in a template (`"$s"` with `s: String?` prints `null` in Kotlin, S3-09) and `toString()` of user classes (S3-12). A `Float`/`Double` that is boxed into `Any` and printed there still prints through `fmt` (`5`), boxing arrives with S3.
+
+### Default, named and `vararg` arguments (S1-06)
+
+```kotlin
+fun greet(n: String, g: String = "Hi")        // greet("A")            -> greet("A", "Hi")
+fun scaled(a: Int, b: Int = a * 2)            // scaled(x())           -> _t1 := x(); scaled(_t1, _t1*2)
+fun sum(vararg xs: Int)                       // sum(1, 2) / sum(*arr)  -> sum(1, 2) / sum(arr...)
+```
+
+- **Defaults are filled in at the call site**: the default expression is copied into the call, with the parameters it reads replaced by the call's argument values. No `$default` function exists in the output, and a Go function value of a function with defaults is a func literal that fills them in.
+- **Evaluation order is Kotlin's:** passed arguments first (in source order, also for named arguments, which are passed positionally through temporaries), then the defaults in declaration order. When a default calls something or reads a global, the passed arguments that are not trivially pure move into `_t<n>` first, so `f(1, c = z())` with `b = y()` still runs `z()` before `y()`. An argument that a default reads is evaluated once.
+- `vararg x: T` is the Go variadic `x ...T` (inside the function `x` is `[]T`; `Array<T>` / `IntArray` are Go slices). Elements are separate arguments, `*arr` alone is `arr...`, a mix is `append(append([]T{a}, arr...), b)...`.
+- **Difference:** `f(*arr)` passes the slice itself (`arr...`), Kotlin copies the array: a callee that writes into its `vararg` parameter changes the caller's array. A spread mixed with other elements does copy.
+- A `vararg` parameter that is not the last one is reported as unsupported (a Go variadic is last; pass the following parameters positionally by reordering the declaration).
+- Arrays are only what `vararg` needs so far: `arrayOf` / `intArrayOf` ... literals, `size`, `a[i]` and `a[i] = v`. Constructors with a size, `for (x in array)` and the array functions come with the collections (S2-03).
+- Defaults of constructors (S3-01), of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
+
+### Top-level properties and `const val` (S1-09)
+
+| Kotlin | Go |
+|---|---|
+| `const val MAX = 10` | `const MAX = 10` (`const BIG int64 = 1099511627776` when the Go default type would differ) |
+| `val greeting = "hi " + name()` | `var greeting = "hi " + name()` |
+| `var counter = 0`, `counter++`, `counter = 1` | `var counter = 0`, `counter++`, `counter = 1` (the default accessors are the variable itself) |
+| `val twice: Int get() = n * 2` | `func getTwice() int { return n * 2 }`, a read is `getTwice()` |
+| `var t = 0; set(v) { field = v * 2 }` | `var t = 0` and `func setT(v int) { t = v * 2 }`, a write is `setT(4)` |
+| an initializer that needs statements | `var label = func() string { ...; return _t1 }()` |
+
+- **Initialisation order differs from Kotlin.** Kotlin runs top-level initializers in textual order; Go initialises package variables in *dependency order*. With `val derived = next()` above `val base = 5` and `fun next() = base + 1`, Kotlin on the JVM reads `base` as `0` and `derived` is `1`; gokotlin initialises `base` first and `derived` is `6`. (A direct forward reference `val b = a + 1` before `val a = 5` is a Kotlin compile error, it only happens through a function.) Initializers with side effects run in Go's order; a dependency cycle through functions (`val x = f()` where `f` reads `x`) is a Go compile error ("initialization cycle"), not a `0` as on the JVM. Across several files of one package Go's dependency analysis applies too, and otherwise the order in which the files are given to the compiler.
+- A `const val` read is replaced by its value by the frontend, so the generated Go declares `const MAX = 10` and uses `10`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
+- **Evaluation order:** Kotlin reads `counter` in `counter + bump()` before the call; Go reads it after. A read of a `var` property (or of an array element) next to a later call is copied to a temporary first (`_t1 := counter`), as for closure variables (Q41, Q48).
+- Names are the Kotlin names (no exported capitalisation until S1-10); a property and a function of the same name clash in Go and are reported as unsupported. Delegated properties (`by lazy`, S3-16), extension properties (S3-10) and `lateinit` (S3-01) are reported.
 
 ### Unused locals (S1-11)
 
