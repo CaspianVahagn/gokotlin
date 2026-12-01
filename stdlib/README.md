@@ -49,6 +49,12 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 
 The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emission.
 
+## Inline functions (S2-01 / S2-02)
+
+`kotlin/Standard.kt`: `repeat`, `let`, `run` (both), `with`, `apply`, `also`, `takeIf`, `takeUnless` are ordinary Kotlin `inline` functions
+(no `contract {}`, no frontend support for contracts needed). They have no Go mapping: the backend inlines every call, so nothing is
+listed in the table above and no Go function exists for them.
+
 ## Builtins that must exist
 
 The eager set from `docs/research/s0-01-builtins.md` (primitives, 9 array classes, collection/reflect/function interfaces,

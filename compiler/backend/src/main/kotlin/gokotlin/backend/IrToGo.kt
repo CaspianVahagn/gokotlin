@@ -38,7 +38,22 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
         val names = GoNaming(userFiles)
-        return userFiles.map { FileGen(it, users, names).generate() }
+        val referenced = referencedInline(userFiles)
+        return userFiles.map { FileGen(it, users, names, referenced).generate() }
+    }
+
+    /**
+     * Inline functions that some call or `::f` still names after the inliner ran (S2-01): only those get a Go function. A user
+     * `inline fun` whose every call was inlined leaves no helper behind.
+     */
+    private fun referencedInline(files: List<IrFile>): Set<IrSymbol> {
+        val found = HashSet<IrSymbol>()
+        for (f in files) f.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitCall(expression: IrCall) { if (expression.symbol.owner.isInline) found += expression.symbol; super.visitCall(expression) }
+            override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
+        }, null)
+        return found
     }
 
     private companion object {
@@ -50,7 +65,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming) {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>) {
         private val imports = ImportRegistry(names.packageLevelNames)
         private var currentFn: IrSimpleFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
@@ -65,7 +80,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val decls = ArrayList<GoDecl>()
             for (d in file.declarations) {
                 when (d) {
-                    is IrSimpleFunction -> function(d)?.let { decls += it }
+                    is IrSimpleFunction -> if (!d.isInline || d.symbol in referencedInline) function(d)?.let { decls += it }
                     is IrProperty -> property(d, decls)
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
@@ -371,13 +386,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /**
          * `return`, also `return@label` of a lambda: the target is the function whose Go body is being generated, so it is a
-         * plain Go `return`. A target further out is a non-local return from an inline lambda, which needs the inliner (S2-01).
+         * plain Go `return`. A non-local return from an inline lambda is inside the function it returns from after inlining (S2-01).
          */
         private fun ret(r: IrReturn): GoStmt {
             val v = r.value
             val target = r.returnTargetSymbol.owner as? IrFunction
             if (target == null || target !== currentFn) {
-                unsupported(r, "return from an enclosing function inside a lambda (inline lambdas are S2-01)")
+                unsupported(r, "return from an enclosing function inside a lambda (an inline lambda is inlined; this one is not)")
                 return Return(emptyList(), pos(r))
             }
             if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) return Return(emptyList(), pos(r))

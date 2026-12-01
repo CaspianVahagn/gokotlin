@@ -12,6 +12,7 @@ Compile type tests and casts to Go type assertions, and smart casts to narrowed 
 
 ## Scope
 - in: `x is T` -> `_, ok := x.(T)`; `as` -> `x.(T)` failing with `ClassCastException` (S4-03 conversion of runtime panic); `as?` -> comma-ok form yielding nil; `!is`; smart casts in `if`, `&&`, `while`, `when`; `is` against final class = `*T`, against interface = interface type, against primitives from `Any` = `int`, `string` etc., `is List<*>` (erased) -> best effort `[]any` unsupported diagnostic.
+- in (moved from S2-01): `inline fun <reified T> isT(x: Any) = x is T` called as `isT<String>(v)` becomes `_, ok := v.(string)`-style check with no helper (golden `inline_reified`); the inliner already substitutes reified type arguments, only `Any` and the type operators are missing
 - out: `is` on generic type arguments / reified (S2-01, S3-13 limits); `when` type switch skeleton (S1-03; sealed S3-07).
 
 ## Deliverables

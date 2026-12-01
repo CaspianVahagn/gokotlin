@@ -8,6 +8,12 @@ The generated `.go` carries `//line file.kt:line:col` directives (spec 02#line-e
 - `gokotlin-driver compile … --line-paths=absolute`: absolute paths for IDE sessions, full source listing in Delve. Not used for committed goldens.
 - Go panic traces print `<go file dir>/fib.kt:<line>` for relative paths; tests only match `fib.kt:<line>`.
 
+## Inlined code (S2-01)
+
+Statements that come from an inlined function body (stdlib `let`, `repeat`, a user `inline fun`) carry the `//line` of the **call site**,
+not of the inline function's body, so Delve steps over an inlined call as over one statement. The Kotlin/JVM debugger steps into the
+inline body; mapping to the call is the POC simplification. Lambdas written at the call site keep their own lines.
+
 ## Delve CLI
 
 ```bash

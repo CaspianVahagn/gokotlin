@@ -61,7 +61,7 @@ project(":compiler:backend") {
     }
 }
 project(":compiler:driver") {
-    // irDump (S0-02): `./gradlew :compiler:driver:irDump -Pfiles=a.kt,b.kt [-Pall]`; paths relative to the root project
+    // irDump (S0-02): `./gradlew :compiler:driver:irDump -Pfiles=a.kt,b.kt [-Pall] [-Pphases=N]`; paths relative to the root project
     tasks.register<JavaExec>("irDump") {
         group = "debugging"
         description = "Prints the IR of the given .kt files (-Pfiles=a.kt,b.kt, -Pall to include the stdlib)"
@@ -70,7 +70,8 @@ project(":compiler:driver") {
         mainClass.set("gokotlin.driver.MainKt")
         workingDir = rootProject.projectDir
         val files = (providers.gradleProperty("files").orNull ?: "").split(',').filter { it.isNotBlank() }
-        args = listOf("irDump") + (if (providers.gradleProperty("all").isPresent) listOf("--all") else emptyList()) + files
+        args = listOf("irDump") + (if (providers.gradleProperty("all").isPresent) listOf("--all") else emptyList()) +
+            (providers.gradleProperty("phases").orNull?.let { listOf("--phases=$it") } ?: emptyList()) + files
     }
     dependencies {
         "implementation"(rootProject.libs.kotlin.compiler)

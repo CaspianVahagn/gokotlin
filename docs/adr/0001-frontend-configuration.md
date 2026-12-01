@@ -93,3 +93,12 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 - **Common/metadata session**: no fir2ir for platform code; actualization pipeline unnecessary here.
 - **Reusing `WasmPreSerializationLoweringContext`**: constructing it throws (`kotlin/internal/SharedVariableBox is not found`); a gokotlin context is a few lines (see `spikes/s0-01/.../Main.kt` `runInliner`).
 - **Switching to unshaded `kotlin-compiler`**: not needed, all required classes are in the embeddable jar.
+
+## Implemented in S2-01
+
+The inliner runs inside `:compiler:backend` as the first lowering (`InlinePhase`): `FunctionInlining` with an own `InlineFunctionResolver`
+(any `isInline` function with a body in the one module, stdlib and user code alike) and an own `PreSerializationLoweringContext` /
+`PreSerializationSymbols.Impl` (everything coroutine- or shared-variable-related fails loudly if ever asked for). Lambda arguments are
+upgraded to `IrRichFunctionReference` first (Q59). `ReturnableBlocks` turns the resulting returnable blocks into plain blocks. The S0-01
+spike is deleted (`spikes/`, its Gradle include); nothing else referenced it. `:compiler:frontend-bridge` is unchanged.
+

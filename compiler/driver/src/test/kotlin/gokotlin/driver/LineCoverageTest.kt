@@ -105,7 +105,8 @@ class LineCoverageTest {
             "tests/golden/loops_bounds_once.kt", "tests/golden/unused_locals.kt",
             "tests/golden/local_fun.kt", "tests/golden/lambdas.kt", "tests/golden/lambdas_refs.kt", "tests/golden/trailing_lambda.kt", "tests/golden/closure_capture.kt",
             "tests/golden/labeled_return.kt", "tests/golden/labeled_return_nested.kt",
-            "tests/golden/defaults_regression.kt", "tests/golden/args.kt", "tests/golden/args_order.kt", "tests/golden/toplevel_props.kt", "tests/golden/templates.kt")) {
+            "tests/golden/defaults_regression.kt", "tests/golden/args.kt", "tests/golden/args_order.kt", "tests/golden/toplevel_props.kt", "tests/golden/templates.kt",
+            "tests/golden/inline.kt", "tests/golden/inline_nonlocal_return.kt", "tests/golden/loops_repeat.kt", "tests/golden/scope_fns.kt", "tests/golden/scope_fns_nested.kt", "tests/golden/inline_noinline.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

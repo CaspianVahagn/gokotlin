@@ -12,6 +12,7 @@ Lower nullable types and operators to nil checks with temporaries; nullable prim
 
 ## Scope
 - in: `T?` class/interface -> `*T`/interface nil; `Int?` -> `*int`, `String?` -> `*string`; `?.` chains, `?:`, `!!` -> `rt.NPE()` panic (`NullPointerException`), `x?.let { }`, `if (x != null)` smart cast (auto-deref), safe-call as statement and value, equality of nullable primitives by value, boxing helper `rt.Ptr(v)`, `T?` in collections (`[]*int`).
+- in (moved from S2-02): `x.takeIf { it > 0 }` / `takeUnless` on primitives (`Int?` result) in the `scope_fns` golden; the stdlib functions exist since S2-02, reference-type receivers need the nullable mapping too
 - out: `!!` on Go-interop results (S5-05); `let`/`also` inlining itself (S2-02); platform types.
 - out: Q7 (how Go results map to nullable) is S5, not here.
 

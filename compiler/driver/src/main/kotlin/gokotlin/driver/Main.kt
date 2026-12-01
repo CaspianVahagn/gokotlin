@@ -3,7 +3,7 @@ package gokotlin.driver
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokotlin-driver irDump [--all] <files.kt…> | compile <files.kt…> -o <outDir> [--line-paths=relative|absolute]"
+private const val USAGE = "usage: gokotlin-driver irDump [--all] [--phases=N] <files.kt…> | compile <files.kt…> -o <outDir> [--line-paths=relative|absolute]"
 
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -11,10 +11,10 @@ fun main(args: Array<String>) {
             val rest = args.drop(1)
             val files = rest.filter { !it.startsWith("--") }.map { Path.of(it) }
             if (files.isEmpty()) {
-                System.err.println("usage: irDump [--all] <files.kt…>")
+                System.err.println("usage: irDump [--all] [--phases=N] <files.kt…>")
                 exitProcess(2)
             }
-            exitProcess(irDump(files, "--all" in rest, Path.of("").toAbsolutePath(), System.out, System.err))
+            exitProcess(irDump(files, "--all" in rest, Path.of("").toAbsolutePath(), System.out, System.err, rest.firstOrNull { it.startsWith("--phases=") }?.substringAfter('=')?.toInt() ?: 0))
         }
         "compile" -> {
             val rest = args.drop(1)

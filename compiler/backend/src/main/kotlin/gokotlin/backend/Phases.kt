@@ -3,6 +3,8 @@ package gokotlin.backend
 import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
+import gokotlin.backend.lower.InlinePhase
+import gokotlin.backend.lower.ReturnableBlocks
 import gokotlin.backend.lower.RangeContainsLowering
 import gokotlin.backend.lower.WhenLowering
 import org.jetbrains.kotlin.ir.IrBuiltIns
@@ -21,7 +23,10 @@ fun interface GoktLowering {
  * "Lowering order" diagram (inline S2-01, default args S1-06, local functions S1-07,
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
- * Current order (S1-03/S1-04/S1-06): call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
+ * Current order (S2-01 .. S1-06): the IR inliner ([InlinePhase], first: every later pass sees the inlined bodies, so a lambda
+ * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [ReturnableBlocks] (inlined-function blocks and
+ * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
+ * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
  * calls), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * expression-to-statement (S1-02), which must stay last because it flattens the blocks the earlier passes leave behind.
@@ -30,10 +35,13 @@ fun interface GoktLowering {
  * run (Go closures capture by reference). The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
  */
 object Phases {
-    val lowerings: List<GoktLowering> = listOf(DefaultArgsLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering())
+    val lowerings: List<GoktLowering> = listOf(
+        InlinePhase(), ReturnableBlocks(), DefaultArgsLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
+    )
 
-    fun run(module: IrModuleFragment, ctx: GoktContext) {
-        for (l in lowerings) {
+    /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */
+    fun run(module: IrModuleFragment, ctx: GoktContext, count: Int = lowerings.size) {
+        for (l in lowerings.take(count)) {
             l.lower(module, ctx)
             if (ctx.diagnostics.hasErrors) return
         }

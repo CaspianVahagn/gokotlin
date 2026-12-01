@@ -13,6 +13,7 @@ Compile final Kotlin classes (primary/secondary constructors, `init`, properties
 ## Scope
 - in: primary + secondary constructors, `init` blocks and property initialisers in declaration order, `val`/`var` fields, custom getter/setter (`X()` / `SetX(v)`, unexported backing field `x_`), `lateinit`, member functions, visibility mapping (D22), `private`/`internal` constructor -> `newPoint`.
 - in: final-class type mapping: class ref = `*T`, nullable = `*T` + nil (D11).
+- in (moved from S2-02): `with(p) { x + y }` / `p.run { }` / `p.apply { }` on a class instance read fields through plain selectors, no closure (golden `scope_fns_class`)
 - out: `open`/`abstract`/`override`/`super` (S3-06); interfaces (S3-05); data classes (S3-02); objects/companions (S3-03); generics (S3-13); `equals`/`toString` generation (S3-12).
 - out: export-to-Go concerns (S6: `@GoName` on public overloads, `NewX` API stability) are not POC; overloaded constructors use S1-10 internal mangling only.
 

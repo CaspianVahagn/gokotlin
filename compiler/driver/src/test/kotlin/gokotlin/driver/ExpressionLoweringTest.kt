@@ -252,8 +252,11 @@ class ExpressionLoweringTest {
 
     @Test
     fun `unsupported lambda forms are reported with a position`(@TempDir dir: Path) {
-        val nonLocal = diagnostics(dir, "private inline fun each(f: (Int) -> Unit) { f(1) }\nprivate fun f() {\n    each { return }\n}\n")
-        assertTrue(nonLocal.any { "d.kt:3:" in it && "S2-01" in it }, nonLocal.toString())
+        // a non-local return from an inline lambda is supported since S2-01 (Q49)
+        val src = dir.resolve("nl.kt")
+        Files.writeString(src, "private inline fun each(f: (Int) -> Unit) { f(1) }\nprivate fun f() {\n    each { return }\n}\n")
+        val nonLocal = Driver.compile(listOf(src), dir.resolve("nl-out"), dir)
+        assertTrue(nonLocal.ok, nonLocal.diagnostics.toString())
         val generic = diagnostics(dir, "private fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
         assertTrue(generic.any { "d.kt:2:" in it && "S3-13" in it }, generic.toString())
         val receiver = diagnostics(dir, "private fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(1)\n}\n")

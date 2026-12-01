@@ -23,5 +23,4 @@ include(
     ":stdlib",                   // gokotlin stdlib (Kotlin sources, stdlib-compilation mode)
     ":cli",                      // `gokt` command
     ":tests:runner",             // golden / debug / e2e test runner
-    ":spikes:s0-01",             // throwaway frontend spike (ADR-0001)
 )

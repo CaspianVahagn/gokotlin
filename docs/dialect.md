@@ -210,7 +210,25 @@ Locals that are read, assigned and then read, or incremented get no extra line (
 
 ## Stage S2 · Standard library
 
-Not yet implemented (ticket S2-xx, see [tickets/README.md](../tickets/README.md)).
+### `inline` functions, lambdas, scope functions (S2-01, S2-02)
+
+`inline fun` is inlined at every call by the Kotlin IR inliner, together with the lambdas passed to it. The Go output has **no function
+for the inline function** (unless something still refers to it, e.g. `::f`), **no closure** for an inlined lambda and no call of the stdlib
+function. Guarantees and limits:
+
+- Arguments are evaluated once, in order, before the body. A constant or a read of a `val` is used directly; any other argument becomes a
+  local (`_t<n>`, or the lambda parameter name).
+- A `return` from the lambda is a return of the enclosing function (non-local `return`); `return@label` leaves the inlined body only.
+  An early return inside an inlined body is `_t = v; break` out of a `for { ... break }` wrapper; returns in tail position of an `if`/`when`
+  are plain assignments.
+- Variables declared by an inlined callee never capture user variables: on a clash they are renamed (`x_1`).
+- `noinline` and `crossinline` lambda parameters and `::f` arguments stay function values (a Go func literal / function name).
+- `//line` of every statement that comes from an inlined body is the line of the call (see [debugging.md](debugging.md)).
+- Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (`takeIf`/`takeUnless` need nullable
+  results, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
+  receivers (`this` is the receiver local); on classes after S3-01.
+- Not yet: `reified` type parameters with `is T` (needs `Any`, S3-08), inline properties and inline classes (S3-14), generic inline
+  functions whose type argument is not a primitive or `String`.
 
 ## Stage S3 · Classes and types
 
