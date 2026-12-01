@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line trailing_lambda.kt:1:1
 func RepeatN(n int, body func(int)) {
@@ -29,6 +33,8 @@ func WithLabel(label string, body func()) {
 }
 
 func main() {
+//line trailing_lambda.kt:16:1
+	defer rt.Uncaught()
 	RepeatN(3, func(it int) {
 //line trailing_lambda.kt:17:18
 		fmt.Println(it)

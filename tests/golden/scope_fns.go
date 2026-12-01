@@ -10,6 +10,8 @@ import (
 
 //line scope_fns.kt:1:1
 func main() {
+//line scope_fns.kt:1:1
+	defer rt.Uncaught()
 	n := 5 * 2
 	fmt.Println(n)
 	fmt.Println("a")

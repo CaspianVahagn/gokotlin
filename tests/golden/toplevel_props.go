@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line toplevel_props.kt:1:7
@@ -82,6 +84,8 @@ func Bumped() int {
 }
 
 func main() {
+//line toplevel_props.kt:38:1
+	defer rt.Uncaught()
 	fmt.Println(10)
 	fmt.Println("lbl")
 	fmt.Println(int64(1099511627776))

@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line lambdas.kt:1:1
 func Apply(f func(int) int, x int) int {
@@ -40,6 +44,8 @@ func Compose(f func(int) int, g func(int) int) func(int) int {
 
 //line lambdas.kt:13:1
 func main() {
+//line lambdas.kt:13:1
+	defer rt.Uncaught()
 	inc := func(it int) int {
 //line lambdas.kt:14:37
 		return it + 1

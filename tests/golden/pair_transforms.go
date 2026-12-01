@@ -13,6 +13,8 @@ import (
 
 //line pair_transforms.kt:1:1
 func main() {
+//line pair_transforms.kt:1:1
+	defer rt.Uncaught()
 	names := []string{"ann", "bob", "cy"}
 	ages := []int{30, 25, 41}
 	var _t1 []*rt.Pair[string, int]

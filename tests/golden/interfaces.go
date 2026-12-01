@@ -196,6 +196,8 @@ func Pick(c *Circle) Shape {
 
 //line interfaces.kt:47:1
 func main() {
+//line interfaces.kt:47:1
+	defer rt.Uncaught()
 	shapes := []Shape{NewCircle(1.0), NewSquare(2.0)}
 	for _, s := range shapes {
 //line interfaces.kt:49:23

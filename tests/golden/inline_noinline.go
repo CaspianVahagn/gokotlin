@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line inline_noinline.kt:1:1
 var Stored = func() {
@@ -22,6 +26,8 @@ func Run2(f func()) {
 
 //line inline_noinline.kt:26:1
 func main() {
+//line inline_noinline.kt:26:1
+	defer rt.Uncaught()
 	_t1 := func() {
 //line inline_noinline.kt:27:38
 		fmt.Println("b stored")

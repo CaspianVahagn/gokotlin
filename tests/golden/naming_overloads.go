@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line naming_overloads.kt:2:9
@@ -53,6 +55,8 @@ func shown_2() int {
 
 //line naming_overloads.kt:18:1
 func main() {
+//line naming_overloads.kt:18:1
+	defer rt.Uncaught()
 	fmt.Println(parse_String("abc"))
 	fmt.Println(parse_Int(21))
 	fmt.Println(parse_Int_Int(1, 2))

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"sync"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line objects.kt:1:1
@@ -133,6 +135,8 @@ func PointOrigin() *Point {
 
 //line objects.kt:37:1
 func main() {
+//line objects.kt:37:1
+	defer rt.Uncaught()
 	fmt.Println("start")
 	fmt.Println(Counter.Inc())
 	fmt.Println(Counter.Inc())

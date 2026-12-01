@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line closure_capture.kt:1:1
 func MakeCounter() func() int {
@@ -20,6 +24,8 @@ func Add(a int, b int) int {
 
 //line closure_capture.kt:11:1
 func main() {
+//line closure_capture.kt:11:1
+	defer rt.Uncaught()
 	c := 0
 	inc := func() int {
 //line closure_capture.kt:13:17

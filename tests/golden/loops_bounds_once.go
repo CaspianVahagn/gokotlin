@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line loops_bounds_once.kt:1:1
 func Bound(n int) int {
@@ -16,6 +20,8 @@ func Start(n int) int {
 }
 
 func main() {
+//line loops_bounds_once.kt:11:1
+	defer rt.Uncaught()
 //line loops_bounds_once.kt:13:18
 	_t1 := Bound(2)
 //line loops_bounds_once.kt:13:5

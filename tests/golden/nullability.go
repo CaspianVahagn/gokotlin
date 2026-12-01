@@ -176,7 +176,7 @@ func MustHave(s *string) string {
 //line nullability.kt:25:36
 	if _t1 == nil {
 //line nullability.kt:25:41
-		panic("missing")
+		panic(rt.NewThrowable(rt.Ptr("missing"), nil))
 	} else {
 //line nullability.kt:25:36
 		_t2 = *_t1
@@ -227,7 +227,7 @@ func LevelValueOf(name string) Level {
 		return LevelHigh
 	}
 //line nullability.kt:32:1
-	panic("No enum constant Level." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
 }
 
 //line nullability.kt:34:1
@@ -391,6 +391,8 @@ func Initial(s *string) *rune {
 
 //line nullability.kt:66:1
 func main() {
+//line nullability.kt:66:1
+	defer rt.Uncaught()
 	full := NewTop(NewMid(NewLeaf(rt.Ptr("t"), rt.Ptr(3))))
 	hollow := NewTop(NewMid(nil))
 	fmt.Println(TagOf(full))

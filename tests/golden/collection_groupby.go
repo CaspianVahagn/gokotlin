@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line collection_groupby.kt:1:1
@@ -22,6 +24,8 @@ func Render(xs []int) string {
 }
 
 func main() {
+//line collection_groupby.kt:12:1
+	defer rt.Uncaught()
 	words := []int{1, 2, 3, 4, 5, 6, 7}
 	var _t1 map[int][]int
 //line collection_groupby.kt:14:29

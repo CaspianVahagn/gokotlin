@@ -18,4 +18,6 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0003 | generics | Accepted | S3-13 |
 | 0004 | mutablelist-representation | Accepted | S2-03 |
 | 0005 | casts | Accepted | S3-08 |
+| 0006 | exception-hierarchy | Accepted | S4-01 |
 | 0007 | pair-triple-in-rt | Accepted | S2-08 |
+| 0008 | try-catch-closure | Accepted | S4-02 |

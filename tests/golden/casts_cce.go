@@ -30,6 +30,8 @@ func NewDog() *Dog {
 
 //line casts_cce.kt:4:1
 func main() {
+//line casts_cce.kt:4:1
+	defer rt.Uncaught()
 	var a any = NewDog()
 	fmt.Println("before")
 	c := rt.As[*Circle](a, "Circle")

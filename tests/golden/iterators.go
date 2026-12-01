@@ -64,6 +64,8 @@ func Total(xs *Countdown) int {
 }
 
 func main() {
+//line iterators.kt:20:1
+	defer rt.Uncaught()
 	_t1 := NewCountIt(2)
 //line iterators.kt:21:5
 	for _t1.HasNext() {

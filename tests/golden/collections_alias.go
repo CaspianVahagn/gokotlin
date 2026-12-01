@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line collections_alias.kt:3:1
@@ -40,6 +42,8 @@ func Describe(l []int) {
 }
 
 func main() {
+//line collections_alias.kt:34:1
+	defer rt.Uncaught()
 //line collections_alias.kt:36:5
 	xs := &[]int{}
 	Fill(xs)

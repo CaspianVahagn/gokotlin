@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line intrinsic_template.kt:18:1
 func Say(s string) string {
@@ -11,6 +15,8 @@ func Say(s string) string {
 }
 
 func main() {
+//line intrinsic_template.kt:23:1
+	defer rt.Uncaught()
 	fmt.Println("abcdef"[2:])
 	fmt.Println(Say("hello")[1:])
 	_t1 := Say("ab")

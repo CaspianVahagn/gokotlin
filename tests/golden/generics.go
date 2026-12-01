@@ -360,6 +360,8 @@ func Erase(b *Box[int]) any {
 
 //line generics.kt:107:1
 func main() {
+//line generics.kt:107:1
+	defer rt.Uncaught()
 	b := NewBox(41)
 	fmt.Println(b.Get() + 1)
 	fmt.Println(b.Describe())

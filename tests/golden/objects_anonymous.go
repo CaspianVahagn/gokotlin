@@ -33,6 +33,8 @@ func Nested(p int) int {
 }
 
 func main() {
+//line objects_anonymous.kt:28:1
+	defer rt.Uncaught()
 	var s Shape = newMainObj1()
 //line objects_anonymous.kt:32:5
 	fmt.Println(rt.FormatDouble(s.Area()))

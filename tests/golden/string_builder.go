@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line string_builder.kt:1:1
@@ -28,6 +30,8 @@ func Describe(n int) string {
 
 //line string_builder.kt:10:1
 func main() {
+//line string_builder.kt:10:1
+	defer rt.Uncaught()
 	fmt.Println(Describe(3))
 	sb := new(strings.Builder)
 	sb.WriteString("a")

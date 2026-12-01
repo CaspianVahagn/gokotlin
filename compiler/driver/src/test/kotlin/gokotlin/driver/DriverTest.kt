@@ -27,10 +27,10 @@ class DriverTest {
 
     @Test
     fun `unsupported constructs become diagnostics with positions, not crashes`(@TempDir dir: Path) {
-        val (r, out) = compileText(dir, "bad.kt", "class Outer {\n    inner class A\n}\n\nfun main() {\n    val x = try { 1 } finally { println() }\n    println(x)\n}\n")
+        val (r, out) = compileText(dir, "bad.kt", "class Outer {\n    inner class A\n}\n\nfun main() {\n    class Local\n    println(Local())\n}\n")
         assertEquals(1, r.exitCode)
         assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:1:1: error: unsupported: nested class in Outer") }, r.diagnostics.toString())
-        assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:6:13: error: unsupported: Try") }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:6:5: error: unsupported: local class Local") }, r.diagnostics.toString())
         assertTrue(!Files.exists(out.resolve("bad.go")))
     }
 

@@ -55,7 +55,11 @@ import org.jetbrains.kotlin.name.Name
  *   such a read is spilled like a call result when a later operand contains a call.
  *
  * Source offsets of the originating expression are copied to every node created here, which keeps `//line` mapping.
- * Runs last before IR -> Go (spec 01-pipeline.md#lowering-order). `try` is S4-02 and elvis/safe calls S3-09; they are
+ * - `try` (S4-02) is handled like a `when`: as a value it gets a temporary that the body and every `catch` assign (a branch that ends in
+ *   `return`, `throw`, `break` assigns nothing); the `try` itself stays an `IrTry` whose body, catches and `finally` are plain statement blocks,
+ *   which IrToGo prints as a func literal with `defer` / `recover` (the closure and the control-flow flags are codegen, not IR).
+ *
+ * Runs last before IR -> Go (spec 01-pipeline.md#lowering-order). Elvis/safe calls (S3-09) are
  * left alone and reported by IrToGo as unsupported. Returnable blocks only appear with inlining (S2-01).
  */
 class ExpressionToStatementLowering : GoktLowering {
@@ -223,6 +227,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 found = true
             }
 
+            override fun visitTry(aTry: IrTry) {
+                found = true
+            }
+
             override fun visitFunction(declaration: IrFunction) {}
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
             override fun visitClass(declaration: IrClass) {}
@@ -245,6 +253,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
                 if (expression.origin != IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE) found = true // that one is a function value, see IrToGo
+            }
+
+            override fun visitTry(aTry: IrTry) {
+                found = true
             }
 
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
@@ -281,6 +293,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 if (s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(s.argument, out)
                 else out += value(s, out)
             is IrWhen -> whenStmt(s, null, out)
+            is IrTry -> tryStmt(s, null, out)
             is IrContainerExpression -> container(s, out)
             is IrWhileLoop -> whileLoop(s, out)
             is IrDoWhileLoop -> doWhileLoop(s, out)
@@ -438,6 +451,15 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                     read(t, e)
                 }
             }
+            is IrTry -> {
+                if (e.type.isNothing() || e.type == builtIns.unitType) { tryStmt(e, null, pre); unitValue(e) }
+                else {
+                    val t = temp(e.type, e)
+                    pre += t
+                    tryStmt(e, t, pre)
+                    read(t, e)
+                }
+            }
             is IrContainerExpression -> {
                 if (e.statements.isEmpty()) return unitValue(e)
                 for (s in e.statements.dropLast(1)) statement(s, pre)
@@ -590,6 +612,17 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         out += nw
     }
 
+    /**
+     * `try` lowered in place: the body and every `catch` store their value into [target] (null: the value is dropped), the `finally` block is
+     * a plain statement block. The node stays an [IrTry]; IrToGo makes the Go closure (S4-02).
+     */
+    private fun tryStmt(t: IrTry, target: IrVariable?, out: MutableList<IrStatement>) {
+        t.tryResult = branchBody(t.tryResult, target)
+        for (c in t.catches) c.result = branchBody(c.result, target)
+        t.finallyExpression = t.finallyExpression?.let { branchBody(it, null) }
+        out += t
+    }
+
     private fun branchBody(result: IrExpression, target: IrVariable?): IrExpression {
         val stmts = ArrayList<IrStatement>()
         into(result, target, stmts)
@@ -613,6 +646,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
             target == null || e.type.isNothing() || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
             e is IrWhen && !isLogical(e) -> whenStmt(e, target, out)
+            e is IrTry -> tryStmt(e, target, out)
             else -> {
                 val v = value(e, out)
                 out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, v, null)

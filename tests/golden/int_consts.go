@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line int_consts.kt:2:7
 const MAXI = 9223372036854775807
@@ -26,6 +30,8 @@ const BIGL int64 = 12000000000
 const GREETING = "max=9223372036854775807"
 
 func main() {
+//line int_consts.kt:10:1
+	defer rt.Uncaught()
 	fmt.Println(9223372036854775807)
 	fmt.Println(-9223372036854775808)
 	fmt.Println(9223372036854775806)

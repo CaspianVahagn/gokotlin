@@ -1,0 +1,89 @@
+package rt
+
+import (
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+// recovered runs f and returns the value it panicked with (nil when it did not panic).
+func recovered(f func()) (r any) {
+	defer func() { r = recover() }()
+	f()
+	return nil
+}
+
+func TestUncaughtText(t *testing.T) {
+	msg := "boom"
+	tests := []struct {
+		name string
+		r    any
+		want string
+	}{
+		{"exception with message", NewIllegalStateException(&msg, nil), `Exception in thread "main" IllegalStateException: boom`},
+		{"exception without message", NewNullPointerException(nil, nil), `Exception in thread "main" NullPointerException`},
+		{"go string panic", "plain", `Exception in thread "main" RuntimeException: plain`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := uncaughtText(tc.r)
+			first, _, _ := strings.Cut(got, "\n")
+			if first != tc.want {
+				t.Fatalf("first line %q, want %q", first, tc.want)
+			}
+		})
+	}
+}
+
+// TestUncaughtExits runs the test binary again so that os.Exit(2) of Uncaught can be observed.
+func TestUncaughtExits(t *testing.T) {
+	if os.Getenv("RT_UNCAUGHT_CHILD") == "1" {
+		func() {
+			defer Uncaught()
+			m := "boom"
+			panic(NewIllegalArgumentException(&m, nil))
+		}()
+		os.Exit(0) // not reached
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=TestUncaughtExits")
+	cmd.Env = append(os.Environ(), "RT_UNCAUGHT_CHILD=1")
+	out, err := cmd.CombinedOutput()
+	ee, ok := err.(*exec.ExitError)
+	if !ok || ee.ExitCode() != 2 {
+		t.Fatalf("exit = %v, want status 2\n%s", err, out)
+	}
+	if !strings.Contains(string(out), `Exception in thread "main" IllegalArgumentException: boom`) {
+		t.Fatalf("output lacks the Kotlin form:\n%s", out)
+	}
+}
+
+func TestUncaughtWithoutPanic(t *testing.T) {
+	func() {
+		defer Uncaught() // nothing was thrown: returns, no exit
+	}()
+}
+
+// The panics of the runtime helpers are Kotlin exceptions that a catch clause (a recover and a type test) sees.
+func TestRuntimePanicsAreExceptions(t *testing.T) {
+	var none *int
+	tests := []struct {
+		name string
+		f    func()
+		is   func(any) bool
+	}{
+		{"NPE", func() { NPE() }, Is[NullPointerException]},
+		{"Deref", func() { Deref(none) }, Is[NullPointerException]},
+		{"As of null", func() { _ = As[int](nil, "kotlin.Int") }, Is[NullPointerException]},
+		{"As mismatch", func() { _ = As[int]("s", "kotlin.Int") }, Is[ClassCastException]},
+		{"As mismatch is a RuntimeException", func() { _ = As[int]("s", "kotlin.Int") }, Is[RuntimeException]},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := recovered(tc.f)
+			if r == nil || !tc.is(ToThrowable(r)) {
+				t.Fatalf("recovered %#v, not the expected exception", r)
+			}
+		})
+	}
+}

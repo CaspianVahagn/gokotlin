@@ -72,6 +72,8 @@ func Show[T any](m Maybe[T]) string {
 
 //line generics_sealed.kt:19:1
 func main() {
+//line generics_sealed.kt:19:1
+	defer rt.Uncaught()
 	fmt.Println(OrElse(NewSome(3), 0))
 	fmt.Println(OrElse(NewNothing2[int](), 7))
 	fmt.Println(Show[string](NewSome("x")))

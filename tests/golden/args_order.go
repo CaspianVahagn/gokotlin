@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line args_order.kt:1:1
 var Counter = 0
@@ -49,6 +53,8 @@ func Reads(a int, b int) int {
 
 //line args_order.kt:34:1
 func main() {
+//line args_order.kt:34:1
+	defer rt.Uncaught()
 	_t1 := X()
 //line args_order.kt:35:31
 	_t2 := Y()

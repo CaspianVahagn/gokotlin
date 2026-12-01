@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line dsl_builder.kt:4:1
 type Tag struct {
@@ -77,6 +81,8 @@ func Html_2(init_ func(*Html)) *Html {
 }
 
 func main() {
+//line dsl_builder.kt:46:1
+	defer rt.Uncaught()
 	clicks := 0
 	page := Html_2(func(this *Html) {
 		this.Head(func(_this1 *Tag) {

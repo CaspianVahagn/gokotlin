@@ -38,6 +38,8 @@ func Maybe(flag bool) *int {
 
 //line nullability_npe.kt:5:1
 func main() {
+//line nullability_npe.kt:5:1
+	defer rt.Uncaught()
 	fmt.Println(rt.Deref(Maybe(true)) + 1)
 	b := NewBox(rt.Ptr("ok"))
 	fmt.Println(rt.Deref(b.Label))

@@ -7,11 +7,14 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/gokotlin/gokotlin/rt"
 	"github.com/gokotlin/gokotlin/rt/strutil"
 )
 
 //line strings_utf8.kt:1:1
 func main() {
+//line strings_utf8.kt:1:1
+	defer rt.Uncaught()
 //line strings_utf8.kt:3:5
 	s := "h\u00e9llo"
 	fmt.Println(len(s))

@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	strings2 "strings"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line intrinsic.kt:1:1
@@ -21,6 +23,8 @@ func strings() string {
 
 //line intrinsic.kt:9:1
 func main() {
+//line intrinsic.kt:9:1
+	defer rt.Uncaught()
 	fmt.Println(strings2.ToUpper("a"))
 	s := "MiXed"
 	fmt.Println(strings2.ToLower(s) + "/" + strings2.ToUpper(s))

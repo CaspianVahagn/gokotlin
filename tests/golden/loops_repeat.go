@@ -5,10 +5,14 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line loops_repeat.kt:1:1
 func main() {
+//line loops_repeat.kt:1:1
+	defer rt.Uncaught()
 	for it := 0; it < 3; it++ {
 //line loops_repeat.kt:2:17
 		fmt.Println(it)

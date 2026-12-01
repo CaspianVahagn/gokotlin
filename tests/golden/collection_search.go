@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line collection_search.kt:1:1
@@ -14,6 +16,8 @@ func Visit(x int) bool {
 }
 
 func main() {
+//line collection_search.kt:6:1
+	defer rt.Uncaught()
 	xs := []int{1, 2, 3, 4, 5}
 //line collection_search.kt:10:16
 	var _t1 bool

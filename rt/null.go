@@ -8,9 +8,8 @@ import "fmt"
 // Ptr is the box of v: the value of `v` where Kotlin expects `T?`.
 func Ptr[T any](v T) *T { return &v }
 
-// NPE aborts with Kotlin's NullPointerException. The exception class itself arrives with the exception hierarchy (S4-01); until then this is a Go panic
-// that carries its name.
-func NPE() { panic("NullPointerException") }
+// NPE aborts with Kotlin's NullPointerException (S4-02, Q97): a panic with the exception, which a `catch (e: NullPointerException)` handles.
+func NPE() { panic(NewNullPointerException(nil, nil)) }
 
 // Deref is `x!!` of a nullable value type: the value, or NullPointerException when there is none.
 func Deref[T any](p *T) T {

@@ -11,6 +11,8 @@ import (
 
 //line math_special.kt:8:1
 func main() {
+//line math_special.kt:8:1
+	defer rt.Uncaught()
 //line math_special.kt:10:5
 	zero := 0.0
 	nan := zero / zero

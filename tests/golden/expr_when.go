@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line expr_when.kt:1:1
 func Name(n int) string {
@@ -99,6 +103,8 @@ func Label(n int) {
 }
 
 func main() {
+//line expr_when.kt:47:1
+	defer rt.Uncaught()
 	fmt.Println(Name(1))
 	fmt.Println(Name(2))
 	fmt.Println(Name(3))

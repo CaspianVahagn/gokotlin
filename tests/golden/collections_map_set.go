@@ -10,6 +10,8 @@ import (
 
 //line collections_map_set.kt:3:1
 func main() {
+//line collections_map_set.kt:3:1
+	defer rt.Uncaught()
 //line collections_map_set.kt:5:5
 	ages := map[string]int{"ann": 31, "bob": 25}
 	fmt.Println(len(ages))

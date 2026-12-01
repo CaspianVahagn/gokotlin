@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line labeled_return_nested.kt:1:1
 func Apply(f func(int) int, x int) int {
@@ -47,6 +51,8 @@ func OuterReturns(n int) int {
 
 //line labeled_return_nested.kt:17:1
 func main() {
+//line labeled_return_nested.kt:17:1
+	defer rt.Uncaught()
 	fmt.Println(OuterReturns(-4))
 	fmt.Println(OuterReturns(0))
 	fmt.Println(OuterReturns(3))

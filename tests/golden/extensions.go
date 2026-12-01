@@ -149,6 +149,8 @@ func Box_setValue(b *Box, x int) {
 }
 
 func main() {
+//line extensions.kt:44:1
+	defer rt.Uncaught()
 	fmt.Println(String_shout("abc"))
 	fmt.Println(Int_twice(5))
 	fmt.Println(Circle_describe(NewCircle(2.0)))

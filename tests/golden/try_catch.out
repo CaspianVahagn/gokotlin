@@ -1,0 +1,51 @@
+risky 2
+ISE zero
+EX negative
+RTE big
+8
+-1
+-2
+finally 1
+10
+body 2
+caught two
+finally 2
+20
+body 3
+finally 3
+30
+inner finally
+inner
+caught first
+got second
+cleanup
+got third
+alwaysThrows two
+i 1
+end 1
+end 2
+i 3
+end 3
+end 4
+k 5
+f0
+f1
+return 1
+f0
+f1
+f2
+after
+6
+-1
+nested finally
+end of outer
+nested finally
+caught a
+nested finally
+inner return
+npe
+len 3
+cce
+x
+No enum constant Color.NOPE
+Throwable: plain

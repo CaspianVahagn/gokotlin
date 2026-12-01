@@ -1,1 +1,1 @@
-panic: List is empty.
+Exception in thread "main" RuntimeException: List is empty.

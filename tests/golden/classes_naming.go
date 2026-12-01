@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line classes_naming.kt:1:1
@@ -109,6 +111,8 @@ func UseHidden() int {
 
 //line classes_naming.kt:27:1
 func main() {
+//line classes_naming.kt:27:1
+	defer rt.Uncaught()
 	b := NewBox("crate", 3)
 	fmt.Println(b.Type)
 	fmt.Println(b.Size)

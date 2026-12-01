@@ -411,6 +411,8 @@ func Probe(x any) {
 }
 
 func main() {
+//line generics_open.kt:57:1
+	defer rt.Uncaught()
 	a := NewIntWrapper(4)
 	fmt.Println(a.Describe())
 	fmt.Println(a.Twice())

@@ -1,1 +1,1 @@
-panic: No enum constant Color.PURPLE
+Exception in thread "main" IllegalArgumentException: No enum constant Color.PURPLE

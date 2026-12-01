@@ -2,9 +2,15 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line hello.kt:1:1
 func main() {
+//line hello.kt:1:1
+	defer rt.Uncaught()
 	fmt.Println("hi")
 }

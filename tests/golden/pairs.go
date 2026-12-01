@@ -103,6 +103,8 @@ func Find(k int) *rt.Pair[int, string] {
 
 //line pairs.kt:17:1
 func main() {
+//line pairs.kt:17:1
+	defer rt.Uncaught()
 	p := &rt.Pair[int, int]{First: 1, Second: 2}
 	fmt.Println(rt.ToString(p))
 	fmt.Println(rt.ToString(&rt.Pair[int, string]{First: 1, Second: "x"}))

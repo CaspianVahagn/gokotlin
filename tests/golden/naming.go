@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line naming.kt:2:9
@@ -92,6 +94,8 @@ func Foo2() int {
 
 //line naming.kt:51:1
 func main() {
+//line naming.kt:51:1
+	defer rt.Uncaught()
 	fmt.Println(type__ + type_ + range_ + select_)
 	fmt.Println(Go(1, 2))
 	fmt.Println(defer_(1))

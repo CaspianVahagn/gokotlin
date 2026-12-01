@@ -2,10 +2,16 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line unicode_strings.kt:1:1
 func main() {
+//line unicode_strings.kt:1:1
+	defer rt.Uncaught()
 	fmt.Println("emoji \U0001f600 and \U0001f1e9\U0001f1ea")
 	fmt.Println("umlauts: \u00e4\u00f6\u00fc \u00df \u00e9")
 	fmt.Println("cjk: \u6f22\u5b57 \u304b\u306a")

@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line when_subjectless.kt:1:1
 func Sign(x int) string {
@@ -62,6 +66,8 @@ func Outside(x int) bool {
 
 //line when_subjectless.kt:32:1
 func main() {
+//line when_subjectless.kt:32:1
+	defer rt.Uncaught()
 	fmt.Println(Sign(-4))
 	fmt.Println(Sign(0))
 	fmt.Println(Sign(8))

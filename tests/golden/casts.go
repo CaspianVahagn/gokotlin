@@ -134,6 +134,8 @@ func Narrowed(x any) {
 
 //line casts.kt:35:1
 func main() {
+//line casts.kt:35:1
+	defer rt.Uncaught()
 	Probe(3)
 	Probe(int64(3))
 	Probe("kt")

@@ -162,6 +162,8 @@ func Config() *config {
 
 //line delegation.kt:32:1
 func main() {
+//line delegation.kt:32:1
+	defer rt.Uncaught()
 	w := NewWrap(NewImpl("a"))
 	fmt.Println(w.Greet())
 	fmt.Println(w.Twice())

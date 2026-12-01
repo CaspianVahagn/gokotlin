@@ -11,6 +11,8 @@ import (
 
 //line collection_aggregates.kt:1:1
 func main() {
+//line collection_aggregates.kt:1:1
+	defer rt.Uncaught()
 	xs := []int{1, 2, 3}
 //line collection_aggregates.kt:5:16
 	var _t1 int

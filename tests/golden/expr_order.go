@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line expr_order.kt:1:1
 func A() int {
@@ -38,6 +42,8 @@ func Cond(c bool) bool {
 }
 
 func main() {
+//line expr_order.kt:25:1
+	defer rt.Uncaught()
 	c := true
 //line expr_order.kt:28:15
 	_t1 := A()

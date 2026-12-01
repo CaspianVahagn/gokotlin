@@ -268,6 +268,8 @@ func (t *Tagged) Equals(other any) bool {
 
 //line data_class.kt:14:1
 func main() {
+//line data_class.kt:14:1
+	defer rt.Uncaught()
 	p := NewP(1, 2)
 	fmt.Println(p.String())
 	fmt.Println(rt.Equals(p, NewP(1, 2)))

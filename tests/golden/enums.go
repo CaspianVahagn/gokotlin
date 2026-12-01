@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line enums.kt:1:1
@@ -66,7 +68,7 @@ func ColorValueOf(name string) Color {
 		return ColorDarkBlue
 	}
 //line enums.kt:1:1
-	panic("No enum constant Color." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
 }
 
 //line enums.kt:8:1
@@ -134,7 +136,7 @@ func LevelValueOf(name string) Level {
 		return LevelHigh
 	}
 //line enums.kt:8:1
-	panic("No enum constant Level." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Level."+name), nil))
 }
 
 //line enums.kt:14:1
@@ -170,7 +172,7 @@ func PlainValueOf(name string) Plain {
 		return PlainB
 	}
 //line enums.kt:14:1
-	panic("No enum constant Plain." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Plain."+name), nil))
 }
 
 //line enums.kt:16:1
@@ -214,7 +216,7 @@ func TagValueOf(name string) Tag {
 		return TagBeta
 	}
 //line enums.kt:16:1
-	panic("No enum constant Tag." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Tag."+name), nil))
 }
 
 //line enums.kt:22:1
@@ -272,7 +274,7 @@ func DirValueOf(name string) Dir {
 		return DirSouth
 	}
 //line enums.kt:27:1
-	panic("No enum constant Dir." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Dir."+name), nil))
 }
 
 //line enums.kt:33:1
@@ -311,6 +313,8 @@ func Warm(c Color) int {
 }
 
 func main() {
+//line enums.kt:47:1
+	defer rt.Uncaught()
 	c := ColorGreen
 	fmt.Println(c.String())
 	fmt.Println(int(c))

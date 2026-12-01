@@ -294,6 +294,8 @@ func SignOf(e Expr) int {
 
 //line sealed.kt:59:1
 func main() {
+//line sealed.kt:59:1
+	defer rt.Uncaught()
 	e := NewAdd(NewNum(1), NewMul(NewNum(2), NewNeg(NewNum(3))))
 	fmt.Println(Eval(e))
 	fmt.Println(IsBinary(e))

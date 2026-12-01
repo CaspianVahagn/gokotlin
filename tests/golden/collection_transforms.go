@@ -25,6 +25,8 @@ func Render(xs []int) string {
 }
 
 func main() {
+//line collection_transforms.kt:12:1
+	defer rt.Uncaught()
 	xs := []int{3, -1, 4, 0, 5}
 //line collection_transforms.kt:16:23
 	var _t1 []int

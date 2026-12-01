@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line interfaces_props.kt:1:1
@@ -124,6 +126,8 @@ func (n *Named) Scaled() int {
 
 //line interfaces_props.kt:18:1
 func main() {
+//line interfaces_props.kt:18:1
+	defer rt.Uncaught()
 	var a Counter = NewSimple(1)
 	a.Bump()
 	a.SetCount(a.Count() + 5)

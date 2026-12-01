@@ -1,1 +1,1 @@
-panic: NullPointerException
+Exception in thread "main" NullPointerException

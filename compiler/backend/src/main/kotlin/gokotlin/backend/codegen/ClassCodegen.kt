@@ -475,6 +475,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * expressions of them into properties (that is all an enum constructor does in practice); the entry values are substituted for the parameters.
      * Methods have value receivers (an enum value is an `int`), so an enum can implement an interface (`var s Shape = ColorRed`).
      */
+    /** `rt.NewIllegalArgumentException(rt.Ptr(message), nil)`: the exception of `valueOf` with an unknown name. */
+    private fun illegalArgument(message: GoExpr, at: SourcePos?): GoExpr {
+        val rt = Ident(host.importPkg(Templates.RT))
+        return Call(Selector(rt, "NewIllegalArgumentException"), listOf(Call(Selector(rt, "Ptr"), listOf(message), pos = at), Ident("nil")), pos = at)
+    }
+
     private fun declareEnum(c: IrClass, typeName: String, decls: MutableList<GoDecl>) {
         val recv = names.receiver(c)
         val self = GoType.Named(null, typeName)
@@ -533,11 +539,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += methods
         decls += sealedMarkers(c, recv, self)
         if (valueOf != null) {
-            // Kotlin throws IllegalArgumentException("No enum constant Color.X"); the exception hierarchy is S4-01, until then a Go panic with that message (Q90)
+            // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90)
             val cases = entries.mapIndexed { i, e -> CaseClause(listOf(BasicLit.string(e.name.asString(), at)), listOf(Return(listOf(Ident(entryNames[i])), at))) }
             val message = Binary("+", BasicLit.string("No enum constant ${c.kotlinFqName}.", at), Ident("name"), at)
             decls += FuncDecl(null, valueOf, sig = Signature(listOf(Param("name", string)), listOf(Param(null, self))),
-                body = Block(listOf(Switch(tag = Ident("name"), cases = cases, pos = at), ExprStmt(Call(Ident("panic"), listOf(message), pos = at), at)), at), pos = at)
+                body = Block(listOf(Switch(tag = Ident("name"), cases = cases, pos = at), ExprStmt(Call(Ident("panic"), listOf(illegalArgument(message, at)), pos = at), at)), at), pos = at)
         }
     }
 

@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line args.kt:1:1
 func Greet(n string, g string) string {
@@ -42,6 +46,8 @@ func Forward(xs ...int) int {
 
 //line args.kt:15:1
 func main() {
+//line args.kt:15:1
+	defer rt.Uncaught()
 	fmt.Println(Greet("A", "Hi"))
 	fmt.Println(Greet("B", "Yo"))
 	fmt.Println(Greet("C", "Hey"))

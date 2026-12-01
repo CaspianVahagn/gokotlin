@@ -110,7 +110,9 @@ class IntrinsicTest {
     @Test
     fun `a file that uses no intrinsic imports nothing`(@TempDir dir: Path) {
         val text = go(dir, "fun main() {\n    val x = 1 + 2\n    if (x > 2) { }\n}\n")
-        assertFalse("import" in text, text)
+        // the only import is the runtime of the `defer rt.Uncaught()` that every main starts with (S4-02)
+        val imports = Regex("(?m)^\\s*(?:import )?\"([^\"]+)\"$").findAll(text).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("github.com/gokotlin/gokotlin/rt"), imports, text)
     }
 
     @Test

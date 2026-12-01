@@ -2,10 +2,16 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line panic.kt:1:1
 func main() {
+//line panic.kt:1:1
+	defer rt.Uncaught()
 	fmt.Println("before")
 	z := 0
 	fmt.Println(10 / z)

@@ -10,6 +10,8 @@ import (
 
 //line inline_reified.kt:3:1
 func main() {
+//line inline_reified.kt:3:1
+	defer rt.Uncaught()
 	var v any = "kotlin"
 	fmt.Println(rt.Is[string](v))
 	fmt.Println(rt.Is[int](v))

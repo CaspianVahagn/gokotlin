@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line loops.kt:1:1
 func Counting(n int) {
@@ -160,6 +164,8 @@ func WhileLoops() {
 }
 
 func main() {
+//line loops.kt:73:1
+	defer rt.Uncaught()
 	Counting(3)
 	Down(7)
 	Backwards(3)

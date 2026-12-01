@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line when_basic.kt:1:1
 func Noisy(n int) int {
@@ -192,6 +196,8 @@ loop:
 }
 
 func main() {
+//line when_basic.kt:99:1
+	defer rt.Uncaught()
 	fmt.Println(Small(1))
 	fmt.Println(Small(2))
 	fmt.Println(Small(3))

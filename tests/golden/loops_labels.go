@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line loops_labels.kt:1:1
 func Find() int {
@@ -139,6 +143,8 @@ func UnusedLabel() {
 
 //line loops_labels.kt:80:1
 func main() {
+//line loops_labels.kt:80:1
+	defer rt.Uncaught()
 	fmt.Println(Find())
 	Grid()
 	fmt.Println(WhileLabel())

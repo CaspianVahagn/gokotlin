@@ -1,1 +1,1 @@
-panic: ClassCastException: *main.Dog cannot be cast to Circle
+Exception in thread "main" ClassCastException: *main.Dog cannot be cast to Circle

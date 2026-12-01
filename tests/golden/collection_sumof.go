@@ -2,10 +2,16 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line collection_sumof.kt:1:1
 func main() {
+//line collection_sumof.kt:1:1
+	defer rt.Uncaught()
 	xs := []int{1, 2, 3}
 	var _t1 int
 //line collection_sumof.kt:3:16

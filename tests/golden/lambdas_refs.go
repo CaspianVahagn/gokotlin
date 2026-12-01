@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line lambdas_refs.kt:1:1
 func Ret(x int) int {
@@ -18,6 +22,8 @@ func Run0(f func(int)) {
 
 //line lambdas_refs.kt:3:1
 func main() {
+//line lambdas_refs.kt:3:1
+	defer rt.Uncaught()
 	Run0(func(p0 int) {
 //line lambdas_refs.kt:4:10
 		Ret(p0)

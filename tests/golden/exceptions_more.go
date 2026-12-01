@@ -53,6 +53,8 @@ func Make(flag bool) rt.Exception {
 
 //line exceptions_more.kt:7:1
 func main() {
+//line exceptions_more.kt:7:1
+	defer rt.Uncaught()
 	m := NewMsgEx()
 	fmt.Println(rt.Str(m.Message()))
 	fmt.Println(m.String())

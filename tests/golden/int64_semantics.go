@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line int64_semantics.kt:3:7
@@ -35,6 +37,8 @@ func Dflt(x int) int {
 
 //line int64_semantics.kt:13:1
 func main() {
+//line int64_semantics.kt:13:1
+	defer rt.Uncaught()
 	fmt.Println(2147483648)
 	fmt.Println(2147483647)
 	fmt.Println(1099511627776)

@@ -18,7 +18,7 @@ func TestCCE(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := CCE(tc.from, tc.to); got != tc.want {
+			if got := CCE(tc.from, tc.to).Error(); got != tc.want {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}
 		})

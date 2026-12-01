@@ -631,6 +631,8 @@ func CubeAsShape() Shape {
 
 //line inheritance.kt:100:1
 func main() {
+//line inheritance.kt:100:1
+	defer rt.Uncaught()
 	shapes := []Shape{NewCircle(1.0), NewSquare(2.0), NewCube(3.0)}
 	for _, s := range shapes {
 		fmt.Println(s.Describe())

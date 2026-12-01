@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line local_fun.kt:1:1
 func Outer(n int) int {
@@ -48,6 +52,8 @@ func Outer(n int) int {
 }
 
 func main() {
+//line local_fun.kt:14:1
+	defer rt.Uncaught()
 	fmt.Println(Outer(3))
 	greet := func() {
 		fmt.Println("hello from a local fun")

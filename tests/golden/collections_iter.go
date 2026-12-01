@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line collections_iter.kt:3:1
@@ -19,6 +21,8 @@ func SumValues(m map[string]int) int {
 }
 
 func main() {
+//line collections_iter.kt:13:1
+	defer rt.Uncaught()
 //line collections_iter.kt:15:5
 	for _, p := range Primes {
 		fmt.Println(p)

@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line defaults_regression.kt:2:1
 func F(a int) int {
@@ -12,6 +16,8 @@ func F(a int) int {
 
 //line defaults_regression.kt:4:1
 func main() {
+//line defaults_regression.kt:4:1
+	defer rt.Uncaught()
 	fmt.Println(F(1))
 	fmt.Println(F(7))
 }

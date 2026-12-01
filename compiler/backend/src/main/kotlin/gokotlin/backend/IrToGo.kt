@@ -45,6 +45,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.util.fileOrNull
@@ -104,6 +105,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
         private var breakables = ArrayList<IrElement>()
         private var labels = Labels()
+        /** The `try` closures that the code being generated is inside of, innermost last (S4-02); empty in the body of a function or lambda itself. */
+        private var tryFrames = ArrayList<TryFrame>()
         /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
         private var reads: Set<IrSymbol> = emptySet()
         /** The Go name of the iterator of a `for` over a user class (S3-11), see [userIteratorLoop]: a lookup only, never iterated. */
@@ -204,7 +207,20 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             reads = readsOf(body)
             val block = functionBody0(f, body)
             if (name == null) return null
-            return FuncDecl(null, name, tparams = tps, sig = sig, body = block, pos = pos(f))
+            return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block) else block, pos = pos(f))
+        }
+
+        /** The `main` of the program: the top-level function without parameters that [GoNaming] left called `main`. */
+        private fun isProgramEntry(f: IrSimpleFunction, goName: String): Boolean = goName == "main" && f.parent is IrFile && f.parameters.isEmpty()
+
+        /**
+         * `defer rt.Uncaught()` first in `main` (S4-02): an exception that nothing caught is reported as Kotlin does (`Exception in thread "main" ...`)
+         * with exit status 2. It belongs to the function, so its `//line` is that of the declaration.
+         */
+        private fun withUncaughtHandler(f: IrSimpleFunction, body: Block): Block {
+            val rt = Ident(imports.use(Templates.RT))
+            val at = pos(f)
+            return body.copy(stmts = listOf<GoStmt>(Defer(Call(Selector(rt, "Uncaught"), pos = at), at)) + body.stmts)
         }
 
         /** The Go signature of [f] without its receiver; [results] replaces the result list (a constructor returns the new object). */
@@ -247,18 +263,20 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private inline fun <T> enter(f: IrFunction, block: () -> T): T {
             val saved = Triple(currentFn, breakables, labels)
+            val savedFrames = tryFrames
             val savedInduction = inductionVar
             val savedTemp = tempNumber
             currentFn = f
             breakables = ArrayList()
             labels = Labels()
+            tryFrames = ArrayList() // a lambda is a function of its own: the closures of the function around it are not between a jump and its target
             inductionVar = null
             // a lambda goes on from the enclosing function's numbers: its temporaries must not shadow a narrowed value that it reads (S3-08)
             tempNumber = maxOf(tempNumber, highestTemp(f))
             try {
                 return block()
             } finally {
-                currentFn = saved.first; breakables = saved.second; labels = saved.third; inductionVar = savedInduction; tempNumber = savedTemp
+                currentFn = saved.first; breakables = saved.second; labels = saved.third; tryFrames = savedFrames; inductionVar = savedInduction; tempNumber = savedTemp
             }
         }
 
@@ -411,8 +429,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrVariable -> variable(e, out)
                 is IrSimpleFunction -> localFunction(e, out)
                 is IrSetValue -> setValue(e)?.let { out += it }
-                is IrReturn -> out += ret(e)
+                is IrReturn -> ret(e, out)
                 is IrThrow -> throwStatement(e)?.let { out += it }
+                is IrTry -> tryStatement(e, out)
                 is IrWhen -> whenStmt(e)?.let { out += it }
                 is IrWhileLoop -> (when (e.origin) {
                     GoktOrigins.RANGE_FOR -> rangeFor(e)
@@ -420,8 +439,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     else -> whileLoop(e)
                 })?.let { out += it }
                 is IrDoWhileLoop -> doWhileLoop(e)?.let { out += it }
-                is IrBreak -> jump(e, isBreak = true)?.let { out += it }
-                is IrContinue -> jump(e, isBreak = false)?.let { out += it }
+                is IrBreak -> jump(e, isBreak = true, out)
+                is IrContinue -> jump(e, isBreak = false, out)
                 is IrTypeOperatorCall ->
                     if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
                 is IrBlock -> when (e.origin) {
@@ -566,17 +585,34 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /**
          * `return`, also `return@label` of a lambda: the target is the function whose Go body is being generated, so it is a
          * plain Go `return`. A non-local return from an inline lambda is inside the function it returns from after inlining (S2-01).
+         * Inside a `try` closure (S4-02) the value goes into the result temporary of the `try`, a flag says "return", and the closure returns;
+         * the code after the closure returns for real ([tryStatement]).
          */
-        private fun ret(r: IrReturn): GoStmt {
+        private fun ret(r: IrReturn, out: MutableList<GoStmt>) {
             val v = r.value
             val target = r.returnTargetSymbol.owner as? IrFunction
             if (target == null || target !== currentFn) {
                 unsupported(r, "return from an enclosing function inside a lambda (an inline lambda is inlined; this one is not)")
-                return Return(emptyList(), pos(r))
+                out += Return(emptyList(), pos(r))
+                return
             }
-            if (target is IrConstructor) return Return(classes.constructorResult(target), pos(r)) // the constructor function returns the new object, an `init` function nothing
-            if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) return Return(emptyList(), pos(r))
-            return Return(listOfNotNull(exprAs(v, target.returnType)), pos(r))
+            if (target is IrConstructor) {
+                if (tryFrames.isNotEmpty()) { unsupported(r, "return inside a try block of a constructor"); return }
+                out += Return(classes.constructorResult(target), pos(r)) // the constructor function returns the new object, an `init` function nothing
+                return
+            }
+            val value = if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
+            returnValue(r, value, out)
+        }
+
+        /** A `return` of [value] (null: nothing) at the place of [at]: a Go `return`, or the exit of the `try` closure that it is inside of. */
+        private fun returnValue(at: IrElement, value: GoExpr?, out: MutableList<GoStmt>) {
+            val p = pos(at)
+            val frame = tryFrames.lastOrNull()
+            if (frame == null) { out += Return(listOfNotNull(value), p); return }
+            val result = frame.result
+            if (value != null && result != null) out += Assign(listOf(Ident(result, p)), "=", listOf(value), p)
+            leaveTry(frame, EscapeKey.RETURN, at, out)
         }
 
         private fun IrExpression.isUnitValue(): Boolean =
@@ -656,6 +692,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * `break` / `continue`. Plain when the target is what Go would pick anyway (the innermost `for` / `switch` for `break`, the
          * innermost `for` for `continue`); otherwise the target loop gets a label.
          */
+        private fun jump(e: IrBreakContinue, isBreak: Boolean, out: MutableList<GoStmt>) {
+            val target = e.loop
+            val at = breakables.indexOfFirst { it === target }
+            val frame = tryFrames.lastOrNull()
+            if (frame != null && at in 0 until frame.base) { // the loop is outside of the closure that the jump is in: leave the closure, jump after it (S4-02)
+                if (!isBreak && target.origin == GoktOrigins.DO_WHILE) { unsupported(e, "continue in a do-while loop (it would skip the loop condition)"); return }
+                leaveTry(frame, EscapeKey(if (isBreak) EscapeKey.BREAK else EscapeKey.CONTINUE, target), e, out)
+                return
+            }
+            jump(e, isBreak)?.let { out += it }
+        }
+
         private fun jump(e: IrBreakContinue, isBreak: Boolean): GoStmt? {
             val p = pos(e)
             val target = e.loop
@@ -973,7 +1021,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /**
          * `x!!` (S3-09): the value of a box (`rt.Deref(n)`) or the reference itself (`rt.NotNil(c)`); both panic with `NullPointerException` when
-         * there is nothing (the exception class arrives with S4-01, Q97).
+         * there is nothing (a `NullPointerException`, S4-02, Q97).
          */
         private fun notNull(c: IrCall): GoExpr? {
             val arg = c.arguments.singleOrNull() ?: run { unsupported(c, "!! without an operand"); return null }
@@ -986,17 +1034,156 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
         }
 
-        /**
-         * `throw Throwable("message")` is a Go `panic(message)` until the exception hierarchy exists (S4-01, Q97): the only throwable of the
-         * standard library is `Throwable` itself.
-         */
+        /** `throw e` is `panic(e)`: the exception is a Go value of `rt.Throwable` (ADR-0006), what `catch` and `rt.Uncaught` recover. */
         private fun throwStatement(t: IrThrow): GoStmt? {
-            val ctor = t.value as? IrConstructorCall
-            val message = ctor?.arguments?.firstOrNull()
-            if (ctor == null || ctor.symbol.owner.parentAsClass.kotlinFqName.asString() != "kotlin.Throwable" || message == null || TypeMapper.fqName(message.type) != "kotlin.String") {
-                unsupported(t, "throw of ${TypeMapper.describe(t.value.type)} (only `throw Throwable(\"message\")` until the exception hierarchy, S4-01)"); return null
+            val exception = expr(t.value) ?: return null
+            return ExprStmt(Call(Ident("panic"), listOf(exception), pos = pos(t)), pos(t))
+        }
+
+        // ------------------------------------------------------------ try / catch / finally (S4-02, spec 05-exceptions.md#try-lowering)
+
+        /**
+         * `try { body } catch (e: A) { c1 } catch (e: B) { c2 } finally { f }` is one func literal that is called at once:
+         *
+         *     func() {
+         *         defer func() { f }()                          // finally: runs on every way out, last
+         *         defer func() {                                // catch: runs first (deferred calls run last in, first out)
+         *             if _t1 := recover(); _t1 != nil {
+         *                 switch e := rt.ToThrowable(_t1).(type) {
+         *                 case rt.A: c1
+         *                 case rt.B: c2
+         *                 default: panic(_t1)                   // not caught: the original value goes on, same pointer and stack
+         *                 }
+         *             }
+         *         }()
+         *         body
+         *     }()
+         *
+         * `recover()` is called directly by the deferred func literal, which is the only place it works. A panic of a catch body replaces the
+         * one in flight (it is a new panic of a deferred call), and one of the `finally` block replaces both. Without a catch there is only
+         * the `defer` of the `finally`; without a finally only the one of the catch. The value of a `try` expression is stored by the
+         * body and the catches into a temporary (ExpressionToStatementLowering).
+         *
+         * A `return`, `break` or `continue` in the body or a catch that leaves the closure sets a flag (and the result temporary) and returns
+         * from the closure; after the call the flag is tested and the jump is made in the code around ([TryFrame], [leaveTry]). A `try` that
+         * cannot complete (its type is Nothing) makes its last jump unconditional, which also ends a function for Go. A jump out of a
+         * `finally` block, which would cancel the exception in flight, is reported unsupported.
+         */
+        private fun tryStatement(t: IrTry, out: MutableList<GoStmt>) {
+            val p = pos(t)
+            val rt = Ident(imports.use(Templates.RT))
+            val fn = currentFn
+            t.finallyExpression?.let { f -> for (jump in escapesOf(listOf(f)).values) unsupported(jump, "return, break or continue that leaves a finally block (it would cancel the exception in flight)") }
+            val escapes = escapesOf(listOf(t.tryResult) + t.catches.map { it.result })
+            val keys = escapes.keys.toList()
+            val nothing = t.type.isNothing()
+            if (fn is IrConstructor && EscapeKey.RETURN in keys) { unsupported(escapes.getValue(EscapeKey.RETURN), "return inside a try block of a constructor"); return }
+            var flag: String? = null
+            var result: String? = null
+            if (keys.size >= 2 || (keys.size == 1 && !nothing)) {
+                flag = freshTemp()
+                out += VarStmt(flag, GoType.Named(null, if (keys.size == 1) "bool" else "int"), null, p)
             }
-            return ExprStmt(Call(Ident("panic"), listOf(expr(message) ?: return null), pos = pos(t)), pos(t))
+            if (EscapeKey.RETURN in keys && fn != null && !TypeMapper.isUnit(fn.returnType)) {
+                result = freshTemp()
+                out += VarStmt(result, goType(fn, fn.returnType) ?: return, null, p)
+            }
+            val frame = TryFrame(breakables.size, keys, flag, keys.size == 1, result, nothing)
+            val body = ArrayList<GoStmt>()
+            tryFrames += frame
+            try {
+                t.finallyExpression?.let { f -> body += Defer(Call(FuncLit(Signature(), block(f), p), pos = p), p) }
+                if (t.catches.isNotEmpty()) body += Defer(Call(FuncLit(Signature(), Block(listOf(catchHandler(t, rt) ?: return), p), p), pos = p), p)
+                body += block(t.tryResult).stmts
+            } finally {
+                tryFrames.removeAt(tryFrames.size - 1)
+            }
+            out += ExprStmt(Call(FuncLit(Signature(), Block(body, p), p), pos = p), p)
+            for ((i, key) in keys.withIndex()) {
+                val jump = escapes.getValue(key)
+                val action = ArrayList<GoStmt>()
+                when (key.kind) {
+                    EscapeKey.BREAK -> jump(jump as IrBreakContinue, isBreak = true, action)
+                    EscapeKey.CONTINUE -> jump(jump as IrBreakContinue, isBreak = false, action)
+                    else -> returnValue(jump, result?.let { Ident(it, pos(jump)) }, action)
+                }
+                val jp = pos(jump)
+                val unconditional = flag == null || (nothing && i == keys.lastIndex)
+                out += if (unconditional) action else listOf(If(cond = if (frame.boolFlag) Ident(flag!!, jp) else Binary("==", Ident(flag!!, jp), BasicLit.int(i + 1L, jp), jp), then = Block(action, jp), pos = jp))
+            }
+            // a try that always throws ends no function for Go: nothing follows it
+            if (nothing && keys.isEmpty()) out += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(rt, "Unreachable"), emptyList(), pos = p)), pos = p), p)
+        }
+
+        /** The body of the deferred func that catches: `if _t := recover(); _t != nil { switch e := rt.ToThrowable(_t).(type) { case rt.A: ...; default: panic(_t) } }`. */
+        private fun catchHandler(t: IrTry, rt: Ident): GoStmt? {
+            val p = pos(t)
+            val recovered = freshTemp()
+            // Go declares one binding for the whole switch: the one of the first catch that reads its parameter; another clause that reads its own copies it
+            // a clause whose Go type an earlier clause has is unreachable (the first match wins, and Go rejects a duplicate case): it is dropped
+            val seen = HashSet<GoType>()
+            val kept = ArrayList<IrCatch>()
+            for (c in t.catches) if (seen.add(goType(c, c.catchParameter.type) ?: return null)) kept += c
+            val bind = kept.firstOrNull { it.catchParameter.symbol in reads }?.let { local(it.catchParameter, it.catchParameter) }
+            val cases = ArrayList<TypeCase>()
+            for (c in kept) {
+                val cp = pos(c)
+                val stmts = ArrayList<GoStmt>()
+                if (c.catchParameter.symbol in reads) {
+                    val name = local(c.catchParameter, c.catchParameter) ?: return null
+                    if (name != bind) stmts += Assign(listOf(Ident(name, cp)), ":=", listOf(Ident(bind!!, cp)), cp)
+                }
+                stmts += block(c.result).stmts
+                cases += TypeCase(listOf(goType(c, c.catchParameter.type) ?: return null), stmts)
+            }
+            // `catch (e: Throwable)` catches everything: no clause can be left over
+            if (t.catches.none { TypeMapper.exceptionClass(it.catchParameter.type)?.let { c -> TypeMapper.exceptionName(c) } == "Throwable" }) {
+                cases += TypeCase(null, listOf(ExprStmt(Call(Ident("panic"), listOf(Ident(recovered, p)), pos = p), p)))
+            }
+            val subject = Call(Selector(rt, "ToThrowable"), listOf(Ident(recovered, p)), pos = p)
+            return If(
+                init = Assign(listOf(Ident(recovered, p)), ":=", listOf(Call(Ident("recover"), pos = p)), p),
+                cond = Binary("!=", Ident(recovered, p), Ident("nil", p), p),
+                then = Block(listOf(TypeSwitch(bind = bind, x = subject, cases = cases, pos = p)), p),
+                pos = p,
+            )
+        }
+
+        /** What leaves a `try` closure: flag (when the `try` has more than one way out) and return from the closure; the code after the call acts on it. */
+        private fun leaveTry(frame: TryFrame, key: EscapeKey, at: IrElement, out: MutableList<GoStmt>) {
+            val p = pos(at)
+            val i = frame.keys.indexOf(key)
+            val flag = frame.flag
+            if (i >= 0 && flag != null && !(frame.nothing && i == frame.keys.lastIndex)) {
+                out += Assign(listOf(Ident(flag, p)), "=", listOf(if (frame.boolFlag) Ident("true", p) else BasicLit.int(i + 1L, p)), p)
+            }
+            out += Return(emptyList(), p)
+        }
+
+        /**
+         * The `return`s, `break`s and `continue`s in [parts] that leave them: a return of the function being generated, a jump to a loop that is
+         * not inside [parts]. The first of each kind and target is the one that the code after the closure repeats. Lambdas and local classes have
+         * jumps of their own.
+         */
+        private fun escapesOf(parts: List<IrElement>): LinkedHashMap<EscapeKey, IrExpression> {
+            val found = LinkedHashMap<EscapeKey, IrExpression>()
+            val loops = HashSet<IrLoop>()
+            val fn = currentFn
+            val visitor = object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitLoop(loop: IrLoop) { loops += loop; super.visitLoop(loop) }
+                override fun visitBreak(jump: IrBreak) { if (jump.loop !in loops) found.putIfAbsent(EscapeKey(EscapeKey.BREAK, jump.loop), jump) }
+                override fun visitContinue(jump: IrContinue) { if (jump.loop !in loops) found.putIfAbsent(EscapeKey(EscapeKey.CONTINUE, jump.loop), jump) }
+                override fun visitReturn(expression: IrReturn) {
+                    if (expression.returnTargetSymbol.owner === fn) found.putIfAbsent(EscapeKey.RETURN, expression)
+                    super.visitReturn(expression)
+                }
+                override fun visitFunction(declaration: IrFunction) {}
+                override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+                override fun visitClass(declaration: IrClass) {}
+            }
+            for (part in parts) part.accept(visitor, null)
+            return found
         }
 
         /** `a && b` / `a || b` are `when` with origin ANDAND / OROR in IR. */
@@ -1706,3 +1893,20 @@ private class VarargPart(val expr: IrExpression, val spread: Boolean)
 
 /** A local value narrowed by an `if (x is T)` (S3-08): the Go name of its narrowed temporary, its Go type, and whether the branch reads it. */
 private class Narrowing(val name: String, val type: GoType) { var used = false }
+
+/** A way out of a `try` closure (S4-02): a `return` of the function, or a `break` / `continue` of a loop that is outside of the closure. */
+private data class EscapeKey(val kind: Int, val loop: IrLoop?) {
+    companion object {
+        const val BREAK = 1
+        const val CONTINUE = 2
+        val RETURN = EscapeKey(0, null)
+    }
+}
+
+/**
+ * The `try` closure whose body is being generated. [base] is the number of loops and switches that were open when the closure began (a jump
+ * to one of them leaves the closure), [keys] the ways out, [flag] the Go variable that tells which one was taken (a `bool` for one way, an `int`
+ * numbering the keys from 1 otherwise; null when the closure has no way out or, being [nothing], a single one), [result] the variable that
+ * carries the value of a `return`.
+ */
+private class TryFrame(val base: Int, val keys: List<EscapeKey>, val flag: String?, val boolFlag: Boolean, val result: String?, val nothing: Boolean)

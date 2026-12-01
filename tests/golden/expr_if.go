@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line expr_if.kt:1:1
 func Sign(x int) string {
@@ -150,6 +154,8 @@ func Nested(a int, b int) int {
 }
 
 func main() {
+//line expr_if.kt:44:1
+	defer rt.Uncaught()
 	fmt.Println(Sign(5))
 	fmt.Println(Sign(-5))
 	fmt.Println(Classify(-3))

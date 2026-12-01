@@ -270,6 +270,8 @@ func NewTop_Int(k int) *Top {
 }
 
 func main() {
+//line inheritance_members.kt:37:1
+	defer rt.Uncaught()
 	l := NewLeaf(1, "leaf")
 	var m Node = NewMid_None()
 	l.Attach(m)

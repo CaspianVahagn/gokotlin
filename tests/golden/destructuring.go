@@ -80,6 +80,8 @@ func Pair() *rt.Pair[int, string] {
 
 //line destructuring.kt:5:1
 func main() {
+//line destructuring.kt:5:1
+	defer rt.Uncaught()
 	_t1 := &rt.Pair[int, string]{First: 1, Second: "x"}
 //line destructuring.kt:6:10
 	a := _t1.First

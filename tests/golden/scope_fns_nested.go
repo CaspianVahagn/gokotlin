@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line scope_fns_nested.kt:1:1
 func Twice(x int) int {
@@ -12,6 +16,8 @@ func Twice(x int) int {
 
 //line scope_fns_nested.kt:3:1
 func main() {
+//line scope_fns_nested.kt:3:1
+	defer rt.Uncaught()
 	_t1 := Twice(3)
 //line scope_fns_nested.kt:4:22
 	var _t2 int

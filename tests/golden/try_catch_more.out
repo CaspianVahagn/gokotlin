@@ -1,0 +1,25 @@
+ok 2
+bad odd 3
+4
+-1
+early finally
+no early return
+early finally
+after
+104
+-3
+5
+inner finally 1
+outer finally 1
+inner 2
+inner finally 2
+outer finally 2
+inner finally 3
+outer finally 3
+stopped at 3
+boom odd 1
+second
+first odd 1
+none
+v
+7

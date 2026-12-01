@@ -122,6 +122,8 @@ func NewIW(n int) *IW {
 
 //line casts_any_local.kt:9:1
 func main() {
+//line casts_any_local.kt:9:1
+	defer rt.Uncaught()
 	var w any = NewIW(2)
 	if _t1, _t2 := w.(*IW); _t2 {
 //line casts_any_local.kt:11:18

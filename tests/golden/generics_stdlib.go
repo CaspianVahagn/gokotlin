@@ -532,6 +532,8 @@ func TwiceOf[T any](x T) []T {
 
 //line generics_stdlib.kt:54:1
 func main() {
+//line generics_stdlib.kt:54:1
+	defer rt.Uncaught()
 	_t1 := MapIt([]int{1, 2, 3}, func(it int) int {
 //line generics_stdlib.kt:55:44
 		return it * 2

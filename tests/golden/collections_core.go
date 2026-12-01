@@ -42,6 +42,8 @@ func Kind(x int, xs []int, s map[int]struct{}) string {
 
 //line collections_core.kt:18:1
 func main() {
+//line collections_core.kt:18:1
+	defer rt.Uncaught()
 //line collections_core.kt:20:5
 	fixed := []int{10, 20, 30}
 	none := []int{}

@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line inline.kt:17:1
 func SideEffect(tag string) int {
@@ -11,6 +15,8 @@ func SideEffect(tag string) int {
 }
 
 func main() {
+//line inline.kt:22:1
+	defer rt.Uncaught()
 	fmt.Println("x")
 //line inline.kt:23:13
 	fmt.Println("x")

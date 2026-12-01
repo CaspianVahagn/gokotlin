@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line inline_nonlocal_return.kt:9:1
@@ -81,6 +83,8 @@ func Chosen(flag bool) int {
 }
 
 func main() {
+//line inline_nonlocal_return.kt:30:1
+	defer rt.Uncaught()
 	fmt.Println(FirstOver(1))
 	fmt.Println(FirstOver(5))
 	fmt.Println(Labeled(2))

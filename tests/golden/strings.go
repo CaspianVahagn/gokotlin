@@ -13,6 +13,8 @@ import (
 
 //line strings.kt:1:1
 func main() {
+//line strings.kt:1:1
+	defer rt.Uncaught()
 	s := "  Hello, World  "
 	fmt.Println(strings.TrimSpace(s))
 	fmt.Println(strings.TrimLeftFunc(s, unicode.IsSpace) + "|")

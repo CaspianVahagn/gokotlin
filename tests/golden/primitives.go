@@ -133,6 +133,8 @@ func Flags() {
 }
 
 func main() {
+//line primitives.kt:123:1
+	defer rt.Uncaught()
 	Widths()
 	Division()
 	Bits()

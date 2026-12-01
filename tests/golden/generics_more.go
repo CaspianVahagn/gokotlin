@@ -255,6 +255,8 @@ func MapAll[T, R any](xs []T, f func(T) R) []R {
 }
 
 func main() {
+//line generics_more.kt:75:1
+	defer rt.Uncaught()
 	it := NewItem("pen", 3)
 	fmt.Println(DescribeBoth(it))
 	fmt.Println(NewCell(it).Label())

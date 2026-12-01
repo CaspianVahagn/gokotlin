@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line classes_basic.kt:1:1
@@ -98,6 +100,8 @@ func (c *Counter) CallHidden() int {
 }
 
 func main() {
+//line classes_basic.kt:34:1
+	defer rt.Uncaught()
 	p := NewPoint(1, 2)
 	p.Y = 5
 	p.Y++

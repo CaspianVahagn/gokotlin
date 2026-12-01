@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line unused_locals.kt:1:1
 func SideEffect() int {
@@ -24,6 +28,8 @@ func Other(n int) {
 }
 
 func main() {
+//line unused_locals.kt:15:1
+	defer rt.Uncaught()
 	a := 1
 //line unused_locals.kt:16:5
 	_ = a

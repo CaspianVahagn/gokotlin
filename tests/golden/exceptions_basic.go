@@ -156,6 +156,8 @@ func Kind(e rt.Throwable) string {
 
 //line exceptions_basic.kt:16:1
 func main() {
+//line exceptions_basic.kt:16:1
+	defer rt.Uncaught()
 	e := rt.NewIllegalStateException(rt.Ptr("x"), rt.NewRuntimeException(rt.Ptr("y"), nil))
 	fmt.Println(rt.Str(e.Message()))
 	_t1 := e.Cause()

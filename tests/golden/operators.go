@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line operators.kt:1:1
@@ -205,6 +207,8 @@ func Int_times(i int, v *Vec) *Vec {
 
 //line operators.kt:50:1
 func main() {
+//line operators.kt:50:1
+	defer rt.Uncaught()
 	a := NewVec(1, 2)
 	b := NewVec(3, 4)
 	fmt.Println(a.Plus(b).String())

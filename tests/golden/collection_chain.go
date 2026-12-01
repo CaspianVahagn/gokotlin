@@ -5,10 +5,14 @@ package main
 import (
 	"fmt"
 	"slices"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line collection_chain.kt:1:1
 func main() {
+//line collection_chain.kt:1:1
+	defer rt.Uncaught()
 	xs := []int{-2, 1, 3}
 //line collection_chain.kt:4:17
 	var _t1 []int

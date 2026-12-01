@@ -181,6 +181,8 @@ func Describe_String(s string) string {
 
 //line value_class.kt:22:1
 func main() {
+//line value_class.kt:22:1
+	defer rt.Uncaught()
 	u := NewUserId("ann")
 	fmt.Println(u.Raw())
 	fmt.Println(Describe_UserId(u))

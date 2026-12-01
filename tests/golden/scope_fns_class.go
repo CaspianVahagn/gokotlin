@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line scope_fns_class.kt:1:1
 type Vec struct {
@@ -23,6 +27,8 @@ func (v *Vec) Sum() int {
 }
 
 func main() {
+//line scope_fns_class.kt:5:1
+	defer rt.Uncaught()
 	p := NewVec(3, 4)
 	a := p.X + p.Y
 	fmt.Println(a)

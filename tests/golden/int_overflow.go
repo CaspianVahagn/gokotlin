@@ -2,10 +2,16 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line int_overflow.kt:2:1
 func main() {
+//line int_overflow.kt:2:1
+	defer rt.Uncaught()
 	big := 2147483647
 	fmt.Println(big + 1)
 	fmt.Println(big * big)

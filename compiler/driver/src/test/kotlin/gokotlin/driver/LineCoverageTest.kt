@@ -12,6 +12,7 @@ import gokotlin.goast.Binary
 import gokotlin.goast.Block
 import gokotlin.goast.Call
 import gokotlin.goast.Conversion
+import gokotlin.goast.Defer
 import gokotlin.goast.ExprStmt
 import gokotlin.goast.FuncLit
 import gokotlin.goast.GoExpr
@@ -77,6 +78,7 @@ class LineCoverageTest {
         when (s) {
             is Assign -> s.rhs.forEach(::expr)
             is ExprStmt -> expr(s.expr)
+            is Defer -> expr(s.call)
             is Return -> s.results.forEach(::expr)
             is VarStmt -> expr(s.init)
             is If -> expr(s.cond)
@@ -119,7 +121,7 @@ class LineCoverageTest {
             "tests/golden/casts.kt", "tests/golden/casts_cce.kt", "tests/golden/casts_any_local.kt", "tests/golden/inline_reified.kt",
             "tests/golden/extensions.kt", "tests/golden/extensions_members.kt", "tests/golden/pairs.kt", "tests/golden/destructuring.kt", "tests/golden/pair_transforms.kt", "tests/golden/equality.kt", "tests/golden/sealed.kt", "tests/golden/sealed_open.kt",
             "tests/golden/operators.kt", "tests/golden/generics.kt", "tests/golden/generics_more.kt", "tests/golden/generics_sealed.kt", "tests/golden/generics_open.kt", "tests/golden/generics_stdlib.kt",
-            "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt", "tests/golden/data_class.kt", "tests/golden/value_class.kt", "tests/golden/dsl_builder.kt", "tests/golden/delegation.kt")) {
+            "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt", "tests/golden/try_catch.kt", "tests/golden/try_catch_more.kt", "tests/golden/throw_uncaught.kt", "tests/golden/data_class.kt", "tests/golden/value_class.kt", "tests/golden/dsl_builder.kt", "tests/golden/delegation.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

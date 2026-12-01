@@ -136,6 +136,8 @@ func Describe(a any) string {
 
 //line equality.kt:23:1
 func main() {
+//line equality.kt:23:1
+	defer rt.Uncaught()
 	fmt.Println("a" == "a")
 	fmt.Println(1 == 1)
 	fmt.Println(1.5 == 1.5)

@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line classes_ctor.kt:1:1
@@ -126,6 +128,8 @@ func Make() *Account {
 
 //line classes_ctor.kt:42:1
 func main() {
+//line classes_ctor.kt:42:1
+	defer rt.Uncaught()
 	r := NewRect_Int_Int(3, 4)
 	fmt.Println(r.Describe())
 	fmt.Println(r.Area())

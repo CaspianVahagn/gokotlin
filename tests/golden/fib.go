@@ -2,7 +2,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/gokotlin/gokotlin/rt"
+)
 
 //line fib.kt:1:1
 func Fib(n int) int {
@@ -15,6 +19,8 @@ func Fib(n int) int {
 }
 
 func main() {
+//line fib.kt:6:1
+	defer rt.Uncaught()
 	i := 0
 	for i < 10 {
 		fmt.Println(Fib(i))

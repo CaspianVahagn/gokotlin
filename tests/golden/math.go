@@ -11,6 +11,8 @@ import (
 
 //line math.kt:3:1
 func main() {
+//line math.kt:3:1
+	defer rt.Uncaught()
 	fmt.Println(rt.FormatDouble(math.Sqrt(16.0)))
 	fmt.Println(rt.FormatDouble(math.Pow(2.0, float64(10))))
 	fmt.Println(rt.FormatDouble(math.Floor(2.7)))

@@ -164,6 +164,8 @@ func Count(n Node) int {
 
 //line sealed_open.kt:14:1
 func main() {
+//line sealed_open.kt:14:1
+	defer rt.Uncaught()
 	t := NewTree(NewPair2(3), NewTagged("x"))
 	fmt.Println(Count(t))
 	fmt.Println(Count(NewLeaf(5)))

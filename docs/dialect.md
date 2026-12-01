@@ -517,7 +517,7 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
 | Kotlin | Go |
 |---|---|
 | `x is T`, `x !is T` | `rt.Is[T](x)`, `!rt.Is[T](x)` |
-| `x as T` (primitive, class, interface) | `rt.As[T](x, "T")`: `x` when it holds a T, else a panic with `ClassCastException: <Go type of x> cannot be cast to T` (catchable with S4-01) |
+| `x as T` (primitive, class, interface) | `rt.As[T](x, "T")`: `x` when it holds a T, else a panic with a `ClassCastException` (`<Go type of x> cannot be cast to T`; catchable, S4-02) |
 | `x as? T` (class, interface) | `rt.AsOrNil[T](x)`: `x` or nil |
 | `x as? Int` (primitive) | `rt.AsPtrOrNil[int](x)`: a `*int`, the box of `Int?` |
 | `x as Any` of a non-null value | `x` |
@@ -535,7 +535,7 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
   a final class that is not a subtype of `T` is not (`false`). The answer is a constant. A read of a local, a parameter, a constant or an object
   is the constant alone, and a local read only under such a test gets `_ = x` (S1-11). An operand with effects is evaluated first, as `rt.Const(x, true)`. The frontend rejects the impossible checks of a final class (an error), so only the
   answer `true` and the negation of a subtype test (`Pair2(1) !is Node`) are reachable from source (Q126).
-- A failed `as` is a Go panic with the ClassCastException text until S4-01 (Q100). `null as T` panics with the NullPointerException text.
+- A failed `as` panics with a `ClassCastException` (message `<Go type of x> cannot be cast to T`), `null as T` with a `NullPointerException`; both are catchable (S4-02).
 
 ### Extensions (S3-10)
 
@@ -596,7 +596,7 @@ func ColorValueOf(name string) Color { /* switch name { case "RED": return Color
 | `a.compareTo(b)` | `int(a) - int(b)` |
 | `Color.entries` | the package variable `ColorEntries` (`[]Color`): `for (c in Color.entries)`, `.size`, `.map { }` as for any `List` |
 | `Color.values()` | `slices.Clone(ColorEntries)` |
-| `Color.valueOf("X")` | `ColorValueOf("X")`; an unknown name panics with `No enum constant Color.X` (Kotlin throws `IllegalArgumentException` with that message, the exception types come with S4-01, Q90) |
+| `Color.valueOf("X")` | `ColorValueOf("X")`; an unknown name panics with `rt.NewIllegalArgumentException` (`No enum constant Color.X`), which `catch (e: IllegalArgumentException)` handles (S4-02) |
 | constructor property `val rgb` / `var hits` | a table `colorRgb` indexed by the entry, a method `Rgb()` (and `SetHits(v)` for a `var`); the table is filled from the arguments of the entries (defaults included) |
 | property with an initialiser in the body (`val shout = label + "!"`) | a table whose elements are the initialiser for each entry (`LevelLow.Label() + "!"`) |
 | member function | method with a value receiver (`func (c Color) Double() int`); an enum can implement interfaces (`var d Describe = DirSouth`) |
@@ -716,7 +716,7 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 | `xs.firstOrNull()`, `find { }`, `minOrNull()`, ... | inline loops that end in `nil`; `takeIf { }` / `takeUnless { }` are `if cond { rt.Ptr(v) } else { nil }` |
 | `s.toIntOrNull()`, `toDoubleOrNull()` | `strutil.AtoiOrNil(s)`, `strutil.ParseFloatOrNil(s)` |
 
-- `x!!` on `null` is a Go panic whose message is `NullPointerException`; the exception class (and `catch`) arrives with S4-01 (Q97). `throw Throwable("message")` is `panic("message")` until then.
+- `x!!` on `null` panics with a `NullPointerException` (`rt.NewNullPointerException`), which `catch (e: NullPointerException)` handles (S4-02). `throw e` is `panic(e)`.
 - Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `lateinit` checks, `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
 - A nullable class reference stored into an interface type goes through `rt.IfaceOrNil` (S3-05), unchanged.
 
@@ -998,8 +998,46 @@ func (a *AppEx) Kind() string { return "AppEx" }
   `is Exception` / `!is RuntimeException` are type assertions (`rt.Is[rt.Exception]`).
 - The stack is captured when the exception is **constructed**, not when it is thrown; `stackTraceToString()` / `printStackTrace()` print one `at function (file:line)` per frame and the causes after `Caused by:`.
 - User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
-- `throw`, `try`/`catch`, and the exceptions of the runtime (`!!`, a failed `as`, an index out of range) arrive with S4-02 / S4-03; until then `throw Throwable("m")` is a panic with the text.
+- `throw` and `try`/`catch`/`finally` are below (S4-02); the exceptions of the Go runtime (an index out of range, a division by zero) become Kotlin exceptions with S4-03.
 - Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` collide with the Go methods of `rt.Throwable` (Q116).
+
+### `throw`, `try` / `catch` / `finally` (S4-02, ADR-0008)
+
+`throw e` is `panic(e)`; the value is any exception object (`rt.Throwable`, a user subclass). A `try` is one func literal that is called at once, with a `defer` for the `finally` block and one for the `catch` clauses:
+
+```kotlin
+try { risky() } catch (e: IllegalStateException) { println(e.message) } catch (e: Exception) { println("other") } finally { println("done") }
+```
+
+```go
+func() {
+	defer func() { fmt.Println("done") }()            // finally: last, on every way out
+	defer func() {                                    // catch: first
+		if _t1 := recover(); _t1 != nil {
+			switch e := rt.ToThrowable(_t1).(type) {  // the clauses in source order
+			case rt.IllegalStateException:
+				fmt.Println(rt.Str(e.Message()))
+			case rt.Exception:
+				fmt.Println("other")
+			default:
+				panic(_t1)                            // nothing matched: the original value goes on
+			}
+		}
+	}()
+	Risky()
+}()
+```
+
+- `recover()` is called directly by the deferred func literal. A `try` without `catch` has only the `defer` of the `finally`; one without `finally` only the one of the catches; `catch (e: Throwable)` has no `default`.
+- A non-matching exception continues unchanged (the same object, its stack still the one of its construction). A `throw` in a `catch` clause replaces the exception in flight, one in `finally` replaces both (they are new panics of deferred calls).
+- `try` is an expression: `val x = try { f() } catch (e: Exception) { 0 }` is `var _t1 int` that the body and each catch assign (S1-02); a branch that ends in `return`, `throw`, `break` assigns nothing.
+- `return`, `break` and `continue` in the body or a catch that leave the closure set a flag (a `bool`, or an `int` numbering the ways out when there are several), the value of a `return` goes in a temporary, and the closure returns;
+  after the call the flag is tested and the jump is made (`if _t1 { return _t2 }`, `continue outer`). The `finally` block runs before the jump. A `try` whose body and catches all leave (type `Nothing`) makes its last jump unconditional, so it can end a function; one that
+  always throws is followed by `panic(rt.Unreachable())`.
+- An uncaught exception ends the program as Kotlin does: the generated `main` starts with `defer rt.Uncaught()`, which prints `Exception in thread "main" <Kind>: <message>` and the frames (`at function (file:line)`, the `.kt` lines through `//line`; S4-06 cleans them up) on the standard error and exits with status 2.
+  The `NullPointerException` of `!!`, the `ClassCastException` of a failed `as` and the `IllegalArgumentException` of `valueOf` are ordinary exceptions and are handled the same way (Q90, Q97, Q100).
+- Not supported, reported with their position: a `return`, `break` or `continue` that leaves a `finally` block (in Kotlin it would cancel the exception in flight), a `return` inside a `try` in a constructor. Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
+- A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03 (the stdlib's string panics: Q135).
 
 ## Stage S5 · Using Go libraries
 

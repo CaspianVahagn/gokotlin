@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 //line extensions_members.kt:1:1
@@ -248,11 +250,13 @@ func ColorValueOf(name string) Color {
 		return ColorGreen
 	}
 //line extensions_members.kt:42:1
-	panic("No enum constant Color." + name)
+	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant Color."+name), nil))
 }
 
 //line extensions_members.kt:50:1
 func main() {
+//line extensions_members.kt:50:1
+	defer rt.Uncaught()
 	b := NewBase("b")
 	var d Base = NewDerived()
 	fmt.Println(b.Call())
