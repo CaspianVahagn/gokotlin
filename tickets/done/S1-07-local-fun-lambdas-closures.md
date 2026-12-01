@@ -29,14 +29,14 @@ Emit local functions and lambdas as Go func literals with function types `(A) ->
 - `tests/golden/closure_capture.kt` + `.out` (new) – counter closure, shared mutable capture
 
 ## Acceptance criteria
-- [ ] `fun outer() { fun sq(x: Int) = x * x }` → `sq := func(x int) int { return x * x }`
-- [ ] Recursive local fun emits the `var f func...; f = ...` form and compiles
-- [ ] `var c = 0; val inc = { c++ }; inc(); inc()` prints `2` (capture by reference, no boxing)
-- [ ] `val f: (Int) -> Int = { it + 1 }` → `f := func(it int) int { return it + 1 }`
-- [ ] `() -> Unit` lambda emits `func() {...}` with no `return struct{}{}`
-- [ ] No `SharedVariables`/`Ref` boxing in output
-- [ ] `./gradlew goldenTest` green incl. new cases
-- [ ] Definition of Done (plan §0): gofmt clean, `go vet` clean, readable output (Kotlin names kept, temporaries `_t<n>`, no dead code), correct `//line` mapping, `docs/dialect.md` updated if behaviour is user-visible
+- [x] `fun outer() { fun sq(x: Int) = x * x }` → `sq := func(x int) int { return x * x }`
+- [x] Recursive local fun emits the `var f func...; f = ...` form and compiles
+- [x] `var c = 0; val inc = { c++ }; inc(); inc()` prints `2` (capture by reference, no boxing)
+- [x] `val f: (Int) -> Int = { it + 1 }` → `f := func(it int) int { return it + 1 }`
+- [x] `() -> Unit` lambda emits `func() {...}` with no `return struct{}{}`
+- [x] No `SharedVariables`/`Ref` boxing in output
+- [x] `./gradlew goldenTest` green incl. new cases
+- [x] Definition of Done (plan §0): gofmt clean, `go vet` clean, readable output (Kotlin names kept, temporaries `_t<n>`, no dead code), correct `//line` mapping, `docs/dialect.md` updated if behaviour is user-visible
 
 ## Notes
 - evaluate first: `LocalDeclarationsLowering` (lifts to top-level with captured params; we want in-place closures, likely use only the capture analysis), `LocalDeclarationPopupLowering`, `AbstractFunctionReferenceLowering`, `SingleAbstractMethodLowering`
@@ -49,8 +49,8 @@ Emit local functions and lambdas as Go func literals with function types `(A) ->
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: No IR lowering was needed for the basic shape: fir2ir already leaves lambdas/local funs in place. `codegen/FuncTypes.kt` maps `FunctionN`/`KFunctionN` to Go `func` types (via `TypeMapper.map`); `Builtins` classifies `invoke` and local-function calls; `IrToGo` prints `IrFunctionExpression` / local `IrSimpleFunction` as func literals (`name := func...`, recursive: `var name func...; name = ...`, unused: `_ = name`), `::f` of user/local functions as the function value, adapted references as a func literal. `ExpressionToStatementLowering` lowers each literal as a function of its own (own `_t<n>` counter) and fixes Q41 with `ClosureWrites` (closure-assigned vars are spilled before later calls, also for plain call arguments because gc reads variables after calls). Goldens: local_fun, lambdas, lambdas_refs, trailing_lambda, closure_capture; tests in ExpressionLoweringTest and LineCoverageTest (walks into literals).
+- Deviations from ticket/spec (+ ADR link): The deliverable files `LocalFunctionLowering/LambdaLowering/CallableReferenceLowering/FuncTypeMapping` were not created: no IR reshaping is needed, the work is `codegen/FuncTypes.kt` plus IrToGo dispatch. `trailing_lambda` and `closure_capture` also have `.go` (committed like the other cases).
+- Findings / open questions added to docs/open-questions.md: Q47, Q48; Q41 row updated
+- Verification: `mise exec -- ./gradlew build` and `mise exec -- ./gradlew check` green (22 golden PASS, int64_semantics SKIP; driver unit tests incl. new closure cases).

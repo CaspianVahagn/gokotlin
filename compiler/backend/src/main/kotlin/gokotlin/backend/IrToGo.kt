@@ -8,12 +8,13 @@ import gokotlin.backend.codegen.Operators
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
-import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -43,12 +44,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
     private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>) {
         private val imports = ImportRegistry()
-        private var currentFn: IrSimpleFunction? = null
+        private var currentFn: IrSimpleFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
         private var breakables = ArrayList<IrElement>()
         private var labels = Labels()
-        /** Variables read anywhere in the current function; a local not in here needs `_ = x` (S1-11). */
-        private var reads: Set<IrValueSymbol> = emptySet()
+        /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
+        private var reads: Set<IrSymbol> = emptySet()
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
         private var inductionVar: IrVariable? = null
 
@@ -90,27 +91,111 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (f.typeParameters.isNotEmpty() || f.dispatchReceiverParameter != null || f.parameters.any { it.kind != IrParameterKind.Regular }) {
                 unsupported(f, "function shape of ${f.name} (receivers and generics)"); return null
             }
-            val params = f.parameters.map { p -> Param(ident(p, p.name.asString()) ?: "_", goType(p, p.type) ?: GoType.Any()) }
-            val results = if (TypeMapper.isUnit(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
+            val sig = signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
+            reads = readsOf(body)
+            val block = functionBody(f, body)
+            if (name == null) return null
+            return FuncDecl(null, name, sig = sig, body = block, pos = pos(f))
+        }
+
+        private fun signature(f: IrSimpleFunction): Signature {
+            val params = f.parameters.map { p ->
+                // `{ _, y -> }`: the IR names the unused parameter `<anonymous parameter 0>` or `<unused var>`
+                val n = if (p.name.asString().let { it.startsWith("<anonymous parameter") || it == "<unused var>" }) "_" else ident(p, p.name.asString()) ?: "_"
+                Param(n, goType(p, p.type) ?: GoType.Any())
+            }
+            val results = if (TypeMapper.isUnit(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
+            return Signature(params, results)
+        }
+
+        /** The statements of [f]'s body in a function context of their own: breakables, loop labels (Go labels are per function) and `return` target. */
+        private fun functionBody(f: IrSimpleFunction, body: IrBlockBody): Block {
+            val saved = Triple(currentFn, breakables, labels)
+            val savedInduction = inductionVar
             currentFn = f
             breakables = ArrayList()
             labels = Labels()
-            reads = readsOf(body)
-            val stmts = ArrayList<GoStmt>()
-            body.statements.forEach { statement(it, stmts) }
-            currentFn = null
-            if (name == null) return null
-            return FuncDecl(null, name, sig = Signature(params, results), body = Block(stmts, pos(f)), pos = pos(f))
+            inductionVar = null
+            try {
+                val stmts = ArrayList<GoStmt>()
+                body.statements.forEach { statement(it, stmts) }
+                return Block(stmts, pos(f))
+            } finally {
+                currentFn = saved.first; breakables = saved.second; labels = saved.third; inductionVar = savedInduction
+            }
         }
 
-        private fun readsOf(body: IrElement): Set<IrValueSymbol> {
-            val found = HashSet<IrValueSymbol>()
+        private fun readsOf(body: IrElement): Set<IrSymbol> {
+            val found = HashSet<IrSymbol>()
             body.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
+                override fun visitCall(expression: IrCall) { found += expression.symbol; super.visitCall(expression) }
+                override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
             }, null)
             return found
+        }
+
+        // ------------------------------------------------------------ local functions, lambdas, function values (S1-07 / S1-08)
+
+        /**
+         * A lambda, local function or anonymous function as a Go func literal. Captured variables are captured by reference natively
+         * (Go closures), nothing is boxed. A `return@label` is a plain `return` of the literal it targets (see [ret]).
+         */
+        private fun funcLit(f: IrSimpleFunction): FuncLit? {
+            if (f.typeParameters.isNotEmpty()) { unsupported(f, "generic lambda or local function (S3-13)"); return null }
+            if (f.parameters.any { it.kind != IrParameterKind.Regular }) { unsupported(f, "lambda with receiver or local extension function (S3-15)"); return null }
+            if (f.parameters.any { it.defaultValue != null }) { unsupported(f, "default argument of a local function (S1-06)"); return null }
+            val body = f.body as? IrBlockBody ?: run { unsupported(f, "local function ${f.name} without a block body"); return null }
+            return FuncLit(signature(f), functionBody(f, body), pos(f))
+        }
+
+        /** `name := func(...) {...}`; a function that calls itself is declared first (`var name func(...)`), then assigned. */
+        private fun localFunction(f: IrSimpleFunction, out: MutableList<GoStmt>) {
+            val name = ident(f, f.name.asString()) ?: return
+            val lit = funcLit(f) ?: return
+            val p = pos(f)
+            if (callsItself(f)) {
+                out += VarStmt(name, GoType.Func(lit.sig), null, p)
+                out += Assign(listOf(Ident(name)), "=", listOf(lit), p)
+            } else {
+                out += Assign(listOf(Ident(name)), ":=", listOf(lit), p)
+            }
+            // Go rejects an unused local, Kotlin only warns (S1-11)
+            if (f.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+        }
+
+        private fun callsItself(f: IrSimpleFunction): Boolean {
+            var found = false
+            f.body?.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitCall(expression: IrCall) { if (expression.symbol == f.symbol) found = true else super.visitCall(expression) }
+                override fun visitFunctionReference(expression: IrFunctionReference) { if (expression.symbol == f.symbol) found = true else super.visitFunctionReference(expression) }
+            }, null)
+            return found
+        }
+
+        /**
+         * `::f` that needs adapting (result coerced to Unit, defaults, vararg) arrives as `{ fun adapter(p0) = f(p0); ::adapter }`:
+         * the adapter alone is the func literal (its body already calls the target).
+         */
+        private fun adaptedReference(b: IrBlock): GoExpr? {
+            val adapter = b.statements.firstOrNull() as? IrSimpleFunction
+            if (adapter == null || b.statements.size != 2) { unsupported(b, describe(b)); return null }
+            return funcLit(adapter)
+        }
+
+        /** `::f` of a top-level or local function is the Go function value itself; bound and member references are S3. */
+        private fun functionReference(e: IrFunctionReference): GoExpr? {
+            val target = e.symbol.owner as? IrSimpleFunction
+            val ok = target != null && e.arguments.all { it == null } && when (Builtins.classify(target, 0)) {
+                CalleeKind.UserFunction -> target.fileOrNull in userFiles
+                CalleeKind.LocalFunction -> true
+                else -> false
+            }
+            if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
+            return ident(e, target!!.name.asString())?.let { Ident(it, pos(e)) }
         }
 
         // ------------------------------------------------------------ statements
@@ -125,6 +210,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val p = pos(e)
             when (e) {
                 is IrVariable -> variable(e, out)
+                is IrSimpleFunction -> localFunction(e, out)
                 is IrSetValue -> setValue(e)?.let { out += it }
                 is IrReturn -> out += ret(e)
                 is IrWhen -> whenStmt(e)?.let { out += it }
@@ -176,11 +262,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
         }
 
+        /**
+         * `return`, also `return@label` of a lambda: the target is the function whose Go body is being generated, so it is a
+         * plain Go `return`. A target further out is a non-local return from an inline lambda, which needs the inliner (S2-01).
+         */
         private fun ret(r: IrReturn): GoStmt {
             val v = r.value
-            val fn = currentFn
-            val unitFn = fn != null && TypeMapper.isUnit(fn.returnType)
-            if (unitFn || v.isUnitValue()) return Return(emptyList(), pos(r))
+            val target = r.returnTargetSymbol.owner as? IrFunction
+            if (target == null || target !== currentFn) {
+                unsupported(r, "return from an enclosing function inside a lambda (inline lambdas are S2-01)")
+                return Return(emptyList(), pos(r))
+            }
+            if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) return Return(emptyList(), pos(r))
             return Return(listOfNotNull(expr(v)), pos(r))
         }
 
@@ -330,6 +423,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrConst -> const(e)
                 is IrGetValue -> ident(e, e.symbol.owner.name.asString())?.let { Ident(it, p) }
                 is IrCall -> call(e)
+                is IrFunctionExpression -> funcLit(e.function)
+                is IrFunctionReference -> functionReference(e)
+                is IrBlock -> if (e.origin == IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE) adaptedReference(e) else { unsupported(e, describe(e)); null }
                 is IrWhen -> logical(e)
                 is IrTypeOperatorCall ->
                     if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) expr(e.argument) else { unsupported(e, "type operator ${e.operator}"); null }
@@ -413,8 +509,22 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     val gargs = args.map { a -> a?.let { expr(it) } ?: return null }
                     Call(Ident(name), gargs, pos = p)
                 }
+                is CalleeKind.LocalFunction -> {
+                    val name = ident(c, callee.name.asString()) ?: return null
+                    Call(Ident(name), goArgs(c, args) ?: return null, pos = p)
+                }
+                is CalleeKind.Invoke -> {
+                    val fn = expr(args[0] ?: return null) ?: return null
+                    Call(fn, goArgs(c, args.drop(1)) ?: return null, pos = p)
+                }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
             }
+        }
+
+        /** Arguments of a call to a closure; an omitted argument (a default value) is S1-06. */
+        private fun goArgs(c: IrCall, args: List<IrExpression?>): List<GoExpr>? = args.map { a ->
+            if (a == null) { unsupported(c, "call with omitted (default) arguments (S1-06)"); return null }
+            expr(a) ?: return null
         }
 
         /**

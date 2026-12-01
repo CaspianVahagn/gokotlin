@@ -217,4 +217,48 @@ class ExpressionLoweringTest {
         assertTrue("_ = a" in f && "_ = b" in f, f)
         assertFalse("_ = c" in f || "_ = d" in f, f) // `c++` counts as a use in Go, `d` is returned
     }
+
+    // ---------------------------------------------------------------- S1-07 / S1-08 closures
+
+    @Test
+    fun `temporaries restart in every func literal and a closure variable is not boxed`(@TempDir dir: Path) {
+        val code = go(dir, "fun f(c: Boolean): Int {\n    var n = 0\n    val g = { x: Int -> n += x; if (c) 1 else 2 }\n    val h = if (c) 3 else 4\n    return g(1) + h\n}\n")
+        val f = body(code, "f")
+        assertEquals(2, Regex("var _t1 int").findAll(f).count(), f) // one in the literal, one in f, same name, separate scopes
+        assertFalse("Ref" in code || "&n" in code || "new(" in code, code)
+        assertTrue("n += x" in f, f)
+    }
+
+    @Test
+    fun `a var written by a closure is read before a later call, as in Kotlin`(@TempDir dir: Path) {
+        val code = go(dir, "fun g(a: Int, b: Int): Int = a * 10 + b\nfun f(): Int {\n    var c = 0\n    fun bump(): Int {\n        c++\n        return c\n    }\n    return g(c, bump())\n}\n")
+        val f = body(code, "f")
+        assertTrue("_t1 := c\n" in f && "g(_t1, bump())" in f, f)
+        // no closure writes the variable: no spill, the output of plain code does not change
+        val plain = body(go(dir, "fun g(a: Int, b: Int): Int = a * 10 + b\nfun h(): Int = 1\nfun f(): Int {\n    var c = 0\n    c = 2\n    return g(c, h())\n}\n"), "f")
+        assertFalse("_t1" in plain, plain)
+    }
+
+    @Test
+    fun `a local function that is never called keeps Go compiling`(@TempDir dir: Path) {
+        val f = body(go(dir, "fun f() {\n    fun unused(x: Int) = x\n    fun used() {}\n    used()\n}\n"), "f")
+        assertTrue("_ = unused" in f && "_ = used" !in f, f)
+    }
+
+    @Test
+    fun `unit lambdas return nothing and a labeled return is a plain return`(@TempDir dir: Path) {
+        val f = body(go(dir, "fun run(f: () -> Unit) { f() }\nfun f() {\n    run lbl@{\n        if (true) return@lbl\n        println(1)\n    }\n    val g = lbl@{ x: Int -> if (x < 0) return@lbl 0; x * 2 }\n    println(g(1))\n}\n"), "f")
+        assertTrue("run(func() {" in f && "\n\t\t\treturn\n" in f && "struct{}" !in f, f)
+        assertTrue("return 0\n" in f && "return x * 2" in f, f)
+    }
+
+    @Test
+    fun `unsupported lambda forms are reported with a position`(@TempDir dir: Path) {
+        val nonLocal = diagnostics(dir, "inline fun each(f: (Int) -> Unit) { f(1) }\nfun f() {\n    each { return }\n}\n")
+        assertTrue(nonLocal.any { "d.kt:3:" in it && "S2-01" in it }, nonLocal.toString())
+        val generic = diagnostics(dir, "fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
+        assertTrue(generic.any { "d.kt:2:" in it && "S3-13" in it }, generic.toString())
+        val receiver = diagnostics(dir, "fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(1)\n}\n")
+        assertTrue(receiver.isNotEmpty(), receiver.toString())
+    }
 }

@@ -1,5 +1,7 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.Builtins
+import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.GoktLowering
@@ -15,6 +17,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.util.statements
@@ -40,6 +43,12 @@ import org.jetbrains.kotlin.name.Name
  *   temporaries are renamed to `_t<n>`; a postfix `i++` whose value is unused collapses to a plain increment.
  * - Trees that need none of this are returned untouched, so the output of simple code does not change.
  *
+ * - Lambdas and local functions are Go func literals with a body of their own: each is lowered as a function of its own, with
+ *   its own temporary counter (`_t1` restarts inside every literal; a literal never sees the temporaries of the function around it,
+ *   so the names cannot collide). The enclosing function's statement list is not touched by them.
+ * - A `var` that some lambda or local function assigns is not stable: a call between two operands may change it (S1-07, Q41), so
+ *   such a read is spilled like a call result when a later operand contains a call.
+ *
  * Source offsets of the originating expression are copied to every node created here, which keeps `//line` mapping.
  * Runs last before IR -> Go (spec 01-pipeline.md#lowering-order). `try` is S4-02 and elvis/safe calls S3-09; they are
  * left alone and reported by IrToGo as unsupported. Returnable blocks only appear with inlining (S2-01).
@@ -51,7 +60,7 @@ class ExpressionToStatementLowering : GoktLowering {
 
     private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext) {
         when (d) {
-            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx).run()
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx) }
             else -> {}
         }
@@ -60,18 +69,67 @@ class ExpressionToStatementLowering : GoktLowering {
 
 private val TEMP = Name.identifier("_t")
 
-private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext) {
+/**
+ * The variables that are assigned from inside a function other than the one declaring them (a lambda or local function that
+ * captures a `var` and writes it). Shared by the lowering of a top-level function and of all literals nested in it.
+ */
+private class ClosureWrites(private val symbols: Set<IrValueSymbol>) {
+    operator fun contains(s: IrValueSymbol) = s in symbols
+
+    val isEmpty: Boolean get() = symbols.isEmpty()
+
+    companion object {
+        fun of(root: IrFunction): ClosureWrites {
+            val declaredIn = HashMap<IrValueSymbol, IrFunction>()
+            val written = HashSet<IrValueSymbol>()
+            val stack = ArrayList<IrFunction>().apply { add(root) }
+            root.body?.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitFunction(declaration: IrFunction) {
+                    stack += declaration
+                    super.visitFunction(declaration)
+                    stack.removeAt(stack.size - 1)
+                }
+                override fun visitVariable(declaration: IrVariable) {
+                    declaredIn[declaration.symbol] = stack.last()
+                    super.visitVariable(declaration)
+                }
+                override fun visitSetValue(expression: IrSetValue) {
+                    // a variable of the enclosing function that is not declared in the literal being visited
+                    val owner = declaredIn[expression.symbol]
+                    if (owner != null && owner !== stack.last()) written += expression.symbol
+                    super.visitSetValue(expression)
+                }
+            }, null)
+            return ClosureWrites(written)
+        }
+    }
+}
+
+private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites) {
     private val temps = TempNames()
     private val builtIns = ctx.irBuiltIns
 
     fun run() {
         val body = fn.body as IrBlockBody
+        lowerNested(body)
         if (!hasWork(body)) return
         val out = ArrayList<IrStatement>()
         for (s in body.statements) statement(s, out)
         body.statements.clear()
         body.statements.addAll(out)
         numberTemporaries(body)
+    }
+
+    /** Lambdas and local functions inside [body] are lowered as functions of their own (each recursion handles the literals nested deeper). */
+    private fun lowerNested(body: IrBlockBody) {
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitClass(declaration: IrClass) {}
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites).run()
+            }
+        }, null)
     }
 
     /** Names every compiler temporary `_t1`, `_t2`, ... in order of appearance, so the numbers read top to bottom. */
@@ -83,6 +141,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) declaration.name = Name.identifier(temps.next())
                 super.visitVariable(declaration)
             }
+
+            override fun visitFunction(declaration: IrFunction) {} // a literal numbers its own temporaries
         }, null)
     }
 
@@ -102,7 +162,11 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
-                found = true
+                if (expression.origin != IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE) found = true // that one is a function value, see IrToGo
+            }
+
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
+                if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
             }
 
             override fun visitVariable(declaration: IrVariable) {
@@ -117,6 +181,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 found = true
             }
 
+            override fun visitFunction(declaration: IrFunction) {}
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
             override fun visitClass(declaration: IrClass) {}
         }, null)
@@ -137,9 +202,14 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             }
 
             override fun visitContainerExpression(expression: IrContainerExpression) {
-                found = true
+                if (expression.origin != IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE) found = true // that one is a function value, see IrToGo
             }
 
+            override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
+                if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
+            }
+
+            override fun visitFunction(declaration: IrFunction) {}
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
         }, null)
         return found
@@ -303,14 +373,21 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
     }
 
-    /** Evaluation order: operands before the last one that needs statements are spilled unless they are pure. */
+    /**
+     * Evaluation order: operands before the last one that needs statements are spilled unless they are pure. A read of a `var` that
+     * a closure assigns is also spilled when a later operand calls something: Go leaves the order of such a read and the call
+     * unspecified (gc reads after the call), Kotlin reads first.
+     */
     private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>) {
         val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { value(it, p) } } }
         val last = parts.indexOfLast { it.first.isNotEmpty() }
+        val lastCall = if (closureWrites.isEmpty) -1 else parts.indexOfLast { p -> p.second?.let { containsCall(it) } == true }
         for ((i, part) in parts.withIndex()) {
             pre += part.first
             var r = part.second
-            if (r != null && i < last && !isPure(r, parts.drop(i + 1).flatMap { it.first })) {
+            val later = parts.drop(i + 1)
+            val spill = r != null && ((i < last && !isPure(r, later.flatMap { it.first })) || (i < lastCall && readsClosureVar(r)))
+            if (spill && r != null) {
                 val t = temp(r.type, r)
                 t.initializer = r
                 pre += t
@@ -320,10 +397,28 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
     }
 
+    /** True when an operand reads a closure-assigned `var` and a later operand contains a call. */
+    private fun hasClosureHazard(args: List<IrExpression?>): Boolean {
+        if (closureWrites.isEmpty) return false
+        val firstRead = args.indexOfFirst { it != null && readsClosureVar(it) }
+        return firstRead >= 0 && args.drop(firstRead + 1).any { it != null && containsCall(it) }
+    }
+
+    private fun readsClosureVar(e: IrElement): Boolean {
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in closureWrites) found = true }
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+        }, null)
+        return found
+    }
+
     /**
      * True when [e] evaluates to the same value after the statements [later] ran, so it needs no spill: constants, reads of
      * `val`s and compiler temporaries (assigned once before any read), and reads of a `var` that [later] never assigns.
-     * Assignment through a closure is not seen here; local functions and lambdas (S1-07) must revisit this.
+     * A `var` that a lambda or local function assigns ([ClosureWrites]) may also change in any call, so such a read counts as assigned
+     * when [later] contains a call that is not a primitive operator (S1-07, Q41).
      */
     private fun isPure(e: IrExpression, later: List<IrStatement>): Boolean {
         if (e is IrConst) return true
@@ -337,7 +432,21 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 super.visitSetValue(expression)
             }
         }, null)
+        if (!assigned && v.symbol in closureWrites && later.any { containsCall(it) }) assigned = true
         return !assigned
+    }
+
+    private fun containsCall(s: IrStatement): Boolean {
+        var found = false
+        s.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitCall(expression: IrCall) {
+                val kind = Builtins.classify(expression.symbol.owner, expression.arguments.size)
+                if (kind is CalleeKind.Operator || kind is CalleeKind.Primitive) super.visitCall(expression) else found = true
+            }
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {} // creating a closure runs nothing
+        }, null)
+        return found
     }
 
     /** `when` lowered to an if chain; each branch assigns [target] (null: value unused or Unit). */

@@ -31,8 +31,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S1-04 | Loops, ranges, `repeat`, labeled break/continue | S1-01 | scout |
 | [ ] | S1-05 | String templates | S1-01 | drone |
 | [ ] | S1-06 | Default & named args, `vararg` | S0-06 | drone |
-| [ ] | S1-07 | Local functions, lambdas, closures, function types | S1-02 | scout |
-| [ ] | S1-08 | Labeled returns in non-inline lambdas | S1-07 | drone |
+| [x] | S1-07 | Local functions, lambdas, closures, function types | S1-02 | scout |
+| [x] | S1-08 | Labeled returns in non-inline lambdas | S1-07 | drone |
 | [ ] | S1-09 | Top-level properties, `const val` | S0-06 | drone |
 | [ ] | S1-10 | Naming: keyword escaping, export case, overload mangling | S0-06 | drone |
 | [x] | S1-11 | Unused locals compile in Go (`_ = x`) | S1-02 | drone |

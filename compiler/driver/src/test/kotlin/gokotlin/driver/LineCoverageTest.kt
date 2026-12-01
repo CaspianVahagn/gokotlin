@@ -7,7 +7,17 @@ import gokotlin.backend.Phases
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.FrontendResult
+import gokotlin.goast.Assign
+import gokotlin.goast.Binary
 import gokotlin.goast.Block
+import gokotlin.goast.Call
+import gokotlin.goast.Conversion
+import gokotlin.goast.ExprStmt
+import gokotlin.goast.FuncLit
+import gokotlin.goast.GoExpr
+import gokotlin.goast.Return
+import gokotlin.goast.Unary
+import gokotlin.goast.VarStmt
 import gokotlin.goast.For
 import gokotlin.goast.ForRange
 import gokotlin.goast.FuncDecl
@@ -48,11 +58,36 @@ class LineCoverageTest {
         else -> emptyList()
     }
 
+    /** The func literals directly inside the expressions of [s]. */
+    private fun literals(s: GoStmt): List<FuncLit> {
+        val out = ArrayList<FuncLit>()
+        fun expr(e: GoExpr?) {
+            when (e) {
+                is FuncLit -> out += e
+                is Call -> { expr(e.fn); e.args.forEach(::expr) }
+                is Binary -> { expr(e.l); expr(e.r) }
+                is Unary -> expr(e.x)
+                is Conversion -> expr(e.x)
+                else -> {}
+            }
+        }
+        when (s) {
+            is Assign -> s.rhs.forEach(::expr)
+            is ExprStmt -> expr(s.expr)
+            is Return -> s.results.forEach(::expr)
+            is VarStmt -> expr(s.init)
+            is If -> expr(s.cond)
+            else -> {}
+        }
+        return out
+    }
+
     private fun check(f: FuncDecl, file: String, missing: MutableList<String>) {
         if (f.pos == null) missing += "$file: func ${f.name} has no pos"
         fun walk(s: GoStmt) {
             if (s.pos == null) missing += "$file: ${f.name}: ${s::class.simpleName} has no pos: $s"
             children(s).forEach(::walk)
+            literals(s).forEach { lit -> lit.body.stmts.forEach(::walk) } // lambdas and local functions are statements of their own
         }
         f.body.stmts.forEach(::walk)
     }
@@ -64,7 +99,9 @@ class LineCoverageTest {
         for (kt in listOf("tests/golden/hello.kt", "tests/golden/fib.kt", "tests/debug/fib.kt", "tests/debug/panic.kt",
             "tests/golden/expr_if.kt", "tests/golden/expr_when.kt", "tests/golden/expr_order.kt", "tests/golden/primitives.kt", "tests/golden/int_overflow.kt",
             "tests/golden/when_basic.kt", "tests/golden/when_subjectless.kt", "tests/golden/loops.kt", "tests/golden/loops_labels.kt",
-            "tests/golden/loops_bounds_once.kt", "tests/golden/unused_locals.kt")) {
+            "tests/golden/loops_bounds_once.kt", "tests/golden/unused_locals.kt",
+            "tests/golden/local_fun.kt", "tests/golden/lambdas.kt", "tests/golden/lambdas_refs.kt", "tests/golden/trailing_lambda.kt", "tests/golden/closure_capture.kt",
+            "tests/golden/labeled_return.kt", "tests/golden/labeled_return_nested.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

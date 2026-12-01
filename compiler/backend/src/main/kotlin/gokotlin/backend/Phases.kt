@@ -23,6 +23,9 @@ fun interface GoktLowering {
  * Current order (S1-03/S1-04): `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * expression-to-statement (S1-02), which must stay last because it flattens the blocks the earlier passes leave behind.
+ * Lambdas and local functions (S1-07/S1-08) need no pass of their own: the IR already has them in place (`IrFunctionExpression`,
+ * local `IrSimpleFunction`, `return` with its target), `LocalDeclarationsLowering` / `SharedVariablesLowering` are deliberately not
+ * run (Go closures capture by reference). The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering())

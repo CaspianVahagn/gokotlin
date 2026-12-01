@@ -33,7 +33,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 
 ## Stage S1 · Core language
 
-Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expressions (S1-02), `when` strategies (S1-03), loops and ranges (S1-04) and unused locals (S1-11). The rest of S1 (S1-05 ..) is still open, see [tickets/README.md](../tickets/README.md).
+Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expressions (S1-02), `when` strategies (S1-03), loops and ranges (S1-04), local functions, lambdas and closures (S1-07, S1-08) and unused locals (S1-11). The rest of S1 (S1-05 ..) is still open, see [tickets/README.md](../tickets/README.md).
 
 ### Numbers and characters (S1-01)
 
@@ -105,6 +105,26 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - **Differences:** `Int` is 64 bit (D1), so `a..Int.MAX_VALUE` terminates but a `Long` range ending at `Long.MAX_VALUE` would never end; ranges are never objects, so `val r = 1..5`, `for (i in r)` and `r.first` are reported as unsupported.
 - Go labels are only written for loops that a `break` / `continue` really has to name (an unused label is a Go error); Kotlin labels that repeat in one function are numbered (`a`, `a2`).
 - `continue` inside `do { } while` is not supported yet (it would skip the condition). `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration with the collections (S2-03).
+
+### Local functions, lambdas, closures (S1-07, S1-08)
+
+| Kotlin | Go |
+|---|---|
+| `fun sq(x: Int) = x * x` (local) | `sq := func(x int) int { return x * x }` |
+| local `fun` that calls itself | `var fact func(k int) int` then `fact = func(k int) int { ... }` |
+| `val f: (Int) -> Int = { it + 1 }` | `f := func(it int) int { return it + 1 }` (the Kotlin parameter name `it` is kept) |
+| `() -> Unit` lambda | `func() { ... }`, no result, no `return struct{}{}` |
+| `(A, B) -> R` as a parameter, result or value type | `func(A, B) R` |
+| `f(x)`, `f.invoke(x)` | `f(x)` |
+| `{ _, b -> b }` | `func(_ int, b int) int` |
+| `::top`, `::local` | the function value `top`, `local`; a reference that needs adapting (`::f` where `(Int) -> Unit` is expected) is a func literal that calls `f` |
+| `return@label v`, `return@label`, `return` in an anonymous `fun` | `return v`, `return` of the func literal the label belongs to |
+
+- **Closures capture by reference**, exactly like Kotlin: `var c = 0; val inc = { c++ }; inc(); inc()` leaves `c == 2`, two lambdas see the same variable, nothing is boxed (no `Ref` objects).
+- A `for (i in 1..n)` loop variable is new in every iteration in Kotlin and in Go 1.22+, so lambdas created in a loop capture that iteration's `i`.
+- **Evaluation order:** Kotlin reads `c` in `g(c, bump())` before the call; Go would read it after. When a `var` is assigned by some lambda or local function, its read is copied to a temporary (`_t1 := c`) before a later argument that calls something.
+- A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
+- Not supported yet (reported with a position): generic lambdas and local functions (S3-13), lambdas with receiver (S3-15), default arguments of local functions (S1-06), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
 
 ### Unused locals (S1-11)
 

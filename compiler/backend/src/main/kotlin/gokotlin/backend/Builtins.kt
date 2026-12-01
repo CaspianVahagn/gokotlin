@@ -1,6 +1,9 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.Operators
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
@@ -21,6 +24,12 @@ sealed interface CalleeKind {
 
     /** A member of a Kotlin primitive (`Int.plus`, `Long.ushr`, `Int.toLong`, `Char.<get-code>`), translated by `codegen.Operators`. */
     data class Primitive(val owner: String, val name: String) : CalleeKind
+
+    /** `f(x)` on a value of a function type (`Function1.invoke`): a Go call of the value itself, the dispatch receiver is the function. */
+    data object Invoke : CalleeKind
+
+    /** A local `fun` of user code: a Go closure variable of the same name. */
+    data object LocalFunction : CalleeKind
 
     /** A top-level function from user code. */
     data object UserFunction : CalleeKind
@@ -49,6 +58,8 @@ object Builtins {
                 else -> CalleeKind.Unsupported("intrinsic $IR_INTRINSICS.$name")
             }
         }
+        if (parent is IrFunction && callee.visibility == DescriptorVisibilities.LOCAL) return CalleeKind.LocalFunction
+        if (parent is IrClass && name == "invoke" && FuncTypes.isFunctionClass(parent.kotlinFqName.asString())) return CalleeKind.Invoke
         if (parent is IrClass) {
             val owner = parent.kotlinFqName.asString()
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
