@@ -49,8 +49,8 @@ Lower `while`, `do-while`, `for` over ranges/progressions/collections, `repeat`,
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `ForLoopsLowering` (`lower/ForLoopsLowering.kt`) turns `for (i in a..b | a until b | a..<b | b downTo a)`, each with `step <constant>` and `reversed()` (step 1), over `Int`, `Long` and `Char` into a counting `while` marked `GoktOrigins.RANGE_FOR` (induction variable, comparison condition, step statement last in the body); `IrToGo` prints `for i := a; i <cmp> b; i++ / i += s / i -= s` (step statement = Go post statement, so `continue` steps). Bounds are evaluated once in Kotlin's order (temporaries only when needed). `do { } while (c)` -> `for { body; if !c { break } }`, labeled `break`/`continue` -> Go labels (`codegen/Labels.kt`, emitted only when used, repeated Kotlin labels numbered). Stdlib: `stdlib/src/kotlin/ranges/Ranges.kt` (bodyless `IntRange`, `IntProgression`, `LongRange`, `CharRange`, `until`/`downTo`/`step`/`reversed`), `rangeTo`/`rangeUntil` on `Int`/`Long`/`Char`, `next`/`hasNext` on `IntIterator`/`LongIterator`/`CharIterator`. Goldens `loops`, `loops_labels`, `loops_bounds_once`.
+- Deviations from ticket/spec (+ ADR link): backend.common `loops/ForLoopsLowering` was evaluated and not used (needs the real progression classes, produces hidden-induction `while`s; Q45), a focused lowering replaces it, so `LoopCodegen.kt` was not created (loop printing lives in `IrToGo`). Moved: `repeat(n) { }` -> S2-01 (needs the inliner; scope line added), `for (x in xs)` / `withIndex` / `indices` / map iteration -> S2-03 (no List/Array/Map mapping yet; scope line added; the lowering reports them as unsupported). Non-constant or non-positive `step` is a diagnostic; `continue` in do-while is a diagnostic (Q42); `RangeContainsLowering` (shared with S1-03) was reused. Unrecognised ranges (`val r = 1..3`, `for (i in r)`) are unsupported (Q45).
+- Findings / open questions added to docs/open-questions.md: Q42, Q44, Q45
+- Verification: `./gradlew build` -> pass; `./gradlew check` -> 15 passed, 1 skipped; `gofmt -l`, `go vet` on the new goldens -> clean; LineCoverageTest covers the new cases.

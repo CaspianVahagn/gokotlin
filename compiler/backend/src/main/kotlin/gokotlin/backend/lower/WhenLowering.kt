@@ -1,0 +1,144 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+
+/**
+ * S1-03: picks the Go shape of every `when` that has a subject (spec 03-core-language.md#when-s1-03). IR from fir2ir is
+ * `{ val subject = e; when { subject == 1 -> ..; subject == 2 || subject == 3 -> ..; else -> .. } }`.
+ *
+ * - Subject temporary (Q41): a compiler temporary that only copies a variable or parameter is removed, the conditions read the
+ *   variable itself; this needs all conditions to be pure (a call in a condition could change a `var` subject).
+ * - Strategy, decided on the conditions:
+ *   - every branch is `subject == constant` (or an `||` of those) and the subject is an integer type, `Char`, `String` or
+ *     `Boolean` -> origin [GoktOrigins.SWITCH], printed as `switch subject { case a, b: ... default: ... }`. Duplicate constants are
+ *     removed (Kotlin: the first match wins, Go: duplicate cases do not compile), a branch left without constants disappears.
+ *     `Float`/`Double` subjects keep the `if` chain (NaN, `-0.0`).
+ *   - every branch is `subject is T` -> [GoktOrigins.TYPE_SWITCH] (skeleton, classes arrive with S3-08).
+ *   - anything else (ranges, mixed conditions, no subject) stays an `if`/`else if` chain. A subject that is not a plain read stays
+ *     a temporary `_t<n>` that the expression lowering emits before the chain.
+ * Runs before the expression lowering, which keeps the origin when it rebuilds the `when`.
+ */
+class WhenLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val kit = IrKit(ctx)
+        for (file in module.files) file.transformChildrenVoid(object : IrElementTransformerVoid() {
+            override fun visitBlock(expression: IrBlock): IrExpression {
+                expression.transformChildrenVoid(this)
+                return if (expression.origin == IrStatementOrigin.WHEN) subjectWhen(expression, kit) ?: expression else expression
+            }
+        })
+    }
+
+    private fun subjectWhen(block: IrBlock, kit: IrKit): IrExpression? {
+        val st = block.statements
+        val subject = st.getOrNull(0) as? IrVariable ?: return null
+        val w = st.getOrNull(1) as? IrWhen ?: return null
+        if (st.size != 2) return null
+
+        val strategy = strategy(w, subject)
+        if (strategy == Strategy.SWITCH) dedupe(w, kit)
+        if (strategy != Strategy.CHAIN) w.origin = if (strategy == Strategy.SWITCH) GoktOrigins.SWITCH else GoktOrigins.TYPE_SWITCH
+
+        val init = subject.initializer
+        val removable = subject.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && init is IrGetValue &&
+            w.branches.all { kit.isPure(it.condition) }
+        if (!removable) return null
+        replaceReads(w, subject.symbol, init as IrGetValue)
+        return w
+    }
+
+    private enum class Strategy { SWITCH, TYPE_SWITCH, CHAIN }
+
+    private fun strategy(w: IrWhen, subject: IrVariable): Strategy {
+        val conds = w.branches.filter { !isElse(it) }.map { it.condition }
+        if (conds.isEmpty()) return Strategy.CHAIN
+        val subjectFq = TypeMapper.fqName(subject.type)
+        if (subjectFq in SWITCHABLE && conds.all { equalities(it, subject) != null }) {
+            // constants must have the subject's type (a Byte subject compared with an Int constant is not a plain Go case)
+            if (conds.all { c -> equalities(c, subject)!!.all { TypeMapper.fqName(it.type) == subjectFq } }) return Strategy.SWITCH
+        }
+        if (conds.all { typeTests(it, subject) }) return Strategy.TYPE_SWITCH
+        return Strategy.CHAIN
+    }
+
+    private fun isElse(b: IrBranch) = b is IrElseBranch || (b.condition as? IrConst)?.value == true
+
+    /** The constants of `subject == c1 || subject == c2 ...`, or null when [c] has any other shape. */
+    private fun equalities(c: IrExpression, subject: IrVariable): List<IrConst>? {
+        if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) {
+            val l = equalities(c.branches[0].condition, subject) ?: return null
+            val r = equalities(c.branches[1].result, subject) ?: return null
+            return l + r
+        }
+        if (c !is IrCall || c.origin != IrStatementOrigin.EQEQ || c.arguments.size != 2) return null
+        val s = c.arguments[0] as? IrGetValue ?: return null
+        val k = c.arguments[1] as? IrConst ?: return null
+        return if (s.symbol == subject.symbol && k.value != null) listOf(k) else null
+    }
+
+    private fun typeTests(c: IrExpression, subject: IrVariable): Boolean {
+        if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return typeTests(c.branches[0].condition, subject) && typeTests(c.branches[1].result, subject)
+        return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol
+    }
+
+    /** First match wins: later repetitions of a constant are dropped; a branch without constants left is unreachable and removed. */
+    private fun dedupe(w: IrWhen, kit: IrKit) {
+        val seen = HashSet<Any?>()
+        val kept = ArrayList<IrBranch>()
+        for (b in w.branches) {
+            if (isElse(b)) { kept += b; continue }
+            val subject = subjectOf(b.condition)!!
+            val fresh = equalities(b.condition, subject)!!.filter { seen.add(it.value) }
+            if (fresh.isEmpty()) continue
+            kept += if (fresh.size == equalities(b.condition, subject)!!.size) b
+            else IrBranchImpl(b.startOffset, b.endOffset, orOf(fresh, subject, kit), b.result)
+        }
+        if (kept.size != w.branches.size || kept.zip(w.branches).any { it.first !== it.second }) {
+            w.branches.clear()
+            w.branches += kept
+        }
+    }
+
+    private fun subjectOf(c: IrExpression): IrVariable? = when {
+        c is IrWhen -> subjectOf(c.branches[0].condition)
+        c is IrCall -> ((c.arguments[0] as? IrGetValue)?.symbol?.owner as? IrVariable)
+        else -> null
+    }
+
+    private fun orOf(consts: List<IrConst>, subject: IrVariable, kit: IrKit): IrExpression {
+        fun eq(k: IrConst): IrExpression {
+            val call = IrCallImpl(k.startOffset, k.endOffset, kit.booleanType, kit.eqeq, 0, IrStatementOrigin.EQEQ, null)
+            call.arguments[0] = kit.read(subject, k)
+            call.arguments[1] = k
+            return call
+        }
+        return consts.drop(1).fold(eq(consts[0])) { acc, k -> kit.or(acc, eq(k), k) }
+    }
+
+    private fun replaceReads(root: IrElement, from: IrValueSymbol, to: IrGetValue) {
+        root.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetValue(expression: IrGetValue) {
+                if (expression.symbol == from) expression.symbol = to.symbol
+            }
+        }, null)
+    }
+
+    private companion object {
+        val SWITCHABLE = setOf("kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Char", "kotlin.String", "kotlin.Boolean")
+    }
+}

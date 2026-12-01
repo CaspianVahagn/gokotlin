@@ -16,10 +16,19 @@ public interface Map<K, out V> { public interface Entry<out K, out V> }
 public interface MutableMap<K, V> : Map<K, V> { public interface MutableEntry<K, V> : Map.Entry<K, V> }
 
 public abstract class BooleanIterator
-public abstract class CharIterator
+public abstract class CharIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Char
+}
 public abstract class ByteIterator
 public abstract class ShortIterator
-public abstract class IntIterator
-public abstract class LongIterator
+public abstract class IntIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Int
+}
+public abstract class LongIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Long
+}
 public abstract class FloatIterator
 public abstract class DoubleIterator

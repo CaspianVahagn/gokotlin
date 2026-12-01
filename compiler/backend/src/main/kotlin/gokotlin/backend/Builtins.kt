@@ -34,6 +34,7 @@ object Builtins {
 
     private val INTRINSIC_OPS: Map<String, String> = linkedMapOf(
         "less" to "<", "lessOrEqual" to "<=", "greater" to ">", "greaterOrEqual" to ">=", "EQEQ" to "==",
+        "ieee754equals" to "==", // statically typed Float/Double `==`: Go compares IEEE, NaN != NaN as in Kotlin
     )
     private val COMPARABLE = Operators.OWNERS + setOf("kotlin.String")
 

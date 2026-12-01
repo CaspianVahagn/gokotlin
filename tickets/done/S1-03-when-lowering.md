@@ -41,8 +41,8 @@ Emit idiomatic Go `switch` / `if` chains for `when` with and without subject, ra
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `WhenLowering` (`lower/WhenLowering.kt`, runs before the expression lowering) classifies each subject `when` by its conditions: all `subject == constant` on an integer/`Char`/`String`/`Boolean` subject -> `GoktOrigins.SWITCH`, all `subject is T` -> `TYPE_SWITCH`, everything else (no subject, ranges, mixes, `Float`/`Double`) stays an if chain. Duplicate constants are dropped (first wins, emptied branches removed). The redundant subject temporary for variables/parameters is removed (Q41). `RangeContainsLowering` rewrites `x in a..b` / `a until b` / `a..<b` and the negations into comparisons (also outside `when`), spilling impure operands to temporaries in Kotlin order. `ExpressionToStatementLowering` keeps the strategy origin when it rebuilds a `when`; `IrToGo` prints `Switch` / `TypeSwitch`. `break`/`continue` inside a `switch` inside a loop use the shared label machinery (`codegen/Labels.kt`, label only when used). Goldens `when_basic`, `when_subjectless`; unit tests in `ExpressionLoweringTest`. Double `==` (`ieee754equals`) is mapped to Go `==` in `Builtins` (needed for the `Double` subject case).
+- Deviations from ticket/spec (+ ADR link): `in collection` / `!in` branches moved to S2-03 (no collections yet; added to its scope). The type-switch is a skeleton as the ticket says: nothing maps `Any` or classes to Go yet, so it is covered by an IR-level unit test (`type tests on one subject select the type switch strategy`), not a golden. A non-variable subject is printed `_t1 := f(); switch _t1 {` (Q46). Exhaustive `when` without `else` is unsupported (Q43).
+- Findings / open questions added to docs/open-questions.md: Q43, Q46; Q41 updated (subject temporary resolved)
+- Verification: `./gradlew build` -> pass; `./gradlew check` -> 15 passed, 1 skipped (int64_semantics); `gofmt -l` and `go vet` on the new goldens -> clean. `expr_when.go` changed intentionally: `when (n)` on a parameter is now `switch n { case 1: ... }` without `_t1 := n`.

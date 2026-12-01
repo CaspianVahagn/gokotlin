@@ -33,8 +33,8 @@ A Kotlin local that is never read (legal in Kotlin, warning only) produces Go th
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-01
+- Summary: `IrToGo` collects the variables read anywhere in a function body (`IrGetValue`) and emits `_ = x` right after the declaration of every user local that is never read (the declaration and its initializer stay, so `val c = sideEffect()` runs once). The synthetic statement carries the declaration's position. Compiler temporaries `_t<n>` and loop induction variables are not touched; `x++` / `x += n` count as reads (Go accepts them as a use, checked with go 1.27). Golden `unused_locals`, unit test `only never-read locals get a blank assignment`, dialect.md section "Unused locals".
+- Deviations from ticket/spec (+ ADR link): none. Choice documented: keep the declaration plus `_ = x` (not `_ = <init>`). Unused loop variables need no `_` because the counting loop header uses them.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew check` -> 15 passed, 1 skipped; existing goldens have no new `_ =` lines.

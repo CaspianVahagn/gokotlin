@@ -1,6 +1,7 @@
 package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktOrigins
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.codegen.TempNames
 import org.jetbrains.kotlin.ir.IrElement
@@ -33,7 +34,8 @@ import org.jetbrains.kotlin.name.Name
  * - Evaluation order: while hoisting an operand, the operands *before* it that are not pure (calls, reads of a `var`)
  *   are first spilled to temporaries, so `g(a(), if (c) b() else d())` still calls `a` first. A condition that needs
  *   statements of its own moves into an `else { ... }` so it is still evaluated lazily.
- * - `while (cond)` whose condition needs statements becomes `while (true) { <stmts>; if (!cond) break; body }`.
+ * - `while (cond)` whose condition needs statements becomes `while (true) { <stmts>; if (!cond) break; body }`;
+ *   `do { body } while (cond)` becomes `do { body; if (!cond) break } while (true)` (so the condition sees the body's variables).
  * - Synthetic blocks (`when` subject, `i++`) are flattened into the enclosing statement list and their compiler
  *   temporaries are renamed to `_t<n>`; a postfix `i++` whose value is unused collapses to a plain increment.
  * - Trees that need none of this are returned untouched, so the output of simple code does not change.
@@ -111,6 +113,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 if (hasHoist(loop.condition)) found = true else super.visitWhileLoop(loop)
             }
 
+            override fun visitDoWhileLoop(loop: IrDoWhileLoop) {
+                found = true
+            }
+
             override fun visitFunctionExpression(expression: IrFunctionExpression) {}
             override fun visitClass(declaration: IrClass) {}
         }, null)
@@ -160,6 +166,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrWhen -> whenStmt(s, null, out)
             is IrContainerExpression -> container(s, out)
             is IrWhileLoop -> whileLoop(s, out)
+            is IrDoWhileLoop -> doWhileLoop(s, out)
             is IrBreak, is IrContinue -> out += s
             is IrConst, is IrGetValue -> {} // a value without effect
             is IrExpression -> out += value(s, out)
@@ -169,7 +176,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
 
     private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {
         incrementOf(c)?.let { out += it; return }
-        if (c is IrBlock && c.origin == null) {
+        // a user block only needs Go braces when it declares something (a `do { } while` is wrapped in a block of its own)
+        if (c is IrBlock && c.origin == null && c.statements.any { it is IrVariable }) {
             val inner = ArrayList<IrStatement>()
             for (s in c.statements) statement(s, inner)
             out += IrBlockImpl(c.startOffset, c.endOffset, builtIns.unitType, null, inner)
@@ -219,6 +227,27 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         val stmts = ArrayList<IrStatement>(condPre)
         stmts += exit
         if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
+        w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+        w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
+        out += w
+    }
+
+    /**
+     * `do { body } while (cond)` -> `do { body; <cond statements>; if (!cond) break } while (true)`, printed as `for { ... }`.
+     * The condition may read variables declared in the body, which is why the test sits inside the same scope. A `continue`
+     * would skip the test; IrToGo reports it for loops marked [GoktOrigins.DO_WHILE].
+     */
+    private fun doWhileLoop(w: IrDoWhileLoop, out: MutableList<IrStatement>) {
+        val stmts = ArrayList<IrStatement>()
+        val body = w.body?.let { loopBody(it) }
+        if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
+        val cond = value(w.condition, stmts)
+        if (!isTrueConst(cond)) {
+            val exit = IrWhenImpl(cond.startOffset, cond.endOffset, builtIns.unitType, IrStatementOrigin.IF)
+            exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w))
+            stmts += exit
+            w.origin = GoktOrigins.DO_WHILE
+        }
         w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
         w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
         out += w
@@ -338,7 +367,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
         if (kept.size == 1 && kept[0] is IrElseBranch) { out += kept[0].result; return }
         if (kept.isEmpty()) return
-        val origin = if (w.origin == IrStatementOrigin.WHEN) IrStatementOrigin.WHEN else IrStatementOrigin.IF
+        val origin = when (w.origin) {
+            IrStatementOrigin.WHEN, GoktOrigins.SWITCH, GoktOrigins.TYPE_SWITCH -> w.origin // the strategy chosen by WhenLowering survives the rebuild
+            else -> IrStatementOrigin.IF
+        }
         val nw = IrWhenImpl(w.startOffset, w.endOffset, builtIns.unitType, origin)
         nw.branches += kept
         out += nw

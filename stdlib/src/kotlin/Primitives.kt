@@ -15,6 +15,8 @@ public class Boolean private constructor() : Comparable<Boolean> {
 }
 
 public class Char private constructor() : Comparable<Char> {
+    public operator fun rangeTo(other: Char): kotlin.ranges.CharRange
+    public operator fun rangeUntil(other: Char): kotlin.ranges.CharRange
     public val code: Int
     public operator fun plus(other: Int): Char
     public operator fun minus(other: Char): Int
@@ -123,6 +125,8 @@ public class Short private constructor() : Number(), Comparable<Short> {
 }
 
 public class Int private constructor() : Number(), Comparable<Int> {
+    public operator fun rangeTo(other: Int): kotlin.ranges.IntRange
+    public operator fun rangeUntil(other: Int): kotlin.ranges.IntRange
     public operator fun compareTo(other: Byte): Int
     public operator fun compareTo(other: Short): Int
     public override fun compareTo(other: Int): Int
@@ -180,6 +184,8 @@ public class Int private constructor() : Number(), Comparable<Int> {
 }
 
 public class Long private constructor() : Number(), Comparable<Long> {
+    public operator fun rangeTo(other: Long): kotlin.ranges.LongRange
+    public operator fun rangeUntil(other: Long): kotlin.ranges.LongRange
     public operator fun compareTo(other: Byte): Int
     public operator fun compareTo(other: Short): Int
     public operator fun compareTo(other: Int): Int

@@ -1,18 +1,22 @@
 package gokotlin.backend
 
 import gokotlin.backend.codegen.GoTyping
+import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
 import gokotlin.backend.codegen.Operand
 import gokotlin.backend.codegen.Operators
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
  * IR -> Go AST for the S0-05 subset: top-level functions, locals, arithmetic and comparisons, `if` / `while` as
@@ -30,6 +34,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
     private companion object {
         val INCDEC = setOf(IrStatementOrigin.PREFIX_INCR, IrStatementOrigin.PREFIX_DECR, IrStatementOrigin.POSTFIX_INCR, IrStatementOrigin.POSTFIX_DECR)
+        val NEGATED_COMPARISON: Map<String, String> = linkedMapOf("<" to ">=", "<=" to ">", ">" to "<=", ">=" to "<")
         val COMPOUND: Map<IrStatementOrigin, String> = linkedMapOf(
             IrStatementOrigin.PLUSEQ to "+", IrStatementOrigin.MINUSEQ to "-", IrStatementOrigin.MULTEQ to "*",
             IrStatementOrigin.DIVEQ to "/", IrStatementOrigin.PERCEQ to "%",
@@ -39,7 +44,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
     private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>) {
         private val imports = ImportRegistry()
         private var currentFn: IrSimpleFunction? = null
-        private val loops = ArrayList<IrLoop>()
+        /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
+        private var breakables = ArrayList<IrElement>()
+        private var labels = Labels()
+        /** Variables read anywhere in the current function; a local not in here needs `_ = x` (S1-11). */
+        private var reads: Set<IrValueSymbol> = emptySet()
+        /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
+        private var inductionVar: IrVariable? = null
 
         fun generate(): GoFile {
             val decls = ArrayList<GoDecl>()
@@ -83,11 +94,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val results = if (TypeMapper.isUnit(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             currentFn = f
+            breakables = ArrayList()
+            labels = Labels()
+            reads = readsOf(body)
             val stmts = ArrayList<GoStmt>()
             body.statements.forEach { statement(it, stmts) }
             currentFn = null
             if (name == null) return null
             return FuncDecl(null, name, sig = Signature(params, results), body = Block(stmts, pos(f)), pos = pos(f))
+        }
+
+        private fun readsOf(body: IrElement): Set<IrValueSymbol> {
+            val found = HashSet<IrValueSymbol>()
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
+            }, null)
+            return found
         }
 
         // ------------------------------------------------------------ statements
@@ -105,9 +128,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrSetValue -> setValue(e)?.let { out += it }
                 is IrReturn -> out += ret(e)
                 is IrWhen -> whenStmt(e)?.let { out += it }
-                is IrWhileLoop -> whileLoop(e)?.let { out += it }
-                is IrBreak -> if (loops.lastOrNull() === e.loop && e.label == null) out += Break(null, p) else unsupported(e, "labeled or non-innermost break (S1-04)")
-                is IrContinue -> if (loops.lastOrNull() === e.loop && e.label == null) out += Continue(null, p) else unsupported(e, "labeled or non-innermost continue (S1-04)")
+                is IrWhileLoop -> (if (e.origin == GoktOrigins.RANGE_FOR) rangeFor(e) else whileLoop(e))?.let { out += it }
+                is IrDoWhileLoop -> doWhileLoop(e)?.let { out += it }
+                is IrBreak -> jump(e, isBreak = true)?.let { out += it }
+                is IrContinue -> jump(e, isBreak = false)?.let { out += it }
                 is IrTypeOperatorCall ->
                     if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(e.argument, out) else unsupported(e, "type operator ${e.operator}")
                 is IrBlock -> if (e.origin == null) out += block(e) else unsupported(e, "block with origin ${e.origin}")
@@ -135,6 +159,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
 
         private fun variable(v: IrVariable, out: MutableList<GoStmt>) {
+            if (v.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) { inductionVar = v; return } // printed by the loop's header
             val name = ident(v, v.name.asString()) ?: return
             val type = goType(v, v.type) ?: return
             val init = v.initializer?.let { expr(it) ?: return }
@@ -146,6 +171,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 natural -> Assign(listOf(Ident(name)), ":=", listOf(init), p)
                 else -> VarStmt(name, type, init, p)
             }
+            // Go rejects a local that is never read (Kotlin only warns): `_ = x` right after the declaration counts as a use (S1-11).
+            // Compiler temporaries are always read, so a missing read there would be a bug that Go should report.
+            if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
         }
 
         private fun ret(r: IrReturn): GoStmt {
@@ -159,19 +187,79 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun IrExpression.isUnitValue(): Boolean =
             this is IrGetObjectValue && TypeMapper.isUnit(type)
 
+        // ------------------------------------------------------------ loops, jumps, switches (S1-03, S1-04)
+
         private fun whileLoop(w: IrWhileLoop): GoStmt? {
             val cond = expr(w.condition)
-            loops += w
-            val body = w.body?.let { block(it) } ?: Block(emptyList())
-            loops.removeAt(loops.size - 1)
+            val body = loopBody(w, w.body)
             // `while (true)` (also what lowered loop conditions become) is Go's bare `for {}`
-            return cond?.let { For(cond = if (w.condition.isTrueConst()) null else it, body = body, pos = pos(w)) }
+            return cond?.let { labeled(w, For(cond = if (w.condition.isTrueConst()) null else it, body = body, pos = pos(w))) }
         }
 
-        /** `when` in statement position: an if / else-if / else chain. */
+        /** `do { body; if (!cond) break } while (true)`: the expression lowering moved the test into the body. */
+        private fun doWhileLoop(w: IrDoWhileLoop): GoStmt? {
+            if (!w.condition.isTrueConst()) { unsupported(w, "do-while condition that was not lowered"); return null }
+            return labeled(w, For(body = loopBody(w, w.body), pos = pos(w)))
+        }
+
+        /** `for i := first; i <cmp> bound; i++ { body }`; see [GoktOrigins.RANGE_FOR] for the IR shape. */
+        private fun rangeFor(w: IrWhileLoop): GoStmt? {
+            val v = inductionVar ?: run { unsupported(w, "counting loop without its induction variable"); return null }
+            inductionVar = null
+            val name = ident(v, v.name.asString()) ?: return null
+            val type = goType(v, v.type) ?: return null
+            val first = v.initializer?.let { expr(it) } ?: return null
+            val natural = TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(first)
+            val init = Assign(listOf(Ident(name)), ":=", listOf(if (natural) first else Conversion(type, first, pos(v))), pos(v))
+            val cond = expr(w.condition) ?: return null
+            val stmts = (w.body as? IrContainerExpression)?.statements ?: emptyList()
+            val stepStmt = stmts.lastOrNull() as? IrSetValue
+            if (stepStmt == null || stepStmt.origin != GoktOrigins.RANGE_STEP) { unsupported(w, "counting loop without its step"); return null }
+            val step = ((stepStmt.value as? IrConst)?.value as? Number)?.toLong() ?: return null
+            val post: GoStmt = when (step) {
+                1L -> IncDec(Ident(name), inc = true, pos = pos(w))
+                -1L -> IncDec(Ident(name), inc = false, pos = pos(w))
+                else -> Assign(listOf(Ident(name)), if (step > 0) "+=" else "-=", listOf(BasicLit.int(kotlin.math.abs(step), pos(w))), pos(w))
+            }
+            val out = ArrayList<GoStmt>()
+            within(w) { stmts.dropLast(1).forEach { statement(it, out) } }
+            return labeled(w, For(init, cond, post, Block(out, pos(w.body ?: w)), pos(w)))
+        }
+
+        private fun loopBody(w: IrLoop, body: IrExpression?): Block = within(w) { body?.let { block(it) } ?: Block(emptyList()) }
+
+        /** Runs [f] with [target] (a loop or a `when` printed as `switch`) as the innermost thing a plain `break` would leave. */
+        private inline fun <T> within(target: IrElement, f: () -> T): T {
+            breakables += target
+            try { return f() } finally { breakables.removeAt(breakables.size - 1) }
+        }
+
+        /** Wraps [loop] in its Go label when some jump named it while the body was generated. */
+        private fun labeled(w: IrLoop, loop: GoStmt): GoStmt = if (labels.isUsed(w)) Labeled(labels.nameFor(w), loop, loop.pos) else loop
+
+        /**
+         * `break` / `continue`. Plain when the target is what Go would pick anyway (the innermost `for` / `switch` for `break`, the
+         * innermost `for` for `continue`); otherwise the target loop gets a label.
+         */
+        private fun jump(e: IrBreakContinue, isBreak: Boolean): GoStmt? {
+            val p = pos(e)
+            val target = e.loop
+            if (!isBreak && target.origin == GoktOrigins.DO_WHILE) {
+                unsupported(e, "continue in a do-while loop (it would skip the loop condition)"); return null
+            }
+            if (breakables.none { it === target }) { unsupported(e, "${if (isBreak) "break" else "continue"} outside of its loop"); return null }
+            val innermost = if (isBreak) breakables.last() else breakables.last { it is IrLoop }
+            val label = if (innermost === target) null else labels.nameFor(target)
+            return if (isBreak) Break(label, p) else Continue(label, p)
+        }
+
+        /** `when` in statement position: a `switch`, a type switch, or an if / else-if / else chain. */
         private fun whenStmt(w: IrWhen): GoStmt? {
-            if (w.origin != IrStatementOrigin.IF && w.origin != null && w.origin != IrStatementOrigin.WHEN) {
-                unsupported(w, "when with origin ${w.origin}"); return null
+            when (w.origin) {
+                GoktOrigins.SWITCH -> return switchStmt(w)
+                GoktOrigins.TYPE_SWITCH -> return typeSwitchStmt(w)
+                IrStatementOrigin.IF, IrStatementOrigin.WHEN, null -> {}
+                else -> { unsupported(w, "when with origin ${w.origin}"); return null }
             }
             fun chain(i: Int): GoStmt? {
                 if (i >= w.branches.size) return null
@@ -183,6 +271,53 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 return cond?.let { If(cond = it, then = then, els = els as? Block ?: els as? If, pos = pos(b)) }
             }
             return chain(0)
+        }
+
+        /** `subject == a || subject == b` -> the subject read and the constants; null for any other condition. */
+        private fun equalities(c: IrExpression, consts: MutableList<IrExpression>): IrExpression? {
+            if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) {
+                val l = equalities(c.branches[0].condition, consts) ?: return null
+                equalities(c.branches[1].result, consts) ?: return null
+                return l
+            }
+            if (c !is IrCall || c.arguments.size != 2) return null
+            consts += c.arguments[1] ?: return null
+            return c.arguments[0]
+        }
+
+        private fun switchStmt(w: IrWhen): GoStmt? {
+            var tag: GoExpr? = null
+            val cases = ArrayList<CaseClause>()
+            for (b in w.branches) {
+                val body = within(w) { block(b.result).stmts }
+                if (b is IrElseBranch || b.condition.isTrueConst()) { cases += CaseClause(null, body); continue }
+                val consts = ArrayList<IrExpression>()
+                val subject = equalities(b.condition, consts) ?: run { unsupported(b, "switch branch condition"); return null }
+                if (tag == null) tag = expr(subject) ?: return null
+                cases += CaseClause(consts.map { expr(it) ?: return null }, body)
+            }
+            return Switch(tag = tag, cases = cases, pos = pos(w))
+        }
+
+        /** Skeleton of the type switch (S3-08 adds smart-cast bindings): `switch x.(type) { case T1, T2: ... }`. */
+        private fun typeSwitchStmt(w: IrWhen): GoStmt? {
+            var subject: GoExpr? = null
+            val cases = ArrayList<TypeCase>()
+            fun types(c: IrExpression, out: MutableList<GoType>): Boolean {
+                if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return types(c.branches[0].condition, out) && types(c.branches[1].result, out)
+                val t = c as? IrTypeOperatorCall ?: return false
+                if (subject == null) subject = expr(t.argument) ?: return false
+                out += goType(t, t.typeOperand) ?: return false
+                return true
+            }
+            for (b in w.branches) {
+                val body = within(w) { block(b.result).stmts }
+                if (b is IrElseBranch || b.condition.isTrueConst()) { cases += TypeCase(null, body); continue }
+                val ts = ArrayList<GoType>()
+                if (!types(b.condition, ts)) return null
+                cases += TypeCase(ts, body)
+            }
+            return TypeSwitch(x = subject ?: return null, cases = cases, pos = pos(w))
         }
 
         private fun IrExpression.isTrueConst(): Boolean = this is IrConst && value == true
@@ -337,6 +472,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 val x = expr(args[0]) ?: return null
                 // `!(a == b)` reads better as `a != b`
                 if (kind.op == "!" && x is Binary && x.op == "==") return Binary("!=", x.l, x.r, p)
+                // `!(i > 0)` reads better as `i <= 0`; not for floats, where NaN makes the two differ
+                if (kind.op == "!" && x is Binary && x.op in NEGATED_COMPARISON && isNonFloatComparison(args[0])) return Binary(NEGATED_COMPARISON.getValue(x.op), x.l, x.r, p)
                 return Unary(kind.op, x, p)
             }
             // `a < b` on Char (and mixed numeric types) arrives as `less(a.compareTo(b), 0)`
@@ -355,6 +492,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null
             }
             return bin(kind.op, args[0], args[1], p)
+        }
+
+        /** True for `less(a, b)` and friends whose operands are integers or `Char` (a total order, so `!(a < b)` is `a >= b`). */
+        private fun isNonFloatComparison(e: IrExpression): Boolean {
+            val c = e as? IrCall ?: return false
+            val fq = TypeMapper.fqName(c.arguments.firstOrNull()?.type ?: return false)
+            return fq != null && fq in Operators.OWNERS && fq != "kotlin.Float" && fq != "kotlin.Double" && fq != "kotlin.Boolean"
         }
 
         private fun describe(e: IrElement): String {

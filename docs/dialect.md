@@ -33,7 +33,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 
 ## Stage S1 · Core language
 
-Implemented so far: primitives and operators (S1-01) and `if`/`when`/blocks as expressions (S1-02). The rest of S1 (S1-03 ..) is still open, see [tickets/README.md](../tickets/README.md).
+Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expressions (S1-02), `when` strategies (S1-03), loops and ranges (S1-04) and unused locals (S1-11). The rest of S1 (S1-05 ..) is still open, see [tickets/README.md](../tickets/README.md).
 
 ### Numbers and characters (S1-01)
 
@@ -69,6 +69,53 @@ s := _t1
 - Evaluation order is Kotlin's: operands to the left of a hoisted `if` that could change are evaluated into temporaries first (`g(a(), if (c) b() else d())` calls `a` first); `else if` chains share one temporary; a condition that needs statements of its own is evaluated only when the earlier ones failed.
 - `return` / `throw` branches assign nothing; an `if`/`when` used as a statement allocates no temporary; `while (cond)` with a condition that needs statements becomes `for { ...; if !cond { break }; body }`.
 - `try` as an expression (S4-02) and `?:` / `?.` (S3-09) are not supported yet.
+
+### `when` (S1-03)
+
+A `when` becomes the Go shape that reads best; branches are tried **in order, first match wins** (as in Kotlin), and no branch ever falls through.
+
+| Kotlin | Go |
+|---|---|
+| `when (x) { 1, 2 -> a; 3 -> b; else -> c }` (every branch `x == constant`, `x` an integer type, `Char`, `String` or `Boolean`) | `switch x { case 1, 2: ...; case 3: ...; default: ... }` |
+| `when { x < 0 -> a; x == 0 -> b; else -> c }` (no subject, also when every condition is `==`) | `if ... else if ... else` |
+| `when (x) { 0 -> a; in 1..9 -> b; else -> c }` and any other mix, `Float`/`Double` subjects (NaN) | `if ... else if ... else` |
+| `when (x) { is A -> ..; is B -> .. }` | `switch x.(type)` (skeleton only: classes and smart casts arrive with S3-08) |
+
+- A subject that is a variable or parameter is used directly. Any other subject (`when (f())`) is evaluated exactly once into `_t<n>` first.
+- Repeating a constant (`1 -> ..; 1, 2 -> ..`) is legal Kotlin; the compiler keeps the first occurrence and drops the later ones, because Go rejects duplicate cases.
+- `break` / `continue` inside a `when` that became a `switch` still refer to the enclosing loop; the loop then gets a Go label (`break loop`), see labels below.
+- `x in a..b` / `x !in a until b` are comparisons (`x >= a && x <= b`, `x < a || x >= b`), no range object is created. Only ranges written inline are supported (not `x in someRange`, not `downTo`); `in collection` arrives with S2-03.
+- An exhaustive `when` without `else` (Boolean, enum, sealed) needs the `NoWhenBranchMatchedException` path and is not supported yet (S3-04, S3-07).
+
+### Loops and ranges (S1-04)
+
+| Kotlin | Go |
+|---|---|
+| `for (i in a..b)` | `for i := a; i <= b; i++` |
+| `for (i in a until b)` / `a..<b` | `for i := a; i < b; i++` |
+| `for (i in b downTo a)` | `for i := b; i >= a; i--` |
+| `for (i in a..b step 2)` / `b downTo a step 2` | `i += 2` / `i -= 2` |
+| `(a..b).reversed()`, `(a until b).reversed()` | `for i := b; i >= a; i--`, `for i := b - 1; i >= a; i--` |
+| `while (c) { }` | `for c { }` |
+| `do { } while (c)` | `for { ...; if !c { break } }` (the condition sees the body's variables) |
+| `outer@ for ...`, `break@outer`, `continue@outer` | label `outer:`, `break outer`, `continue outer` |
+
+- `Int`, `Long` and `Char` ranges are supported. A range bound is evaluated **once**, in Kotlin's order (first element, then bound): a call or a read of a `var` goes through a temporary `_t<n>` first; constants, parameters, `val`s and arithmetic on them stay in the loop header.
+- Empty ranges (`5..1`, `3 until 3`) simply do not run. `step` must be a positive constant (a non-constant step is reported; the run-time check arrives with S4), and `reversed()` of a stepped progression is not supported.
+- **Differences:** `Int` is 64 bit (D1), so `a..Int.MAX_VALUE` terminates but a `Long` range ending at `Long.MAX_VALUE` would never end; ranges are never objects, so `val r = 1..5`, `for (i in r)` and `r.first` are reported as unsupported.
+- Go labels are only written for loops that a `break` / `continue` really has to name (an unused label is a Go error); Kotlin labels that repeat in one function are numbered (`a`, `a2`).
+- `continue` inside `do { } while` is not supported yet (it would skip the condition). `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration with the collections (S2-03).
+
+### Unused locals (S1-11)
+
+Kotlin only warns about a local that is never read, Go refuses to compile it. The declaration is kept (so its initializer still runs exactly once) and followed by `_ = x`:
+
+```go
+c := sideEffect()
+_ = c
+```
+
+Locals that are read, assigned and then read, or incremented get no extra line (`x++` and `x += 1` count as a use in Go). Parameters and the compiler's `_t<n>` temporaries are never touched.
 
 ## Stage S2 · Standard library
 

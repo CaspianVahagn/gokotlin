@@ -14,6 +14,7 @@ Implement core collection types and operations with D13-D15 representations, and
 - in: `List`, `MutableList`, `Map`, `MutableMap`, `Set`, `MutableSet`, `Array`/`IntArray` basics
 - in: `listOf`, `mutableListOf`, `emptyList`, `mapOf`, `mutableMapOf`, `setOf`, `mutableSetOf`, `buildList`, `buildMap`
 - in: `size`, `isEmpty`, `get`/`[]`, `set`/`[]=`, `add`, `addAll`, `removeAt`, `remove`, `contains`/`in`, `indices`, `lastIndex`, iteration, map `getOrDefault`/`getOrPut`/`containsKey`
+- in (moved from S1-04): `for (x in xs)` over List/Array/String → `for _, x := range xs`, `for ((i, x) in xs.withIndex())` → `for i, x := range xs`, `for (i in xs.indices)`, `for ((k, v) in map)` → `for k, v := range m`; `ForLoopsLowering` (S1-04) reports every `for` it does not recognise as unsupported, extend it there; map iteration order is unspecified (D14); `String` iteration must decide UTF-16 chars vs Go runes; also `x in collection` / `!in` branches of `when` (S1-03)
 - in: ADR `docs/adr/0004-mutablelist-representation.md` deciding `[]T` vs `*[]T`, with consequences for aliasing, function params, fields, and Go interop (S5-04 stubs map `[]T` to `MutableList<T>`)
 - in: append a follow-up row to `docs/open-questions.md` referencing the ADR (do not edit the Q4 row)
 - out: transforms → S2-04; aggregates → S2-05; list/set/map equality semantics (slices are not comparable) → S3-12; `Sequence` out of POC (T17); `LinkedMap` ordered map post-POC; sorting → S2-04/S2-05 where listed

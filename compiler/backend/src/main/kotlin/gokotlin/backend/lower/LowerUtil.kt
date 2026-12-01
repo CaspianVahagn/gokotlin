@@ -1,0 +1,135 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.Builtins
+import gokotlin.backend.CalleeKind
+import gokotlin.backend.GoktContext
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.name.Name
+
+/** The comparison operators of the Kotlin IR intrinsics (`kotlin.internal.ir.less`, ...) that IrToGo prints as Go operators. */
+internal enum class Cmp(val origin: IrStatementOrigin) { LT(IrStatementOrigin.LT), LE(IrStatementOrigin.LTEQ), GT(IrStatementOrigin.GT), GE(IrStatementOrigin.GTEQ) }
+
+/** Small IR builders and queries shared by the S1-03 / S1-04 lowerings. Every created node copies the offsets of its origin (`//line`). */
+internal class IrKit(private val ctx: GoktContext) {
+    private val b = ctx.irBuiltIns
+
+    val booleanType: IrType get() = b.booleanType
+
+    /** The `kotlin.internal.ir.EQEQ` intrinsic. */
+    val eqeq: IrSimpleFunctionSymbol get() = b.eqeqSymbol
+
+    /** `l <op> r`, or null when [l] has no comparison intrinsic (not a numeric/Char type) or the operand types differ. */
+    fun cmp(op: Cmp, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
+        val ltype = l.type as? IrSimpleType ?: return null
+        if (ltype.classFqName != (r.type as? IrSimpleType)?.classFqName) return null
+        val table = when (op) {
+            Cmp.LT -> b.lessFunByOperandType
+            Cmp.LE -> b.lessOrEqualFunByOperandType
+            Cmp.GT -> b.greaterFunByOperandType
+            Cmp.GE -> b.greaterOrEqualFunByOperandType
+        }
+        val fn: IrSimpleFunctionSymbol = table[ltype.classifier] ?: return null
+        val call = IrCallImpl(at.startOffset, at.endOffset, b.booleanType, fn, 0, op.origin, null)
+        call.arguments[0] = l
+        call.arguments[1] = r
+        return call
+    }
+
+    /** `a && b` / `a || b` in the exact shape fir2ir uses (IrToGo and the expression lowering recognise it). */
+    fun and(a: IrExpression, c: IrExpression, at: IrElement): IrExpression = logical(IrStatementOrigin.ANDAND, a, c, at)
+    fun or(a: IrExpression, c: IrExpression, at: IrElement): IrExpression = logical(IrStatementOrigin.OROR, a, c, at)
+
+    private fun logical(origin: IrStatementOrigin, a: IrExpression, c: IrExpression, at: IrElement): IrExpression {
+        val w = IrWhenImpl(at.startOffset, at.endOffset, b.booleanType, origin)
+        val andand = origin == IrStatementOrigin.ANDAND
+        if (andand) {
+            w.branches += IrBranchImpl(at.startOffset, at.endOffset, a, c)
+            w.branches += IrBranchImpl(at.startOffset, at.endOffset, bool(true, at), bool(false, at))
+        } else {
+            w.branches += IrBranchImpl(at.startOffset, at.endOffset, a, bool(true, at))
+            w.branches += IrBranchImpl(at.startOffset, at.endOffset, bool(true, at), c)
+        }
+        return w
+    }
+
+    fun bool(v: Boolean, at: IrElement): IrExpression = IrConstImpl(at.startOffset, at.endOffset, b.booleanType, IrConstKind.Boolean, v)
+
+    fun read(v: IrVariable, at: IrElement): IrExpression = IrGetValueImpl(at.startOffset, at.endOffset, v.type, v.symbol, null)
+
+    /** `val _t = e` (renumbered by the expression lowering). */
+    fun temp(parent: IrFunction, e: IrExpression): IrVariable {
+        val v = buildVariable(parent, e.startOffset, e.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, Name.identifier("_t"), e.type, isVar = false)
+        v.initializer = e
+        return v
+    }
+
+    /** Constants, and reads of a value that never changes (`val`, parameter, compiler temporary): evaluating them again gives the same result. */
+    fun isStable(e: IrExpression): Boolean = when (e) {
+        is IrConst -> true
+        is IrGetValue -> {
+            val v = e.symbol.owner
+            v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
+        }
+        is IrCall -> isOperator(e) && e.arguments.all { it != null && isStable(it) }
+        else -> false
+    }
+
+    /** No side effect and no dependence on evaluation order relative to other pure expressions: constants, reads, primitive operators on those. */
+    fun isPure(e: IrExpression): Boolean = when (e) {
+        is IrConst, is IrGetValue -> true
+        is IrCall -> isOperator(e) && e.arguments.all { it != null && isPure(it) }
+        is IrTypeOperatorCall -> isPure(e.argument)
+        is IrWhen -> (e.origin == IrStatementOrigin.ANDAND || e.origin == IrStatementOrigin.OROR) && e.branches.all { isPure(it.condition) && isPure(it.result) }
+        else -> false
+    }
+
+    private fun isOperator(c: IrCall): Boolean {
+        val kind = Builtins.classify(c.symbol.owner, c.arguments.size)
+        return kind is CalleeKind.Operator || kind is CalleeKind.Primitive
+    }
+}
+
+/** A range expression in the shape `a..b`, `a until b` or `a..<b`. [last] is exclusive for `until` / `..<`. */
+internal class SimpleRange(val first: IrExpression, val last: IrExpression, val exclusive: Boolean)
+
+internal fun simpleRange(e: IrExpression): SimpleRange? {
+    val call = e as? IrCall ?: return null
+    val fn = call.symbol.owner
+    val name = fn.name.asString()
+    val args = call.arguments
+    if (args.size != 2) return null
+    val a = args[0] ?: return null
+    val b = args[1] ?: return null
+    val parent = fn.parent
+    return when {
+        parent is org.jetbrains.kotlin.ir.declarations.IrClass && parent.kotlinFqName.asString() in COUNTABLE && (name == "rangeTo" || name == "rangeUntil") ->
+            SimpleRange(a, b, exclusive = name == "rangeUntil")
+        parent is IrPackageFragment && parent.packageFqName.asString() == "kotlin.ranges" && name == "until" -> SimpleRange(a, b, exclusive = true)
+        else -> null
+    }
+}
+
+/** Element types of the ranges the backend knows (D1: `Int` and `Long` are Go `int` / `int64`). */
+internal val COUNTABLE: Set<String> = linkedSetOf("kotlin.Int", "kotlin.Long", "kotlin.Char")
+
+/** True when [e] is a call of the top-level function [name] of package `kotlin.ranges`. */
+internal fun isRangesFunction(e: IrExpression, name: String): Boolean {
+    val c = e as? IrCall ?: return false
+    val fn = c.symbol.owner
+    val p = fn.parent
+    return p is IrPackageFragment && p.packageFqName.asString() == "kotlin.ranges" && fn.name.asString() == name
+}
+
+internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asString()

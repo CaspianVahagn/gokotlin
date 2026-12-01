@@ -15,6 +15,7 @@ Run the Kotlin IR inliner over user code and stdlib so `inline` functions and th
 - in: non-local `return` and `return@label` from inline lambdas → assignment + `break`/`goto`/labeled block (via returnable-block lowering)
 - in: inline functions declared in stdlib (compiled source module) and in user code, same module
 - in: temporaries for inlined arguments evaluated once, in order
+- in (moved from S1-04): `repeat(n) { println(it) }` inlined to `for it := 0; it < n; it++` (the loop variable is the lambda parameter), no closure allocated; golden `tests/golden/loops_repeat.kt`; reuse the S1-04 counting-loop shape (`GoktOrigins.RANGE_FOR`, see `ForLoopsLowering`)
 - out: scope functions content → S2-02; collections → S2-03..05; `@GoIntrinsic` → S2-06; lambdas with receiver → S3-15
 - out: inline functions across separately compiled klibs (pre-inlined bodies) → follow-up after ADR-0001 option (a)
 - out: inline properties, inline class methods → S3-14

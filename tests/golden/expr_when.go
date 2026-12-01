@@ -6,21 +6,21 @@ import "fmt"
 
 //line expr_when.kt:1:1
 func name(n int) string {
-	_t1 := n
+	var _t1 string
 //line expr_when.kt:2:13
-	var _t2 string
-	if _t1 == 1 {
+	switch n {
+	case 1:
 //line expr_when.kt:3:14
-		_t2 = "one"
-	} else if _t1 == 2 {
+		_t1 = "one"
+	case 2:
 //line expr_when.kt:4:14
-		_t2 = "two"
-	} else {
+		_t1 = "two"
+	default:
 //line expr_when.kt:5:17
-		_t2 = "many"
+		_t1 = "many"
 	}
 //line expr_when.kt:2:5
-	s := _t2
+	s := _t1
 //line expr_when.kt:7:5
 	return s
 }
@@ -47,21 +47,21 @@ func grade(score int) string {
 }
 
 func risky(n int) int {
-	_t1 := n
+	var _t1 int
 //line expr_when.kt:21:13
-	var _t2 int
-	if _t1 == 0 {
+	switch n {
+	case 0:
 //line expr_when.kt:22:14
 		return -1
-	} else if _t1 == 1 {
+	case 1:
 //line expr_when.kt:23:14
-		_t2 = 10
-	} else {
+		_t1 = 10
+	default:
 //line expr_when.kt:24:17
-		_t2 = 20
+		_t1 = 20
 	}
 //line expr_when.kt:21:5
-	r := _t2
+	r := _t1
 //line expr_when.kt:26:5
 	return r + 1
 }

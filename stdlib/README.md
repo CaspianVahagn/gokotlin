@@ -43,6 +43,7 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 | `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=` (also `Char`, mixed widths); otherwise unsupported until `cmp.Compare` |
 | `Number.toByte/toShort/toInt/toLong/toFloat/toDouble`, `Int.toChar` | Go conversions `int8(x)`, `int16(x)`, `int(x)`, `int64(x)`, `float32(x)`, `float64(x)`, `rune(x)`; constants are folded with Kotlin semantics |
 | `String.plus(Any?)` | Go string concatenation (non-string operand formatted with `fmt.Sprint`) |
+| `Int/Long/Char.rangeTo`, `rangeUntil`, `kotlin.ranges.until/downTo/step/reversed`, `IntRange/LongRange/CharRange/*Progression` (type shells, `contains`, `iterator`), `IntIterator/LongIterator/CharIterator.hasNext/next` | no Go counterpart: the lowerings (`RangeContainsLowering`, `ForLoopsLowering`) turn `x in a..b` into comparisons and `for` over a range into a counting loop; any other use is reported as unsupported |
 | `Any.equals/hashCode/toString`, `Enum.name/ordinal/compareTo` | provided by the backend (`==`, runtime helpers); mapping finalised with S0-05 / S3 |
 
 The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emission.

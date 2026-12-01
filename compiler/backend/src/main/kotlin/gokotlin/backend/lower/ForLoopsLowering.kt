@@ -1,0 +1,179 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktDiagnostic
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+
+/**
+ * S1-04: `for (i in <range expression>)` -> a counting loop (spec 03-core-language.md#loops--ranges-s1-04). fir2ir builds
+ * `{ val <iterator> = range.iterator(); while (<iterator>.hasNext()) { val i = <iterator>.next(); body } }`; the iterator never
+ * exists here, the expression is read apart instead. This is a focused replacement of backend.common's `ForLoopsLowering`, which
+ * needs the real progression classes (`getProgressionLastElement`, `ProgressionHeaderInfo`) and produces `while` loops with
+ * hidden induction variables, nothing a Go `for` header can be recognised from.
+ *
+ * Recognised: `a..b`, `a until b`, `a..<b`, `b downTo a`, each with `step <constant>`, and `reversed()` on those with step 1.
+ * Everything else (`for (x in list)`, a range kept in a variable, a non-constant step) is reported as an unsupported construct.
+ *
+ * Result (see [GoktOrigins.RANGE_FOR]): `{ [val _tN = bound]; var i = first; while (i <cmp> bound) { body; i = step } }`.
+ * Operands are evaluated once and in order: a bound that is not stable (a call, a read of a `var`) is first stored in a
+ * temporary, and so is the first element when it would be evaluated after such a bound.
+ */
+class ForLoopsLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx)))
+    }
+
+    /** `first` ... `last` walked by [step] (absolute value) upwards or downwards. [exclusive]: `last` itself is not visited (up only). */
+    private class Prog(val first: IrExpression, val last: IrExpression, val down: Boolean, val exclusive: Boolean, val step: Long, val at: IrElement)
+
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit) : IrElementTransformerVoid() {
+        private var fn: IrFunction? = null
+
+        override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
+            val saved = fn
+            fn = declaration
+            try { return super.visitSimpleFunction(declaration) } finally { fn = saved }
+        }
+
+        override fun visitBlock(expression: IrBlock): IrExpression {
+            // inner loops first: the body is rewritten before it is moved
+            expression.transformChildrenVoid(this)
+            if (expression.origin != IrStatementOrigin.FOR_LOOP) return expression
+            return lowerFor(expression) ?: expression
+        }
+
+        private fun report(at: IrElement, message: String) {
+            val fe = file.fileEntry
+            val line = if (at.startOffset >= 0) fe.getLineNumber(at.startOffset) + 1 else 0
+            val col = if (at.startOffset >= 0) fe.getColumnNumber(at.startOffset) + 1 else 0
+            ctx.diagnostics.report(GoktDiagnostic(fe.name, line, col, "unsupported: $message"))
+        }
+
+        private fun lowerFor(block: IrBlock): IrExpression? {
+            val owner = fn ?: return null
+            val iterVar = block.statements.getOrNull(0) as? IrVariable ?: return null
+            val loop = block.statements.getOrNull(1) as? IrWhileLoop ?: return null
+            val iterCall = iterVar.initializer as? IrCall ?: return null
+            val source = iterCall.arguments.getOrNull(0) ?: return null
+            val body = loop.body as? IrContainerExpression ?: return null
+            val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
+            if (loopVar.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE) return null
+
+            val prog = progression(source)
+            if (prog == null) {
+                report(block, "for loop over ${source.type.fq() ?: source.type} (only ranges `a..b`, `until`, `downTo`, `step` are supported before S2-03)")
+                return null
+            }
+            val stmts = ArrayList<IrStatement>()
+            // evaluation order: first, then last. A bound that must not be re-evaluated per iteration goes to a temporary.
+            var first = prog.first
+            var last = prog.last
+            val spillLast = !kit.isStable(last)
+            if (!kit.isStable(first) && (spillLast || !noControlFlow(first))) {
+                val t = kit.temp(owner, first)
+                stmts += t
+                first = kit.read(t, first)
+            }
+            if (spillLast) {
+                val t = kit.temp(owner, last)
+                stmts += t
+                last = kit.read(t, last)
+            }
+            val op = if (prog.down) Cmp.GE else if (prog.exclusive) Cmp.LT else Cmp.LE
+            val cond = kit.cmp(op, kit.read(loopVar, loop), last, prog.at)
+            if (cond == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
+
+            loopVar.initializer = first
+            loopVar.isVar = true
+            val signed = if (prog.down) -prog.step else prog.step
+            val stepConst = IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt().also { check(it.toLong() == signed) })
+            val step = IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
+
+            val user = body.statements.drop(1)
+            val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
+            loop.condition = cond
+            loop.origin = GoktOrigins.RANGE_FOR
+            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, userStmts + step)
+            stmts += loopVar
+            stmts += loop
+            return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /** True when evaluating [e] needs no statement of its own (no `if`/`when`/block inside), so it may stay a loop initializer. */
+        private fun noControlFlow(e: IrExpression): Boolean {
+            var ok = true
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitContainerExpression(expression: IrContainerExpression) { ok = false }
+                override fun visitWhen(expression: IrWhen) {
+                    if (expression.origin == IrStatementOrigin.ANDAND || expression.origin == IrStatementOrigin.OROR) super.visitWhen(expression) else ok = false
+                }
+            }, null)
+            return ok
+        }
+
+        // ------------------------------------------------------------ range expressions
+
+        private fun progression(e: IrExpression): Prog? {
+            simpleRange(e)?.let { return Prog(it.first, it.last, down = false, exclusive = it.exclusive, step = 1, at = e) }
+            val call = e as? IrCall ?: return null
+            val args = call.arguments
+            when {
+                isRangesFunction(e, "downTo") && args.size == 2 -> return Prog(args[0]!!, args[1]!!, down = true, exclusive = false, step = 1, at = e)
+                isRangesFunction(e, "step") && args.size == 2 -> {
+                    val inner = progression(args[0]!!) ?: return null
+                    val s = (args[1] as? IrConst)?.value
+                    val n = (s as? Number)?.toLong()
+                    if (n == null) { report(e, "non-constant step in a for loop (only constant steps are supported; the run-time check for step <= 0 arrives with S4)"); return null }
+                    if (n <= 0) { report(e, "step must be positive, got $n"); return null }
+                    if (inner.step != 1L) { report(e, "step applied to a progression that already has a step"); return null }
+                    return Prog(inner.first, inner.last, inner.down, inner.exclusive, n, e)
+                }
+                isRangesFunction(e, "reversed") && args.size == 1 -> {
+                    val inner = progression(args[0]!!) ?: return null
+                    if (inner.step != 1L) { report(e, "reversed() of a stepped progression (its first element is not the last bound)"); return null }
+                    return if (inner.down) Prog(inner.last, inner.first, down = false, exclusive = false, step = 1, at = e)
+                    else Prog(if (inner.exclusive) minusOne(inner.last) ?: return null else inner.last, inner.first, down = true, exclusive = false, step = 1, at = e)
+                }
+            }
+            return null
+        }
+
+        /** `e - 1` in the type of [e]: constants are folded, otherwise a call of the type's `minus`. */
+        private fun minusOne(e: IrExpression): IrExpression? {
+            val c = e as? IrConst
+            when (val v = c?.value) {
+                is Int -> if (v != Int.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v - 1)
+                is Long -> if (v != Long.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v - 1)
+            }
+            val cls = e.type.classOrNull?.owner ?: return null
+            val minus = cls.functions.firstOrNull { f ->
+                f.name.asString() == "minus" && f.parameters.size == 2 &&
+                    f.parameters[1].type.fq() == (if (cls.name.asString() == "Char") "kotlin.Int" else e.type.fq())
+            } ?: return null
+            val one: IrExpression = if (cls.name.asString() == "Long") IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, 1L)
+            else IrConstImpl(e.startOffset, e.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 1)
+            val call = IrCallImpl(e.startOffset, e.endOffset, minus.returnType, minus.symbol, 0, IrStatementOrigin.MINUS, null)
+            call.arguments[0] = e
+            call.arguments[1] = one
+            return call
+        }
+    }
+}
