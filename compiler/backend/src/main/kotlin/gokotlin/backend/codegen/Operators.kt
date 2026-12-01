@@ -126,7 +126,7 @@ object Operators {
 object GoTyping {
     fun isTyped(e: GoExpr): Boolean = when (e) {
         is BasicLit -> false
-        is Ident -> true
+        is Ident -> e.name != "nil" // untyped nil (`var cur: Shape? = null`) needs its type
         is Paren -> isTyped(e.x)
         is Unary -> isTyped(e.x)
         is Binary -> when (e.op) {

@@ -1,0 +1,2 @@
+enums_unsupported.kt:2:5: error: unsupported: enum entry ADD with its own body or members (S3-06; Q89)
+enums_unsupported.kt:16:9: error: unsupported: statement in an enum constructor (an enum constructor can only set properties from its parameters; Q89)

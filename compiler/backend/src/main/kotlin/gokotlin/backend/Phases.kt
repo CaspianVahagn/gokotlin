@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.lower.ClassLowering
 import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
@@ -39,7 +40,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
+        InlinePhase(), ClassLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

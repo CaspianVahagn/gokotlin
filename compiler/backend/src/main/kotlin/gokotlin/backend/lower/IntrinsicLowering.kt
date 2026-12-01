@@ -39,10 +39,10 @@ class IntrinsicLowering : GoktLowering {
     private class Rewriter(private val kit: IrKit) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
-        override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
+        override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = fn
             fn = declaration
-            try { return super.visitSimpleFunction(declaration) } finally { fn = saved }
+            try { return super.visitFunction(declaration) } finally { fn = saved }
         }
 
         override fun visitCall(expression: IrCall): IrExpression {

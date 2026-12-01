@@ -54,11 +54,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## S3 · Type system (M2)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | S3-01 | Final classes: constructors, `init`, properties, accessors | S1-10 | scout |
+| [x] | S3-01 | Final classes: constructors, `init`, properties, accessors | S1-10 | scout |
 | [ ] | S3-02 | Data classes | S3-01, S3-12 | drone |
-| [ ] | S3-03 | `object`, `companion object` | S3-01 | drone |
-| [ ] | S3-04 | Enum classes | S3-01, S1-03 | scout |
-| [ ] | S3-05 | Interfaces + default methods | S3-01 | scout |
+| [x] | S3-03 | `object`, `companion object` | S3-01 | drone |
+| [x] | S3-04 | Enum classes | S3-01, S1-03 | scout |
+| [x] | S3-05 | Interfaces + default methods | S3-01 | scout |
 | [ ] | S3-06 | Inheritance (`open`/`abstract`/`override`/`super`) + ADR-0002 | S3-05 | scout |
 | [ ] | S3-07 | Sealed classes/interfaces + exhaustive `when` | S3-06, S3-08 | drone |
 | [ ] | S3-08 | `is`/`!is`/`as`/`as?`, smart casts | S3-05 | drone |
@@ -70,6 +70,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S3-14 | `value class` | S3-01 | drone |
 | [ ] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
 | [ ] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
+| [ ] | S3-17 | Anonymous objects `object : Iface { ... }` (local struct + instance) | S3-03, S3-05 | drone |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |

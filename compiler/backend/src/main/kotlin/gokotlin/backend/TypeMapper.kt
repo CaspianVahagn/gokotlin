@@ -2,10 +2,14 @@ package gokotlin.backend
 
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.goast.GoType
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 
 /** Kotlin -> Go type mapping for the primitives of dialect rules D1-D9; everything else is unsupported for now. */
@@ -35,9 +39,60 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type)
+
+    // ------------------------------------------------------------ user classes (S3-01)
+
+    /** The Go name of a user class, set by [withClassNames] while a module is generated; null for any class that is not one. */
+    private val classNames = ThreadLocal<((IrClass) -> String?)?>()
+
+    /**
+     * Runs [body] with [names] telling the Go type name of every user class. The mapping of a class type needs the final Go name (`GoNaming`),
+     * which no `IrType` carries; this keeps the many `TypeMapper.map` callers free of a naming parameter.
+     */
+    fun <T> withClassNames(names: (IrClass) -> String?, body: () -> T): T {
+        val saved = classNames.get()
+        classNames.set(names)
+        try { return body() } finally { classNames.set(saved) }
+    }
+
+    /** The user class a type is an instance of (nullable or not), or null. */
+    fun userClass(type: IrType): IrClass? {
+        val c = (type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        return c.takeIf { classNames.get()?.invoke(it) != null }
+    }
+
+    /**
+     * A final class is `*T` and a nullable one the same pointer with `nil` as null (D11); an interface is the Go interface value of the
+     * same name, nullable or not (`nil` is null, S3-05). Other kinds of class (enum, open ...) have their own ticket and no mapping before it.
+     */
+    private fun classType(type: IrType): GoType? {
+        val c = userClass(type) ?: return null
+        val name = classNames.get()!!.invoke(c)!!
+        if (c.typeParameters.isNotEmpty()) return null
+        return when {
+            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isData && !c.isValue && !c.isInner -> GoType.Pointer(GoType.Named(null, name))
+            c.kind == ClassKind.INTERFACE -> GoType.Named(null, name)
+            // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
+            c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
+            else -> null
+        }
+    }
+
+    /** True when [type] is an enum class (nullable or not), whether or not it has a Go name yet: for lowerings, which run before naming. */
+    fun isEnumClass(type: IrType): Boolean = (type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.kind == ClassKind.ENUM_CLASS
+
+    /** True for a (non-null) enum type: the Go `type Color int`. */
+    fun isEnum(type: IrType): Boolean = userClass(type)?.kind == ClassKind.ENUM_CLASS && classType(type) != null
+
+    /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
+    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && userClass(type)?.kind == ClassKind.INTERFACE) }
+
+    /** True when [type] is a Go interface of a user interface (an assignment of a nullable class reference to it needs a nil check, S3-05). */
+    fun isInterface(type: IrType): Boolean = userClass(type)?.kind == ClassKind.INTERFACE && classType(type) != null
 
     private const val COLLECTIONS = "kotlin.collections."
+    private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"
     private val SLICE_TYPES = setOf("List", "Collection", "Iterable")
     private val MAP_TYPES = setOf("Map", "MutableMap")
     private val SET_TYPES = setOf("Set", "MutableSet")
@@ -52,7 +107,7 @@ object TypeMapper {
     fun isMutableList(type: IrType): Boolean = fqName(type) == COLLECTIONS + "MutableList"
 
     /** True for a read-only view that is a Go slice: `List`, `Collection`, `Iterable`. */
-    fun isSliceView(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SLICE_TYPES } == true
+    fun isSliceView(type: IrType): Boolean = fqName(type)?.let { (it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SLICE_TYPES) || it == ENUM_ENTRIES } == true
 
     fun isSet(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SET_TYPES } == true
 
@@ -63,6 +118,8 @@ object TypeMapper {
      */
     private fun collectionType(type: IrType): GoType? {
         val fq = fqName(type) ?: return null
+        // `Color.entries` is a read-only list: the slice of the entries
+        if (fq == ENUM_ENTRIES) return ((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type?.let(::map)?.let { GoType.Slice(it) }
         if (!fq.startsWith(COLLECTIONS)) return null
         val name = fq.removePrefix(COLLECTIONS)
         val args = (type as IrSimpleType).arguments.map { (it as? IrTypeProjection)?.type }
@@ -90,6 +147,7 @@ object TypeMapper {
         val key = ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
         val kfq = fqName(key)
         if (kfq != null && kfq in KEY_TYPES) return null
+        if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
         val what = if (name in SET_TYPES) "set element" else "map key"
         return "$what type ${describe(key)} (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)"
     }

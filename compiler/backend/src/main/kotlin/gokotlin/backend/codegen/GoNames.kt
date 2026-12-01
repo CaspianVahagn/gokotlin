@@ -1,9 +1,13 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.Builtins
+import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -17,6 +21,7 @@ import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import gokotlin.goast.GoNames as GoSyntax
@@ -88,6 +93,15 @@ class GoNaming(userFiles: List<IrFile>) {
     private val functions = HashMap<IrSimpleFunction, String>() // lookups only, never iterated
     private val properties = HashMap<IrProperty, String>()
     private val locals = HashMap<IrDeclaration, String>()
+    private val types = HashMap<IrClass, String>()
+    private val constructors = HashMap<IrConstructor, String>()
+    private val fields = HashMap<IrProperty, String>()
+    private val methods = HashMap<IrSimpleFunction, String>()
+    private val receivers = HashMap<IrClass, String>()
+    private val enumEntries = HashMap<IrEnumEntry, String>()
+    private val enumTables = HashMap<IrProperty, String>()
+    private val enumNameTables = HashMap<IrClass, String>()
+    private val objectParts = HashMap<ObjectPart, String>()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
@@ -99,19 +113,74 @@ class GoNaming(userFiles: List<IrFile>) {
         for (e in entries) {
             when (val d = e.decl) {
                 is IrSimpleFunction -> functions[d] = e.goName
-                is IrProperty -> properties[d] = e.goName
+                is IrProperty -> if ((d.parent as? IrClass)?.let { !it.isCompanion } == true) enumTables[d] = e.goName else properties[d] = e.goName
+                is IrClass -> types[d] = e.goName
+                is ObjectPart -> objectParts[d] = e.goName
+                is IrEnumEntry -> enumEntries[d] = e.goName
+                is EnumNamesKey -> enumNameTables[d.enumClass] = e.goName
+                is IrConstructor -> constructors[d] = e.goName
                 else -> {}
             }
         }
         packageLevelNames = scope.taken
-        for (file in userFiles) for (d in file.declarations) nameLocals(d)
+        for (file in userFiles) for (d in file.declarations) if (d !is IrClass) nameLocals(rootsOf(d))
+        // the bodies of a companion object's members are package-level functions and initialisers (S3-03)
+        for (file in userFiles) for (c in file.declarations.filterIsInstance<IrClass>()) for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) {
+            for (d in comp.declarations) if ((d is IrSimpleFunction && !d.isFakeOverride) || (d is IrProperty && !d.isFakeOverride)) nameLocals(rootsOf(d))
+        }
+        // supertypes first: a member that overrides one takes its Go name
+        val classes = userFiles.flatMap { f -> f.declarations.filterIsInstance<IrClass>() }
+        for (c in classes.sortedBy { depth(it, classes) }) nameMembers(c)
     }
+
+    private fun depth(c: IrClass, all: List<IrClass>): Int =
+        1 + c.superTypes.mapNotNull { t -> (t as? IrSimpleType)?.classifier?.owner as? IrClass }.filter { it in all }.maxOfOrNull { depth(it, all) }.let { it ?: 0 }
 
     /** The Go name of a top-level function, including the custom accessors of a property (`GetX` / `SetX`). */
     fun top(f: IrSimpleFunction): String? = functions[f]
 
     /** The Go name of the package variable of a top-level property. */
     fun property(p: IrProperty): String? = properties[p]
+
+    /** The Go name of a class (struct, interface or enum type). */
+    fun type(c: IrClass): String? = types[c]
+
+    /** The package variable of a constant object (`Counter`), or the accessor function of a lazy one (S3-03). */
+    fun objectGlobal(c: IrClass): String? = objectParts[ObjectPart(c, "global")]
+
+    /** The unexported variable that holds the value of a lazy object (`counterValue`); null for a constant object. */
+    fun objectInstance(c: IrClass): String? = objectParts[ObjectPart(c, "instance")]
+
+    /** The `sync.Once` that runs the constructor of a lazy object (`counterOnce`); null for a constant object. */
+    fun objectOnce(c: IrClass): String? = objectParts[ObjectPart(c, "once")]
+
+    /** The Go name of the constructor function of [c] (`NewPoint`; `newPoint` when the class or the constructor is not public). */
+    fun constructor(c: IrConstructor): String? = constructors[c]
+
+    /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
+    fun field(p: IrProperty): String? = fields[p] ?: enumTables[p]
+
+    /** The Go name of a member function, including the custom accessors of a member property (`X` / `SetX`). */
+    fun method(f: IrSimpleFunction): String? =
+        methods[f] ?: if (f.isFakeOverride) f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) } else null
+
+    /** The package function that holds the body of a default method or default accessor of an interface (`shape_describe`). */
+    fun defaultFunction(f: IrSimpleFunction): String? = functions[f]
+
+    /**
+     * True when the accessors of [p] are methods although they are default accessors: a member of an interface is a method set, and a
+     * property that overrides one has to provide the methods (so its field is `x_` and a read of it is `p.X()`).
+     */
+    fun hasAccessorMethods(p: IrProperty): Boolean =
+        (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
+            listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
+
+    /** The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. */
+    fun receiver(c: IrClass): String = receivers.getOrPut(c) {
+        var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
+        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS || n in packageLevelNames) n += "_"
+        n
+    }
 
     /** The Go name of a local variable, parameter or local function; an unknown or compiler-made declaration keeps its own name. */
     fun local(d: IrDeclaration): String = locals[d] ?: when (d) {
@@ -124,8 +193,10 @@ class GoNaming(userFiles: List<IrFile>) {
     // ------------------------------------------------------------ package level
 
     /** What a package-level declaration wants to be called, before clashes are resolved. */
-    private class Entry(val decl: IrDeclaration, val isFunction: Boolean, val base: String, val cased: String, val params: List<String>) {
+    private class Entry(val decl: Any, val isFunction: Boolean, val base: String, val cased: String, val params: List<String>) {
         var isMain = false
+        /** A name that is not negotiable (a method that implements an interface method must be called like it). */
+        var fixed: String? = null
         var desired = cased
         var escaped = false
         lateinit var goName: String
@@ -141,6 +212,25 @@ class GoNaming(userFiles: List<IrFile>) {
         }
         for (file in files) for (d in file.declarations) {
             when (d) {
+                is IrClass -> {
+                    val exported = GoNameRules.isExported(d)
+                    val base = GoNameRules.sanitize(d.name.asString())
+                    val typeCased = if (d.kind == ClassKind.OBJECT) GoNameRules.withCase(base, false) else GoNameRules.withCase(base, exported)
+                    out += Entry(d, false, base, typeCased, emptyList())
+                    // an object is an unexported type (`counter`), its value the exported name `Counter` (S3-03)
+                    if (d.kind == ClassKind.OBJECT) objectEntries(d, base, exported, out)
+                    for (comp in d.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) companionEntries(comp, base, exported, out)
+                    // one constructor function per constructor, `NewPoint` / `newPoint`, overloads mangled like functions
+                    for (c in d.declarations.filterIsInstance<IrConstructor>()) {
+                        out += Entry(c, true, "New$base", GoNameRules.withCase("New$base", exported && GoNameRules.isExported(c)), c.parameters.map { typeName(it.type) })
+                    }
+                    if (d.kind == ClassKind.ENUM_CLASS) enumEntriesOf(d, base, exported, out)
+                    // the body of a default method of an interface is a package function `shape_describe(self Shape)`, never exported
+                    if (d.kind == ClassKind.INTERFACE) {
+                        val prefix = GoNameRules.withCase(base, false) + "_"
+                        for (m in defaultMethods(d)) out += Entry(m, true, prefix + memberBase(m), prefix + memberBase(m), m.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) })
+                    }
+                }
                 is IrSimpleFunction -> function(d)
                 is IrProperty -> {
                     if (d.backingField != null) {
@@ -157,9 +247,108 @@ class GoNaming(userFiles: List<IrFile>) {
         return out
     }
 
-    private fun resolve(entries: List<Entry>, scope: PackageScope) {
+    /**
+     * The package names of an object: its value (`Counter`, the variable of a constant object or the accessor of a lazy one) and, for a lazy
+     * object, `counterValue` and `counterOnce`. Decided by [objectHasConstInit] on the constructors after the lowerings.
+     */
+    private fun objectEntries(c: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
+        out += Entry(ObjectPart(c, "global"), false, base, GoNameRules.withCase(base, exported), emptyList())
+        if (objectHasConstInit(c)) return
+        out += Entry(ObjectPart(c, "instance"), false, base + "Value", GoNameRules.withCase(base + "Value", false), emptyList())
+        out += Entry(ObjectPart(c, "once"), false, base + "Once", GoNameRules.withCase(base + "Once", false), emptyList())
+    }
+
+    /**
+     * The members of a companion object of the class `base` are package-level names `<Class><Member>`: `POrigin` for `fun origin()`, `PointOriginName`
+     * for `const val ORIGIN_NAME` (the enum rule [pascal]). Their case follows the class and the member (exported when both are public); overloads are mangled like functions.
+     */
+    private fun companionEntries(comp: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
+        for (d in comp.declarations) when (d) {
+            is IrSimpleFunction -> if (!d.isFakeOverride) {
+                val n = base + pascal(d.name.asString())
+                val params = d.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) }
+                out += Entry(d, true, n, GoNameRules.withCase(n, exported && GoNameRules.isExported(d)), params)
+            }
+            is IrProperty -> if (d.backingField != null && !d.isFakeOverride) {
+                val n = base + pascal(d.name.asString())
+                out += Entry(d, false, n, GoNameRules.withCase(n, exported && GoNameRules.isExported(d)), emptyList())
+            }
+            else -> {}
+        }
+    }
+
+    /** Table key of the `colorNames` variable of an enum class. */
+    private data class EnumNamesKey(val enumClass: IrClass)
+
+    /** Keys of the package-level names of an object: `global`, `instance`, `once` (see [objectGlobal]). */
+    private data class ObjectPart(val obj: IrClass, val part: String)
+
+    /**
+     * An enum class is `type Color int`: package-level names `ColorRed` (one per entry, `RED` -> `Red`, `DARK_BLUE` -> `DarkBlue`),
+     * `ColorEntries`, `ColorValueOf`, the unexported tables `colorNames` and `colorRgb` (one per property, indexed by the entry).
+     */
+    private fun enumEntriesOf(c: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
+        val lower = GoNameRules.withCase(base, false)
+        for (e in c.declarations.filterIsInstance<IrEnumEntry>()) {
+            val n = base + pascal(e.name.asString())
+            out += Entry(e, false, n, GoNameRules.withCase(n, exported), emptyList())
+        }
+        for (d in c.declarations) when (d) {
+            is IrProperty -> if (d.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && d.name.asString() == "entries") out += Entry(d, false, base + "Entries", GoNameRules.withCase(base + "Entries", exported), emptyList())
+            else if (d.backingField != null && !d.isFakeOverride) {
+                val n = lower + GoNameRules.sanitize(d.name.asString()).replaceFirstChar { it.uppercaseChar() }
+                out += Entry(d, false, n, n, emptyList())
+            }
+            is IrSimpleFunction -> if (d.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && d.name.asString() == "valueOf") out += Entry(d, false, base + "ValueOf", GoNameRules.withCase(base + "ValueOf", exported), emptyList())
+            else -> {}
+        }
+        out += Entry(EnumNamesKey(c), false, lower + "Names", lower + "Names", emptyList())
+    }
+
+    private fun pascal(n: String): String {
+        val s = GoNameRules.sanitize(n)
+        if (s == s.uppercase() && s.any { it.isLetter() }) {
+            val parts = s.split('_').filter { it.isNotEmpty() }.joinToString("") { p -> p.lowercase().replaceFirstChar { it.uppercaseChar() } }
+            if (parts.isNotEmpty()) return parts
+        }
+        return s.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    /** The Go constant of an enum entry (`ColorRed`). */
+    fun enumEntry(e: IrEnumEntry): String? = enumEntries[e]
+
+    /** The package variable `ColorEntries` that holds `Color.entries`. */
+    fun enumEntriesVar(c: IrClass): String? = c.declarations.filterIsInstance<IrProperty>().firstOrNull { it.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && it.name.asString() == "entries" }?.let { enumTables[it] }
+
+    /** The package function `ColorValueOf`. */
+    fun enumValueOf(c: IrClass): String? = c.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER && it.name.asString() == "valueOf" }?.let { functions[it] }
+
+    /** The package variable `colorNames` (the entry names by ordinal). */
+    fun enumNames(c: IrClass): String? = enumNameTables[c]
+
+    /** The base name of a member function or accessor: `describe`, `name` (getter), `setName`. */
+    private fun memberBase(f: IrSimpleFunction): String {
+        val p = f.correspondingPropertySymbol?.owner ?: return GoNameRules.sanitize(f.name.asString())
+        val n = GoNameRules.sanitize(p.name.asString())
+        return if (p.setter === f) "set" + n.replaceFirstChar { it.uppercaseChar() } else n
+    }
+
+    /** The functions of an interface that have a body (default methods, default accessors). */
+    private fun defaultMethods(c: IrClass): List<IrSimpleFunction> {
+        val out = ArrayList<IrSimpleFunction>()
+        for (d in c.declarations) when (d) {
+            is IrSimpleFunction -> if (!d.isFakeOverride && d.body != null) out += d
+            is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) if (a.body != null) out += a
+            else -> {}
+        }
+        return out
+    }
+
+    private fun resolve(all: List<Entry>, scope: PackageScope, packageLevel: Boolean = true) {
+        for (e in all) e.fixed?.let { scope.taken.add(it); e.goName = it }
+        val entries = all.filter { it.fixed == null }
         // `main` of package main keeps its name: the function without parameters (or the only one)
-        val mains = entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && (it.decl as IrSimpleFunction).correspondingPropertySymbol == null }
+        val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && (it.decl as IrSimpleFunction).correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
         val byCased = LinkedHashMap<String, MutableList<Entry>>()
         for (e in entries) if (e.isFunction) byCased.getOrPut(e.cased) { ArrayList() } += e
@@ -169,7 +358,7 @@ class GoNaming(userFiles: List<IrFile>) {
             for (e in group.filter { !it.isMain }) e.desired = e.cased + "_" + (e.params.joinToString("_").ifEmpty { "None" })
         }
         for (e in entries) {
-            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || e.desired == "main")
+            e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main"))
             if (e.isMain) e.desired = "main"
         }
         val count = HashMap<String, Int>()
@@ -210,12 +399,64 @@ class GoNaming(userFiles: List<IrFile>) {
 
     // ------------------------------------------------------------ locals
 
-    private fun nameLocals(root: IrDeclaration) {
-        val roots: List<IrElement> = when (root) {
-            is IrSimpleFunction -> listOf(root)
-            is IrProperty -> listOfNotNull(root.backingField?.initializer, root.getter, root.setter).filter { it !is IrFunction || it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
-            else -> emptyList()
+    private fun rootsOf(root: IrDeclaration): List<IrElement> = when (root) {
+        is IrSimpleFunction -> listOf(root)
+        is IrProperty -> listOfNotNull(root.backingField?.initializer, root.getter, root.setter).filter { it !is IrFunction || it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
+        else -> emptyList()
+    }
+
+    // ------------------------------------------------------------ members (S3-01)
+
+    /**
+     * The members of one class or interface share one Go namespace (fields and methods of a struct), so they are resolved in a scope of their
+     * own, in declaration order, with the same rules as the package level: case by visibility, escape, overload mangling of methods, `_2` on a
+     * clash (a property `count` and a function `count()` are both `Count`: the first declared keeps it).
+     * A property with a custom accessor keeps its backing field as the unexported `x_`; its accessors are the methods `X` / `SetX`.
+     * The default accessors of a property vanish (a read is the field), except where the property is part of an interface ([hasAccessorMethods]).
+     * A member that overrides an interface member takes the name of the member it overrides (the Go method set must match), and so does a
+     * fake override that becomes a forwarding method (S3-05); interfaces are named before the classes that implement them.
+     */
+    private fun nameMembers(c: IrClass) {
+        val entries = ArrayList<Entry>()
+        fun method(f: IrSimpleFunction, base: String, exported: Boolean) {
+            val params = f.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) }
+            val e = Entry(f, true, base, GoNameRules.withCase(base, exported), params)
+            e.fixed = f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
+            if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
         }
+        val bodies = ArrayList<IrDeclaration>()
+        for (d in c.declarations) when (d) {
+            is IrConstructor -> bodies += d
+            is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
+                if (!d.isFakeOverride) bodies += d
+                method(d, GoNameRules.sanitize(d.name.asString()), GoNameRules.isExported(d))
+            }
+            is IrProperty -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
+                val name = GoNameRules.sanitize(d.name.asString())
+                val methodsOnly = hasAccessorMethods(d)
+                if (!d.isFakeOverride && d.backingField != null && c.kind != ClassKind.ENUM_CLASS) {
+                    entries += if (!methodsOnly) Entry(d, false, name, GoNameRules.withCase(name, GoNameRules.isExported(d)), emptyList())
+                    else Entry(d, false, name + "_", name + "_", emptyList())
+                }
+                for (a in listOfNotNull(d.getter, d.setter)) {
+                    if (a.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !methodsOnly) continue
+                    method(a, memberBase(a).let { if (d.setter === a) it else name }, GoNameRules.isExported(d))
+                    if (!a.isFakeOverride) bodies += a
+                }
+            }
+            else -> {}
+        }
+        resolve(entries, PackageScope(), packageLevel = false)
+        for (e in entries) when (val d = e.decl) {
+            is IrProperty -> fields[d] = e.goName
+            is IrSimpleFunction -> if (e.fixed != null || !d.isFakeOverride) methods[d] = e.goName
+            else -> {}
+        }
+        val reserved = setOf(receiver(c))
+        for (b in bodies) nameLocals(rootsOf(b).ifEmpty { listOf(b) }, reserved)
+    }
+
+    private fun nameLocals(roots: List<IrElement>, reserved: Set<String> = emptySet()) {
         val found = ArrayList<IrDeclaration>()
         val visitor = object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -229,7 +470,7 @@ class GoNaming(userFiles: List<IrFile>) {
         for (r in roots) r.accept(visitor, null)
         if (found.isEmpty()) return
         val shown = found.filter { isNamed(it) }
-        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && n !in GoNameRules.IMPORT_QUALIFIERS && n !in packageLevelNames
+        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && n !in GoNameRules.IMPORT_QUALIFIERS && n !in packageLevelNames && n !in reserved
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()

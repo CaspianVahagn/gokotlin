@@ -18,6 +18,7 @@ import gokotlin.goast.GoExpr
 import gokotlin.goast.Return
 import gokotlin.goast.Unary
 import gokotlin.goast.ConstDecl
+import gokotlin.goast.ConstGroup
 import gokotlin.goast.VarDecl
 import gokotlin.goast.VarStmt
 import gokotlin.goast.For
@@ -112,7 +113,9 @@ class LineCoverageTest {
             "tests/golden/collection_transforms.kt", "tests/golden/collection_chain.kt", "tests/golden/collection_groupby.kt",
             "tests/golden/collection_aggregates.kt", "tests/golden/collection_search.kt", "tests/golden/collection_empty.kt", "tests/golden/collection_sumof.kt",
             "tests/golden/strings.kt", "tests/golden/strings_utf8.kt", "tests/golden/string_builder.kt",
-            "tests/golden/math.kt", "tests/golden/math_special.kt")) {
+            "tests/golden/math.kt", "tests/golden/math_special.kt",
+            "tests/golden/classes_basic.kt", "tests/golden/classes_ctor.kt", "tests/golden/classes_naming.kt", "tests/golden/scope_fns_class.kt",
+            "tests/golden/interfaces.kt", "tests/golden/interfaces_props.kt", "tests/golden/enums.kt", "tests/golden/objects.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)
@@ -126,6 +129,7 @@ class LineCoverageTest {
                             literals(VarStmt(d.name, d.type, d.init)).forEach { lit -> lit.body.stmts.forEach { walk(it, kt, missing) } }
                         }
                         is ConstDecl -> if (d.pos == null) missing += "$kt: const ${d.name} has no pos"
+                        is ConstGroup -> if (d.pos == null) missing += "$kt: const group of ${d.specs.first().name} has no pos"
                         else -> {}
                     }
                 }

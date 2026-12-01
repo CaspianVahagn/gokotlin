@@ -66,6 +66,7 @@ class ExpressionToStatementLowering : GoktLowering {
     private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
             is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
             is IrProperty -> {
                 d.getter?.let { declaration(it, ctx, file) }
@@ -349,12 +350,21 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
     }
 
-    private fun isDefaultSetter(c: IrCall): Boolean = Builtins.classify(c.symbol.owner, c.arguments.size) is CalleeKind.PropertyWrite
+    private fun isDefaultSetter(c: IrCall): Boolean =
+        Builtins.classify(c.symbol.owner, c.arguments.size) is CalleeKind.PropertyWrite || isMemberDefault(c.symbol.owner) && c.symbol.owner.correspondingPropertySymbol?.owner?.setter === c.symbol.owner
 
-    /** [get] reads the property that the setter call [set] writes (both default accessors of a top-level property). */
+    private fun isMemberDefault(f: IrSimpleFunction) = f.parent is IrClass && f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR
+
+    /** [get] reads the property that the setter call [set] writes (both default accessors of a property; a member's on the same receiver variable). */
     private fun isGetterOf(get: IrCall, set: IrCall): Boolean {
         val g = get.symbol.owner.correspondingPropertySymbol
-        return g != null && g == set.symbol.owner.correspondingPropertySymbol && Builtins.classify(get.symbol.owner, get.arguments.size) is CalleeKind.PropertyRead
+        if (g == null || g != set.symbol.owner.correspondingPropertySymbol) return false
+        if (isMemberDefault(get.symbol.owner)) {
+            val a = get.arguments[0] as? IrGetValue ?: return false
+            val b = set.arguments[0] as? IrGetValue ?: return false
+            return a.symbol == b.symbol && g.owner.getter === get.symbol.owner
+        }
+        return Builtins.classify(get.symbol.owner, get.arguments.size) is CalleeKind.PropertyRead
     }
 
     private fun whileLoop(w: IrWhileLoop, out: MutableList<IrStatement>) {

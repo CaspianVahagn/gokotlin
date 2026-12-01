@@ -169,6 +169,18 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 d.init?.let { w(" = "); expr(it) }
                 nl()
             }
+            is ConstGroup -> {
+                w("const ("); nl()
+                indent++
+                d.specs.forEach { sp ->
+                    w(sp.name)
+                    sp.type?.let { w(" "); type(it) }
+                    sp.value?.let { w(" = "); expr(it) }
+                    nl()
+                }
+                indent--
+                w(")"); nl()
+            }
             is ConstDecl -> {
                 w("const ${d.name}")
                 d.type?.let { w(" "); type(it) }

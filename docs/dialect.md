@@ -162,7 +162,7 @@ fun sum(vararg xs: Int)                       // sum(1, 2) / sum(*arr)  -> sum(1
 - **Difference:** `f(*arr)` passes the slice itself (`arr...`), Kotlin copies the array: a callee that writes into its `vararg` parameter changes the caller's array. A spread mixed with other elements does copy.
 - A `vararg` parameter that is not the last one is reported as unsupported (a Go variadic is last; pass the following parameters positionally by reordering the declaration).
 - Arrays are Go slices: `arrayOf` / `intArrayOf` ... literals, `IntArray(n)` (and the other primitive arrays) is `make([]int, n)`, `size`, `a[i]`, `a[i] = v`, `a.indices`, `for (x in a)`, `a.withIndex()`. The rest of the array API (`copyOf`, `fill`, `Array(n) { }`) is not there yet (Q53).
-- Defaults of constructors (S3-01), of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
+- Defaults of constructors work like those of functions (filled in at the call, S3-01); defaults of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
 
 ### Names (S1-10)
 
@@ -230,7 +230,7 @@ function. Guarantees and limits:
 - `//line` of every statement that comes from an inlined body is the line of the call (see [debugging.md](debugging.md)).
 - Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (`takeIf`/`takeUnless` need nullable
   results, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
-  receivers (`this` is the receiver local); on classes after S3-01.
+  receivers (`this` is the receiver local); on a class instance they read the fields through plain selectors (`with(p) { x + y }` is `p.X + p.Y`, S3-01).
 - Not yet: `reified` type parameters with `is T` (needs `Any`, S3-08), inline properties and inline classes (S3-14), generic inline
   functions whose type argument is not a primitive or `String`.
 
@@ -389,7 +389,164 @@ A stdlib function without a body is mapped onto Go by `@GoIntrinsic("template")`
 
 ## Stage S3 · Classes and types
 
-Not yet implemented (ticket S3-xx, see [tickets/README.md](../tickets/README.md)).
+### Classes (S3-01)
+
+A final class is a Go struct; a reference to it is a pointer `*T`, a nullable one is the same pointer with `nil` as `null` (D11). A class is
+never copied: construct it and pass the `*T`.
+
+```kotlin
+class Point(val x: Int, var y: Int) { fun len() = x + y }
+```
+```go
+type Point struct {
+	X int
+	Y int
+}
+
+func NewPoint(x int, y int) *Point { return &Point{X: x, Y: y} }
+func (p *Point) Len() int          { return p.X + p.Y }
+```
+
+| Kotlin | Go |
+|---|---|
+| constructor | a function `NewX(...) *X` that allocates `&X{}`, then runs the property initialisers and `init` blocks **in declaration order**, then the constructor body |
+| `private` / `internal` constructor, or a class that is not public | `newX` (unexported) |
+| secondary constructor `constructor(...) : this(...)` | its own function; it calls the other constructor function, then runs its body |
+| several constructors | every one mangled by its parameter types like overloads (`NewRect_Int_Int`, `NewRect_Int`), no matter which is primary |
+| `val x` / `var x` | field `X` (exported by D22), `private` / `internal` `x`; a default accessor is no method: `p.x` is `p.X`, `p.x = v` is `p.X = v`, `p.x++` is `p.X++` |
+| property with a custom getter / setter | methods `X()` and `SetX(v)`; the backing field (`field`) is the unexported `x_`; a property without `field` has no Go field |
+| member function | method with a pointer receiver named like the first letter of the class (`p`); a local or parameter of that name is renamed (`p_`) |
+| `private` / `internal` member | unexported (`hidden()`, `x`) |
+| property and function of one name in a class | the first declared keeps the Go name, the other gets `_2` (fields and methods share one namespace); overloaded methods are mangled (`Put_Int`, `Put_String`) |
+| `lateinit var x: T` | a plain field with its zero value (Q85: no "not initialized" check yet) |
+| `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
+| `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
+
+- Not yet: `open` / `abstract` / `super` and `override` of anything but an interface member (S3-06), `data` (S3-02), `object` / `companion` (S3-03), generics (S3-13), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
+- Not yet: `?.`, `?:`, `!!` and smart casts on nullable class references (S3-09); a nullable reference can be declared, compared with `null` and passed around.
+- Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
+
+### Interfaces (S3-05)
+
+An interface is a Go interface with the same name; a value of its type is a Go interface value, and `null` is `nil` (nullable or not, the Go
+type is the same). A class implements an interface by having its methods (Go is structural), so a class only lists the interface in Kotlin.
+
+```kotlin
+interface Shape { val name: String; fun area(): Double; fun describe() = name + " area=" + area() }
+class Circle(val r: Double) : Shape { override val name = "circle"; override fun area() = 3.0 * r * r }
+```
+```go
+type Shape interface {
+	Name() string
+	Area() float64
+	Describe() string
+}
+
+func shape_describe(self Shape) string { return self.Name() + " area=" + rt.FormatDouble(self.Area()) }
+
+func (c *Circle) Describe() string { return shape_describe(c) } // forwarding method, generated
+```
+
+| Kotlin | Go |
+|---|---|
+| `interface A : B` | `type A interface { ...own methods; B }` (embedding) |
+| abstract and default members | all are methods of the Go interface; `private` members with a body are only the package function |
+| default method body | unexported package function `<interface>_<method>(self I, ...)`: other members are reached through `self` (virtual) |
+| class that does not override a default member | a forwarding method that calls the package function; a class that overrides keeps its own body and gets no forwarder |
+| `val x: T` / `var x: T` in an interface | method `X() T` (and `SetX(v T)`) |
+| `override val x` / `override var x` in a class | the backing field is `x_` and the accessors are real methods `X()` / `SetX(v)`, so the class satisfies the interface; a read through the class is `c.X()` too |
+| `fun interface` | an ordinary Go interface; a lambda converted to it (SAM conversion) is reported (Q87) |
+| `a: Shape = circle`, `List<Shape>` | `var a Shape = circle`, `[]Shape`; elements dispatch dynamically |
+| a nullable class reference used as an interface value | `rt.IfaceOrNil[Shape](p)`: a nil `*Circle` inside a Go interface would be non-nil, the call turns it into the nil interface (assignments, arguments, returns) |
+
+- Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
+- Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is reported as unsupported until S3-06.
+- Not yet: generic interfaces (S3-13), interface delegation `by` (S3-16), sealed interfaces (S3-07), `is Shape` checks (S3-08), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+
+### Enums (S3-04)
+
+An enum class is an `int` type: an enum value is its ordinal, so it is a value (never `nil`), compares with `==` and works as a map key.
+
+```kotlin
+enum class Color(val rgb: Int) { RED(1), GREEN(2), DARK_BLUE(3); fun double() = rgb * 2 }
+```
+```go
+type Color int
+
+const (
+	ColorRed Color = iota
+	ColorGreen
+	ColorDarkBlue
+)
+
+var ColorEntries = []Color{ColorRed, ColorGreen, ColorDarkBlue}
+var colorNames = [...]string{"RED", "GREEN", "DARK_BLUE"}
+var colorRgb = [...]int{1, 2, 3}
+
+func (c Color) String() string { return colorNames[c] }
+func (c Color) Rgb() int       { return colorRgb[c] }
+func (c Color) Double() int    { return c.Rgb() * 2 }
+func ColorValueOf(name string) Color { /* switch name { case "RED": return ColorRed ... }; panic("No enum constant Color." + name) */ }
+```
+
+| Kotlin | Go |
+|---|---|
+| entry `RED`, `DARK_BLUE` | `ColorRed`, `ColorDarkBlue` (upper-case names are split at `_`; `private`/`internal` enums: `colorRed`) |
+| `c.name`, `c.toString()`, `println(c)`, `"$c"` | `c.String()` (`fmt` prints it too) |
+| `c.ordinal` | `int(c)` |
+| `a.compareTo(b)` | `int(a) - int(b)` |
+| `Color.entries` | the package variable `ColorEntries` (`[]Color`): `for (c in Color.entries)`, `.size`, `.map { }` as for any `List` |
+| `Color.values()` | `slices.Clone(ColorEntries)` |
+| `Color.valueOf("X")` | `ColorValueOf("X")`; an unknown name panics with `No enum constant Color.X` (Kotlin throws `IllegalArgumentException` with that message, the exception types come with S4-01, Q90) |
+| constructor property `val rgb` / `var hits` | a table `colorRgb` indexed by the entry, a method `Rgb()` (and `SetHits(v)` for a `var`); the table is filled from the arguments of the entries (defaults included) |
+| property with an initialiser in the body (`val shout = label + "!"`) | a table whose elements are the initialiser for each entry (`LevelLow.Label() + "!"`) |
+| member function | method with a value receiver (`func (c Color) Double() int`); an enum can implement interfaces (`var d Describe = DirSouth`) |
+| `when (c) { RED -> ..; GREEN -> .. }` | `switch c { case ColorRed: ... }`; a `when` that covers every entry has no dead `default` panic (as a value, its last case is the `default:`) |
+| `Map<Color, V>`, `c == Color.RED` | `map[Color]V`, `c == ColorRed` |
+
+- Not yet: entries with their own body or abstract members, an enum constructor that does more than set properties (an `init` block with statements), a secondary constructor (all Q89); a nullable enum `Color?` (S3-09).
+- Package-level tables are initialised by Go in dependency order, not source order (see top-level properties), which is what makes `val shout = label + "!"` work.
+
+### Objects and companions (S3-03)
+
+An `object` is a struct like a class (its members are its methods) and one value of it. A companion object's members are package-level
+functions and variables named after the class. Kotlin's `object` is lazy: a constant initialiser is stored at package initialisation, any
+other initialiser runs the first time the object is used.
+
+```kotlin
+object Counter { var n = 0; fun inc(): Int { n++; return n } }
+
+class Point(val x: Int, val y: Int) {
+    companion object { const val ORIGIN_NAME = "origin"; fun origin() = Point(0, 0) }
+}
+```
+```go
+type counter struct{ N int }
+
+func newCounter() *counter     { return &counter{N: 0} }
+func (c *counter) Inc() int   { c.N++; return c.N }
+
+var Counter = newCounter()
+
+const PointOriginName = "origin"
+
+func PointOrigin() *Point { return NewPoint(0, 0) }
+```
+
+| Kotlin | Go |
+|---|---|
+| `object Counter` with constant initialisers only | the type `counter` (unexported) and the value `var Counter = newCounter()`; no `sync.Once` |
+| `object Lazy` with a non-constant initialiser | the value is unexported `lazyValue`, a `sync.Once` `lazyOnce` runs the constructor on first use, and the accessor `func Lazy() *lazy` returns the value; every use of the object is the call `Lazy()` |
+| members of an object | methods of its struct, as for a class (`Counter.Inc()`) |
+| `companion object` member `fun origin()` | `func PointOrigin()` (`<Class><Member>`, exported when both are public, overloads mangled like functions); the call `Point.origin()` is `PointOrigin()` |
+| companion `const val ORIGIN_NAME` | `const PointOriginName = "origin"` |
+| companion `val` / `var` with a backing field | package variable `PointCreated`, initialised by Go at package initialisation like a top-level property (Q92) |
+| `@JvmStatic` | ignored (every companion member is package-level already) |
+
+- Not yet, each reported at its `.kt` position: a companion implementing an interface or any other supertype, an extension function on a
+  companion, an `init` block in a companion, a custom accessor of a companion property, an anonymous object `object : Iface { ... }`
+  (S3-17), inheritance of an object (S3-06).
+- An object whose initialiser reads the object itself deadlocks on its `sync.Once` (Q93).
 
 ## Stage S4 · Exceptions
 

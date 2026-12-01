@@ -1,0 +1,17 @@
+rect 3x4
+12
+square ctor 5
+square 5x5
+wide 2x6
+unit 1x1
+first
+true
+false
+true
+false
+true
+default account
+105
+1,2,c
+1,7,c
+1,2,x

@@ -77,7 +77,7 @@ internal class IrKit(private val ctx: GoktContext) {
 
     /** Constants, and reads of a value that never changes (`val`, parameter, compiler temporary): evaluating them again gives the same result. */
     fun isStable(e: IrExpression): Boolean = when (e) {
-        is IrConst -> true
+        is IrConst, is IrGetEnumValue -> true
         is IrGetValue -> {
             val v = e.symbol.owner
             v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE
@@ -88,7 +88,7 @@ internal class IrKit(private val ctx: GoktContext) {
 
     /** No side effect and no dependence on evaluation order relative to other pure expressions: constants, reads, primitive operators on those. */
     fun isPure(e: IrExpression): Boolean = when (e) {
-        is IrConst, is IrGetValue -> true
+        is IrConst, is IrGetValue, is IrGetEnumValue -> true
         is IrCall -> isOperator(e) && e.arguments.all { it != null && isPure(it) }
         is IrTypeOperatorCall -> isPure(e.argument)
         is IrWhen -> (e.origin == IrStatementOrigin.ANDAND || e.origin == IrStatementOrigin.OROR) && e.branches.all { isPure(it.condition) && isPure(it.result) }

@@ -62,6 +62,7 @@ object Builtins {
 
     private val INTRINSIC_OPS: Map<String, String> = linkedMapOf(
         "less" to "<", "lessOrEqual" to "<=", "greater" to ">", "greaterOrEqual" to ">=", "EQEQ" to "==",
+        "EQEQEQ" to "==", // identity; IrToGo accepts it for references of one class only
         "ieee754equals" to "==", // statically typed Float/Double `==`: Go compares IEEE, NaN != NaN as in Kotlin
     )
     private val COMPARABLE = Operators.OWNERS + setOf("kotlin.String")
@@ -79,7 +80,9 @@ object Builtins {
         }
         if (parent is IrFunction && callee.visibility == DescriptorVisibilities.LOCAL) return CalleeKind.LocalFunction
         if (parent is IrClass && name == "invoke" && FuncTypes.isFunctionClass(parent.kotlinFqName.asString())) return CalleeKind.Invoke
-        if (parent is IrClass) {
+        // the members of a companion object are package-level (S3-03): the companion is no class of ours here
+        val packageLevel = parent is IrFile || (parent as? IrClass)?.isCompanion == true
+        if (parent is IrClass && !parent.isCompanion) {
             val owner = parent.kotlinFqName.asString()
             if (owner in ARRAY_CLASSES) return when (name) {
                 "<get-size>" -> CalleeKind.ArrayOp("size")
@@ -94,13 +97,13 @@ object Builtins {
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
         val property = callee.correspondingPropertySymbol?.owner
-        if (parent is IrFile && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
+        if (packageLevel && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
             return if (callee.isSetter()) CalleeKind.PropertyWrite(property) else CalleeKind.PropertyRead(property)
         }
         if (parent is IrFile && callee.body == null && !callee.isFakeOverride) {
             return CalleeKind.NoMapping("call of ${callee.kotlinFqName}: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
         }
-        if (parent is IrFile && !callee.isFakeOverride) return CalleeKind.UserFunction
+        if (packageLevel && !callee.isFakeOverride) return CalleeKind.UserFunction
         return CalleeKind.Unsupported("call to $name")
     }
 

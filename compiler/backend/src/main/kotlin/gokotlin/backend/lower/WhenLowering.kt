@@ -8,7 +8,10 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
@@ -30,6 +33,7 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  *   - every branch is `subject is T` -> [GoktOrigins.TYPE_SWITCH] (skeleton, classes arrive with S3-08).
  *   - anything else (ranges, mixed conditions, no subject) stays an `if`/`else if` chain. A subject that is not a plain read stays
  *     a temporary `_t<n>` that the expression lowering emits before the chain.
+ * - An enum subject whose branches are all `subject == ENTRY` is a `switch` too (S3-04); see [exhaustiveEnum] for the synthetic `else` of an exhaustive one.
  * Runs before the expression lowering, which keeps the origin when it rebuilds the `when`.
  */
 class WhenLowering : GoktLowering {
@@ -51,6 +55,7 @@ class WhenLowering : GoktLowering {
 
         val strategy = strategy(w, subject)
         if (strategy == Strategy.SWITCH) dedupe(w, kit)
+        if (strategy == Strategy.SWITCH && TypeMapper.isEnumClass(subject.type)) exhaustiveEnum(w, subject)
         if (strategy != Strategy.CHAIN) w.origin = if (strategy == Strategy.SWITCH) GoktOrigins.SWITCH else GoktOrigins.TYPE_SWITCH
 
         val init = subject.initializer
@@ -67,7 +72,7 @@ class WhenLowering : GoktLowering {
         val conds = w.branches.filter { !isElse(it) }.map { it.condition }
         if (conds.isEmpty()) return Strategy.CHAIN
         val subjectFq = TypeMapper.fqName(subject.type)
-        if (subjectFq in SWITCHABLE && conds.all { equalities(it, subject) != null }) {
+        if ((subjectFq in SWITCHABLE || TypeMapper.isEnumClass(subject.type)) && conds.all { equalities(it, subject) != null }) {
             // constants must have the subject's type (a Byte subject compared with an Int constant is not a plain Go case)
             if (conds.all { c -> equalities(c, subject)!!.all { TypeMapper.fqName(it.type) == subjectFq } }) return Strategy.SWITCH
         }
@@ -75,10 +80,28 @@ class WhenLowering : GoktLowering {
         return Strategy.CHAIN
     }
 
+    /**
+     * `when (color) { RED -> ..; GREEN -> ..; BLUE -> .. }` that covers every entry comes with a synthetic `else -> noWhenBranchMatchedException()`
+     * (Q43). It is dead: it goes away (a `switch` needs no default); when the `when` is a value, the last branch becomes the `else`, so that
+     * Go sees a switch that always returns or assigns (a `switch` without `default` is not a terminating statement).
+     */
+    private fun exhaustiveEnum(w: IrWhen, subject: IrVariable) {
+        val last = w.branches.lastOrNull() ?: return
+        val result = last.result as? IrCall ?: return
+        if (!isElse(last) || result.symbol.owner.name.asString() != "noWhenBranchMatchedException") return
+        val entries = (subject.type as? IrSimpleType)?.classOrNull?.owner?.declarations?.filterIsInstance<IrEnumEntry>()?.map { it.symbol } ?: return
+        val covered = w.branches.filter { !isElse(it) }.flatMap { equalities(it.condition, subject).orEmpty() }.map { constKey(it) }.toSet()
+        if (!covered.containsAll(entries)) return
+        w.branches.removeAt(w.branches.size - 1)
+        val tail = w.branches.lastOrNull() ?: return
+        val cond = tail.condition
+        if (!TypeMapper.isUnit(w.type)) tail.condition = IrConstImpl(cond.startOffset, cond.endOffset, cond.type, IrConstKind.Boolean, true)
+    }
+
     private fun isElse(b: IrBranch) = b is IrElseBranch || (b.condition as? IrConst)?.value == true
 
     /** The constants of `subject == c1 || subject == c2 ...`, or null when [c] has any other shape. */
-    private fun equalities(c: IrExpression, subject: IrVariable): List<IrConst>? {
+    private fun equalities(c: IrExpression, subject: IrVariable): List<IrExpression>? {
         if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) {
             val l = equalities(c.branches[0].condition, subject) ?: return null
             val r = equalities(c.branches[1].result, subject) ?: return null
@@ -86,8 +109,9 @@ class WhenLowering : GoktLowering {
         }
         if (c !is IrCall || c.origin != IrStatementOrigin.EQEQ || c.arguments.size != 2) return null
         val s = c.arguments[0] as? IrGetValue ?: return null
-        val k = c.arguments[1] as? IrConst ?: return null
-        return if (s.symbol == subject.symbol && k.value != null) listOf(k) else null
+        val k = c.arguments[1]
+        val constant = (k is IrConst && k.value != null) || k is IrGetEnumValue
+        return if (s.symbol == subject.symbol && constant) listOf(k!!) else null
     }
 
     private fun typeTests(c: IrExpression, subject: IrVariable): Boolean {
@@ -102,7 +126,7 @@ class WhenLowering : GoktLowering {
         for (b in w.branches) {
             if (isElse(b)) { kept += b; continue }
             val subject = subjectOf(b.condition)!!
-            val fresh = equalities(b.condition, subject)!!.filter { seen.add(it.value) }
+            val fresh = equalities(b.condition, subject)!!.filter { seen.add(constKey(it)) }
             if (fresh.isEmpty()) continue
             kept += if (fresh.size == equalities(b.condition, subject)!!.size) b
             else IrBranchImpl(b.startOffset, b.endOffset, orOf(fresh, subject, kit), b.result)
@@ -119,8 +143,11 @@ class WhenLowering : GoktLowering {
         else -> null
     }
 
-    private fun orOf(consts: List<IrConst>, subject: IrVariable, kit: IrKit): IrExpression {
-        fun eq(k: IrConst): IrExpression {
+    /** What makes two case constants the same: the value of a literal, the entry of an enum constant. */
+    private fun constKey(e: IrExpression): Any? = if (e is IrConst) e.value else (e as IrGetEnumValue).symbol
+
+    private fun orOf(consts: List<IrExpression>, subject: IrVariable, kit: IrKit): IrExpression {
+        fun eq(k: IrExpression): IrExpression {
             val call = IrCallImpl(k.startOffset, k.endOffset, kit.booleanType, kit.eqeq, 0, IrStatementOrigin.EQEQ, null)
             call.arguments[0] = kit.read(subject, k)
             call.arguments[1] = k

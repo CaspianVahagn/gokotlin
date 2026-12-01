@@ -63,7 +63,17 @@ class DefaultArgsLowering : GoktLowering {
             return fill(expression)
         }
 
-        private fun fill(call: IrCall): IrExpression {
+        override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            return fill(expression)
+        }
+
+        override fun visitEnumConstructorCall(expression: IrEnumConstructorCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            return fill(expression)
+        }
+
+        private fun fill(call: IrFunctionAccessExpression): IrExpression {
             val callee = call.symbol.owner
             val params = callee.parameters
             if (call.arguments.size != params.size) return call
@@ -77,7 +87,7 @@ class DefaultArgsLowering : GoktLowering {
             try { return fillMissing(call, callee, missing) } finally { depth-- }
         }
 
-        private fun fillMissing(call: IrCall, callee: IrSimpleFunction, missing: List<Int>): IrExpression {
+        private fun fillMissing(call: IrFunctionAccessExpression, callee: IrFunction, missing: List<Int>): IrExpression {
             val params = callee.parameters
             val index = HashMap<IrValueSymbol, Int>()
             params.forEachIndexed { i, p -> index[p.symbol] = i }

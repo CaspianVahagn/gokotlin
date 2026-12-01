@@ -125,6 +125,16 @@ data class ConstDecl(
     init { GoNames.requireIdentifier(name, "constant name") }
 }
 
+/** One line of a [ConstGroup]: `Name Type = value`; both [type] and [value] may be omitted (the line repeats the previous expression, with `iota` one higher). */
+data class ConstSpec(val name: String, val type: GoType? = null, val value: GoExpr? = null) {
+    init { GoNames.requireIdentifier(name, "constant name") }
+}
+
+/** `const ( A T = iota; B; C )`: the only way to get consecutive `iota` values; [specs] are printed in order. */
+data class ConstGroup(val specs: List<ConstSpec>, override val pos: SourcePos? = null) : GoDecl {
+    init { require(specs.isNotEmpty()) { "empty const group" } }
+}
+
 // ---------------------------------------------------------------- statements
 
 sealed interface GoStmt : GoNode

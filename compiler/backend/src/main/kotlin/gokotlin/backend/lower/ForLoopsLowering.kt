@@ -58,10 +58,10 @@ class ForLoopsLowering : GoktLowering {
     private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
 
-        override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
+        override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = fn
             fn = declaration
-            try { return super.visitSimpleFunction(declaration) } finally { fn = saved }
+            try { return super.visitFunction(declaration) } finally { fn = saved }
         }
 
         override fun visitBlock(expression: IrBlock): IrExpression {
@@ -187,7 +187,7 @@ class ForLoopsLowering : GoktLowering {
                     origin = GoktOrigins.RANGE_KEY
                     loopVars = listOf(first)
                 }
-                srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String") -> {
+                srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String" || srcType == "kotlin.enums.EnumEntries") -> {
                     origin = GoktOrigins.RANGE_VALUE
                     loopVars = listOf(first)
                 }

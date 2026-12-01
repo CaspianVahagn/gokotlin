@@ -262,6 +262,7 @@ class PrinterTest {
                 VarDecl("k", STRING, str("v")),
                 ConstDecl("c", lit(3)),
                 ConstDecl("d", bin("<<", lit(1), id("iota")), iota = true, type = INT),
+                ConstGroup(listOf(ConstSpec("Red", named("Color"), id("iota")), ConstSpec("Green"), ConstSpec("Blue"))),
                 FuncDecl(null, "plain", body = Block()),
                 FuncDecl(
                     Receiver("b", GoType.Pointer(named("Box", null, named("T")))), "Get", emptyList(),
@@ -279,6 +280,7 @@ class PrinterTest {
             out,
         )
         assertTrue(out.contains("type A = int\n"), out)
+        assertTrue(out.contains("const (\n\tRed Color = iota\n\tGreen\n\tBlue\n)\n"), out)
         assertTrue(out.contains("type I interface {\n\tM(x int) string\n\tio.Reader\n}\n"), out)
         assertTrue(out.contains("type Num interface {\n\t~int | string\n}\n"), out)
         assertTrue(out.contains("func (b *Box[T]) Get(a int, rest ...int) (r int, err error) {\n\treturn a, nil\n}\n"), out)

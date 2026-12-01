@@ -55,6 +55,7 @@ class ReturnableBlocks : GoktLowering {
     private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
             is IrSimpleFunction -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()
             is IrProperty -> { d.getter?.let { declaration(it, ctx, file) }; d.setter?.let { declaration(it, ctx, file) } }
             is org.jetbrains.kotlin.ir.declarations.IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
             else -> {}
@@ -75,7 +76,7 @@ class ReturnableBlocks : GoktLowering {
 
 private val TEMP = Name.identifier("_t")
 
-private class FunctionPass(private val fn: IrSimpleFunction, ctx: GoktContext, private val file: IrFile) {
+private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private val file: IrFile) {
     private val b = ctx.irBuiltIns
     private val calleeVars = ArrayList<Pair<IrVariable, IntArray>>()
     private val userNames = HashSet<String>()
