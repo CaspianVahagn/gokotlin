@@ -53,6 +53,7 @@ flowchart LR
 | T18 | Channels / `select` (S5.4) | in POC (needed for interop acceptance), goroutine `go {}` only, no structured concurrency | ASSUMED |
 | T19 | CLI | `gokt build` / `gokt run` only; no `gokt.yaml`, convention dirs | ASSUMED |
 | T20 | Ticket workflow | `tickets/tbd` → `tickets/done` with completion note | DECIDED |
+| T21 | Top-level property init order | Go dependency order, not Kotlin textual order (documented in dialect.md, S1-09) | DECIDED |
 
 ## Rejected alternatives
 

@@ -104,6 +104,8 @@ object TypeMapper {
     }
 
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) }
+        // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
+        ?: if (fq == "kotlin.text.StringBuilder") GoType.Pointer(GoType.Named("strings", "Builder")) else null
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: type.toString()
 }

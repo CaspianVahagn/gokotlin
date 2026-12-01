@@ -33,7 +33,9 @@ fun interface GoktLowering {
  * expression-to-statement (S1-02), which must stay last because it flattens the blocks the earlier passes leave behind.
  * Lambdas and local functions (S1-07/S1-08) need no pass of their own: the IR already has them in place (`IrFunctionExpression`,
  * local `IrSimpleFunction`, `return` with its target), `LocalDeclarationsLowering` / `SharedVariablesLowering` are deliberately not
- * run (Go closures capture by reference). The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
+ * run (Go closures capture by reference). **Constants (S0-09c):** no pass here may fold `Int` with 32-bit semantics, so neither `ConstEvaluationLowering` nor
+ * `runConstOptimizations` runs, and the stdlib carries no `@IntrinsicConstEvaluation` (tripwire in `StdlibSources`, run by `:stdlib:checkStdlib`); `const val`
+ * values are made 64-bit in the bridge (`IntConstRewriter`, S0-09a) before fir2ir, and `IrToGo` prints an `Int`-typed `Long`-kind `IrConst` as a plain number. The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(

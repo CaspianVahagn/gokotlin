@@ -1,0 +1,257 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+
+package kotlin.collections
+
+import gokotlin.internal.GoIntrinsic
+
+// Collection aggregates and search (S2-05). Inline Kotlin over `List<T>`: a reduction is a loop over the elements with a local
+// accumulator, an early exit (`any`, `all`, `first(predicate)`, `indexOfFirst`) is a `break`, so no full scan is made and no
+// lambda or stdlib call remains. The nullable forms (`firstOrNull`, `find`, `minOrNull`, `reduceOrNull`, ...) need S3-09.
+
+/**
+ * Aborts the program with a Go panic carrying [message]. The empty-collection exceptions of Kotlin (`NoSuchElementException`,
+ * `UnsupportedOperationException`) are raised this way until the exception types exist (S4-01 / S4-02).
+ */
+@GoIntrinsic("panic(\$0)")
+public fun panicEmptyCollection(message: String): Nothing
+
+public inline fun <reified T, reified R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): R {
+    var accumulator = initial
+    for (element in this) {
+        accumulator = operation(accumulator, element)
+    }
+    return accumulator
+}
+
+/** Fails on an empty list (Kotlin: `UnsupportedOperationException`, S4-02). */
+public inline fun <reified S, reified T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
+    if (isEmpty()) {
+        panicEmptyCollection("Empty collection can't be reduced.")
+    }
+    var accumulator: S = this[0]
+    for (i in 1 until size) {
+        accumulator = operation(accumulator, this[i])
+    }
+    return accumulator
+}
+
+public inline fun <T> List<T>.any(): Boolean = size > 0
+
+public inline fun <reified T> List<T>.any(predicate: (T) -> Boolean): Boolean {
+    var found = false
+    for (element in this) {
+        if (predicate(element)) {
+            found = true
+            break
+        }
+    }
+    return found
+}
+
+public inline fun <T> List<T>.none(): Boolean = size == 0
+
+public inline fun <reified T> List<T>.none(predicate: (T) -> Boolean): Boolean {
+    var found = false
+    for (element in this) {
+        if (predicate(element)) {
+            found = true
+            break
+        }
+    }
+    return !found
+}
+
+public inline fun <reified T> List<T>.all(predicate: (T) -> Boolean): Boolean {
+    var holds = true
+    for (element in this) {
+        if (!predicate(element)) {
+            holds = false
+            break
+        }
+    }
+    return holds
+}
+
+public inline fun <T> List<T>.count(): Int = size
+
+public inline fun <reified T> List<T>.count(predicate: (T) -> Boolean): Int {
+    var total = 0
+    for (element in this) {
+        if (predicate(element)) {
+            total += 1
+        }
+    }
+    return total
+}
+
+/** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
+public inline fun <reified T> List<T>.first(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("List is empty.")
+    }
+    return this[0]
+}
+
+/** The first element for which [predicate] holds; the scan stops there. Fails when there is none (S4-02). */
+public inline fun <reified T> List<T>.first(predicate: (T) -> Boolean): T {
+    for (element in this) {
+        if (predicate(element)) {
+            return element
+        }
+    }
+    panicEmptyCollection("Collection contains no element matching the predicate.")
+}
+
+/** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
+public inline fun <reified T> List<T>.last(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("List is empty.")
+    }
+    return this[size - 1]
+}
+
+/** The last element for which [predicate] holds; the scan runs from the end and stops there. Fails when there is none (S4-02). */
+public inline fun <reified T> List<T>.last(predicate: (T) -> Boolean): T {
+    for (i in 0 until size) {
+        val element = this[size - 1 - i]
+        if (predicate(element)) {
+            return element
+        }
+    }
+    panicEmptyCollection("Collection contains no element matching the predicate.")
+}
+
+/** The index of the first element for which [predicate] holds, or -1 (Kotlin's `indexOfFirst`). */
+public inline fun <reified T> List<T>.indexOfFirst(predicate: (T) -> Boolean): Int {
+    var index = -1
+    for (i in 0 until size) {
+        if (predicate(this[i])) {
+            index = i
+            break
+        }
+    }
+    return index
+}
+
+/** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
+public inline fun <reified T : Comparable<T>> List<T>.min(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        if (orderedLess(element, best)) {
+            best = element
+        }
+    }
+    return best
+}
+
+/** Fails on an empty list (Kotlin: `NoSuchElementException`, S4-02). */
+public inline fun <reified T : Comparable<T>> List<T>.max(): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    for (element in this) {
+        if (orderedGreater(element, best)) {
+            best = element
+        }
+    }
+    return best
+}
+
+/** The first element with the smallest key; fails on an empty list (S4-02). Doubles: NaN keys are not ordered as in Kotlin (see dialect.md). */
+public inline fun <reified T, reified K : Comparable<K>> List<T>.minBy(selector: (T) -> K): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        if (orderedLess(key, bestKey)) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+/** The first element with the largest key; fails on an empty list (S4-02). */
+public inline fun <reified T, reified K : Comparable<K>> List<T>.maxBy(selector: (T) -> K): T {
+    if (isEmpty()) {
+        panicEmptyCollection("Collection is empty.")
+    }
+    var best = this[0]
+    var bestKey = selector(best)
+    for (i in 1 until size) {
+        val key = selector(this[i])
+        if (orderedGreater(key, bestKey)) {
+            best = this[i]
+            bestKey = key
+        }
+    }
+    return best
+}
+
+// `sum` and `average` by element type: the sum of `Int` is an `Int` (wraps as Int arithmetic does), `Long` a `Long`, `Double` a `Double`.
+
+public inline fun List<Int>.sum(): Int {
+    var total = 0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+public inline fun List<Long>.sum(): Long {
+    var total = 0L
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+public inline fun List<Double>.sum(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element
+    }
+    return total
+}
+
+/** The mean as a `Double`; the mean of an empty list is `0.0 / 0.0`, which is NaN in Go and in Kotlin. */
+public inline fun List<Int>.average(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element.toDouble()
+    }
+    return total / size.toDouble()
+}
+
+public inline fun List<Long>.average(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element.toDouble()
+    }
+    return total / size.toDouble()
+}
+
+public inline fun List<Double>.average(): Double {
+    var total = 0.0
+    for (element in this) {
+        total += element
+    }
+    return total / size.toDouble()
+}
+
+// `sumOf` for an `Int` selector only: the `Long` and `Double` overloads need the lambda-return-type resolution that the frontend
+// does not apply yet (the overloads are ambiguous, Q78).
+public inline fun <reified T> List<T>.sumOf(selector: (T) -> Int): Int {
+    var total = 0
+    for (element in this) {
+        total += selector(element)
+    }
+    return total
+}

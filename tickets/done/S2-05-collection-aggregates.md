@@ -44,8 +44,14 @@ Provide inline aggregate/search operators that reduce collections to a single va
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
+- Date: 2026-12-01
+- Summary: inline Kotlin aggregates in `stdlib/src/kotlin/collections/Aggregates.kt` (`fold`, `reduce`, `any`/`all`/`none` with and without predicate, `count`, `first`/`last` (also with predicate), `indexOfFirst`, `min`/`max`, `minBy`/`maxBy`, `sum` (Int, Long, Double), `average` (Int, Long, Double), `sumOf` (Int selector)) and `joinToString` in `Join.kt` (separator, prefix, postfix; `transform` overload). Early exits are `break`s. The empty-collection cases call the bodyless intrinsic `panicEmptyCollection` (Go `panic` with Kotlin's message). Docs: `docs/dialect.md#aggregates-and-search-s2-05`.
 - Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+  - `sumOf` only for an `Int` selector: the `Long` and `Double` overloads are ambiguous in the frontend, even with `kotlin.internal.OverloadResolutionByLambdaReturnType` (tried twice; the annotation was removed again). Q78.
+  - `firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `maxByOrNull`, `reduceOrNull` are not written: nullable results. Moved to S3-09 (Scope line added).
+  - `joinToString` builds with `+` (a `strings.Builder` `buildString` is S2-07, not done); the `transform` parameter is a separate overload instead of a nullable default.
+  - `min`/`max` (and `minBy`/`maxBy`) of `Double` do not follow Kotlin's NaN ordering (documented in dialect.md).
+  - `indexOf` is the S2-03 intrinsic (`slices.Index`), not rewritten here.
+  - Element types of `min`/`max`/`minBy`/`maxBy` must be Go ordered types (`orderedLess`/`orderedGreater` intrinsics, see Q71).
+- Findings / open questions added to docs/open-questions.md: Q78 (sumOf overload resolution). Empty-collection exceptions are a Go `panic` for now: for S4-02, replace `panicEmptyCollection(...)` with `NoSuchElementException` (`first`, `last`, `min`, `max`, `minBy`, `maxBy`, predicate forms) and `UnsupportedOperationException` (`reduce`). The golden `collection_empty` case with its `.panic` file asserts the Go panic and must be updated with it.
+- Verification: `mise exec -- ./gradlew goldenTest -Pcase=collection_aggregates`, `-Pcase=collection_search`, `-Pcase=collection_empty`, `-Pcase=collection_sumof` → PASS (gofmt and vet clean, stdout matches `.out`, `.panic` matched). `.go` read: plain loops, `break` on the early exits (`collection_search.go`), no call of a stdlib aggregate, no closure.

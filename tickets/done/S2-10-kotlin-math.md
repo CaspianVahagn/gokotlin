@@ -40,8 +40,13 @@ Map `kotlin.math` functions and constants to Go `math` (and `math/bits` where us
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
+- Date: 2026-12-01
+- Summary: `kotlin.math` in `stdlib/src/kotlin/math/Math.kt`: `@GoIntrinsic` mappings to `math` (`sqrt`, `pow` (Double and Int exponent), `floor`, `ceil`, `round` (`math.RoundToEven`), `sin`, `cos`, `tan`, `atan2`, `ln`, `log10`, `exp`, `hypot`, `abs` (Double)), the constants `PI` / `E` (`math.Pi`, `math.E`), `min` / `max` on Int, Long, Double (Go builtins), and inline `abs` (Int, Long) and `sign`. `Double.isNaN()` / `isInfinite()` in `math/DoubleMembers.kt` (package `kotlin`). `coerceIn` / `coerceAtLeast` / `coerceAtMost` in `math/Coerce.kt` (package `kotlin.ranges`, Int, Long, Double). Docs: `docs/dialect.md#kotlinmath-s2-10`.
 - Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+  - `PI` and `E` are declared as `@get:GoIntrinsic("(math.Pi)")`: a bare `math.Pi` template is a function name and was emitted as a call (Q83); the parentheses stay in the output.
+  - `Double.isNaN()` / `isInfinite()` are extensions in package `kotlin`, not members, because `Primitives.kt` (not this ticket's file) has no members (Q84).
+  - The `coerce*` functions are `Int`, `Long`, `Double` only (no `Comparable` version, Q84). `coerceIn` with `min > max` returns `min` (S4 for the exception).
+  - `Float` variants, `Int.pow`, `roundToInt` and the other conversions are not provided (documented as not yet).
+  - `abs` of the smallest `Int`/`Long` wraps as in Kotlin (documented, not a deviation).
+- Findings / open questions added to docs/open-questions.md: Q83 (bare getter templates are calls), Q84 (Double members / Comparable coerce).
+- Verification: `mise exec -- ./gradlew goldenTest -Pcase=math`, `-Pcase=math_special` → PASS (gofmt and vet clean, stdout matches). `.go` read: `math.Sqrt`, `math.Pow(x, float64(n))`, `math.RoundToEven`, the `max` / `min` builtins, one `import "math"`, the inline `abs`. `./gradlew :stdlib:checkStdlib` → no errors (the `MUST_BE_INITIALIZED` suppression added to `math/Math.kt`).

@@ -1,1 +1,0 @@
-S0-09a (frontend Int constant folding), S0-09d (Int.MAX_VALUE, Char.code in stdlib): current codegen/frontend fold Int constants with 32-bit wrap and the stub stdlib lacks MAX_VALUE/code

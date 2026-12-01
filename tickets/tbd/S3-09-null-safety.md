@@ -15,6 +15,9 @@ Lower nullable types and operators to nil checks with temporaries; nullable prim
 - in (moved from S2-02): `x.takeIf { it > 0 }` / `takeUnless` on primitives (`Int?` result) in the `scope_fns` golden; the stdlib functions exist since S2-02, reference-type receivers need the nullable mapping too
 - out: `!!` on Go-interop results (S5-05); `let`/`also` inlining itself (S2-02); platform types.
 - out: Q7 (how Go results map to nullable) is S5, not here.
+- in (moved from S2-04): `mapNotNull { }` and `filterNotNull()` (lambda and list results with `T?`; `Map.get` as `V?` is Q65 and goes here too)
+- in (moved from S2-05): the nullable aggregates `firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `maxByOrNull`, `reduceOrNull` (S2-05 has the non-null forms)
+- in (moved from S2-07): the nullable String conversions `toIntOrNull`, `toDoubleOrNull` (their `rt/strutil` form returns `*int` / `*float64` once `T?` exists; `toInt` / `toDouble` are S2-07)
 
 ## Deliverables
 - `tests/golden/nullability.kt` + `.out` + `.go` (new) – chain `a?.b?.c`, elvis with return/throw, `!!` failure (`.panic`), `Int?` arithmetic after smart cast

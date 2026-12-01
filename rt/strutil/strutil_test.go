@@ -1,0 +1,98 @@
+package strutil
+
+import (
+	"fmt"
+	"testing"
+)
+
+func TestAtoi(t *testing.T) {
+	tests := []struct {
+		in   string
+		want int
+	}{
+		{"42", 42},
+		{"-7", -7},
+		{"+3", 3},
+	}
+	for _, tt := range tests {
+		if got := Atoi(tt.in); got != tt.want {
+			t.Errorf("Atoi(%q) = %d, want %d", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestParseInt64(t *testing.T) {
+	if got := ParseInt64("10000000000"); got != 10000000000 {
+		t.Errorf("ParseInt64 = %d", got)
+	}
+}
+
+func TestParseFloat(t *testing.T) {
+	if got := ParseFloat("0.25"); got != 0.25 {
+		t.Errorf("ParseFloat = %v", got)
+	}
+}
+
+func TestPadStart(t *testing.T) {
+	tests := []struct {
+		s    string
+		n    int
+		c    rune
+		want string
+	}{
+		{"7", 3, '0', "007"},
+		{"abc", 2, '*', "abc"},
+		{"", 2, ' ', "  "},
+	}
+	for _, tt := range tests {
+		if got := PadStart(tt.s, tt.n, tt.c); got != tt.want {
+			t.Errorf("PadStart(%q, %d, %q) = %q, want %q", tt.s, tt.n, tt.c, got, tt.want)
+		}
+	}
+}
+
+func TestPadEnd(t *testing.T) {
+	tests := []struct {
+		s    string
+		n    int
+		c    rune
+		want string
+	}{
+		{"7", 3, '0', "700"},
+		{"abc", 2, '*', "abc"},
+	}
+	for _, tt := range tests {
+		if got := PadEnd(tt.s, tt.n, tt.c); got != tt.want {
+			t.Errorf("PadEnd(%q, %d, %q) = %q, want %q", tt.s, tt.n, tt.c, got, tt.want)
+		}
+	}
+}
+
+func TestBytes(t *testing.T) {
+	got := Bytes("hé")
+	want := []int8{104, -61, -87}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("Bytes = %v, want %v", got, want)
+	}
+}
+
+func TestMalformedPanics(t *testing.T) {
+	tests := []struct {
+		name string
+		f    func()
+	}{
+		{"Atoi", func() { Atoi("x1") }},
+		{"ParseInt64", func() { ParseInt64("") }},
+		{"ParseFloat", func() { ParseFloat("abc") }},
+	}
+	for _, tt := range tests {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: no panic", tt.name)
+				}
+			}()
+			tt.f()
+		}()
+	}
+}

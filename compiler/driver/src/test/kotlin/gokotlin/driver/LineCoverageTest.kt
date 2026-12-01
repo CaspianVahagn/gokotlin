@@ -108,7 +108,11 @@ class LineCoverageTest {
             "tests/golden/defaults_regression.kt", "tests/golden/args.kt", "tests/golden/args_order.kt", "tests/golden/toplevel_props.kt", "tests/golden/templates.kt",
             "tests/golden/inline.kt", "tests/golden/inline_nonlocal_return.kt", "tests/golden/loops_repeat.kt", "tests/golden/scope_fns.kt", "tests/golden/scope_fns_nested.kt", "tests/golden/inline_noinline.kt",
             "tests/golden/intrinsic.kt", "tests/golden/intrinsic_template.kt", "tests/golden/collections_core.kt", "tests/golden/collections_alias.kt",
-            "tests/golden/collections_map_set.kt", "tests/golden/collections_iter.kt")) {
+            "tests/golden/collections_map_set.kt", "tests/golden/collections_iter.kt",
+            "tests/golden/collection_transforms.kt", "tests/golden/collection_chain.kt", "tests/golden/collection_groupby.kt",
+            "tests/golden/collection_aggregates.kt", "tests/golden/collection_search.kt", "tests/golden/collection_empty.kt", "tests/golden/collection_sumof.kt",
+            "tests/golden/strings.kt", "tests/golden/strings_utf8.kt", "tests/golden/string_builder.kt",
+            "tests/golden/math.kt", "tests/golden/math_special.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

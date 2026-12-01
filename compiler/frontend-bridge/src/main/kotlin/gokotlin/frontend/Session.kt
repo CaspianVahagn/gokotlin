@@ -64,9 +64,10 @@ internal object Pipeline {
         val diagnostics = DiagnosticsCollectorImpl()
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + userSources
-        fun fail(extra: Diagnostic? = null): FrontendResult.Failure =
-            FrontendResult.Failure(collect(diagnostics, options) + listOfNotNull(extra))
+        fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
+            FrontendResult.Failure(collect(diagnostics, options) + extra)
         try {
+            if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
             val configuration = CompilerConfiguration.create(diagnostics, MessageCollector.NONE)
             configuration.moduleName = options.moduleName
@@ -90,6 +91,10 @@ internal object Pipeline {
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
             if (diagnostics.hasErrors) return fail()
 
+            // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
+            val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
+            if (constProblems.isNotEmpty()) return fail(constProblems.map { constDiagnostic(it, options) })
+
             val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
                 Fir2IrConfiguration.forKlibCompilation(configuration, diagnostics),
@@ -108,7 +113,7 @@ internal object Pipeline {
             return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options))
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
-            return fail(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL"))
+            return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))
         }
     }
 
@@ -124,6 +129,13 @@ internal object Pipeline {
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
+    }
+
+    private fun constDiagnostic(p: ConstProblem, options: FrontendOptions): Diagnostic {
+        val file = p.file ?: return Diagnostic(Severity.ERROR, null, 0, 0, p.message, "INT_CONST_64BIT")
+        val text = runCatching { file.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("")
+        val (line, col) = lineCol(text, p.offset)
+        return Diagnostic(Severity.ERROR, displayPath(file.path ?: "", options.root?.toAbsolutePath()?.normalize()), line, col, p.message, "INT_CONST_64BIT")
     }
 
     private fun displayPath(path: String, root: Path?): String {

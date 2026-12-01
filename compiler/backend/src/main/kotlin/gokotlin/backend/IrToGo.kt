@@ -945,7 +945,48 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return Conversion(type, number(folded, p), p)
         }
 
+        /**
+         * Go constant expressions do not wrap (`9223372036854775807 + 1` is a compile error, Q37) but Kotlin does: when arithmetic
+         * on `Int`/`Long` constants (`Int.MAX_VALUE + 1`) leaves the 64-bit range (or shifts a negative constant right unsigned) it is
+         * computed here with 64-bit wrap-around (D1) and printed as one literal; every other constant expression is left to Go.
+         * Returns null when nothing wraps, an operand is not a constant or an operation is not plain 64-bit arithmetic.
+         */
+        private fun wrappedConstInt(e: IrCall): Long? {
+            val wrapped = BooleanArray(1)
+            val v = constInt(e, wrapped) ?: return null
+            return if (wrapped[0]) v else null
+        }
+
+        private fun constInt(e: IrExpression?, wrapped: BooleanArray): Long? {
+            fun is64(t: org.jetbrains.kotlin.ir.types.IrType) = TypeMapper.fqName(t).let { it == "kotlin.Int" || it == "kotlin.Long" }
+            if (e is IrConst) return if (is64(e.type)) (e.value as? Number)?.toLong() else null
+            if (e !is IrCall || !is64(e.type)) return null
+            val k = Builtins.classify(e.symbol.owner, e.arguments.size) as? CalleeKind.Primitive ?: return null
+            if (k.owner != "kotlin.Int" && k.owner != "kotlin.Long") return null
+            val args = e.arguments.map { a -> if (a != null && is64(a.type)) constInt(a, wrapped) ?: return null else return null }
+            val a = args[0]
+            fun exact(r: java.math.BigInteger, w: Long): Long { if (r != java.math.BigInteger.valueOf(w)) wrapped[0] = true; return w }
+            fun big(x: Long) = java.math.BigInteger.valueOf(x)
+            if (args.size == 1) return when (k.name) {
+                "unaryMinus" -> exact(big(a).negate(), -a); "unaryPlus", "toInt", "toLong" -> a; "inv" -> a.inv()
+                else -> null
+            }
+            if (args.size != 2) return null
+            val b = args[1]
+            return when (k.name) {
+                "plus" -> exact(big(a) + big(b), a + b); "minus" -> exact(big(a) - big(b), a - b); "times" -> exact(big(a) * big(b), a * b)
+                "div" -> if (b == 0L) null else if (b == -1L) exact(big(a).negate(), -a) else a / b
+                "rem" -> if (b == 0L) null else if (b == -1L) 0 else a % b
+                "and" -> a and b; "or" -> a or b; "xor" -> a xor b
+                "shl" -> if (b < 0) null else if (b >= 64) { wrapped[0] = true; 0 } else exact(big(a).shiftLeft(b.toInt()), a shl b.toInt())
+                "shr" -> if (b < 0) null else if (b >= 64) (if (a < 0) -1 else 0) else a shr b.toInt()
+                "ushr" -> if (b < 0) null else { if (a < 0) wrapped[0] = true; if (b >= 64) 0 else a ushr b.toInt() }
+                else -> null
+            }
+        }
+
         private fun primitive(c: IrCall, kind: CalleeKind.Primitive, p: SourcePos?): GoExpr? {
+            if (kind.name != "toInt" && kind.name != "toLong") wrappedConstInt(c)?.let { return number(it, p) }
             if (c.arguments.size == 1) foldedConversion(c, kind.name, p)?.let { return it }
             val operands = c.arguments.map { a ->
                 val g = a?.let { expr(it) } ?: return null

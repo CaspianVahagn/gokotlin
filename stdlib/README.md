@@ -46,7 +46,8 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 | `Array<T>` / `IntArray` / ... `size`, `get`, `set`; `arrayOf`, `intArrayOf`, ... | Go slice `[]T`: `len(a)`, `a[i]`, `a[i] = v`, slice literal `[]T{...}` (S1-06) |
 | `IntArray(n)` and the other primitive array constructors, `Array<T>.iterator()`, `.indices`, `.withIndex()` | `make([]int, n)` (`@GoIntrinsic` on the constructor); the others have no Go form: only the `for` loop lowering consumes them (S2-03) |
 | `List`, `MutableList`, `Set`, `MutableSet`, `Map`, `MutableMap` members, `listOf` ... `mutableMapOf`, `getValue` (`kotlin/collections/*.kt`) | `@GoIntrinsic` templates, see [docs/dialect.md#collections-s2-03](../docs/dialect.md) and ADR-0004; `buildList`, `buildMap`, `MutableList.remove`, `MutableMap.getOrPut` are inline Kotlin over those |
-| `String.uppercase()`, `String.lowercase()` | `strings.ToUpper`, `strings.ToLower` (S2-06 proves the mechanism with them; the rest of the String API is S2-07) |
+| `String.uppercase()`, `String.lowercase()` | `strings.ToUpper`, `strings.ToLower` (S2-06 proves the mechanism with them) |
+| `String.length`, `String.get`, `String.isEmpty()`, `String` `trim` ... `padEnd`, `runeCount`, `toInt` ... `toDouble`, `StringBuilder` (`kotlin/text/*.kt`) | `len`, `int8(s[i])`, `strings.*` / `unicode.*` / `utf8.*` calls, `rt/strutil` for the checked conversions; `StringBuilder` is a `*strings.Builder` (S2-07, [docs/dialect.md#string-api-s2-07](../docs/dialect.md)) |
 | `Pair`, `A.to(B)` | no Go form: only an element `a to b` of `mapOf(...)` / `mutableMapOf(...)` is read as the entry `a: b` (S2-03); Pair values are S2-08 |
 | `Iterable.iterator()`, `Map.iterator()`, `CharSequence.iterator()`, `withIndex()`, `indices`, `Map.keys`, `Map.values` | no Go form: `ForLoopsLowering` turns the `for` loop into a Go `range` / counting loop; any other use is reported as unsupported |
 | `Int/Long/Char.rangeTo`, `rangeUntil`, `kotlin.ranges.until/downTo/step/reversed`, `IntRange/LongRange/CharRange/*Progression` (type shells, `contains`, `iterator`), `IntIterator/LongIterator/CharIterator.hasNext/next` | no Go counterpart: the lowerings (`RangeContainsLowering`, `ForLoopsLowering`) turn `x in a..b` into comparisons and `for` over a range into a counting loop; any other use is reported as unsupported |
@@ -77,6 +78,10 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 - A function returning a `MutableList` that creates one writes it `&[]$T0{...}`: that form is what the list analysis treats as a fresh list.
 - Go has no generic methods, so templates call package functions (`slices.Contains($0, $1)`), not methods of the receiver.
 - **Reified type parameters:** the IR inliner replaces a non-reified type parameter by `Any?` (Q60), so an inline stdlib function with a local of type `E` (`buildList`, `getOrPut`) declares its type parameters `reified`; nothing is checked at run time.
+
+## Constants (S0-09)
+
+`@IntrinsicConstEvaluation` must not appear anywhere in `stdlib/` (the compiler would fold calls with 32-bit `Int` semantics, D1): `:stdlib:checkStdlib` fails on it. Primitive companions (`Int.MAX_VALUE`, `Long.MIN_VALUE`, `SIZE_BITS`, ...) are plain `const val`s; an `Int` bound above 2^31-1 is written as a `Long` literal with `.toInt()`, which the bridge's 64-bit evaluator keeps lossless (`IntConstRewriter`).
 
 ## Inline functions (S2-01 / S2-02)
 

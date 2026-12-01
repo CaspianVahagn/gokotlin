@@ -16,6 +16,7 @@ Provide `Pair`/`Triple` as stdlib data classes, the infix `to`, and destructurin
 - in: `Map.entries`/`for ((k, v) in map)` as Go `range` without Entry object where possible
 - in: collections ops from S2-04 returning pairs (`zip`, `associate`, `partition`) validated here
 - out: user data classes → S3-02 (prerequisite, reuse generated Equals/Hash/String); `Tuple2`/`Tuple3` Go-interop types → S5-04; `Map.Entry` as value type beyond `range` → follow-up
+- in (moved from S2-04): the Pair-returning and Entry-taking transforms `zip`, `associate` (validation above, now implemented here) and `Map.mapValues { }`, `Map.filter { }` (their lambda takes a `Map.Entry`); S2-04 leaves them out
 
 ## Deliverables
 - `stdlib/src/kotlin/Tuples.kt` (new) – `Pair`, `Triple`, `to`

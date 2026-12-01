@@ -17,4 +17,16 @@ class StdlibCheckTest {
         val paths = StdlibSources.paths()
         assertTrue("kotlin/Any.kt" in paths && "gokotlin/Intrinsics.kt" in paths, paths.toString())
     }
+
+    @Test
+    fun `stdlib has no IntrinsicConstEvaluation`() {
+        assertTrue(StdlibSources.intrinsicConstEvaluationUses(StdlibSources.files()).isEmpty())
+    }
+
+    @Test
+    fun `tripwire flags IntrinsicConstEvaluation with position`() {
+        val bad = TextSourceFile("<stdlib>/kotlin/Bad.kt", "package kotlin\n\n@kotlin.internal.IntrinsicConstEvaluation\npublic fun f() {}\n")
+        val d = StdlibSources.intrinsicConstEvaluationUses(listOf(bad)).single()
+        assertTrue(d.render().startsWith("<stdlib>/kotlin/Bad.kt:3:1: error: "), d.render())
+    }
 }

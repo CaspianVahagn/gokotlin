@@ -30,6 +30,20 @@ object StdlibSources {
     internal fun files(): List<TextSourceFile> =
         paths().map { TextSourceFile(PREFIX + it, resource(ROOT + it) ?: error("stdlib resource missing: $it")) }
 
+    /**
+     * S0-09c tripwire: `@IntrinsicConstEvaluation` makes the compiler fold calls to the annotated function with JVM semantics
+     * (32-bit `Int`), which D1 forbids; no stdlib declaration may carry it. Returns `path:line` of every use.
+     */
+    internal fun intrinsicConstEvaluationUses(files: List<TextSourceFile>): List<Diagnostic> = files.flatMap { f ->
+        f.text.lineSequence().withIndex().filter { (_, l) -> "IntrinsicConstEvaluation" in l }.map { (i, _) ->
+            Diagnostic(
+                Severity.ERROR, f.path, i + 1, 1,
+                "@IntrinsicConstEvaluation is forbidden in the gokotlin stdlib: the compiler would fold calls with 32-bit Int semantics (S0-09c, D1)",
+                "STDLIB_INTRINSIC_CONST_EVALUATION",
+            )
+        }.toList()
+    }
+
     private fun resource(name: String): String? =
         StdlibSources::class.java.classLoader.getResourceAsStream(name)?.use { it.readBytes().toString(Charsets.UTF_8) }
 }

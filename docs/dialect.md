@@ -44,13 +44,17 @@ Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expr
 | `Char` | `rune` | `c.code` is `int(c)`, `'a' + 1` and `c - 'a'` are rune arithmetic, `n.toChar()` is `rune(n)` |
 | `UByte` .. `ULong` | `uint8` .. `uint64` | type mapping only; the unsigned classes are not in the stdlib yet |
 
-- **`Int` arithmetic is 64-bit and wraps at 2^63**, not 2^31: `val big = 2147483647; big + 1` is `2147483648`, and `Long.toInt()` is lossless (`int(x)`). Code that relies on 32-bit overflow behaves differently from the JVM. `const val` expressions are still folded by the frontend with 32-bit semantics until S0-09a/S0-09b (see `tests/golden/int64_semantics.kt`).
+- **`Int` arithmetic is 64-bit and wraps at 2^63**, not 2^31: `val big = 2147483647; big + 1` is `2147483648`, and `Long.toInt()` is lossless (`int(x)`). Code that relies on 32-bit overflow behaves differently from the JVM.
+- **`const val` is 64-bit too (S0-09a).** The Kotlin frontend folds `const val` initializers with 32-bit `Int`; the bridge re-evaluates them from the source expression with 64-bit semantics (`+ - * / % shl shr ushr and or xor inv`, unary minus, `toInt/toLong/toByte/toShort`, references to other consts, string templates, comparisons, `&&`/`||`/`!`): `const val K = 2147483647 + 1` is `2147483648`, `1 shl 40` is `1099511627776`, `"v=$K"` is `v=2147483648`. An expression the evaluator does not know (for example `1.5.toInt()`; `'a'.code` is not a `const` expression at all in the stdlib) and that contains an `Int`/`Short`/`Byte`-typed call is an **error** (`INT_CONST_64BIT`, S0-09b) instead of a silent 32-bit result: use a non-const `val`. Annotation arguments are still folded with 32 bits (annotations are not emitted, Q75). See `tests/golden/int64_semantics.kt`.
+- **`Int` literals above 2^31-1 are `Long` (S0-09d):** `val x: Int = 3_000_000_000` stays a type error, write `3_000_000_000.toInt()` (lossless under D1); `val c = 3_000_000_000` is a `Long` (`var c int64 = 3000000000`).
+- **`MIN_VALUE` / `MAX_VALUE` / `SIZE_BYTES` / `SIZE_BITS`** exist on `Byte`, `Short`, `Int`, `Long` (`Char` and `Float`/`Double` have `MIN_VALUE`/`MAX_VALUE`). Under D1 `Int.MAX_VALUE` is `9223372036854775807` and `Int.MIN_VALUE` `-9223372036854775808`, `Int.SIZE_BITS` is 64; they are `const val`s in the stdlib companions, so the generated Go has the literal, not `math.MaxInt`.
 - Division and remainder truncate toward zero, identical to Kotlin (`7 / 2 == 3`, `-7 % 3 == -1`). `Double % Double` is `math.Mod`.
 - Mixed-width operands keep Kotlin's promotion rules (`Byte + Byte` is `Int`, `Int + Long` is `Long`, `Int + Double` is `Double`); the narrower operand is converted explicitly, so `a.toLong() * 2` prints as `int64(a) * 2`.
 - `shl`, `shr`, `and`, `or`, `xor`, `inv` are `<<`, `>>`, `&`, `|`, `^`, `^x`; `ushr` is `int(uint(x) >> n)` (`int64(uint64(x) >> n)` for `Long`), so it shifts in zeros across the full 64 bits. **Difference:** Kotlin masks the shift count to the type width; Go does not, so a count at or above 64 gives 0 and a negative count panics.
 - `i++`, `i--`, `i += n`, ... print as `i++`, `i += n` when the result is unused; Boolean `and` / `or` become `&&` / `||` only when the right operand has no effect (otherwise compile error "unsupported"), `xor` is `!=`.
 - Constant conversions (`300.toByte()`, `3.9.toInt()`) are computed by the compiler with Kotlin semantics (`int8(44)`, `int(3)`).
-- **Differences from Kotlin:** Go constant expressions do not wrap (`9223372036854775807L + 1L` is a Go compile error, a non-constant one wraps); `Float`/`Double` and `Char` are converted to a string first, see [String templates](#string-templates-s1-05).
+- Constant arithmetic that leaves the 64-bit range (`Int.MAX_VALUE + 1`, `Long.MAX_VALUE * 2`) is folded by the compiler with wrap-around and printed as one literal, because Go constant expressions do not wrap (Q37); arithmetic on constants that stays in range is left to Go (`1 << 40`).
+- **Differences from Kotlin:** a Go constant expression with a constant division by zero is a compile error (a non-constant one panics); `Float`/`Double` and `Char` are converted to a string first, see [String templates](#string-templates-s1-05).
 
 ### `if`, `when` and blocks as expressions (S1-02)
 
@@ -259,6 +263,125 @@ function. Guarantees and limits:
 - **Iteration order of maps and sets is Go's, unspecified and randomised (D14).** Programs must not depend on it; tests print sorted keys or use single entries. Strings are iterated by code point (`for (c in s)` is `for _, c := range s`, a Go `rune` is a Kotlin `Char`).
 - **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `m.getValue(k)` of a missing key is the zero value (Kotlin throws); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
 - **Not supported yet (reported at the call):** `m[k]` (it is `V?`, nullable types are S3-09: use `getOrDefault` / `getValue`); printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type (Q11); `Pair` as a value (S2-08); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
+
+### Transforms (S2-04)
+
+The transforms are `inline` Kotlin over `List<T>` (`stdlib/src/kotlin/collections/Transforms.kt`, `MapTransforms.kt`): each stage is a
+plain Go loop, the lambda is inlined (no closure) and the result is a new list. A chain runs one loop per stage, with no fusion:
+`xs.filter { it > 0 }.map { it * 2 }` is two `for _, it := range` loops, each with its `append`.
+
+| Kotlin | Go |
+|---|---|
+| `forEach { }`, `forEachIndexed { i, x -> }`, `return@forEach` | `for _, x := range xs { }`, `for i := 0; i < n; i++`, `break` out of the body |
+| `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten` | a loop into `result := []R{}` (`slices.Grow` first when the size is known) |
+| `distinct()` | a loop over a `map[T]struct{}` of the elements seen so far |
+| `reversed()`, `take(n)`, `drop(n)`, `plus(x)`, `minus(x)` | a loop copying the elements (`take` / `drop` copy, they do not share the backing array) |
+| `sorted()` | `slices.Sorted(slices.Values(xs))` (the element type must be a Go ordered type) |
+| `sortedBy { }`, `sortedByDescending { }` | an insertion sort of the indices by key (stable; O(n²) moves in the worst case) |
+| `groupBy { }` | `groups[k] = append(groups[k], x)` over a `map[K][]T` (the group order is the element order) |
+| `associateBy { }`, `associateWith { }` | `m[k] = x`, `m[x] = v` over a `map` |
+| `chunked(n)`, `windowed(n)` | `slices.Clone(xs[a:b])` per chunk or window |
+| `Map.filterKeys { }` | a loop over `for k, v := range m` into a new map |
+
+- **Copy semantics.** Every transform returns a new list; `take`, `drop`, `chunked` and `windowed` copy (`slices.Clone`), so an `add` to a
+  result never changes the input.
+- **Empty input** gives an empty, non-nil list: `[]`.
+- **Iteration order.** `groupBy`, `associateBy` and `associateWith` build maps: their keys have Go's random order (D14); print them in a
+  fixed key order.
+- **Differences from Kotlin:** `take(n)`, `drop(n)`, `chunked(n)` and `windowed(n)` with a negative or zero size give an empty result
+  or a Go panic instead of Kotlin's `IllegalArgumentException` (S2-09 / S4); `sorted()` and `sortedBy { }` need a key that compares with Go
+  operators (numbers, `String`, `Char`); a key of a user class that implements `Comparable` is not supported yet.
+- **Not in this section yet:** `mapNotNull`, `filterNotNull` (nullable results, S3-09); `zip`, `associate`, `mapValues`, `Map.filter` (`Pair` and
+  `Map.Entry` values, S2-08); `Set`, array, `Iterable` and `Sequence` receivers; `sortedWith` and comparators.
+
+### Aggregates and search (S2-05)
+
+Reductions and searches are `inline` Kotlin over `List<T>` (`stdlib/src/kotlin/collections/Aggregates.kt`, `Join.kt`): a loop with a local
+accumulator. An early exit (`any`, `all`, `none`, `first(predicate)`, `last(predicate)`, `indexOfFirst`) is a `break` (or a `return` from the
+loop), so the scan stops at the deciding element; the test `collection_search` prints the elements it visits.
+
+| Kotlin | Go |
+|---|---|
+| `fold(init) { acc, x -> }`, `reduce { acc, x -> }` | `acc := init; for _, x := range xs { acc = ... }` (`reduce` starts at `xs[0]`) |
+| `sum()` on `Int`, `Long`, `Double` lists | a loop `total += x` with the type of the list (`int`, `int64`, `float64`) |
+| `sumOf { }` with an `Int` result | a loop `total += selector(x)`, the selector inlined |
+| `average()` on `Int`, `Long`, `Double` lists | a `float64` sum divided by `float64(len(xs))` (`Double`) |
+| `count()`, `count { }`, `any()`, `any { }`, `all { }`, `none()`, `none { }` | `len(xs)`, a loop with `found = true; break` |
+| `first()`, `last()`, `first { }`, `last { }`, `indexOfFirst { }` | `xs[0]`, `xs[len(xs)-1]`, a loop with a `break` |
+| `min()`, `max()`, `minBy { }`, `maxBy { }` | a loop comparing with Go operators (`<`, `>`) |
+| `joinToString(sep, prefix, postfix)`, `joinToString { transform }` | a loop building `result` with `+`; the elements as string template parts |
+
+- **Empty collections.** `reduce`, `first()`, `last()`, `min()`, `max()`, `minBy`, `maxBy` and the predicate forms of `first` / `last` on an
+  empty list (or with no match) abort with a Go `panic("...")` carrying Kotlin's message (`List is empty.`); the Kotlin exception types
+  (`NoSuchElementException`, `UnsupportedOperationException`) are S4-02. `sum`, `count`, `any`, `all`, `none`, `average` of an empty list are
+  the mathematical values (`average` is NaN).
+- **Nullable results** (`firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `reduceOrNull`) are S3-09.
+- **`min` / `max` / `minBy` / `maxBy` on `Double`:** a NaN is not ordered as in Kotlin (`minOf`/`maxOf` propagate it): the result depends on
+  where the NaN is in the list.
+- **Not yet:** `sumOf` for `Long` and `Double` selectors (the overloads by lambda result type are ambiguous, Q78); `sumOf` returns an `Int`
+  for an `Int` selector only; `joinToString` builds by concatenation (quadratic; `buildString` with `strings.Builder` is S2-07); the element
+  type of `min()` / `max()` must be a Go ordered type (`Int`, `Long`, `Double`, `String`, `Char`).
+
+### String API (S2-07)
+
+`String` is a Go `string`, UTF-8 (D7). **`length`, `s[i]`, `substring` and `indexOf` count bytes**; `runeCount()`, `runes()` and `for (c in s)`
+count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"héllo".runeCount()` is `5`. The functions are `@GoIntrinsic`s
+(`kotlin/text/Strings.kt`, members in `kotlin/String.kt`), so a call is the Go expression, not a wrapper.
+
+| Kotlin | Go |
+|---|---|
+| `s.length`, `s.isEmpty()` | `len(s)`, `len(s) == 0` |
+| `s[i]` | `int8(s[i])`: the byte at byte index `i` as a `Byte` (a byte from 128 up is negative) |
+| `s.trim()`, `trimStart()`, `trimEnd()` | `strings.TrimSpace(s)`, `strings.TrimLeftFunc(s, unicode.IsSpace)`, `strings.TrimRightFunc(...)` |
+| `s.split(",")`, `s.lines()` | `strings.Split(s, ",")`, `strings.Split(s, "\n")` |
+| `s.startsWith(p)`, `s.endsWith(p)`, `s.contains(x)`, `c in s` | `strings.HasPrefix`, `strings.HasSuffix`, `strings.Contains`, `strings.ContainsRune` |
+| `s.replace(a, b)` | `strings.ReplaceAll(s, a, b)` |
+| `s.substring(a, b)`, `s.substring(a)` | `s[a:b]`, `s[a:]` (bytes) |
+| `s.indexOf("x")`, `s.indexOf('c')` | `strings.Index(s, "x")`, `strings.IndexRune(s, 'c')` |
+| `s.repeat(n)`, `s.isBlank()` | `strings.Repeat(s, n)`, `strings.TrimSpace(s) == ""` |
+| `s.uppercase()`, `s.lowercase()` | `strings.ToUpper(s)`, `strings.ToLower(s)` |
+| `s.padStart(n, c)`, `s.padEnd(n, c)` | `strutil.PadStart(s, n, c)` (`rt/strutil`) |
+| `s.toInt()`, `toLong()`, `toDouble()` | `strutil.Atoi(s)`, `strutil.ParseInt64(s)`, `strutil.ParseFloat(s)`: a bad input panics |
+| `s.runeCount()`, `s.runes()`, `s.bytes()` | `utf8.RuneCountInString(s)`, `[]rune(s)`, `strutil.Bytes(s)` |
+| `s.reversed()`, `s.first()`, `s.last()` | inline loops over the code points |
+| `buildString { append("a"); append(1); appendLine() }` | `b := new(strings.Builder)`, `b.WriteString("a")`, `b.WriteString(strconv.Itoa(1))`, `b.WriteString("\n")`, `b.String()` |
+| `StringBuilder()`, `sb.append(x)`, `sb.appendLine(x)`, `sb.toString()` | `new(strings.Builder)`, `sb.WriteString(x)`, `sb.WriteString(x + "\n")`, `sb.String()` (`StringBuilder` is a `*strings.Builder`) |
+
+- **Differences from Kotlin (D7):** `"héllo".length` is 6, `s[1]` is the byte `0xC3` (`-61` as a `Byte`), `substring`, `indexOf` and `padStart(n)` count bytes.
+  Code that counts characters uses `runeCount()`; a `padStart` with a non-ASCII pad character overshoots.
+- `lines()` splits on `\n` only: a `\r\n` line keeps its `\r` (Kotlin also splits on `\r`).
+- `trim` and friends use Go's `unicode.IsSpace`, which is close to Kotlin's `isWhitespace` but not the same set.
+- `toInt`, `toLong`, `toDouble` panic with Kotlin's `NumberFormatException` message; `toIntOrNull` and `toDoubleOrNull` are S3-09. A negative
+  `repeat`, an out-of-range `substring` and `first()` / `last()` of an empty string are Go panics until S4-02.
+- `StringBuilder.append` and `appendLine` are statements: their `StringBuilder` result cannot be used (no chaining yet, Q63). A
+  `StringBuilder` in a signature needs the `strings` import, which only the constructor registers (Q79).
+- The `String` API is the list above; regex, `format`, `String.toRegex`, `split(vararg)`, `ignoreCase` are not provided.
+
+### `kotlin.math` (S2-10)
+
+`import kotlin.math.*` (or the names) gives the functions of Go's `math` (`stdlib/src/kotlin/math/`). A Double function is the `math` call,
+`PI` and `E` are `math.Pi` and `math.E`, and the Int / Long `min` / `max` are the Go builtins.
+
+| Kotlin | Go |
+|---|---|
+| `sqrt(x)`, `floor(x)`, `ceil(x)`, `sin`, `cos`, `tan`, `atan2(y, x)`, `exp(x)`, `hypot(x, y)` | `math.Sqrt(x)`, `math.Floor(x)`, `math.Ceil(x)`, `math.Sin(x)`, `math.Cos(x)`, `math.Tan(x)`, `math.Atan2(y, x)`, `math.Exp(x)`, `math.Hypot(x, y)` |
+| `ln(x)`, `log10(x)` | `math.Log(x)`, `math.Log10(x)` |
+| `x.pow(y)` (Double), `x.pow(n)` (Int `n`) | `math.Pow(x, y)`, `math.Pow(x, float64(n))` |
+| `round(x)` | `math.RoundToEven(x)` (a tie goes to the even neighbour, as in Kotlin: `round(2.5) == 2.0`, `round(3.5) == 4.0`) |
+| `abs(x)` (Double) | `math.Abs(x)` |
+| `abs(x)` (Int, Long) | `if x < 0 { _t = -x } else { _t = x }` (the inline body) |
+| `sign(x)` | an inline `if`: `1.0`, `-1.0`, or `x` itself (NaN, `-0.0`, `0.0`) |
+| `min(a, b)`, `max(a, b)` on Int, Long, Double | `min(a, b)`, `max(a, b)` (Go builtins) |
+| `PI`, `E` | `math.Pi`, `math.E` |
+| `x.isNaN()`, `x.isInfinite()` | `math.IsNaN(x)`, `math.IsInf(x, 0)` |
+| `x.coerceIn(a, b)`, `coerceAtLeast`, `coerceAtMost` (Int, Long, Double) | inline `if`s (`kotlin.ranges`) |
+
+- **Rounding.** `round` is half to even (Kotlin's `Math.rint`), not `math.Round` (half away from zero). `round(-0.5)` is `-0.0`.
+- **Edge values.** `abs` of the smallest `Int` / `Long` is the smallest again (two's complement, as in Kotlin). `min` / `max` with a NaN
+  operand give NaN and `-0.0` is less than `0.0` (Go builtins and Kotlin agree here).
+- **Not yet:** `Float` overloads, `Int.pow`, `roundToInt` and the other `to*Int` conversions, `kotlin.random`, `BigInteger` / `BigDecimal`, and the
+  bit operations beyond `shl` / `shr`. `coerceIn` with `min > max` returns `min` (Kotlin throws `IllegalArgumentException`, S4).
+- `Double.isNaN()` and `Double.isInfinite()` are declared as extensions in package `kotlin` (`Primitives.kt` has no members for them).
 
 ### `@GoIntrinsic` (S2-06)
 

@@ -24,6 +24,11 @@ public class Char private constructor() : Comparable<Char> {
     public operator fun inc(): Char
     public operator fun dec(): Char
     public override fun compareTo(other: Char): Int
+
+    public companion object {
+        public const val MIN_VALUE: Char = '\u0000'
+        public const val MAX_VALUE: Char = '\uFFFF'
+    }
 }
 
 public class Byte private constructor() : Number(), Comparable<Byte> {
@@ -73,6 +78,13 @@ public class Byte private constructor() : Number(), Comparable<Byte> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    public companion object {
+        public const val MIN_VALUE: Byte = -128
+        public const val MAX_VALUE: Byte = 127
+        public const val SIZE_BYTES: Int = 1
+        public const val SIZE_BITS: Int = 8
+    }
 }
 
 public class Short private constructor() : Number(), Comparable<Short> {
@@ -122,6 +134,13 @@ public class Short private constructor() : Number(), Comparable<Short> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    public companion object {
+        public const val MIN_VALUE: Short = -32768
+        public const val MAX_VALUE: Short = 32767
+        public const val SIZE_BYTES: Int = 2
+        public const val SIZE_BITS: Int = 16
+    }
 }
 
 public class Int private constructor() : Number(), Comparable<Int> {
@@ -181,6 +200,15 @@ public class Int private constructor() : Number(), Comparable<Int> {
     public override fun toFloat(): Float
     public override fun toDouble(): Double
     public fun toChar(): Char
+
+    // D1: Int is a 64-bit Go int. These cannot be written as Int literals (> 2^31-1 is a Long literal), so they are Long constants
+    // converted with toInt(), which the bridge's 64-bit constant evaluator keeps lossless (S0-09a).
+    public companion object {
+        public const val MIN_VALUE: Int = (-9223372036854775807L - 1L).toInt()
+        public const val MAX_VALUE: Int = 9223372036854775807L.toInt()
+        public const val SIZE_BYTES: Int = 8
+        public const val SIZE_BITS: Int = 64
+    }
 }
 
 public class Long private constructor() : Number(), Comparable<Long> {
@@ -239,6 +267,13 @@ public class Long private constructor() : Number(), Comparable<Long> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    public companion object {
+        public const val MIN_VALUE: Long = -9223372036854775807L - 1L
+        public const val MAX_VALUE: Long = 9223372036854775807L
+        public const val SIZE_BYTES: Int = 8
+        public const val SIZE_BITS: Int = 64
+    }
 }
 
 public class Float private constructor() : Number(), Comparable<Float> {
@@ -288,6 +323,11 @@ public class Float private constructor() : Number(), Comparable<Float> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    public companion object {
+        public const val MAX_VALUE: Float = 3.4028235E38F
+        public const val MIN_VALUE: Float = 1.4E-45F
+    }
 }
 
 public class Double private constructor() : Number(), Comparable<Double> {
@@ -337,4 +377,9 @@ public class Double private constructor() : Number(), Comparable<Double> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    public companion object {
+        public const val MAX_VALUE: Double = 1.7976931348623157E308
+        public const val MIN_VALUE: Double = 4.9E-324
+    }
 }

@@ -44,8 +44,14 @@ Write the collection transform operators as inline Kotlin stdlib functions that 
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
+- Date: 2026-12-01
+- Summary: inline Kotlin transforms over `List<T>` in `stdlib/src/kotlin/collections/Transforms.kt` (`forEach`, `forEachIndexed`, `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `groupBy`, `associateBy`, `associateWith`, `distinct`, `sortedBy`, `sortedByDescending`, `sorted` (intrinsic), `reversed`, `take`, `drop`, `plus`, `minus`, `chunked`, `windowed`) and `Map.filterKeys` in `MapTransforms.kt`. Each stage is a plain Go loop; no closure, no call of the inlined function. Helpers: `ensureCapacity` (`slices.Grow`, preallocation), `listWithAppended` (`append`), `copyRange` (`slices.Clone` of a sub-slice), `orderedGreater` / `orderedLess` (Go operators). Docs: `docs/dialect.md#transforms-s2-04`.
 - Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+  - Preallocation uses `slices.Grow` on the private list, not `make([]R, 0, n)`: a fresh `MutableList` template must start with `&[]T{...}` (ADR-0004), so `make` cannot be a fresh list (Q73).
+  - `sortedBy` / `sortedByDescending` are an inline stable insertion sort of the indices (O(n²) moves worst case), not `slices.SortStableFunc`: that needs a comparator closure, which the no-closure criterion forbids. `sorted()` is `slices.Sorted(slices.Values(xs))`.
+  - Receivers are `List<T>` only; the ticket's Set, array, `Iterable` receivers are not provided (not needed by the golden cases; a follow-up when a use shows up).
+  - Moved out of S2-04 (Scope lines added): `mapNotNull`, `filterNotNull` to S3-09 (nullable results); `zip`, `associate`, `Map.mapValues`, `Map.filter` to S2-08 (`Pair` / `Map.Entry`).
+  - `take` / `drop` / `chunked` / `windowed` copy (no sub-slice aliasing, Kotlin semantics). Negative or zero sizes do not throw (Q74).
+  - No `sortedWith` / comparators (not in the ticket list).
+- Findings / open questions added to docs/open-questions.md: Q71, Q72, Q73, Q74.
+- Verification: `mise exec -- ./gradlew goldenTest -Pcase=collection_transforms`, `-Pcase=collection_chain`, `-Pcase=collection_groupby` → PASS (gofmt and vet clean, stdout matches `.out`). The generated `.go` of each was read: no call of a stdlib transform, no closure, `for _, it := range` loops with `append`. Full `goldenTest` at that point: 43 pass; 6 failed on constant folding (`args`, `args_order`, `inline`, `int_overflow`, `primitives`, `scope_fns`) from the concurrent int-const change in `IrToGo` / `IntConstEvaluator` (not this ticket's files); a later `check` run had all 58 passing.

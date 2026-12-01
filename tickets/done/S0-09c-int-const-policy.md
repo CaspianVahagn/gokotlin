@@ -18,16 +18,16 @@ Nothing in our pipeline re-folds Int with 32-bit semantics.
 - tripwire check, note in backend docs
 
 ## Acceptance criteria
-- [ ] `checkStdlib` fails when `IntrinsicConstEvaluation` appears in `stdlib/`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `checkStdlib` fails when `IntrinsicConstEvaluation` appears in `stdlib/`
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 Row numbers refer to the findings table in docs/research/s0-09-int-folding.md.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: tripwire `StdlibSources.intrinsicConstEvaluationUses`, run on every analysis that includes the stdlib (so `:stdlib:checkStdlib` fails with `file:line` if `IntrinsicConstEvaluation` appears in `stdlib/`); tests in `StdlibCheckTest`. Policy note in `Phases.kt` (no `ConstEvaluationLowering`/`runConstOptimizations`) and `stdlib/README.md`. The backend already printed Long-kind constants (`is Long -> number`) and types them `int64` where Go would default to `int` (row 9: `var c int64 = 3000000000`, golden `int_consts`).
+- Deviations from ticket/spec (+ ADR link): none
+- Findings / open questions added to docs/open-questions.md: none
+- Verification: `./gradlew :compiler:frontend-bridge:test`, `./gradlew check` green

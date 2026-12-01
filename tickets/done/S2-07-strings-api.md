@@ -44,8 +44,16 @@ Provide the common `String` API mapped to Go `strings`/`strconv`, honouring D7 (
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
+- Date: 2026-12-01
+- Summary: the String API as `@GoIntrinsic`s in `stdlib/src/kotlin/text/Strings.kt` (`trim`, `trimStart`, `trimEnd`, `split`, `lines`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `indexOf`, `repeat`, `isBlank`, `runes`, `runeCount`, `bytes`, `toInt`, `toLong`, `toDouble`, `padStart`, `padEnd`), members `length`, `isEmpty()`, `get` in `kotlin/String.kt` (`length` and `get` are byte based, D7), inline `reversed`, `first`, `last` (rune-aware), `StringBuilder` (`stdlib/src/kotlin/text/StringBuilder.kt`: `append`, `appendLine`, `toString`) and `buildString` (inline). The checked conversions and `padStart` / `padEnd` / `bytes` are `rt/strutil` (`rt/strutil/strutil.go` + `strutil_test.go`). Backend: `TypeMapper` maps `kotlin.text.StringBuilder` to `*strings.Builder`; `GoNames.IMPORT_QUALIFIERS` gets `strutil`. Docs: `docs/dialect.md#string-api-s2-07`, `stdlib/README.md`.
 - Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+  - `toInt` / `toLong` / `toDouble` call `rt/strutil` (`Atoi`, `ParseInt64`, `ParseFloat`), not `strconv` directly: a parse error must panic, and one Go expression cannot check the error.
+  - `toIntOrNull` and `toDoubleOrNull` are S3-09 (Scope line added).
+  - `StringBuilder` is a `*strings.Builder` through `TypeMapper` (one entry, a `GoType.Pointer` of a `strings` qualifier); its constructor template is `new(strings.Builder)` (the `&strings.Builder{}` literal does not parse as a template). Import registration for a builder that appears only in a signature is Q79.
+  - `s[i]` returns a `Byte` (D7), `substring` / `indexOf` use byte offsets: documented in dialect.md with Q80.
+  - `lines()` is `strings.Split(s, "\n")` (Q81): a `\r\n` line keeps `\r`.
+  - `StringBuilder.append` results are statements (no chaining; Q82).
+  - `substring` out of range and `repeat` with a negative count are Go panics (S4 for the Kotlin exceptions); `first()` / `last()` of an empty string use `panicEmptyCollection` (S4-02).
+  - `unicode.IsSpace` for `trim*`, not `isWhitespace` (Q81).
+- Findings / open questions added to docs/open-questions.md: Q79 (import of `strings` for a `StringBuilder` type), Q80 (`s[i]` is a Byte), Q81 (`lines`, `trim`, `padStart` details), Q82 (`StringBuilder` chaining is a statement).
+- Verification: `mise exec -- ./gradlew goldenTest -Pcase=strings`, `-Pcase=strings_utf8`, `-Pcase=string_builder` → PASS (gofmt and vet clean, stdout matches). The `.go` files read: no Kotlin wrapper or inline function call remains, only the `strings` / `unicode` / `utf8` / `strutil` / `strconv` calls of the templates. `(cd rt && go vet ./... && go test ./...)` → pass (new `rt/strutil`).
