@@ -47,9 +47,10 @@ func main() {
 					panic(_t2)
 				}
 			}
+//line preconditions.kt:13:5
 		}()
-//line preconditions.kt:14:9
 		Positive(-1)
+//line preconditions.kt:13:5
 	}()
 //line preconditions.kt:18:5
 	if !true {
@@ -72,12 +73,13 @@ func main() {
 					panic(_t3)
 				}
 			}
+//line preconditions.kt:19:5
 		}()
-//line preconditions.kt:20:9
 		if !false {
 //line preconditions.kt:20:9
 			panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString(Probe("built on failure"))), nil))
 		}
+//line preconditions.kt:19:5
 	}()
 //line preconditions.kt:24:5
 	func() {
@@ -95,12 +97,13 @@ func main() {
 					panic(_t4)
 				}
 			}
+//line preconditions.kt:24:5
 		}()
-//line preconditions.kt:25:9
 		if !false {
 //line preconditions.kt:25:9
 			panic(rt.NewIllegalArgumentException(rt.Ptr("Failed requirement."), nil))
 		}
+//line preconditions.kt:24:5
 	}()
 //line preconditions.kt:29:5
 	present := rt.Ptr("here")
@@ -126,14 +129,15 @@ func main() {
 					panic(_t5)
 				}
 			}
+//line preconditions.kt:32:5
 		}()
-//line preconditions.kt:33:17
 		if absent == nil {
 //line preconditions.kt:33:17
 			panic(rt.NewIllegalArgumentException(rt.Ptr("Required value was null."), nil))
 		}
 //line preconditions.kt:33:9
 		fmt.Println(*absent)
+//line preconditions.kt:32:5
 	}()
 //line preconditions.kt:37:5
 	func() {
@@ -151,14 +155,15 @@ func main() {
 					panic(_t6)
 				}
 			}
+//line preconditions.kt:37:5
 		}()
-//line preconditions.kt:38:17
 		if absent == nil {
 //line preconditions.kt:38:17
 			panic(rt.NewIllegalArgumentException(rt.Ptr(rt.ToString("missing name")), nil))
 		}
 //line preconditions.kt:38:9
 		fmt.Println(*absent)
+//line preconditions.kt:37:5
 	}()
 //line preconditions.kt:42:5
 	if !true {
@@ -181,12 +186,13 @@ func main() {
 					panic(_t7)
 				}
 			}
+//line preconditions.kt:43:5
 		}()
-//line preconditions.kt:44:9
 		if !false {
 //line preconditions.kt:44:9
 			panic(rt.NewIllegalStateException(rt.Ptr("Check failed."), nil))
 		}
+//line preconditions.kt:43:5
 	}()
 //line preconditions.kt:48:5
 	func() {
@@ -204,12 +210,13 @@ func main() {
 					panic(_t8)
 				}
 			}
+//line preconditions.kt:48:5
 		}()
-//line preconditions.kt:49:9
 		if !false {
 //line preconditions.kt:49:9
 			panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("state 7")), nil))
 		}
+//line preconditions.kt:48:5
 	}()
 //line preconditions.kt:53:13
 	if present == nil {
@@ -233,14 +240,15 @@ func main() {
 					panic(_t9)
 				}
 			}
+//line preconditions.kt:54:5
 		}()
-//line preconditions.kt:55:17
 		if absent == nil {
 //line preconditions.kt:55:17
 			panic(rt.NewIllegalStateException(rt.Ptr("Required value was null."), nil))
 		}
 //line preconditions.kt:55:9
 		fmt.Println(*absent)
+//line preconditions.kt:54:5
 	}()
 //line preconditions.kt:59:5
 	func() {
@@ -258,11 +266,12 @@ func main() {
 					panic(_t10)
 				}
 			}
+//line preconditions.kt:59:5
 		}()
-//line preconditions.kt:60:9
 		_t1 := "boom 1"
 //line preconditions.kt:60:9
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(_t1)), nil))
+//line preconditions.kt:59:5
 	}()
 //line preconditions.kt:64:5
 	fmt.Println("end")

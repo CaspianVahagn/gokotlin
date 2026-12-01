@@ -312,9 +312,10 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 | `min()`, `max()`, `minBy { }`, `maxBy { }` | a loop comparing with Go operators (`<`, `>`) |
 | `joinToString(sep, prefix, postfix)`, `joinToString { transform }` | a loop building `result` with `+`; the elements as string template parts |
 
-- **Empty collections.** `reduce`, `first()`, `last()`, `min()`, `max()`, `minBy`, `maxBy` and the predicate forms of `first` / `last` on an
-  empty list (or with no match) abort with a Go `panic("...")` carrying Kotlin's message (`List is empty.`); the Kotlin exception types
-  (`NoSuchElementException`, `UnsupportedOperationException`) are S4-02. `sum`, `count`, `any`, `all`, `none`, `average` of an empty list are
+- **Empty collections (S4-08).** `first()`, `last()`, `min()`, `max()`, `minBy`, `maxBy`, `single()` and the predicate forms of `first` / `last` / `single` on an
+  empty list (or with no match) throw Kotlin's `NoSuchElementException` with Kotlin's message (`List is empty.`); `reduce` on an empty list throws
+  `UnsupportedOperationException` (`Empty collection can't be reduced.`). Both are catchable (`catch (e: NoSuchElementException)`) and uncaught they
+  print `Exception in thread "main" NoSuchElementException: List is empty.`. `sum`, `count`, `any`, `all`, `none`, `average` of an empty list are
   the mathematical values (`average` is NaN).
 - **Nullable results** (`firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `maxByOrNull`, `reduceOrNull`; S3-09) are the same loops with an empty result of `null` (`nil`, a `*int` for `Int`).
 - **`min` / `max` / `minBy` / `maxBy` on `Double`:** a NaN is not ordered as in Kotlin (`minOf`/`maxOf` propagate it): the result depends on
@@ -342,7 +343,7 @@ count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"h�
 | `s.repeat(n)`, `s.isBlank()` | `strings.Repeat(s, n)`, `strings.TrimSpace(s) == ""` |
 | `s.uppercase()`, `s.lowercase()` | `strings.ToUpper(s)`, `strings.ToLower(s)` |
 | `s.padStart(n, c)`, `s.padEnd(n, c)` | `strutil.PadStart(s, n, c)` (`rt/strutil`) |
-| `s.toInt()`, `toLong()`, `toDouble()` | `strutil.Atoi(s)`, `strutil.ParseInt64(s)`, `strutil.ParseFloat(s)`: a bad input panics |
+| `s.toInt()`, `toLong()`, `toDouble()` | `strutil.Atoi(s)`, `strutil.ParseInt64(s)`, `strutil.ParseFloat(s)`: a bad input panics with a `NumberFormatException` |
 | `s.runeCount()`, `s.runes()`, `s.bytes()` | `utf8.RuneCountInString(s)`, `[]rune(s)`, `strutil.Bytes(s)` |
 | `s.reversed()`, `s.first()`, `s.last()` | inline loops over the code points |
 | `buildString { append("a"); append(1); appendLine() }` | `b := new(strings.Builder)`, `b.WriteString("a")`, `b.WriteString(strconv.Itoa(1))`, `b.WriteString("\n")`, `b.String()` |
@@ -352,8 +353,8 @@ count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"h�
   Code that counts characters uses `runeCount()`; a `padStart` with a non-ASCII pad character overshoots.
 - `lines()` splits on `\n` only: a `\r\n` line keeps its `\r` (Kotlin also splits on `\r`).
 - `trim` and friends use Go's `unicode.IsSpace`, which is close to Kotlin's `isWhitespace` but not the same set.
-- `toInt`, `toLong`, `toDouble` panic with Kotlin's `NumberFormatException` message; `toIntOrNull()` and `toDoubleOrNull()` return `null` (a `*int` / `*float64`, S3-09). A negative
-  `repeat`, an out-of-range `substring` and `first()` / `last()` of an empty string are Go panics until S4-02.
+- `toInt`, `toLong`, `toDouble` throw `NumberFormatException` (an `IllegalArgumentException`, S4-08) with Kotlin's message (`For input string: "x"`); `toIntOrNull()` and `toDoubleOrNull()` return `null` (a `*int` / `*float64`, S3-09). `first()` / `last()` of an empty string throw `NoSuchElementException` (`Char sequence is empty.`). A negative
+  `repeat` and an out-of-range `substring` are Go panics (not yet the Kotlin exceptions).
 - `StringBuilder.append` and `appendLine` are statements: their `StringBuilder` result cannot be used (no chaining yet, Q63). A
   `StringBuilder` in a signature needs the `strings` import, which only the constructor registers (Q79).
 - The `String` API is the list above; regex, `format`, `String.toRegex`, `split(vararg)`, `ignoreCase` are not provided.
@@ -1104,7 +1105,7 @@ func() {
 - An uncaught exception ends the program as Kotlin does: the generated `main` starts with `defer rt.Uncaught()`, which prints `Exception in thread "main" <Kind>: <message>` and the frames (`at function (file:line)`, the `.kt` lines through `//line`, see [Stack traces](#stack-traces-s4-06)) on the standard error and exits with status 2.
   The `NullPointerException` of `!!`, the `ClassCastException` of a failed `as` and the `IllegalArgumentException` of `valueOf` are ordinary exceptions and are handled the same way (Q90, Q97, Q100).
 - Not supported, reported with their position: a `return`, `break` or `continue` that leaves a `finally` block (in Kotlin it would cancel the exception in flight), a `return` inside a `try` in a constructor. Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
-- A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03 (the stdlib's string panics: Q135).
+- A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03; the stdlib's empty-collection and number failures are the Kotlin exceptions since S4-08.
 
 ### `use` and `Closeable` (S4-04)
 
@@ -1157,7 +1158,24 @@ Exception in thread "main" Boom: too deep 3
 
 ## Stage S5 · Using Go libraries
 
-Not yet implemented (ticket S5-xx, see [tickets/README.md](../tickets/README.md)).
+### Interop intrinsics (S5-05)
+
+The Go constructs that have no Kotlin form. They are in the `kotlin` package (no import), and the spec table is [docs/spec/06-go-interop.md](spec/06-go-interop.md#interop-intrinsics-s5-05-s5-06).
+
+| Kotlin | Go |
+|---|---|
+| `defer { … }` | `defer func() { … }()` |
+| `go { … }` | `go func() { … }()` |
+| `ptr(x)` | `&x` (a `Ptr<T>`, Go `*T`) |
+| `deref(p)` / `p.set(v)` | `*p` / `*p = v` |
+| `WaitGroup()`, `add(n)`, `done()`, `wait()` (package `gokotlin.sync`) | `new(sync.WaitGroup)`, `wg.Add(n)`, `wg.Done()`, `wg.Wait()` |
+
+- `defer` and `go` take a lambda literal written in place; the body becomes a Go func literal called at once. Any other argument is a diagnostic.
+- **`defer` runs at the end of the function that contains it, in LIFO order** (Go's rule). A variable that the body reads is read when the deferred block runs, not when `defer` is reached (the lambda captures it); the arguments of a call in the body are evaluated then too. A `defer` in a `try` block is a diagnostic: the try body is a closure in Go, so the deferred block would run when the try ends.
+- `defer` and `go` are statements: `println(defer { … })` is a diagnostic.
+- `ptr(x)` needs a variable (a local or a parameter); `ptr(f())` or `ptr(1 + 2)` is a diagnostic. The pointer keeps the variable alive and visible: a write through `p.set(v)` is seen by `x`, and `x = 9` is seen by `deref(p)`.
+- `deref` of a nil pointer panics with Go's nil-dereference error (not a Kotlin exception yet, S4-03).
+- `gokotlin.sync.WaitGroup` is the only Go type that a Kotlin program names before the Go bindings (S5-04); it is a `*sync.WaitGroup`.
 
 ## Unsupported in 0.1.0
 

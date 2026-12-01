@@ -55,7 +55,7 @@ func main() {
 //line collection_aggregates.kt:7:16
 		if len(xs) == 0 {
 //line collection_aggregates.kt:7:16
-			panic("Empty collection can't be reduced.")
+			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
 		}
 //line collection_aggregates.kt:7:16
 		accumulator := xs[0]
@@ -182,7 +182,7 @@ func main() {
 //line collection_aggregates.kt:17:16
 		if len(xs) == 0 {
 //line collection_aggregates.kt:17:16
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line collection_aggregates.kt:17:16
 		best := xs[0]
@@ -205,7 +205,7 @@ func main() {
 //line collection_aggregates.kt:18:16
 		if len(xs) == 0 {
 //line collection_aggregates.kt:18:16
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line collection_aggregates.kt:18:16
 		best := xs[0]
@@ -228,7 +228,7 @@ func main() {
 //line collection_aggregates.kt:19:16
 		if len(xs) == 0 {
 //line collection_aggregates.kt:19:16
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line collection_aggregates.kt:19:16
 		best := xs[0]
@@ -263,7 +263,7 @@ func main() {
 //line collection_aggregates.kt:20:16
 		if len(xs) == 0 {
 //line collection_aggregates.kt:20:16
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line collection_aggregates.kt:20:16
 		best := xs[0]
@@ -300,7 +300,7 @@ func main() {
 //line collection_aggregates.kt:21:44
 		if len(_t28) == 0 {
 //line collection_aggregates.kt:21:44
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line collection_aggregates.kt:21:44
 		best := _t28[0]

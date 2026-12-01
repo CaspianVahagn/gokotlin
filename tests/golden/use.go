@@ -63,12 +63,15 @@ func Normal() int {
 										primary.AddSuppressed(closeException)
 									}
 								}
+//line use.kt:11:29
 							}()
 //line use.kt:11:29
 							_t1.Close()
+//line use.kt:11:29
 						}()
 					}
 				}
+//line use.kt:11:29
 			}()
 //line use.kt:11:29
 			defer func() {
@@ -83,13 +86,14 @@ func Normal() int {
 						panic(e)
 					}
 				}
+//line use.kt:11:29
 			}()
-//line use.kt:12:9
 			fmt.Println("using " + _t1.Name)
 //line use.kt:11:29
 			_t2 = 7
 //line use.kt:11:29
 			return
+//line use.kt:11:29
 		}()
 //line use.kt:11:29
 		break
@@ -117,8 +121,8 @@ func BodyFails() {
 					panic(_t2)
 				}
 			}
+//line use.kt:20:5
 		}()
-//line use.kt:21:25
 		_t1 := NewRes("b", false)
 //line use.kt:21:25
 		for {
@@ -148,12 +152,15 @@ func BodyFails() {
 											primary.AddSuppressed(closeException)
 										}
 									}
+//line use.kt:21:25
 								}()
 //line use.kt:21:25
 								_t1.Close()
+//line use.kt:21:25
 							}()
 						}
 					}
+//line use.kt:21:25
 				}()
 //line use.kt:21:25
 				defer func() {
@@ -168,18 +175,20 @@ func BodyFails() {
 							panic(e_1)
 						}
 					}
+//line use.kt:21:25
 				}()
-//line use.kt:22:17
 				if _t1.Name == "b" {
 //line use.kt:22:32
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body"), nil))
 				}
 //line use.kt:21:25
 				return
+//line use.kt:21:25
 			}()
 //line use.kt:21:25
 			break
 		}
+//line use.kt:20:5
 	}()
 }
 
@@ -201,8 +210,8 @@ func BothFail() {
 					panic(_t2)
 				}
 			}
+//line use.kt:31:5
 		}()
-//line use.kt:32:24
 		_t1 := NewRes("c", true)
 //line use.kt:32:24
 		for {
@@ -232,12 +241,15 @@ func BothFail() {
 											primary.AddSuppressed(closeException)
 										}
 									}
+//line use.kt:32:24
 								}()
 //line use.kt:32:24
 								_t1.Close()
+//line use.kt:32:24
 							}()
 						}
 					}
+//line use.kt:32:24
 				}()
 //line use.kt:32:24
 				defer func() {
@@ -252,18 +264,20 @@ func BothFail() {
 							panic(e_1)
 						}
 					}
+//line use.kt:32:24
 				}()
-//line use.kt:33:17
 				if _t1.Name == "c" {
 //line use.kt:33:32
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body2"), nil))
 				}
 //line use.kt:32:24
 				return
+//line use.kt:32:24
 			}()
 //line use.kt:32:24
 			break
 		}
+//line use.kt:31:5
 	}()
 }
 
@@ -284,8 +298,8 @@ func CloseFails() {
 					panic(_t2)
 				}
 			}
+//line use.kt:43:5
 		}()
-//line use.kt:44:24
 		_t1 := NewRes("d", true)
 //line use.kt:44:24
 		for {
@@ -315,12 +329,15 @@ func CloseFails() {
 											primary.AddSuppressed(closeException)
 										}
 									}
+//line use.kt:44:24
 								}()
 //line use.kt:44:24
 								_t1.Close()
+//line use.kt:44:24
 							}()
 						}
 					}
+//line use.kt:44:24
 				}()
 //line use.kt:44:24
 				defer func() {
@@ -335,15 +352,18 @@ func CloseFails() {
 							panic(e_1)
 						}
 					}
+//line use.kt:44:24
 				}()
 //line use.kt:44:30
 				fmt.Println("ok d")
 //line use.kt:44:24
 				return
+//line use.kt:44:24
 			}()
 //line use.kt:44:24
 			break
 		}
+//line use.kt:43:5
 	}()
 }
 
@@ -384,12 +404,15 @@ func Early() int {
 										primary.AddSuppressed(closeException)
 									}
 								}
+//line use.kt:52:29
 							}()
 //line use.kt:52:29
 							_t1.Close()
+//line use.kt:52:29
 						}()
 					}
 				}
+//line use.kt:52:29
 			}()
 //line use.kt:52:29
 			defer func() {
@@ -404,8 +427,8 @@ func Early() int {
 						panic(e)
 					}
 				}
+//line use.kt:52:29
 			}()
-//line use.kt:53:9
 			fmt.Println("early " + _t1.Name)
 			if _t1.Name == "e" {
 //line use.kt:54:28
@@ -419,7 +442,9 @@ func Early() int {
 			_t2 = 6
 //line use.kt:52:29
 			return
+//line use.kt:52:29
 		}()
+//line use.kt:54:28
 		if _t3 == 1 {
 //line use.kt:54:28
 			return _t4
@@ -440,8 +465,8 @@ func Ordered() {
 		defer func() {
 //line use.kt:66:9
 			fmt.Println("finally")
+//line use.kt:62:5
 		}()
-//line use.kt:63:25
 		_t1 := NewRes("f", false)
 //line use.kt:63:25
 		for {
@@ -471,12 +496,15 @@ func Ordered() {
 											primary.AddSuppressed(closeException)
 										}
 									}
+//line use.kt:63:25
 								}()
 //line use.kt:63:25
 								_t1.Close()
+//line use.kt:63:25
 							}()
 						}
 					}
+//line use.kt:63:25
 				}()
 //line use.kt:63:25
 				defer func() {
@@ -491,17 +519,20 @@ func Ordered() {
 							panic(e)
 						}
 					}
+//line use.kt:63:25
 				}()
 //line use.kt:63:31
 				fmt.Println("in use")
 //line use.kt:63:25
 				return
+//line use.kt:63:25
 			}()
 //line use.kt:63:25
 			break
 		}
 //line use.kt:64:9
 		fmt.Println("after use")
+//line use.kt:62:5
 	}()
 }
 

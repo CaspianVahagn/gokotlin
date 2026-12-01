@@ -60,9 +60,10 @@ func Parse(n int) string {
 					panic(_t2)
 				}
 			}
+//line try_catch_more.kt:9:29
 		}()
-//line try_catch_more.kt:10:5
 		_t1 = "ok " + strconv.Itoa(Fail(n))
+//line try_catch_more.kt:9:29
 	}()
 //line try_catch_more.kt:13:2
 	return _t1
@@ -87,9 +88,11 @@ func Show(n int) {
 					panic(_t2)
 				}
 			}
+//line try_catch_more.kt:16:13
 		}()
 //line try_catch_more.kt:16:19
 		_t1 = Fail(n)
+//line try_catch_more.kt:16:13
 	}()
 //line try_catch_more.kt:16:5
 	fmt.Println(_t1)
@@ -104,8 +107,8 @@ func Early(n int) {
 		defer func() {
 //line try_catch_more.kt:25:9
 			fmt.Println("early finally")
+//line try_catch_more.kt:21:5
 		}()
-//line try_catch_more.kt:22:13
 		if n > 0 {
 //line try_catch_more.kt:22:20
 			_t1 = true
@@ -114,8 +117,8 @@ func Early(n int) {
 		}
 //line try_catch_more.kt:23:9
 		fmt.Println("no early return")
+//line try_catch_more.kt:21:5
 	}()
-//line try_catch_more.kt:22:20
 	if _t1 {
 //line try_catch_more.kt:22:20
 		return
@@ -144,9 +147,10 @@ func InLambdas() int {
 						panic(_t2)
 					}
 				}
+//line try_catch_more.kt:33:9
 			}()
-//line try_catch_more.kt:34:13
 			_t1 = Fail(n)
+//line try_catch_more.kt:33:9
 		}()
 //line try_catch_more.kt:37:10
 		return _t1
@@ -170,9 +174,11 @@ func InLambdas() int {
 						panic(_t2)
 					}
 				}
+//line try_catch_more.kt:41:16
 			}()
 //line try_catch_more.kt:41:22
 			_t1 = Fail(i)
+//line try_catch_more.kt:41:16
 		}()
 //line try_catch_more.kt:41:9
 		sum += _t1
@@ -192,8 +198,8 @@ func TwoLevels() {
 			defer func() {
 //line try_catch_more.kt:68:13
 				fmt.Println("outer finally " + strconv.Itoa(i))
+//line try_catch_more.kt:59:9
 			}()
-//line try_catch_more.kt:60:13
 			var _t2 int
 //line try_catch_more.kt:60:13
 			func() {
@@ -201,8 +207,8 @@ func TwoLevels() {
 				defer func() {
 //line try_catch_more.kt:65:17
 					fmt.Println("inner finally " + strconv.Itoa(i))
+//line try_catch_more.kt:60:13
 				}()
-//line try_catch_more.kt:61:21
 				if i == 3 {
 //line try_catch_more.kt:61:29
 					_t2 = 1
@@ -218,8 +224,8 @@ func TwoLevels() {
 				}
 //line try_catch_more.kt:63:17
 				fmt.Println("inner " + strconv.Itoa(i))
+//line try_catch_more.kt:60:13
 			}()
-//line try_catch_more.kt:61:29
 			if _t2 == 1 {
 //line try_catch_more.kt:61:29
 				_t1 = 1
@@ -233,6 +239,7 @@ func TwoLevels() {
 //line try_catch_more.kt:62:29
 				return
 			}
+//line try_catch_more.kt:59:9
 		}()
 //line try_catch_more.kt:61:29
 		if _t1 == 1 {
@@ -280,10 +287,12 @@ func Names(n int) string {
 					panic(_t3)
 				}
 			}
+//line try_catch_more.kt:76:5
 		}()
-//line try_catch_more.kt:77:9
 		Fail(n)
+//line try_catch_more.kt:76:5
 	}()
+//line try_catch_more.kt:79:9
 	if _t1 {
 //line try_catch_more.kt:79:9
 		return _t2
@@ -312,10 +321,12 @@ func Names(n int) string {
 					panic(_t6)
 				}
 			}
+//line try_catch_more.kt:83:5
 		}()
-//line try_catch_more.kt:84:9
 		Fail(n + 1)
+//line try_catch_more.kt:83:5
 	}()
+//line try_catch_more.kt:86:9
 	if _t4 {
 //line try_catch_more.kt:86:9
 		return _t5
@@ -355,10 +366,12 @@ func Duplicates(n int) string {
 					panic(_t3)
 				}
 			}
+//line try_catch_more.kt:93:5
 		}()
-//line try_catch_more.kt:94:9
 		Fail(n)
+//line try_catch_more.kt:93:5
 	}()
+//line try_catch_more.kt:96:9
 	if _t1 {
 //line try_catch_more.kt:96:9
 		return _t2
@@ -388,12 +401,13 @@ func Attempt[T any](value T, n int) T {
 					panic(_t2)
 				}
 			}
+//line try_catch_more.kt:108:5
 		}()
-//line try_catch_more.kt:109:9
 		Fail(n)
 		_t1 = value
 //line try_catch_more.kt:110:9
 		return
+//line try_catch_more.kt:108:5
 	}()
 //line try_catch_more.kt:110:9
 	return _t1
@@ -431,11 +445,13 @@ func main() {
 						panic(_t3)
 					}
 				}
+//line try_catch_more.kt:124:13
 			}()
 //line try_catch_more.kt:124:13
 			_t1 = Fail(3)
 //line try_catch_more.kt:124:13
 			return
+//line try_catch_more.kt:124:13
 		}()
 //line try_catch_more.kt:124:13
 		break
@@ -463,11 +479,13 @@ func main() {
 						panic(_t4)
 					}
 				}
+//line try_catch_more.kt:125:13
 			}()
 //line try_catch_more.kt:125:13
 			_t2 = Fail(4) + 1
 //line try_catch_more.kt:125:13
 			return
+//line try_catch_more.kt:125:13
 		}()
 //line try_catch_more.kt:125:13
 		break

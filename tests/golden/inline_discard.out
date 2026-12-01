@@ -1,0 +1,11 @@
+using b
+close b
+after discarded
+using e
+close e
+close c
+caught never c
+neverCompletes 6
+in d
+close d
+returnInside 5

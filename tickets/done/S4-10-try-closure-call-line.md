@@ -30,8 +30,8 @@ A frame of a `try` in a stack trace reports the Kotlin line of the statement tha
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-02
+- Summary: `compiler/goast/src/main/kotlin/gokotlin/goast/Printer.kt`: a direct call of a func literal that has a position (`Call.fn is FuncLit` with `pos`, `funcLit` / `block(closing = ...)`) marks that position before its closing `}`, so the `}()` line is written after a `//line` of its own, at column 1, on the line the statement is at. The try lowering (IrToGo) already gives the try, catch and finally closures the `try` position, so the `}()` of each one maps to the `try` line. The generic rule also covers an immediately-invoked lambda (`lambdas.go`, `toplevel_props.go`: one `//line` added each), which is the same mechanism and not a new kind of directive.
+- Deviations from ticket/spec (+ ADR link): the ticket's line numbers (32, 38) are stale: in `tests/golden/stacktrace.kt` the `try` is on line 36 and the `catch` on 38, so the frame is `stacktrace.kt:36`. `stacktrace.panic` gets `main.Rethrowing (` / `stacktrace.kt:36)` after the existing 37 frame (the runner checks lines as substrings, not in order). The try-closure directives also change the `.go` of `try_catch*`, `exceptions_*`, `stacktrace`, `use`, `result`, `delegation_*`, `lambdas`, `toplevel_props`, `preconditions`, `runtime_panics`, `throw_uncaught`, `todo_nothing`, `value_class_require` (only `//line` lines were added).
+- Findings / open questions added to docs/open-questions.md: Q147 resolved.
+- Verification: `./gradlew check` pass (unit tests, LineCoverageTest, 127 goldens); `git diff` on `tests/golden/*.go` for this ticket adds `//line` lines only; `gofmt -l` and `go vet` run by the golden runner on every case.

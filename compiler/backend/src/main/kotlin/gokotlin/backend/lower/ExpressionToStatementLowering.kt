@@ -327,8 +327,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
      * True when [e] never completes: its type is `Nothing`, or it is a `throw`, or a block whose last statement is one (the inliner
      * types the body of `TODO()` in `fun f(): Int = TODO()` as `Unit`).
      */
-    private fun neverCompletes(e: IrExpression): Boolean =
-        e.type.isNothing() || e is IrThrow || (e is IrContainerExpression && (e.statements.lastOrNull() as? IrExpression)?.let(::neverCompletes) == true)
+    private fun neverCompletes(e: IrExpression): Boolean = cannotComplete(e)
 
     /**
      * A comparison or negation of constants and reads, whose value nobody uses: `index >= 0` left over when an inlined function's
@@ -665,7 +664,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         when {
             e is IrContainerExpression && e.statements.isNotEmpty() -> {
                 if (target == null) incrementOf(e)?.let { out += it; return }
-                for (s in e.statements.dropLast(1)) statement(s, out)
+                // the statements after a `Nothing` statement of a branch body are unreachable (S4-11): dropped, as in `container`
+                for (s in e.statements.dropLast(1)) { statement(s, out); if (terminates(s)) return }
                 when (val last = e.statements.last()) {
                     is IrExpression -> into(last, target, out)
                     else -> statement(last, out)

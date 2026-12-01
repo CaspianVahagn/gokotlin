@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
 
@@ -133,3 +134,15 @@ internal fun isRangesFunction(e: IrExpression, name: String): Boolean {
 }
 
 internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asString()
+
+/**
+ * True when [e] never completes normally (S4-11): its type is `Nothing`, it is a `throw`, a block whose last statement is one, or a `try`
+ * whose body and every catch never complete (the try is typed `Unit` when it is a statement, though nothing follows it). A jump
+ * (`return`, `break`) is `Nothing`-typed too. Go sees the same: a statement after it is unreachable, and a loop that ends with it needs no `break`.
+ */
+internal fun cannotComplete(e: IrExpression): Boolean = when {
+    e.type.isNothing() || e is IrThrow -> true
+    e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
+    e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true
+    else -> false
+}

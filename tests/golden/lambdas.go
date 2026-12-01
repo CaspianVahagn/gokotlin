@@ -98,5 +98,6 @@ func main() {
 	fmt.Println(func() int {
 //line lambdas.kt:31:17
 		return 42
+//line lambdas.kt:31:13
 	}())
 }

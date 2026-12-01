@@ -7,7 +7,7 @@ fun main() {
     println(none.all { it > 0 })
     println(none.any { it > 0 })
     println("[" + none.joinToString("+") + "]")
-    // no element: Kotlin throws NoSuchElementException (S4-02); until then this is a Go panic
+    // no element: Kotlin throws NoSuchElementException (S4-08), uncaught here
     println(none.first())
     println("unreachable")
 }

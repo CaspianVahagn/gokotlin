@@ -94,10 +94,10 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S4-05 | `Result<T>`, `runCatching` | S4-02, S3-13 | drone |
 | [x] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
 | [x] | S4-07 | Kotlin-level failure tests: `require` in a value class `init`, `lazy` retry (S3-14 / S3-16 follow-up) | S4-02, S2-09 | drone |
-| [ ] | S4-08 | The standard library throws real exception types (`NoSuchElementException`, ...) instead of string panics | S4-02 | drone |
+| [x] | S4-08 | The standard library throws real exception types (`NoSuchElementException`, ...) instead of string panics | S4-02 | drone |
 | [ ] | S4-09 | Go runtime panic follow-ups: `GoError` cause, Kotlin-level GoError / RuntimeException tests (S4-03 follow-up, Q140, Q141) | S4-03 | drone |
-| [ ] | S4-10 | `//line` of the call that closes a try closure (the frame of a try shows the next line; follow-up of S4-06) | S4-06, S0-07 | drone |
-| [ ] | S4-11 | Discarded inline results and `return` after never-completing blocks (go vet; Q143, Q144) | S4-04 | drone |
+| [x] | S4-10 | `//line` of the call that closes a try closure (the frame of a try shows the next line; follow-up of S4-06) | S4-06, S0-07 | drone |
+| [x] | S4-11 | Discarded inline results and `return` after never-completing blocks (go vet; Q143, Q144) | S4-04 | drone |
 
 ## S5 · Go interop (M3)
 | ✓ | ID | Title | Depends on | Route |
@@ -106,7 +106,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S5-02 | gokt-bind: interface satisfaction | S5-01 | drone |
 | [x] | S5-03 | Binding cache | S5-01 | drone |
 | [ ] | S5-04 | Kotlin stub generator | S5-02, S3-13, S4-01 | scout |
-| [ ] | S5-05 | Intrinsics: `defer`, `go`, `ptr`, `deref` | S1-07 | drone |
+| [x] | S5-05 | Intrinsics: `defer`, `go`, `ptr`, `deref` | S1-07 | drone |
 | [ ] | S5-06 | `Chan<T>` + `select` | S5-05, S3-13 | scout |
 | [ ] | S5-07 | Codegen for calls into Go (errors, tuples, deref, imports) | S5-04 | scout |
 | [ ] | S5-08 | Kotlin classes implementing Go interfaces | S5-07 | scout |

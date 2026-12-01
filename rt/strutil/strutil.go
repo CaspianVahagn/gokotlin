@@ -1,12 +1,13 @@
 // Package strutil holds the String conversions of the gokotlin stdlib that have no one-line Go mapping (S2-07).
 //
-// Lengths are byte lengths (D7). A malformed number panics with Kotlin's NumberFormatException message until the
-// exception types exist (S4-02).
+// Lengths are byte lengths (D7). A malformed number panics with a Kotlin NumberFormatException (S4-08).
 package strutil
 
 import (
 	"strconv"
 	"strings"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 // Atoi is Kotlin's String.toInt: a decimal Int, or a panic on bad input.
@@ -82,6 +83,6 @@ func Bytes(s string) []int8 {
 	return out
 }
 
-func numberFormatError(s string) string {
-	return "NumberFormatException: For input string: \"" + s + "\""
+func numberFormatError(s string) rt.Throwable {
+	return rt.NewNumberFormatException(rt.Ptr("For input string: \""+s+"\""), nil)
 }

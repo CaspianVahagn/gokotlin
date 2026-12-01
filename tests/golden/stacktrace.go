@@ -75,13 +75,13 @@ func Guarded() int {
 					panic(_t2)
 				}
 			}
+//line stacktrace.kt:15:5
 		}()
-//line stacktrace.kt:16:9
 		_t1 = Level1(4)
 //line stacktrace.kt:16:9
 		return
+//line stacktrace.kt:15:5
 	}()
-//line stacktrace.kt:16:9
 	return _t1
 }
 
@@ -115,13 +115,13 @@ func Rethrowing() int {
 					panic(_t2)
 				}
 			}
+//line stacktrace.kt:36:5
 		}()
-//line stacktrace.kt:37:9
 		_t1 = Level1(1)
 //line stacktrace.kt:37:9
 		return
+//line stacktrace.kt:36:5
 	}()
-//line stacktrace.kt:37:9
 	return _t1
 }
 

@@ -137,7 +137,7 @@ func Biggest[T any](xs []T) T {
 //line generics_stdlib.kt:16:54
 		if len(xs) == 0 {
 //line generics_stdlib.kt:16:54
-			panic("Collection is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 		}
 //line generics_stdlib.kt:16:54
 		best := xs[0]

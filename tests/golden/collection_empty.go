@@ -97,7 +97,7 @@ func main() {
 //line collection_empty.kt:11:18
 	if len(none) == 0 {
 //line collection_empty.kt:11:18
-		panic("List is empty.")
+		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 	}
 //line collection_empty.kt:11:5
 	fmt.Println(none[0])

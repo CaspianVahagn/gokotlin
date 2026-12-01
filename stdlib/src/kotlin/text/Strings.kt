@@ -74,7 +74,7 @@ public fun String.runeCount(): Int
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Bytes(\$0)")
 public fun String.bytes(): List<Byte>
 
-/** A decimal `Int`; a bad input is a Go panic with Kotlin's NumberFormatException message until S4-02. */
+/** A decimal `Int`; a bad input throws Kotlin's `NumberFormatException` (S4-08). */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Atoi(\$0)")
 public fun String.toInt(): Int
 

@@ -29,8 +29,8 @@ S2-09 added `terminates` / `neverCompletes` in ExpressionToStatementLowering (st
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-02
+- Summary: the shapes of Q143/Q144 are in `tests/golden/inline_discard.kt` (discarded `use` result at statement level, also inside a `try`; `throw` inside a `use` in a `try`; `return` inside a `use` followed by `return`). Causes and fixes: (1) `ExpressionToStatementLowering.into` kept the statements after a `Nothing` statement of a branch body (a `try` body, a catch, a `when` branch), so a `break` after a `throw` reached IrToGo, which made an extra `return` and an unconditional `break` in the closure; it now stops after the terminator as `container` does. (2) `ReturnableBlocks` appended the fall-through `break` of the `for { ...; break }` wrapper after a `try` typed `Unit` whose body and catches cannot complete, which made `missing return`; a shared `cannotComplete` (lower/LowerUtil.kt) now covers `Nothing` types, `throw`, blocks and `try`, and is used by `neverCompletes`, the wrapper, and `IrToGo.tryStatement` (a try that cannot complete makes its last jump unconditional, no flag). (3) Q143: `ReturnableBlocks.mark` had no `IrTry` case, so the result of a `use` discarded in a `try` body got a `var _t int` nobody read; a try body and its catches now take the statement position of the try.
+- Deviations from ticket/spec (+ ADR link): none. The Go golden contains one `panic(rt.Unreachable())` after the closure of a `try` in a loop body (Q149), which the existing rule for a try with no escapes emits.
+- Findings / open questions added to docs/open-questions.md: Q149; Q143 and Q144 resolved.
+- Verification: `./gradlew goldenTest -Pcase=inline_discard` pass; `./gradlew check` pass (126 cases, LineCoverageTest includes `tests/golden/inline_discard.kt`).

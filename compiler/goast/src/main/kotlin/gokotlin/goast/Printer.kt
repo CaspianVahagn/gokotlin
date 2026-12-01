@@ -232,13 +232,20 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     // ------------------------------------------------------------ statements
 
     /** Block `{ ... }` without trailing newline. */
-    private fun block(b: Block, emptyInline: Boolean = false) {
+    private fun block(b: Block, emptyInline: Boolean = false, closing: SourcePos? = null) {
         if (b.stmts.isEmpty() && emptyInline) { w("{}"); return }
         w("{"); nl()
         indent++
         litScope(true) { b.stmts.forEach { stmt(it) } }
         indent--
+        // the line of `}` (and of the `()` that calls a func literal) is the line of [closing]: statements end their lines, so this is at line start
+        mark(closing)
         w("}")
+    }
+
+    private fun funcLit(e: FuncLit, closing: SourcePos?) {
+        w("func"); signature(e.sig); w(" ")
+        litScope(true) { block(e.body, emptyInline = true, closing = closing) }
     }
 
     private fun stmtList(list: List<GoStmt>) {
@@ -408,7 +415,9 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
             is Slice -> slice(e, depth)
             is TypeAssert -> { expr(e.x, HIGHEST_PREC, depth); w(".("); type(e.type); w(")") }
             is Call -> {
-                expr(e.fn, HIGHEST_PREC, depth)
+                // S4-10: a func literal called at once (a `try` closure) with a position: its closing `}()` maps to that position
+                val fn = e.fn
+                if (fn is FuncLit && fn.pos != null && e.targs.isEmpty()) funcLit(fn, fn.pos) else expr(fn, HIGHEST_PREC, depth)
                 if (e.targs.isNotEmpty()) { w("["); join(e.targs) { type(it) }; w("]") }
                 w("(")
                 litScope(true) {
@@ -428,10 +437,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 w("}")
                 if (wrap) w(")")
             }
-            is FuncLit -> {
-                w("func"); signature(e.sig); w(" ")
-                litScope(true) { block(e.body, emptyInline = true) }
-            }
+            is FuncLit -> funcLit(e, closing = null)
             is Conversion -> {
                 val t = e.type
                 val needParens = t is GoType.Pointer || t is GoType.Func || (t is GoType.Chan && t.dir == ChanDir.RECV)

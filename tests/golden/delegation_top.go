@@ -53,6 +53,7 @@ var Quiet = func() *rt.Lazy[int] {
 	}
 //line delegation_top.kt:11:19
 	return _t3
+//line delegation_top.kt:11:19
 }()
 
 //line delegation_top.kt:11:1
@@ -82,6 +83,7 @@ var Published = func() *rt.Lazy[string] {
 	}
 //line delegation_top.kt:16:26
 	return _t3
+//line delegation_top.kt:16:26
 }()
 
 //line delegation_top.kt:16:1

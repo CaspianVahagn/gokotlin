@@ -260,6 +260,32 @@ func NewIllegalArgumentExceptionCause(cause Throwable) IllegalArgumentException 
 	return NewIllegalArgumentException(CauseMessage(cause), cause)
 }
 
+// NumberFormatException is `kotlin.NumberFormatException` (S4-08): an IllegalArgumentException, raised by String.toInt and toDouble.
+type NumberFormatException interface {
+	IllegalArgumentException
+	isNumberFormatException()
+}
+
+// NumberFormatExceptionBase is the struct of `NumberFormatException`; a subclass embeds it.
+type NumberFormatExceptionBase struct{ IllegalArgumentExceptionBase }
+
+func (*NumberFormatExceptionBase) isNumberFormatException() {}
+
+// Kind is the name of the Kotlin class.
+func (*NumberFormatExceptionBase) Kind() string { return "NumberFormatException" }
+
+// NewNumberFormatException is `NumberFormatException(message, cause)`.
+func NewNumberFormatException(message *string, cause Throwable) NumberFormatException {
+	b := &NumberFormatExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNumberFormatExceptionCause is `NumberFormatException(cause)`: the message is the text of the cause.
+func NewNumberFormatExceptionCause(cause Throwable) NumberFormatException {
+	return NewNumberFormatException(CauseMessage(cause), cause)
+}
+
 // IllegalStateException is `kotlin.IllegalStateException`.
 type IllegalStateException interface {
 	RuntimeException

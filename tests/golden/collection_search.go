@@ -77,7 +77,7 @@ loop:
 			}
 		}
 //line collection_search.kt:12:16
-		panic("Collection contains no element matching the predicate.")
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line collection_search.kt:12:5
 	fmt.Println(_t3)
@@ -101,7 +101,7 @@ loop2:
 			}
 		}
 //line collection_search.kt:13:16
-		panic("Collection contains no element matching the predicate.")
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line collection_search.kt:13:5
 	fmt.Println(_t4)

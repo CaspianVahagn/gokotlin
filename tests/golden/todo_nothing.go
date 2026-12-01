@@ -61,9 +61,10 @@ func main() {
 					panic(_t2)
 				}
 			}
+//line todo_nothing.kt:17:5
 		}()
-//line todo_nothing.kt:18:9
 		fmt.Println(Pick(false))
+//line todo_nothing.kt:17:5
 	}()
 //line todo_nothing.kt:22:18
 	var _t1 int
@@ -93,9 +94,10 @@ func main() {
 					panic(_t3)
 				}
 			}
+//line todo_nothing.kt:24:5
 		}()
-//line todo_nothing.kt:25:9
 		Later()
+//line todo_nothing.kt:24:5
 	}()
 //line todo_nothing.kt:29:5
 	func() {
@@ -113,9 +115,10 @@ func main() {
 					panic(_t4)
 				}
 			}
+//line todo_nothing.kt:29:5
 		}()
-//line todo_nothing.kt:30:9
 		Unfinished()
+//line todo_nothing.kt:29:5
 	}()
 //line todo_nothing.kt:34:5
 	fmt.Println("end")

@@ -60,9 +60,10 @@ func main() {
 					panic(_t1)
 				}
 			}
+//line delegation_retry.kt:15:5
 		}()
-//line delegation_retry.kt:16:9
 		fmt.Println(h.V())
+//line delegation_retry.kt:15:5
 	}()
 //line delegation_retry.kt:20:5
 	fmt.Println(h.V())

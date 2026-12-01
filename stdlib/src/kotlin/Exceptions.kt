@@ -62,6 +62,20 @@ public open class IllegalArgumentException : RuntimeException {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+public open class NumberFormatException : IllegalArgumentException {
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNumberFormatException(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNumberFormatException(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNumberFormatException(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNumberFormatExceptionCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 public open class IllegalStateException : RuntimeException {
     @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewIllegalStateException(nil, nil)")
     public constructor() : super()

@@ -56,7 +56,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -235,7 +235,7 @@ object TypeMapper {
 
     /** The stdlib exception classes (`stdlib/src/kotlin/Throwable.kt`, `Exceptions.kt`), each the Go interface of the same name in `rt`; keep in step with `rt/throwable.go`. */
     val EXCEPTIONS: Set<String> = linkedSetOf(
-        "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "IllegalStateException", "NullPointerException",
+        "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "NumberFormatException", "IllegalStateException", "NullPointerException",
         "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException",
         "NotImplementedError", "GoError",
     )
@@ -248,6 +248,13 @@ object TypeMapper {
 
     /** An exception is the Go interface `rt.X`: `nil` is null, nullable or not. */
     private fun exceptionType(type: IrType): GoType? = exceptionClass(type)?.let { GoType.Named("rt", exceptionName(it)!!) }
+
+    /** `Ptr<T>` (S5-05, stdlib/src/gokotlin/Interop.kt) is the Go pointer `*T`: `ptr(x)` and `deref(p)` are `&x` and `*p`. */
+    private fun pointerType(type: IrType): GoType? {
+        if (fqName(type) != "kotlin.Ptr" || type !is IrSimpleType) return null
+        val arg = (type.arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Pointer(typeArgument(arg) ?: return null)
+    }
 
     /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). */
     private fun lazyType(type: IrType): GoType? {
@@ -441,6 +448,8 @@ object TypeMapper {
     fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) }
         // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
         ?: if (fq == "kotlin.text.StringBuilder") GoType.Pointer(GoType.Named("strings", "Builder")) else null
+        // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
+        ?: if (fq == "gokotlin.sync.WaitGroup") GoType.Pointer(GoType.Named("sync", "WaitGroup")) else null
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }

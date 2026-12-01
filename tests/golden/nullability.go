@@ -385,7 +385,7 @@ func Initial(s *string) *rune {
 				break loop
 			}
 //line nullability.kt:64:78
-			panic("Char sequence is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line nullability.kt:64:78
 		_t1 = rt.Ptr(_t3)

@@ -70,7 +70,7 @@ loop:
 			break loop
 		}
 //line strings.kt:30:21
-		panic("Char sequence is empty.")
+		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
 //line strings.kt:30:5
 	fmt.Println(string(_t2))
@@ -80,7 +80,7 @@ loop:
 //line strings.kt:31:21
 		if len("hello") == 0 {
 //line strings.kt:31:21
-			panic("Char sequence is empty.")
+			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
 //line strings.kt:31:21
 		result := ' '

@@ -245,6 +245,8 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 e.statements.forEachIndexed { i, s -> mark(s, i < n - 1 || stmt || isUnitish(e.type)) }
             }
             is IrWhen -> e.branches.forEach { mark(it.condition, false); mark(it.result, stmt || isUnitish(e.type)) }
+            // the value of a `try` body or catch is the value of the try: a discarded try discards it too (S4-11, `use` as a statement)
+            is IrTry -> { mark(e.tryResult, stmt || isUnitish(e.type)); e.catches.forEach { mark(it.result, stmt || isUnitish(e.type)) }; mark(e.finallyExpression, true) }
             is IrLoop -> { mark(e.condition, false); mark(e.body, true) }
             is IrTypeOperatorCall -> mark(e.argument, e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT)
             else -> e.acceptChildren(object : IrVisitorVoid() {
@@ -441,7 +443,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         val out = ArrayList<IrStatement>()
         if (tmp != null) out += tmp
         if (needsJump) {
-            if (body.lastOrNull()?.let { it is IrExpression && it.type.isNothing() } != true) body += IrBreakImpl(s, e, b.nothingType, loop)
+            if (body.lastOrNull()?.let { it is IrExpression && cannotComplete(it) } != true) body += IrBreakImpl(s, e, b.nothingType, loop)
             loop.condition = IrConstImpl(s, e, b.booleanType, IrConstKind.Boolean, true)
             loop.body = IrBlockImpl(s, e, b.unitType, null, body)
             out += loop

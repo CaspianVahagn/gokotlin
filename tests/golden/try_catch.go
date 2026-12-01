@@ -133,9 +133,10 @@ func Order(n int) {
 					panic(_t1)
 				}
 			}
+//line try_catch.kt:15:5
 		}()
-//line try_catch.kt:16:9
 		fmt.Println("risky " + strconv.Itoa(Risky(n)))
+//line try_catch.kt:15:5
 	}()
 }
 
@@ -160,9 +161,10 @@ func Safe(n int) int {
 					panic(_t2)
 				}
 			}
+//line try_catch.kt:28:13
 		}()
-//line try_catch.kt:29:9
 		_t1 = Risky(n)
+//line try_catch.kt:28:13
 	}()
 //line try_catch.kt:28:5
 	x := _t1
@@ -181,6 +183,7 @@ func WithFinally(n int) int {
 		defer func() {
 //line try_catch.kt:48:9
 			fmt.Println("finally " + strconv.Itoa(n))
+//line try_catch.kt:40:5
 		}()
 //line try_catch.kt:40:5
 		defer func() {
@@ -201,8 +204,8 @@ func WithFinally(n int) int {
 					panic(_t3)
 				}
 			}
+//line try_catch.kt:40:5
 		}()
-//line try_catch.kt:41:13
 		if n == 1 {
 //line try_catch.kt:41:21
 			_t2 = 10
@@ -217,8 +220,8 @@ func WithFinally(n int) int {
 //line try_catch.kt:43:21
 			panic(rt.NewIllegalArgumentException(rt.Ptr("two"), nil))
 		}
+//line try_catch.kt:40:5
 	}()
-//line try_catch.kt:41:21
 	if _t1 {
 //line try_catch.kt:41:21
 		return _t2
@@ -245,13 +248,14 @@ func Rethrow() rt.Throwable {
 					panic(_t1)
 				}
 			}
+//line try_catch.kt:56:5
 		}()
-//line try_catch.kt:57:9
 		func() {
 //line try_catch.kt:57:9
 			defer func() {
 //line try_catch.kt:62:13
 				fmt.Println("inner finally")
+//line try_catch.kt:57:9
 			}()
 //line try_catch.kt:57:9
 			defer func() {
@@ -267,10 +271,12 @@ func Rethrow() rt.Throwable {
 						panic(_t2)
 					}
 				}
+//line try_catch.kt:57:9
 			}()
-//line try_catch.kt:58:13
 			panic(NewAppEx("inner"))
+//line try_catch.kt:57:9
 		}()
+//line try_catch.kt:56:5
 	}()
 //line try_catch.kt:67:5
 	return seen
@@ -293,8 +299,8 @@ func Replaced() {
 					panic(_t1)
 				}
 			}
+//line try_catch.kt:72:5
 		}()
-//line try_catch.kt:73:9
 		func() {
 //line try_catch.kt:73:9
 			defer func() {
@@ -314,10 +320,12 @@ func Replaced() {
 						panic(_t2)
 					}
 				}
+//line try_catch.kt:73:9
 			}()
-//line try_catch.kt:74:13
 			panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
+//line try_catch.kt:73:9
 		}()
+//line try_catch.kt:72:5
 	}()
 //line try_catch.kt:82:5
 	func() {
@@ -335,8 +343,8 @@ func Replaced() {
 					panic(_t3)
 				}
 			}
+//line try_catch.kt:82:5
 		}()
-//line try_catch.kt:83:9
 		func() {
 //line try_catch.kt:83:9
 			defer func() {
@@ -346,12 +354,14 @@ func Replaced() {
 //line try_catch.kt:87:23
 					panic(rt.NewIllegalArgumentException(rt.Ptr("third"), nil))
 				}
+//line try_catch.kt:83:9
 			}()
-//line try_catch.kt:84:13
 			panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
+//line try_catch.kt:83:9
 		}()
 //line try_catch.kt:83:9
 		panic(rt.Unreachable())
+//line try_catch.kt:82:5
 	}()
 }
 
@@ -372,9 +382,10 @@ func AlwaysThrows() int {
 					panic(_t1)
 				}
 			}
+//line try_catch.kt:96:5
 		}()
-//line try_catch.kt:97:9
 		panic(NewAppEx("one"))
+//line try_catch.kt:96:5
 	}()
 //line try_catch.kt:96:5
 	panic(rt.Unreachable())
@@ -390,8 +401,8 @@ func Loops() {
 			defer func() {
 //line try_catch.kt:111:13
 				fmt.Println("end " + strconv.Itoa(i))
+//line try_catch.kt:106:9
 			}()
-//line try_catch.kt:107:17
 			if i == 2 {
 //line try_catch.kt:107:25
 				_t1 = 1
@@ -407,8 +418,8 @@ func Loops() {
 			}
 //line try_catch.kt:109:13
 			fmt.Println("i " + strconv.Itoa(i))
+//line try_catch.kt:106:9
 		}()
-//line try_catch.kt:107:25
 		if _t1 == 1 {
 //line try_catch.kt:107:25
 			continue
@@ -442,8 +453,8 @@ outer:
 							panic(_t3)
 						}
 					}
+//line try_catch.kt:117:13
 				}()
-//line try_catch.kt:118:17
 				k++
 				if j == 2 {
 //line try_catch.kt:119:29
@@ -458,6 +469,7 @@ outer:
 //line try_catch.kt:120:28
 					return
 				}
+//line try_catch.kt:117:13
 			}()
 //line try_catch.kt:119:29
 			if _t2 == 1 {
@@ -487,8 +499,8 @@ func Leaving(n int) string {
 			defer func() {
 //line try_catch.kt:136:13
 				fmt.Println("f" + strconv.Itoa(i))
+//line try_catch.kt:132:9
 			}()
-//line try_catch.kt:133:17
 			if i == n {
 //line try_catch.kt:133:25
 				_t2 = "return " + strconv.Itoa(i)
@@ -504,8 +516,8 @@ func Leaving(n int) string {
 //line try_catch.kt:134:25
 				return
 			}
+//line try_catch.kt:132:9
 		}()
-//line try_catch.kt:133:25
 		if _t1 == 1 {
 //line try_catch.kt:133:25
 			return _t2
@@ -541,13 +553,13 @@ func AlwaysReturns(n int) int {
 					panic(_t2)
 				}
 			}
+//line try_catch.kt:144:5
 		}()
-//line try_catch.kt:145:9
 		_t1 = Risky(n)
 //line try_catch.kt:145:9
 		return
+//line try_catch.kt:144:5
 	}()
-//line try_catch.kt:145:9
 	return _t1
 }
 
@@ -572,8 +584,8 @@ func Nested(n int) string {
 					panic(_t2)
 				}
 			}
+//line try_catch.kt:152:5
 		}()
-//line try_catch.kt:153:9
 		var _t3 bool
 //line try_catch.kt:153:9
 		var _t4 string
@@ -583,8 +595,8 @@ func Nested(n int) string {
 			defer func() {
 //line try_catch.kt:157:13
 				fmt.Println("nested finally")
+//line try_catch.kt:153:9
 			}()
-//line try_catch.kt:154:17
 			if n == 1 {
 //line try_catch.kt:154:25
 				panic(NewAppEx("a"))
@@ -598,6 +610,7 @@ func Nested(n int) string {
 //line try_catch.kt:155:25
 				return
 			}
+//line try_catch.kt:153:9
 		}()
 //line try_catch.kt:155:25
 		if _t3 {
@@ -610,6 +623,7 @@ func Nested(n int) string {
 		_t1 = "end of outer"
 //line try_catch.kt:159:9
 		return
+//line try_catch.kt:152:5
 	}()
 //line try_catch.kt:155:25
 	return _t1
@@ -634,9 +648,10 @@ func NullPointer(s *string) string {
 					panic(_t2)
 				}
 			}
+//line try_catch.kt:166:5
 		}()
-//line try_catch.kt:167:9
 		_t1 = "len " + strconv.Itoa(len(rt.Deref(s)))
+//line try_catch.kt:166:5
 	}()
 //line try_catch.kt:170:6
 	return _t1
@@ -661,9 +676,10 @@ func Cast(a any) string {
 					panic(_t2)
 				}
 			}
+//line try_catch.kt:173:5
 		}()
-//line try_catch.kt:174:10
 		_t1 = rt.As[string](a, "kotlin.String")
+//line try_catch.kt:173:5
 	}()
 //line try_catch.kt:177:6
 	return _t1
@@ -713,9 +729,10 @@ func main() {
 					panic(_t3)
 				}
 			}
+//line try_catch.kt:193:5
 		}()
-//line try_catch.kt:194:9
 		AlwaysThrows()
+//line try_catch.kt:193:5
 	}()
 //line try_catch.kt:198:5
 	Loops()
@@ -745,9 +762,10 @@ func main() {
 					panic(_t4)
 				}
 			}
+//line try_catch.kt:210:5
 		}()
-//line try_catch.kt:211:15
 		ColorValueOf("NOPE")
+//line try_catch.kt:210:5
 	}()
 //line try_catch.kt:215:5
 	func() {
@@ -762,9 +780,10 @@ func main() {
 					fmt.Println(e)
 				}
 			}
+//line try_catch.kt:215:5
 		}()
-//line try_catch.kt:216:9
 		panic(rt.NewThrowable(rt.Ptr("plain"), nil))
+//line try_catch.kt:215:5
 	}()
 }
 

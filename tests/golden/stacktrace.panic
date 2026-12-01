@@ -7,5 +7,7 @@ main.Level1 (
 stacktrace.kt:11)
 main.Rethrowing (
 stacktrace.kt:37)
+main.Rethrowing (
+stacktrace.kt:36)
 main.main (
 stacktrace.kt:47)

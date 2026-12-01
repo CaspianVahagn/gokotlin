@@ -34,9 +34,10 @@ func main() {
 					panic(_t1)
 				}
 			}
+//line runtime_panics.kt:5:5
 		}()
-//line runtime_panics.kt:6:9
 		fmt.Println(list[10])
+//line runtime_panics.kt:5:5
 	}()
 //line runtime_panics.kt:11:5
 	zero := 0
@@ -55,9 +56,10 @@ func main() {
 					panic(_t2)
 				}
 			}
+//line runtime_panics.kt:12:5
 		}()
-//line runtime_panics.kt:13:9
 		fmt.Println(1 / zero)
+//line runtime_panics.kt:12:5
 	}()
 //line runtime_panics.kt:18:5
 	func() {
@@ -75,9 +77,10 @@ func main() {
 					panic(_t3)
 				}
 			}
+//line runtime_panics.kt:18:5
 		}()
-//line runtime_panics.kt:19:9
 		fmt.Println(AsInt("text"))
+//line runtime_panics.kt:18:5
 	}()
 //line runtime_panics.kt:25:5
 	minus := -1
@@ -96,9 +99,10 @@ func main() {
 					panic(_t4)
 				}
 			}
+//line runtime_panics.kt:26:5
 		}()
-//line runtime_panics.kt:27:9
 		fmt.Println(list[minus])
+//line runtime_panics.kt:26:5
 	}()
 //line runtime_panics.kt:32:5
 	fmt.Println(list[1])

@@ -47,6 +47,7 @@ var Bucket = func() string {
 	}
 //line toplevel_props.kt:15:22
 	return _t1
+//line toplevel_props.kt:15:22
 }()
 
 //line toplevel_props.kt:18:5

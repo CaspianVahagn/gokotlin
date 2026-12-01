@@ -49,9 +49,10 @@ func main() {
 		defer func() {
 //line throw_uncaught.kt:13:9
 			fmt.Println("cleanup")
+//line throw_uncaught.kt:10:5
 		}()
-//line throw_uncaught.kt:11:9
 		fmt.Println(Load(""))
+//line throw_uncaught.kt:10:5
 	}()
 //line throw_uncaught.kt:15:5
 	fmt.Println("unreachable")

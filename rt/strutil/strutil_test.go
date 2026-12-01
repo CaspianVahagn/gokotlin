@@ -3,6 +3,8 @@ package strutil
 import (
 	"fmt"
 	"testing"
+
+	"github.com/gokotlin/gokotlin/rt"
 )
 
 func TestAtoi(t *testing.T) {
@@ -90,6 +92,37 @@ func TestMalformedPanics(t *testing.T) {
 			defer func() {
 				if recover() == nil {
 					t.Errorf("%s: no panic", tt.name)
+				}
+			}()
+			tt.f()
+		}()
+	}
+}
+
+func TestMalformedIsNumberFormatException(t *testing.T) {
+	tests := []struct {
+		name string
+		f    func()
+		text string
+	}{
+		{"Atoi", func() { Atoi("x1") }, `NumberFormatException: For input string: "x1"`},
+		{"ParseInt64", func() { ParseInt64("") }, `NumberFormatException: For input string: ""`},
+		{"ParseFloat", func() { ParseFloat("abc") }, `NumberFormatException: For input string: "abc"`},
+	}
+	for _, tt := range tests {
+		func() {
+			defer func() {
+				r := recover()
+				e, ok := r.(rt.NumberFormatException)
+				if !ok {
+					t.Errorf("%s: panic value %T is not a NumberFormatException", tt.name, r)
+					return
+				}
+				if !rt.Is[rt.IllegalArgumentException](e) {
+					t.Errorf("%s: NumberFormatException is not an IllegalArgumentException", tt.name)
+				}
+				if got := e.Error(); got != tt.text {
+					t.Errorf("%s: Error() = %q, want %q", tt.name, got, tt.text)
 				}
 			}()
 			tt.f()

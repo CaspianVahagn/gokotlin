@@ -50,11 +50,13 @@ func Chain() int {
 						return
 					}
 				}
+//line result.kt:5:13
 			}()
 //line result.kt:5:13
 			_t1 = rt.ResultSuccess[int](5)
 //line result.kt:5:13
 			return
+//line result.kt:5:13
 		}()
 //line result.kt:5:13
 		break
@@ -132,8 +134,8 @@ func Failing(n int) *rt.Result[int] {
 						return
 					}
 				}
+//line result.kt:13:12
 			}()
-//line result.kt:14:13
 			if n < 0 {
 //line result.kt:14:20
 				panic(NewParseError("negative " + strconv.Itoa(n)))
@@ -142,6 +144,7 @@ func Failing(n int) *rt.Result[int] {
 			_t1 = rt.ResultSuccess[int](n * 10)
 //line result.kt:13:12
 			return
+//line result.kt:13:12
 		}()
 //line result.kt:13:12
 		break
@@ -199,15 +202,17 @@ func Rethrow() rt.Throwable {
 					panic(_t7)
 				}
 			}
+//line result.kt:23:5
 		}()
-//line result.kt:24:11
 		if r.IsFailure() {
 //line result.kt:24:11
 			panic(r.Exception())
 		}
 //line result.kt:24:11
 		r.Value()
+//line result.kt:23:5
 	}()
+//line result.kt:26:9
 	if _t5 {
 //line result.kt:26:9
 		return _t6
@@ -236,11 +241,13 @@ func Divide(d int) *rt.Result[int] {
 						return
 					}
 				}
+//line result.kt:32:35
 			}()
 //line result.kt:32:35
 			_t1 = rt.ResultSuccess[int](10 / d)
 //line result.kt:32:35
 			return
+//line result.kt:32:35
 		}()
 //line result.kt:32:35
 		break
@@ -429,6 +436,7 @@ func main() {
 						return
 					}
 				}
+//line result.kt:49:31
 			}()
 //line result.kt:49:31
 			_t27 := _t25.Value()
@@ -436,6 +444,7 @@ func main() {
 			_t26 = rt.ResultSuccess[int](12 / (_t27 - 3))
 //line result.kt:49:31
 			return
+//line result.kt:49:31
 		}()
 //line result.kt:49:31
 		break
@@ -484,11 +493,13 @@ func main() {
 						return
 					}
 				}
+//line result.kt:52:13
 			}()
 //line result.kt:52:13
 			_t32 = rt.ResultSuccess[string]("text")
 //line result.kt:52:13
 			return
+//line result.kt:52:13
 		}()
 //line result.kt:52:13
 		break

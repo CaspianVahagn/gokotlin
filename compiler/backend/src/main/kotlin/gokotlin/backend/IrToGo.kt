@@ -10,6 +10,7 @@ import gokotlin.backend.codegen.IntrinsicException
 import gokotlin.backend.codegen.IntrinsicHoles
 import gokotlin.backend.codegen.IntrinsicSpec
 import gokotlin.backend.codegen.MutableLists
+import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.codegen.GoTyping
 import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
@@ -517,6 +518,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 val declared = c.symbol.owner.parameters.last().type
                 val v = exprAs(value, if (subst.isEmpty()) declared else declared.substitute(subst)) ?: return null
                 return assignment(target, c.origin, value, v, p) { a -> classes.readsSame(a, c) }
+            }
+            // `defer { … }` / `go { … }` (S5-05): the Go statement that calls the lambda's body as a func literal
+            when (kotlinFunction(c)) {
+                "defer" -> return lambdaStatement(c, "defer", p) { call, at -> Defer(call, at) }
+                "go" -> return lambdaStatement(c, "go", p) { call, at -> Go(call, at) }
             }
             when (val kind = Builtins.classify(c.symbol.owner, c.arguments.size)) {
                 is CalleeKind.PropertyWrite -> {
@@ -1091,7 +1097,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             t.finallyExpression?.let { f -> for (jump in escapesOf(listOf(f)).values) unsupported(jump, "return, break or continue that leaves a finally block (it would cancel the exception in flight)") }
             val escapes = escapesOf(listOf(t.tryResult) + t.catches.map { it.result })
             val keys = escapes.keys.toList()
-            val nothing = t.type.isNothing()
+            val nothing = t.type.isNothing() || cannotComplete(t.tryResult) && t.catches.all { cannotComplete(it.result) }
             if (fn is IrConstructor && EscapeKey.RETURN in keys) { unsupported(escapes.getValue(EscapeKey.RETURN), "return inside a try block of a constructor"); return }
             var flag: String? = null
             var result: String? = null
@@ -1261,10 +1267,34 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun number(v: Long, p: SourcePos?): GoExpr =
             if (v < 0) Unary("-", BasicLit(LitKind.INT, (if (v == Long.MIN_VALUE) "9223372036854775808" else (-v).toString()), p), p) else BasicLit.int(v, p)
 
+        /** The name of a function of the package `kotlin` that is an interop intrinsic (S5-05), or null. */
+        private fun kotlinFunction(c: IrCall): String? {
+            val callee = c.symbol.owner
+            if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin") return null
+            return callee.name.asString().takeIf { it == "defer" || it == "go" || it == "ptr" }
+        }
+
+        /**
+         * `defer { … }` / `go { … }` (S5-05) as the statement [stmt] of the lambda's body, a func literal called at once. Only a lambda literal is
+         * accepted, and a `defer` in a `try` closure is not: Go runs it when the closure exits, not at the end of the function.
+         */
+        private fun lambdaStatement(c: IrCall, name: String, p: SourcePos?, stmt: (Call, SourcePos?) -> GoStmt): GoStmt? {
+            val lambda = c.arguments.singleOrNull() as? IrFunctionExpression
+                ?: run { unsupported(c, "`$name` with something other than a lambda literal: the Go `$name` statement calls a func literal written in place (S5-05)"); return null }
+            if (name == "defer" && tryFrames.isNotEmpty()) { unsupported(c, "`defer` inside a try block (Go runs it when the try closure exits, not at the end of the function)"); return null }
+            val fn = funcLit(lambda.function) ?: return null
+            return stmt(Call(fn, pos = p), p)
+        }
+
         private fun call(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
             val p = pos(c)
             val args = c.arguments
+            when (kotlinFunction(c)) {
+                "defer", "go" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement, S5-05)"); return null }
+                // `ptr(x)` is `&x`: Go takes the address of a variable only
+                "ptr" -> if (args.singleOrNull() !is IrGetValue) { unsupported(c, "`ptr` of an expression that is not a variable (a Go address needs a variable: a local or a parameter, S5-05)"); return null }
+            }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)

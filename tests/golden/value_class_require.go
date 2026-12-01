@@ -86,10 +86,11 @@ func TryPort(n int) {
 					panic(_t1)
 				}
 			}
+//line value_class_require.kt:12:5
 		}()
-//line value_class_require.kt:13:9
 		p := NewPort(n)
 		fmt.Println("port " + strconv.Itoa(p.N()) + " next " + strconv.Itoa(p.Next()))
+//line value_class_require.kt:12:5
 	}()
 }
 

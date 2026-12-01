@@ -9,12 +9,13 @@ import gokotlin.internal.GoIntrinsic
 // lambda or stdlib call remains. The nullable forms (`firstOrNull`, `find`, `minOrNull`, `reduceOrNull`, ...) are S3-09: the same loops,
 // an empty result is `null` (a `*int` for `Int`, `nil` for a class reference).
 
-/**
- * Aborts the program with a Go panic carrying [message]. The empty-collection exceptions of Kotlin (`NoSuchElementException`,
- * `UnsupportedOperationException`) are raised this way until the exception types exist (S4-01 / S4-02).
- */
-@GoIntrinsic("panic(\$0)")
+/** Throws Kotlin's `NoSuchElementException` with [message] (S4-08): the failure of `first()`, `max()`, `single()` and the like on no element. */
+@GoIntrinsic("panic(`github.com/gokotlin/gokotlin/rt`.NewNoSuchElementException(`github.com/gokotlin/gokotlin/rt`.Ptr(\$0), nil))")
 public fun panicEmptyCollection(message: String): Nothing
+
+/** Throws Kotlin's `UnsupportedOperationException` with [message] (S4-08): `reduce` on an empty list. */
+@GoIntrinsic("panic(`github.com/gokotlin/gokotlin/rt`.NewUnsupportedOperationException(`github.com/gokotlin/gokotlin/rt`.Ptr(\$0), nil))")
+public fun panicUnsupportedOperation(message: String): Nothing
 
 public inline fun <T, R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): R {
     var accumulator = initial
@@ -24,10 +25,10 @@ public inline fun <T, R> List<T>.fold(initial: R, operation: (acc: R, T) -> R): 
     return accumulator
 }
 
-/** Fails on an empty list (Kotlin: `UnsupportedOperationException`, S4-02). */
+/** Fails on an empty list (Kotlin: `UnsupportedOperationException`, S4-08). */
 public inline fun <S, T : S> List<T>.reduce(operation: (acc: S, T) -> S): S {
     if (isEmpty()) {
-        panicEmptyCollection("Empty collection can't be reduced.")
+        panicUnsupportedOperation("Empty collection can't be reduced.")
     }
     var accumulator: S = this[0]
     for (i in 1 until size) {
