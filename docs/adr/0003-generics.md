@@ -1,0 +1,133 @@
+# 0003 · Generics
+
+## Status
+
+Accepted
+
+## Date
+
+2026-12-01
+
+## Context
+
+S3-13 maps Kotlin generics to Go 1.27 type parameters (spec `04-type-system.md#generics-s3-13-adr-0003`, plan D9, D11, D12). Go generics differ from
+Kotlin's in ways that decide the mapping:
+
+- a Go method cannot have type parameters, and neither can a method of a Go interface;
+- Go has no wildcards: `Box[int]` and `Box[any]` are unrelated types, there is no `Box<*>` and no `out` at the use site;
+- a Go constraint is an interface, and an interface with methods cannot be unioned with `int | string`, so `T : Comparable<T>` has no Go constraint
+  that admits both `Int` and a class with a `CompareTo` method;
+- a type parameter value has no `nil` and no type assertion, and `x == nil` does not compile for it;
+- Go infers type arguments from the arguments of a call, but not from the result, not from an untyped constant whose default type is not the intended one,
+  and not through an implicit conversion (a `*Circle` given to a `Source[T]`-typed parameter works only by luck).
+
+## Decision
+
+### When a Go type parameter is used, when the type is erased
+
+| Kotlin | Go |
+|---|---|
+| `class Box<T>(val v: T)` (final class) | `type Box[T any] struct{ V T }`, `func NewBox[T any](v T) *Box[T]`, methods `func (b *Box[T]) Get() T` |
+| `interface Source<T>` | `type Source[T any] interface{ Next() T }`; a default body is `func source_label[T any](self Source[T]) string` |
+| `fun <T> id(x: T): T` | `func Id[T any](x T) T` |
+| `Box<Int>`, `Box<Circle>` | `*Box[int]`, `*Box[*Circle]`; a nested use is printed the same everywhere (fields, parameters, results, literals, `rt.Is[...]`) |
+| `Box<*>`, `Box<out Shape>` (use-site projection the class does not declare) | erased: `any` (see below) |
+| a bound that is not an interface or an open class of the program | `any` |
+
+A type parameter is the Go type parameter of the same name, escaped like a local (`GoNaming.typeParam`): a keyword, a predeclared name or a package-level name gets
+a `_`; a type parameter that repeats the name of one around it (a `fun <T>` in `class Box<T>`) gets a `_` too, because a lifted member has both in one list.
+`List<out Shape>` is `[]Shape`: the projection repeats the declared `out`, so it is no use-site variance. Declaration-site `out` / `in` is checked by
+Kotlin only; `Source<Circle>` is not assignable to `Source<Shape>` in Go (the same Go limit as Q88).
+
+A generic class that is `open`, `abstract` or `sealed` is not supported (ticket S3-22): the scheme of ADR-0002 (struct `XBase` plus interface `X`) would need
+the type parameters on both and on the `init` functions. A generic *sealed interface* works, since it is a plain Go interface (golden `generics_sealed`). A generic
+`enum`, `object` and `value class` do not exist in Kotlin or are other tickets.
+
+### Constraints
+
+- no bound, `Any`, `Any?`: `any`. Go has no non-null constraint; Kotlin checked it.
+- an interface or an open class of the program: that Go interface (`T : Shape` is `[T Shape]`); several bounds (`where T : A, T : B`) are an interface that embeds all of them.
+  The members of the bound are methods on `T` in the body (`x.Area()`).
+- `Comparable<T>`: **`any`, and the order is `rt.Compare[T any](a, b T) int`**. `a > b`, `a.compareTo(b)` and `a < b` on a value of a type parameter become `rt.Compare(a, b) > 0`.
+  `Compare` returns the order of the primitive types (the Kotlin order of a Double: NaN last, `-0.0 < 0.0`), of `String`, `Char`, `Boolean` and of an enum (the integer behind it), and for
+  anything else calls the `CompareTo` method that S3-11 generates (`rt.Comparer[T]`); another value panics with a ClassCastException message.
+- anything else (`Number`, `CharSequence`, `List<Int>`, ...): `any`; the body reports each member of the bound that has no Go mapping, with its position.
+- a final class as a bound is reported: `[T interface{ *Fixed }]` would be a Go constraint, but a type parameter has no methods of its core type, so the body could not call a member.
+
+### Why `rt.Compare` and not a constraint
+
+A Go constraint `cmp.Ordered | interface{ CompareTo(T) int }` is not allowed (a union may not contain an interface with methods), and the two halves cannot be one interface because `int` has
+no method. A constraint of the methods alone (`interface{ CompareTo(T) int }`) would make `max(3, 9)` impossible without wrapper types for every primitive. The helper costs a type switch
+and an interface conversion per comparison (the Go compiler removes it for the shapes it can see) and moves the check to Kotlin, which already proved `T : Comparable<T>`. It keeps one
+generated function per Kotlin function and call sites that read like Kotlin (`Max(3, 9)`, `Max(NewVersion(1, 2), NewVersion(1, 10))`).
+
+### Generic methods are lifted to package functions
+
+Go methods cannot be generic, so a generic member of a final class is a package function with the receiver first and the type parameters of the class before its own:
+
+```go
+func Box_map[T, R any](b *Box[T], f func(T) R) *Box[R] { return NewBox(f(b.V)) }
+```
+
+The name is `<Class>_<member>` (`Box_map`), the extension rule of S3-10; it is exported when the class and the member are public, and gets the usual `_2` suffix on a clash. A call `b.map { }` is `Box_map(b, f)`.
+Non-generic members stay methods and are called as before. A generic member cannot dispatch virtually, so these are reported (golden `generics_unsupported`):
+
+- a generic member of an interface (a Go interface method cannot be generic), of an open or abstract class, an `abstract` / `open` / `override` generic member;
+- a generic local function or lambda (a Go function literal cannot have type parameters).
+
+This is the answer to the S3-06 acceptance question: generic overriding is not supported; the diagnostic names the reason and carries the `.kt` position. Q12 is closed by this.
+
+### Explicit type arguments
+
+A call is printed without type arguments when Go infers every one from the arguments: for each type parameter there is an argument whose Go type is exactly the instantiated parameter type and which
+is typed (not an untyped constant whose default type is another type: `show(3L)` is `Show[int64](3)`). Otherwise all type arguments are written: no parameter mentions the type parameter
+(`emptyBox<Int?>()` is `EmptyBox[*int]()`), the argument is converted on the way (`drain(counter, 3)` is `Drain[int](c, 3)`), or a type argument is `Unit`.
+Constructors follow the same rule (`NewBox(41)`, `NewStack[string]()`). A default body of a generic interface is always called with its arguments (`source_label[int](c)`).
+The parameters of a call are instantiated before they are used (`Box<Int?>(5)` boxes the `5`: `NewBox[*int](rt.Ptr(5))`).
+
+### Nullable `T?`
+
+A type parameter is the same Go type whether it is written `T` or `T?`; an instantiation by a nullable type makes it nullable: `Box<Int?>` is `Box[*int]`, `Box<Shape?>` is `Box[Shape]`.
+`null` where `T?` is expected is `rt.Zero[T]()` (`var zero T`), `x == null` is `rt.IsNil(x)` and `x!!` is `rt.NotNil(x)`; all three work for every nilable Go type.
+The consequence is a rule that Kotlin does not have: **a declaration that uses `T?` can only be instantiated with a type argument whose Go type has `nil`** (a class, an interface, `Any`, a type argument that is
+itself nullable, a type parameter). `Opt<Int>` where `class Opt<T>(val v: T?)` has no Go type (`*int` is not `int`) and is reported at the use with a hint to write `Opt<Int?>`. The check scans the
+declaration once for a `T?` and is applied to every type (`TypeMapper.genericProblem`), constructor call and call of a generic function (`TypeMapper.argumentProblem`). A `T?` of a bound `T : Any`
+has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold a `**Point` while Kotlin's `Point?` is `*Point`; it is Q112.
+
+### `Unit`
+
+`Unit` as a type argument is `struct{}` (D9): `Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`, and `rt.ToString` prints it as `kotlin.Unit`. A type argument `Unit` for a type parameter that
+a function type mentions (`fun <R> run(f: () -> R)` with `run { println() }`) is reported: `() -> Unit` has no Go result, `() -> R` of `R = Unit` would have `struct{}`.
+
+### Erasure: star projection and use-site variance
+
+`Box<*>` and `Box<out Shape>` of an invariant `Box<T>` have no Go instantiation. They are **`any`** (nilable: `nil` is null). What works, and is tested (`generics`, `generics_unsupported`):
+
+- passing a `Box<Int>` where a `Box<*>` is expected (the pointer is stored in the `any`) and returning it (`fun erase(b: Box<Int>): Box<*> = b`);
+- the unchecked cast back to a concrete instantiation: `b as Box<Int>` is `rt.As[*Box[int]](b, "Box")`. The Go type carries the type argument, so the cast is checked
+  more strictly than on the JVM: `*Box[string]` is not a `*Box[int]` and the assertion fails with the ClassCastException message.
+
+What does not work is reported at the position: a member access on an erased value (`b.get()`), `is Box<*>` and `as Box<*>`: Go cannot test for "any instantiation of Box". A real star projection needs
+a non-generic interface per class, which is not worth its cost for the POC (Q113).
+
+### Other types
+
+- `Map<K, V>` / `Set<K>` with a type-parameter key are reported (a Go map needs `comparable`, and the Kotlin `equals` is the Q11 problem).
+- a type parameter as the operand of `is` / `as` is converted to `any` first (`any(x).(int)`); `x as T` is `rt.As[T]`.
+- `==` of two values of a type parameter is `rt.Equals` (S3-12); `"$x"` and `println(x)` of one are `rt.ToString`.
+- `reified` is handled by the inliner (S2-01): a call of an inline function leaves no Go function behind.
+- the standard library's `inline` collection functions declare their type parameters `reified` (Q66), so a generic user function cannot call `xs.map { }` on a `List<T>` yet (S3-23).
+
+## Consequences
+
+- `TypeMapper` maps a type parameter and an instantiated class; `IrToGo` / `ClassCodegen` print type parameters, lifted members and explicit type arguments; `GoNaming` names type parameters and lifted members.
+- `rt` gets `Compare`, `Comparer`, `Zero`, `IsNil`; `NotNil` accepts any type, `Equals` and `ToString` handle the box of a nullable value (`*int`) and `struct{}`.
+- `docs/dialect.md` has a "Generics" section. Q12 is resolved; Q111-Q115 record what is left; S3-22 (generic open classes) and S3-23 (generic code over the stdlib) are new tickets.
+
+## Alternatives rejected
+
+- **A constraint for Comparable** (`cmp.Ordered`, or the methods alone): see above; each makes `Int` or a user class unusable.
+- **Boxing every type argument into `any`** (full erasure): no static types in the output, a cast per use, and slices of `any` instead of `[]int`; the plan asks for idiomatic Go.
+- **A struct of function values per generic interface method** to dispatch generic members virtually: invented types for something that is rare; the diagnostic says what to do instead (a non-generic member, or a top-level generic function).
+- **`*T` for `T?`**: the type of a call result would differ from `T?` as the caller sees it (`**Point` against `*Point`).
+- **Explicit type arguments at every call**: `Max[int](3, 9)` where Go infers it is noise.

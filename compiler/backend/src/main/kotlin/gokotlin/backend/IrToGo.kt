@@ -16,6 +16,7 @@ import gokotlin.backend.codegen.OpResult
 import gokotlin.backend.codegen.Operand
 import gokotlin.backend.codegen.Operators
 import gokotlin.backend.codegen.Templates
+import gokotlin.backend.codegen.StdlibMembers
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -30,6 +31,11 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.util.defaultType
+import org.jetbrains.kotlin.ir.util.substitute
+import gokotlin.backend.codegen.Generics
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.symbols.IrSymbol
@@ -58,7 +64,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         val names = GoNaming(userFiles)
         val referenced = referencedInline(userFiles)
         // the mapping of a class type needs the Go name of the class
-        return TypeMapper.withClassNames(names::type) {
+        return TypeMapper.withClassNames(names::type, names::typeParam) {
             val lists = MutableLists(userFiles)
             userFiles.map { FileGen(it, users, names, referenced, lists).generate() }
         }
@@ -90,12 +96,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
     private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists) : ClassHost {
         private val imports = ImportRegistry(names.packageLevelNames)
         private val classes = ClassCodegen(this, names)
+        private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
         private var breakables = ArrayList<IrElement>()
         private var labels = Labels()
         /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
         private var reads: Set<IrSymbol> = emptySet()
+        /** The Go name of the iterator of a `for` over a user class (S3-11), see [userIteratorLoop]: a lookup only, never iterated. */
+        private val loopIterators = HashMap<IrSymbol, String>()
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
         private var inductionVar: IrVariable? = null
 
@@ -133,11 +142,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (GoNames.isValidIdentifier(name) && name !in GoNames.KEYWORDS) name
             else { unsupported(e, "name '$name' is not a valid Go identifier"); null }
 
-        private fun local(e: IrElement, d: IrDeclaration): String? = ident(e, names.local(d))
+        private fun local(e: IrElement, d: IrDeclaration): String? = (d as? IrVariable)?.let { loopIterators[it.symbol] } ?: ident(e, names.local(d))
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         override fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t) ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
+            TypeMapper.map(t) ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
 
@@ -180,15 +189,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver && (it.type as? IrSimpleType)?.classifier?.owner.let { c -> c is IrClass && c.isCompanion } }) {
                 unsupported(f, "extension function ${f.name} on a companion object (S3-03 follow-up)"); return null
             }
-            if (f.typeParameters.isNotEmpty() || f.dispatchReceiverParameter != null) {
-                unsupported(f, "function shape of ${f.name} (generics)"); return null
+            if (f.dispatchReceiverParameter != null) {
+                unsupported(f, "function shape of ${f.name} (a member function outside of a class of the user's code)"); return null
             }
+            val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return null
             val sig = signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
             val block = functionBody0(f, body)
             if (name == null) return null
-            return FuncDecl(null, name, sig = sig, body = block, pos = pos(f))
+            return FuncDecl(null, name, tparams = tps, sig = sig, body = block, pos = pos(f))
         }
 
         /** The Go signature of [f] without its receiver; [results] replaces the result list (a constructor returns the new object). */
@@ -212,7 +222,21 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun functionBody0(f: IrFunction, body: IrBlockBody): Block = enter(f) {
             val stmts = ArrayList<GoStmt>()
             body.statements.forEach { statement(it, stmts) }
+            if (!TypeMapper.isUnit(f.returnType)) terminate(stmts)
             Block(stmts, pos(f))
+        }
+
+        /**
+         * Go needs a terminating statement at the end of a function with results. A type switch that ends the body (an exhaustive `when` over a
+         * sealed type whose branches all return) has no default, so it gets `default: panic(rt.Unreachable())` (S3-07): the frontend checked that
+         * no subtype is missing. A `when` that stores its value and is followed by the `return` needs none.
+         */
+        private fun terminate(stmts: MutableList<GoStmt>) {
+            val last = stmts.lastOrNull() as? TypeSwitch ?: return
+            if (last.cases.any { it.types == null }) return
+            val at = last.pos // the panic has no Kotlin origin of its own: it is the end of the `when`
+            val unreachable = Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at)
+            stmts[stmts.lastIndex] = last.copy(cases = last.cases + TypeCase(null, listOf(ExprStmt(unreachable, at))))
         }
 
         private inline fun <T> enter(f: IrFunction, block: () -> T): T {
@@ -284,7 +308,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * (Go closures), nothing is boxed. A `return@label` is a plain `return` of the literal it targets (see [ret]).
          */
         private fun funcLit(f: IrSimpleFunction): FuncLit? {
-            if (f.typeParameters.isNotEmpty()) { unsupported(f, "generic lambda or local function (S3-13)"); return null }
+            if (f.typeParameters.isNotEmpty()) { unsupported(f, "generic lambda or local function (S3-13: a Go function literal cannot have type parameters, declare a top-level function; ADR-0003)"); return null }
             if (f.parameters.any { it.kind != IrParameterKind.Regular }) { unsupported(f, "lambda with receiver or local extension function (S3-15)"); return null }
             val body = f.body as? IrBlockBody ?: run { unsupported(f, "local function ${f.name} without a block body"); return null }
             return FuncLit(signature(f), functionBody0(f, body), pos(f))
@@ -396,6 +420,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
         }
 
+        /**
+         * `val <iterator> = xs.iterator()` of a `for` over a class of the user's code (S3-11): a compiler temporary, so `_t<n> := xs.Iterator()`, and the
+         * loop that follows (`while <iterator>.hasNext()`, a plain `for` in Go, see [whileLoop]) reads it under that name.
+         */
+        private fun userIterator(v: IrVariable, out: MutableList<GoStmt>) {
+            val init = v.initializer?.let { expr(it) } ?: run { unsupported(v, "for loop without an iterator"); return }
+            val name = freshTemp()
+            loopIterators[v.symbol] = name
+            out += Assign(listOf(Ident(name, pos(v))), ":=", listOf(init), pos(v))
+        }
+
         /** `x = v`; `x++` / `x--` / `x += v` when the IR is exactly the desugared form of those (readability, same meaning). */
         private fun setValue(e: IrSetValue): GoStmt? {
             val v = (if (lists.isPrivate(e.symbol)) listValue(e.value) else exprAs(e.value, e.symbol.owner.type)) ?: return null
@@ -426,7 +461,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val p = pos(c)
             if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (_, target) ->
                 val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
-                val v = expr(value) ?: return null
+                // the declared type of a property of a generic class mentions its type parameters: the instantiated one decides how the value is stored
+                val subst = substitution(c, c.symbol.owner)
+                val declared = c.symbol.owner.parameters.last().type
+                val v = exprAs(value, if (subst.isEmpty()) declared else declared.substitute(subst)) ?: return null
                 return assignment(target, c.origin, value, v, p) { a -> classes.readsSame(a, c) }
             }
             when (val kind = Builtins.classify(c.symbol.owner, c.arguments.size)) {
@@ -472,6 +510,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private fun variable(v: IrVariable, out: MutableList<GoStmt>) {
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) { inductionVar = v; return } // printed by the loop's header
+            if (v.origin == IrDeclarationOrigin.FOR_LOOP_ITERATOR) { userIterator(v, out); return } // `for x in obj` over a user class (S3-11)
             val name = local(v, v) ?: return
             val private = lists.isPrivate(v.symbol)
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
@@ -657,7 +696,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
             val local = (test.argument as IrGetValue).symbol
             val goType = operatorTarget(test) ?: return null
-            val x = expr(test.argument) ?: return null
+            val x = expr(test.argument)?.let { anyOf(test.argument, it) } ?: return null
             val n = Narrowing(freshTemp(), goType)
             val ok = freshTemp()
             val previous = narrowed.put(local, n)
@@ -669,6 +708,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
             )
         }
+
+        /** A value of a type parameter type as the `any` that Go asserts on; every other value as it is. */
+        private fun anyOf(e: IrExpression, g: GoExpr): GoExpr = if (TypeMapper.isTypeParam(e.type)) Conversion(GoType.Any(), g, g.pos) else g
 
         /** `subject == a || subject == b` -> the subject read and the constants; null for any other condition. */
         private fun equalities(c: IrExpression, consts: MutableList<IrExpression>): IrExpression? {
@@ -696,25 +738,59 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return Switch(tag = tag, cases = cases, pos = pos(w))
         }
 
-        /** Skeleton of the type switch (S3-08 adds smart-cast bindings): `switch x.(type) { case T1, T2: ... }`. */
+        /**
+         * `switch x := v.(type) { case *Num: ...; case *Add, *Neg: ...; default: ... }` (S3-07, WhenLowering). A branch with one type narrows the
+         * subject in its body (its reads are the bound variable, see [typeOperator]); a branch that tests an object (`Nil ->`) has its type as
+         * the case, and no narrowing, as Kotlin has none for `==`. The binding is named like the subject when it is a plain variable, and is only
+         * declared when a body reads it (Go rejects an unused binding).
+         */
         private fun typeSwitchStmt(w: IrWhen): GoStmt? {
             var subject: GoExpr? = null
-            val cases = ArrayList<TypeCase>()
+            var subjectSymbol: IrSymbol? = null
+            var narrows = true
             fun types(c: IrExpression, out: MutableList<GoType>): Boolean {
                 if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return types(c.branches[0].condition, out) && types(c.branches[1].result, out)
-                val t = c as? IrTypeOperatorCall ?: return false
-                if (subject == null) subject = expr(t.argument) ?: return false
-                out += goType(t, t.typeOperand) ?: return false
+                val arg: IrExpression
+                val type: IrType
+                when {
+                    c is IrTypeOperatorCall -> { arg = c.argument; type = c.typeOperand }
+                    c is IrCall && c.origin == IrStatementOrigin.EQEQ && c.arguments.size == 2 -> {
+                        narrows = false
+                        arg = c.arguments[0] ?: return false
+                        type = c.arguments[1]?.type ?: return false
+                    }
+                    else -> return false
+                }
+                if (subject == null) { subject = expr(arg)?.let { anyOf(arg, it) } ?: return false; subjectSymbol = (arg as? IrGetValue)?.symbol }
+                out += goType(c, type) ?: return false
                 return true
             }
+            // the subject and the Go types of every branch first: the binding needs both
+            val branchTypes = ArrayList<List<GoType>?>()
+            val branchNarrows = ArrayList<Boolean>()
             for (b in w.branches) {
-                val body = within(w) { block(b.result).stmts }
-                if (b is IrElseBranch || b.condition.isTrueConst()) { cases += TypeCase(null, body); continue }
+                if (b is IrElseBranch || b.condition.isTrueConst()) { branchTypes += null; branchNarrows += false; continue }
                 val ts = ArrayList<GoType>()
+                narrows = true
                 if (!types(b.condition, ts)) return null
+                branchTypes += ts
+                branchNarrows += narrows && ts.size == 1
+            }
+            val x = subject ?: return null
+            val bind = (x as? Ident)?.name ?: freshTemp()
+            val uses = ArrayList<Narrowing>()
+            val cases = ArrayList<TypeCase>()
+            for ((i, b) in w.branches.withIndex()) {
+                val ts = branchTypes[i]
+                val local = subjectSymbol
+                val n = if (ts != null && branchNarrows[i] && local != null) Narrowing(bind, ts[0]).also { uses += it } else null
+                val previous = if (n != null && local != null) narrowed.put(local, n) else null
+                val body = within(w) { block(b.result).stmts }
+                if (n != null && local != null) { if (previous == null) narrowed.remove(local) else narrowed[local] = previous }
                 cases += TypeCase(ts, body)
             }
-            return TypeSwitch(x = subject ?: return null, cases = cases, pos = pos(w))
+            val used = uses.any { it.used }
+            return TypeSwitch(bind = if (used) bind else null, x = x, cases = cases, pos = pos(w))
         }
 
         private fun IrExpression.isTrueConst(): Boolean = this is IrConst && value == true
@@ -736,7 +812,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetEnumValue -> classes.enumValue(e)
                 is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
-                is IrGetObjectValue -> classes.objectValue(e)
+                is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
                 is IrGetValue -> if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
@@ -783,11 +859,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
             // the smart cast of a nullable value type (`if (n != null) n + 1`): the box is read (S3-09)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Pointer && from.elem == target && TypeMapper.isBoxed(arg.type)) return Star(expr(arg) ?: return null, p)
-            // `x as Any` of a value that is not null: the value itself (an `any` holds it)
-            if (e.operator == IrTypeOperator.CAST && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) return expr(arg)
+            // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
+            if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) return expr(arg)
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand)) {
+                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a star-projected or use-site variant generic class is erased to `any`, Go cannot test for it (cast to a concrete instantiation, ADR-0003)"); return null
+            }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
-            val x = expr(arg) ?: return null
-            val rt = Ident(imports.use(Templates.RT))
+            // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
+            val x = anyOf(arg, expr(arg) ?: return null)
+            val rt by lazy { Ident(imports.use(Templates.RT)) } // only the run-time tests import rt (a smart cast is an assertion)
             return when (e.operator) {
                 IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p)
                 IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p), p)
@@ -806,11 +886,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          */
         private fun operatorTarget(e: IrTypeOperatorCall): GoType? {
             val operand = e.argument.type
-            if (!TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand)) return null
+            if (!TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
-            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
+            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
             return if (ok) TypeMapper.map(t) else null
         }
 
@@ -831,7 +911,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val rt = Ident(imports.use(Templates.RT))
             return when {
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
-                TypeMapper.isNilable(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
+                TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
                 else -> { unsupported(c, "!! on ${TypeMapper.describe(arg.type)}"); null }
             }
         }
@@ -879,7 +959,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is Char -> charLit(c, v, p)
                 is Double -> floatLit(c, v, p)
                 is Float -> floatLit(c, v.toDouble(), p, v.toString())
-                null -> if (TypeMapper.isNilable(c.type) || c.type.classFqName?.asString() == "kotlin.Nothing") Ident("nil", p) else { unsupported(c, "null of type ${TypeMapper.describe(c.type)} (nullable collections and function types have no Go mapping)"); null }
+                null -> if (TypeMapper.isTypeParam(c.type)) zero(c, c.type) else if (TypeMapper.isNilable(c.type) || c.type.classFqName?.asString() == "kotlin.Nothing") Ident("nil", p) else { unsupported(c, "null of type ${TypeMapper.describe(c.type)} (nullable collections and function types have no Go mapping)"); null }
                 else -> { unsupported(c, "constant of type ${TypeMapper.describe(c.type)}"); null }
             }
         }
@@ -914,6 +994,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (classes.isMember(callee)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
+            if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            if (isTypeParamCompare(c)) return compareCall(c)
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
                 is CalleeKind.Primitive -> primitive(c, kind, p)
@@ -1020,7 +1102,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
-            if (e is IrConst && e.value == null && expected != null && TypeMapper.isNilable(expected)) Ident("nil", pos(e))
+            // `null` where a `T?` is expected inside a generic declaration: the zero value of T, which is nil for the nullable instantiations (ADR-0003)
+            if (e is IrConst && e.value == null && expected != null && TypeMapper.isTypeParam(expected)) zero(e, expected)
+            else if (e is IrConst && e.value == null && expected != null && TypeMapper.isNilable(expected)) Ident("nil", pos(e))
             // the branch of an elvis (`n ?: 0`) gives the box itself where the type is already non-null: the value is read out of it (S3-09)
             else if (expected != null && !expected.isMarkedNullable() && TypeMapper.isBoxed(e.type) && TypeMapper.map(expected) == TypeMapper.boxedElem(e.type))
                 expr(e)?.let { Star(it, pos(e)) }
@@ -1037,6 +1121,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
             else expr(e)
+
+        /** `rt.Zero[T]()`: the zero value of the type parameter [t], Kotlin's `null` of a `T?` (S3-13, ADR-0003). */
+        private fun zero(at: IrElement, t: IrType): GoExpr? =
+            goType(at, t)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "Zero"), emptyList(), targs = listOf(it), pos = pos(at)) }
 
         /** `rt.Ptr(v)`: the box of a value that goes where a nullable one is expected; an untyped constant gets its type argument unless Go's default type is the right one. */
         private fun box(e: IrExpression, expected: IrType): GoExpr? {
@@ -1077,19 +1165,71 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?): GoExpr? {
             if (name == null) return null
             val args = callArgs(c, callee, p) ?: return null
-            return Call(Ident(name), args.args, ellipsis = args.ellipsis, pos = p)
+            val targs = if (callee.typeParameters.isEmpty()) emptyList() else {
+                val given = c.typeArguments.map { it ?: run { unsupported(c, "call of ${callee.name} without all its type arguments"); return null } }
+                typeArguments(c, callee, callee.typeParameters, given, args) ?: return null
+            }
+            return Call(Ident(name), args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
+        }
+
+        /**
+         * The type parameters of the callee that this call instantiates, with their arguments: those of the function, of the class for a constructor, and
+         * of the class of the receiver for a member of a generic class. The declared parameter types mention them; the caller needs the instantiated ones.
+         */
+        private fun substitution(c: IrFunctionAccessExpression, callee: IrFunction): Map<IrTypeParameterSymbol, IrType> {
+            val map = HashMap<IrTypeParameterSymbol, IrType>() // lookups only
+            val tps = if (callee is IrConstructor) callee.parentAsClass.typeParameters + callee.typeParameters else callee.typeParameters
+            for ((i, tp) in tps.withIndex()) c.typeArguments.getOrNull(i)?.let { map[tp.symbol] = it }
+            val owner = callee.parent as? IrClass
+            if (callee is IrSimpleFunction && owner != null && owner.typeParameters.isNotEmpty()) {
+                val sup = c.arguments.getOrNull(0)?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType
+                if (sup != null) for ((i, tp) in owner.typeParameters.withIndex()) (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type?.let { map[tp.symbol] = it }
+            }
+            return map
+        }
+
+        override fun typeArguments(c: IrFunctionAccessExpression, callee: IrFunction, tparams: List<IrTypeParameter>, targs: List<IrType>, args: GoArgs, receiver: Pair<IrExpression, GoExpr>?): List<GoType>? {
+            if (tparams.isEmpty()) return emptyList()
+            if (targs.size != tparams.size) { unsupported(c, "call of ${callee.name} without all its type arguments"); return null }
+            for ((i, tp) in tparams.withIndex()) TypeMapper.argumentProblem(tp, targs[i])?.let { unsupported(c, it); return null }
+            val goTargs = targs.map { t -> TypeMapper.typeArgument(t) ?: run { unsupported(c, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type argument ${TypeMapper.describe(t)}"); return null } }
+            // `Unit` is `struct{}` as a type argument, but a function type with a Unit result has no Go result at all: the two would not meet
+            for ((i, tp) in tparams.withIndex()) if (TypeMapper.isUnit(targs[i]) && callee.parameters.any { generics.mentionsInFunctionType(it.type, tp) }) {
+                unsupported(c, "Unit as the type argument ${tp.name} of ${callee.name}, which it uses in a function type (`() -> Unit` has no Go result, `() -> T` has `struct{}`; ADR-0003)"); return null
+            }
+            // Go infers a type argument from an argument whose Go type is exactly the instantiated parameter type: not from an untyped constant of a type
+            // that Go would not default to, a value that is converted on the way (a class passed as its interface) or a parameter that does not mention it
+            val subst = tparams.map { it.symbol }.zip(targs).toMap()
+            val evidence = ArrayList<Triple<IrType, IrType, GoExpr>>()
+            if (receiver != null) callee.dispatchReceiverParameter?.let { evidence += Triple(it.type, receiver.first.type, receiver.second) }
+            var next = 0
+            for ((i, p) in callee.parameters.withIndex()) {
+                if (p.kind != IrParameterKind.Regular && p.kind != IrParameterKind.ExtensionReceiver) continue
+                if (p.varargElementType != null) break
+                val a = c.arguments.getOrNull(i) ?: break
+                evidence += Triple(p.type, a.type, args.args.getOrNull(next++) ?: break)
+            }
+            fun same(a: IrType, b: IrType): Boolean = TypeMapper.map(a)?.let { it == TypeMapper.map(b) } == true
+            val inferred = tparams.all { tp ->
+                evidence.any { (declared, actual, go) ->
+                    generics.mentions(declared, tp) && (GoTyping.isTyped(go) || TypeMapper.fqName(actual) in TypeMapper.CONST_DEFAULTS) && same(declared.substitute(subst), actual)
+                }
+            }
+            return if (inferred && targs.none { TypeMapper.isUnit(it) }) emptyList() else goTargs
         }
 
         override fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs? {
             val args = ArrayList<GoExpr>()
             var ellipsis = false
+            val subst = substitution(c, callee)
+            fun inst(t: IrType): IrType = if (subst.isEmpty()) t else t.substitute(subst)
             for ((i, param) in callee.parameters.withIndex()) {
                 if (param.kind != IrParameterKind.Regular && param.kind != IrParameterKind.ExtensionReceiver) continue // the receiver of a member is the caller's business
                 val a = c.arguments.getOrNull(i)
                 val elem = param.varargElementType
                 if (elem == null) {
                     if (a == null) { omitted(c, callee, i); return null }
-                    args += exprAs(a, param.type) ?: return null
+                    args += exprAs(a, inst(param.type)) ?: return null
                     continue
                 }
                 if (i != callee.parameters.lastIndex) { unsupported(c, "call of ${callee.name} with a vararg parameter that is not the last (S1-06)"); return null }
@@ -1099,7 +1239,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 when {
                     parts.none { it.spread } -> for (part in parts) args += expr(part.expr) ?: return null
                     parts.size == 1 -> { args += expr(parts[0].expr) ?: return null; ellipsis = true } // f(*arr) is f(arr...)
-                    else -> { args += sliceOf(a, GoType.Slice(goType(a, elem) ?: return null), p) ?: return null; ellipsis = true }
+                    else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p) ?: return null; ellipsis = true }
                 }
             }
             return GoArgs(args, ellipsis)
@@ -1167,14 +1307,42 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 out += Templates.Part.Dynamic(Templates.nullableToString(TypeMapper.unboxedFq(e.type), expr(e) ?: return false, pos(e), imports))
                 return true
             }
+            // a class or interface of the program prints its toString (S3-12)
+            if (TypeMapper.userClass(e.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) {
+                out += Templates.Part.Dynamic(objectText(e, expr(e) ?: return false) ?: return false)
+                return true
+            }
+            // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
+            if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
             if (TypeMapper.isEnum(e.type)) { out += Templates.Part.Dynamic(Call(Selector(g, "String"), emptyList(), pos = pos(e))); return true }
+            // an `Any` holds any of the types above: rt.ToString prints each one as Kotlin does (a Double `5.0`, a Stringer its String())
+            if (fq == "kotlin.Any") { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(e))); return true }
             val text = Templates.toStringExpr(fq, g, pos(e), imports)
                 ?: run { unsupported(e, "value of type ${TypeMapper.describe(e.type)} in a string template (toString of other types is S3-12)"); return false }
             out += Templates.Part.Dynamic(text)
             return true
+        }
+
+        /**
+         * A value of a class or interface of the program as the Go string that Kotlin prints (S3-12): an interface value (and an open class, whose
+         * value is one) asks the value at run time (`rt.ToString`, which calls String() when there is one); a final class calls its `String()`,
+         * a nullable one goes through the run-time function too, since its nil pointer is `null`. A class without a toString is not supported.
+         */
+        private fun objectText(e: IrExpression, g: GoExpr): GoExpr? {
+            val p = pos(e)
+            val c = TypeMapper.userClass(e.type) ?: return null
+            if (c.kind != ClassKind.INTERFACE && !classes.hasToString(c)) {
+                unsupported(e, "value of class ${c.name} in a string template without a toString (Kotlin prints ClassName@hash; S3-12: declare toString)"); return null
+            }
+            fun rt(): Ident = Ident(imports.use(Templates.RT))
+            return when {
+                TypeMapper.isInterface(e.type) -> Call(Selector(rt(), "ToString"), listOf(g), pos = p)
+                e.type.isMarkedNullable() -> Call(Selector(rt(), "ToString"), listOf(Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Named(null, "any")), pos = p)), pos = p)
+                else -> Call(Selector(g, "String"), emptyList(), pos = p)
+            }
         }
 
         /** Arguments of a call to a closure; an omitted argument (a default value) cannot happen there (function types have none). */
@@ -1192,6 +1360,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             val g = expr(a) ?: return null
+            // a class or interface of the program prints its toString (S3-12)
+            if (TypeMapper.userClass(a.type).let { it != null && it.kind != ClassKind.ENUM_CLASS }) return objectText(a, g)
+            // an `Any` / `Any?` value prints what Kotlin prints: `null` for null, the text of a Double, the String() of a Stringer (rt.ToString)
+            if (TypeMapper.isAny(a.type) || TypeMapper.isTypeParam(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(g), pos = pos(a))
             // a nullable value prints its value or `null` (S3-09)
             if (TypeMapper.isBoxed(a.type)) return Templates.nullableToString(TypeMapper.unboxedFq(a.type), g, pos(a), imports)
             val fq = TypeMapper.fqName(a.type)
@@ -1288,11 +1460,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (!kind.unary && (kind.op == "==" || kind.op == "!=")) {
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
                 val other = args[1 - maxOf(nullIndex, 0)]
+                if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
                 if (nullIndex >= 0 && TypeMapper.isNilable(other.type)) return Binary(kind.op, expr(other) ?: return null, Ident("nil", p), p)
+                // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
+                if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {
+                    val test = Call(Selector(Ident(imports.use(Templates.RT)), "IsNil"), listOf(expr(other) ?: return null), pos = p)
+                    return if (kind.op == "!=") Unary("!", test, p) else test
+                }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
-                if (nullIndex < 0 && TypeMapper.userClass(args[0].type) != null && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type) && TypeMapper.isNilable(args[0].type)) return bin(kind.op, args[0], args[1], p)
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
                 val identity = c.symbol.owner.name.asString() == "EQEQEQ"
+                if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)
                 if (identity && nullIndex < 0 && args.all { TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type) }) return bin(kind.op, args[0], args[1], p)
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
@@ -1307,6 +1485,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
             // `a < b` on Char (and mixed numeric types) arrives as `less(a.compareTo(b), 0)`
             val cmp = args[0] as? IrCall
+            if (cmp != null && (args[1] as? IrConst)?.value == 0 && isTypeParamCompare(cmp)) return compareCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2) {
                 val k = Builtins.classify(cmp.symbol.owner, 2)
                 if (k is CalleeKind.Primitive && k.name == "compareTo") {
@@ -1336,7 +1515,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun boxedEquality(c: IrCall, op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
             val boxed = args.map { TypeMapper.isBoxed(it.type) }
             if (!boxed.all { it } && (boxed.none { it } || args.any { it.type.isMarkedNullable() && !TypeMapper.isBoxed(it.type) })) { unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null }
-            val rt = Ident(imports.use(Templates.RT))
+            val rt by lazy { Ident(imports.use(Templates.RT)) }
             val call: GoExpr = when {
                 boxed[0] && boxed[1] -> Call(Selector(rt, "EqPtr"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 boxed[0] -> Call(Selector(rt, "EqVal"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
@@ -1345,6 +1524,47 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 else -> { unsupported(c, "`==` with a computed value on the left of a nullable value (write the nullable operand first)"); return null }
             }
             return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /**
+         * `a == b` of references, not null (S3-12, D20): an operand of type `Any` or of an interface compares at run time (`rt.Equals`). Two references of
+         * one class with an `equals` compare with it (`rt.Equals` of two non-null references, `rt.EqualsRef` when one may be null); two without one compare
+         * the pointers. Null for anything else (the caller reports it).
+         */
+        private fun referenceEquality(op: String, args: List<IrExpression>, p: SourcePos?): GoExpr? {
+            val a = args[0]
+            val b = args[1]
+            val cls = TypeMapper.userClass(a.type)
+            val sameClass = cls != null && cls === TypeMapper.userClass(b.type)
+            val call: GoExpr = when {
+                TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
+                    Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                sameClass && classes.hasEquals(cls!!) -> {
+                    val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
+                    Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                }
+                sameClass -> return bin(op, a, b, p)
+                else -> return null
+            }
+            return if (op == "!=") Unary("!", call, p) else call
+        }
+
+        /** True for `a.compareTo(b)` of `kotlin.Comparable` on a value whose type is a type parameter (`T : Comparable<T>`). */
+        private fun isTypeParamCompare(c: IrCall): Boolean =
+            c.symbol.owner.name.asString() == "compareTo" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Comparable" &&
+                c.arguments.size == 2 && c.arguments[0]?.type?.let { TypeMapper.isTypeParam(it) } == true
+
+        /** `rt.Compare(a, b)`: Go has no constraint for `Comparable<T>` that admits both `int` and a class with a CompareTo method (ADR-0003). */
+        private fun compareCall(c: IrCall): GoExpr? =
+            Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = pos(c))
+
+        /** `x.toString()`, `x.equals(y)` of a value typed `Any` (S3-12): the run-time functions of rt; `hashCode` is not supported. */
+        private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
+            return when (callee.name.asString()) {
+                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = p)
+                else -> { unsupported(c, "hashCode of a value of type Any (S3-12: Kotlin's identity hash is not supported)"); null }
+            }
         }
 
         /** True for `less(a, b)` and friends whose operands are integers or `Char` (a total order, so `!(a < b)` is `a >= b`). */

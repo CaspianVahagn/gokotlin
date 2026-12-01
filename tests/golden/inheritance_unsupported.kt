@@ -8,7 +8,7 @@ class Sub : Base() {
 
 object Single : Base()
 
-sealed class Closed
+data class Closed(val n: Int)
 
 fun main() {
     val s = Sub()

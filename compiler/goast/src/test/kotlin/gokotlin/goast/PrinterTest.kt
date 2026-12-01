@@ -287,6 +287,24 @@ class PrinterTest {
     }
 
     @Test
+    fun typeParameterListsGroupEqualConstraints() {
+        val any = GoType.Any()
+        val ordered = named("Ordered")
+        val file = GoFile(
+            "p",
+            decls = listOf(
+                FuncDecl(null, "Map", listOf(TypeParam("T", any), TypeParam("R", any)), Signature(listOf(Param("x", named("T")))), blk()),
+                FuncDecl(null, "Pick", listOf(TypeParam("K", ordered), TypeParam("V", any), TypeParam("W", any)), Signature(), blk()),
+                TypeDecl("Pair", listOf(TypeParam("A", any), TypeParam("B", ordered)), GoType.Struct(listOf(Field("a", named("A"))))),
+            ),
+        )
+        val out = assertGofmtStable(file)
+        assertTrue(out.contains("func Map[T, R any](x T) {}\n"), out)
+        assertTrue(out.contains("func Pick[K Ordered, V, W any]() {}\n"), out)
+        assertTrue(out.contains("type Pair[A any, B Ordered] struct {"), out)
+    }
+
+    @Test
     fun nestedStructFieldStaysStable() {
         val t = GoType.Struct(listOf(Field("in", GoType.Struct(listOf(Field("a", INT), Field("bb", INT)))), Field("x", INT)))
         assertGofmtStable(GoFile("p", decls = listOf(TypeDecl("T", type = t))))

@@ -1,0 +1,1 @@
+sealed_missing.kt:5:27: error: 'when' expression must be exhaustive. Add the 'is Ci' branch or an 'else' branch.

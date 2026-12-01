@@ -20,10 +20,10 @@ func Deref[T any](p *T) T {
 	return *p
 }
 
-// NotNil is `x!!` of a class reference or an interface value: x itself, or NullPointerException when it is nil.
-func NotNil[T comparable](x T) T {
-	var zero T
-	if x == zero {
+// NotNil is `x!!` of a class reference, an interface value or a value of a type parameter: x itself, or NullPointerException when it is nil.
+// A typed nil pointer is null too (the convention of Equals).
+func NotNil[T any](x T) T {
+	if isNilValue(any(x)) {
 		NPE()
 	}
 	return x
@@ -80,3 +80,14 @@ func Lookup[K comparable, V any](m map[K]V, k K) *V {
 	}
 	return &v
 }
+
+// Zero is the zero value of T: `null` where a generic function of Kotlin returns a `T?` and T is instantiated by a nullable type (a Go pointer, an
+// interface), ADR-0003.
+func Zero[T any]() T {
+	var zero T
+	return zero
+}
+
+// IsNil is `x == null` of a value whose type is a type parameter (ADR-0003): true for the nil interface and for a nil pointer, which both are
+// Kotlin's null. A type argument that is not nilable (`Int`) never makes a `T?`, so the answer is false there.
+func IsNil[T any](x T) bool { return isNilValue(any(x)) }

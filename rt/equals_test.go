@@ -1,0 +1,119 @@
+package rt
+
+import (
+	"strings"
+	"testing"
+)
+
+type eqCase struct {
+	name string
+	a, b any
+	want bool
+}
+
+type eqPoint struct{ x int }
+
+func (p *eqPoint) Equals(other any) bool {
+	q, ok := other.(*eqPoint)
+	return ok && q.x == p.x
+}
+
+type plainBox struct{ v int }
+
+func rt1(v int) *int { return &v }
+
+func TestEquals(t *testing.T) {
+	var nilPoint *eqPoint
+	var nilBox *plainBox
+	cases := []eqCase{
+		{"null and null", nil, nil, true},
+		{"null and value", nil, 1, false},
+		{"value and null", "a", nil, false},
+		{"typed nil pointer is null", nilPoint, nil, true},
+		{"two typed nil pointers", nilPoint, nilBox, true},
+		{"int and int", 1, 1, true},
+		{"int and other int", 1, 2, false},
+		{"int and int64 are different types", 1, int64(1), false},
+		{"string", "ab", "ab", true},
+		{"bool", true, false, false},
+		{"pointer without Equals is identity", &plainBox{1}, &plainBox{1}, false},
+		{"same pointer", nilBox, nilBox, true},
+		{"Equaler decides", &eqPoint{1}, &eqPoint{1}, true},
+		{"Equaler with another value", &eqPoint{1}, &eqPoint{2}, false},
+		{"Equaler against null", &eqPoint{1}, nil, false},
+		{"boxes of Int? compare by value", rt1(1), rt1(1), true},
+		{"boxes of Int? with other values", rt1(1), rt1(2), false},
+		{"uncomparable slices are not equal", []int{1}, []int{1}, false},
+		{"uncomparable against comparable", []int{1}, 1, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Equals(c.a, c.b); got != c.want {
+				t.Errorf("Equals(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
+			}
+		})
+	}
+}
+
+func TestEqualsRef(t *testing.T) {
+	var nilPoint *eqPoint
+	p := &eqPoint{1}
+	cases := []struct {
+		name string
+		a, b *eqPoint
+		want bool
+	}{
+		{"null and null", nil, nil, true},
+		{"null and value", nil, p, false},
+		{"value and null", p, nilPoint, false},
+		{"equal by Equals", p, &eqPoint{1}, true},
+		{"different by Equals", p, &eqPoint{2}, false},
+		{"same reference", p, p, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := EqualsRef(c.a, c.b); got != c.want {
+				t.Errorf("EqualsRef(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
+			}
+		})
+	}
+}
+
+type stringer struct{}
+
+func (stringer) String() string { return "custom" }
+
+type plainObj struct{ v int }
+
+func TestToString(t *testing.T) {
+	var nilPoint *eqPoint
+	cases := []struct {
+		name string
+		v    any
+		want string
+	}{
+		{"null", nil, "null"}, // the nil interface
+		{"typed nil pointer", nilPoint, "null"},
+		{"Stringer", stringer{}, "custom"},
+		{"int", 42, "42"},
+		{"Double prints like Kotlin", 5.0, "5.0"},
+		{"Float prints like Kotlin", float32(2.5), "2.5"},
+		{"Char prints its character", rune('x'), "x"},
+		{"bool", false, "false"},
+		{"string", "s", "s"},
+		{"Unit", struct{}{}, "kotlin.Unit"},
+		{"box of Int?", rt1(7), "7"},
+		{"box of Double?", func() *float64 { d := 2.0; return &d }(), "2.0"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := ToString(c.v); got != c.want {
+				t.Errorf("ToString(%v) = %q, want %q", c.v, got, c.want)
+			}
+		})
+	}
+	// a class instance without toString: its name and an address (Kotlin's ClassName@hash shape)
+	if got := ToString(&plainObj{1}); !strings.HasPrefix(got, "plainObj@") {
+		t.Errorf("ToString(class instance) = %q, want the ClassName@ shape", got)
+	}
+}

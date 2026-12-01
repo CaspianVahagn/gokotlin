@@ -4,7 +4,20 @@ import gokotlin.backend.codegen.FuncTypes
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.IrStarProjection
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.types.Variance
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
@@ -42,7 +55,91 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+
+    // ------------------------------------------------------------ generics (S3-13, ADR-0003)
+
+    private val typeParamNames = ThreadLocal<((IrTypeParameter) -> String)?>()
+
+    /** Per run: which type parameters of a declaration are used as `T?` (see [nullableUses]); a lookup table, never iterated. */
+    private val nullableCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
+
+    /** The type parameter that [type] is (`T`, `T?`, `T & Any`), or null. */
+    fun typeParameter(type: IrType): IrTypeParameter? = ((type as? IrSimpleType)?.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
+
+    fun isTypeParam(type: IrType): Boolean = typeParameter(type) != null
+
+    /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
+    private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp -> typeParamNames.get()?.let { GoType.Named(null, it(tp)) } }
+
+    /** `Unit` as a type argument is `struct{}` (D9); anything else as the plain mapping. */
+    fun typeArgument(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
+
+    /**
+     * True for a use of a generic class of the user's code that has no Go instantiation: a star projection (`Box<*>`) or a use-site variance that the class
+     * does not declare (`Box<out Shape>` of an invariant `Box<T>`). It is erased to `any` (ADR-0003): it can be passed around and cast back, not read.
+     */
+    fun isErased(type: IrType): Boolean {
+        val c = userClass(type) ?: return false
+        if (c.typeParameters.isEmpty() || type !is IrSimpleType) return false
+        return type.arguments.withIndex().any { (i, a) ->
+            a is IrStarProjection || (a is IrTypeProjection && a.variance != Variance.INVARIANT && a.variance != c.typeParameters.getOrNull(i)?.variance)
+        }
+    }
+
+    /**
+     * The indexes of the type parameters of [owner] that its declaration uses as `T?`. A nullable `T` is the Go type `T`, which holds `nil` only when
+     * it is instantiated by a nilable type (a class, an interface, `Any?`, `Int?`): a use with another type argument would have the wrong Go type.
+     */
+    fun nullableUses(owner: IrTypeParametersContainer): Set<Int> {
+        if (owner.typeParameters.isEmpty()) return emptySet()
+        val cache = nullableCache.get()
+        cache?.get(owner)?.let { return it }
+        val found = LinkedHashSet<Int>()
+        fun scan(t: IrType?) {
+            if (t !is IrSimpleType) return
+            val tp = (t.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
+            if (tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
+            for (a in t.arguments) if (a is IrTypeProjection) scan(a.type)
+        }
+        (owner as IrElement).acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitValueParameter(declaration: IrValueParameter) { scan(declaration.type); super.visitValueParameter(declaration) }
+            override fun visitVariable(declaration: IrVariable) { scan(declaration.type); super.visitVariable(declaration) }
+            override fun visitField(declaration: IrField) { scan(declaration.type); super.visitField(declaration) }
+            override fun visitFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrFunction) { scan(declaration.returnType); super.visitFunction(declaration) }
+            override fun visitExpression(expression: IrExpression) { scan(expression.type); super.visitExpression(expression) }
+            override fun visitTypeOperator(expression: IrTypeOperatorCall) { scan(expression.typeOperand); super.visitTypeOperator(expression) }
+        }, null)
+        if (owner is IrFunction) { scan(owner.returnType); owner.parameters.forEach { scan(it.type) } }
+        cache?.put(owner, found)
+        return found
+    }
+
+    /** True when a value of [type] can be `null` as a Go `nil` once its type parameters are instantiated: a class reference, an interface, `Any`, a box. */
+    private fun nilableArgument(type: IrType): Boolean = isTypeParam(type) || isNilable(type) || isBoxed(type)
+
+    /**
+     * Why the type argument [arg] cannot instantiate the type parameter [tp], or null. A declaration that uses [tp] as `T?` ([nullableUses]) needs a
+     * nullable argument: `Box<Int>` has no Go type, `Box<Int?>` is `Box[*int]`.
+     */
+    fun argumentProblem(tp: IrTypeParameter, arg: IrType): String? {
+        val owner = tp.parent as? IrTypeParametersContainer ?: return null
+        if (owner.typeParameters.indexOf(tp) !in nullableUses(owner)) return null
+        if (nilableArgument(arg)) return null
+        val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
+        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as ${tp.name}? (a nullable ${tp.name} is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0003)"
+    }
+
+    /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */
+    fun genericProblem(type: IrType): String? {
+        for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> genericProblem(t)?.let { return it } }
+        val c = userClass(type) ?: return null
+        if (c.typeParameters.isEmpty() || isErased(type)) return null
+        val args = (type as IrSimpleType).arguments
+        for (i in c.typeParameters.indices) (args.getOrNull(i) as? IrTypeProjection)?.type?.let { a -> argumentProblem(c.typeParameters[i], a)?.let { return it } }
+        return null
+    }
 
     /** `Any` / `Any?` is the Go empty interface `any` (S3-08): a value of any Go type, `nil` for `Any?` (null). */
     private fun anyType(type: IrType): GoType? = if (isAny(type)) GoType.Named(null, "any") else null
@@ -85,10 +182,14 @@ object TypeMapper {
      * Runs [body] with [names] telling the Go type name of every user class. The mapping of a class type needs the final Go name (`GoNaming`),
      * which no `IrType` carries; this keeps the many `TypeMapper.map` callers free of a naming parameter.
      */
-    fun <T> withClassNames(names: (IrClass) -> String?, body: () -> T): T {
+    fun <T> withClassNames(names: (IrClass) -> String?, typeParams: (IrTypeParameter) -> String = { it.name.asString() }, body: () -> T): T {
         val saved = classNames.get()
+        val savedParams = typeParamNames.get()
+        val savedCache = nullableCache.get()
         classNames.set(names)
-        try { return body() } finally { classNames.set(saved) }
+        typeParamNames.set(typeParams)
+        nullableCache.set(HashMap())
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache) }
     }
 
     /** The user class a type is an instance of (nullable or not), or null. */
@@ -104,14 +205,19 @@ object TypeMapper {
     private fun classType(type: IrType): GoType? {
         val c = userClass(type) ?: return null
         val name = classNames.get()!!.invoke(c)!!
-        if (c.typeParameters.isNotEmpty()) return null
+        // a generic class is the Go generic type of the same name instantiated by the mapped arguments; `Box<*>` is erased (ADR-0003)
+        if (isErased(type)) return GoType.Named(null, "any")
+        val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        if (c.typeParameters.isNotEmpty() && genericProblem(type) != null) return null
         return when {
-            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isData && !c.isValue && !c.isInner -> GoType.Pointer(GoType.Named(null, name))
-            c.kind == ClassKind.INTERFACE -> GoType.Named(null, name)
+            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isData && !c.isValue && !c.isInner -> GoType.Pointer(GoType.Named(null, name, targs))
+            c.kind == ClassKind.INTERFACE -> GoType.Named(null, name, targs)
             // an open or abstract class is the Go interface of its virtual methods, nil is null (S3-06, ADR-0002)
-            isOpenClass(c) && !c.isData && !c.isValue && !c.isInner -> GoType.Named(null, name)
+            isOpenClass(c) && !c.isData && !c.isValue && !c.isInner -> if (targs.isEmpty()) GoType.Named(null, name) else null
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
             c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
+            // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07)
+            c.kind == ClassKind.OBJECT && !c.isCompanion && !type.isMarkedNullable() -> GoType.Pointer(GoType.Named(null, name))
             else -> null
         }
     }
@@ -122,8 +228,8 @@ object TypeMapper {
     /** True for a (non-null) enum type: the Go `type Color int`. */
     fun isEnum(type: IrType): Boolean = userClass(type)?.kind == ClassKind.ENUM_CLASS && classType(type) != null
 
-    /** True for a class that can have subclasses (`open`, `abstract`): it has the `self` field and the virtual-method interface (S3-06, ADR-0002). */
-    fun isOpenClass(c: IrClass): Boolean = c.kind == ClassKind.CLASS && (c.modality == Modality.OPEN || c.modality == Modality.ABSTRACT)
+    /** True for a class that can have subclasses (`open`, `abstract`, `sealed` S3-07): it has the `self` field and the virtual-method interface (S3-06, ADR-0002). */
+    fun isOpenClass(c: IrClass): Boolean = c.kind == ClassKind.CLASS && (c.modality == Modality.OPEN || c.modality == Modality.ABSTRACT || c.modality == Modality.SEALED)
 
     /** The direct superclass of a plain class (not `Any`, not an interface), or null. */
     fun superclass(c: IrClass): IrClass? {
@@ -133,7 +239,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && isInterface(type)) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null
@@ -212,5 +318,5 @@ object TypeMapper {
         // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
         ?: if (fq == "kotlin.text.StringBuilder") GoType.Pointer(GoType.Named("strings", "Builder")) else null
 
-    fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: type.toString()
+    fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }

@@ -6,7 +6,10 @@ import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrVariable
@@ -56,6 +59,7 @@ class WhenLowering : GoktLowering {
         val strategy = strategy(w, subject)
         if (strategy == Strategy.SWITCH) dedupe(w, kit)
         if (strategy == Strategy.SWITCH && TypeMapper.isEnumClass(subject.type)) exhaustiveEnum(w, subject)
+        if (strategy == Strategy.TYPE_SWITCH) exhaustiveSealed(w, subject)
         if (strategy != Strategy.CHAIN) w.origin = if (strategy == Strategy.SWITCH) GoktOrigins.SWITCH else GoktOrigins.TYPE_SWITCH
 
         val init = subject.initializer
@@ -98,6 +102,40 @@ class WhenLowering : GoktLowering {
         if (!TypeMapper.isUnit(w.type)) tail.condition = IrConstImpl(cond.startOffset, cond.endOffset, cond.type, IrConstKind.Boolean, true)
     }
 
+    /**
+     * A `when` over a sealed type whose branches name every subtype comes with the synthetic `else -> noWhenBranchMatchedException()` too (S3-07):
+     * it is dead, and a type switch needs no default. A default that Go needs at the end of a function is added by IrToGo, not here.
+     */
+    private fun exhaustiveSealed(w: IrWhen, subject: IrVariable) {
+        val last = w.branches.lastOrNull() ?: return
+        val result = last.result as? IrCall ?: return
+        if (!isElse(last) || result.symbol.owner.name.asString() != "noWhenBranchMatchedException") return
+        val sealed = (subject.type as? IrSimpleType)?.classOrNull?.owner ?: return
+        if (sealed.modality != Modality.SEALED) return
+        val covered = HashSet<IrClass>()
+        for (b in w.branches) if (!isElse(b)) testedClasses(b.condition, covered)
+        if (covers(sealed, covered)) w.branches.removeAt(w.branches.size - 1)
+    }
+
+    /** True when every direct subtype of the sealed [c] is covered, a sealed subtype by its own subtypes (S3-07). */
+    private fun covers(c: IrClass, covered: Set<IrClass>): Boolean =
+        c in covered || (c.modality == Modality.SEALED && c.sealedSubclasses.isNotEmpty() && c.sealedSubclasses.all { covers(it.owner, covered) })
+
+    /** The classes that the type tests (and object tests, [typeTests]) of the condition [c] name. */
+    private fun testedClasses(c: IrExpression, out: MutableSet<IrClass>) {
+        if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) {
+            testedClasses(c.branches[0].condition, out)
+            testedClasses(c.branches[1].result, out)
+            return
+        }
+        val cls = when (c) {
+            is IrTypeOperatorCall -> c.typeOperand.classOrNull?.owner
+            is IrCall -> (c.arguments.getOrNull(1) as? IrGetObjectValue)?.symbol?.owner
+            else -> null
+        }
+        cls?.let { out += it }
+    }
+
     private fun isElse(b: IrBranch) = b is IrElseBranch || (b.condition as? IrConst)?.value == true
 
     /** The constants of `subject == c1 || subject == c2 ...`, or null when [c] has any other shape. */
@@ -114,8 +152,16 @@ class WhenLowering : GoktLowering {
         return if (s.symbol == subject.symbol && constant) listOf(k!!) else null
     }
 
+    /**
+     * `subject is T`, or `subject == Obj` of an object subtype (S3-07: the object is one instance, so the test is the type; an object that declares
+     * its own equals keeps the comparison).
+     */
     private fun typeTests(c: IrExpression, subject: IrVariable): Boolean {
         if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return typeTests(c.branches[0].condition, subject) && typeTests(c.branches[1].result, subject)
+        if (c is IrCall && c.origin == IrStatementOrigin.EQEQ && c.arguments.size == 2) {
+            val obj = (c.arguments[1] as? IrGetObjectValue)?.symbol?.owner ?: return false
+            return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == "equals" }
+        }
         return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol
     }
 

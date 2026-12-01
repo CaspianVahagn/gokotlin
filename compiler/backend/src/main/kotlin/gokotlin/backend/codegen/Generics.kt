@@ -1,0 +1,81 @@
+package gokotlin.backend.codegen
+
+import gokotlin.backend.TypeMapper
+import gokotlin.goast.GoType
+import gokotlin.goast.TypeParam
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.superTypes
+import org.jetbrains.kotlin.ir.util.substitute
+
+/**
+ * The declaration side of generics (S3-13, ADR-0003): the Go type parameter lists of classes, interfaces and functions, and the questions about
+ * type arguments that the call sites ask.
+ *
+ * A Kotlin type parameter is a Go type parameter of the same (escaped) name. Its constraint is the Go interface of the bound when the bound is an
+ * interface or an open class of the program (`T : Shape` is `[T Shape]`, several bounds are one embedding interface), and `any` for everything else:
+ * no bound, `Any`, `Comparable<T>` (the order is `rt.Compare`, a Go constraint cannot admit both `int` and a class with a method) and the
+ * library types, whose members have no Go method on a type parameter anyway. A bound that is a final class of the program has no Go constraint
+ * and is reported.
+ */
+class Generics(private val host: ClassHost, private val names: GoNaming) {
+    /** The Go type parameter list of [owner]; null after a diagnostic. */
+    fun typeParams(owner: IrTypeParametersContainer, at: org.jetbrains.kotlin.ir.IrElement): List<TypeParam>? =
+        owner.typeParameters.map { tp -> TypeParam(names.typeParam(tp), constraint(tp, at) ?: return null) }
+
+    /** The type parameters of [owner] as Go types, the arguments of its own instantiation (`Box[T]` inside `Box`). */
+    fun selfArguments(owner: IrTypeParametersContainer): List<GoType> = owner.typeParameters.map { GoType.Named(null, names.typeParam(it)) }
+
+    private fun constraint(tp: IrTypeParameter, at: org.jetbrains.kotlin.ir.IrElement): GoType? {
+        val mapped = ArrayList<GoType>()
+        for (b in tp.superTypes) {
+            val fq = b.classFqName?.asString()
+            if (fq == "kotlin.Any" || fq == "kotlin.Comparable" || TypeMapper.isTypeParam(b)) continue
+            val user = TypeMapper.userClass(b)
+            if (user == null) continue // a library bound: `any`, the body reports what it cannot translate
+            if (!TypeMapper.isInterface(b) || TypeMapper.isErased(b)) {
+                host.unsupported(tp, "bound ${TypeMapper.describe(b)} of type parameter ${tp.name}: a bound must be an interface or an open class of the user's code, a final class has no Go constraint (ADR-0003)")
+                return null
+            }
+            mapped += host.goType(tp, b) ?: return null
+        }
+        return when (mapped.size) {
+            0 -> GoType.Any()
+            1 -> mapped[0]
+            else -> GoType.Interface(embeds = mapped)
+        }
+    }
+
+    /** The supertype of [t] that is an instance of [target], with the type arguments of [t] substituted along the way (`Box<Int>` -> `Source<Int>`), or null. */
+    fun supertypeOf(t: IrType, target: IrClass): IrType? {
+        val st = t as? IrSimpleType ?: return null
+        val c = st.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        if (c === target) return t
+        val args = st.arguments.map { (it as? IrTypeProjection)?.type }
+        val map = HashMap<IrTypeParameterSymbol, IrType>()
+        for ((i, p) in c.typeParameters.withIndex()) map[p.symbol] = args.getOrNull(i) ?: return null
+        for (s in c.superTypes) supertypeOf(s.substitute(map), target)?.let { return it }
+        return null
+    }
+
+    /** True when [type] is, or has inside it, the type parameter [p]. */
+    fun mentions(type: IrType, p: IrTypeParameter): Boolean {
+        val st = type as? IrSimpleType ?: return false
+        if (st.classifier == p.symbol) return true
+        return st.arguments.any { a -> (a as? IrTypeProjection)?.type?.let { mentions(it, p) } == true }
+    }
+
+    /** True when [p] is the result or a parameter of a function type somewhere in [type]. */
+    fun mentionsInFunctionType(type: IrType, p: IrTypeParameter): Boolean {
+        val st = type as? IrSimpleType ?: return false
+        if (FuncTypes.isFunctionClass(st.classFqName?.asString()) && mentions(type, p)) return true
+        return st.arguments.any { a -> (a as? IrTypeProjection)?.type?.let { mentionsInFunctionType(it, p) } == true }
+    }
+}

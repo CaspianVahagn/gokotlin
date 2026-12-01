@@ -1,0 +1,93 @@
+package rt
+
+import (
+	"fmt"
+	"reflect"
+)
+
+// Comparer is a class of the program that implements Kotlin's Comparable<T>: the generated method CompareTo (S3-11).
+type Comparer[T any] interface {
+	CompareTo(other T) int
+}
+
+// Compare is `a.compareTo(b)` and `a < b` of a value whose type is a type parameter with the bound `Comparable<T>` (ADR-0003). Go has no constraint
+// that admits both `int` and a class with a CompareTo method, so the bound is not a Go constraint and the order is decided here, at run time:
+// the CompareTo of a class of the program, else the order of the primitive types (the numbers, String, Char and Boolean as Kotlin orders them) and
+// of an enum (the Go integer behind it). The result is negative, zero or positive, as in Kotlin.
+func Compare[T any](a, b T) int {
+	switch x := any(a).(type) {
+	case int:
+		return cmpOrdered(x, any(b).(int))
+	case string:
+		return cmpOrdered(x, any(b).(string))
+	case int64:
+		return cmpOrdered(x, any(b).(int64))
+	case float64:
+		return cmpFloat(x, any(b).(float64))
+	case rune:
+		return cmpOrdered(x, any(b).(rune))
+	case Comparer[T]:
+		return x.CompareTo(b)
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	switch va.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return cmpOrdered(va.Int(), vb.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return cmpOrdered(va.Uint(), vb.Uint())
+	case reflect.Float32, reflect.Float64:
+		return cmpFloat(va.Float(), vb.Float())
+	case reflect.String:
+		return cmpOrdered(va.String(), vb.String())
+	case reflect.Bool:
+		return cmpOrdered(boolInt(va.Bool()), boolInt(vb.Bool()))
+	}
+	panic(fmt.Sprintf("ClassCastException: %T cannot be cast to kotlin.Comparable", a))
+}
+
+type ordered interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~string
+}
+
+func cmpOrdered[T ordered](a, b T) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+// cmpFloat is the order of Kotlin's Double.compareTo: NaN is greater than everything (and equal to itself), -0.0 is less than 0.0.
+func cmpFloat(a, b float64) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	case a == b && a != 0:
+		return 0
+	}
+	an, bn := a != a, b != b
+	switch {
+	case an && bn:
+		return 0
+	case an:
+		return 1
+	case bn:
+		return -1
+	}
+	// both are zeros of possibly different sign
+	sa, sb := signbit(a), signbit(b)
+	return cmpOrdered(boolInt(!sa), boolInt(!sb))
+}
+
+func signbit(f float64) bool { return 1/f < 0 }
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}

@@ -27,9 +27,9 @@ class DriverTest {
 
     @Test
     fun `unsupported constructs become diagnostics with positions, not crashes`(@TempDir dir: Path) {
-        val (r, out) = compileText(dir, "bad.kt", "sealed class A\n\nfun main() {\n    val x = try { 1 } finally { println() }\n    println(x)\n}\n")
+        val (r, out) = compileText(dir, "bad.kt", "data class A(val n: Int)\n\nfun main() {\n    val x = try { 1 } finally { println() }\n    println(x)\n}\n")
         assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:1:1: error: unsupported: sealed class A") }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:1:1: error: unsupported: data class A") }, r.diagnostics.toString())
         assertTrue(r.diagnostics.any { it.startsWith("src/bad.kt:4:13: error: unsupported: Try") }, r.diagnostics.toString())
         assertTrue(!Files.exists(out.resolve("bad.go")))
     }

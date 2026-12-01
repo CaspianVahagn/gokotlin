@@ -4,6 +4,7 @@ import gokotlin.backend.Builtins
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
@@ -16,6 +17,8 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -105,6 +108,7 @@ class GoNaming(userFiles: List<IrFile>) {
     private val objectParts = HashMap<ObjectPart, String>()
     private val initFunctions = HashMap<IrConstructor, String>()
     private val memberScopes = HashMap<IrClass, Set<String>>()
+    private val typeParams = HashMap<IrTypeParameter, String>()
 
     /** Every package-level Go name, to keep imports and locals away from them. */
     val packageLevelNames: Set<String>
@@ -197,6 +201,19 @@ class GoNaming(userFiles: List<IrFile>) {
         n
     }
 
+    /**
+     * The Go name of a type parameter (S3-13): the Kotlin name, escaped like a local when it is a keyword, a predeclared identifier, an import qualifier or
+     * a package-level Go name (a type parameter would hide that type), and distinct from the type parameters of the declarations around it (`fun <T>` in
+     * `class Box<T>` is `T_`, as a lifted member has both in one list).
+     */
+    fun typeParam(tp: IrTypeParameter): String = typeParams.getOrPut(tp) {
+        var n = GoNameRules.sanitize(tp.name.asString())
+        if (GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS || n in packageLevelNames) n += "_"
+        val around = generateSequence(tp.parent.let { (it as? IrDeclaration)?.parent }) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrTypeParametersContainer>().flatMap { it.typeParameters }.toList()
+        while (around.any { it !== tp && typeParam(it) == n }) n += "_"
+        n
+    }
+
     /** The Go name of a local variable, parameter or local function; an unknown or compiler-made declaration keeps its own name. */
     fun local(d: IrDeclaration): String = locals[d] ?: when (d) {
         is IrVariable -> d.name.asString()
@@ -246,6 +263,10 @@ class GoNaming(userFiles: List<IrFile>) {
                         for (c in d.declarations.filterIsInstance<IrConstructor>()) out += Entry(InitKey(c), true, init, init, c.parameters.map { typeName(it.type) })
                     }
                     if (d.kind == ClassKind.ENUM_CLASS) enumEntriesOf(d, base, exported, out)
+                    // a generic member of a class has no Go method: it is the package function `Box_map(b *Box[T], ...)` (S3-13, ADR-0003)
+                    for (m in d.declarations) if (m is IrSimpleFunction && isLifted(m)) {
+                        out += Entry(m, true, base + "_" + memberBase(m), GoNameRules.withCase(base + "_" + memberBase(m), exported && GoNameRules.isExported(m)), liftedParams(m))
+                    }
                     // the body of a default method of an interface is a package function `shape_describe(self Shape)`, never exported
                     if (d.kind == ClassKind.INTERFACE) {
                         val prefix = GoNameRules.withCase(base, false) + "_"
@@ -349,6 +370,17 @@ class GoNaming(userFiles: List<IrFile>) {
 
     /** The package variable `colorNames` (the entry names by ordinal). */
     fun enumNames(c: IrClass): String? = enumNameTables[c]
+
+    /** True for a generic member function of a class: Go methods cannot have type parameters, so it is lifted to a package function (S3-13). */
+    fun isLifted(f: IrSimpleFunction): Boolean {
+        val c = f.parent as? IrClass ?: return false
+        return f.typeParameters.isNotEmpty() && !f.isFakeOverride && c.kind == ClassKind.CLASS && !c.isCompanion && f.parameters.none { it.kind == IrParameterKind.ExtensionReceiver }
+    }
+
+    private fun liftedParams(m: IrSimpleFunction): List<String> = m.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) }
+
+    /** The package function of a lifted generic member (`Box_map`), or null when [f] is not one. */
+    fun lifted(f: IrSimpleFunction): String? = if (isLifted(f)) functions[f] else null
 
     /** The base name of a member function or accessor: `describe`, `name` (getter), `setName`. */
     private fun memberBase(f: IrSimpleFunction): String {
@@ -455,7 +487,9 @@ class GoNaming(userFiles: List<IrFile>) {
             is IrConstructor -> bodies += d
             is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
                 if (!d.isFakeOverride) bodies += d
-                method(d, GoNameRules.sanitize(d.name.asString()), GoNameRules.isExported(d))
+                // an override of toString / hashCode / equals is String() / HashCode() / Equals(), always exported (S3-12)
+                val anyName = StdlibMembers.anyGoName(d)
+                if (!isLifted(d)) method(d, anyName ?: GoNameRules.sanitize(d.name.asString()), anyName != null || GoNameRules.isExported(d))
             }
             is IrProperty -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
                 val name = GoNameRules.sanitize(d.name.asString())
@@ -480,6 +514,7 @@ class GoNaming(userFiles: List<IrFile>) {
             embeddedName(sup)?.let { scope.taken.add(it) }
         }
         if (TypeMapper.isOpenClass(c)) { scope.taken.add("self"); scope.taken.add(marker(c)) }
+        if (c.modality == Modality.SEALED && c.kind == ClassKind.INTERFACE) scope.taken.add(marker(c))
         resolve(entries, scope, packageLevel = false)
         memberScopes[c] = LinkedHashSet(scope.taken)
         for (e in entries) when (val d = e.decl) {

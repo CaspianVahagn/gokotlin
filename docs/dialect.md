@@ -128,7 +128,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - A `for (i in 1..n)` loop variable is new in every iteration in Kotlin and in Go 1.22+, so lambdas created in a loop capture that iteration's `i`.
 - **Evaluation order:** Kotlin reads `c` in `g(c, bump())` before the call; Go would read it after. When a `var` is assigned by some lambda or local function, its read is copied to a temporary (`_t1 := c`) before a later argument that calls something.
 - A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
-- Not supported yet (reported with a position): generic lambdas and local functions (S3-13), lambdas with receiver (S3-15), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
+- Not supported yet (reported with a position): generic lambdas and local functions (a Go function literal cannot have type parameters; declare a top-level function, [Generics](#generics-s3-13-adr-0003)), lambdas with receiver (S3-15), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
 
 ### String templates (S1-05)
 
@@ -422,7 +422,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
 | `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
 
-- Not yet: `data` (S3-02), `object` / `companion` (S3-03), generics (S3-13), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
+- Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), nested and inner classes, delegated and extension properties. Each is reported as `unsupported: ...` with the ticket.
 - Nullable references: see [Nullability](#nullability-s3-09).
 - Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
 
@@ -461,7 +461,7 @@ func (c *Circle) Describe() string { return shape_describe(c) } // forwarding me
 
 - Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
 - Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is the package function of that default, `a_f(c)` (S3-06).
-- Not yet: generic interfaces (S3-13), interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
 
 ### Inheritance and its cost (S3-06, [ADR-0002](adr/0002-inheritance-lowering.md))
 
@@ -505,7 +505,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
-- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, generic open classes (S3-13), a class that extends an exception
+- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, generic open classes (S3-22), a class that extends an exception
   or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
 
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
@@ -550,7 +550,7 @@ parameter is named after its type (`s` for a `String`) and gets a `_` suffix whe
 | `fun Int.greet()` declared in a final class `Greeter` | a method `func (g *Greeter) Greet(i int) string`; `4.greet()` in the class is `g.Greet(4)` |
 
 - Not yet, each reported with its position: an extension property declared in a class (S3-10 follow-up), an extension member of an open class, an interface
-  or an enum (it would belong to the virtual method set), an extension on a companion object (S3-03 follow-up), a generic receiver (S3-13), a lambda with
+  or an enum (it would belong to the virtual method set), an extension on a companion object (S3-03 follow-up), a lambda with
   receiver (S3-15).
 - `s[i]` on a `String` is typed `Byte` by the stdlib stub, so `val c: Char = s[i]` does not compile (Q104).
 
@@ -665,6 +665,138 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 - `x!!` on `null` is a Go panic whose message is `NullPointerException`; the exception class (and `catch`) arrives with S4-01 (Q97). `throw Throwable("message")` is `panic("message")` until then.
 - Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `lateinit` checks, `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
 - A nullable class reference stored into an interface type goes through `rt.IfaceOrNil` (S3-05), unchanged.
+
+### Equality and `toString` (S3-12, D20)
+
+Equality is decided by the static types of the operands. A primitive, a `String` or a `Boolean` compares with Go's `==`; a class without `equals`
+compares its pointers; a class with `equals` (its own or an inherited one) compares through the method; `Any` and interfaces compare at run time.
+
+| Kotlin | Go |
+|---|---|
+| `a == b` of primitives, `String`, `Boolean` | `a == b` |
+| `a == b` / `a === b` of a class without `equals` | `a == b` (the pointers) |
+| `a == b` of a class with `equals`, both not null | `rt.Equals(a, b)`: calls `a.Equals(b)` |
+| `a == b` of a class with `equals`, one nullable | `rt.EqualsRef(a, b)`: null is equal only to null |
+| `a == b` of `Any` or an interface | `rt.Equals(a, b)` |
+| `a == null`, `null == null` | `a == nil`, `true` |
+| `x.equals(y)` of a class without `equals`, of `Any` | `rt.Equals(x, y)` (identity for a class) |
+| `override fun equals(o: Any?)` | `func (c *C) Equals(o any) bool` |
+| `override fun hashCode()` | `func (c *C) HashCode() int` |
+| `override fun toString()` | `func (c *C) String() string` (`fmt.Stringer`) |
+| `"$c"`, `println(c)`, `c.toString()` of a class with `toString` | `c.String()` |
+| `"$x"`, `x.toString()` of `Any` or an interface | `rt.ToString(x)`: `String()` when there is one, `null` for null |
+
+- A class gets a `String()`, `Equals` or `HashCode` method only when it overrides the member (generated method sets stay minimal). In an open class the
+  override is part of the interface and is called through `self` (ADR-0002), so a base class's `toString` is the subclass's when the subclass overrides it.
+- A class without `toString` has no text: `"$c"` and `c.toString()` are reported unsupported, as are `c.hashCode()` and `x.hashCode()` without an
+  override (Kotlin's `ClassName@hash` and identity hash are not produced). `rt.ToString` of such an instance inside an `Any` prints the Go name and address.
+- The IEEE rules of Go apply to `Float` and `Double` `==` (`NaN != NaN`, `-0.0 == 0.0`), not the boxed `equals` of Kotlin (Q105).
+- `rt.Equals` never compares the values of different Go types: `1` and `1L` are different, as in Kotlin.
+- A `data class` (S3-02), `Map` / `Set` keys of class type (S2-03) and the `Comparable` operators (S3-11) are not part of this section.
+
+### Sealed types and `when` (S3-07, [ADR-0002](adr/0002-inheritance-lowering.md))
+
+A `sealed interface` is a Go interface with the unexported marker method of its name; every class that is a direct or indirect subtype has the marker,
+so a type that is not in the hierarchy cannot be one. A `sealed class` is an open class (ADR-0002) that is not constructed on its own.
+
+```kotlin
+sealed interface Expr
+class Num(val v: Int) : Expr
+object Nil : Expr
+fun eval(e: Expr): Int = when (e) { is Num -> e.v; Nil -> 0 }
+```
+```go
+type Expr interface{ isExpr() }
+func (n *Num) isExpr() {}
+var Nil = newNil()                     // an object is a pointer to its struct
+func Eval(e Expr) int {
+	var _t1 int
+	switch e := e.(type) {
+	case *Num:
+		_t1 = e.V
+	case *nil_:
+		_t1 = 0
+	}
+	return _t1
+}
+```
+
+- A `when` over a subject whose branches are type tests (`is T`) or identity tests of objects (`Nil ->`) is a type switch. A branch with one type
+  narrows the subject: its reads are the bound variable (`e` above). A branch with several types (`is A, is B`) keeps the type of the subject.
+- The binding is only declared when a branch reads it (Go rejects an unused binding).
+- The synthetic `else` that the frontend adds to an exhaustive `when` is dropped. A type switch that ends a function with a result gets
+  `default: panic(rt.Unreachable())`, the only default that Go needs. A missing subtype is a Kotlin error (the `sealed_missing` golden).
+- Sealed hierarchies with nested sealed interfaces and sealed classes with state are supported; the subtypes are plain classes and objects in this
+  section (data classes wait for S3-02, and cross-package sealed hierarchies are not part of the POC).
+- An `object` is a pointer to its struct (`*Nil`), so it has a Go type of its own (an object that extends a class is still S3-06 follow-up).
+
+### Operators (S3-11)
+
+An operator of a class of the user's code is a method call. The names are the operator's function names in Go (`plus` is `Plus`):
+
+| Kotlin | Go |
+|---|---|
+| `a + b`, `a - b`, `a * b`, ... (`operator fun plus`) | `a.Plus(b)`, `a.Minus(b)`, `a.Times(b)` |
+| `-a` (`unaryMinus`) | `a.UnaryMinus()` |
+| `a < b`, `a > b`, ... (`compareTo`, `Comparable<T>`) | `a.CompareTo(b) < 0`, ... |
+| `a[i]`, `a[i] = v` (`get`, `set`) | `a.Get(i)`, `a.Set(i, v)` |
+| `a[i] += v` | `_t1 := a; _t2 := i; _t1.Set(_t2, _t1.Get(_t2)+v)`: the receiver and the index are evaluated once |
+| `a += b` (`plus`, a `var`) | `a = a.Plus(b)` |
+| `a += b` (`plusAssign`) | `a.PlusAssign(b)` |
+| `a(x)` (`invoke`) | `a.Invoke(x)` |
+| `x in a`, `x !in a` (`contains`) | `a.Contains(x)`, `!a.Contains(x)` |
+| `a++`, `++a` (`inc`) | `a = a.Inc()` |
+| `for (x in c)` (`iterator`, `hasNext`, `next`) | `_t1 := c.Iterator(); for _t1.HasNext() { x := _t1.Next(); ... }` |
+| `val (a, b) = v` (`component1`, `component2`) | `_t1 := v; a := _t1.Component1(); b := _t1.Component2()` |
+| `operator fun Int.times(v: V)` (extension) | `Int_times(i, v)` (S3-10 naming) |
+
+- `compareTo` is the only library supertype with a method that a class may override (Comparable, S3-11); a class that implements
+  `kotlin.collections.Iterator` or `Iterable` is still unsupported (Q106), its `iterator()` and the iterator class work without the supertypes.
+- The operators of the standard library types are the mappings of S1-01 and S2-03; the `==` of references is in the section above.
+
+### Generics (S3-13, ADR-0003)
+
+Generic classes, interfaces and functions are Go generics, see [ADR-0003](adr/0003-generics.md) for the reasons.
+
+```kotlin
+class Box<T>(val v: T) {
+    fun get(): T = v
+    fun <R> map(f: (T) -> R): Box<R> = Box(f(v))
+}
+fun <T : Comparable<T>> max(a: T, b: T): T = if (a > b) a else b
+```
+
+```go
+type Box[T any] struct{ V T }
+func NewBox[T any](v T) *Box[T] { return &Box[T]{V: v} }
+func (b *Box[T]) Get() T { return b.V }
+func Box_map[T, R any](b *Box[T], f func(T) R) *Box[R] { return NewBox(f(b.V)) }
+func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
+```
+
+| Kotlin | Go |
+|---|---|
+| `class Box<T>`, `interface Source<T>` | `type Box[T any] struct`, `type Source[T any] interface`; a class that implements `Source<Int>` satisfies `Source[int]` |
+| `Box<Int>`, `Box<Circle>`, `Stack<Box<Int>>` | `*Box[int]`, `*Box[*Circle]`, `*Stack[*Box[int]]` |
+| `fun <R> map(...)` as a member of a final class | package function `Box_map[T, R any](b *Box[T], ...)`; `b.map { }` is `Box_map(b, ...)` |
+| `T : Shape`, `where T : A, T : B` | `[T Shape]`, `[T interface{ A; B }]` (an interface or open class of the program) |
+| `T : Comparable<T>` | `[T any]`; `a > b` and `a.compareTo(b)` are `rt.Compare(a, b)`, which orders `Int`, `String`, `Char`, `Double`, enums and classes with `compareTo` |
+| `T`, `T?` | the Go type `T`; `null` is `rt.Zero[T]()`, `x == null` is `rt.IsNil(x)`, `x!!` is `rt.NotNil(x)` |
+| `Box<Int?>` | `*Box[*int]`; `Box<Shape?>` is `*Box[Shape]` |
+| `Unit` as a type argument | `struct{}` (`Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`) |
+| `a == b` of two `T` | `rt.Equals(a, b)`; `"$x"` of a `T` is `rt.ToString(x)` |
+| `Box<*>`, `Box<out Shape>` (use-site projection of an invariant class) | `any`; pass it around and cast it back (`b as Box<Int>` is `rt.As[*Box[int]](b, ...)`) |
+| `List<out Shape>` | `[]Shape` (the projection repeats the `out` of `List`) |
+
+- Go infers the type arguments of a call when it can; they are written when it cannot (`EmptyBox[*int]()`, `Show[int64](3)`, `Drain[int](counter, 3)`).
+- A type parameter is the Go type parameter of the same name; a `fun <T>` inside `class Box<T>` is `T_` in the lifted function.
+- A declaration that uses `T?` needs a type argument that has `nil` in Go: `class Opt<T>(val v: T?)` takes `Opt<Int?>`, `Opt<Shape>`, `Opt<Any>`, not `Opt<Int>` (reported with its position, Q112).
+- Not supported, each reported with its position: a generic `open` / `abstract` class (S3-22) and a class that extends one; a generic member of an interface, of an open class, an
+  `abstract` / `open` / `override` generic member (Go methods cannot be generic and the lifted function cannot dispatch virtually); a generic local function or lambda; a bound
+  that is a final class of the program; `Map<K, V>` / `Set<K>` with a type-parameter key; `Unit` as the type argument of a parameter that a function type mentions;
+  a member access, `is` or `as` on a star-projected `Box<*>`.
+- The standard library's `inline` collection functions declare `reified` type parameters (Q66), so a generic user function cannot call `xs.map { }` on a `List<T>` yet (S3-23).
+- `Source<Circle>` is not assignable to `Source<Shape>` in Go, whatever the declared `out` (Q88).
 
 ## Stage S4 · Exceptions
 

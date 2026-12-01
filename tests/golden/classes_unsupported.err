@@ -1,4 +1,4 @@
 classes_unsupported.kt:1:1: error: unsupported: nested class in Outer (a class inside a class is not supported yet)
 classes_unsupported.kt:7:1: error: unsupported: data class Pt (S3-02)
-classes_unsupported.kt:11:15: error: unsupported: call of toString: no Go method (what a class inherits from Any, toString / equals / hashCode, is S3-12)
-classes_unsupported.kt:12:15: error: unsupported: call of hashCode: no Go method (what a class inherits from Any, toString / equals / hashCode, is S3-12)
+classes_unsupported.kt:11:15: error: unsupported: toString of Plain without an override (Kotlin prints ClassName@hash; S3-12: declare toString)
+classes_unsupported.kt:12:15: error: unsupported: hashCode of Plain without an override (Kotlin's identity hash; S3-12: declare hashCode)

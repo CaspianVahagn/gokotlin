@@ -1,0 +1,86 @@
+package rt
+
+import (
+	"math"
+	"testing"
+)
+
+type version struct{ major, minor int }
+
+func (v *version) CompareTo(o *version) int {
+	if v.major != o.major {
+		return v.major - o.major
+	}
+	return v.minor - o.minor
+}
+
+type level int
+
+func sign(n int) int {
+	switch {
+	case n < 0:
+		return -1
+	case n > 0:
+		return 1
+	}
+	return 0
+}
+
+func TestCompare(t *testing.T) {
+	tests := []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"int less", Compare(1, 2), -1},
+		{"int equal", Compare(3, 3), 0},
+		{"int greater", Compare(5, 2), 1},
+		{"int64", Compare(int64(9), int64(2)), 1},
+		{"string", Compare("apple", "banana"), -1},
+		{"string equal", Compare("x", "x"), 0},
+		{"char", Compare('b', 'a'), 1},
+		{"double", Compare(1.5, 2.5), -1},
+		{"double NaN is greater than a number", Compare(math.NaN(), 1.0), 1},
+		{"double NaN equals itself", Compare(math.NaN(), math.NaN()), 0},
+		{"double negative zero is less than zero", Compare(math.Copysign(0, -1), 0.0), -1},
+		{"float32 through reflection", Compare(float32(1), float32(2)), -1},
+		{"uint8", Compare(uint8(3), uint8(1)), 1},
+		{"named integer type (an enum)", Compare(level(1), level(2)), -1},
+		{"bool", Compare(true, false), 1},
+		{"class with CompareTo", sign(Compare(&version{1, 2}, &version{1, 9})), -1},
+		{"class with CompareTo, greater", sign(Compare(&version{2, 0}, &version{1, 9})), 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %d, want %d", tc.got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCompareRejectsOtherTypes(t *testing.T) {
+	if msg := mustPanic(func() { Compare(struct{ a int }{1}, struct{ a int }{2}) }); msg == "" {
+		t.Fatal("expected a panic for a type that is not Comparable")
+	}
+}
+
+func TestZeroAndIsNil(t *testing.T) {
+	var p *version
+	if !IsNil(p) || IsNil(&version{}) {
+		t.Error("IsNil of a pointer")
+	}
+	var a any
+	if !IsNil(a) || IsNil[any](1) {
+		t.Error("IsNil of an interface")
+	}
+	if IsNil(0) || IsNil("") {
+		t.Error("a non-nilable value is never null")
+	}
+	if Zero[*version]() != nil || Zero[int]() != 0 || Zero[any]() != nil {
+		t.Error("Zero")
+	}
+	if got := mustPanic(func() { NotNil(p) }); got != "NullPointerException" {
+		t.Errorf("NotNil of a nil pointer: %q", got)
+	}
+}

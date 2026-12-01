@@ -30,5 +30,4 @@ fun anonymous(): Int {
 }
 
 fun main() {
-    val c = Child
 }

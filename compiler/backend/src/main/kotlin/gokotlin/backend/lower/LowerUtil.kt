@@ -88,7 +88,7 @@ internal class IrKit(private val ctx: GoktContext) {
 
     /** No side effect and no dependence on evaluation order relative to other pure expressions: constants, reads, primitive operators on those. */
     fun isPure(e: IrExpression): Boolean = when (e) {
-        is IrConst, is IrGetValue, is IrGetEnumValue -> true
+        is IrConst, is IrGetValue, is IrGetEnumValue, is IrGetObjectValue -> true // an object is read, not run (S3-07: `Nil ->` in a when)
         is IrCall -> isOperator(e) && e.arguments.all { it != null && isPure(it) }
         is IrTypeOperatorCall -> isPure(e.argument)
         is IrWhen -> (e.origin == IrStatementOrigin.ANDAND || e.origin == IrStatementOrigin.OROR) && e.branches.all { isPure(it.condition) && isPure(it.result) }

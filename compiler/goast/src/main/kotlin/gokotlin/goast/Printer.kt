@@ -193,7 +193,17 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     private fun typeParams(tps: List<TypeParam>) {
         if (tps.isEmpty()) return
         w("[")
-        join(tps) { w("${it.name} "); type(it.constraint) }
+        // consecutive parameters of one constraint are listed together, as gofmt'd Go does: `[T, R any]`
+        var i = 0
+        while (i < tps.size) {
+            var j = i
+            while (j + 1 < tps.size && tps[j + 1].constraint == tps[i].constraint) j++
+            if (i > 0) w(", ")
+            w((i..j).joinToString(", ") { tps[it].name })
+            w(" ")
+            type(tps[i].constraint)
+            i = j + 1
+        }
         w("]")
     }
 

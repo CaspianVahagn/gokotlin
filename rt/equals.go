@@ -1,0 +1,92 @@
+package rt
+
+import (
+	"fmt"
+	"reflect"
+)
+
+// Equaler is a class of the program that overrides Kotlin's equals(): the generated method Equals (S3-12, D20).
+type Equaler interface {
+	Equals(other any) bool
+}
+
+// Equals is Kotlin's `a == b` of two values of type Any or of an interface of the program (S3-12). Null is equal only to null. A value that
+// has an Equals method decides itself; any other value is equal to a value of the same comparable Go type that holds the same value (so 1
+// and int64(1) differ, as the boxes of Int and Long do in Kotlin, and two class instances without equals are equal only when they are the same
+// pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver.
+func Equals(a, b any) bool {
+	if isNilValue(a) || isNilValue(b) {
+		return isNilValue(a) && isNilValue(b)
+	}
+	if e, ok := a.(Equaler); ok {
+		return e.Equals(b)
+	}
+	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
+	if ta != tb || !ta.Comparable() {
+		return false
+	}
+	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, a class reference by identity (a generic `T` may be either, ADR-0003)
+	if ta.Kind() == reflect.Pointer && isScalarKind(ta.Elem().Kind()) {
+		return reflect.ValueOf(a).Elem().Interface() == reflect.ValueOf(b).Elem().Interface()
+	}
+	return a == b
+}
+
+// isScalarKind reports whether k is the kind of a Kotlin primitive or of an enum (an integer): what a box of a nullable value type holds.
+func isScalarKind(k reflect.Kind) bool {
+	switch k {
+	case reflect.Bool, reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
+		return true
+	}
+	return false
+}
+
+// EqualsRef is `a == b` of two nullable class references, the Go pointers of classes of the program (S3-12): null is equal only to null, and
+// otherwise the Equals of the class decides (a class without equals compares the pointers).
+func EqualsRef[T comparable](a, b T) bool {
+	var zero T
+	if a == zero || b == zero {
+		return a == zero && b == zero
+	}
+	return Equals(a, b)
+}
+
+// ToString is Kotlin's `x.toString()` and `"$x"` of a value of type Any or of an interface of the program (S3-12): "null" for null, the String
+// method of a value that has one, and the Kotlin text of the primitive types (a Double prints `5.0`, a Char its character). A class instance
+// without a toString prints its name and an address, the Go form of Kotlin's `ClassName@hash` (the hash is the address, so it differs per run).
+func ToString(v any) string {
+	if isNilValue(v) {
+		return "null"
+	}
+	switch x := v.(type) {
+	case fmt.Stringer:
+		return x.String()
+	case float64:
+		return FormatDouble(x)
+	case float32:
+		return FormatFloat(x)
+	case rune:
+		return string(x)
+	case struct{}:
+		return "kotlin.Unit" // Unit as a type argument is struct{} (D9, ADR-0003)
+	}
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+		switch {
+		case rv.Elem().Kind() == reflect.Struct:
+			return fmt.Sprintf("%s@%x", rv.Elem().Type().Name(), rv.Pointer())
+		case isScalarKind(rv.Elem().Kind()):
+			return ToString(rv.Elem().Interface()) // the box of `Int?` prints its value (a generic `T` instantiated by `Int?`, ADR-0003)
+		}
+	}
+	return fmt.Sprint(v)
+}
+
+// isNilValue reports whether v is the nil interface or an interface holding a nil pointer, which both are Kotlin's null.
+func isNilValue(v any) bool {
+	if v == nil {
+		return true
+	}
+	rv := reflect.ValueOf(v)
+	return rv.Kind() == reflect.Pointer && rv.IsNil()
+}
