@@ -17,6 +17,21 @@ type Lazy[T any] struct {
 	done           bool
 }
 
+// LazyThreadSafetyMode is Kotlin's `kotlin.LazyThreadSafetyMode` (S3-28): an enum of the stdlib, so a Go named int with Kotlin's ordinals
+// (SYNCHRONIZED, PUBLICATION, NONE), as a user enum is (S3-04). The entries are the constants below, named as the entries of a user enum.
+type LazyThreadSafetyMode int
+
+const (
+	LazyThreadSafetyModeSynchronized LazyThreadSafetyMode = iota
+	LazyThreadSafetyModePublication
+	LazyThreadSafetyModeNone
+)
+
+var lazyThreadSafetyModeNames = [...]string{"SYNCHRONIZED", "PUBLICATION", "NONE"}
+
+// String is the name of the mode: `println(LazyThreadSafetyMode.NONE)` prints `NONE`, as Kotlin does (fmt uses it).
+func (m LazyThreadSafetyMode) String() string { return lazyThreadSafetyModeNames[m] }
+
 // NewLazy is `lazy(initializer)`.
 func NewLazy[T any](init func() T) *Lazy[T] { return &Lazy[T]{init: init} }
 

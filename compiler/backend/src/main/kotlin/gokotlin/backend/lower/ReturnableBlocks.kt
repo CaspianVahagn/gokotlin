@@ -53,6 +53,15 @@ class ReturnableBlocks : GoktLowering {
         for (file in module.files) for (d in file.declarations) declaration(d, ctx, file)
     }
 
+    /**
+     * A function that a later pass builds around an expression (the initializer of a top-level property, S1-09, see [ExpressionToStatementLowering]):
+     * its inlined blocks are converted as those of a function of the file. Without it, the `return` of an inlined body (`lazy(mode, init)` of S3-28)
+     * would reach IrToGo as a return of the callee.
+     */
+    fun lowerBuilt(fn: IrFunction, ctx: GoktContext, file: IrFile) {
+        if (fn.body != null && containsInlined(fn)) FunctionPass(fn, ctx, file).run()
+    }
+
     private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
             is IrSimpleFunction -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()

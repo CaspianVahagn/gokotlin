@@ -35,9 +35,14 @@ Convert recovered Go runtime panics and `error` values to the matching Kotlin ex
 - Matching `runtime.Error` is by `Error()` text; use `errors.As(&runtime.Error)` plus text predicates, isolated in one function for Go-version bumps (Q9 toolchain notes).
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
-## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+
+## Progress note (partial, not a completion note)
+- Date: 2026-12-01
+- Done: `rt.ToThrowable` in rt/convert.go (runtime errors by kind, `GoError` with `Err()`, `RuntimeException` for values), the table pinned in
+  rt/convert_test.go, Kotlin `GoError.err` (stdlib/src/kotlin/Exceptions.kt), golden `runtime_panics` (index, `1 / zero` -> `/ by zero`, failed `as`,
+  a RuntimeException catch), dialect.md "Runtime panics as exceptions".
+- Not done (acceptance): `cause` of a Go `GoError` is null, not the original error (a Go error is not a Throwable; `err` holds it, Q140); the
+  Kotlin-level `GoError` catch and `panic(42)` RuntimeException catch are Go unit tests only (no Kotlin code can panic a Go value, Q141).
+- Deviation to decide: nil map write and close of a closed channel are recoverable (`GoError`), not fatal as the ticket said (Q142).
+- Follow-up: S4-09 (tickets/tbd/S4-09-runtime-panic-follow-ups.md).
+- Verification so far: `mise exec -- ./gradlew check :stdlib:checkStdlib` BUILD SUCCESSFUL (119 goldens); `cd rt && gofmt -l . && go vet ./... && go test -race ./...` green.

@@ -33,12 +33,74 @@ func GetOther() string {
 }
 
 //line delegation_top.kt:11:1
-func main() {
+var Quiet = func() *rt.Lazy[int] {
+//line delegation_top.kt:11:19
+	_t1 := rt.LazyThreadSafetyModeNone
+//line delegation_top.kt:11:19
+	_t2 := func() int {
+		fmt.Println("init quiet")
+		return 7
+	}
+//line delegation_top.kt:11:19
+	var _t3 *rt.Lazy[int]
+//line delegation_top.kt:11:19
+	if _t1 == rt.LazyThreadSafetyModeNone {
+//line delegation_top.kt:11:19
+		_t3 = rt.NewLazyUnsynchronized(_t2)
+	} else {
+//line delegation_top.kt:11:19
+		_t3 = rt.NewLazy(_t2)
+	}
+//line delegation_top.kt:11:19
+	return _t3
+}()
+
 //line delegation_top.kt:11:1
+func GetQuiet() int {
+//line delegation_top.kt:11:19
+	return Quiet.Get()
+}
+
+//line delegation_top.kt:16:1
+var Published = func() *rt.Lazy[string] {
+//line delegation_top.kt:16:26
+	_t1 := rt.LazyThreadSafetyModePublication
+//line delegation_top.kt:16:26
+	_t2 := func() string {
+		fmt.Println("init published")
+		return "pub"
+	}
+//line delegation_top.kt:16:26
+	var _t3 *rt.Lazy[string]
+//line delegation_top.kt:16:26
+	if _t1 == rt.LazyThreadSafetyModeNone {
+//line delegation_top.kt:16:26
+		_t3 = rt.NewLazyUnsynchronized(_t2)
+	} else {
+//line delegation_top.kt:16:26
+		_t3 = rt.NewLazy(_t2)
+	}
+//line delegation_top.kt:16:26
+	return _t3
+}()
+
+//line delegation_top.kt:16:1
+func GetPublished() string {
+//line delegation_top.kt:16:26
+	return Published.Get()
+}
+
+//line delegation_top.kt:21:1
+func main() {
+//line delegation_top.kt:21:1
 	defer rt.Uncaught()
 	fmt.Println("start")
 	fmt.Println(GetTop())
 	fmt.Println(GetTop())
 	fmt.Println(GetOther())
 	fmt.Println(GetOther() + "!")
+	fmt.Println(GetQuiet())
+	fmt.Println(GetQuiet())
+	fmt.Println(GetPublished())
+	fmt.Println(rt.LazyThreadSafetyModePublication)
 }

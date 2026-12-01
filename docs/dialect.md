@@ -713,12 +713,13 @@ func Make(k float64) Shape {
 | parameter or `val` | a copy, `k float64` | `m.k` |
 | `var` (read or written by the object) | a pointer to the variable of the enclosing function, `n *int`; the function declares `n` as usual and passes `&n`, Go keeps it on the heap | `*m.n`, `*m.n += 10`; the function's own `n = 2` is unchanged and both sides see every assignment |
 | `this` of an enclosing final class | the receiver, `outer *Owner` | `m.outer.Calls++`, `len(m.outer.Name)` |
+| `this` of an enclosing open class (S3-29) | the struct pointer of its base, `outer *ShapeBase`; `this` as a value and a virtual call go through its interface value | `m.outer.name_` (a field), `m.outer.self.Tag()` (a virtual call, so an override runs), `m.outer.self` (`this`) |
 | local function of the enclosing function | its Go func value, `twice func(x int) int` | `m.twice(x)` |
 | an object that extends a class (`object : Base(7) { }`) | as for a named subclass (ADR-0002): `BaseBase` is embedded, the constructor runs `initBase(&m.BaseBase, 7)` after the captured fields are stored | overrides are methods, `Start()` is the promoted member |
 
   Only a `var` that an object captures is shared by pointer; every other `var` stays a plain Go local.
-- Not yet: `this` of an enclosing **open** class (reported at the read: `anonymous object that reads this of the open class Shape`, the Go
-  receiver of its members is the base struct, not the interface the object would need), a named local class (`class Local` in a function).
+- Not yet: `this` of an enclosing **generic** open class (reported at the read: `anonymous object that reads this of the generic open class Box`;
+  the base struct has type parameters that the object cannot name), a named local class (`class Local` in a function).
 
 ### Nullability (S3-09)
 
@@ -828,8 +829,13 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 | `Map.Entry<K, V>` in the lambda of `filter` / `mapValues` / `mapKeys` | the struct value `rt.Entry[K, V]{Key: key, Value: value}`, made per pair on the stack |
 
 - Destructuring works for every type with `componentN`: `Pair`, `Triple`, user data classes (S3-02), `Map.Entry`.
-- **Differences from Kotlin:** Go generics are invariant, so a `Pair<Int, Dog>` is not accepted where a `Pair<Any, Animal>` is expected (Q125, S3-27); `x is Pair<*, *>`
-  and `hashCode()` of a pair through `Any` are not supported; a `Pair` as a map key or set element is reported (Q11: only primitive keys keep Kotlin's equality).
+- A destructuring of a literal tuple makes no pair (S3-27): `val (a, b) = 1 to "x"` is `a := 1` and `b := "x"`, the arguments in order (a later
+  argument that reads a name of an earlier component keeps the pair, so that the Go name does not capture it).
+- Variance (S3-27): Kotlin's `Pair<out A, out B>` is covariant, Go's generic type is not. Where a tuple of other type arguments is expected
+  (an argument, a declared variable, a return), the value is copied: `rt.WidenPair[any, Animal](p)` (`rt.WidenTriple` for `Triple`); a nil
+  element stays nil. `x is Pair<*, *>` (or `Triple<*, *, *>`) is the class test `rt.IsPair(x)` (the type arguments are erased in Kotlin too).
+- **Differences from Kotlin:** a `Pair` as a map key or set element is reported (Q11: only primitive keys keep Kotlin's equality); `x as Pair<*, *>` is reported unsupported
+  (a cast to a tuple has no Go form yet, Q125).
 - The order of the entries that `Map.filter`, `mapValues`, `toList` visit is the random order of Go maps (D14): print sorted keys or single entries.
 
 ### Value classes (S3-14)
@@ -892,8 +898,13 @@ is `c.x_.Get()`. The initialiser runs on the first read; the later reads return 
   with the package, and its getter is `Top.Get()`: the initialiser runs on the first read, not at start-up. Go's package initialisation order
   does not matter here, since no initialiser reads the Lazy.
 - The exception rule of Kotlin's `lazy` (an initialiser that throws runs again on the next read) is kept by rt/lazy.go and tested in Go; the Kotlin
-  test waits for `throw` (S4-02). The modes `lazy(LazyThreadSafetyMode.NONE / PUBLICATION, ...)` are not in the stdlib yet: a stdlib enum has no
-  Go type (S3-28, Q122). rt has `NewLazyUnsynchronized` (the NONE mode, no lock) for them.
+  test waits for `throw` (S4-02).
+- `lazy(mode, init)` (S3-28) takes a `LazyThreadSafetyMode`: `SYNCHRONIZED` and `PUBLICATION` make the locked `rt.NewLazy` (PUBLICATION is
+  stronger than Kotlin's contract), `NONE` makes `rt.NewLazyUnsynchronized` (no lock). The stdlib's `lazy` is an inline function that
+  branches on the mode, so the Go is `if _t1 == rt.LazyThreadSafetyModeNone { ... rt.NewLazyUnsynchronized(...) } else { ... rt.NewLazy(...) }`.
+  `LazyThreadSafetyMode` is an rt type, not generated code: `type LazyThreadSafetyMode int` with the entries `rt.LazyThreadSafetyModeSynchronized`,
+  `...Publication`, `...None` (rt/lazy.go, the ordinals of Kotlin). Its `==` is the Go `==`, its text (`println(mode)`) is the name (rt's `String()`), and `when` over the modes works. `name`, `ordinal`
+  and `values()` of the stdlib enum are reported unsupported; the other stdlib enums (`AnnotationTarget`) have no Go type yet.
 
 ### Sealed types and `when` (S3-07, [ADR-0002](adr/0002-inheritance-lowering.md))
 
@@ -1032,6 +1043,30 @@ func (a *AppEx) Kind() string { return "AppEx" }
 - User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
 - `throw` and `try`/`catch`/`finally` are below (S4-02); the exceptions of the Go runtime (an index out of range, a division by zero) become Kotlin exceptions with S4-03.
 - Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` collide with the Go methods of `rt.Throwable` (Q116).
+
+### Runtime panics as exceptions (S4-03)
+
+A Go runtime panic that a `catch` sees is converted by `rt.ToThrowable` (rt/convert.go, [spec](spec/05-exceptions.md#go-runtime-panic-conversion-s4-03)):
+
+| recovered value | Kotlin exception | message |
+|---|---|---|
+| a `Throwable` (`throw`, `!!`, `as`, the stdlib's exceptions) | itself | its own |
+| index out of range (`list[10]`) | `IndexOutOfBoundsException` | `Index 10 out of bounds for length 3` |
+| slice bounds out of range | `IndexOutOfBoundsException` | Go's text |
+| nil pointer dereference | `NullPointerException` | Go's text |
+| integer division by zero (`1 / zero`) | `ArithmeticException` | `/ by zero` |
+| failed type assertion | `ClassCastException` | Go's text |
+| another Go `error` (`panic(err)`) | `GoError` | the text of the error; `err` is the Go error (`e.err`), `cause` is null |
+| another runtime error (a nil map write) | `GoError` | Go's text |
+| any other value (`panic(42)`) | `RuntimeException` | `fmt.Sprint` of the value (`42`) |
+
+- The kind of a runtime error is told by its text (Go has no typed error for these); the messages of Go 1.27 are pinned in rt/convert_test.go, and only
+  `runtimeErrorException` reads the text. A `try` / `catch` of one of these is the same as of a `throw`: a `catch (e: ArithmeticException)` matches a division by zero.
+- The stack of a converted exception is the one of the recovery site (the `catch`), not of the panic.
+- A nil map write and a close of a closed channel are recoverable panics of Go: they are `GoError`s (the ticket expected them fatal; the test is in
+  rt/convert_test.go). Fatal in Go, not recovered at all, so no `catch` sees them and the program ends: a stack overflow, a concurrent map write,
+  a deadlock (`all goroutines are asleep`).
+- A Go `error` value reaches Kotlin only through a `panic` of the runtime or of a Go library that a program calls (the stdlib panics with messages, Q135).
 
 ### `throw`, `try` / `catch` / `finally` (S4-02, ADR-0008)
 

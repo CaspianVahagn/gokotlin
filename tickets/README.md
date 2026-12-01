@@ -77,12 +77,12 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-21 | Type tests of final-class operands fold to constants (S3-07 / S3-08 follow-up) | S3-08 | drone |
 | [x] | S3-22 | Generic open, abstract and sealed classes (S3-13 follow-up) | S3-13, S3-06 | scout |
 | [x] | S3-23 | Generic user code over the stdlib's inline functions (S3-13 follow-up) | S3-13, S2-03 | scout |
-| [ ] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
+| [x] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
 | [x] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
 | [x] | S3-26 | Anonymous objects follow-ups: captured `var`, `this`, local functions, superclasses (S3-17 follow-up, Q123) | S3-17 | scout |
-| [ ] | S3-27 | `Pair` / `Triple` follow-ups: variance, type tests, literal destructuring (S2-08 follow-up) | S2-08 | drone |
-| [ ] | S3-28 | Stdlib enum classes, `lazy(mode, init)` with `LazyThreadSafetyMode` (S3-24 follow-up, Q122; closes S3-24) | S3-04 | drone |
-| [ ] | S3-29 | Anonymous objects reading `this` of an enclosing open class (S3-26 follow-up, Q123) | S3-26 | drone |
+| [x] | S3-27 | `Pair` / `Triple` follow-ups: variance, type tests, literal destructuring (S2-08 follow-up) | S2-08 | drone |
+| [x] | S3-28 | Stdlib enum classes, `lazy(mode, init)` with `LazyThreadSafetyMode` (S3-24 follow-up, Q122; closes S3-24) | S3-04 | drone |
+| [x] | S3-29 | Anonymous objects reading `this` of an enclosing open class (S3-26 follow-up, Q123) | S3-26 | drone |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |
@@ -95,6 +95,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
 | [ ] | S4-07 | Kotlin-level failure tests: `require` in a value class `init`, `lazy` retry (S3-14 / S3-16 follow-up) | S4-02, S2-09 | drone |
 | [ ] | S4-08 | The standard library throws real exception types (`NoSuchElementException`, ...) instead of string panics | S4-02 | drone |
+| [ ] | S4-09 | Go runtime panic follow-ups: `GoError` cause, Kotlin-level GoError / RuntimeException tests (S4-03 follow-up, Q140, Q141) | S4-03 | drone |
 
 ## S5 · Go interop (M3)
 | ✓ | ID | Title | Depends on | Route |

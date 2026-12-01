@@ -898,7 +898,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return when (e) {
                 is IrConst -> const(e)
                 is IrStringConcatenation -> stringConcat(e, p)
-                is IrGetEnumValue -> classes.enumValue(e)
+                is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(imports.use(Templates.RT)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
                 is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
@@ -951,6 +951,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) return expr(arg)
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand)) {
                 unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a star-projected or use-site variant generic class is erased to `any`, Go cannot test for it (cast to a concrete instantiation, ADR-0003)"); return null
+            }
+            // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
+            if ((e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && TypeMapper.isTuple(e.typeOperand)) {
+                val rt = Ident(imports.use(Templates.RT))
+                val value = expr(arg) ?: return null
+                val test = Call(Selector(rt, if (e.typeOperand.classFqName?.asString() == "kotlin.Pair") "IsPair" else "IsTriple"), listOf(value), pos = p)
+                val answer = if (e.typeOperand.isMarkedNullable()) Binary("||", Binary("==", value, Ident("nil", p), p), test, p) else test
+                return if (e.operator == IrTypeOperator.NOT_INSTANCEOF) Unary("!", answer, p) else answer
             }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
@@ -1401,11 +1409,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08)
             else if (expected != null && TypeMapper.isAny(expected) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
+            // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
+            else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
             // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: S3-19 follow-up, use the class type)"); null }
             else expr(e)
+
+        /**
+         * `rt.WidenPair[A2, B2](p)` (`WidenTriple`): the tuple [e] as the tuple of the wider type arguments of [expected]. Kotlin's `Pair<out A, out B>` is covariant,
+         * Go's generic type is not, so this is a copy; it is the one place where a tuple of other type arguments is converted (S3-27, Q125).
+         */
+        private fun tupleWiden(e: IrExpression, expected: IrType): GoExpr? {
+            val target = (TypeMapper.map(expected) as? GoType.Pointer)?.elem as? GoType.Named ?: return null
+            val x = expr(e) ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "Widen" + target.name), listOf(x), targs = target.targs, pos = pos(e))
+        }
 
         /** `rt.Zero[T]()`: the zero value of the type parameter [t], Kotlin's `null` of a `T?` (S3-13, ADR-0003). */
         private fun zero(at: IrElement, t: IrType): GoExpr? =
@@ -1783,6 +1803,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
+                if (nullIndex < 0 && TypeMapper.isRtEnum(args[0].type) && TypeMapper.isRtEnum(args[1].type)) return bin(kind.op, args[0], args[1], p) // an rt enum is an int too (S3-28)
                 val identity = c.symbol.owner.name.asString() == "EQEQEQ"
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)

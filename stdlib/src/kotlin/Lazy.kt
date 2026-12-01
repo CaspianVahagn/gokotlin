@@ -13,9 +13,23 @@ public interface Lazy<out T> {
     val value: T
 }
 
+/**
+ * The modes of `lazy(mode, initializer)` (S3-28): a Go named int in rt/lazy.go (`rt.LazyThreadSafetyMode`, the entries `rt.LazyThreadSafetyModeNone`
+ * ...), not generated code. The ordinals are Kotlin's.
+ */
+public enum class LazyThreadSafetyMode { SYNCHRONIZED, PUBLICATION, NONE }
+
 /** `lazy(initializer)`: a Lazy whose value is the result of [initializer], computed by the first read. */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewLazy(\$0)")
 public fun <T> lazy(initializer: () -> T): Lazy<T>
+
+/** `lazy(NONE, init)` makes the unlocked Lazy (rt.NewLazyUnsynchronized); the other modes make the locked one, as `lazy(init)` does (PUBLICATION is stronger). */
+public inline fun <T> lazy(mode: LazyThreadSafetyMode, noinline initializer: () -> T): Lazy<T> =
+    if (mode == LazyThreadSafetyMode.NONE) lazyUnsynchronized(initializer) else lazy(initializer)
+
+/** The unlocked Lazy of `lazy(NONE, init)`: the one call of the inline `lazy` above (rt.NewLazyUnsynchronized, S3-24). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewLazyUnsynchronized(\$0)")
+public fun <T> lazyUnsynchronized(initializer: () -> T): Lazy<T>
 
 /**
  * The delegate operator of `val x by lazy`: `x` reads the Lazy's value. The codegen never calls it: DelegationLowering reads the value directly

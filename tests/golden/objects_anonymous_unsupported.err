@@ -1,1 +1,1 @@
-objects_anonymous_unsupported.kt:7:32: error: unsupported: anonymous object that reads `this` of the open class Shape (S3-26 follow-up: only `this` of a final class is captured)
+objects_anonymous_unsupported.kt:7:41: error: unsupported: anonymous object that reads `this` of the generic open class Box (its struct has type parameters, which an anonymous object cannot name yet)

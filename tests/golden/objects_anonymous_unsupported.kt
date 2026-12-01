@@ -2,12 +2,12 @@ interface Named {
     fun label(): String
 }
 
-open class Shape(val name: String) {
+open class Box<T>(val value: T) {
     fun named(): Named = object : Named {
-        override fun label() = name
+        override fun label() = "box " + value
     }
 }
 
 fun main() {
-    println(Shape("circle").named().label())
+    println(Box(3).named().label())
 }

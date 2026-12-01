@@ -26,8 +26,9 @@ class AnonymousAnalysis(val captures: List<IrDeclaration>, val problem: Pair<IrE
 /**
  * Anonymous objects of the user's code (S3-17, S3-26). A captured value is a field set at construction: a parameter or a `val` is copied, a `var`
  * is shared by a pointer to the variable of the enclosing function (`*T`, so both sides see every assignment), `this` of an enclosing class is
- * the receiver (`outer`), and a local function is a Go func value. An object may extend a class (lowered as a named subclass, ADR-0002); `this`
- * of an enclosing *open* class is still reported.
+ * the receiver (`outer`), and a local function is a Go func value. An object may extend a class (lowered as a named subclass, ADR-0002). `this` of an
+ * enclosing *open* class is the struct pointer (`outer *XBase`, for the field reads) and its interface value `outer.self` (for virtual calls and `this`
+ * as a value, S3-29); a generic open class is still reported.
  *
  * An object may make other objects in its members (`val inner = object { ... }`). Those are lifted too (see `LocalObjectLowering`), so their
  * reads are not in the tree of the object that makes them: the values they capture are read where they are made, so they are captures of it
@@ -53,7 +54,7 @@ object AnonymousObjects {
         gather(own)
         val problem = own.reads.firstNotNullOfOrNull { (at, d) ->
             val outer = (d as? IrValueParameter)?.takeIf { it.kind == IrParameterKind.DispatchReceiver }?.let { (it.parent as? IrClass) ?: (it.parent as? IrFunction)?.parent as? IrClass }
-            if (d !in declared && outer != null && TypeMapper.isOpenClass(outer)) at to "anonymous object that reads `this` of the open class ${outer.name} (S3-26 follow-up: only `this` of a final class is captured)" else null
+            if (d !in declared && outer != null && TypeMapper.isOpenClass(outer) && outer.typeParameters.isNotEmpty()) at to "anonymous object that reads `this` of the generic open class ${outer.name} (its struct has type parameters, which an anonymous object cannot name yet)" else null
         }
         val locals = calls.map { it.second }.filter { f -> f !in declared && f.parent is IrFunction }
         val captures = (reads.map { it.second }.filter { it !in declared } + locals).distinct()

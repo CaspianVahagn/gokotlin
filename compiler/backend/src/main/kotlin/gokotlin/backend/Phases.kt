@@ -2,6 +2,7 @@ package gokotlin.backend
 
 import gokotlin.backend.lower.ClassLowering
 import gokotlin.backend.lower.DataClassLowering
+import gokotlin.backend.lower.DestructuringLowering
 import gokotlin.backend.lower.DelegationLowering
 import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
@@ -29,7 +30,7 @@ fun interface GoktLowering {
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
  * Data classes (S3-02): [DataClassLowering] follows [ClassLowering]; its `componentN` calls become field reads. Anonymous objects (S3-17): [LocalObjectLowering] right after the inliner (every inlined copy of an object is lifted), so the class lowerings see them as file-level classes. Delegation (S3-16): [DelegationLowering] reads a `by lazy` value through the Lazy (no property reference reaches the backend). Current order (S2-01 .. S1-06): the IR inliner ([InlinePhase], first: every later pass sees the inlined bodies, so a lambda
- * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [ReturnableBlocks] (inlined-function blocks and
+ * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
  * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
  * calls), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
@@ -44,7 +45,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
+        InlinePhase(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

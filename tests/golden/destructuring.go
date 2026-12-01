@@ -82,45 +82,41 @@ func Pair() *rt.Pair[int, string] {
 func main() {
 //line destructuring.kt:5:1
 	defer rt.Uncaught()
-	_t1 := &rt.Pair[int, string]{First: 1, Second: "x"}
-//line destructuring.kt:6:10
-	a := _t1.First
+	a := 1
 //line destructuring.kt:6:13
-	b := _t1.Second
+	b := "x"
 	fmt.Println(a)
 	fmt.Println(b)
-	_t2 := Pair()
+	_t1 := Pair()
 //line destructuring.kt:9:10
-	n := _t2.First
+	n := _t1.First
 //line destructuring.kt:9:13
-	s := _t2.Second
+	s := _t1.Second
 	fmt.Println(strconv.Itoa(n) + " " + s)
 	p := &rt.Pair[int, int]{First: 3, Second: 4}
 	c := p.First
 //line destructuring.kt:12:13
 	d := p.Second
 	fmt.Println(c * d)
-	_t3 := &rt.Pair[string, string]{First: "skip", Second: "keep"}
+	_t2 := &rt.Pair[string, string]{First: "skip", Second: "keep"}
 //line destructuring.kt:14:13
-	second := _t3.Second
+	second := _t2.Second
 	fmt.Println(second)
-	_t4 := &rt.Pair[string, string]{First: "keep", Second: "skip"}
+	_t3 := &rt.Pair[string, string]{First: "keep", Second: "skip"}
 //line destructuring.kt:16:10
-	first := _t4.First
+	first := _t3.First
 	fmt.Println(first)
-	_t5 := &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
-//line destructuring.kt:18:10
-	x := _t5.First
+	x := 1
 //line destructuring.kt:18:13
-	y := _t5.Second
+	y := 2
 //line destructuring.kt:18:16
-	z := _t5.Third
+	z := 3
 	fmt.Println(x + y + z)
-	_t6 := NewPoint(5, 6)
+	_t4 := NewPoint(5, 6)
 //line destructuring.kt:20:10
-	px := _t6.X
+	px := _t4.X
 //line destructuring.kt:20:14
-	py := _t6.Y
+	py := _t4.Y
 	fmt.Println(px * py)
 //line destructuring.kt:23:5
 	m := map[string]int{"one": 1}
@@ -134,33 +130,33 @@ func main() {
 		fmt.Println(v)
 	}
 	pairs := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[int, string]{First: 2, Second: "b"}, &rt.Pair[int, string]{First: 3, Second: "c"}}
-	for _, _t7 := range pairs {
+	for _, _t5 := range pairs {
 //line destructuring.kt:34:11
-		num := _t7.First
+		num := _t5.First
 //line destructuring.kt:34:16
-		name := _t7.Second
+		name := _t5.Second
 		fmt.Println(strconv.Itoa(num) + name)
 	}
 	for i, e := range []string{"p", "q"} {
 		fmt.Println(strconv.Itoa(i) + ":" + e)
 	}
-	for _, _t8 := range pairs {
+	for _, _t6 := range pairs {
 //line destructuring.kt:40:22
-		num := _t8.First
+		num := _t6.First
 //line destructuring.kt:40:27
-		name := _t8.Second
+		name := _t6.Second
 //line destructuring.kt:40:36
 		fmt.Println(name + strconv.Itoa(num))
 	}
 //line destructuring.kt:41:11
-	for _, _t9 := range pairs {
+	for _, _t7 := range pairs {
 //line destructuring.kt:41:25
-		name := _t9.Second
+		name := _t7.Second
 //line destructuring.kt:41:34
 		fmt.Println(name)
 	}
 //line destructuring.kt:42:22
-	var _t10 []string
+	var _t8 []string
 //line destructuring.kt:42:22
 	{
 //line destructuring.kt:42:22
@@ -168,33 +164,31 @@ func main() {
 //line destructuring.kt:42:22
 		result = slices.Grow(result, len(pairs))
 //line destructuring.kt:42:22
-		for _, _t11 := range pairs {
+		for _, _t9 := range pairs {
 //line destructuring.kt:42:22
-			var _t12 string
+			var _t10 string
 //line destructuring.kt:42:22
 			{
 //line destructuring.kt:42:29
-				num := _t11.First
+				num := _t9.First
 //line destructuring.kt:42:34
-				name := _t11.Second
+				name := _t9.Second
 //line destructuring.kt:42:43
-				_t12 = name + strconv.Itoa(num*2)
+				_t10 = name + strconv.Itoa(num*2)
 			}
 //line destructuring.kt:42:22
-			result = append(result, _t12)
+			result = append(result, _t10)
 		}
 //line destructuring.kt:42:22
-		_t10 = result
+		_t8 = result
 	}
 //line destructuring.kt:42:5
-	sums := _t10
+	sums := _t8
 	fmt.Println(len(sums))
 	fmt.Println(sums[2])
-	_t13 := &rt.Pair[int, int]{First: 1, Second: 9}
-//line destructuring.kt:45:10
-	lo := _t13.First
+	lo := 1
 //line destructuring.kt:45:14
-	hi := _t13.Second
+	hi := 9
 	lo += 1
 	hi -= 1
 	fmt.Println(strconv.Itoa(lo) + " " + strconv.Itoa(hi))
@@ -221,10 +215,8 @@ func LetDestructure(p *rt.Pair[int, int]) int {
 
 //line destructuring.kt:55:1
 func Swapped() int {
-	_t1 := &rt.Pair[int, int]{First: LetDestructure(&rt.Pair[int, int]{First: 1, Second: 2}), Second: 0}
-//line destructuring.kt:56:10
-	a := _t1.First
+	a := LetDestructure(&rt.Pair[int, int]{First: 1, Second: 2})
 //line destructuring.kt:56:13
-	b := _t1.Second
+	b := 0
 	return a + b
 }

@@ -86,3 +86,47 @@ func HashAny(v any) int {
 	}
 	return 0
 }
+
+// isPair and isTriple are the marker methods of the tuples: a Go type of an uninstantiated generic type cannot be tested for (`x is Pair<*, *>`
+// has no type arguments to name), so IsPair / IsTriple test for the method (S3-27).
+func (p *Pair[A, B]) isPair()        {}
+func (t *Triple[A, B, C]) isTriple() {}
+
+// IsPair is `x is Pair<*, *>` (S3-27): a *Pair of any type arguments, and not a nil pointer.
+func IsPair(v any) bool {
+	_, ok := v.(interface{ isPair() })
+	return ok && !isNilValue(v)
+}
+
+// IsTriple is `x is Triple<*, *, *>` (S3-27): a *Triple of any type arguments, and not a nil pointer.
+func IsTriple(v any) bool {
+	_, ok := v.(interface{ isTriple() })
+	return ok && !isNilValue(v)
+}
+
+// Widen is the value v as the type T of a supertype of its static type (S3-27, Q125): a component of a tuple that is copied with WidenPair. A nil
+// value (also a typed nil pointer) is the zero T, which is nil for an interface and for a pointer.
+func Widen[T any](v any) T {
+	var zero T
+	if isNilValue(v) {
+		return zero
+	}
+	return v.(T)
+}
+
+// WidenPair is the Pair p as a Pair of the type arguments A2 and B2 that are wider than its own (S3-27, Q125): Kotlin's Pair<out A, out B> is
+// covariant, Go's generic types are not, so the tuple is copied (it is immutable: the copy is as good as the original).
+func WidenPair[A2, B2, A, B any](p *Pair[A, B]) *Pair[A2, B2] {
+	if p == nil {
+		return nil
+	}
+	return &Pair[A2, B2]{First: Widen[A2](p.First), Second: Widen[B2](p.Second)}
+}
+
+// WidenTriple is WidenPair for Triple.
+func WidenTriple[A2, B2, C2, A, B, C any](t *Triple[A, B, C]) *Triple[A2, B2, C2] {
+	if t == nil {
+		return nil
+	}
+	return &Triple[A2, B2, C2]{First: Widen[A2](t.First), Second: Widen[B2](t.Second), Third: Widen[C2](t.Third)}
+}

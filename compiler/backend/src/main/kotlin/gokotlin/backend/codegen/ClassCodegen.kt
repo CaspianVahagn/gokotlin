@@ -724,6 +724,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun captureType(c: IrClass, d: IrDeclaration): GoType? = when {
         d is IrSimpleFunction -> GoType.Func(host.signature(d))
+        // `this` of an enclosing open class: the struct pointer (field reads); its virtual calls and `this` as a value go through `self` (S3-29)
+        d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true ->
+            names.baseType(receiverClass(d)!!)?.let { GoType.Pointer(GoType.Named(null, it)) }
         d is IrValueDeclaration -> (host.goType(c, d.type) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
         else -> null
     }
@@ -942,7 +945,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** The struct pointer of a member access: `this` of an open class is its receiver variable (the struct of that level), anything else is the expression. */
     private fun receiverExpr(e: IrExpression): GoExpr? {
         val owner = (e as? IrGetValue)?.symbol?.owner as? IrValueParameter
-        return if (owner != null && thisClassOf(e) != null) capturedRead(e, owner) ?: receiverIdent(owner, e) else host.expr(e)
+        return if (owner != null && thisClassOf(e) != null) capturedField(e, owner) ?: receiverIdent(owner, e) else host.expr(e)
     }
 
     /** `recv.Field` of a property stored in a field. */
@@ -1152,6 +1155,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     fun capturedRead(at: IrElement, d: IrDeclaration): GoExpr? {
         val field = capturedField(at, d) ?: return null
+        // `this` of an enclosing open class is the interface value of its struct (`self`), as in the class itself (S3-29)
+        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true) return Selector(field, "self", host.pos(at))
         return if (AnonymousObjects.isShared(d)) Star(field, host.pos(at)) else field
     }
 
@@ -1168,7 +1173,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun readValue(at: IrElement, d: IrDeclaration): GoExpr? {
         capturedField(at, d)?.let { return it }
-        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver) return thisValue(d, at) ?: run { host.unsupported(at, "this of a class that is not generated"); null }
+        // `this` of an enclosing class is its receiver (the struct pointer of an open class, S3-29): the value it captures
+        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver) return receiverIdent(d, at) ?: run { host.unsupported(at, "this of a class that is not generated"); null }
         val read = if (d is IrValueDeclaration) host.valueRead(at, d) else host.localFunctionRead(at, d as IrSimpleFunction)
         return if (read != null && AnonymousObjects.isShared(d)) Unary("&", read, host.pos(at)) else read
     }

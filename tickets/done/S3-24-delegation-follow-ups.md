@@ -33,15 +33,14 @@ Make `by lazy` work for top-level properties and with the `LazyThreadSafetyMode`
 - `PUBLICATION` may be implemented as `SYNCHRONIZED` (a stronger guarantee), documented.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
+
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
-
-## Progress note (partial, not a completion note)
 - Date: 2026-12-01
-- Done: top-level `val x by lazy` (`IrToGo.property`: the backing field is the package variable `x`, the getter `GetX()` returns `X.Get()`; golden `delegation_top`); `rt.NewLazyUnsynchronized` (no lock; table-driven tests `TestLazyUnsynchronized`, `TestLazyUnsynchronizedHasNoLock`, `cd rt && go test -race ./...` green); `delegation_unsupported` drops the top-level case.
-- Not done: `LazyThreadSafetyMode` and `lazy(mode, init)`. A stdlib `enum class` has no Go mapping (`TypeMapper.classType` maps user classes only; its type and `==` are "unsupported"). Moved to S3-28 (Q122 stays open for it).
-
+- Summary: closed by S3-28. Top-level `val x by lazy` (S3-24 progress note: `IrToGo.property`, golden `delegation_top`); `rt.NewLazyUnsynchronized`
+  (rt/lazy.go, tests); `lazy(LazyThreadSafetyMode.SYNCHRONIZED / PUBLICATION / NONE, init)` (S3-28: rt enum, `stdlib/src/kotlin/Lazy.kt`);
+  the top-level initializer of an inlined `lazy(mode, init)` is converted by `ReturnableBlocks.lowerBuilt` (the "return from an enclosing function
+  inside a lambda" that S3-24 found). Golden `delegation_top` has the three modes at top level.
+- Deviations from ticket/spec (+ ADR link): `PUBLICATION` is the locked Lazy (stronger than Kotlin's contract, as the ticket allowed; documented in
+  dialect.md "Delegation and `lazy`"). The rt enum instead of a generated one (S3-28).
+- Findings / open questions added to docs/open-questions.md: Q122 resolved.
+- Verification: `mise exec -- ./gradlew check :stdlib:checkStdlib` BUILD SUCCESSFUL (119 goldens); `cd rt && go test -race ./...` green.

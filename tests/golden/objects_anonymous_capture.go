@@ -14,48 +14,52 @@ type Counter interface {
 	Next() int
 }
 
+type Named interface {
+	Label() string
+}
+
 type Base interface {
 	isBase()
 	Start() int
 	Describe() string
 }
 
-//line objects_anonymous_capture.kt:5:1
+//line objects_anonymous_capture.kt:9:1
 type BaseBase struct {
 	self   Base
 	start_ int
 }
 
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 func initBase(b *BaseBase, start int) {
-//line objects_anonymous_capture.kt:5:17
+//line objects_anonymous_capture.kt:9:17
 	b.start_ = start
 }
 
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 func NewBase(start int) Base {
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 	b := &BaseBase{}
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 	b.self = b
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 	initBase(b, start)
-//line objects_anonymous_capture.kt:5:16
+//line objects_anonymous_capture.kt:9:16
 	return b
 }
 
-//line objects_anonymous_capture.kt:5:1
+//line objects_anonymous_capture.kt:9:1
 func (b *BaseBase) isBase() {}
 
-//line objects_anonymous_capture.kt:5:17
+//line objects_anonymous_capture.kt:9:17
 func (b *BaseBase) Start() int {
-//line objects_anonymous_capture.kt:5:17
+//line objects_anonymous_capture.kt:9:17
 	return b.start_
 }
 
-//line objects_anonymous_capture.kt:6:10
+//line objects_anonymous_capture.kt:10:10
 func (b *BaseBase) Describe() string {
-//line objects_anonymous_capture.kt:6:48
+//line objects_anonymous_capture.kt:10:48
 	return "base " + strconv.Itoa(b.start_)
 }
 
@@ -64,53 +68,128 @@ type Owner struct {
 	Calls int
 }
 
-//line objects_anonymous_capture.kt:9:12
+//line objects_anonymous_capture.kt:13:12
 func NewOwner(name string) *Owner {
-//line objects_anonymous_capture.kt:9:12
+//line objects_anonymous_capture.kt:13:12
 	return &Owner{Name: name, Calls: 0}
 }
 
-//line objects_anonymous_capture.kt:12:5
+//line objects_anonymous_capture.kt:16:5
 func (o *Owner) Greeter() Counter {
-//line objects_anonymous_capture.kt:17:6
+//line objects_anonymous_capture.kt:21:6
 	return newGreeterObj1(o)
 }
 
-//line objects_anonymous_capture.kt:20:1
+//line objects_anonymous_capture.kt:24:1
 func SharedVar() int {
 	n := 1
 	o := newSharedVarObj1(&n)
-//line objects_anonymous_capture.kt:28:5
+//line objects_anonymous_capture.kt:32:5
 	n = 2
 	first := o.Next()
 	n++
 	return first*100 + o.Next() + n
 }
 
-//line objects_anonymous_capture.kt:34:1
+//line objects_anonymous_capture.kt:38:1
 func LocalFunction(k int) int {
 	twice := func(x int) int {
-//line objects_anonymous_capture.kt:35:34
+//line objects_anonymous_capture.kt:39:34
 		return x*2 + k
 	}
-//line objects_anonymous_capture.kt:36:5
+//line objects_anonymous_capture.kt:40:5
 	o := newLocalFunctionObj1(twice)
-//line objects_anonymous_capture.kt:39:5
+//line objects_anonymous_capture.kt:43:5
 	return o.Run(5)
 }
 
-//line objects_anonymous_capture.kt:42:1
+//line objects_anonymous_capture.kt:46:1
 func Superclass(extra int) string {
 	tag := "a"
 	o := newSuperclassObj1(extra, &tag)
-//line objects_anonymous_capture.kt:48:5
+//line objects_anonymous_capture.kt:52:5
 	tag = "b"
 	return o.Shout()
 }
 
-//line objects_anonymous_capture.kt:52:1
+//line objects_anonymous_capture.kt:57:1
+type Shape interface {
+	isShape()
+	Name() string
+	Tag() string
+	Named() Named
+}
+
+//line objects_anonymous_capture.kt:57:1
+type ShapeBase struct {
+	self  Shape
+	name_ string
+}
+
+//line objects_anonymous_capture.kt:57:17
+func initShape(s *ShapeBase, name string) {
+//line objects_anonymous_capture.kt:57:18
+	s.name_ = name
+}
+
+//line objects_anonymous_capture.kt:57:17
+func NewShape(name string) Shape {
+//line objects_anonymous_capture.kt:57:17
+	s := &ShapeBase{}
+//line objects_anonymous_capture.kt:57:17
+	s.self = s
+//line objects_anonymous_capture.kt:57:17
+	initShape(s, name)
+//line objects_anonymous_capture.kt:57:17
+	return s
+}
+
+//line objects_anonymous_capture.kt:57:1
+func (s *ShapeBase) isShape() {}
+
+//line objects_anonymous_capture.kt:57:18
+func (s *ShapeBase) Name() string {
+//line objects_anonymous_capture.kt:57:18
+	return s.name_
+}
+
+//line objects_anonymous_capture.kt:58:10
+func (s *ShapeBase) Tag() string {
+//line objects_anonymous_capture.kt:58:37
+	return "shape"
+}
+
+//line objects_anonymous_capture.kt:60:5
+func (s *ShapeBase) Named() Named {
+//line objects_anonymous_capture.kt:62:6
+	return newNamedObj1(s)
+}
+
+type Square struct {
+	ShapeBase
+}
+
+//line objects_anonymous_capture.kt:65:1
+func NewSquare() *Square {
+//line objects_anonymous_capture.kt:65:1
+	s := &Square{}
+//line objects_anonymous_capture.kt:65:1
+	s.ShapeBase.self = s
+//line objects_anonymous_capture.kt:65:1
+	initShape(&s.ShapeBase, "square")
+//line objects_anonymous_capture.kt:65:1
+	return s
+}
+
+//line objects_anonymous_capture.kt:66:14
+func (s *Square) Tag() string {
+//line objects_anonymous_capture.kt:66:42
+	return "square"
+}
+
+//line objects_anonymous_capture.kt:69:1
 func main() {
-//line objects_anonymous_capture.kt:52:1
+//line objects_anonymous_capture.kt:69:1
 	defer rt.Uncaught()
 	fmt.Println(SharedVar())
 	fmt.Println(LocalFunction(3))
@@ -122,103 +201,122 @@ func main() {
 	fmt.Println(owner.Calls)
 	var b Base = newMainObj1()
 	fmt.Println(b.Describe())
+	fmt.Println(NewShape("circle").Named().Label())
+	fmt.Println(NewSquare().Named().Label())
 }
 
-//line objects_anonymous_capture.kt:12:30
+//line objects_anonymous_capture.kt:16:30
 type greeterObj1 struct {
 	outer *Owner
 }
 
-//line objects_anonymous_capture.kt:12:30
+//line objects_anonymous_capture.kt:16:30
 func newGreeterObj1(outer *Owner) *greeterObj1 {
-//line objects_anonymous_capture.kt:12:30
+//line objects_anonymous_capture.kt:16:30
 	return &greeterObj1{outer: outer}
 }
 
-//line objects_anonymous_capture.kt:13:18
+//line objects_anonymous_capture.kt:17:18
 func (g *greeterObj1) Next() int {
 	g.outer.Calls++
 	return g.outer.Calls + len(g.outer.Name)
 }
 
-//line objects_anonymous_capture.kt:22:13
+//line objects_anonymous_capture.kt:26:13
 type sharedVarObj1 struct {
 	n *int
 }
 
-//line objects_anonymous_capture.kt:22:13
+//line objects_anonymous_capture.kt:26:13
 func newSharedVarObj1(n *int) *sharedVarObj1 {
-//line objects_anonymous_capture.kt:22:13
+//line objects_anonymous_capture.kt:26:13
 	return &sharedVarObj1{n: n}
 }
 
-//line objects_anonymous_capture.kt:23:18
+//line objects_anonymous_capture.kt:27:18
 func (s *sharedVarObj1) Next() int {
 	*s.n += 10
 	return *s.n
 }
 
-//line objects_anonymous_capture.kt:36:13
+//line objects_anonymous_capture.kt:40:13
 type localFunctionObj1 struct {
 	twice func(x int) int
 }
 
-//line objects_anonymous_capture.kt:36:13
+//line objects_anonymous_capture.kt:40:13
 func newLocalFunctionObj1(twice func(x int) int) *localFunctionObj1 {
-//line objects_anonymous_capture.kt:36:13
+//line objects_anonymous_capture.kt:40:13
 	return &localFunctionObj1{twice: twice}
 }
 
-//line objects_anonymous_capture.kt:37:9
+//line objects_anonymous_capture.kt:41:9
 func (l *localFunctionObj1) Run(x int) int {
-//line objects_anonymous_capture.kt:37:39
+//line objects_anonymous_capture.kt:41:39
 	return l.twice(x) + 1
 }
 
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 type superclassObj1 struct {
 	extra int
 	tag   *string
 	BaseBase
 }
 
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 func newSuperclassObj1(extra int, tag *string) *superclassObj1 {
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 	s := &superclassObj1{extra: extra, tag: tag}
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 	s.BaseBase.self = s
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 	initBase(&s.BaseBase, 7)
-//line objects_anonymous_capture.kt:44:13
+//line objects_anonymous_capture.kt:48:13
 	return s
 }
 
-//line objects_anonymous_capture.kt:45:18
+//line objects_anonymous_capture.kt:49:18
 func (s *superclassObj1) Describe() string {
-//line objects_anonymous_capture.kt:45:83
+//line objects_anonymous_capture.kt:49:83
 	return "obj " + strconv.Itoa(s.Start()) + " " + strconv.Itoa(s.extra) + " " + *s.tag
 }
 
-//line objects_anonymous_capture.kt:46:9
+//line objects_anonymous_capture.kt:50:9
 func (s *superclassObj1) Shout() string {
-//line objects_anonymous_capture.kt:46:39
+//line objects_anonymous_capture.kt:50:39
 	return s.Describe() + "!"
 }
 
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:60:26
+type namedObj1 struct {
+	outer *ShapeBase
+}
+
+//line objects_anonymous_capture.kt:60:26
+func newNamedObj1(outer *ShapeBase) *namedObj1 {
+//line objects_anonymous_capture.kt:60:26
+	return &namedObj1{outer: outer}
+}
+
+//line objects_anonymous_capture.kt:61:18
+func (n *namedObj1) Label() string {
+//line objects_anonymous_capture.kt:61:50
+	return n.outer.name_ + "/" + n.outer.self.Tag()
+}
+
+//line objects_anonymous_capture.kt:78:19
 type mainObj1 struct {
 	BaseBase
 }
 
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:78:19
 func newMainObj1() *mainObj1 {
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:78:19
 	m := &mainObj1{}
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:78:19
 	m.BaseBase.self = m
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:78:19
 	initBase(&m.BaseBase, 1)
-//line objects_anonymous_capture.kt:61:19
+//line objects_anonymous_capture.kt:78:19
 	return m
 }

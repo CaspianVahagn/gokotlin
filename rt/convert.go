@@ -1,0 +1,67 @@
+package rt
+
+import (
+	"fmt"
+	"runtime"
+	"strings"
+)
+
+// ToThrowable is the exception for a recovered panic value (S4-02, S4-03; the table of docs/spec/05-exceptions.md): a Throwable is itself; a Go
+// runtime error is the Kotlin exception of its kind (see runtimeErrorException); any other error is a GoError; any other value is a
+// RuntimeException with the text of the value (`panic(42)` is `RuntimeException: 42`). The stack is the one of the recovery site.
+func ToThrowable(v any) Throwable {
+	switch x := v.(type) {
+	case Throwable:
+		return x
+	case runtime.Error:
+		return runtimeErrorException(x)
+	case error:
+		return NewGoError(x)
+	default:
+		m := fmt.Sprint(v)
+		return NewRuntimeException(&m, nil)
+	}
+}
+
+// runtimeErrorException is the Kotlin exception of a Go runtime error: an index out of range is an IndexOutOfBoundsException, a nil pointer dereference
+// a NullPointerException, an integer division by zero an ArithmeticException (`/ by zero`), a failed type assertion a ClassCastException. Any other
+// runtime error (a fatal one is not recovered at all, see docs/dialect.md) is a GoError.
+//
+// The Go runtime has no typed error for these, so the kind is told by the text of the error, which is the only place that reads it: the messages of
+// Go 1.27 are pinned by convert_test.go. A Go version that changes a message makes the test fail there, not here.
+func runtimeErrorException(e runtime.Error) Throwable {
+	text := strings.TrimPrefix(e.Error(), "runtime error: ")
+	switch {
+	case strings.HasPrefix(text, "index out of range"):
+		m := indexOutOfBoundsMessage(text)
+		return NewIndexOutOfBoundsException(&m, nil)
+	case strings.HasPrefix(text, "slice bounds out of range"):
+		return NewIndexOutOfBoundsException(&text, nil)
+	case text == "invalid memory address or nil pointer dereference":
+		return NewNullPointerException(&text, nil)
+	case text == "integer divide by zero":
+		m := "/ by zero"
+		return NewArithmeticException(&m, nil)
+	case strings.HasPrefix(text, "interface conversion"):
+		return NewClassCastException(&text, nil)
+	}
+	return NewGoError(e)
+}
+
+// indexOutOfBoundsMessage is the text of Kotlin's IndexOutOfBoundsException for Go's `index out of range [10] with length 3`:
+// `Index 10 out of bounds for length 3`. Any other text is kept as it is.
+func indexOutOfBoundsMessage(text string) string {
+	rest, ok := strings.CutPrefix(text, "index out of range [")
+	if !ok {
+		return text
+	}
+	idx, after, ok := strings.Cut(rest, "]")
+	if !ok {
+		return text
+	}
+	n, ok := strings.CutPrefix(after, " with length ")
+	if !ok {
+		return text
+	}
+	return "Index " + idx + " out of bounds for length " + n
+}

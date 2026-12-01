@@ -174,3 +174,26 @@ func TestLazyUnsynchronizedHasNoLock(t *testing.T) {
 		})
 	}
 }
+
+// The modes of kotlin.LazyThreadSafetyMode keep Kotlin's ordinals, and each entry is its own value (S3-28); its text is its name.
+func TestLazyThreadSafetyModeOrdinals(t *testing.T) {
+	cases := []struct {
+		name string
+		mode LazyThreadSafetyMode
+		want int
+	}{
+		{"SYNCHRONIZED", LazyThreadSafetyModeSynchronized, 0},
+		{"PUBLICATION", LazyThreadSafetyModePublication, 1},
+		{"NONE", LazyThreadSafetyModeNone, 2},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if int(c.mode) != c.want {
+				t.Fatalf("ordinal = %d, want %d", c.mode, c.want)
+			}
+			if got := c.mode.String(); got != c.name {
+				t.Fatalf("String() = %q, want %q", got, c.name)
+			}
+		})
+	}
+}

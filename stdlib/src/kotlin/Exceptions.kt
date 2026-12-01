@@ -175,5 +175,11 @@ public open class NotImplementedError : Error {
     public constructor(cause: Throwable?) : super(cause)
 }
 
-/** A Go `error` seen as an exception (S4-03, S5); it is made by the runtime, not by Kotlin code. */
-public open class GoError private constructor() : Exception()
+/**
+ * A Go `error` seen as an exception (S4-03, S5); it is made by the runtime, not by Kotlin code. [err] is the Go error itself (a Go value of
+ * type `error`, typed `Any` here); `cause` is null, the error is not a Throwable.
+ */
+public open class GoError private constructor() : Exception() {
+    @get:GoIntrinsic("\$0.Err()")
+    public val err: Any
+}

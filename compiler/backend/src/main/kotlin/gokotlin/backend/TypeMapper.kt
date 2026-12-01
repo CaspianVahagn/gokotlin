@@ -56,7 +56,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: tupleType(type) ?: entryType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: iteratorType(type) ?: tupleType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -268,6 +268,22 @@ object TypeMapper {
 
     /** True for `kotlin.collections.Iterator` (S3-19), nullable or not: the Go interface `rt.Iterator`. */
     fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterator" 
+
+    // ------------------------------------------------------------ stdlib enums in rt (S3-28)
+
+    /** The stdlib enum classes with a Go type in rt (rt/lazy.go): the Go named int of the same name, its entries the rt constants `TypeEntry` (`LazyThreadSafetyModeNone`). */
+    private val RT_ENUMS: Set<String> = linkedSetOf("kotlin.LazyThreadSafetyMode")
+
+    /** True for a (non-null) stdlib enum with a Go type in rt, e.g. `LazyThreadSafetyMode`. */
+    fun isRtEnum(type: IrType): Boolean = fqName(type) in RT_ENUMS
+
+    /** The Go name of an entry of a stdlib enum in rt: `LazyThreadSafetyModeNone` (the naming of a user enum's entries, S3-04). */
+    fun rtEnumEntryName(type: IrType, entry: String): String = rtEnumName(type) + entry.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercaseChar) }
+
+    /** The Go name of the rt type of a stdlib enum: `LazyThreadSafetyMode`. */
+    fun rtEnumName(type: IrType): String = fqName(type)!!.substringAfterLast('.')
+
+    private fun rtEnumType(type: IrType): GoType? = if (isRtEnum(type)) GoType.Named("rt", rtEnumName(type)) else null
 
     // ------------------------------------------------------------ Pair, Triple and Map.Entry (S2-08, ADR-0007)
 

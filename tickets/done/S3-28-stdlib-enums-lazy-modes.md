@@ -36,3 +36,20 @@ A `enum class` declared in the stdlib (`kotlin.LazyThreadSafetyMode`) is a usabl
   (`LazyThreadSafetyModeNONE` or the like, per plan §3.2).
 - S3-24 found this: the inline `lazy(mode, ...)` with a `noinline` lambda hit "return from an enclosing function inside a lambda" when it was
   compiled; re-check after the enum works.
+
+## Completion note
+- Date: 2026-12-01
+- Summary: `kotlin.LazyThreadSafetyMode` is the rt named int `rt.LazyThreadSafetyMode` (rt/lazy.go, Kotlin's ordinals, entries
+  `rt.LazyThreadSafetyModeSynchronized` / `...Publication` / `...None`, `String()` is the name). `TypeMapper.rtEnumType` maps the type,
+  `IrToGo.expr0` reads an entry as the rt constant, `IrToGo.operator` compares two of them with `==`. `stdlib/src/kotlin/Lazy.kt` has the enum and
+  `lazy(mode, noinline init)` (inline, `if (mode == NONE) lazyUnsynchronized(init) else lazy(init)`), `lazyUnsynchronized` a public
+  `@GoIntrinsic` of `rt.NewLazyUnsynchronized`. `ReturnableBlocks.lowerBuilt` (called by `ExpressionToStatementLowering.initializer`) converts the
+  inlined blocks of a top-level property initializer: the S3-24 blocker "return from an enclosing function inside a lambda" was a `return` of the
+  inlined `lazy` that no pass converted there (its initializer is wrapped in a function after `ReturnableBlocks`). `ReturnableBlocks` also keeps
+  an enum-entry argument of an inlined call as a temporary (`_t1 := rt.LazyThreadSafetyModeNone`, the same as the other arguments; a constant
+  folding of it is not done, so the golden has the `if` on the two constants).
+- Deviations from ticket/spec (+ ADR link): rt route (no generated stdlib code; ticket preferred it). Other members of the stdlib enum (`name`,
+  `ordinal`, `values()`) are reported unsupported (`call ... has no Go mapping`), not added. No ADR: the rt route is the ADR-0007 pattern.
+- Findings / open questions added to docs/open-questions.md: Q122 resolved (closed by this ticket for `lazy`).
+- Verification: `mise exec -- ./gradlew check :stdlib:checkStdlib` 119 golden passed, BUILD SUCCESSFUL; `goldenTest -Pcase=delegation_top` PASS
+  (`lazy(LazyThreadSafetyMode.NONE)` is `rt.NewLazyUnsynchronized`, `PUBLICATION` is `rt.NewLazy`); `cd rt && gofmt -l . && go vet ./... && go test -race ./...` green.

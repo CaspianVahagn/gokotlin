@@ -424,18 +424,20 @@ func NewNoSuchElementExceptionCause(cause Throwable) NoSuchElementException {
 	return NewNoSuchElementException(CauseMessage(cause), cause)
 }
 
-// GoError is a Go `error` that was panicked or returned and is seen as a Kotlin exception (S4-03, S5): its text is the text of the error, and
-// `Unwrap` is the error itself, so `errors.Is` / `errors.As` reach it.
+// GoError is a Go `error` that was panicked or returned and is seen as a Kotlin exception (S4-03, S5): its text is the text of the error. Err is
+// the error itself (`e.err` in Kotlin, a Go value of the type `error`), and `Unwrap` is the same, so `errors.Is` / `errors.As` reach it. A Go
+// error is not a Throwable, so its `cause` is null.
 type GoError interface {
 	Exception
 	isGoError()
+	// Err is the Go error (`err` in Kotlin).
+	Err() error
 }
 
 // GoErrorBase is the struct of GoError.
 type GoErrorBase struct {
 	ExceptionBase
-	// Err is the wrapped error.
-	Err error
+	err error
 }
 
 func (*GoErrorBase) isGoError() {}
@@ -443,29 +445,18 @@ func (*GoErrorBase) isGoError() {}
 // Kind is the name of the Kotlin class.
 func (*GoErrorBase) Kind() string { return "GoError" }
 
+// Err is the wrapped error.
+func (b *GoErrorBase) Err() error { return b.err }
+
 // Unwrap is the wrapped error.
-func (b *GoErrorBase) Unwrap() error { return b.Err }
+func (b *GoErrorBase) Unwrap() error { return b.err }
 
 // NewGoError wraps err; its message is the text of err.
 func NewGoError(err error) GoError {
-	b := &GoErrorBase{Err: err}
+	b := &GoErrorBase{err: err}
 	m := err.Error()
 	InitThrowable(&b.ThrowableBase, b, &m, nil)
 	return b
-}
-
-// ToThrowable is the exception for a recovered panic value (the full conversion of Go runtime errors is S4-03): a Throwable is itself, an error
-// is a GoError, anything else a RuntimeException with the text of the value.
-func ToThrowable(v any) Throwable {
-	switch x := v.(type) {
-	case Throwable:
-		return x
-	case error:
-		return NewGoError(x)
-	default:
-		m := fmt.Sprint(v)
-		return NewRuntimeException(&m, nil)
-	}
 }
 
 // StackTraceToString is Kotlin's `stackTraceToString()`: the text of t, one `\tat function (file:line)` line per frame of its stack, then the same

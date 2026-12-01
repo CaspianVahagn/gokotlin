@@ -2,6 +2,10 @@ interface Counter {
     fun next(): Int
 }
 
+interface Named {
+    fun label(): String
+}
+
 open class Base(val start: Int) {
     open fun describe(): String = "base $start"
 }
@@ -49,6 +53,19 @@ fun superclass(extra: Int): String {
     return o.shout()
 }
 
+// `this` of an open class (S3-29): the object reads the field through the struct and the virtual member through the interface (`self`)
+open class Shape(val name: String) {
+    open fun tag(): String = "shape"
+
+    fun named(): Named = object : Named {
+        override fun label() = name + "/" + tag()
+    }
+}
+
+class Square : Shape("square") {
+    override fun tag(): String = "square"
+}
+
 fun main() {
     println(sharedVar())
     println(localFunction(3))
@@ -60,4 +77,6 @@ fun main() {
     println(owner.calls)
     val b: Base = object : Base(1) {}
     println(b.describe())
+    println(Shape("circle").named().label())
+    println(Square().named().label())
 }

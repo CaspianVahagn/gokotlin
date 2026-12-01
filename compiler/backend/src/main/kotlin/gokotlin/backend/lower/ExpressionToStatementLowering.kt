@@ -100,6 +100,7 @@ class ExpressionToStatementLowering : GoktLowering {
         val block = ctx.irBuiltIns.irFactory.createBlockBody(init.startOffset, init.endOffset)
         block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
         fn.body = block
+        ReturnableBlocks().lowerBuilt(fn, ctx, file)
         FunctionLowering(fn, ctx, ClosureWrites.of(fn)).run()
         val single = block.statements.singleOrNull() as? IrReturn
         if (single != null) { body.expression = single.value; return }
