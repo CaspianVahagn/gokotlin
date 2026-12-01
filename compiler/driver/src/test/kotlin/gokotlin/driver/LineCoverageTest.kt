@@ -61,7 +61,8 @@ class LineCoverageTest {
     fun `every function and statement of the committed cases carries a source position`() {
         val missing = ArrayList<String>()
         var statements = 0
-        for (kt in listOf("tests/golden/hello.kt", "tests/golden/fib.kt", "tests/debug/fib.kt", "tests/debug/panic.kt")) {
+        for (kt in listOf("tests/golden/hello.kt", "tests/golden/fib.kt", "tests/debug/fib.kt", "tests/debug/panic.kt",
+            "tests/golden/expr_if.kt", "tests/golden/expr_when.kt", "tests/golden/expr_order.kt", "tests/golden/primitives.kt", "tests/golden/int_overflow.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

@@ -1,0 +1,389 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.codegen.TempNames
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.util.statements
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.name.Name
+
+/**
+ * S1-02 expression -> statement lowering (spec 03-core-language.md#expression--statement-s1-02).
+ *
+ * Go has no value-producing `if`/`when`/block, so every such construct used as a *value* is rewritten into statements
+ * placed before the statement that uses it; the value flows through a temporary `_t<n>` (`var _tN T`, each branch ends
+ * in `_tN = <branch value>`). Rules:
+ *
+ * - Branches whose type is `Nothing` (`return`, `throw`, `TODO()`) are emitted as plain statements, no assignment.
+ * - A `when` in statement position, or whose value is discarded, becomes a plain `if`/`else if` chain with no temporary.
+ *   An `else if` chain shares one temporary (the chain is not nested per level).
+ * - Evaluation order: while hoisting an operand, the operands *before* it that are not pure (calls, reads of a `var`)
+ *   are first spilled to temporaries, so `g(a(), if (c) b() else d())` still calls `a` first. A condition that needs
+ *   statements of its own moves into an `else { ... }` so it is still evaluated lazily.
+ * - `while (cond)` whose condition needs statements becomes `while (true) { <stmts>; if (!cond) break; body }`.
+ * - Synthetic blocks (`when` subject, `i++`) are flattened into the enclosing statement list and their compiler
+ *   temporaries are renamed to `_t<n>`; a postfix `i++` whose value is unused collapses to a plain increment.
+ * - Trees that need none of this are returned untouched, so the output of simple code does not change.
+ *
+ * Source offsets of the originating expression are copied to every node created here, which keeps `//line` mapping.
+ * Runs last before IR -> Go (spec 01-pipeline.md#lowering-order). `try` is S4-02 and elvis/safe calls S3-09; they are
+ * left alone and reported by IrToGo as unsupported. Returnable blocks only appear with inlining (S2-01).
+ */
+class ExpressionToStatementLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        for (file in module.files) for (d in file.declarations) declaration(d, ctx)
+    }
+
+    private fun declaration(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration, ctx: GoktContext) {
+        when (d) {
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx).run()
+            is IrClass -> d.declarations.forEach { declaration(it, ctx) }
+            else -> {}
+        }
+    }
+}
+
+private val TEMP = Name.identifier("_t")
+
+private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext) {
+    private val temps = TempNames()
+    private val builtIns = ctx.irBuiltIns
+
+    fun run() {
+        val body = fn.body as IrBlockBody
+        if (!hasWork(body)) return
+        val out = ArrayList<IrStatement>()
+        for (s in body.statements) statement(s, out)
+        body.statements.clear()
+        body.statements.addAll(out)
+        numberTemporaries(body)
+    }
+
+    /** Names every compiler temporary `_t1`, `_t2`, ... in order of appearance, so the numbers read top to bottom. */
+    private fun numberTemporaries(body: IrBlockBody) {
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) declaration.name = Name.identifier(temps.next())
+                super.visitVariable(declaration)
+            }
+        }, null)
+    }
+
+    // ------------------------------------------------------------ detection
+
+    /** True when [e] contains something this pass rewrites. Untouched trees keep their exact IR. */
+    private fun hasWork(e: IrElement): Boolean {
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) {
+                if (found) return
+                element.acceptChildren(this, null)
+            }
+
+            override fun visitWhen(expression: IrWhen) {
+                if (isLogical(expression)) super.visitWhen(expression) else found = true
+            }
+
+            override fun visitContainerExpression(expression: IrContainerExpression) {
+                found = true
+            }
+
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) found = true else super.visitVariable(declaration)
+            }
+
+            override fun visitWhileLoop(loop: IrWhileLoop) {
+                if (hasHoist(loop.condition)) found = true else super.visitWhileLoop(loop)
+            }
+
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitClass(declaration: IrClass) {}
+        }, null)
+        return found
+    }
+
+    /** True when evaluating [e] as a value needs statements before it. */
+    private fun hasHoist(e: IrExpression): Boolean {
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) {
+                if (found) return
+                element.acceptChildren(this, null)
+            }
+
+            override fun visitWhen(expression: IrWhen) {
+                if (isLogical(expression)) super.visitWhen(expression) else found = true
+            }
+
+            override fun visitContainerExpression(expression: IrContainerExpression) {
+                found = true
+            }
+
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+        }, null)
+        return found
+    }
+
+    /** `a && b` / `a || b` are `when` in IR and stay Go operators as long as no operand needs statements. */
+    private fun isLogical(w: IrWhen): Boolean =
+        (w.origin == IrStatementOrigin.ANDAND || w.origin == IrStatementOrigin.OROR) && w.branches.none { hasHoist(it.condition) || hasHoist(it.result) }
+
+    // ------------------------------------------------------------ statements
+
+    private fun statement(s: IrStatement, out: MutableList<IrStatement>) {
+        when (s) {
+            is IrVariable -> {
+                                s.initializer?.let { s.initializer = value(it, out) }
+                out += s
+            }
+            is IrSetValue -> { s.value = value(s.value, out); out += s }
+            is IrReturn -> { s.value = value(s.value, out); out += s }
+            is IrThrow -> { s.value = value(s.value, out); out += s }
+            is IrTypeOperatorCall ->
+                if (s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(s.argument, out)
+                else out += value(s, out)
+            is IrWhen -> whenStmt(s, null, out)
+            is IrContainerExpression -> container(s, out)
+            is IrWhileLoop -> whileLoop(s, out)
+            is IrBreak, is IrContinue -> out += s
+            is IrConst, is IrGetValue -> {} // a value without effect
+            is IrExpression -> out += value(s, out)
+            else -> out += s
+        }
+    }
+
+    private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {
+        incrementOf(c)?.let { out += it; return }
+        if (c is IrBlock && c.origin == null) {
+            val inner = ArrayList<IrStatement>()
+            for (s in c.statements) statement(s, inner)
+            out += IrBlockImpl(c.startOffset, c.endOffset, builtIns.unitType, null, inner)
+        } else {
+            for (s in c.statements) statement(s, out)
+        }
+    }
+
+    /**
+     * `i++` / `i--` / `++i` / `--i` whose value is unused collapse to the single assignment `i = i.inc()` (which IrToGo prints as
+     * `i++`). Postfix: `{ val tmp = i; i = tmp.inc(); tmp }`, the temporary read inside `inc` becomes a read of `i`.
+     * Prefix: `{ i = i.inc(); i }`.
+     */
+    private fun incrementOf(c: IrContainerExpression): IrStatement? {
+        val st = c.statements
+        when (c.origin) {
+            IrStatementOrigin.POSTFIX_INCR, IrStatementOrigin.POSTFIX_DECR -> {
+                val tmp = st.getOrNull(0) as? IrVariable ?: return null
+                val set = st.getOrNull(1) as? IrSetValue ?: return null
+                val call = set.value as? IrCall ?: return null
+                val read = tmp.initializer as? IrGetValue ?: return null
+                if (st.size != 3 || read.symbol != set.symbol || (call.arguments[0] as? IrGetValue)?.symbol != tmp.symbol) return null
+                call.arguments[0] = IrGetValueImpl(read.startOffset, read.endOffset, read.type, read.symbol, null)
+                return set
+            }
+            IrStatementOrigin.PREFIX_INCR, IrStatementOrigin.PREFIX_DECR -> {
+                val set = st.getOrNull(0) as? IrSetValue ?: return null
+                return if (st.size == 2 && (st[1] as? IrGetValue)?.symbol == set.symbol) set else null
+            }
+            else -> return null
+        }
+    }
+
+    private fun whileLoop(w: IrWhileLoop, out: MutableList<IrStatement>) {
+        val condPre = ArrayList<IrStatement>()
+        val cond = value(w.condition, condPre)
+        val body = w.body?.let { loopBody(it) }
+        if (condPre.isEmpty()) {
+            w.condition = cond
+            w.body = body
+            out += w
+            return
+        }
+        // while (true) { <condPre>; if (!cond) break; <body> }: the condition is re-evaluated every iteration
+        val exit = IrWhenImpl(cond.startOffset, cond.endOffset, builtIns.unitType, IrStatementOrigin.IF)
+        exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w))
+        val stmts = ArrayList<IrStatement>(condPre)
+        stmts += exit
+        if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
+        w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+        w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
+        out += w
+    }
+
+    private fun not(e: IrExpression): IrExpression {
+        val call = IrCallImpl(e.startOffset, e.endOffset, builtIns.booleanType, builtIns.booleanNotSymbol, 0, IrStatementOrigin.EXCL, null)
+        call.arguments[0] = e
+        return call
+    }
+
+    private fun loopBody(body: IrExpression): IrExpression {
+        if (!hasWork(body)) return body
+        val stmts = ArrayList<IrStatement>()
+        into(body, null, stmts)
+        return IrBlockImpl(body.startOffset, body.endOffset, builtIns.unitType, null, stmts)
+    }
+
+    // ------------------------------------------------------------ values
+
+    /** Lowers [e] used as a value: statements it needs are appended to [pre]; the result is a pure-after-[pre] expression. */
+    private fun value(e: IrExpression, pre: MutableList<IrStatement>): IrExpression {
+        if (!hasHoist(e)) return e
+        return when (e) {
+            is IrWhen -> {
+                if (isLogical(e)) e
+                else if (e.type.isNothing() || e.type == builtIns.unitType) { whenStmt(e, null, pre); unitValue(e) }
+                else {
+                    val t = temp(e.type, e)
+                    pre += t
+                    whenStmt(e, t, pre)
+                    read(t, e)
+                }
+            }
+            is IrContainerExpression -> {
+                if (e.statements.isEmpty()) return unitValue(e)
+                for (s in e.statements.dropLast(1)) statement(s, pre)
+                when (val last = e.statements.last()) {
+                    is IrExpression -> value(last, pre)
+                    else -> { statement(last, pre); unitValue(e) }
+                }
+            }
+            is IrTypeOperatorCall -> { e.argument = value(e.argument, pre); e }
+            is IrStringConcatenation -> {
+                val args = e.arguments.toMutableList<IrExpression?>()
+                operands(args, pre)
+                e.arguments.clear()
+                e.arguments.addAll(args.filterNotNull())
+                e
+            }
+            is IrMemberAccessExpression<*> -> { operands(e.arguments, pre); e }
+            else -> e
+        }
+    }
+
+    /** Evaluation order: operands before the last one that needs statements are spilled unless they are pure. */
+    private fun operands(args: MutableList<IrExpression?>, pre: MutableList<IrStatement>) {
+        val parts = args.map { a -> ArrayList<IrStatement>().let { p -> p to a?.let { value(it, p) } } }
+        val last = parts.indexOfLast { it.first.isNotEmpty() }
+        for ((i, part) in parts.withIndex()) {
+            pre += part.first
+            var r = part.second
+            if (r != null && i < last && !isPure(r, parts.drop(i + 1).flatMap { it.first })) {
+                val t = temp(r.type, r)
+                t.initializer = r
+                pre += t
+                r = read(t, r)
+            }
+            args[i] = r
+        }
+    }
+
+    /**
+     * True when [e] evaluates to the same value after the statements [later] ran, so it needs no spill: constants, reads of
+     * `val`s and compiler temporaries (assigned once before any read), and reads of a `var` that [later] never assigns.
+     * Assignment through a closure is not seen here; local functions and lambdas (S1-07) must revisit this.
+     */
+    private fun isPure(e: IrExpression, later: List<IrStatement>): Boolean {
+        if (e is IrConst) return true
+        val v = (e as? IrGetValue)?.symbol?.owner ?: return false
+        if (v !is IrVariable || !v.isVar || v.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return true
+        var assigned = false
+        for (s in later) s.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitSetValue(expression: IrSetValue) {
+                if (expression.symbol == v.symbol) assigned = true
+                super.visitSetValue(expression)
+            }
+        }, null)
+        return !assigned
+    }
+
+    /** `when` lowered to an if chain; each branch assigns [target] (null: value unused or Unit). */
+    private fun whenStmt(w: IrWhen, target: IrVariable?, out: MutableList<IrStatement>) = branches(w, 0, target, out)
+
+    private fun branches(w: IrWhen, from: Int, target: IrVariable?, out: MutableList<IrStatement>) {
+        val kept = ArrayList<IrBranch>()
+        var i = from
+        while (i < w.branches.size) {
+            val b = w.branches[i]
+            if (b is IrElseBranch || isTrueConst(b.condition)) {
+                kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), branchBody(b.result, target))
+                break
+            }
+            val condPre = ArrayList<IrStatement>()
+            val cond = value(b.condition, condPre)
+            if (condPre.isNotEmpty() && kept.isNotEmpty()) {
+                // the condition's statements must only run when the earlier conditions failed: nest in else
+                val rest = ArrayList<IrStatement>()
+                branches(w, i, target, rest)
+                kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), IrBlockImpl(b.startOffset, b.endOffset, builtIns.unitType, null, rest))
+                break
+            }
+            out += condPre
+            kept += IrBranchImpl(b.startOffset, b.endOffset, cond, branchBody(b.result, target))
+            i++
+        }
+        if (kept.size == 1 && kept[0] is IrElseBranch) { out += kept[0].result; return }
+        if (kept.isEmpty()) return
+        val origin = if (w.origin == IrStatementOrigin.WHEN) IrStatementOrigin.WHEN else IrStatementOrigin.IF
+        val nw = IrWhenImpl(w.startOffset, w.endOffset, builtIns.unitType, origin)
+        nw.branches += kept
+        out += nw
+    }
+
+    private fun branchBody(result: IrExpression, target: IrVariable?): IrExpression {
+        val stmts = ArrayList<IrStatement>()
+        into(result, target, stmts)
+        return IrBlockImpl(result.startOffset, result.endOffset, builtIns.unitType, null, stmts)
+    }
+
+    /**
+     * Evaluates [e] in a scope of its own (a branch or loop body) and stores it into [target]; `Nothing`-typed
+     * expressions (`return`, `throw`, ...) store nothing, and with a null [target] the value is dropped.
+     * User blocks are flattened into the scope instead of becoming a nested Go block.
+     */
+    private fun into(e: IrExpression, target: IrVariable?, out: MutableList<IrStatement>) {
+        when {
+            e is IrContainerExpression && e.statements.isNotEmpty() -> {
+                if (target == null) incrementOf(e)?.let { out += it; return }
+                for (s in e.statements.dropLast(1)) statement(s, out)
+                when (val last = e.statements.last()) {
+                    is IrExpression -> into(last, target, out)
+                    else -> statement(last, out)
+                }
+            }
+            target == null || e.type.isNothing() || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
+            e is IrWhen && !isLogical(e) -> whenStmt(e, target, out)
+            else -> {
+                val v = value(e, out)
+                out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, v, null)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ builders
+
+    private fun temp(type: IrType, origin: IrElement): IrVariable =
+        buildVariable(fn, origin.startOffset, origin.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
+
+    private fun read(v: IrVariable, origin: IrElement): IrExpression = IrGetValueImpl(origin.startOffset, origin.endOffset, v.type, v.symbol, null)
+
+    private fun unitValue(origin: IrElement): IrExpression = IrGetObjectValueImpl(origin.startOffset, origin.endOffset, builtIns.unitType, builtIns.unitClass)
+
+    private fun isTrueConst(e: IrExpression): Boolean = e is IrConst && e.value == true
+
+    private fun trueConst(b: IrBranch): IrExpression = IrConstImpl(b.startOffset, b.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
+}

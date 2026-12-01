@@ -37,8 +37,8 @@ The Kotlin driver caches gokt-bind output so unchanged modules are not re-bound.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `BindRunner` (binary from constructor, `GOKT_BIND`, then `PATH`; runs `gokt-bind -dir <module> -out <tmp> <pkgs>` in the module dir, non-zero exit throws `BindException` carrying stderr) and `BindingCache` (per-package entries `cacheRoot/<sha256 key>/<pkg>.json`; key = schema version, Go version, import path, sha256 of go.mod and go.sum). Misses are bound in one invocation into a `tmp-` dir under the cache root, every expected file is checked, then each is moved with `ATOMIC_MOVE`; the temp dir is always removed. Returns paths sorted by file name; logs `bind cache hit|miss <pkg>`. In `compiler/driver/src/main/kotlin/gokotlin/driver/BindRunner.kt` and `BindingCache.kt`, tests in `compiler/driver/src/test/kotlin/gokotlin/driver/BindingCacheTest.kt` (6 tests with shell-script fake gokt-bind).
+- Deviations from ticket/spec (+ ADR link): file names use the gokt-bind convention (`/` replaced by `_`, e.g. `net_http.json`) as spec 06 constraints say, not the raw import path. The schema version is a constructor parameter (default `SCHEMA_VERSION = 1`) so the schema-bump case can be tested. `BindingCache.goToolchainVersion()` runs `go env GOVERSION` for wiring; `Driver.kt`/`Main.kt` are untouched (wiring is S8-01).
+- Findings / open questions added to docs/open-questions.md: Q36
+- Verification: `mise exec -- ./gradlew :compiler:driver:test` -> pass (BindingCacheTest 6/6; DriverTest, IsolationTest, LineCoverageTest unchanged and green). goldenTest criterion: not affected, driver test only (goldenTest not run, owned by the concurrent agent). `gofmt`/`go vet` criteria: no Go files changed. No commit.

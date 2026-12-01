@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.Operators
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
@@ -18,6 +19,9 @@ sealed interface CalleeKind {
     /** A Kotlin primitive operator or comparison intrinsic that becomes a Go operator. */
     data class Operator(val op: String, val unary: Boolean = false) : CalleeKind
 
+    /** A member of a Kotlin primitive (`Int.plus`, `Long.ushr`, `Int.toLong`, `Char.<get-code>`), translated by `codegen.Operators`. */
+    data class Primitive(val owner: String, val name: String) : CalleeKind
+
     /** A top-level function from user code. */
     data object UserFunction : CalleeKind
 
@@ -31,11 +35,7 @@ object Builtins {
     private val INTRINSIC_OPS: Map<String, String> = linkedMapOf(
         "less" to "<", "lessOrEqual" to "<=", "greater" to ">", "greaterOrEqual" to ">=", "EQEQ" to "==",
     )
-    private val MEMBER_OPS: Map<String, String> = linkedMapOf(
-        "plus" to "+", "minus" to "-", "times" to "*", "div" to "/", "rem" to "%",
-    )
-    private val NUMERIC = setOf("kotlin.Int", "kotlin.Long", "kotlin.Double")
-    private val COMPARABLE = NUMERIC + setOf("kotlin.Boolean", "kotlin.String")
+    private val COMPARABLE = Operators.OWNERS + setOf("kotlin.String")
 
     fun classify(callee: IrSimpleFunction, argCount: Int): CalleeKind {
         goBuiltin(callee)?.let { return it }
@@ -51,10 +51,7 @@ object Builtins {
         if (parent is IrClass) {
             val owner = parent.kotlinFqName.asString()
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
-            if (owner in NUMERIC) {
-                if (name in MEMBER_OPS && argCount == 2) return CalleeKind.Operator(MEMBER_OPS.getValue(name))
-                if (name == "unaryMinus" && argCount == 1) return CalleeKind.Operator("-", unary = true)
-            }
+            if (owner in Operators.OWNERS) return CalleeKind.Primitive(owner, name)
             return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name")
         }
         if (parent is IrFile && !callee.isFakeOverride) return CalleeKind.UserFunction

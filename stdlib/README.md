@@ -35,11 +35,13 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 |---|---|
 | `kotlin.io.println(Any?)`, `println()` | `fmt.Println` (`@GoBuiltin`) |
 | `kotlin.io.print(Any?)` | `fmt.Print` (`@GoBuiltin`) |
-| `Int/Long/Byte/Short/Float/Double` `plus minus times div rem unaryMinus inc dec` | Go operators `+ - * / % -x ++ --` |
-| `Int/Long` `and or xor shl shr` | `& \| ^ << >>` |
-| `Boolean` `not and or xor` | `!`, `&`, `\|`, `!=` (non-short-circuit: both operands evaluated) |
-| `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=`; otherwise `cmp.Compare` |
-| `Number.toInt/toLong/toDouble` and overrides | Go conversions `int(x)`, `int64(x)`, `float64(x)` |
+| `Byte/Short/Int/Long/Float/Double` `plus minus times div rem` (all numeric operand types, Kotlin result promotion) | Go operators `+ - * / %` with explicit operand conversions; `Float/Double.rem` is `math.Mod` |
+| `unaryPlus unaryMinus inc dec` | `x`, `-x`, `x + 1`, `x - 1` (statement `i++` / `i--` when the result is unused) |
+| `Int/Long` `and or xor inv shl shr ushr` | `& \| ^ ^x << >>`; `ushr` is `int(uint(x) >> n)` / `int64(uint64(x) >> n)` |
+| `Boolean` `not and or xor` | `!`, `&&`, `\|\|` (right operand must have no effect), `!=` |
+| `Char` `plus(Int) minus(Char) minus(Int) inc dec code` | rune arithmetic (`c + 1`), `int(a - b)`, `int(c)` |
+| `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=` (also `Char`, mixed widths); otherwise unsupported until `cmp.Compare` |
+| `Number.toByte/toShort/toInt/toLong/toFloat/toDouble`, `Int.toChar` | Go conversions `int8(x)`, `int16(x)`, `int(x)`, `int64(x)`, `float32(x)`, `float64(x)`, `rune(x)`; constants are folded with Kotlin semantics |
 | `String.plus(Any?)` | Go string concatenation (non-string operand formatted with `fmt.Sprint`) |
 | `Any.equals/hashCode/toString`, `Enum.name/ordinal/compareTo` | provided by the backend (`==`, runtime helpers); mapping finalised with S0-05 / S3 |
 

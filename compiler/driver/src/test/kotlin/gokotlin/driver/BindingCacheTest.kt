@@ -1,0 +1,165 @@
+package gokotlin.driver
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.name
+
+class BindingCacheTest {
+    /** Fake gokt-bind: appends one line per invocation to [counter] and writes `<out>/<pkg>.json` per package. */
+    private fun fakeBind(dir: Path, counter: Path): Path {
+        val script = dir.resolve("bin").also { Files.createDirectories(it) }.resolve("gokt-bind")
+        Files.writeString(script, """
+            |#!/bin/sh
+            |echo call >> '$counter'
+            |out=""
+            |while [ $# -gt 0 ]; do
+            |  case "$1" in
+            |    -dir) shift ;;
+            |    -out) out="$2"; shift ;;
+            |    -*) ;;
+            |    *) printf '{"schemaVersion":1,"package":"%s"}\n' "$1" > "${'$'}out/$(echo "$1" | tr / _).json" ;;
+            |  esac
+            |  shift
+            |done
+            |""".trimMargin())
+        script.toFile().setExecutable(true)
+        return script
+    }
+
+    /** Fake gokt-bind that always fails with [stderr] (exit 1), still counting invocations. */
+    private fun failingBind(dir: Path, counter: Path, stderr: String): Path {
+        val script = dir.resolve("bin").also { Files.createDirectories(it) }.resolve("gokt-bind")
+        Files.writeString(script, """
+            |#!/bin/sh
+            |echo call >> '$counter'
+            |echo '$stderr' >&2
+            |exit 1
+            |""".trimMargin())
+        script.toFile().setExecutable(true)
+        return script
+    }
+
+    private fun module(dir: Path, goMod: String = "module example.com/app\n\ngo 1.27\n", goSum: String? = "") : Path {
+        val mod = dir.resolve("mod").also { Files.createDirectories(it) }
+        Files.writeString(mod.resolve("go.mod"), goMod)
+        if (goSum != null) Files.writeString(mod.resolve("go.sum"), goSum)
+        return mod
+    }
+
+    private fun calls(counter: Path): Int = if (Files.exists(counter)) Files.readAllLines(counter).size else 0
+
+    private fun relativeFiles(root: Path): List<String> =
+        if (!Files.exists(root)) emptyList()
+        else Files.walk(root).use { s -> s.filter { Files.isRegularFile(it) }.map { root.relativize(it).toString() }.toList() }.sorted()
+
+    @Test
+    fun `second run with identical go_mod and go_sum is a hit and does not invoke gokt-bind`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val runner = BindRunner(fakeBind(dir, counter))
+        val mod = module(dir, goSum = "example.com/x v1.0.0 h1:abc\n")
+        val logs = ArrayList<String>()
+        val cache = BindingCache(dir.resolve("cache"), runner, { "go1.27.2" }, log = logs::add)
+
+        val first = cache.bind(mod, listOf("net/http"))
+        assertEquals(1, calls(counter))
+        assertEquals(listOf("bind cache miss net/http"), logs)
+
+        logs.clear()
+        val second = cache.bind(mod, listOf("net/http"))
+        assertEquals(1, calls(counter), "fake gokt-bind must not run on a hit")
+        assertEquals(listOf("bind cache hit net/http"), logs)
+        assertEquals(first, second)
+        assertTrue(Files.readString(second.single()).contains("net/http"))
+    }
+
+    @Test
+    fun `editing go_sum, changing the go version or the schema version is a miss`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val runner = BindRunner(fakeBind(dir, counter))
+        val mod = module(dir, goSum = "")
+        val cacheRoot = dir.resolve("cache")
+        var goVer = "go1.27.2"
+        val logs = ArrayList<String>()
+        val cache = BindingCache(cacheRoot, runner, { goVer }, log = logs::add)
+
+        cache.bind(mod, listOf("encoding/json"))
+        assertEquals(1, calls(counter))
+
+        Files.writeString(mod.resolve("go.sum"), "example.com/y v1.2.3 h1:def\n")
+        logs.clear()
+        cache.bind(mod, listOf("encoding/json"))
+        assertEquals(2, calls(counter), "go.sum edit must miss")
+        assertEquals(listOf("bind cache miss encoding/json"), logs)
+
+        goVer = "go1.28.0"
+        cache.bind(mod, listOf("encoding/json"))
+        assertEquals(3, calls(counter), "go version change must miss")
+
+        val bumped = BindingCache(cacheRoot, runner, { goVer }, schemaVersion = BindingCache.SCHEMA_VERSION + 1, log = logs::add)
+        bumped.bind(mod, listOf("encoding/json"))
+        assertEquals(4, calls(counter), "schema version bump must miss")
+    }
+
+    @Test
+    fun `failing bind leaves no cache entry and surfaces stderr`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val stderr = "go: no required module provides package example.com/missing"
+        val runner = BindRunner(failingBind(dir, counter, stderr))
+        val cacheRoot = dir.resolve("cache")
+        val cache = BindingCache(cacheRoot, runner, { "go1.27.2" }, log = {})
+
+        val e = assertThrows(BindException::class.java) { cache.bind(module(dir), listOf("example.com/missing")) }
+        assertTrue(e.message!!.contains(stderr), e.message)
+        assertEquals(1, calls(counter))
+        assertTrue(relativeFiles(cacheRoot).isEmpty(), relativeFiles(cacheRoot).toString())
+    }
+
+    @Test
+    fun `bind that writes no file for a package leaves no entry`(@TempDir dir: Path) {
+        val script = dir.resolve("bin").also { Files.createDirectories(it) }.resolve("gokt-bind")
+        Files.writeString(script, "#!/bin/sh\nexit 0\n")
+        script.toFile().setExecutable(true)
+        val cacheRoot = dir.resolve("cache")
+        val cache = BindingCache(cacheRoot, BindRunner(script), { "go1.27.2" }, log = {})
+
+        assertThrows(BindException::class.java) { cache.bind(module(dir), listOf("net/http")) }
+        assertTrue(relativeFiles(cacheRoot).isEmpty(), relativeFiles(cacheRoot).toString())
+    }
+
+    @Test
+    fun `cache dir contents and returned paths are deterministic`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val runner = BindRunner(fakeBind(dir, counter))
+        val mod = module(dir)
+        val a = dir.resolve("a")
+        val b = dir.resolve("b")
+
+        val pathsA = BindingCache(a, runner, { "go1.27.2" }, log = {}).bind(mod, listOf("net/http", "encoding/json"))
+        val pathsB = BindingCache(b, runner, { "go1.27.2" }, log = {}).bind(mod, listOf("encoding/json", "net/http"))
+
+        assertEquals(listOf("encoding_json.json", "net_http.json"), pathsA.map { it.fileName.name })
+        assertEquals(pathsA.map { it.fileName.name }, pathsB.map { it.fileName.name })
+        assertEquals(relativeFiles(a), relativeFiles(b))
+        assertEquals(2, relativeFiles(a).size)
+        assertFalse(relativeFiles(a).any { it.contains("tmp-") }, "temp dirs must be removed")
+    }
+
+    @Test
+    fun `runner resolves the binary from the constructor, then GOKT_BIND, then PATH`(@TempDir dir: Path) {
+        val explicit = dir.resolve("explicit")
+        val fromEnv = dir.resolve("from-env")
+        val pathDir = dir.resolve("pathdir").also { Files.createDirectories(it) }
+        val onPath = pathDir.resolve("gokt-bind").also { Files.writeString(it, "#!/bin/sh\n"); it.toFile().setExecutable(true) }
+
+        assertEquals(explicit, BindRunner(explicit, mapOf("GOKT_BIND" to fromEnv.toString())).resolveBinary())
+        assertEquals(fromEnv, BindRunner(null, mapOf("GOKT_BIND" to fromEnv.toString(), "PATH" to pathDir.toString())).resolveBinary())
+        assertEquals(onPath, BindRunner(null, mapOf("PATH" to pathDir.toString())).resolveBinary())
+        assertThrows(BindException::class.java) { BindRunner(null, mapOf("PATH" to dir.toString())).resolveBinary() }
+    }
+}

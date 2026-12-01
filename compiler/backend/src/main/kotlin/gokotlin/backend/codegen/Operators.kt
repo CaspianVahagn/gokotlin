@@ -1,0 +1,139 @@
+package gokotlin.backend.codegen
+
+import gokotlin.backend.TypeMapper
+import gokotlin.goast.*
+
+/** An already translated operand of a primitive operation. [isConst]: an IR constant (Go may type it from context); [isPure]: constant or plain read. */
+class Operand(val expr: GoExpr, val fq: String?, val isConst: Boolean, val isPure: Boolean)
+
+sealed interface OpResult {
+    class Ok(val expr: GoExpr) : OpResult
+    class Fail(val message: String) : OpResult
+}
+
+/**
+ * S1-01: members of the Kotlin primitives (`Int.plus(Long)`, `Long.ushr(n)`, `Int.toLong()`, `Char.code`, ...) -> Go expressions.
+ *
+ * Go has no implicit numeric conversion, but Kotlin's promoted overloads (`Int + Long`, `Byte + Byte`) are real calls whose
+ * result type is known, so each operand is converted to the *result* type of the call unless it already has it or is an
+ * IR constant (an untyped Go constant adapts by itself).
+ */
+object Operators {
+    val NUMERIC: Set<String> = linkedSetOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")
+    val OWNERS: Set<String> = NUMERIC + setOf("kotlin.Char", "kotlin.Boolean")
+
+    private val ARITH: Map<String, String> = linkedMapOf("plus" to "+", "minus" to "-", "times" to "*", "div" to "/", "rem" to "%")
+    private val BITWISE: Map<String, String> = linkedMapOf("and" to "&", "or" to "|", "xor" to "^")
+    private val CONVERSIONS: Map<String, String> = linkedMapOf(
+        "toByte" to "kotlin.Byte", "toShort" to "kotlin.Short", "toInt" to "kotlin.Int", "toLong" to "kotlin.Long",
+        "toFloat" to "kotlin.Float", "toDouble" to "kotlin.Double", "toChar" to "kotlin.Char",
+    )
+    private const val CHAR = "kotlin.Char"
+
+    fun member(owner: String, name: String, resultFq: String?, args: List<Operand>, pos: SourcePos?, imports: ImportRegistry): OpResult {
+        val recv = args[0]
+        val other = args.getOrNull(1)
+        fun ok(e: GoExpr) = OpResult.Ok(e)
+        fun fail(what: String = "$owner.$name") = OpResult.Fail("operator $what is not supported on ${args.joinToString { it.fq ?: "?" }}")
+        if (name in CONVERSIONS) {
+            val target = CONVERSIONS.getValue(name)
+            if (owner == target) return ok(recv.expr)
+            val conv = conversion(target, recv, pos) ?: return fail()
+            return ok(conv)
+        }
+        if (owner == "kotlin.Boolean") return boolean(name, recv, other, pos)?.let { ok(it) } ?: fail()
+        if (resultFq == null) return fail()
+        if (owner == CHAR) {
+            return when {
+                name == "<get-code>" -> ok(Conversion(go("kotlin.Int") ?: return fail(), recv.expr, pos))
+                name == "plus" && other != null -> ok(Binary("+", recv.expr, convTo(other, CHAR, pos) ?: return fail(), pos))
+                name == "minus" && other != null && resultFq == "kotlin.Int" -> ok(Conversion(go("kotlin.Int") ?: return fail(), Binary("-", recv.expr, other.expr, pos), pos))
+                name == "minus" && other != null -> ok(Binary("-", recv.expr, convTo(other, CHAR, pos) ?: return fail(), pos))
+                name == "inc" -> ok(Binary("+", recv.expr, BasicLit.int(1, pos), pos))
+                name == "dec" -> ok(Binary("-", recv.expr, BasicLit.int(1, pos), pos))
+                else -> fail()
+            }
+        }
+        if (owner !in NUMERIC) return fail()
+        val isFloat = owner == "kotlin.Float" || owner == "kotlin.Double"
+        when {
+            name in ARITH && other != null -> {
+                val l = convTo(recv, resultFq, pos) ?: return fail()
+                val r = convTo(other, resultFq, pos) ?: return fail()
+                if (name == "rem" && resultFq in setOf("kotlin.Float", "kotlin.Double")) {
+                    val math = imports.use("math")
+                    val mod = Call(Selector(Ident(math), "Mod"), listOf(convTo(recv, "kotlin.Double", pos) ?: return fail(), convTo(other, "kotlin.Double", pos) ?: return fail()), pos = pos)
+                    return ok(if (resultFq == "kotlin.Float") Conversion(go(resultFq) ?: return fail(), mod, pos) else mod)
+                }
+                return ok(Binary(ARITH.getValue(name), l, r, pos))
+            }
+            name == "unaryMinus" -> return ok(Unary("-", convTo(recv, resultFq, pos) ?: return fail(), pos))
+            name == "unaryPlus" -> return ok(convTo(recv, resultFq, pos) ?: return fail())
+            name == "inc" -> return ok(Binary("+", recv.expr, BasicLit.int(1, pos), pos))
+            name == "dec" -> return ok(Binary("-", recv.expr, BasicLit.int(1, pos), pos))
+            isFloat -> return fail()
+        }
+        // Int / Long only from here on
+        when {
+            name in BITWISE && other != null -> return ok(Binary(BITWISE.getValue(name), recv.expr, other.expr, pos))
+            name == "inv" -> return ok(Unary("^", recv.expr, pos))
+            (name == "shl" || name == "shr") && other != null -> {
+                // `1L shl n` with a variable count: the constant would take its type from the context, so type it
+                val left = if (recv.isConst && owner != "kotlin.Int" && !other.isConst) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
+                return ok(Binary(if (name == "shl") "<<" else ">>", left, other.expr, pos))
+            }
+            name == "ushr" && other != null -> {
+                val unsigned = GoType.Named(null, if (owner == "kotlin.Int") "uint" else "uint64")
+                return ok(Conversion(go(owner) ?: return fail(), Binary(">>", Conversion(unsigned, recv.expr, pos), other.expr, pos), pos))
+            }
+        }
+        return fail()
+    }
+
+    private val RANK = listOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")
+
+    /** `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. */
+    fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?): GoExpr? {
+        val wide = when {
+            l.fq == r.fq -> l.fq
+            l.fq in RANK && r.fq in RANK -> if (RANK.indexOf(l.fq) >= RANK.indexOf(r.fq)) l.fq else r.fq
+            else -> null
+        } ?: return null
+        return Binary(op, convTo(l, wide, pos) ?: return null, convTo(r, wide, pos) ?: return null, pos)
+    }
+
+    private fun boolean(name: String, l: Operand, r: Operand?, pos: SourcePos?): GoExpr? {
+        if (r == null) return null
+        return when (name) {
+            "xor" -> Binary("!=", l.expr, r.expr, pos)
+            // Kotlin's non-short-circuit and/or evaluate both sides; Go's && and || do not, so only when the right side has no effect
+            "and" -> if (r.isPure) Binary("&&", l.expr, r.expr, pos) else null
+            "or" -> if (r.isPure) Binary("||", l.expr, r.expr, pos) else null
+            else -> null
+        }
+    }
+
+    private fun go(fq: String): GoType? = TypeMapper.mapFq(fq)
+
+    private fun conversion(target: String, x: Operand, pos: SourcePos?): GoExpr? = go(target)?.let { Conversion(it, x.expr, pos) }
+
+    /** [x] as a value of Kotlin type [target]: unchanged when it already is one or is a constant, else a Go conversion. */
+    private fun convTo(x: Operand, target: String, pos: SourcePos?): GoExpr? =
+        if (x.fq == target || x.isConst) x.expr else conversion(target, x, pos)
+}
+
+/** Whether a Go expression has a type of its own (`x := e` keeps the Kotlin type) or is an untyped constant that defaults (`x := 1`). */
+object GoTyping {
+    fun isTyped(e: GoExpr): Boolean = when (e) {
+        is BasicLit -> false
+        is Ident -> true
+        is Paren -> isTyped(e.x)
+        is Unary -> isTyped(e.x)
+        is Binary -> when (e.op) {
+            "==", "!=", "<", "<=", ">", ">=", "&&", "||" -> true
+            "<<", ">>" -> isTyped(e.l)
+            else -> isTyped(e.l) || isTyped(e.r)
+        }
+        else -> true
+    }
+}

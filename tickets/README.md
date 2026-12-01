@@ -25,8 +25,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## S1 · Core language (M1)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | S1-01 | Primitive types, operators, conversions | S0-06 | drone |
-| [ ] | S1-02 | `if`/`when`/block as expressions → statements + temporaries | S0-06 | scout |
+| [x] | S1-01 | Primitive types, operators, conversions | S0-06 | drone |
+| [x] | S1-02 | `if`/`when`/block as expressions → statements + temporaries | S0-06 | scout |
 | [ ] | S1-03 | `when` → switch / if-chain / type switch skeleton | S1-02 | drone |
 | [ ] | S1-04 | Loops, ranges, `repeat`, labeled break/continue | S1-01 | scout |
 | [ ] | S1-05 | String templates | S1-01 | drone |
@@ -35,6 +35,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S1-08 | Labeled returns in non-inline lambdas | S1-07 | drone |
 | [ ] | S1-09 | Top-level properties, `const val` | S0-06 | drone |
 | [ ] | S1-10 | Naming: keyword escaping, export case, overload mangling | S0-06 | drone |
+| [ ] | S1-11 | Unused locals compile in Go (`_ = x`) | S1-02 | drone |
 
 ## S2 · Inline stdlib (M1)
 | ✓ | ID | Title | Depends on | Route |
@@ -85,7 +86,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 |---|---|---|---|---|
 | [x] | S5-01 | gokt-bind: load packages → JSON schema v1 | S0-00 | scout |
 | [x] | S5-02 | gokt-bind: interface satisfaction | S5-01 | drone |
-| [ ] | S5-03 | Binding cache | S5-01 | drone |
+| [x] | S5-03 | Binding cache | S5-01 | drone |
 | [ ] | S5-04 | Kotlin stub generator | S5-02, S3-13, S4-01 | scout |
 | [ ] | S5-05 | Intrinsics: `defer`, `go`, `ptr`, `deref` | S1-07 | drone |
 | [ ] | S5-06 | `Chan<T>` + `select` | S5-05, S3-13 | scout |

@@ -1,0 +1,93 @@
+package gokotlin.driver
+
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+/**
+ * Per-package cache of `gokt-bind` JSON (spec 06-go-interop.md#flow). Entry `cacheRoot/<key>/<pkg>.json`, where the key is
+ * sha256 over schema version, Go version, import path, sha256(go.mod) and sha256(go.sum, empty if absent).
+ * Misses are bound into a temp dir under [cacheRoot] and moved into place only after every expected file exists,
+ * so a failed bind leaves no entry behind.
+ */
+class BindingCache(
+    private val cacheRoot: Path,
+    private val runner: BindRunner,
+    private val goVersion: () -> String,
+    private val schemaVersion: Int = SCHEMA_VERSION,
+    private val log: (String) -> Unit = { System.err.println(it) },
+) {
+    companion object {
+        /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
+        const val SCHEMA_VERSION = 1
+
+        /** `go env GOVERSION` of the `go` on PATH, e.g. `go1.27.2`. */
+        fun goToolchainVersion(): String {
+            val process = try {
+                ProcessBuilder("go", "env", "GOVERSION").redirectErrorStream(true).start()
+            } catch (e: java.io.IOException) {
+                throw BindException("cannot run go env GOVERSION: ${e.message}")
+            }
+            val out = process.inputStream.bufferedReader().use { it.readText() }.trim()
+            if (process.waitFor() != 0) throw BindException("go env GOVERSION failed: $out")
+            return out
+        }
+
+        /** Output file name gokt-bind uses for [pkg]: `net/http` -> `net_http.json`. */
+        fun jsonFileName(pkg: String): String = pkg.replace('/', '_') + ".json"
+    }
+
+    private class Entry(val pkg: String, val dir: Path) {
+        val file: Path get() = dir.resolve(jsonFileName(pkg))
+    }
+
+    /**
+     * Returns the bind JSON file for each of [packages] (import paths) of the module in [moduleDir], binding only the
+     * packages without an entry. Result is sorted by file name. Logs `bind cache hit|miss <pkg>` per package.
+     */
+    fun bind(moduleDir: Path, packages: List<String>): List<Path> {
+        val goMod = moduleDir.resolve("go.mod")
+        if (!Files.isRegularFile(goMod)) throw BindException("no go.mod in $moduleDir")
+        val goVer = goVersion()
+        val modHash = sha256(Files.readAllBytes(goMod))
+        val goSum = moduleDir.resolve("go.sum")
+        val sumHash = sha256(if (Files.isRegularFile(goSum)) Files.readAllBytes(goSum) else ByteArray(0))
+
+        val entries = packages.distinct().map { pkg ->
+            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, sumHash)))
+        }
+        val misses = entries.filter { e ->
+            val hit = Files.isRegularFile(e.file)
+            log("bind cache ${if (hit) "hit" else "miss"} ${e.pkg}")
+            !hit
+        }
+        if (misses.isNotEmpty()) store(moduleDir, misses)
+        return entries.map { it.file }.sortedBy { it.fileName.toString() }
+    }
+
+    private fun store(moduleDir: Path, misses: List<Entry>) {
+        Files.createDirectories(cacheRoot)
+        val tmp = Files.createTempDirectory(cacheRoot, "tmp-")
+        try {
+            runner.run(moduleDir, tmp, misses.map { it.pkg })
+            val produced = misses.map { tmp.resolve(jsonFileName(it.pkg)) }
+            produced.firstOrNull { !Files.isRegularFile(it) }?.let {
+                throw BindException("gokt-bind did not write ${it.fileName}")
+            }
+            for ((entry, src) in misses.zip(produced)) {
+                Files.createDirectories(entry.dir)
+                Files.move(src, entry.file, StandardCopyOption.ATOMIC_MOVE)
+            }
+        } finally {
+            tmp.toFile().deleteRecursively()
+        }
+    }
+
+    private fun key(goVer: String, pkg: String, modHash: String, sumHash: String): String =
+        sha256("schema=$schemaVersion\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\n".toByteArray(StandardCharsets.UTF_8))
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
