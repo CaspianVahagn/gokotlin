@@ -1,0 +1,22 @@
+P(x=1, y=2)
+true
+false
+true
+P(x=1, y=5)
+P(x=1, y=2)
+false
+true
+3
+true
+true
+Named(name=null, score=null)
+Named(name=bob, score=null)
+false
+true
+Line(from=P(x=0, y=0), to=P(x=3, y=4))
+true
+3
+tagged 7
+true
+33
+true

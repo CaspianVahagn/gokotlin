@@ -2,7 +2,9 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.expressions.IrBody
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrVariable
@@ -25,6 +27,9 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrSetFieldImpl
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.parentAsClass
+
+/** The temporaries of a read that is only a value: `p.y++` (`<receiver>`) and `val (a, b) = p` (`<destruct>`, S3-02). */
+private val SOURCE_TEMPS = setOf("<receiver>", "<destruct>")
 
 /**
  * S3-01: the constructor of a class runs the property initialisers and `init` blocks in declaration order (spec 04-type-system.md#final-class-s3-01).
@@ -53,22 +58,36 @@ class ClassLowering : GoktLowering {
         override fun visitBlock(expression: IrBlock): IrExpression {
             expression.transformChildrenVoid(this)
             val tmp = expression.statements.firstOrNull() as? IrVariable ?: return expression
-            val init = tmp.initializer as? IrGetValue ?: return expression
-            if (tmp.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || tmp.name.asString() != "<receiver>") return expression
+            elide(tmp, expression.statements, expression)
+            return expression
+        }
+
+        /** `val (a, b) = p` as statements of a function body (S3-02): fir2ir writes the `<destruct>` temporary there, not in a block. */
+        override fun visitBlockBody(body: IrBlockBody): IrBody {
+            body.transformChildrenVoid(this)
+            for (tmp in body.statements.filterIsInstance<IrVariable>()) elide(tmp, body.statements, body)
+            return body
+        }
+
+        /** Replaces the reads of the temporary [tmp] in [container] by its initialiser and drops it, when that is a read of a value that cannot change. */
+        private fun elide(tmp: IrVariable, statements: MutableList<IrStatement>, container: IrElement) {
+            val init = tmp.initializer as? IrGetValue ?: return
+            if (tmp.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || tmp.name.asString() !in SOURCE_TEMPS) return
             val source = init.symbol.owner
-            if (source is IrVariable && source.isVar && source.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return expression
-            expression.statements.removeAt(0)
-            expression.transformChildrenVoid(object : IrElementTransformerVoid() {
+            if (source is IrVariable && source.isVar && source.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return
+            statements.remove(tmp)
+            container.transformChildrenVoid(object : IrElementTransformerVoid() {
                 override fun visitGetValue(expression: IrGetValue): IrExpression =
                     if (expression.symbol == tmp.symbol) IrGetValueImpl(expression.startOffset, expression.endOffset, init.type, init.symbol, null) else expression
             })
-            return expression
         }
     }
 
     private sealed interface Item {
         class FieldInit(val property: IrProperty, val field: IrField, val value: IrExpression) : Item
         class Init(val block: IrAnonymousInitializer) : Item
+        /** `I by b` (S3-16): the delegate field stores the expression, like a property initialiser. */
+        class DelegateInit(val field: IrField, val value: IrExpression) : Item
     }
 
     private fun lowerClass(c: IrClass, ctx: GoktContext, anyClass: org.jetbrains.kotlin.ir.symbols.IrClassSymbol) {
@@ -83,6 +102,7 @@ class ClassLowering : GoktLowering {
                 if (f != null && init != null && !f.isStatic && !d.isFakeOverride) items += Item.FieldInit(d, f, init)
             }
             is IrAnonymousInitializer -> if (!d.isStatic) items += Item.Init(d)
+            is IrField -> if (d.origin == IrDeclarationOrigin.DELEGATE) d.initializer?.expression?.let { items += Item.DelegateInit(d, it) }
             else -> {}
         }
         for (ctor in c.declarations.filterIsInstance<IrConstructor>()) {
@@ -98,10 +118,17 @@ class ClassLowering : GoktLowering {
             body.statements.addAll(out)
         }
         for (item in items) if (item is Item.FieldInit) item.field.initializer = null
+        for (item in items) if (item is Item.DelegateInit) item.field.initializer = null
         c.declarations.removeAll { it is IrAnonymousInitializer }
     }
 
     private fun expand(item: Item, c: IrClass, ctor: IrConstructor, ctx: GoktContext): List<IrStatement> = when (item) {
+        is Item.DelegateInit -> {
+            val self = c.thisReceiver!!
+            val at = item.field
+            val receiver = IrGetValueImpl(c.startOffset, c.endOffset, self.type, self.symbol, null)
+            listOf(IrSetFieldImpl(c.startOffset, c.endOffset, item.field.symbol, receiver, item.value.deepCopyWithSymbols(ctor), ctx.irBuiltIns.unitType, null, null))
+        }
         is Item.FieldInit -> {
             val self = c.thisReceiver!!
             val at = item.property

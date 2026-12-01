@@ -39,8 +39,8 @@ Generate `Equals`, `HashCode`, `String`, `Copy` and inlined `componentN` for dat
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `data class` is a final struct; fir2ir's `equals` / `hashCode` / `toString` / `copy` members go through the method path of `ClassCodegen` (no new body writer). `DataClassLowering` (new, after `ClassLowering`) gives the generated members and their statements the class position, replaces `componentN()` calls by field reads (`p.X`) and drops the `componentN` members. `TypeMapper` maps a data class as any final class (it was excluded by `isData`). `IrToGo` accepts `this === other` with `other: Any?` for a non-null class reference. `Operators` maps `hashCode()` of primitives and `String` to the `rt` helpers (`rt/hash.go`, with `rt/hash_test.go`), and a nullable receiver of `hashCode` is read with `rt.Deref`. `ClassLowering` elides the `<destruct>` temporary of `val (a, b) = p` in a function body as it already did for `<receiver>`. Golden `data_class` (`.kt`, `.out`, `.go`, in `LineCoverageTest`).
+- Deviations from ticket/spec (+ ADR link): `rt.HashCombine` exists and is tested, but generated `hashCode` keeps the Kotlin arithmetic (`result*31 + h`) from fir2ir (Q118). A `Double` / `Float` field compares with Go's `==`, not Kotlin's `compareTo` (NaN, signed zero) (Q117, documented in dialect.md). The `data class` examples in `inheritance_unsupported` and `classes_unsupported` goldens and in `DriverTest` were removed or replaced by a plain class / annotation class, the same way S3-07 did.
+- Findings / open questions added to docs/open-questions.md: Q117, Q118
+- Verification: `mise exec -- ./gradlew goldenTest -Pcase=data_class` PASS; `mise exec -- ./gradlew check :stdlib:checkStdlib` 92 passed, 0 failed (BUILD SUCCESSFUL); `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` clean.

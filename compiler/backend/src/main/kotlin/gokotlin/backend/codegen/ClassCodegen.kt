@@ -44,6 +44,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 
 /** The arguments of a Go call: [ellipsis] marks a trailing `xs...`. */
 class GoArgs(val args: List<GoExpr>, val ellipsis: Boolean)
@@ -110,8 +111,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** Appends the Go declarations of [c]; a class that cannot be generated is reported (and nothing is emitted for it). */
     fun declare(c: IrClass, decls: MutableList<GoDecl>) {
+        if (c.kind == ClassKind.ANNOTATION_CLASS) return // an annotation (`@DslMarker`, S3-15) only informs the frontend: no Go form
         val typeName = names.type(c) ?: return
         if (!supported(c)) return
+        if (c.isValue) { declareValue(c, typeName, decls); return }
         if (c.kind == ClassKind.INTERFACE) { declareInterface(c, typeName, decls); return }
         if (c.kind == ClassKind.ENUM_CLASS) { declareEnum(c, typeName, decls); return }
         val virtual = TypeMapper.isOpenClass(c)
@@ -142,7 +145,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in c.declarations) when (d) {
             is IrProperty -> {
                 if (!d.isFakeOverride) {
-                    if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
+                    if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (S3-16: only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
                     if (d.getter?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true) { host.unsupported(d, "extension property ${d.name} (S3-10)"); failed = true; continue }
                     d.backingField?.let { f ->
                         val name = names.field(d)
@@ -163,6 +166,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
             }
             is IrConstructor -> if (!constructor(c, d, typeName, recv, ctors, tps)) failed = true
+            // the delegate of `I by b` is a field of its own (S3-16): the methods of I are forwarded to it by the IR bodies (DELEGATED_MEMBER)
+            is IrField -> if (d.origin == IrDeclarationOrigin.DELEGATE) {
+                val type = host.goType(d, d.type)
+                if (type == null) failed = true else fields += Field(delegateField(d), type)
+            }
             is IrSimpleFunction -> {
                 if (d.modality == Modality.ABSTRACT && !d.isFakeOverride) { abstractMember(d); continue }
                 val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self, tps)
@@ -216,6 +224,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         walk(c)
         return out.toList()
     }
+
+    /** The Go field of the delegate of `I by b` (S3-16): the lower-case interface name with `_` (`base_` for `Base`, which keeps it unexported). */
+    private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"
 
     /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`), or null. */
     private fun exceptionSuper(c: IrClass): IrClass? =
@@ -345,6 +356,95 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val embeds = c.superTypes.mapNotNull { t -> userInterface(t)?.let { host.goType(c, t) ?: return } }
         decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds), pos = host.pos(c))
         decls += funcs
+    }
+
+    // ------------------------------------------------------------ value classes (S3-14)
+
+    /** What a value class cannot be yet (S3-14): more than one property (a multi-field value class), a `var`, a secondary constructor, a generic class. */
+    private fun valueProblem(c: IrClass): String? = when {
+        c.typeParameters.isNotEmpty() -> "generic value class ${c.name} (S3-13 follow-up: a generic value class)"
+        c.declarations.filterIsInstance<IrProperty>().count { it.backingField != null } != 1 ->
+            "value class ${c.name} with other than one property (S3-14: a multi-field value class is not supported)"
+        c.declarations.any { it is IrProperty && it.setter != null } -> "var property of value class ${c.name} (S3-14: value classes have val properties only)"
+        c.declarations.any { it is IrConstructor && !it.isPrimary } -> "secondary constructor of value class ${c.name} (S3-14 follow-up)"
+        else -> null
+    }
+
+    /**
+     * `value class UserId(val raw: String)` is the named Go type of its one property: `type UserId string`. The value is the Go value (no struct,
+     * no pointer). Its methods have value receivers, so a value satisfies the interfaces it implements (`var l Labeled = NewTag("x")`).
+     * The constructor `NewUserId(raw string) UserId` makes the receiver variable from the property (`u := UserId(raw)`) and runs the initialisers
+     * and `init` blocks on it. A read of the property is the conversion `string(u)` ([selector]); the default getter is the method `Raw()`.
+     * Generated `String()`, `HashCode()` and `Equals` come from the members of the class like any other members (S3-02 and S3-12).
+     */
+    private fun declareValue(c: IrClass, typeName: String, decls: MutableList<GoDecl>) {
+        val recv = names.receiver(c)
+        val self = GoType.Named(null, typeName)
+        val at = host.pos(c)
+        val field = c.declarations.filterIsInstance<IrProperty>().firstNotNullOfOrNull { it.backingField } ?: run { host.unsupported(c, "value class ${c.name} without a property"); return }
+        val underlying = host.goType(c, field.type) ?: return
+        val members = ArrayList<GoDecl>()
+        var failed = false
+        for (d in c.declarations) when (d) {
+            is IrProperty -> {
+                if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
+                for (a in listOfNotNull(d.getter)) {
+                    val decl = when {
+                        a.isFakeOverride -> forwarder(c, a, recv, self)
+                        a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR -> method(c, a, recv, self)
+                        else -> valueGetter(d, a, recv, self, underlying)
+                    }
+                    if (decl != null) members += decl else if (!a.isFakeOverride || defaultTarget(a) != null) failed = true
+                }
+            }
+            is IrSimpleFunction -> {
+                val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self)
+                if (decl != null) members += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
+            }
+            else -> {}
+        }
+        val ctor = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary } ?: run { host.unsupported(c, "value class ${c.name} without a primary constructor"); return }
+        val newFn = valueConstructor(c, ctor, recv, self, field) ?: return
+        if (failed) return
+        decls += TypeDecl(typeName, type = underlying, pos = at)
+        decls += newFn
+        decls += members
+        decls += sealedMarkers(c, recv, self)
+    }
+
+    /** The default getter of a value class's property: `func (u UserId) Raw() string { return string(u) }`. */
+    private fun valueGetter(p: IrProperty, a: IrSimpleFunction, recv: String, self: GoType, underlying: GoType): FuncDecl? {
+        val name = names.method(a) ?: run { host.unsupported(p, "property ${p.name} has no Go accessor name"); return null }
+        val at = host.pos(p)
+        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, underlying))),
+            body = Block(listOf(Return(listOf(Conversion(underlying, Ident(recv), at)), at)), at), pos = at)
+    }
+
+    /**
+     * The constructor of a value class: `func NewUserId(raw string) UserId`. The statement that stores the property (the first one, from the
+     * primary constructor) makes the receiver variable; the other statements of the constructor (initialisers, `init` blocks) run on it.
+     */
+    private fun valueConstructor(c: IrClass, ctor: IrConstructor, recv: String, self: GoType, field: IrField): FuncDecl? {
+        val name = names.constructor(ctor) ?: run { host.unsupported(ctor, "constructor of ${c.name} has no Go name"); return null }
+        val body = ctor.body as? IrBlockBody ?: run { host.unsupported(ctor, "constructor of ${c.name} without a body"); return null }
+        val sig = host.signature(ctor, listOf(Param(null, self)))
+        val p = host.pos(ctor)
+        val storesFirst = (body.statements.firstOrNull() as? IrSetField)?.symbol?.owner === field
+        val block = host.inFunction(ctor, body) {
+            val out = ArrayList<GoStmt>()
+            if (!storesFirst) out += VarStmt(recv, self, null, p)
+            for (s in body.statements) {
+                val set = s as? IrSetField
+                if (set != null && set.symbol.owner === field) {
+                    val value = host.exprAs(set.value, field.type) ?: return@inFunction null
+                    val conv = Conversion(self, value, host.pos(set))
+                    out += if (storesFirst && out.isEmpty()) Assign(listOf(Ident(recv)), ":=", listOf(conv), host.pos(set)) else Assign(listOf(Ident(recv)), "=", listOf(conv), host.pos(set))
+                } else host.statement(s, out)
+            }
+            out += Return(listOf(Ident(recv)), p)
+            Block(out, p)
+        } ?: return null
+        return FuncDecl(null, name, sig = sig, body = block, pos = p)
     }
 
     // ------------------------------------------------------------ enums (S3-04)
@@ -514,10 +614,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
+        if (c.isValue) valueProblem(c)?.let { return no(it) }
         return when {
+            c.kind == ClassKind.ANNOTATION_CLASS -> true
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
-            c.isData -> no("data class ${c.name} (S3-02)")
-            c.isValue -> no("value class ${c.name} (S3-14)")
             c.isInner -> no("inner class ${c.name} (S3-06 follow-up: it needs an outer reference)")
             c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
             c.kind == ClassKind.OBJECT && TypeMapper.superclass(c) != null -> no("object ${c.name} that extends a class (S3-06 follow-up)")
@@ -800,6 +900,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** `recv.Field` of a property stored in a field. */
     fun selector(receiver: IrExpression?, property: IrProperty, at: IrElement): GoExpr? {
         if (receiver == null) { host.unsupported(at, "field ${property.name} without a receiver"); return null }
+        // the value of a value class is its one property: reading it is the conversion of the value (S3-14)
+        if ((property.parent as? IrClass)?.isValue == true) {
+            val t = host.goType(at, property.backingField?.type ?: run { host.unsupported(at, "property ${property.name} of a value class without a field"); return null }) ?: return null
+            return Conversion(t, receiverExpr(receiver) ?: return null, host.pos(at))
+        }
         val field = names.field(property) ?: run { host.unsupported(at, "property ${property.name} has no Go field"); return null }
         return Selector(receiverExpr(receiver) ?: return null, field, host.pos(at))
     }
@@ -819,6 +924,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** `x.f` for a get or set of the backing field (inside accessors, constructors and initialisers). */
     fun fieldTarget(e: IrFieldAccessExpression): GoExpr? {
+        // the delegate of `I by b` is a field without a property (S3-16): `c.base_`
+        if (e.symbol.owner.origin == IrDeclarationOrigin.DELEGATE) return Selector(receiverExpr(e.receiver ?: run { host.unsupported(e, "delegate field without a receiver"); return null }) ?: return null, delegateField(e.symbol.owner), host.pos(e))
         val property = e.symbol.owner.correspondingPropertySymbol?.owner ?: run { host.unsupported(e, "field ${e.symbol.owner.name} without a property"); return null }
         return selector(e.receiver, property, e)
     }

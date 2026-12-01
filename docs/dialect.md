@@ -692,7 +692,93 @@ compares its pointers; a class with `equals` (its own or an inherited one) compa
   override (Kotlin's `ClassName@hash` and identity hash are not produced). `rt.ToString` of such an instance inside an `Any` prints the Go name and address.
 - The IEEE rules of Go apply to `Float` and `Double` `==` (`NaN != NaN`, `-0.0 == 0.0`), not the boxed `equals` of Kotlin (Q105).
 - `rt.Equals` never compares the values of different Go types: `1` and `1L` are different, as in Kotlin.
-- A `data class` (S3-02), `Map` / `Set` keys of class type (S2-03) and the `Comparable` operators (S3-11) are not part of this section.
+- `Map` / `Set` keys of class type (S2-03) and the `Comparable` operators (S3-11) are not part of this section.
+
+### Data classes (S3-02)
+
+A `data class` is a final class (a struct, `*P`) whose members fir2ir generates from the primary constructor; they are emitted as the methods of
+the class like the user's own:
+
+```go
+type P struct { X int; Y int }
+func NewP(x int, y int) *P { return &P{X: x, Y: y} }
+func (p *P) String() string { return "P(x=" + strconv.Itoa(p.X) + ", y=" + strconv.Itoa(p.Y) + ")" }
+func (p *P) Equals(other any) bool { ... }     // Kotlin's equals: same class, equal fields
+func (p *P) HashCode() int { ... }             // 31 * h + hash of each field
+func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
+```
+
+- `println(p)` and `"$p"` print `P(x=1, y=2)`; `p == q` is `rt.Equals(p, q)` (the generated `Equals`), `p === q` the pointers.
+- `p.copy(y = 5)` is a new `*P` with the defaults taken from `p` (S1-06); the original is unchanged.
+- `val (a, b) = p` and `p.component1()` read the fields (`a := p.X`); the `componentN` methods are not emitted.
+- A nullable field (`String?`, `Int?`) compares by value (`rt.EqPtr`) and prints `null` (`rt.Str`); its hash is 0 for null.
+- A nested data class field uses its own `Equals`, `String` and `HashCode`.
+- A `toString`, `equals` or `hashCode` declared in the body is the one that is used; the generated member is not emitted for it.
+- `hashCode` is Kotlin's: the hash of an `Int` is its value, of a `Long` the fold of its halves, of a `Boolean` 1231 / 1237, of a `Char` its code, of a
+  `String` Java's hash over the UTF-16 units (the `rt` helpers of `rt/hash.go`). The values are reproduced; Kotlin does not promise them (D21).
+- A `Double` or `Float` field compares with Go's `==` (`NaN != NaN`, `0.0 == -0.0`), where Kotlin's data class uses `compareTo` (`NaN == NaN`,
+  `0.0 != -0.0`). Kept as a known difference (Q117).
+- Not in this section: `Pair` and `Triple` (S2-08), `@GoTag` (S5-09).
+
+### Value classes (S3-14)
+
+A `value class` with one property is the named Go type of that property. Its value is the Go value (no struct, no pointer):
+
+```go
+type UserId string
+func NewUserId(raw string) UserId { u := UserId(raw); /* init blocks run on u */ return u }
+func (u UserId) Raw() string { return string(u) }
+func (u UserId) Shout() string { return u.Raw() + "!" }
+```
+
+- `UserId("ann")` is `NewUserId("ann")`; `u.raw` is `u.Raw()`, and inside the class the property is read as `string(u)`.
+- Its methods have value receivers, so the value satisfies an interface it implements (`var l Labeled = NewTag("x")`).
+- `u == v` is the Go comparison of the values; `println(u)` and `"$u"` print `UserId(raw=ann)` (the generated `String()`), `hashCode` and `equals` are generated
+  as for a data class (S3-02).
+- A value class is a map key (`Map<UserId, Int>`) when its property is a primitive or `String`: the Go map compares the values.
+- `UserId?` is a pointer to a box of the value (`*UserId`, as `Int?`, S3-09): `null` is `nil`.
+- `f(UserId("a"))` and `f("a")` are different functions in Go too (`Describe_UserId`, `Describe_String`), as the types differ.
+- A value class with more than one property is reported as unsupported (a diagnostic before fir2ir, which cannot represent it); a `var` property,
+  a secondary constructor and a generic value class are reported too. A value class is not open, so it cannot be extended.
+- `require` in `init` (a failing precondition) needs the exception and precondition work (S4-02, S2-09); the golden has the passing case only.
+
+### Lambdas with receiver and builders (S3-15)
+
+A function type with a receiver (`Html.() -> Unit`) is a Go function whose first parameter is the receiver. A lambda with a receiver is a
+function literal whose receiver is named `this`:
+
+```go
+func Html_2(init_ func(*Html)) *Html { h := NewHtml(); init_(h); return h }
+
+page := Html_2(func(this *Html) {
+    this.Head(func(_this1 *Tag) { ... })   // a lambda nested in another receiver lambda: _this1, _this2, ...
+})
+```
+
+- Inside the lambda, an implicit member access is a call on the receiver (`title("x")` is `this.Title("x")`); `this@html` names the outer receiver
+  (`_this1` when the two are nested), `this` names the innermost one.
+- A receiver lambda stored in a value is called as `t.f()` or `f(t)`; a local extension function (`fun Tag.shout()`) takes its receiver first.
+- `apply`, `with` and `run` are inline (S2-02) and need no closure. `@DslMarker` is declared (`annotation class` declarations of the user have no Go
+  form) and is checked by the frontend.
+- A captured `var` is captured by reference (a Go closure); the builder's state is what the lambdas change.
+- A context parameter (`context(...)`) is reported unsupported.
+- The Go name of the function type is `func(*Html)`: Go function types have no parameter names, so the `this` of the lambda appears in its literal
+  only (Q120).
+
+### Delegation and `lazy` (S3-16)
+
+`class C(b: Base) : Base by b` stores the delegate in a field of its own (`base_`, the lower-case interface name with `_`). Each member of `Base`
+that `C` does not override is forwarded to it: `c.base_.Twice()`. An override wins, and a default method of `Base` is called on the delegate
+(`Wrap.twice` calls `b.twice()`, whose `greet()` is `b`'s). The delegate is set by the constructor, in declaration order with the other initialisers.
+
+`val x: T by lazy { ... }` is a field of the class (`x_ *rt.Lazy[T]`, set in the constructor to `rt.NewLazy(func() T {...})`) and the getter
+is `c.x_.Get()`. The initialiser runs on the first read; the later reads return that value, and a read from two goroutines computes it once
+(rt/lazy.go holds a lock for the computation, as Kotlin's default mode does). A `lazy` in an `object` is the same, behind the object's accessor.
+
+- Other property delegates (`by Delegates.observable`, `by map`, a user `getValue` / `setValue`) are reported unsupported.
+- A top-level `val x by lazy` is reported unsupported (a package-level variable with a delegate is not implemented).
+- The exception rule of Kotlin's `lazy` (an initialiser that throws runs again on the next read) is kept by rt/lazy.go and tested in Go; the Kotlin
+  test waits for `throw` (S4-02). The modes `LazyThreadSafetyMode.NONE` / `PUBLICATION` are not implemented (Q122).
 
 ### Sealed types and `when` (S3-07, [ADR-0002](adr/0002-inheritance-lowering.md))
 

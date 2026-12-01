@@ -1,6 +1,8 @@
 package gokotlin.backend
 
 import gokotlin.backend.lower.ClassLowering
+import gokotlin.backend.lower.DataClassLowering
+import gokotlin.backend.lower.DelegationLowering
 import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
@@ -25,7 +27,7 @@ fun interface GoktLowering {
  * "Lowering order" diagram (inline S2-01, default args S1-06, local functions S1-07,
  * templates S1-05, classes S3, try/catch S4). Naming (S1-10) is no lowering: `codegen.GoNaming` computes every Go name from the lowered IR just before code generation. Reordering is allowed and must be recorded here.
  *
- * Current order (S2-01 .. S1-06): the IR inliner ([InlinePhase], first: every later pass sees the inlined bodies, so a lambda
+ * Data classes (S3-02): [DataClassLowering] follows [ClassLowering]; its `componentN` calls become field reads. Delegation (S3-16): [DelegationLowering] reads a `by lazy` value through the Lazy (no property reference reaches the backend). Current order (S2-01 .. S1-06): the IR inliner ([InlinePhase], first: every later pass sees the inlined bodies, so a lambda
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
  * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
@@ -40,7 +42,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), ClassLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
+        InlinePhase(), ClassLowering(), DataClassLowering(), DelegationLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

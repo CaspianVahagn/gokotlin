@@ -119,7 +119,7 @@ class LineCoverageTest {
             "tests/golden/casts.kt", "tests/golden/casts_cce.kt", "tests/golden/inline_reified.kt",
             "tests/golden/extensions.kt", "tests/golden/equality.kt", "tests/golden/sealed.kt", "tests/golden/sealed_open.kt",
             "tests/golden/operators.kt", "tests/golden/generics.kt", "tests/golden/generics_more.kt", "tests/golden/generics_sealed.kt",
-            "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt")) {
+            "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt", "tests/golden/data_class.kt", "tests/golden/value_class.kt", "tests/golden/dsl_builder.kt", "tests/golden/delegation.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

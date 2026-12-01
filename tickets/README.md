@@ -55,7 +55,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
 | [x] | S3-01 | Final classes: constructors, `init`, properties, accessors | S1-10 | scout |
-| [ ] | S3-02 | Data classes | S3-01, S3-12 | drone |
+| [x] | S3-02 | Data classes | S3-01, S3-12 | drone |
 | [x] | S3-03 | `object`, `companion object` | S3-01 | drone |
 | [x] | S3-04 | Enum classes | S3-01, S1-03 | scout |
 | [x] | S3-05 | Interfaces + default methods | S3-01 | scout |
@@ -67,9 +67,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-11 | Operator overloading | S3-01 | drone |
 | [x] | S3-12 | Equality, `hashCode`, `toString` (D20) | S3-01 | drone |
 | [x] | S3-13 | Generics + ADR-0003 | S3-05 | scout |
-| [ ] | S3-14 | `value class` | S3-01 | drone |
-| [ ] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
-| [ ] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
+| [x] | S3-14 | `value class` | S3-01 | drone |
+| [x] | S3-15 | Lambdas with receiver / type-safe builders | S3-01, S2-01 | drone |
+| [x] | S3-16 | Interface delegation `by`, `lazy` | S3-05 | drone |
 | [ ] | S3-17 | Anonymous objects `object : Iface { ... }` (local struct + instance) | S3-03, S3-05 | drone |
 | [ ] | S3-18 | Member extensions in open classes, interfaces, enums; extension properties in classes | S3-10, S3-06 | scout |
 | [ ] | S3-19 | Library supertypes: `Iterator`, `Iterable` of user classes (S3-11 follow-up) | S3-11 | drone |
@@ -77,6 +77,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S3-21 | Type tests of final-class operands fold to constants (S3-07 / S3-08 follow-up) | S3-08 | drone |
 | [ ] | S3-22 | Generic open, abstract and sealed classes (S3-13 follow-up) | S3-13, S3-06 | scout |
 | [ ] | S3-23 | Generic user code over the stdlib's inline functions (S3-13 follow-up) | S3-13, S2-03 | scout |
+| [ ] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
+| [ ] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |
@@ -87,6 +89,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S4-04 | `use {}` | S4-02 | drone |
 | [ ] | S4-05 | `Result<T>`, `runCatching` | S4-02, S3-13 | drone |
 | [ ] | S4-06 | Exception stack traces at `.kt` lines (debug test) | S4-02, S0-07 | drone |
+| [ ] | S4-07 | Kotlin-level failure tests: `require` in a value class `init`, `lazy` retry (S3-14 / S3-16 follow-up) | S4-02, S2-09 | drone |
 
 ## S5 · Go interop (M3)
 | ✓ | ID | Title | Depends on | Route |

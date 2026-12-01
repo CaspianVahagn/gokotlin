@@ -1,0 +1,1 @@
+value_class_unsupported.kt:1:1: error: unsupported: value class Span with other than one property (S3-14: a multi-field value class is not supported)

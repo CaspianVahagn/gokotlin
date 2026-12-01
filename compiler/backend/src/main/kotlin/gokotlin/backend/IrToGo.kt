@@ -146,7 +146,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         override fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } // `rt.Exception` needs the import of rt
+            TypeMapper.map(t)?.also { if (TypeMapper.isException(t) || TypeMapper.isLazy(t)) imports.use(Templates.RT) } // `rt.Exception` and `rt.Lazy` need the import of rt
                 ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
@@ -310,7 +310,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          */
         private fun funcLit(f: IrSimpleFunction): FuncLit? {
             if (f.typeParameters.isNotEmpty()) { unsupported(f, "generic lambda or local function (S3-13: a Go function literal cannot have type parameters, declare a top-level function; ADR-0003)"); return null }
-            if (f.parameters.any { it.kind != IrParameterKind.Regular }) { unsupported(f, "lambda with receiver or local extension function (S3-15)"); return null }
+            // a receiver is the first parameter of the Go function (`func(this *Html)`, S3-15); a context parameter has no Go form yet
+            if (f.parameters.any { it.kind != IrParameterKind.Regular && it.kind != IrParameterKind.ExtensionReceiver }) { unsupported(f, "lambda with a context parameter (S3-15 follow-up: context receivers)"); return null }
             val body = f.body as? IrBlockBody ?: run { unsupported(f, "local function ${f.name} without a block body"); return null }
             return FuncLit(signature(f), functionBody0(f, body), pos(f))
         }
@@ -1452,9 +1453,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun primitive(c: IrCall, kind: CalleeKind.Primitive, p: SourcePos?): GoExpr? {
             if (kind.name != "toInt" && kind.name != "toLong") wrappedConstInt(c)?.let { return number(it, p) }
             if (c.arguments.size == 1) foldedConversion(c, kind.name, p)?.let { return it }
-            val operands = c.arguments.map { a ->
+            val operands = c.arguments.mapIndexed { i, a ->
                 val g = a?.let { expr(it) } ?: return null
-                Operand(g, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
+                // `hashCode` of a nullable value (the IR calls it on the `String?` of a data class's `if (x == null)` else branch, S3-02): the box is read, and rt.Deref panics on null as Kotlin does
+                val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a!!.type)) Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p) else g
+                Operand(value, TypeMapper.fqName(a!!.type), a is IrConst, a is IrConst || a is IrGetValue)
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
                 is OpResult.Ok -> r.expr
@@ -1481,6 +1484,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)
                 if (identity && nullIndex < 0 && args.all { TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type) }) return bin(kind.op, args[0], args[1], p)
+                // `this === other` with `other: Any?` (the generated equals of a data class, S3-02): a non-null reference compares with the interface value in Go
+                if (identity && nullIndex < 0 && args.any { TypeMapper.userClass(it.type) != null && !it.type.isMarkedNullable() && TypeMapper.isNilable(it.type) } &&
+                    args.all { (TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type)) || TypeMapper.isAny(it.type) }) return bin(kind.op, args[0], args[1], p)
                 if (identity) { unsupported(c, "identity comparison === of ${args.joinToString { TypeMapper.describe(it.type) }} (only references of classes and interfaces of the user's code)"); return null }
             }
             if (kind.unary) {
@@ -1547,6 +1553,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val call: GoExpr = when {
                 TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
                     Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
+                sameClass && cls!!.isValue -> return bin(op, a, b, p) // a value class is its underlying Go value: `==` compares it (S3-14)
                 sameClass && classes.hasEquals(cls!!) -> {
                     val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
                     Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)

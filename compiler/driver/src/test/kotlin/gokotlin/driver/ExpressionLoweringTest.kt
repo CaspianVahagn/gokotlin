@@ -259,7 +259,10 @@ class ExpressionLoweringTest {
         assertTrue(nonLocal.ok, nonLocal.diagnostics.toString())
         val generic = diagnostics(dir, "private fun f() {\n    fun <T> id(x: T) = x\n    println(1)\n}\n")
         assertTrue(generic.any { "d.kt:2:" in it && "S3-13" in it }, generic.toString())
-        val receiver = diagnostics(dir, "private fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(1)\n}\n")
-        assertTrue(receiver.isNotEmpty(), receiver.toString())
+        // a lambda with a receiver is supported since S3-15 (golden dsl_builder)
+        val withReceiver = dir.resolve("rcv.kt")
+        Files.writeString(withReceiver, "private fun f() {\n    val g: Int.() -> Int = { this + 1 }\n    println(g(1))\n}\n")
+        val rcv = Driver.compile(listOf(withReceiver), dir.resolve("rcv-out"), dir)
+        assertTrue(rcv.ok, rcv.diagnostics.toString())
     }
 }

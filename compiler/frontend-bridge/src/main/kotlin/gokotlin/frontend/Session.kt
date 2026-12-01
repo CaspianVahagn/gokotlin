@@ -94,6 +94,9 @@ internal object Pipeline {
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
             if (constProblems.isNotEmpty()) return fail(constProblems.map { constDiagnostic(it, options) })
+            // S3-14: a multi-field value class has no representation in fir2ir (an internal error there): reported as unsupported before it
+            val valueProblems = ValueClassGuard.run(outputs.flatMap { it.fir })
+            if (valueProblems.isNotEmpty()) return fail(valueProblems.map { constDiagnostic(it, options, "VALUE_CLASS") })
 
             val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
@@ -131,11 +134,11 @@ internal object Pipeline {
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
     }
 
-    private fun constDiagnostic(p: ConstProblem, options: FrontendOptions): Diagnostic {
-        val file = p.file ?: return Diagnostic(Severity.ERROR, null, 0, 0, p.message, "INT_CONST_64BIT")
+    private fun constDiagnostic(p: ConstProblem, options: FrontendOptions, code: String = "INT_CONST_64BIT"): Diagnostic {
+        val file = p.file ?: return Diagnostic(Severity.ERROR, null, 0, 0, p.message, code)
         val text = runCatching { file.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("")
         val (line, col) = lineCol(text, p.offset)
-        return Diagnostic(Severity.ERROR, displayPath(file.path ?: "", options.root?.toAbsolutePath()?.normalize()), line, col, p.message, "INT_CONST_64BIT")
+        return Diagnostic(Severity.ERROR, displayPath(file.path ?: "", options.root?.toAbsolutePath()?.normalize()), line, col, p.message, code)
     }
 
     private fun displayPath(path: String, root: Path?): String {

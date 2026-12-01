@@ -30,6 +30,12 @@ object Operators {
     )
     private const val CHAR = "kotlin.Char"
 
+    /** The rt helper of `hashCode()` of each primitive (rt/hash.go): Kotlin's hash of the value, not an identity (D21). */
+    private val HASH: Map<String, String> = linkedMapOf(
+        "kotlin.Int" to "HashInt", "kotlin.Long" to "HashLong", "kotlin.Short" to "HashInt", "kotlin.Byte" to "HashInt", "kotlin.Char" to "HashChar",
+        "kotlin.Boolean" to "HashBool", "kotlin.Double" to "HashDouble", "kotlin.Float" to "HashFloat", "kotlin.String" to "HashString",
+    )
+
     fun member(owner: String, name: String, resultFq: String?, args: List<Operand>, pos: SourcePos?, imports: ImportRegistry): OpResult {
         val recv = args[0]
         val other = args.getOrNull(1)
@@ -40,6 +46,13 @@ object Operators {
             if (owner == target) return ok(recv.expr)
             val conv = conversion(target, recv, pos) ?: return fail()
             return ok(conv)
+        }
+        // S3-02: `x.hashCode()` of a primitive (the generated hashCode of a data class) is the rt helper of its Kotlin hash
+        if (name == "hashCode" && other == null) {
+            val helper = HASH[owner] ?: return fail()
+            // a Short or Byte is a narrower Go integer: the helper takes the int it widens to (Kotlin hashes it as an Int)
+            val arg = if (owner == "kotlin.Short" || owner == "kotlin.Byte") Conversion(GoType.Named(null, "int"), recv.expr, pos) else recv.expr
+            return ok(Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(arg), pos = pos))
         }
         if (owner == "kotlin.Boolean") return boolean(name, recv, other, pos)?.let { ok(it) } ?: fail()
         if (resultFq == null) return fail()

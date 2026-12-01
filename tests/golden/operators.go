@@ -239,20 +239,18 @@ func main() {
 	fmt.Println(p.Contains(3))
 	fmt.Println(p.Contains(2))
 	fmt.Println(!p.Contains(9))
-	_t7 := NewCountdown(3).Iterator()
+	_t6 := NewCountdown(3).Iterator()
 //line operators.kt:73:5
-	for _t7.HasNext() {
+	for _t6.HasNext() {
 //line operators.kt:73:10
-		x := _t7.Next()
+		x := _t6.Next()
 //line operators.kt:73:29
 		fmt.Println(x)
 	}
-//line operators.kt:74:5
-	_t6 := b
 //line operators.kt:74:10
-	c1 := _t6.Component1()
+	c1 := b.Component1()
 //line operators.kt:74:14
-	c2 := _t6.Component2()
+	c2 := b.Component2()
 	fmt.Println(c1 + c2)
 	acc := NewAcc(0)
 	acc.PlusAssign(5)

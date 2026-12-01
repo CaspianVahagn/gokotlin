@@ -1,0 +1,2 @@
+delegation_unsupported.kt:6:5: error: unsupported: delegated property s by something other than lazy (S3-16: only `by lazy`; observable, map and getValue/setValue delegates are not supported)
+delegation_unsupported.kt:9:1: error: unsupported: delegated property top (S3-16)

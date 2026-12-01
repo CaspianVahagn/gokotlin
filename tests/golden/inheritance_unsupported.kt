@@ -8,8 +8,6 @@ class Sub : Base() {
 
 object Single : Base()
 
-data class Closed(val n: Int)
-
 fun main() {
     val s = Sub()
     println(s.make() === s)

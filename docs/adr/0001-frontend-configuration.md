@@ -60,6 +60,7 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 | sessions | `DependencyListForCliModule`, `FirWasmSessionFactory` (indirect) | `org.jetbrains.kotlin.fir`, `.fir.session` | bridge |
 | FIR | `buildResolveAndCheckFirViaLightTree`, `runPlatformCheckers` (not called), `SingleModuleFrontendOutput`, `AllModulesFrontendOutput` | `org.jetbrains.kotlin.fir.pipeline` | bridge |
 | FIR | `KtIoFileSourceFile`, `KtSourceFile`, `DiagnosticsCollectorImpl`, `KtDiagnostic` | `org.jetbrains.kotlin`, `.diagnostics.impl` | bridge |
+| FIR | `ValueClassGuard`: `FirVisitorVoid`, `FirElement`, `FirFile`, `FirRegularClass`, `FirConstructor` (`isPrimary`, `valueParameters`), `FirDeclarationStatus.isValue`, `DirectDeclarationsAccess` (opt-in) | `org.jetbrains.kotlin.fir.visitors`, `.fir`, `.fir.declarations` | bridge (`frontend/ValueClassGuard.kt`, S3-14) |
 | fir2ir | `convertToIrAndActualize`, `Fir2IrActualizedResult`, `Fir2IrConfiguration.forKlibCompilation`, `Fir2IrExtensions.Default`, `Fir2IrVisibilityConverter.Default` | `org.jetbrains.kotlin.fir.pipeline`, `.fir.backend` | bridge |
 | fir2ir | `JsManglerIr`, `IrTypeSystemContextImpl`, `DefaultBuiltIns.Instance` | `org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir`, `.ir.types`, `.builtins` | bridge |
 | inliner | `FunctionInlining`, `InlineFunctionResolver`, `PreSerializationLoweringContext`, `PreSerializationSymbols.Impl`, `BodyLoweringPass` | `org.jetbrains.kotlin.ir.inline`, `.backend.common`, `.backend.common.ir` | backend |
@@ -102,3 +103,8 @@ The inliner runs inside `:compiler:backend` as the first lowering (`InlinePhase`
 upgraded to `IrRichFunctionReference` first (Q59). `ReturnableBlocks` turns the resulting returnable blocks into plain blocks. The S0-01
 spike is deleted (`spikes/`, its Gradle include); nothing else referenced it. `:compiler:frontend-bridge` is unchanged.
 
+## Added in S3-14
+
+`frontend/ValueClassGuard.kt` (bridge only) reads the FIR of value classes before fir2ir: fir2ir throws the internal error "Value class has no
+representation" on a value class with other than one primary-constructor parameter, so such a class is reported as an unsupported construct
+instead. Its FIR APIs are listed in the table above.

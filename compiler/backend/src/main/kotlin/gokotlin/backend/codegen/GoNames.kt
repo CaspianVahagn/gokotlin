@@ -190,6 +190,8 @@ class GoNaming(userFiles: List<IrFile>) {
      */
     fun hasAccessorMethods(p: IrProperty): Boolean =
         (p.parent as? IrClass)?.kind.let { it == ClassKind.INTERFACE || it == ClassKind.ENUM_CLASS } ||
+            // the value of a value class is its property: its getter is the method `Raw()` (S3-14)
+            (p.parent as? IrClass)?.isValue == true ||
             // a property of an open class is reached through the interface value: methods (S3-06)
             ((p.parent as? IrClass)?.let { TypeMapper.isOpenClass(it) } == true && p.visibility != DescriptorVisibilities.PRIVATE) || p.getter?.overriddenSymbols?.isNotEmpty() == true || p.setter?.overriddenSymbols?.isNotEmpty() == true ||
             listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
@@ -561,10 +563,28 @@ class GoNaming(userFiles: List<IrFile>) {
         }
         for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(rawName(d)!!)
         for (d in receivers) {
-            var n = receiverName((d as IrValueParameter).type)
+            var n = (d as IrValueParameter).let { if (isReceiverLambda(d.parent)) lambdaReceiverName(it) else receiverName(it.type) }
             while (!fine(n) || n in claimed || n in mapping.values) n += "_"
             locals[d] = n
         }
+    }
+
+    /** True for a lambda with a receiver (`Html.() -> Unit`, S3-15): its receiver is the first parameter, named `this` (see [lambdaReceiverName]). */
+    private fun isReceiverLambda(parent: Any?): Boolean =
+        (parent as? IrSimpleFunction)?.let { it.origin == IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA && it.parameters.any { p -> p.kind == IrParameterKind.ExtensionReceiver } } == true
+
+    /**
+     * The Go name of the receiver of a lambda (S3-15): `this`, and `_this1`, `_this2`, ... for a lambda nested in receiver lambdas (the inner `this`
+     * would hide the outer one, and `this@outer` must still name it). The count is of the enclosing receiver lambdas of the same function.
+     */
+    private fun lambdaReceiverName(p: IrValueParameter): String {
+        var depth = 0
+        var outer = (p.parent as? IrDeclaration)?.parent as? IrDeclaration
+        while (outer != null) {
+            if (isReceiverLambda(outer)) depth++
+            outer = outer.parent as? IrDeclaration
+        }
+        return if (depth == 0) "this" else "_this$depth"
     }
 
     /** The Go name of an extension receiver of type [t]: the first letter of its class name (`s` for `String`, `c` for `Circle`). */

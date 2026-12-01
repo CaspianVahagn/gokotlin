@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.IrField
+import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
@@ -55,7 +56,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -162,8 +163,11 @@ object TypeMapper {
         val inner = type.makeNotNull()
         val fq = fqName(inner)
         if (fq != null && fq != "kotlin.text.StringBuilder") PRIMITIVES[fq]?.let { return GoType.Named(null, it) }
-        return if (isEnum(inner)) classType(inner) else null
+        return if (isEnum(inner) || isValueClass(inner)) classType(inner) else null
     }
+
+    /** True for a (non-null) value class of the user's code (S3-14): the Go named type of its property. */
+    fun isValueClass(type: IrType): Boolean = userClass(type)?.isValue == true
 
     private fun boxedType(type: IrType): GoType? = boxedElem(type)?.let { GoType.Pointer(it) }
 
@@ -210,10 +214,12 @@ object TypeMapper {
         val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
         if (c.typeParameters.isNotEmpty() && genericProblem(type) != null) return null
         return when {
-            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isData && !c.isValue && !c.isInner -> GoType.Pointer(GoType.Named(null, name, targs))
+            // a value class is the named Go type of its one property (S3-14): the value itself, a nullable one a box like `Int?`
+            c.kind == ClassKind.CLASS && c.isValue -> if (type.isMarkedNullable()) GoType.Pointer(GoType.Named(null, name, targs)) else GoType.Named(null, name, targs)
+            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner -> GoType.Pointer(GoType.Named(null, name, targs))
             c.kind == ClassKind.INTERFACE -> GoType.Named(null, name, targs)
             // an open or abstract class is the Go interface of its virtual methods, nil is null (S3-06, ADR-0002)
-            isOpenClass(c) && !c.isData && !c.isValue && !c.isInner -> if (targs.isEmpty()) GoType.Named(null, name) else null
+            isOpenClass(c) && !c.isValue && !c.isInner -> if (targs.isEmpty()) GoType.Named(null, name) else null
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
             c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
             // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07)
@@ -238,6 +244,16 @@ object TypeMapper {
 
     /** An exception is the Go interface `rt.X`: `nil` is null, nullable or not. */
     private fun exceptionType(type: IrType): GoType? = exceptionClass(type)?.let { GoType.Named("rt", exceptionName(it)!!) }
+
+    /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). */
+    private fun lazyType(type: IrType): GoType? {
+        if (!isLazy(type) || type !is IrSimpleType) return null
+        val arg = (type.arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Pointer(GoType.Named("rt", "Lazy", listOf(typeArgument(arg) ?: return null)))
+    }
+
+    /** True for `kotlin.Lazy`, nullable or not (the Go `rt.Lazy` of S3-16). */
+    fun isLazy(type: IrType): Boolean = fqName(type) == "kotlin.Lazy"
 
     /** True when [type] is a stdlib exception class (`Throwable`, `Exception`, ...). */
     fun isException(type: IrType): Boolean = exceptionClass(type) != null
@@ -321,6 +337,8 @@ object TypeMapper {
         val kfq = fqName(key)
         if (kfq != null && kfq in KEY_TYPES) return null
         if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
+        // a value class over a key type is that Go type named (S3-14): its Go equality is Kotlin's
+        userClass(key)?.takeIf { it.isValue }?.let { c -> if (c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { fqName(it) in KEY_TYPES } == true }) return null }
         val what = if (name in SET_TYPES) "set element" else "map key"
         return "$what type ${describe(key)} (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)"
     }
