@@ -1,0 +1,159 @@
+package gokotlin.driver.stubgen
+
+/** A Go type with no Kotlin form (`unsafe.Pointer`, complex numbers, an anonymous struct): the API that mentions it is omitted with this reason, never reported as an error. */
+class Unmappable(val reason: String) : Exception(reason, null, false, false)
+
+/** Where a Go type is written: decides nullability and the collection kind (`[]T` is `List<T>` in a parameter or result, `MutableList<T>` in a field or variable, ADR-0009). */
+enum class Pos {
+    /** A parameter of a function or method that Kotlin calls: a pointer is non-null, an interface may be `nil` (`http.ListenAndServe(addr, nil)`). */
+    PARAM,
+
+    /** A value that Go hands to Kotlin code that implements or receives a call (a parameter of a Go callback or of an interface method): never `null` unless Go's type is `error` or `any`. */
+    RECEIVED,
+
+    RESULT,
+    FIELD,
+}
+
+/** What the generator knows of the packages it was given: a declaration by import path and name. */
+class PackageIndex(packages: List<BindPackage>) {
+    private val byPath: Map<String, BindPackage> = packages.associateBy { it.path }
+    private val types: Map<Pair<String, String>, BindType> = packages.flatMap { p -> p.types.map { (p.path to it.name) to it } }.toMap()
+
+    fun pkg(path: String): BindPackage? = byPath[path]
+    fun type(pkg: String, name: String): BindType? = types[pkg to name]
+    fun type(qualified: String): BindType? {
+        val dot = qualified.lastIndexOf('.')
+        return if (dot < 0) null else type(qualified.substring(0, dot), qualified.substring(dot + 1))
+    }
+}
+
+/** The named types that the stubs mention without a declaration (a package that was not bound, an unexported type): they become opaque classes. Sorted, so the output is deterministic. */
+class OpaqueTypes {
+    private val found = java.util.TreeMap<Pair<String, String>, Int>(compareBy({ it.first }, { it.second }))
+
+    fun add(pkg: String, name: String, typeArgs: Int) { found.merge(pkg to name, typeArgs, ::maxOf) }
+    fun inPackage(pkg: String): List<Pair<String, Int>> = found.filterKeys { it.first == pkg }.map { (k, v) -> k.second to v }
+    val packages: List<String> get() = found.keys.map { it.first }.distinct()
+}
+
+/**
+ * Go type -> Kotlin type text (the table of plan section S5.3). A type of another stub package is written with its package (`go.net.url.URL`); a Kotlin
+ * standard type is written bare unless the package declares a type of the same name (`go.math.big.Int` would hide `Int`), then fully qualified.
+ * Integer types: Go has unsigned and 32-bit types that gokotlin has no counterpart for (D3), they take the signed Kotlin type of the same width (ADR-0009).
+ */
+class TypeMapper(
+    private val index: PackageIndex,
+    private val pkg: String,
+    private val shadowed: Set<String>,
+    private val opaque: OpaqueTypes,
+) {
+    /** The type parameters in scope: a `typeparam` reference is one of them. */
+    var typeParams: Set<String> = emptySet()
+
+    private fun std(name: String, qualifier: String = "kotlin"): String = if (name in shadowed) "$qualifier.$name" else name
+
+    fun map(t: TypeRef, pos: Pos): String = when (t.kind) {
+        "basic" -> basic(t.name)
+        "named" -> named(t, pos)
+        "typeparam" -> NameMapper.escape(t.name)
+        "pointer" -> pointer(t, pos)
+        "slice" -> slice(t, pos)
+        "array" -> "${std("Array")}<${map(t.elem!!, Pos.PARAM)}>"
+        "map" -> {
+            val kind = if (pos == Pos.FIELD) "MutableMap" else "Map"
+            "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.PARAM)}, ${map(t.elem!!, Pos.PARAM)}>"
+        }
+        "chan" -> {
+            val name = when (t.dir) { "recv" -> "RecvChan"; "send" -> "SendChan"; else -> "Chan" }
+            nullable("${std(name)}<${map(t.elem!!, Pos.PARAM)}>", pos)
+        }
+        "func" -> function(t, pos)
+        "interface" -> if (t.methods.isEmpty() && t.embeds.isEmpty() && t.unions.isEmpty()) "${std("Any")}?" else throw Unmappable("an interface type written in place")
+        // `chan struct{}` is the signal channel: gokotlin writes the empty struct of a type argument `Unit` (D9)
+        "struct" -> if (t.fields.isEmpty()) std("Unit") else throw Unmappable("an anonymous struct type")
+        else -> throw Unmappable("type kind '${t.kind}'")
+    }
+
+    /** `nil` is plausible in a result or a field, not in a parameter. */
+    private fun nullable(text: String, pos: Pos): String = if (pos == Pos.PARAM || pos == Pos.RECEIVED) text else "$text?"
+
+    private fun basic(name: String): String = when (name) {
+        "bool", "untyped bool" -> std("Boolean")
+        "string", "untyped string" -> std("String")
+        "int", "uint", "uintptr", "int32", "uint32", "untyped int", "untyped rune" -> std("Int")
+        "int8", "uint8", "byte" -> std("Byte")
+        "int16", "uint16" -> std("Short")
+        "int64", "uint64" -> std("Long")
+        "float32" -> std("Float")
+        "float64", "untyped float" -> std("Double")
+        "rune" -> std("Char")
+        "complex64", "complex128", "untyped complex" -> throw Unmappable("complex numbers have no Kotlin type")
+        "unsafe.Pointer" -> throw Unmappable("unsafe.Pointer has no Kotlin type")
+        else -> throw Unmappable("basic type '$name'")
+    }
+
+    private fun named(t: TypeRef, pos: Pos): String {
+        if (t.pkg.isEmpty()) return when (t.name) {
+            "error" -> "${std("GoError")}?"
+            "any" -> "${std("Any")}?"
+            "comparable" -> std("Any")
+            else -> throw Unmappable("predeclared type '${t.name}'")
+        }
+        val decl = index.type(t.pkg, t.name)
+        if (decl == null) opaque.add(t.pkg, t.name, t.args.size)
+        val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.PARAM) }
+        val text = NameMapper.qualified(t.pkg, t.name, pkg) + args
+        return if (decl != null && isNilable(decl) && pos != Pos.RECEIVED) "$text?" else text
+    }
+
+    /** An interface value can be `nil` anywhere (`http.ListenAndServe(addr, nil)`). */
+    private fun isNilable(decl: BindType): Boolean = decl.kind == "interface" ||
+        (decl.kind == "alias" && decl.underlying?.let { u -> u.kind == "interface" || (u.kind == "named" && u.pkg.isNotEmpty() && index.type(u.pkg, u.name)?.let(::isNilable) == true) } == true)
+
+    private fun pointer(t: TypeRef, pos: Pos): String {
+        val e = t.elem!!
+        return when (e.kind) {
+            // a pointer to a value type is the nullable type in gokotlin (`Int?` is `*int`), to a slice it is the `MutableList` itself (ADR-0004)
+            "basic" -> map(e, Pos.PARAM) + "?"
+            "slice" -> nullable("${std("MutableList", "kotlin.collections")}<${map(e.elem!!, Pos.PARAM)}>", pos)
+            "named" -> {
+                if (e.pkg.isEmpty()) throw Unmappable("pointer to the predeclared type '${e.name}'")
+                val decl = index.type(e.pkg, e.name)
+                if (decl != null && decl.kind == "interface") throw Unmappable("pointer to an interface")
+                if (decl != null && decl.kind == "alias") throw Unmappable("pointer to the alias ${e.name}")
+                nullable(map(e, Pos.PARAM).removeSuffix("?"), pos)
+            }
+            "typeparam" -> nullable(map(e, Pos.PARAM), pos)
+            else -> throw Unmappable("pointer to a ${e.kind} type")
+        }
+    }
+
+    private fun slice(t: TypeRef, pos: Pos): String {
+        val kind = if (pos == Pos.FIELD) "MutableList" else "List"
+        return "${std(kind, "kotlin.collections")}<${map(t.elem!!, Pos.PARAM)}>"
+    }
+
+    /** `func(A, B) R` is `(A, B) -> R`; a Go result list of 2 or 3 is a `Pair` / `Triple` (an `error` among them is a `GoError?` value, a function value cannot throw). */
+    private fun function(t: TypeRef, pos: Pos): String {
+        val params = t.params.joinToString(", ") { map(it.type, Pos.RECEIVED) }
+        val ret = tuple(t.results.map { map(it.type, Pos.RESULT) })
+        val text = "($params) -> $ret"
+        return if (pos == Pos.PARAM || pos == Pos.RECEIVED) text else "($text)?"
+    }
+
+    /** The Kotlin return type for [values]: `Unit`, the type, a `Pair` or a `Triple`. */
+    fun tuple(values: List<String>): String = when (values.size) {
+        0 -> std("Unit")
+        1 -> values[0]
+        2 -> "${std("Pair")}<${values.joinToString(", ")}>"
+        3 -> "${std("Triple")}<${values.joinToString(", ")}>"
+        else -> throw Unmappable("${values.size} results (Kotlin has Pair and Triple)")
+    }
+
+    /** `Result<R>` for the `fResult` twin of a function that can fail. */
+    fun resultOf(value: String): String = "${std("Result")}<$value>"
+
+    fun unit(): String = std("Unit")
+    fun goError(): String = std("GoError")
+}

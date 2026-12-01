@@ -1,0 +1,394 @@
+package gokotlin.driver.stubgen
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** One test per row of the mapping table (docs/spec/06-go-interop.md#stub-mapping, plan S5.3) over small bind JSON documents, plus the omitted-API and keyword cases. */
+class StubGeneratorTest {
+    // ------------------------------------------------------------ bind JSON builders
+
+    private fun basic(n: String) = """{"kind":"basic","name":"$n"}"""
+    private val int = basic("int")
+    private val string = basic("string")
+    private val error = """{"kind":"named","name":"error"}"""
+    private val any = """{"kind":"named","name":"any"}"""
+    private fun named(n: String, pkg: String, args: String = "") = """{"kind":"named","name":"$n","pkg":"$pkg"${if (args.isEmpty()) "" else ""","args":[$args]"""}}"""
+    private fun ptr(e: String) = """{"kind":"pointer","elem":$e}"""
+    private fun slice(e: String) = """{"kind":"slice","elem":$e}"""
+    private fun map(k: String, v: String) = """{"kind":"map","key":$k,"elem":$v}"""
+    private fun chan(dir: String, e: String) = """{"kind":"chan","dir":"$dir","elem":$e}"""
+    private fun func(params: String = "", results: String = "") = """{"kind":"func","params":[$params],"results":[$results]}"""
+    private fun p(name: String, type: String) = """{"name":"$name","type":$type}"""
+    private fun fn(name: String, params: String = "", results: String = "", variadic: Boolean = false, doc: String = "", tparams: String = "") =
+        """{"name":"$name","variadic":$variadic,"doc":${q(doc)},"typeParams":[$tparams],"params":[$params],"results":[$results]}"""
+    private fun method(name: String, params: String = "", results: String = "", ptrRecv: Boolean = false, variadic: Boolean = false, doc: String = "") =
+        """{"name":"$name","pointerRecv":$ptrRecv,"variadic":$variadic,"doc":${q(doc)},"params":[$params],"results":[$results]}"""
+    private fun field(name: String, type: String, embedded: Boolean = false) = """{"name":"$name","type":$type,"embedded":$embedded}"""
+    private fun struct(name: String, fields: String = "", methods: String = "", impl: String = "", doc: String = "", tparams: String = "") =
+        """{"name":"$name","kind":"struct","doc":${q(doc)},"typeParams":[$tparams],"fields":[$fields],"methods":[$methods],"implements":[$impl]}"""
+    private fun iface(name: String, methods: String = "", impl: String = "") =
+        """{"name":"$name","kind":"interface","underlying":{"kind":"interface"},"methods":[$methods],"implements":[$impl]}"""
+    private fun namedType(name: String, underlying: String, methods: String = "", impl: String = "") =
+        """{"name":"$name","kind":"named","underlying":$underlying,"methods":[$methods],"implements":[$impl]}"""
+    private fun const(name: String, type: String, value: String, doc: String = "") = """{"name":"$name","kind":"const","type":$type,"constValue":${q(value)},"doc":${q(doc)}}"""
+    private fun variable(name: String, type: String) = """{"name":"$name","kind":"var","type":$type}"""
+    private fun impl(iface: String) = """{"iface":"$iface","viaPointer":false}"""
+    private fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+
+    private fun pkg(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std") =
+        """{"schemaVersion":1,"path":"$path","name":"${path.substringAfterLast('/')}","module":"$module","moduleVersion":"","goVersion":"go1.27","types":[$types],"funcs":[$funcs],"values":[$values]}"""
+
+    private fun gen(vararg docs: String): Map<String, String> =
+        StubGenerator.generate(docs.map { BindPackage.parse(it) }).associate { it.path to it.text }
+
+    private fun one(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std"): String =
+        gen(pkg(path, types, funcs, values, module)).getValue("go/$path.kt")
+
+    private fun assertHas(text: String, vararg lines: String) { for (l in lines) assertTrue(text.contains(l), "missing: $l\n--- in ---\n$text") }
+    private fun assertLacks(text: String, vararg lines: String) { for (l in lines) assertFalse(text.contains(l), "unexpected: $l\n--- in ---\n$text") }
+
+    // ------------------------------------------------------------ packages and names
+
+    @Test fun `package net-http is package go-net-http and the file is go-net-http-kt`() {
+        val files = gen(pkg("net/http", funcs = fn("Get")))
+        assertEquals(listOf("go/net/http.kt"), files.keys.toList())
+        assertHas(files.getValue("go/net/http.kt"), "package go.net.http\n")
+    }
+
+    @Test fun `a module path keeps its dots and a segment that is a Kotlin keyword is escaped`() {
+        assertHas(one("github.com/google/uuid", module = "github.com/google/uuid"), "package go.github.com.google.uuid\n")
+        assertHas(one("x/in/gopkg.in/yaml.v3"), "package go.x.`in`.gopkg.`in`.yaml.v3\n")
+    }
+
+    @Test fun `functions are lowerCamel and types stay`() {
+        val text = one("p", types = struct("HTTPServer"), funcs = fn("ListenAndServe") + "," + fn("ServeHTTP") + "," + fn("URL") + "," + fn("NewRequest"))
+        assertHas(text, "public external class HTTPServer", "fun listenAndServe()", "fun serveHTTP()", "fun url()", "fun newRequest()")
+    }
+
+    @Test fun `lowerCamel table`() {
+        val cases = mapOf("Get" to "get", "ServeHTTP" to "serveHTTP", "URL" to "url", "HTTPServer" to "httpServer", "ID" to "id", "X509Cert" to "x509Cert", "a" to "a", "" to "")
+        for ((go, kt) in cases) assertEquals(kt, NameMapper.lowerCamel(go), go)
+    }
+
+    @Test fun `Go keywords and Kotlin keywords are escaped with backticks`() {
+        val text = one("p", funcs = fn("In", params = p("val", int) + "," + p("object", string) + "," + p("fun", int)) + "," + fn("Fun") + "," + fn("Is"))
+        assertHas(text, "fun `in`(`val`: Int, `object`: String, `fun`: Int)", "fun `fun`()", "fun `is`()")
+    }
+
+    @Test fun `blank and repeated parameter names get positional names`() {
+        val text = one("p", funcs = fn("F", params = p("", int) + "," + p("_", int) + "," + p("x", int) + "," + p("x", int)))
+        assertHas(text, "fun f(p0: Int, p1: Int, x: Int, x_: Int)")
+    }
+
+    // ------------------------------------------------------------ results
+
+    @Test fun `no result and one result`() {
+        val text = one("p", funcs = fn("A") + "," + fn("B", results = p("", string)))
+        assertHas(text, "public external fun a()\n", "public external fun b(): String")
+        assertLacks(text, "aResult", "bResult")
+    }
+
+    @Test fun `R and error is a throwing function and an fResult twin`() {
+        val text = one("p", funcs = fn("ReadFile", params = p("name", string), results = p("", slice(basic("byte"))) + "," + p("", error)))
+        assertHas(
+            text,
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, results = 1)\npublic external fun readFile(name: String): List<Byte>",
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, asResult = true, results = 1)\npublic external fun readFileResult(name: String): Result<List<Byte>>",
+        )
+    }
+
+    @Test fun `error only is Unit and throws`() {
+        val text = one("p", funcs = fn("Close", results = p("", error)))
+        assertHas(text, "error = true)\npublic external fun close()\n", "public external fun closeResult(): Result<Unit>")
+    }
+
+    @Test fun `A and B is a Pair, A B and error is a throwing Pair`() {
+        val text = one("p", funcs = fn("Cut", results = p("", string) + "," + p("", int)) + "," + fn("Lookup", results = p("", string) + "," + p("", int) + "," + p("", error)))
+        assertHas(
+            text, "public external fun cut(): Pair<String, Int>\n",
+            "public external fun lookup(): Pair<String, Int>\n", "public external fun lookupResult(): Result<Pair<String, Int>>",
+        )
+    }
+
+    @Test fun `three results are a Triple and more are omitted with a comment`() {
+        val three = p("", int) + "," + p("", int) + "," + p("", int)
+        val text = one("p", funcs = fn("Three", results = three) + "," + fn("Four", results = three + "," + p("", int)))
+        assertHas(text, "fun three(): Triple<Int, Int, Int>", "// omitted: func Four: 4 results (Kotlin has Pair and Triple)")
+        assertLacks(text, "fun four")
+    }
+
+    // ------------------------------------------------------------ pointers, structs, embedding
+
+    @Test fun `a pointer parameter is the type, a pointer result and field are nullable`() {
+        val req = named("Request", "p")
+        val text = one(
+            "p", types = struct("Request", fields = field("Next", ptr(req)) + "," + field("Method", string)),
+            funcs = fn("Do", params = p("r", ptr(req)), results = p("", ptr(req))),
+        )
+        assertHas(text, "public var next: Request?", "public var method: String", "fun `do`(r: Request): Request?")
+    }
+
+    @Test fun `a pointer to a basic type is the nullable Kotlin type and a pointer to a slice a MutableList`() {
+        val text = one("p", funcs = fn("F", params = p("a", ptr(int)) + "," + p("b", ptr(slice(string))), results = p("", ptr(string))))
+        assertHas(text, "fun f(a: Int?, b: MutableList<String>): String?")
+    }
+
+    @Test fun `a struct is a class with a zero value constructor and copy`() {
+        val text = one("p", types = struct("Client", fields = field("Timeout", int), doc = "A Client."))
+        assertHas(
+            text, "/**\n * A Client.\n */\n@gokotlin.GoName(name = \"Client\", pkg = \"p\")\npublic external class Client {",
+            "@gokotlin.GoName(recv = \"zero\")\n    public constructor()", "public var timeout: Int", "@gokotlin.GoName(recv = \"copy\")\n    public fun copy(): Client",
+        )
+    }
+
+    @Test fun `methods keep the receiver kind`() {
+        val text = one("p", types = struct("T", methods = method("A") + "," + method("B", ptrRecv = true)))
+        assertHas(text, "@gokotlin.GoName(name = \"A\", recv = \"value\")\n    public fun a()", "@gokotlin.GoName(name = \"B\", recv = \"pointer\")\n    public fun b()")
+    }
+
+    @Test fun `embedded members are promoted, the struct's own and ambiguous names are not`() {
+        val inner = struct("Inner", fields = field("X", int) + "," + field("Y", int), methods = method("Hello") + "," + method("Own"))
+        val other = struct("Other", fields = field("Y", int))
+        val outer = struct(
+            "Outer",
+            fields = field("Inner", named("Inner", "p"), embedded = true) + "," + field("Other", ptr(named("Other", "p")), embedded = true),
+            methods = method("Own"),
+        )
+        val text = one("p", types = "$inner,$other,$outer")
+        val outerText = text.substring(text.indexOf("public external class Outer"))
+        assertHas(outerText, "@gokotlin.GoName(name = \"X\", via = \"Inner\")\n    public var x: Int", "@gokotlin.GoName(name = \"Hello\", recv = \"value\", via = \"Inner\")\n    public fun hello()")
+        // `Y` is declared by both embedded types, `Own` by the struct itself
+        assertEquals(1, Regex("fun own\\(").findAll(outerText).count())
+        assertLacks(outerText, "via = \"Inner\")\n    public var y", "via = \"Other\")\n    public var y")
+    }
+
+    // ------------------------------------------------------------ interfaces
+
+    @Test fun `an interface is an external interface of recv interface`() {
+        val text = one("io", types = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error))))
+        assertHas(
+            text, "public external interface Writer {",
+            "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1)\n    public fun write(p: List<Byte>): Int",
+        )
+        assertLacks(text, "writeResult") // a Kotlin class implementing the interface would have to implement the twin
+    }
+
+    @Test fun `a type is a subtype of the interfaces it satisfies, its methods override`() {
+        val writer = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error)))
+        val buffer = struct("Buffer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error), ptrRecv = true) + "," + method("Len", results = p("", int)), impl = impl("io.Writer"))
+        val text = one("io", types = "$buffer,$writer")
+        val cls = text.substring(text.indexOf("public external class Buffer"))
+        assertHas(cls, "public external class Buffer : Writer {", "public override fun write(p: List<Byte>): Int", "public fun writeResult(p: List<Byte>): Result<Int>", "public fun len(): Int")
+        assertLacks(cls, "override fun len", "override fun writeResult")
+    }
+
+    @Test fun `an override takes the parameter names of the method it implements`() {
+        val writer = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int)))
+        val buffer = struct("Buffer", methods = method("Write", params = p("buf", slice(basic("byte"))), results = p("n", int), ptrRecv = true), impl = impl("io.Writer"))
+        assertHas(one("io", types = "$buffer,$writer"), "public override fun write(p: List<Byte>): Int")
+    }
+
+    @Test fun `an interface extends a smaller interface, two with the same methods do not extend each other`() {
+        val r = iface("Reader", methods = method("Read", results = p("", int)))
+        val c = iface("Closer", methods = method("Close"))
+        val rc = iface("ReadCloser", methods = method("Close") + "," + method("Read", results = p("", int)), impl = impl("p.Closer") + "," + impl("p.Reader") + "," + impl("p.ReadCloser"))
+        val same = iface("Same", methods = method("Read", results = p("", int)), impl = impl("p.Reader"))
+        val text = one("p", types = "$r,$c,$rc,$same")
+        assertHas(text, "public external interface ReadCloser : Closer, Reader {", "public override fun close()", "public override fun read(): Int", "public external interface Same {")
+        assertLacks(text, "interface Reader :")
+    }
+
+    @Test fun `an interface of another package is a supertype by its full name`() {
+        val fmt = pkg("fmt", types = iface("Stringer", methods = method("String", results = p("", string))))
+        val uuid = pkg("u", types = namedType("Domain", basic("byte"), methods = method("String", results = p("", string)), impl = impl("fmt.Stringer")))
+        val text = gen(fmt, uuid).getValue("go/u.kt")
+        assertHas(text, "public external class Domain : go.fmt.Stringer {", "public override fun string(): String")
+    }
+
+    @Test fun `parameters of an interface method and of its implementation are never null`() {
+        val rw = iface("ResponseWriter")
+        val handler = iface("Handler", methods = method("ServeHTTP", params = p("w", named("ResponseWriter", "h")) + "," + p("r", ptr(named("Request", "h")))))
+        val impl = struct("Mux", methods = method("ServeHTTP", params = p("w", named("ResponseWriter", "h")) + "," + p("r", ptr(named("Request", "h"))), ptrRecv = true), impl = impl("h.Handler"))
+        val text = one("h", types = "$rw,$handler,$impl,${struct("Request")}", funcs = fn("Handle", params = p("w", named("ResponseWriter", "h"))))
+        assertHas(text, "public fun serveHTTP(w: ResponseWriter, r: Request)", "public override fun serveHTTP(w: ResponseWriter, r: Request)", "fun handle(w: ResponseWriter?)")
+    }
+
+    // ------------------------------------------------------------ function types, variadics, collections, channels
+
+    @Test fun `func types are Kotlin function types`() {
+        val cb = func(params = p("", string) + "," + p("", int), results = p("", error))
+        val two = func(params = p("", int), results = p("", string) + "," + p("", error))
+        val text = one("p", funcs = fn("Each", params = p("f", cb)) + "," + fn("Make", results = p("", two)) + "," + fn("Run", params = p("f", func())), types = struct("S", fields = field("OnErr", cb)))
+        assertHas(text, "fun each(f: (String, Int) -> GoError?)", "fun make(): ((Int) -> Pair<String, GoError?>)?", "fun run(f: () -> Unit)", "public var onErr: ((String, Int) -> GoError?)?")
+    }
+
+    @Test fun `a named function type can be called`() {
+        val text = one("context", types = namedType("CancelFunc", func()))
+        assertHas(text, "public external class CancelFunc {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke()")
+    }
+
+    @Test fun `a variadic parameter is a vararg of the element type`() {
+        val text = one("fmt", funcs = fn("Println", params = p("a", slice(any)), results = p("n", int) + "," + p("err", error), variadic = true) + "," + fn("Sprint", params = p("a", slice(any)), results = p("", string), variadic = true))
+        assertHas(text, "fun println(vararg a: Any?): Int", "fun sprint(vararg a: Any?): String")
+    }
+
+    @Test fun `slices are List in parameters and results and MutableList in fields and variables`() {
+        val text = one(
+            "p", types = struct("T", fields = field("Tags", slice(string))),
+            funcs = fn("Split", params = p("s", slice(string)), results = p("", slice(string))), values = variable("Names", slice(string)),
+        )
+        assertHas(text, "public var tags: MutableList<String>", "fun split(s: List<String>): List<String>", "public external var names: MutableList<String>")
+    }
+
+    @Test fun `maps are Map in parameters and results and MutableMap in fields`() {
+        val text = one("p", types = struct("T", fields = field("H", map(string, slice(string)))), funcs = fn("F", params = p("m", map(string, int)), results = p("", map(string, string))))
+        assertHas(text, "public var h: MutableMap<String, List<String>>", "fun f(m: Map<String, Int>): Map<String, String>")
+    }
+
+    @Test fun `channels are Chan, RecvChan and SendChan`() {
+        val text = one("p", funcs = fn("F", params = p("a", chan("both", int)) + "," + p("b", chan("recv", string)) + "," + p("c", chan("send", int)), results = p("", chan("recv", {
+            """{"kind":"struct"}"""
+        }()))))
+        assertHas(text, "fun f(a: Chan<Int>, b: RecvChan<String>, c: SendChan<Int>): RecvChan<Unit>?")
+    }
+
+    @Test fun `an array is an Array`() {
+        val text = one("p", funcs = fn("F", params = p("a", """{"kind":"array","len":16,"elem":${basic("byte")}}""")))
+        assertHas(text, "fun f(a: Array<Byte>)")
+    }
+
+    @Test fun `integer types without a Kotlin counterpart take the signed type of their width`() {
+        val text = one("p", funcs = fn("F", params = p("a", basic("uint8")) + "," + p("b", basic("uint16")) + "," + p("c", basic("int32")) + "," + p("d", basic("uint64")) + "," + p("e", basic("rune")) + "," + p("f", basic("float32")) + "," + p("g", basic("uint"))))
+        assertHas(text, "fun f(a: Byte, b: Short, c: Int, d: Long, e: Char, f: Float, g: Int)")
+    }
+
+    // ------------------------------------------------------------ generics
+
+    @Test fun `generic functions and types keep their type parameters without variance`() {
+        val any = """{"kind":"named","name":"any"}"""
+        val tp = """{"name":"T","constraint":$any},{"name":"K","constraint":{"kind":"named","name":"comparable"}}"""
+        val tparam = """{"kind":"typeparam","name":"T"}"""
+        val text = one(
+            "p", types = struct("Box", fields = field("V", tparam), methods = method("Get", results = p("", tparam)), tparams = """{"name":"T","constraint":$any}"""),
+            funcs = fn("Map", params = p("x", tparam), results = p("", tparam), tparams = tp),
+        )
+        assertHas(text, "public external class Box<T> {", "public var v: T", "public fun get(): T", "public fun copy(): Box<T>", "public external fun <T, K> map(x: T): T")
+    }
+
+    @Test fun `a method constraint is an upper bound and a type set is omitted`() {
+        val stringer = pkg("fmt", types = iface("Stringer", methods = method("String", results = p("", string))))
+        val union = """{"kind":"interface","unions":[[{"tilde":true,"type":$int},{"tilde":false,"type":$string}]]}"""
+        val tparam = """{"kind":"typeparam","name":"T"}"""
+        val text = gen(
+            stringer,
+            pkg(
+                "q", funcs = fn("Show", params = p("x", tparam), tparams = """{"name":"T","constraint":${named("Stringer", "fmt")}}""") + "," +
+                    fn("Sum", params = p("x", tparam), tparams = """{"name":"T","constraint":$union}"""),
+            ),
+        ).getValue("go/q.kt")
+        assertHas(text, "public external fun <T : go.fmt.Stringer> show(x: T)", "// omitted: func Sum: a type-set constraint")
+    }
+
+    // ------------------------------------------------------------ constants and variables, doc
+
+    @Test fun `constants are const val and variables are properties`() {
+        val untypedInt = basic("untyped int")
+        val text = one(
+            "p", values = const("Max", untypedInt, "1048576") + "," + const("Neg", untypedInt, "-5") + "," + const("Name", basic("untyped string"), "\"a\\\"b\\\\ \$x\\n\\u00e9\"") + "," +
+                const("On", basic("untyped bool"), "true") + "," + const("Pi", basic("untyped float"), "3.14159") + "," + const("Letter", basic("rune"), "97") + "," +
+                const("Big", basic("uint64"), "18446744073709551615") + "," + variable("DefaultClient", ptr(named("Client", "p"))) + "," + variable("ErrClosed", error),
+        )
+        assertHas(
+            text, "public const val Max: Int = 1048576", "public const val Neg: Int = -5", "public const val Name: String = \"a\\\"b\\\\ \\\$x\\n\\u00e9\"", "public const val On: Boolean = true",
+            "public const val Pi: Double = 3.14159", "public const val Letter: Char = '\\u0061'", "// omitted: const Big: constant 18446744073709551615 does not fit 64 bits",
+            "public external var defaultClient: Client?", "public external var errClosed: GoError?",
+        )
+    }
+
+    @Test fun `an integer constant beyond 32 bits is a Long`() {
+        val text = one("p", values = const("Wide", basic("untyped int"), "4294967296") + "," + const("Typed", basic("int64"), "5"))
+        assertHas(text, "public const val Wide: Long = 4294967296", "public const val Typed: Long = 5")
+    }
+
+    @Test fun `a constant of a named Go type is an external property`() {
+        val text = one("h", types = namedType("SameSite", int), values = const("SameSiteLaxMode", named("SameSite", "h"), "2"))
+        assertHas(text, "public external val SameSiteLaxMode: SameSite")
+    }
+
+    @Test fun `an alias is a typealias`() {
+        val text = one("p", types = """{"name":"Seeker","kind":"alias","underlying":${named("Seeker", "q")}}""")
+        assertHas(text, "public typealias Seeker = go.q.Seeker")
+    }
+
+    @Test fun `Go doc becomes KDoc and comment delimiters inside it are neutralised`() {
+        val text = one("p", funcs = fn("F", doc = "F does a thing.\n\nIt matches */ and /* in\n  indented text.\n"))
+        assertHas(text, "/**\n * F does a thing.\n *\n * It matches *&#47; and &#47;* in\n *   indented text.\n */\n@gokotlin.GoName")
+    }
+
+    // ------------------------------------------------------------ omitted API, opaque types, shadowing
+
+    @Test fun `an API without a Kotlin form is omitted with a comment, never an error`() {
+        val text = one(
+            "p", funcs = fn("Raw", params = p("x", basic("unsafe.Pointer"))) + "," + fn("Cplx", results = p("", basic("complex128"))) + "," + fn("Ok", params = p("x", int)),
+            types = struct("S", fields = field("A", int) + "," + field("Anon", """{"kind":"struct","fields":[${field("X", int)}]}""")),
+        )
+        assertHas(
+            text, "// omitted: func Raw: unsafe.Pointer has no Kotlin type", "// omitted: func Cplx: complex numbers have no Kotlin type",
+            "// omitted: field Anon: an anonymous struct type", "fun ok(x: Int)", "public var a: Int",
+        )
+        assertLacks(text, "fun raw", "fun cplx")
+    }
+
+    @Test fun `a type of a package that was not bound is an opaque class of its package`() {
+        val gen = gen(pkg("p", funcs = fn("Now", results = p("", named("Time", "time"))) + "," + fn("Get", results = p("", ptr(named("Config", "crypto/tls"))))))
+        assertEquals(listOf("go/crypto/tls.kt", "go/p.kt", "go/time.kt"), gen.keys.toList())
+        assertHas(gen.getValue("go/p.kt"), "fun now(): go.time.Time", "fun get(): go.crypto.tls.Config?")
+        assertHas(gen.getValue("go/time.kt"), "package go.time", "@gokotlin.GoName(name = \"Time\", pkg = \"time\")\npublic external class Time")
+    }
+
+    @Test fun `a type that the package mentions but does not declare is opaque in the package itself`() {
+        val text = one("p", funcs = fn("F", results = p("", named("hidden", "p"))))
+        assertHas(text, "fun f(): hidden", "public external class hidden")
+    }
+
+    @Test fun `a package type with a standard name makes the standard type qualified`() {
+        val text = one("math/big", types = struct("Int", methods = method("Cmp", params = p("y", ptr(named("Int", "math/big"))), results = p("", int))))
+        assertHas(text, "public fun cmp(y: Int): kotlin.Int")
+    }
+
+    // ------------------------------------------------------------ determinism, header, files
+
+    @Test fun `every file says that it is generated and the output does not depend on the order of the input`() {
+        val a = pkg("a", types = struct("A"), funcs = fn("F", results = p("", named("T", "c"))))
+        val b = pkg("b", types = struct("B"))
+        val first = StubGenerator.generate(listOf(a, b).map { BindPackage.parse(it) })
+        val second = StubGenerator.generate(listOf(b, a).map { BindPackage.parse(it) })
+        assertEquals(first.map { it.path to it.text }, second.map { it.path to it.text })
+        for (f in first) assertTrue(f.text.startsWith("// Code generated by gokotlin"), f.path)
+        assertEquals(first.map { it.text }, StubGenerator.generate(listOf(a, b).map { BindPackage.parse(it) }).map { it.text })
+    }
+
+    @Test fun `files are written below the bindings directory and stale ones are removed`(@TempDir dir: Path) {
+        val json = dir.resolve("json").also { Files.createDirectories(it) }
+        Files.writeString(json.resolve("net_http.json"), pkg("net/http", funcs = fn("Get")))
+        val out = dir.resolve("bindings")
+        Files.createDirectories(out.resolve("go/old"))
+        Files.writeString(out.resolve("go/old/stale.kt"), "x")
+        val written = StubGenerator.generate(listOf(json.resolve("net_http.json")), out)
+        assertEquals(listOf(out.resolve("go/net/http.kt")), written)
+        assertFalse(Files.exists(out.resolve("go/old/stale.kt")))
+        val again = Files.readString(out.resolve("go/net/http.kt"))
+        StubGenerator.generate(listOf(json.resolve("net_http.json")), out)
+        assertEquals(again, Files.readString(out.resolve("go/net/http.kt")))
+    }
+
+    @Test fun `a bind file of another schema version is refused`() {
+        val e = org.junit.jupiter.api.assertThrows<StubGenException> { BindPackage.parse(pkg("p").replace("\"schemaVersion\":1", "\"schemaVersion\":2")) }
+        assertTrue(e.message!!.contains("schema version 2"))
+    }
+}

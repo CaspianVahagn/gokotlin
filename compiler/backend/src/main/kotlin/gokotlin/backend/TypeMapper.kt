@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.codegen.FuncTypes
+import gokotlin.goast.ChanDir
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
@@ -56,7 +57,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -256,6 +257,18 @@ object TypeMapper {
         return GoType.Pointer(typeArgument(arg) ?: return null)
     }
 
+    private val CHANS = linkedMapOf("kotlin.Chan" to ChanDir.BOTH, "kotlin.RecvChan" to ChanDir.RECV, "kotlin.SendChan" to ChanDir.SEND)
+
+    /** `Chan<T>` / `RecvChan<T>` / `SendChan<T>` (S5-06, stdlib/src/gokotlin/Chan.kt) are the Go `chan T` / `<-chan T` / `chan<- T`; `nil` is a null channel. */
+    private fun chanType(type: IrType): GoType? {
+        val dir = CHANS[(type as? IrSimpleType)?.classFqName?.asString()] ?: return null
+        val arg = ((type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Chan(dir, typeArgument(arg) ?: return null)
+    }
+
+    /** True for `kotlin.Chan`, `RecvChan` and `SendChan`, nullable or not. */
+    fun isChan(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in CHANS
+
     /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). */
     private fun lazyType(type: IrType): GoType? {
         if (!isLazy(type) || type !is IrSimpleType) return null
@@ -342,6 +355,7 @@ object TypeMapper {
         is GoType.Pointer -> usesRt(t.elem)
         is GoType.Slice -> usesRt(t.elem)
         is GoType.Map -> usesRt(t.key) || usesRt(t.value)
+        is GoType.Chan -> usesRt(t.elem)
         else -> false
     }
 
@@ -368,7 +382,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null

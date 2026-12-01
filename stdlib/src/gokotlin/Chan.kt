@@ -1,0 +1,69 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED")
+
+package kotlin
+
+import gokotlin.internal.GoIntrinsic
+
+// Go channels and `select` (S5-06, docs/spec/06-go-interop.md). Package `kotlin`, so that they are visible without an import, like the other interop intrinsics.
+//
+// The three types are marker types of the Go channel types (TypeMapper): `Chan<T>` is `chan T`, `RecvChan<T>` is `<-chan T`, `SendChan<T>` is `chan<- T`.
+// `Chan<T>` is a subtype of both, as a Go bidirectional channel is assignable to either direction; the operations are extension functions of the direction
+// that they need, so a `RecvChan` cannot send and (as in Go) cannot be closed.
+
+/** The receive-only end of a Go channel, `<-chan T`. */
+public interface RecvChan<T>
+
+/** The send-only end of a Go channel, `chan<- T`. */
+public interface SendChan<T>
+
+/** A Go channel `chan T`: `Chan<T>()` is unbuffered, `Chan<T>(n)` has a buffer of `n` values. */
+public class Chan<T> : RecvChan<T>, SendChan<T> {
+    @GoIntrinsic("make(\$R)")
+    public constructor()
+
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(capacity: Int)
+}
+
+/**
+ * `ch.send(v)` is the Go statement `ch <- v`. It blocks until a receiver takes the value (or the buffer has room), and panics when the channel is closed.
+ * A statement: IrToGo emits the Go send, so the call cannot be used as a value.
+ */
+public fun <T> SendChan<T>.send(value: T): Unit
+
+/** `ch.receive()` is `<-ch`: blocks for a value; on a closed, drained channel it returns the zero value of `T` (use [receiveOk] to tell). */
+@GoIntrinsic("<-\$0")
+public fun <T> RecvChan<T>.receive(): T
+
+/** `ch.receiveOk()` is `v, ok := <-ch` as a pair: `ok` is false when the channel is closed and drained. Destructure it: `val (v, ok) = ch.receiveOk()`. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.RecvOk(\$0)")
+public fun <T> RecvChan<T>.receiveOk(): Pair<T, Boolean>
+
+/** `ch.close()` is `close(ch)`: a receiver sees the rest of the buffer, then zero values; sending to it, or closing it again, panics. */
+@GoIntrinsic("close(\$0)", statement = true)
+public fun <T> SendChan<T>.close(): Unit
+
+/** `for (x in ch)` is `for x := range ch`: receives until the channel is closed and drained. */
+public operator fun <T> RecvChan<T>.iterator(): Iterator<T>
+
+/** The scope of the block of [select]: its calls are the cases of the Go `select` and nothing else may be written in the block. */
+public class SelectScope {
+    /** `case v := <-ch:`: runs [block] with the received value. */
+    public fun <T> onReceive(ch: RecvChan<T>, block: (T) -> Unit): Unit
+
+    /** `case v, ok := <-ch:`: [block] gets `ok` too, false when the channel is closed and drained. */
+    public fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> Unit): Unit
+
+    /** `case ch <- value:`: runs [block] after the send. */
+    public fun <T> onSend(ch: SendChan<T>, value: T, block: () -> Unit): Unit
+
+    /** `default:`: runs [block] when no other case is ready. At most one. */
+    public fun default(block: () -> Unit): Unit
+}
+
+/**
+ * `select { onReceive(ch) { v -> … }; onSend(ch, v) { … }; default { … } }` is the Go `select`: it waits until one case can proceed and runs that case
+ * (a random one among several ready ones, Go's rule). Only the calls of [SelectScope] may appear in the block. A statement, like `go`.
+ * The case blocks are lambdas in Kotlin, so `return` and `break` cannot leave the `select` from inside one.
+ */
+public fun select(block: SelectScope.() -> Unit): Unit

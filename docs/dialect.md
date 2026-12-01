@@ -1177,6 +1177,52 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 - `deref` of a nil pointer panics with Go's nil-dereference error (not a Kotlin exception yet, S4-03).
 - `gokotlin.sync.WaitGroup` is the only Go type that a Kotlin program names before the Go bindings (S5-04); it is a `*sync.WaitGroup`.
 
+### Channels and `select` (S5-06)
+
+`Chan<T>`, `RecvChan<T>` and `SendChan<T>` are in the `kotlin` package (no import). They are the Go `chan T`, `<-chan T` and `chan<- T`; `Chan<T>` is a subtype of the other two, as a Go channel is assignable to either direction (no variance: `Chan<Dog>` is not a `RecvChan<Animal>`).
+
+| Kotlin | Go |
+|---|---|
+| `Chan<T>()` / `Chan<T>(n)` | `make(chan T)` / `make(chan T, n)` |
+| `ch.send(v)` | `ch <- v` |
+| `ch.receive()` | `<-ch` |
+| `ch.receiveOk()` (a `Pair<T, Boolean>`) | `v, ok := <-ch` |
+| `ch.close()` (a `Chan` or `SendChan`) | `close(ch)` |
+| `for (x in ch)` | `for x := range ch` |
+| `select { onReceive(ch) { v -> … }; onReceiveOk(ch) { v, ok -> … }; onSend(ch, v) { … }; default { … } }` | `select { case v := <-ch: …; case v, ok := <-ch: …; case ch <- v: …; default: … }` |
+
+- Go's channel rules apply unchanged: a send on a closed channel panics, `receive()` of a closed, drained channel returns the zero value of `T` (`receiveOk()` tells it apart), a nil channel blocks forever, and `select` picks a random case when several are ready. Closing a `RecvChan` does not compile (Go's rule too).
+- `send` and `select` are statements, like `go`; `println(ch.send(1))` is a diagnostic.
+- The `select` block holds only the calls `onReceive`, `onReceiveOk`, `onSend` and `default` (at most one), each with a lambda literal; anything else in the block is a diagnostic. The lambda parameters are the variables of the Go case (one that is not read is dropped from the `case`). The case blocks are lambdas in Kotlin, so a `return` or `break` cannot leave the `select` from inside one; use a flag (`running = false`) as the golden `chan_select` does.
+- A `select` in a `while` loop is the usual way to wait for several channels; a Go `break` inside a `select` would leave only the `select`, which is why the block cannot contain one.
+
+### Go binding stubs (S5-04)
+
+The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/gokt/bindings/go/<import path>.kt`, one file per package, never edited by hand ([ADR-0009](adr/0009-go-binding-stubs.md)). The Go package `net/http` is the Kotlin package `go.net.http` (`import go.net.http.*`), `github.com/google/uuid` is `go.github.com.google.uuid`. *Calling* the stubs from a compiled program arrives with S5-07; until then the frontend accepts them and the driver reports the call as unsupported.
+
+| Go | Kotlin |
+|---|---|
+| `func ListenAndServe(addr string, h Handler) error` | `fun listenAndServe(addr: String, handler: Handler?)` throws `GoError`; `listenAndServeResult(...)`: `Result<Unit>` |
+| `func ReadFile(name string) ([]byte, error)` | `fun readFile(name: String): List<Byte>` throws; `readFileResult(name)`: `Result<List<Byte>>` |
+| `func Cut(...) (a, b string)` / `(A, B, C)` | `Pair<String, String>` / `Triple<A, B, C>`, destructurable; more than three results: not in the stub |
+| `func(...) (A, B, error)` | `Pair<A, B>`, throws, plus `fResult` |
+| `*T` | `T` as a parameter, `T?` as a result or a field; `*string`, `*int` are `String?`, `Int?` |
+| `type T struct{...}` | `class T` with a zero-value constructor `T()`, its fields as properties, its methods, `copy()` |
+| embedded field | its fields and methods are members of the outer class |
+| `type I interface{...}` | `interface I`; a type is a subtype of the Go interfaces it satisfies |
+| `func(A) R` | `(A) -> R` (trailing lambdas work); a named function type (`CancelFunc`) can be called |
+| `...T` | `vararg x: T` |
+| `[]T`, `map[K]V` | `List<T>`, `Map<K, V>` (parameters and results); `MutableList`, `MutableMap` for a field or variable |
+| `chan T`, `<-chan T`, `chan<- T` | `Chan<T>`, `RecvChan<T>`, `SendChan<T>` |
+| `const`, `var` | `const val` (named types: `val`), top-level property |
+| Go doc comment | KDoc |
+
+- Names: functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHTTP`, `URL` is `url`), types and constants keep their Go name; a Kotlin keyword is in backticks (`` `in` ``).
+- `any` / `interface{}` is `Any?`, `error` is `GoError?`; an interface parameter takes `null` for Go's `nil`.
+- Go integer types without a Kotlin counterpart take the signed type of their width (`uint8` and `byte` are `Byte`, `uint32` and `int32` are `Int`); Q155.
+- An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than three results, a struct written in place, a type-set constraint) is left out of the stub with a `// omitted: <reason>` comment, so reading the stub shows why a Go function is missing.
+- A Go type that is not part of a bound package but appears in a signature (`time.Time` of `net/http`) is an opaque class in its own package: it can be passed on, it has no members.
+
 ## Unsupported in 0.1.0
 
 The following are out of scope for the 0.1.0 POC and are not planned to work:

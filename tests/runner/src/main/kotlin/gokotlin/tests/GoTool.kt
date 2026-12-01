@@ -34,7 +34,8 @@ object GoTool {
 
     fun vet(dir: Path): ProcResult = exec(dir, "go", "vet", ".")
 
-    fun run(dir: Path): ProcResult = exec(dir, "go", "run", ".")
+    /** `go run .`; with [race] `go run -race .` (a case with a `<name>.race` marker file, S5-06: a DATA RACE report fails the run). */
+    fun run(dir: Path, race: Boolean = false): ProcResult = if (race) exec(dir, "go", "run", "-race", ".") else exec(dir, "go", "run", ".")
 
     fun buildDebug(dir: Path, output: String): ProcResult = exec(dir, "go", "build", "-gcflags=all=-N -l", "-o", output, ".")
 

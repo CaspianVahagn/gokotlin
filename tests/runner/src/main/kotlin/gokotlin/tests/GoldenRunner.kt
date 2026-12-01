@@ -91,7 +91,7 @@ class GoldenRunner(
         }
 
         // go run
-        val run = GoTool.run(out)
+        val run = GoTool.run(out, race = c.file("race") != null)
         val panicSpec = c.text("panic")
         if (run.timedOut) return fail(c, FailKind.RUNTIME, "run", "go run timed out\n${run.stderr}")
         if (panicSpec != null) {

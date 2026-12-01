@@ -44,6 +44,7 @@ Case files in `tests/golden/<case>.*`:
 | `.go` | expected generated Go | optional |
 | `.panic` | expected `file.kt:line` substring in panic trace | optional |
 | `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
+| `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 
 Multi-file cases: directory `tests/golden/<case>/` with the same suffix files at its root.
 

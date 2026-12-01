@@ -523,6 +523,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             when (kotlinFunction(c)) {
                 "defer" -> return lambdaStatement(c, "defer", p) { call, at -> Defer(call, at) }
                 "go" -> return lambdaStatement(c, "go", p) { call, at -> Go(call, at) }
+                "send" -> return sendStatement(c, p)
+                "select" -> return selectStatement(c, p)
             }
             when (val kind = Builtins.classify(c.symbol.owner, c.arguments.size)) {
                 is CalleeKind.PropertyWrite -> {
@@ -1271,7 +1273,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun kotlinFunction(c: IrCall): String? {
             val callee = c.symbol.owner
             if ((callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin") return null
-            return callee.name.asString().takeIf { it == "defer" || it == "go" || it == "ptr" }
+            return callee.name.asString().takeIf { it == "defer" || it == "go" || it == "ptr" || it == "send" || it == "select" }
         }
 
         /**
@@ -1286,12 +1288,78 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return stmt(Call(fn, pos = p), p)
         }
 
+        /** `ch.send(v)` (S5-06) is the Go statement `ch <- v`; the value is converted to the channel's element type (a boxed `Int?`, an interface). */
+        private fun sendStatement(c: IrCall, p: SourcePos?): GoStmt? {
+            val ch = c.arguments[0] ?: return null
+            val value = c.arguments[1] ?: return null
+            val elem = c.typeArguments.firstOrNull() ?: run { unsupported(c, "`send` without its type argument"); return null }
+            return Send(expr(ch) ?: return null, exprAs(value, elem) ?: return null, p)
+        }
+
+        /**
+         * `select { onReceive(ch) { v -> … }; onSend(ch, v) { … }; default { … } }` (S5-06) is the Go `select`. The block is read, not run: each statement of it
+         * must be a call of [SelectScope] with a lambda literal, which is the body of one case (its parameters are the variables bound by the case, an unread
+         * one is dropped). The case bodies are Go statements of the enclosing function, so a `return@onReceive` (which Kotlin allows) has no Go form.
+         */
+        private fun selectStatement(c: IrCall, p: SourcePos?): GoStmt? {
+            val lambda = c.arguments.singleOrNull() as? IrFunctionExpression
+                ?: run { unsupported(c, "`select` with something other than a lambda literal: the Go `select` is written in place (S5-06)"); return null }
+            val body = lambda.function.body as? IrBlockBody ?: run { unsupported(lambda, "`select` without a block body"); return null }
+            val scope = lambda.function.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.symbol
+            val clauses = ArrayList<CommClause>()
+            var failed = false
+            var seenDefault = false
+            for (s in body.statements) {
+                val call = (s as? IrCall) ?: ((s as? IrTypeOperatorCall)?.takeIf { it.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT }?.argument as? IrCall)
+                val owner = call?.symbol?.owner
+                val isCase = owner != null && (owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" && (call.arguments[0] as? IrGetValue)?.symbol == scope
+                if (!isCase) { unsupported(s, "${describe(s)} in a `select` block (only onReceive, onReceiveOk, onSend and default are allowed, S5-06)"); failed = true; continue }
+                val name = owner.name.asString()
+                val block = call.arguments.last() as? IrFunctionExpression
+                if (block == null) { unsupported(call, "`$name` with something other than a lambda literal as its block (S5-06)"); failed = true; continue }
+                val fn = block.function
+                if (name == "default") {
+                    if (seenDefault) { unsupported(call, "more than one `default` in a `select`"); failed = true; continue }
+                    seenDefault = true
+                    caseBody(fn)?.let { clauses += CommClause(null, it) } ?: run { failed = true }
+                    continue
+                }
+                val chan = expr(call.arguments[1] ?: continue) ?: run { failed = true; null } ?: continue
+                val cp = pos(call)
+                val comm: GoStmt = when (name) {
+                    "onSend" -> Send(chan, exprAs(call.arguments[2]!!, call.typeArguments.first()!!) ?: run { failed = true; null } ?: continue, cp)
+                    "onReceive", "onReceiveOk" -> {
+                        // the parameters of the lambda are the variables of the case; one that nothing reads is `_` (Go rejects an unused one)
+                        val names = fn.parameters.filter { it.kind == IrParameterKind.Regular }.map { prm -> if (prm.symbol in reads) local(prm, prm)?.let { Ident(it, pos(prm)) } else null }
+                        val bound = names.map { it ?: Ident("_", cp) }
+                        if (bound.all { (it as Ident).name == "_" }) ExprStmt(Unary("<-", chan, cp), cp)
+                        else Assign(bound, ":=", listOf(Unary("<-", chan, cp)), cp)
+                    }
+                    else -> { unsupported(call, "select case $name"); failed = true; continue }
+                }
+                caseBody(fn)?.let { clauses += CommClause(comm, it) } ?: run { failed = true }
+            }
+            return if (failed) null else Select(clauses, p)
+        }
+
+        /** The statements of a case's lambda in the function around it; null (reported) when it holds a `return@case`, which Go would turn into a return of the function. */
+        private fun caseBody(f: IrSimpleFunction): List<GoStmt>? {
+            val body = f.body as? IrBlockBody ?: run { unsupported(f, "`select` case without a block body"); return null }
+            val out = ArrayList<GoStmt>()
+            var statements: List<org.jetbrains.kotlin.ir.IrStatement> = body.statements
+            // the implicit `return Unit` that ends a lambda
+            (statements.lastOrNull() as? IrReturn)?.takeIf { it.returnTargetSymbol == f.symbol && it.value.isUnitValue() }?.let { statements = statements.dropLast(1) }
+            val reported = diagnostics.all.size
+            for (s in statements) statement(s, out)
+            return if (diagnostics.all.size == reported) out else null
+        }
+
         private fun call(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
             val p = pos(c)
             val args = c.arguments
             when (kotlinFunction(c)) {
-                "defer", "go" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement, S5-05)"); return null }
+                "defer", "go", "send", "select" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement, S5-05)"); return null }
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
                 "ptr" -> if (args.singleOrNull() !is IrGetValue) { unsupported(c, "`ptr` of an expression that is not a variable (a Go address needs a variable: a local or a parameter, S5-05)"); return null }
             }

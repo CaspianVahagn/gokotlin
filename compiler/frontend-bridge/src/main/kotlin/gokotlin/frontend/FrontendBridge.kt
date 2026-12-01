@@ -8,6 +8,11 @@ data class FrontendOptions(
     val moduleName: String = "main",
     /** Analyse the stdlib alone (verification only): `sources` may be empty. */
     val includeStdlib: Boolean = true,
+    /**
+     * Generated Go binding stubs (S5-04, the `.kt` files under `build/gokt/bindings/go`): analysed together with the program like the stdlib, but they are not
+     * user files (no Go is generated for them) and their diagnostics are reported with the path of the stub.
+     */
+    val stubSources: List<Path> = emptyList(),
 )
 
 /** Single entry point over the Kotlin compiler frontend (ADR-0001). Thread-confined: call from one thread at a time. */

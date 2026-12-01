@@ -1,0 +1,370 @@
+package gokotlin.driver.stubgen
+
+/** Fresh Kotlin names inside one scope: the lowerCamel name, else the Go name, else the Go name with `_` appended; [reserved] names are never handed out. */
+internal class NameScope(private val reserved: Set<String> = emptySet()) {
+    private val used = HashSet<String>() // lookups only
+
+    fun claim(goName: String, preferred: String): String {
+        var candidate = preferred
+        if (!free(candidate)) candidate = goName
+        while (!free(candidate)) candidate += "_"
+        used += candidate
+        return candidate
+    }
+
+    private fun free(n: String) = n !in used && n !in reserved
+}
+
+/** The declarations of one Go package as Kotlin text. A [Unmappable] type anywhere in a declaration drops that declaration with an `// omitted:` comment. */
+internal class PackageStub(private val pkg: BindPackage, private val index: PackageIndex, shadow: Set<String>, opaque: OpaqueTypes) {
+    private val types = TypeMapper(index, pkg.path, shadow, opaque)
+    private val top = NameScope()
+
+    fun generate(): StubGenerator.PackageBody {
+        val members = ArrayList<String>()
+        for (t in pkg.types) members += type(t)
+        for (f in pkg.funcs) members += function(f)
+        for (v in pkg.values) members += value(v)
+        val source = if (pkg.module == "std" || pkg.module.isEmpty()) "standard library" else "module ${pkg.module}${if (pkg.moduleVersion.isEmpty()) "" else "@" + pkg.moduleVersion}"
+        return StubGenerator.PackageBody(pkg.path, pkg.module, source, members)
+    }
+
+    // ------------------------------------------------------------ types
+
+    private fun type(t: BindType): String {
+        types.typeParams = t.typeParams.map { it.name }.toSet()
+        return try {
+            when (t.kind) {
+                "alias" -> alias(t)
+                "interface", "struct", "named" -> classOrInterface(t)
+                else -> throw Unmappable("type kind '${t.kind}'")
+            }
+        } catch (e: Unmappable) {
+            "// omitted: type ${t.name}: ${e.reason}"
+        } finally {
+            types.typeParams = emptySet()
+        }
+    }
+
+    private fun alias(t: BindType): String {
+        val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.PARAM)
+        val sb = StringBuilder()
+        kdoc(t.doc, "", sb)
+        sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${target.removeSuffix("?").ifEmpty { target }}")
+        return sb.toString()
+    }
+
+    private fun classOrInterface(t: BindType): String {
+        val isInterface = t.kind == "interface"
+        val supers = supertypes(t)
+        val superNames = supers.map { (qualified, _) -> qualified }
+        val superMethods = LinkedHashMap<String, BindMethod>() // first declaration wins; lookups only
+        for ((_, decl) in supers) for (m in decl.methods) superMethods.putIfAbsent(m.name, m)
+        val scope = NameScope(RESERVED)
+        val body = ArrayList<String>()
+        if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"zero\")\npublic constructor()"
+        if (!isInterface) {
+            for (f in t.fields) body += field(f, scope, "")
+            for (p in promoted(t)) p.field?.let { body += field(it, scope, p.via) }
+        }
+        for (m in t.methods) body += method(m, scope, if (isInterface) "interface" else if (m.pointerRecv) "pointer" else "value", superMethods[m.name], "", twin = !isInterface)
+        if (!isInterface) for (p in promoted(t)) p.method?.let { body += method(it, scope, if (p.fromInterface) "interface" else if (it.pointerRecv) "pointer" else "value", superMethods[it.name], p.via, twin = true) }
+        // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
+        t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope) }
+        if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${NameMapper.escape(t.name)}${typeArguments(t.typeParams)}"
+        val sb = StringBuilder()
+        kdoc(t.doc, "", sb)
+        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\")\n")
+        sb.append("public external ${if (isInterface) "interface" else "class"} ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)}")
+        if (superNames.isNotEmpty()) sb.append(" : ").append(superNames.joinToString(", "))
+        if (body.isNotEmpty()) {
+            sb.append(" {\n")
+            body.forEachIndexed { i, b -> if (i > 0) sb.append('\n'); sb.append(b.lines().joinToString("\n") { if (it.isEmpty()) it else "    $it" }).append('\n') }
+            sb.append("}")
+        }
+        return sb.toString()
+    }
+
+    /**
+     * The Go interfaces that [t] satisfies (the `implements` data of `gokt-bind`), as Kotlin supertypes. A generic interface and one that is not bound are left out; an
+     * interface only extends an interface with strictly fewer methods (two interfaces with the same method set would extend each other).
+     */
+    private fun supertypes(t: BindType): List<Pair<String, BindType>> {
+        val out = java.util.TreeMap<String, Pair<String, BindType>>()
+        for (i in t.implements) {
+            val decl = index.type(i.iface) ?: continue
+            if (decl === t || decl.typeParams.isNotEmpty() || decl.kind != "interface") continue
+            if (t.kind == "interface" && decl.methods.size >= t.methods.size) continue
+            val ipkg = i.iface.substring(0, i.iface.lastIndexOf('.'))
+            out[i.iface] = NameMapper.qualified(ipkg, decl.name, pkg.path) + "" to decl
+        }
+        return out.values.toList()
+    }
+
+    private fun field(f: BindField, scope: NameScope, via: String): String {
+        val name = scope.claim(f.name, NameMapper.lowerCamel(f.name))
+        return try {
+            val type = types.map(f.type, Pos.FIELD)
+            "${annotation(name = f.name, via = via)}\npublic var ${NameMapper.escape(name)}: $type"
+        } catch (e: Unmappable) {
+            "// omitted: field ${f.name}: ${e.reason}"
+        }
+    }
+
+    /** [overridden] is the method of a supertype that this one implements: it is an `override` and takes the parameter names of the original (Kotlin warns about others). */
+    private fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean): String {
+        val override = overridden != null
+        val params = if (overridden != null && overridden.params.size == m.params.size) m.params.mapIndexed { i, p -> BindParam(overridden.params[i].name, p.type) } else m.params
+        val call = Callable(m.name, m.doc, emptyList(), params, m.variadic, m.results)
+        return try {
+            val name = scope.claim(m.name, NameMapper.lowerCamel(m.name))
+            // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
+            val sig = signature(call, received = recv == "interface" || override)
+            val sb = StringBuilder()
+            kdoc(m.doc, "", sb)
+            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via)).append('\n')
+            sb.append("public ${if (override) "override " else ""}fun ${NameMapper.escape(name)}(${sig.params})${sig.returns}")
+            if (twin && sig.error) {
+                val twinName = scope.claim(m.name + "Result", name + "Result")
+                sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
+                sb.append(annotation(name = m.name, recv = recv, error = true, asResult = true, results = sig.values, via = via)).append('\n')
+                sb.append("public fun ${NameMapper.escape(twinName)}(${sig.params}): ${types.resultOf(sig.valueType)}")
+            }
+            sb.toString()
+        } catch (e: Unmappable) {
+            "// omitted: method ${m.name}: ${e.reason}"
+        }
+    }
+
+    private fun callOperator(f: TypeRef, scope: NameScope): String {
+        scope.claim("invoke", "invoke")
+        val sig = signature(Callable("", "", emptyList(), f.params, f.variadic, f.results))
+        return "${annotation(recv = "call", error = sig.error, results = sig.values)}\npublic operator fun invoke(${sig.params})${sig.returns}"
+    }
+
+    // ------------------------------------------------------------ promotion of embedded fields
+
+    private class Promoted(val field: BindField?, val method: BindMethod?, val via: String, val fromInterface: Boolean)
+
+    /**
+     * What an embedded field adds to a struct (Go's promotion): the fields and methods of the embedded type, those of the types it embeds in turn, nearest
+     * first; a name that the struct itself declares, or that two embedded types of the same depth declare, is not promoted.
+     */
+    private fun promoted(t: BindType): List<Promoted> {
+        val taken = HashSet<String>().also { s -> t.fields.forEach { s += it.name }; t.methods.forEach { s += it.name } }
+        val seen = ArrayList<BindType>()
+        val out = ArrayList<Promoted>()
+        var level = embedded(t, "")
+        while (level.isNotEmpty()) {
+            val candidates = ArrayList<Pair<String, Promoted>>()
+            val next = ArrayList<Pair<BindType, String>>()
+            for ((decl, via) in level) {
+                if (seen.any { it === decl }) continue
+                seen += decl
+                for (f in decl.fields) candidates += f.name to Promoted(f, null, via, false)
+                for (m in decl.methods) candidates += m.name to Promoted(null, m, via, decl.kind == "interface")
+                next += embedded(decl, via)
+            }
+            val counts = candidates.groupingBy { it.first }.eachCount()
+            for ((name, p) in candidates) if (name !in taken && counts.getValue(name) == 1) out += p
+            taken += candidates.map { it.first }
+            level = next
+        }
+        return out
+    }
+
+    private fun embedded(t: BindType, via: String): List<Pair<BindType, String>> = t.fields.filter { it.embedded }.mapNotNull { f ->
+        val ref = if (f.type.kind == "pointer") f.type.elem ?: return@mapNotNull null else f.type
+        val decl = if (ref.kind == "named" && ref.pkg.isNotEmpty()) index.type(ref.pkg, ref.name) else null
+        if (decl == null || decl.typeParams.isNotEmpty() || (decl.kind != "struct" && decl.kind != "interface")) null
+        else decl to (if (via.isEmpty()) f.name else "$via.${f.name}")
+    }
+
+    // ------------------------------------------------------------ functions
+
+    private class Callable(val goName: String, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val variadic: Boolean, val results: List<BindParam>)
+
+    /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
+    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean)
+
+    private fun signature(c: Callable, received: Boolean = false): Signature {
+        val pos = if (received) Pos.RECEIVED else Pos.PARAM
+        val used = HashSet<String>() // lookups only
+        val params = c.params.mapIndexed { i, p ->
+            var name = NameMapper.param(p.name, i)
+            while (!used.add(name)) name += "_"
+            if (c.variadic && i == c.params.lastIndex) {
+                val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
+                "vararg $name: ${types.map(elem, pos)}"
+            } else "$name: ${types.map(p.type, pos)}"
+        }.joinToString(", ")
+        val error = c.results.lastOrNull()?.type?.isError == true
+        val values = if (error) c.results.dropLast(1) else c.results
+        val valueType = types.tuple(values.map { types.map(it.type, Pos.RESULT) })
+        val returns = if (valueType == types.unit()) "" else ": $valueType"
+        return Signature(params, returns, valueType, values.size, error)
+    }
+
+    private fun function(f: BindFunc): String {
+        return try {
+            types.typeParams = f.typeParams.map { it.name }.toSet()
+            val tps = typeParameters(f.typeParams)
+            val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results))
+            val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
+            val sb = StringBuilder()
+            kdoc(f.doc, "", sb)
+            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values)).append('\n')
+            sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(name)}(${sig.params})${sig.returns}")
+            if (sig.error) {
+                val twin = top.claim(f.name + "Result", name + "Result")
+                sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
+                sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values)).append('\n')
+                sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(twin)}(${sig.params}): ${types.resultOf(sig.valueType)}")
+            }
+            sb.toString()
+        } catch (e: Unmappable) {
+            "// omitted: func ${f.name}: ${e.reason}"
+        } finally {
+            types.typeParams = emptySet()
+        }
+    }
+
+    // ------------------------------------------------------------ constants and variables
+
+    private fun value(v: BindValue): String = try {
+        if (v.kind == "const") constant(v) else variable(v)
+    } catch (e: Unmappable) {
+        "// omitted: ${v.kind} ${v.name}: ${e.reason}"
+    }
+
+    private fun variable(v: BindValue): String {
+        val type = types.map(v.type, Pos.FIELD)
+        val name = top.claim(v.name, NameMapper.lowerCamel(v.name))
+        val sb = StringBuilder()
+        kdoc(v.doc, "", sb)
+        sb.append(annotation(name = v.name, pkg = pkg.path)).append('\n')
+        sb.append("public external var ${NameMapper.escape(name)}: $type")
+        return sb.toString()
+    }
+
+    /** A constant of a basic type is a `const val`; one of a named Go type (`SameSite`) has no Kotlin literal and is an external property. */
+    private fun constant(v: BindValue): String {
+        val type = types.map(v.type, Pos.PARAM)
+        val name = top.claim(v.name, v.name)
+        val sb = StringBuilder()
+        kdoc(v.doc, "", sb)
+        sb.append(annotation(name = v.name, pkg = pkg.path)).append('\n')
+        if (v.type.kind != "basic") {
+            sb.append("public external val ${NameMapper.escape(name)}: $type")
+        } else {
+            // the frontend rejects `const val x: Int = 4294967296` (the literal is a `Long`, found by the stub compile test): an integer constant beyond 32 bits is a `Long`
+            val kt = type.substringAfterLast('.')
+            val wide = kt == "Int" && v.constValue.toLongOrNull()?.let { it !in Int.MIN_VALUE..Int.MAX_VALUE } == true
+            sb.append("public const val ${NameMapper.escape(name)}: ${if (wide) "Long" else type} = ${literal(v.constValue, if (wide) "Long" else kt)}")
+        }
+        return sb.toString()
+    }
+
+    /** The Kotlin literal of a Go constant of the Kotlin type [kt]; a value that the type cannot hold is omitted (`uint64` constants above `Long.MAX_VALUE`). */
+    private fun literal(go: String, kt: String): String = when (kt) {
+        "Boolean" -> if (go == "true" || go == "false") go else throw Unmappable("constant value '$go'")
+        "String" -> kotlinString(goUnquote(go) ?: throw Unmappable("constant string $go"))
+        "Int", "Long" -> go.toLongOrNull()?.toString() ?: throw Unmappable("constant $go does not fit 64 bits")
+        "Byte" -> go.toLongOrNull()?.takeIf { it in Byte.MIN_VALUE..Byte.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Byte")
+        "Short" -> go.toLongOrNull()?.takeIf { it in Short.MIN_VALUE..Short.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Short")
+        "Double" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.toString() ?: throw Unmappable("constant $go is not a plain floating point number")
+        "Float" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { "${it.toFloat()}f" } ?: throw Unmappable("constant $go is not a plain floating point number")
+        "Char" -> go.toLongOrNull()?.takeIf { it in 0..0xFFFF && it !in 0xD800..0xDFFF }?.let { "'\\u%04x'".format(it) } ?: throw Unmappable("constant $go is not a Char")
+        else -> throw Unmappable("constant of type $kt")
+    }
+
+    // ------------------------------------------------------------ pieces
+
+    private fun typeParameters(tps: List<BindTypeParam>): String =
+        if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { tp -> NameMapper.escape(tp.name) + (bound(tp.constraint)?.let { " : $it" } ?: "") }
+
+    private fun typeArguments(tps: List<BindTypeParam>): String = if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { NameMapper.escape(it.name) }
+
+    /** The Kotlin upper bound of a Go constraint: none for `any` and `comparable`, the interface for a method constraint; a type set (`~int | string`) has no Kotlin form. */
+    private fun bound(c: TypeRef): String? = when (c.kind) {
+        "interface" -> if (c.unions.isEmpty() && c.methods.isEmpty() && c.embeds.all { it.kind == "named" && it.pkg.isEmpty() }) null else throw Unmappable("a type-set constraint")
+        "named" -> {
+            val decl = if (c.pkg.isEmpty()) null else index.type(c.pkg, c.name)
+            when {
+                c.pkg.isEmpty() -> null
+                decl != null && decl.underlying?.unions?.isNotEmpty() == true -> throw Unmappable("the type-set constraint ${c.pkg}.${c.name}")
+                decl == null -> null
+                else -> types.map(c, Pos.PARAM).removeSuffix("?")
+            }
+        }
+        else -> throw Unmappable("constraint kind '${c.kind}'")
+    }
+
+    /** `@gokotlin.GoName(...)` with the arguments that are not the default. */
+    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = ""): String {
+        val args = ArrayList<String>()
+        if (name.isNotEmpty()) args += "name = ${kotlinString(name)}"
+        if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}"
+        if (recv.isNotEmpty()) args += "recv = ${kotlinString(recv)}"
+        if (error) args += "error = true"
+        if (asResult) args += "asResult = true"
+        if (results != 0) args += "results = $results"
+        if (via.isNotEmpty()) args += "via = ${kotlinString(via)}"
+        return "@gokotlin.GoName(${args.joinToString(", ")})"
+    }
+
+    private companion object {
+        /** Members that every Kotlin class has or that the stub adds: a Go method of that name keeps its Go spelling. */
+        val RESERVED = setOf("copy", "toString", "hashCode", "equals")
+
+        /** A Go doc comment as KDoc: `*` followed by `/` and `/` followed by `*` would end or open a comment inside it. */
+        fun kdoc(doc: String, indent: String, sb: StringBuilder) {
+            if (doc.isBlank()) return
+            sb.append(indent).append("/**\n")
+            for (line in doc.trimEnd().lines()) {
+                val text = line.trimEnd().replace("*/", "*&#47;").replace("/*", "&#47;*")
+                sb.append(indent).append(if (text.isEmpty()) " *" else " * $text").append('\n')
+            }
+            sb.append(indent).append(" */\n")
+        }
+
+        /** A Kotlin string literal: ASCII only, `$` and the quote escaped. */
+        fun kotlinString(s: String): String {
+            val sb = StringBuilder("\"")
+            for (c in s) when {
+                c == '"' -> sb.append("\\\"")
+                c == '\\' -> sb.append("\\\\")
+                c == '$' -> sb.append("\\$")
+                c == '\n' -> sb.append("\\n")
+                c == '\r' -> sb.append("\\r")
+                c == '\t' -> sb.append("\\t")
+                c.code < 0x20 || c.code > 0x7e -> sb.append("\\u%04x".format(c.code))
+                else -> sb.append(c)
+            }
+            return sb.append('"').toString()
+        }
+
+        /** The value of a Go interpreted string literal (`"a\tb"`, the form `go/constant` prints), or null when it is not one. */
+        fun goUnquote(lit: String): String? {
+            if (lit.length < 2 || lit[0] != '"' || lit.last() != '"') return null
+            val sb = StringBuilder()
+            var i = 1
+            val end = lit.length - 1
+            while (i < end) {
+                val c = lit[i++]
+                if (c != '\\') { sb.append(c); continue }
+                if (i >= end) return null
+                when (val e = lit[i++]) {
+                    'a' -> sb.append('\u0007'); 'b' -> sb.append('\b'); 'f' -> sb.append('\u000c'); 'n' -> sb.append('\n'); 'r' -> sb.append('\r')
+                    't' -> sb.append('\t'); 'v' -> sb.append('\u000b'); '\\' -> sb.append('\\'); '"' -> sb.append('"'); '\'' -> sb.append('\'')
+                    'x' -> { sb.append(lit.substring(i, i + 2).toInt(16).toChar()); i += 2 }
+                    'u' -> { sb.append(lit.substring(i, i + 4).toInt(16).toChar()); i += 4 }
+                    'U' -> { sb.appendCodePoint(lit.substring(i, i + 8).toInt(16)); i += 8 }
+                    in '0'..'7' -> { sb.append(lit.substring(i - 1, i + 2).toInt(8).toChar()); i += 2 }
+                    else -> return null
+                }
+            }
+            return sb.toString()
+        }
+    }
+}

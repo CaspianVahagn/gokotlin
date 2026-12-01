@@ -63,7 +63,8 @@ internal object Pipeline {
     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
         val diagnostics = DiagnosticsCollectorImpl()
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
-        val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + userSources
+        val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
+        val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + userSources
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
             FrontendResult.Failure(collect(diagnostics, options) + extra)
         try {

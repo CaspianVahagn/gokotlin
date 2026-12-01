@@ -130,11 +130,11 @@ flowchart TD
   Res -->|R| One["fun f(...): R"]
   Res -->|error| E0["fun f(...) — throws GoError"]
   Res -->|R, error| E1["fun f(...): R — throws<br/>fun fResult(...): Result&lt;R&gt;"]
-  Res -->|A, B| T2["fun f(...): Tuple2&lt;A,B&gt;"]
-  Res -->|A, B, error| T2E["fun f(...): Tuple2&lt;A,B&gt; — throws"]
+  Res -->|A, B| T2["fun f(...): Pair&lt;A,B&gt;"]
+  Res -->|A, B, error| T2E["fun f(...): Pair&lt;A,B&gt; — throws<br/>fun fResult(...): Result&lt;Pair&lt;A,B&gt;&gt;"]
 ```
 
-Type mapping follows plan §S5.3 table. Package `net/http` → Kotlin `package go.net.http`; names lowerCamel for funcs, unchanged for types.
+Type mapping follows plan §S5.3 table, with the decisions of [ADR-0009](../adr/0009-go-binding-stubs.md) (`Tuple2` is the stdlib `Pair`, three results a `Triple`; nullability; integers). Package `net/http` → Kotlin `package go.net.http`; names lowerCamel for funcs, unchanged for types. Every stub member carries `@gokotlin.GoName` (Go name, package, receiver kind, error shape) for the call codegen of S5-07.
 
 ## Sequence: call into Go returning error
 

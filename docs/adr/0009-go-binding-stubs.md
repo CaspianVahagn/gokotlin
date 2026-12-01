@@ -1,0 +1,42 @@
+# 0009 · Go binding stubs: the mapping decisions of S5-04
+
+## Status
+
+Accepted
+
+## Date
+
+2026-12-02
+
+## Context
+
+S5-04 generates `external` Kotlin stubs from the `gokt-bind` JSON (plan S5.3, spec `06-go-interop.md#stub-mapping`). The plan table leaves open how a Go signature that Kotlin has no direct form for is written: `Tuple2` (no such type), unsigned and 32-bit integers (D3: no unsigned types in the 0.1.0 stdlib), nullability of pointers and interfaces, `[]T` that Kotlin may modify (ADR-0004 §6), packages whose path has dots, and what S5-07 needs to know about a call.
+
+## Decision
+
+1. **Packages and files.** Go import path `a/b.c/d` is `package go.a.b.c.d`; every segment is split at its dots, a character that an identifier cannot have becomes `_`, a Kotlin keyword is in backticks (`go.x.\`in\``). One file per Go package: `<bindings>/go/<import path>.kt` (`build/gokt/bindings/go/net/http.kt`). The header line says the file is generated; the directory `go/` is rewritten on every run (stale stubs vanish).
+2. **Names.** Functions, methods, fields and variables are lowerCamel with the acronym rule `ServeHTTP` -> `serveHTTP`, `URL` -> `url`, `HTTPServer` -> `httpServer`; types and constants keep their Go name. When a name is taken in its scope (or is `copy`, `toString`, `hashCode`, `equals` in a class) the Go spelling is used, then the Go spelling with `_` appended. A blank parameter is `p<index>`.
+3. **Multiple results.** `Tuple2` of the plan is the stdlib `Pair` (ADR-0007), three results are a `Triple`; more than three are omitted with a comment. A trailing `error` is not a value: the function throws `GoError`, and `fResult` (same parameters) returns `Result<R>`. This holds for every shape: `error` only is `Unit` and `fResult(): Result<Unit>`, `(A, B, error)` is `Pair<A, B>` and `Result<Pair<A, B>>`. A method of a Go *interface* has no `fResult` twin (a Kotlin class implementing the interface would have to implement it). Inside a *function type* the results are values (`func() (int, error)` is `() -> Pair<Int, GoError?>`): a function value cannot throw through Go.
+4. **Nullability.** A pointer is `T` as a parameter, `T?` as a result or a field; a pointer to a basic type is the nullable Kotlin type (`*string` is `String?`, which gokotlin already represents as `*string`), a pointer to a slice is `MutableList<T>` (ADR-0004). An interface (a declared interface, `error`, `any`) is nullable everywhere, because a Go caller passes and receives `nil` (`http.ListenAndServe(addr, nil)`), except for the parameters of Go callbacks and of interface methods (and so of the methods that implement them): Go hands Kotlin a non-nil value there, and the override of a method must have the signature of the method it overrides. Function types and channels are non-null as parameters, nullable as results and fields. `error` is `GoError?`.
+5. **Collections.** `[]T` is `List<T>` as a parameter or result and `MutableList<T>` as a field or package variable (the place that Kotlin may modify, ADR-0004 §6: the stub is the `*[]T` of the field); `map[K]V` is `Map` / `MutableMap` the same way; `[N]T` is `Array<T>`; `chan T`, `<-chan T`, `chan<- T` are `Chan<T>`, `RecvChan<T>`, `SendChan<T>` (S5-06; `chan struct{}` is `Chan<Unit>`).
+6. **Integers.** Go has types that Kotlin does not (D3: no unsigned types in the 0.1.0 stdlib; `int32` is not `Int`, which is `int`). A stub uses the signed Kotlin type of the same width: `int`, `uint`, `uintptr`, `int32`, `uint32` -> `Int`; `int8`, `uint8`, `byte` -> `Byte`; `int16`, `uint16` -> `Short`; `int64`, `uint64` -> `Long`; `rune` -> `Char`; `float32` / `float64` -> `Float` / `Double`. The exact Go type stays in the bind data, not in the stub: S5-07 converts at the call and Q155 records that a `[]byte` is a `List<Byte>`. An integer constant beyond 32 bits is a `Long` (`const val x: Int = 4294967296` does not compile).
+7. **Types.** A struct is `external class` with a zero-value constructor, its fields as `var` properties, its methods, and `copy()`. A named non-struct type is an `external class` with its methods; a named function type also has `operator fun invoke` (`cancel()`). An interface is `external interface` with the full method set; a type has the interfaces of its `IMPLEMENTS` data as supertypes (generic and unbound interfaces left out; an interface only extends an interface with strictly fewer methods, so two with the same set do not extend each other) and marks the methods of those interfaces `override`. Embedded fields and methods are promoted into the struct nearest-first; a name that the struct declares, or that two embedded types of the same depth declare, is not promoted. An alias is a `typealias`. A constant of a basic type is `const val`, of a named type `external val`; a variable is `external var`.
+8. **Omitted API.** A Go type with no Kotlin form (`unsafe.Pointer`, complex numbers, a struct or an interface with methods written in place, a type-set constraint, a constant that does not fit) drops the one declaration that mentions it, with `// omitted: <what>: <reason>`; it is never a frontend error. A constraint that is a method interface is the Kotlin upper bound; `any` and `comparable` have none.
+9. **Opaque types.** A named type that the stubs mention and no bound package declares (`time.Time` when `time` is not bound, an unexported type) is an `external class` without members in the file of its package, one type parameter per type argument seen.
+10. **Standard type names.** A package that declares a type with the name of a Kotlin standard type (`math/big.Int`) writes the standard type fully qualified in that file (`kotlin.Int`); otherwise the bare names.
+11. **What S5-07 reads.** Every declaration has `@gokotlin.GoName(name, pkg, recv, error, asResult, results, via)` (`stdlib/src/gokotlin/GoName.kt`): the Go name, the import path, the receiver kind of a method (`value`, `pointer`, `interface`), the Go-side shape (`error`, number of values), whether it is the `Result` twin, and the embedded field a promoted member comes through.
+12. **Wiring.** `FrontendOptions.stubSources` hands the stub files to the frontend next to the stdlib: they are analysed, they are not user files (no Go is generated for them). The driver's `Driver.compile(..., stubs = ...)` passes them on.
+
+## Consequences
+
+- Kotlin code can name every type and call every signature of a bound Go package in the frontend (`StubFrontendTest` compiles the S5-01 set with zero errors); generating the Go for those calls, the conversions of 6 and the `error` -> exception wrapper is S5-07.
+- Docs: `docs/dialect.md` ("Calling Go") and `docs/spec/06-go-interop.md` (`Tuple2` is `Pair`) are updated.
+- Known limits (open questions): unsigned values above the signed range, `[]byte` as `List<Byte>` (no `String` / `ByteArray` helpers yet), a `Kotlin` implementation of a Go interface cannot implement `fResult`, generics only as far as Go's own (no variance).
+
+## Alternatives rejected
+
+- **A new `Tuple2` / `Tuple3` class.** `Pair` / `Triple` exist (ADR-0007, destructuring works) and are the Go `rt` types already.
+- **`UInt` / `UByte` for the unsigned types.** They do not exist in the stdlib (D3 is a plan entry); adding them is a larger change than this ticket, and the stub can be regenerated when they do.
+- **Nullable pointer parameters everywhere.** Most Go pointer parameters are non-nil; `T?` everywhere makes every call site check for null. The few that accept `nil` are interfaces, which are nullable.
+- **`MutableList` for every `[]T` result.** It boxes the slice (`&s`) at every call, and most results are read only; `toMutableList()` makes one when needed.
+- **A `fResult` on interface methods.** It would be an abstract member that every Kotlin implementation has to write.

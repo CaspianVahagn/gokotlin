@@ -50,6 +50,7 @@ class ForLoopsLowering : GoktLowering {
         val MAPS = setOf("Map", "MutableMap")
         val SETS = setOf("Set", "MutableSet")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection", "Iterable", "MutableIterable")
+        val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
@@ -191,6 +192,12 @@ class ForLoopsLowering : GoktLowering {
                     if (!destructured) { report(block, "for loop over a map entry object (an Entry does not exist at run time; write `for ((k, v) in map)`, S2-08)"); return null }
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
+                }
+                // `for (x in ch)` over a channel (S5-06): `for x := range ch`, the loop variable is the key of the Go range
+                srcType in CHANS -> {
+                    origin = GoktOrigins.RANGE_KEY
+                    loopVars = listOf(first)
+                    if (destructured) { rest = body.statements.drop(1); elementTemp = true }
                 }
                 // `for ((a, b) in pairs)` over the elements of a list, set or array (S2-08): the loop variable is the `<destruct>` temporary, the components
                 // stay the ordinary `val a = <destruct>.component1()` statements of the body (a field read for a Pair, a Triple or a data class)
