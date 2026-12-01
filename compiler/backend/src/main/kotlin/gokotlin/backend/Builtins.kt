@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.codegen.FuncTypes
+import gokotlin.backend.codegen.IntrinsicSpec
 import gokotlin.backend.codegen.Operators
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
@@ -18,8 +19,11 @@ import org.jetbrains.kotlin.name.FqName
 
 /** How a callee is realised in Go. */
 sealed interface CalleeKind {
-    /** `@GoBuiltin("pkg/path.Name")`: [path] is the import path, [name] the Go function. */
-    data class GoFunction(val path: String, val name: String) : CalleeKind
+    /** `@GoIntrinsic(template)` (S2-06): the call is the Go expression (or, with `into`, the assignment statement) the template describes. */
+    data class GoIntrinsic(val spec: IntrinsicSpec) : CalleeKind
+
+    /** A body-less function without a Go mapping: calling it is an error with a hint (S2-06). */
+    data class NoMapping(val what: String) : CalleeKind
 
     /** A Kotlin primitive operator or comparison intrinsic that becomes a Go operator. */
     data class Operator(val op: String, val unary: Boolean = false) : CalleeKind
@@ -53,7 +57,7 @@ sealed interface CalleeKind {
 }
 
 object Builtins {
-    private val GO_BUILTIN = FqName("gokotlin.internal.GoBuiltin")
+    private val GO_INTRINSIC = FqName("gokotlin.internal.GoIntrinsic")
     private const val IR_INTRINSICS = "kotlin.internal.ir"
 
     private val INTRINSIC_OPS: Map<String, String> = linkedMapOf(
@@ -63,7 +67,7 @@ object Builtins {
     private val COMPARABLE = Operators.OWNERS + setOf("kotlin.String")
 
     fun classify(callee: IrSimpleFunction, argCount: Int): CalleeKind {
-        goBuiltin(callee)?.let { return it }
+        intrinsic(callee)?.let { return CalleeKind.GoIntrinsic(it) }
         val parent = callee.parent
         val name = callee.name.asString()
         if (parent is IrPackageFragment && parent.packageFqName.asString() == IR_INTRINSICS) {
@@ -85,12 +89,16 @@ object Builtins {
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS) return CalleeKind.Primitive(owner, name)
-            return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name")
+            val hint = if (name == "get" && owner.startsWith("kotlin.collections.") && owner.endsWith("Map")) " (`map[key]` is `V?`, which needs nullable types, S3-09; use getOrDefault(key, default) or getValue(key))" else ""
+            return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping$hint")
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
         val property = callee.correspondingPropertySymbol?.owner
         if (parent is IrFile && property != null && callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
             return if (callee.isSetter()) CalleeKind.PropertyWrite(property) else CalleeKind.PropertyRead(property)
+        }
+        if (parent is IrFile && callee.body == null && !callee.isFakeOverride) {
+            return CalleeKind.NoMapping("call of ${callee.kotlinFqName}: a function without a body needs a `@GoIntrinsic(\"...\")` Go mapping")
         }
         if (parent is IrFile && !callee.isFakeOverride) return CalleeKind.UserFunction
         return CalleeKind.Unsupported("call to $name")
@@ -120,11 +128,19 @@ object Builtins {
 
     fun isComparable(fqName: String?): Boolean = fqName in COMPARABLE
 
-    private fun goBuiltin(callee: IrSimpleFunction): CalleeKind.GoFunction? {
-        val ann: IrConstructorCall = callee.annotations.firstOrNull { it.type.classFqName == GO_BUILTIN } ?: return null
-        val target = (ann.arguments.firstOrNull() as? IrConst)?.value as? String ?: return null
-        val cut = target.lastIndexOf('.')
-        if (cut <= 0) return null
-        return CalleeKind.GoFunction(target.substring(0, cut), target.substring(cut + 1))
+    /**
+     * The `@GoIntrinsic` mapping of [f] (S2-06). A fake override (`MutableList.size` inherited from `List`) takes the mapping of the
+     * declaration it comes from; an override that carries its own annotation wins.
+     */
+    fun intrinsic(f: IrFunction): IntrinsicSpec? {
+        f.annotations.firstOrNull { it.type.classFqName == GO_INTRINSIC }?.let { ann ->
+            val target = (ann.arguments.getOrNull(0) as? IrConst)?.value as? String ?: return null
+            val into = ((ann.arguments.getOrNull(1) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
+            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true)
+        }
+        if (f is IrSimpleFunction && f.isFakeOverride) {
+            for (o in f.overriddenSymbols) intrinsic(o.owner)?.let { return it }
+        }
+        return null
     }
 }

@@ -30,4 +30,17 @@ object GoktOrigins {
      * `IrSimpleFunction` (no parameters, returns the property type). Printed as `func() T { ... }()`.
      */
     val INIT_FUNC = IrStatementOriginImpl("GOKT_INIT_FUNC")
+
+    /** `IrBlock` made by `IntrinsicLowering` (S2-06): temporaries for the arguments of an intrinsic call, then the call as its value. Flattened by the expression lowering. */
+    val INTRINSIC_ARGS = IrStatementOriginImpl("GOKT_INTRINSIC_ARGS")
+
+    /**
+     * `IrWhileLoop` that is a Go `range` loop (S2-03), produced by `ForLoopsLowering`: `condition` is the collection, the body starts with the
+     * loop variables (`IrVariable` with origin `FOR_LOOP_VARIABLE`, no initializer), then the user's statements.
+     * [RANGE_VALUE] has one variable, the element (`for _, x := range xs`, a map's values, a string's code points);
+     * [RANGE_KEY] one, the key (`for k := range m`, the elements of a set); [RANGE_PAIR] two, key and value (`for i, x := range xs`, `for k, v := range m`).
+     */
+    val RANGE_VALUE = IrStatementOriginImpl("GOKT_RANGE_VALUE")
+    val RANGE_KEY = IrStatementOriginImpl("GOKT_RANGE_KEY")
+    val RANGE_PAIR = IrStatementOriginImpl("GOKT_RANGE_PAIR")
 }

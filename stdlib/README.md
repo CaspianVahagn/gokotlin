@@ -7,7 +7,7 @@ compilation as one FIR module; there is no klib and no compiled artifact.
 
 ```
 stdlib/src/kotlin/**      package kotlin.* declarations (builtins, kotlin.io, kotlin.collections, kotlin.reflect, ...)
-stdlib/src/gokotlin/**    gokotlin-specific markers (gokotlin.internal.GoBuiltin)
+stdlib/src/gokotlin/**    gokotlin-specific markers (gokotlin.internal.GoIntrinsic)
 ```
 
 Packaging: `:compiler:frontend-bridge` copies `stdlib/src` into its resources (`gokotlin-stdlib/` plus `index.txt`, task
@@ -19,7 +19,7 @@ it also runs as part of `./gradlew build`.
 
 ## Rule
 
-Every declaration is **inline**, an **intrinsic** (`@GoBuiltin`, or a bodyless primitive member the backend maps to a Go
+Every declaration is **inline**, an **intrinsic** (`@GoIntrinsic`, or a bodyless primitive member the backend maps to a Go
 operator), or **emitted Go** (ordinary Kotlin body compiled like user code). Bodyless declarations are the only ones that
 need a Go mapping; they are listed below. Keep the list in sync when adding one.
 
@@ -29,12 +29,12 @@ Bodyless members and functions are accepted via `@file:Suppress("NON_ABSTRACT_FU
 at the top of the file, as the JVM builtins do, with `AnalysisFlags.dontWarnOnErrorSuppression` set by the bridge.
 Chosen over dummy bodies (a fake body could be inlined or emitted by mistake and hides "this must be an intrinsic")
 and over an annotation-only scheme (the compiler still demands a body). Risk: error suppression is documented as
-unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes it (fallback: dummy bodies + `@GoBuiltin`).
+unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes it (fallback: dummy bodies + `@GoIntrinsic`).
 
 | Declaration | Go mapping |
 |---|---|
-| `kotlin.io.println(Any?)`, `println()` | `fmt.Println` (`@GoBuiltin`) |
-| `kotlin.io.print(Any?)` | `fmt.Print` (`@GoBuiltin`) |
+| `kotlin.io.println(Any?)`, `println()` | `fmt.Println` (`@GoIntrinsic`) |
+| `kotlin.io.print(Any?)` | `fmt.Print` (`@GoIntrinsic`) |
 | `Byte/Short/Int/Long/Float/Double` `plus minus times div rem` (all numeric operand types, Kotlin result promotion) | Go operators `+ - * / %` with explicit operand conversions; `Float/Double.rem` is `math.Mod` |
 | `unaryPlus unaryMinus inc dec` | `x`, `-x`, `x + 1`, `x - 1` (statement `i++` / `i--` when the result is unused) |
 | `Int/Long` `and or xor inv shl shr ushr` | `& \| ^ ^x << >>`; `ushr` is `int(uint(x) >> n)` / `int64(uint64(x) >> n)` |
@@ -43,11 +43,40 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 | `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=` (also `Char`, mixed widths); otherwise unsupported until `cmp.Compare` |
 | `Number.toByte/toShort/toInt/toLong/toFloat/toDouble`, `Int.toChar` | Go conversions `int8(x)`, `int16(x)`, `int(x)`, `int64(x)`, `float32(x)`, `float64(x)`, `rune(x)`; constants are folded with Kotlin semantics |
 | `String.plus(Any?)` | Go string concatenation, the operand converted by its Kotlin type like a string template part (`strconv`, `rt.FormatDouble`, `string(c)`; S1-05) |
-| `Array<T>` / `IntArray` / ... `size`, `get`, `set`; `arrayOf`, `intArrayOf`, ... | Go slice `[]T`: `len(a)`, `a[i]`, `a[i] = v`, slice literal `[]T{...}` (S1-06, only what `vararg` needs; the rest is S2-03) |
+| `Array<T>` / `IntArray` / ... `size`, `get`, `set`; `arrayOf`, `intArrayOf`, ... | Go slice `[]T`: `len(a)`, `a[i]`, `a[i] = v`, slice literal `[]T{...}` (S1-06) |
+| `IntArray(n)` and the other primitive array constructors, `Array<T>.iterator()`, `.indices`, `.withIndex()` | `make([]int, n)` (`@GoIntrinsic` on the constructor); the others have no Go form: only the `for` loop lowering consumes them (S2-03) |
+| `List`, `MutableList`, `Set`, `MutableSet`, `Map`, `MutableMap` members, `listOf` ... `mutableMapOf`, `getValue` (`kotlin/collections/*.kt`) | `@GoIntrinsic` templates, see [docs/dialect.md#collections-s2-03](../docs/dialect.md) and ADR-0004; `buildList`, `buildMap`, `MutableList.remove`, `MutableMap.getOrPut` are inline Kotlin over those |
+| `String.uppercase()`, `String.lowercase()` | `strings.ToUpper`, `strings.ToLower` (S2-06 proves the mechanism with them; the rest of the String API is S2-07) |
+| `Pair`, `A.to(B)` | no Go form: only an element `a to b` of `mapOf(...)` / `mutableMapOf(...)` is read as the entry `a: b` (S2-03); Pair values are S2-08 |
+| `Iterable.iterator()`, `Map.iterator()`, `CharSequence.iterator()`, `withIndex()`, `indices`, `Map.keys`, `Map.values` | no Go form: `ForLoopsLowering` turns the `for` loop into a Go `range` / counting loop; any other use is reported as unsupported |
 | `Int/Long/Char.rangeTo`, `rangeUntil`, `kotlin.ranges.until/downTo/step/reversed`, `IntRange/LongRange/CharRange/*Progression` (type shells, `contains`, `iterator`), `IntIterator/LongIterator/CharIterator.hasNext/next` | no Go counterpart: the lowerings (`RangeContainsLowering`, `ForLoopsLowering`) turn `x in a..b` into comparisons and `for` over a range into a counting loop; any other use is reported as unsupported |
 | `Any.equals/hashCode/toString`, `Enum.name/ordinal/compareTo` | provided by the backend (`==`, runtime helpers); mapping finalised with S0-05 / S3 |
 
 The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emission.
+
+## `@GoIntrinsic`
+
+`@GoIntrinsic(target, into = "", statement = false)` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
+
+`target` is a Go expression, parsed when the call is generated:
+
+| Written | Meaning |
+|---|---|
+| `strings.ToUpper` | a bare (qualified) function name is a call with all arguments, the receiver first: `strings.ToUpper(s)` |
+| `$0`, `$1`, ... | argument *n* in call order; the dispatch or extension receiver is `$0`. A `vararg` parameter gives all its elements, comma separated (`$R{$0}` is `[]int{1, 2}`); `$*` is every argument |
+| `$0: {}` | every element of the vararg as a key with the empty value: `$R{$0: {}}` is `map[int]struct{}{1: {}, 2: {}}` (sets) |
+| `$R` | the Go type of the result (`[]int`, `map[string]int`) |
+| `$T0`, `$T1` | the Go type of the call's first / second type argument |
+| `` `math/rand`.Intn($0) `` | a package whose path has a `/` is written in backticks; a plain `strings.` / `slices.` names the package by its path |
+| `len($0)`, `$0[$1:]`, `$1 + $0`, `make($R, $0)`, `&[]$T0{$0}` | operators, indexing, slicing, conversions, composite literals and types: any Go expression over the placeholders |
+
+- **Imports** are registered when the template is expanded: one import per package and file (an alias only when the name collides), none for a file that does not use the function. Locals named like such a package (`slices`, `strings`, `maps`, ...) are renamed (`strings_`, Q58; the list is `GoNameRules.IMPORT_QUALIFIERS`, extend it with every package a template names).
+- `into = "$0"` turns the call into the statement `$0 = <target>` (`@GoIntrinsic("append($0, $1)", into = "$0")` is `xs = append(xs, v)`); `into = "$0[$1]"` assigns an element. `statement = true` marks a target that is a Go call statement (`delete($0, $1)`). Both are only valid as a statement: the Kotlin result (`Boolean`, the old value) cannot be used (Q63).
+- **Every argument is evaluated exactly once, in Kotlin's order.** An argument that the template writes twice and that is not a plain read, is moved into a `_t<n>` first; one the template does not write is evaluated for its effect (or dropped if pure); an argument the template reorders moves the others too (`IntrinsicLowering`).
+- A `MutableList` argument or receiver is the *slice* in a template (`$0` is `xs` or `*l`, ADR-0004), unless the parameter is a type parameter (`mutableListOf(a, b)` stores the lists themselves). A `String`/`Int` result must be what the Kotlin type maps to (`len` is `Int`; for `Long` write `int64(len($0))`); a parameter of type `Any?` receives what Kotlin prints (`Char`, `Double` as strings).
+- A function returning a `MutableList` that creates one writes it `&[]$T0{...}`: that form is what the list analysis treats as a fresh list.
+- Go has no generic methods, so templates call package functions (`slices.Contains($0, $1)`), not methods of the receiver.
+- **Reified type parameters:** the IR inliner replaces a non-reified type parameter by `Any?` (Q60), so an inline stdlib function with a local of type `E` (`buildList`, `getOrPut`) declares its type parameters `reified`; nothing is checked at run time.
 
 ## Inline functions (S2-01 / S2-02)
 

@@ -42,10 +42,10 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 |---|---|---|---|---|
 | [x] | S2-01 | IR inliner integration (`inline`, `reified`, `crossinline`, `noinline`) | S1-07 | scout |
 | [x] | S2-02 | Scope functions | S2-01 | drone |
-| [ ] | S2-03 | Collections core (List/Map/Set) + ADR on `MutableList` representation | S2-01, S1-04 | scout |
+| [x] | S2-03 | Collections core (List/Map/Set) + ADR on `MutableList` representation | S2-01, S1-04 | scout |
 | [ ] | S2-04 | Collection transforms (map, filter, flatMap, groupBy, …) | S2-03 | drone |
 | [ ] | S2-05 | Collection aggregates (fold, any, first, joinToString, sum, …) | S2-03 | drone |
-| [ ] | S2-06 | `@GoIntrinsic` mechanism | S2-01 | scout |
+| [x] | S2-06 | `@GoIntrinsic` mechanism | S2-01 | scout |
 | [ ] | S2-07 | Strings API | S2-06, S2-03 | drone |
 | [ ] | S2-08 | `Pair`, `Triple`, `to`, destructuring | S3-02 | drone |
 | [ ] | S2-09 | Preconditions: `require`, `check`, `error`, `TODO` | S4-02 | drone |

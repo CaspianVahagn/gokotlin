@@ -54,6 +54,9 @@ flowchart TD
 | `repeat(n) { }` | `for _t := 0; _t < n; _t++` |
 | `for (x in list)` | `for _, x := range list` |
 | `for ((i, x) in list.withIndex())` | `for i, x := range list` |
+| `for (i in list.indices)` | `for i := 0; i < len(list); i++` (length read once) |
+| `for ((k, v) in map)` / `for (k in map.keys)` / `for (v in map.values)` | `for k, v := range m` / `for k := range m` / `for _, v := range m` (order unspecified, D14) |
+| `for (x in set)` / `for (c in string)` | `for x := range s` / `for _, c := range str` (code points) |
 | `break@outer` / `continue@outer` | Go labels `outer:` |
 
 - range bound evaluated once (temporary if not a constant or local)
@@ -87,7 +90,7 @@ flowchart LR
   Inl --> Loops["_t1 := []int{}<br/>for _, it := range list { if it > 0 { _t1 = append(_t1, it) } }<br/>_t2 := make([]int, 0, len(_t1))<br/>for _, it := range _t1 { _t2 = append(_t2, it*2) }"]
 ```
 
-- stdlib body written in Kotlin with `inline`; Go mapping via `@GoIntrinsic("strings.ToUpper")` only when better
+- stdlib body written in Kotlin with `inline`; Go mapping via `@GoIntrinsic("strings.ToUpper")` only when better; the template language and the import handling are in `stdlib/README.md#goIntrinsic`
 - acceptance for every S2 ticket: output contains no call to the inlined stdlib function
 
 ## Collections (D13–D15)
@@ -100,7 +103,7 @@ classDiagram
     +get(i) index
   }
   class MutableList~T~ {
-    <<Go slice of T>>
+    <<pointer to slice, bare slice if private>>
     +add(x) append
   }
   class Map~K,V~ {
@@ -112,7 +115,10 @@ classDiagram
   List <|-- MutableList
 ```
 
-- `MutableList.add` on a `[]T` needs the slice variable to be re-assignable: a `MutableList` **is** `*[]T` when passed to non-inline functions or stored in fields; ASSUMED, verified by S2-03 (see open questions Q4)
+- `MutableList.add` on a `[]T` re-assigns the list variable, so a callee's `add` would be lost: a `MutableList` **is** `*[]T` wherever more than one holder can see it (parameters, results, properties, closure parameters, collection elements, a local that is aliased); a local that is only used by its own function stays a bare `[]T` (decided by [ADR-0004](../adr/0004-mutablelist-representation.md), which settles open question Q4)
+- a `MutableList` given where a `List` is expected is dereferenced (`f(*xs)`): the read-only view is the slice at that moment
+- `Map` / `MutableMap` and `Set` / `MutableSet` are Go reference types and need no pointer; keys are primitives and `String` only (Q11)
+- list members are `@GoIntrinsic` templates written for the slice (`$0 = append($0, $1)`); `for` over a collection is a Go `range` loop (`ForLoopsLowering`), see [loops](#loops--ranges-s1-04)
 
 ## Constraints
 

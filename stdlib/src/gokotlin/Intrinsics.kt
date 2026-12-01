@@ -1,8 +1,16 @@
 package gokotlin.internal
 
 /**
- * Marks a bodyless stdlib function that the backend maps directly to a Go function, e.g. `@GoBuiltin("fmt.Println")`.
- * Temporary marker (S0-03); S2-06 generalises it into `@GoIntrinsic`.
+ * Maps a bodyless stdlib declaration directly onto Go (S2-06). Stdlib-internal, not user API (user-facing Go calls come from
+ * the bindings of S5). Full reference: `stdlib/README.md#goIntrinsic`.
+ *
+ * [target] is a Go expression template: `$0`, `$1`, ... are the arguments (the receiver, dispatch or extension, is `$0`),
+ * `$R` is the Go result type, `$T0` ... the Go types of the call's type arguments. A target that is only a function name
+ * (`"strings.ToUpper"`) is a call with all arguments. The package of a qualified name (`strings.`, or `` `math/rand`.Intn ``
+ * for a path with a slash) is imported on use.
+ *
+ * [into] turns the call into the assignment statement `into = target` (`xs = append(xs, v)`); such a call is only valid as a statement.
+ * [statement] marks a target that is a Go call statement without a value (`delete(m, k)`); it too is only valid as a statement.
  */
-@Target(AnnotationTarget.FUNCTION)
-public annotation class GoBuiltin(val go: String)
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.CONSTRUCTOR)
+public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false)

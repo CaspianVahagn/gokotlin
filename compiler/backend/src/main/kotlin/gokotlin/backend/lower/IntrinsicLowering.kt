@@ -1,0 +1,81 @@
+package gokotlin.backend.lower
+
+import gokotlin.backend.Builtins
+import gokotlin.backend.CalleeKind
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.expressions.IrBlock
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetField
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrVararg
+import org.jetbrains.kotlin.ir.expressions.impl.IrBlockImpl
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+
+
+/**
+ * S2-06: makes every argument of a `@GoIntrinsic` call be evaluated exactly once, in Kotlin's order, however the template writes it
+ * (`$0 = append($0, $1)` writes `$0` twice, `$0[$1:]` after `$1` would reorder, a template may drop an argument).
+ *
+ * An argument that the template writes more than once and that is not a plain read (a call, an operator on a call ...) is moved into
+ * a temporary `_t<n>` before the call; one the template does not write at all is evaluated for its effect (a pure one is dropped);
+ * when the template changes the order of two arguments that are not plain reads, all of them are moved. The result is a block
+ * [GoktOrigins.INTRINSIC_ARGS] `{ val _t1 = a; call(_t1, ...) }` the expression lowering flattens; a call that needs nothing is untouched.
+ */
+class IntrinsicLowering : GoktLowering {
+    override fun lower(module: IrModuleFragment, ctx: GoktContext) {
+        val kit = IrKit(ctx)
+        for (file in module.files) file.transformChildrenVoid(Rewriter(kit))
+    }
+
+    private class Rewriter(private val kit: IrKit) : IrElementTransformerVoid() {
+        private var fn: IrFunction? = null
+
+        override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
+            val saved = fn
+            fn = declaration
+            try { return super.visitSimpleFunction(declaration) } finally { fn = saved }
+        }
+
+        override fun visitCall(expression: IrCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            val owner = fn ?: return expression
+            val spec = Builtins.intrinsic(expression.symbol.owner) ?: return expression
+            val args = expression.arguments
+            val n = args.size
+            fun rereadable(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetField || e is IrVararg ||
+                (e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead && e.arguments.all { it == null || rereadable0(it) }) ||
+                kit.isStable(e)
+            val uses = (0 until n).map { spec.uses(it, n) }
+            val ordered = spec.inCallOrder(n)
+            val moving = (0 until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
+            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && !kit.isPure(a))) } ||
+                (!ordered && moving.size > 1)
+            if (!needed) return expression
+
+            val pre = ArrayList<IrStatement>()
+            for (i in 0 until n) {
+                val a = args[i] ?: continue
+                if (uses[i] == 0) {
+                    if (!kit.isPure(a)) pre += a
+                    continue
+                }
+                if (rereadable(a)) continue
+                val t = kit.temp(owner, a)
+                pre += t
+                args[i] = kit.read(t, a)
+            }
+            return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
+        }
+
+        private fun rereadable0(e: IrExpression): Boolean = e is IrGetValue || e is IrConst
+    }
+}

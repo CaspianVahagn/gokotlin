@@ -19,6 +19,8 @@ import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -167,7 +169,7 @@ private class FunctionPass(private val fn: IrSimpleFunction, ctx: GoktContext, p
     /**
      * The inliner substitutes a callee's type parameter by its upper bound (`T` -> `Any?`) and wraps the uses in `IMPLICIT_CAST`s.
      * Go code needs the real type, so: argument variables take the type of their argument, and a cast that only restores that type
-     * (up to `Any?`, to the same class, or onto a block whose value it types) disappears. Any other cast (a smart cast, S3-08) stays and
+     * (up to `Any?`, to the same class, to a supertype, or onto a block whose value it types) disappears. Any other cast (a smart cast, S3-08) stays and
      * is reported by IrToGo.
      */
     private inner class StripCasts : IrElementTransformerVoid() {
@@ -199,6 +201,8 @@ private class FunctionPass(private val fn: IrSimpleFunction, ctx: GoktContext, p
                 arg is IrContainerExpression || arg is IrWhen -> { retypeBlock(arg, target); arg }
                 isErased(target) -> arg
                 arg.type.fq() != null && arg.type.fq() == target.fq() -> arg
+                // an upcast (`MutableList<Int>` to `List<Int>`) changes nothing at run time
+                target.classOrNull?.let { c -> arg.type.isSubtypeOfClass(c) } == true && arg.type.fq() != null -> arg
                 else -> expression
             }
         }

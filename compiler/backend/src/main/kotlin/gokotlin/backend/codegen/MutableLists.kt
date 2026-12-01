@@ -1,0 +1,128 @@
+package gokotlin.backend.codegen
+
+import gokotlin.backend.Builtins
+import gokotlin.backend.GoktOrigins
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+
+/**
+ * ADR-0004: which local `MutableList` variables stay a plain Go slice (`xs := []int{1, 2}; xs = append(xs, 3)`) and which are
+ * a pointer to one (`xs := &[]int{1, 2}; *xs = append(*xs, 3)`).
+ *
+ * A `MutableList<T>` is `*[]T` wherever the list can be seen by two holders: a parameter, a result, a property, an element of
+ * another collection. Only a local that nobody else can reach is the bare slice, because no other holder can miss an `append`
+ * to it. A local is such a *private* list when
+ * - every value stored into it is a fresh list (a call of a `@GoIntrinsic` factory such as `mutableListOf`), and
+ * - every read of it is a *borrow*: the receiver or an argument of an intrinsic (`xs.add(1)`, `xs.size`, `xs[i]`, `for (x in xs)`),
+ *   an argument for a read-only `List` / `Collection` / `Iterable` parameter, or the value of a `List`-typed variable or `return`.
+ *
+ * Everything else (`val ys = xs`, `f(xs)` with `f(l: MutableList<Int>)`, a captured-by-value use, a branch value ...) makes the
+ * variable shared, hence boxed. Closures capture Go variables by reference, so a private list used inside a lambda needs no box.
+ */
+class MutableLists(files: List<IrFile>) {
+    private val privateLists = HashSet<IrValueSymbol>() // lookups only, never iterated
+
+    init {
+        for (f in files) f.acceptChildren(Analysis(), null)
+    }
+
+    /** True when [v] is a local `MutableList` that is a bare Go slice. */
+    fun isPrivate(v: IrValueSymbol): Boolean = v in privateLists
+
+    private inner class Analysis : IrVisitorVoid() {
+        private val candidates = LinkedHashSet<IrVariable>()
+        private val borrowed = HashSet<IrGetValue>()   // identity: IrGetValue has no equals
+        private val shared = HashSet<IrValueSymbol>()
+        private var depth = 0
+
+        override fun visitElement(element: IrElement) {
+            val top = depth == 0 && element is IrFunction
+            if (top) depth++
+            element.acceptChildren(this, null)
+            if (top) { depth--; finish() }
+        }
+
+        override fun visitVariable(declaration: IrVariable) {
+            if (TypeMapper.isMutableList(declaration.type)) {
+                candidates += declaration
+                val init = declaration.initializer
+                if (init != null && !isFresh(init)) shared += declaration.symbol
+            } else {
+                declaration.initializer.let { init -> if (init is IrGetValue && TypeMapper.isSliceView(declaration.type)) borrowed += init }
+            }
+            super.visitVariable(declaration)
+        }
+
+        override fun visitSetValue(expression: IrSetValue) {
+            val target = expression.symbol.owner
+            if (target is IrVariable && TypeMapper.isMutableList(target.type)) {
+                if (!isFresh(expression.value)) shared += expression.symbol
+            } else {
+                val v = expression.value
+                if (v is IrGetValue && TypeMapper.isSliceView(target.type)) borrowed += v
+            }
+            super.visitSetValue(expression)
+        }
+
+        override fun visitReturn(expression: IrReturn) {
+            val v = expression.value
+            val target = expression.returnTargetSymbol.owner as? IrFunction
+            if (v is IrGetValue && target != null && TypeMapper.isSliceView(target.returnType)) borrowed += v
+            super.visitReturn(expression)
+        }
+
+        override fun visitCall(expression: IrCall) {
+            val callee = expression.symbol.owner
+            val intrinsic = Builtins.intrinsic(callee) != null
+            for ((i, a) in expression.arguments.withIndex()) {
+                if (a !is IrGetValue) continue
+                val param = callee.parameters.getOrNull(i)
+                val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol // `mutableListOf(a)` keeps the list itself
+                if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type))) borrowed += a
+            }
+            super.visitCall(expression)
+        }
+
+        override fun visitWhileLoop(loop: IrWhileLoop) {
+            val c = loop.condition
+            if (c is IrGetValue && (loop.origin == GoktOrigins.RANGE_VALUE || loop.origin == GoktOrigins.RANGE_KEY || loop.origin == GoktOrigins.RANGE_PAIR)) borrowed += c
+            super.visitWhileLoop(loop)
+        }
+
+        override fun visitGetValue(expression: IrGetValue) {
+            val v = expression.symbol.owner
+            if (v is IrVariable && TypeMapper.isMutableList(v.type) && expression !in borrowed) shared += v.symbol
+        }
+
+        private fun finish() {
+            for (v in candidates) if (v.symbol !in shared) privateLists += v.symbol
+            candidates.clear(); borrowed.clear(); shared.clear()
+        }
+    }
+
+    companion object {
+        /**
+         * A call that creates a new list: a `@GoIntrinsic` function returning a `MutableList` whose template is `&[]T{...}` (an `*[]T` can
+         * only be made that way; `get` of a `List<MutableList<Int>>` returns a `MutableList` too, but an existing one).
+         */
+        fun isFresh(e: IrExpression): Boolean {
+            val c = e as? IrCall ?: return false
+            if (!TypeMapper.isMutableList(c.type)) return false
+            val spec = Builtins.intrinsic(c.symbol.owner) ?: return false
+            return !spec.isStatement && spec.target.trimStart().startsWith("&")
+        }
+    }
+}

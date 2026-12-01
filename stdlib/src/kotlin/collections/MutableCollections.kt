@@ -1,0 +1,72 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED")
+
+package kotlin.collections
+
+import gokotlin.internal.GoIntrinsic
+
+// Mutable collections (S2-03, ADR-0004). `MutableList<E>` is `*[]E` where more than one holder can see it and a bare `[]E` for a private
+// local; the templates are written for the slice (`$0`), the compiler dereferences. `into` makes a member an assignment statement
+// (`xs = append(xs, v)`): its Boolean / old-value result cannot be used (see docs/open-questions.md Q63).
+
+public interface MutableCollection<E> : Collection<E>, MutableIterable<E>
+
+public interface MutableList<E> : List<E>, MutableCollection<E> {
+    @GoIntrinsic("append(\$0, \$1)", into = "\$0")
+    public fun add(element: E): Boolean
+
+    @GoIntrinsic("append(\$0, \$1...)", into = "\$0")
+    public fun addAll(elements: Collection<E>): Boolean
+
+    @GoIntrinsic("\$2", into = "\$0[\$1]")
+    public operator fun set(index: Int, element: E): E
+
+    @GoIntrinsic("slices.Delete(\$0, \$1, \$1 + 1)", into = "\$0")
+    public fun removeAt(index: Int): E
+
+    @GoIntrinsic("\$0[:0]", into = "\$0")
+    public fun clear()
+}
+
+public interface MutableSet<E> : Set<E>, MutableCollection<E> {
+    @GoIntrinsic("struct{}{}", into = "\$0[\$1]")
+    public fun add(element: E): Boolean
+
+    @GoIntrinsic("delete(\$0, \$1)", statement = true)
+    public fun remove(element: E): Boolean
+
+    @GoIntrinsic("clear(\$0)", statement = true)
+    public fun clear()
+}
+
+public interface MutableMap<K, V> : Map<K, V> {
+    @GoIntrinsic("\$2", into = "\$0[\$1]")
+    public fun put(key: K, value: V): V?
+
+    @GoIntrinsic("delete(\$0, \$1)", statement = true)
+    public fun remove(key: K): V?
+
+    @GoIntrinsic("clear(\$0)", statement = true)
+    public fun clear()
+
+    public interface MutableEntry<K, V> : Map.Entry<K, V>
+}
+
+@GoIntrinsic("\$2", into = "\$0[\$1]")
+public operator fun <K, V> MutableMap<K, V>.set(key: K, value: V)
+
+// The type parameters of the inline functions below are `reified` only so that the inliner gives the locals of the body their real
+// type (`Int`) instead of the upper bound `Any?` (Q60); nothing is checked at run time.
+
+/** `list.remove(x)`: the first element equal to [element]. Written over `indexOf` / `removeAt`, no Go function exists. */
+public inline fun <reified E> MutableList<E>.remove(element: E): Boolean {
+    val index = indexOf(element)
+    if (index >= 0) removeAt(index)
+    return index >= 0
+}
+
+public inline fun <reified K, reified V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V): V {
+    if (!containsKey(key)) {
+        this[key] = defaultValue()
+    }
+    return getValue(key)
+}

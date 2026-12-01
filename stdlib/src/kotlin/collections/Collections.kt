@@ -1,0 +1,114 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED")
+
+package kotlin.collections
+
+import gokotlin.internal.GoIntrinsic
+
+// Read-only collections (S2-03, ADR-0004): `List<E>` is a Go slice `[]E`, `Set<E>` is `map[E]struct{}`, `Map<K, V>` is `map[K]V`.
+// Members are interface members, so they have no body; the Go form is the template of @GoIntrinsic (`$0` is the receiver).
+// A member without @GoIntrinsic (`Map.get`, which returns `V?`) is an error at the call until nullable types exist (S3-09).
+
+public interface Iterator<out T> {
+    public operator fun hasNext(): Boolean
+    public operator fun next(): T
+}
+
+public interface MutableIterator<out T> : Iterator<T>
+public interface ListIterator<out T> : Iterator<T>
+public interface MutableListIterator<T> : ListIterator<T>, MutableIterator<T>
+
+public interface Iterable<out T> {
+    public operator fun iterator(): Iterator<T>
+}
+
+public interface MutableIterable<out T> : Iterable<T>
+
+public interface Collection<out E> : Iterable<E> {
+    @get:GoIntrinsic("len(\$0)")
+    public val size: Int
+
+    @GoIntrinsic("len(\$0) == 0")
+    public fun isEmpty(): Boolean
+
+    @GoIntrinsic("slices.Contains(\$0, \$1)")
+    public operator fun contains(element: @UnsafeVariance E): Boolean
+}
+
+public interface List<out E> : Collection<E> {
+    @GoIntrinsic("\$0[\$1]")
+    public operator fun get(index: Int): E
+
+    @GoIntrinsic("slices.Index(\$0, \$1)")
+    public fun indexOf(element: @UnsafeVariance E): Int
+}
+
+public interface Set<out E> : Collection<E> {
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.HasKey(\$0, \$1)")
+    public override operator fun contains(element: @UnsafeVariance E): Boolean
+}
+
+public interface Map<K, out V> {
+    @get:GoIntrinsic("len(\$0)")
+    public val size: Int
+
+    @GoIntrinsic("len(\$0) == 0")
+    public fun isEmpty(): Boolean
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.HasKey(\$0, \$1)")
+    public fun containsKey(key: K): Boolean
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.GetOrDefault(\$0, \$1, \$2)")
+    public fun getOrDefault(key: K, defaultValue: @UnsafeVariance V): V
+
+    // `m[k]` is `V?`; its Go form needs nullable types (S3-09). The loop `for ((k, v) in m)` is compiled by the for-loop lowering.
+    public operator fun get(key: K): V?
+
+    public val keys: Set<K>
+    public val values: Collection<V>
+
+    public interface Entry<out K, out V> {
+        public val key: K
+        public val value: V
+        public operator fun component1(): K
+        public operator fun component2(): V
+    }
+}
+
+public class IndexedValue<out T> private constructor() {
+    public val index: Int
+    public val value: T
+    public operator fun component1(): Int
+    public operator fun component2(): T
+}
+
+/** Only meaningful as the source of a `for` loop: `for ((i, x) in xs.withIndex())`, compiled by the for-loop lowering. */
+public fun <T> Iterable<T>.withIndex(): Iterable<IndexedValue<T>>
+
+/** Only meaningful as the source of a `for` loop (`for (i in xs.indices)`) or as a range. */
+public val Collection<*>.indices: kotlin.ranges.IntRange
+    get() = 0..size - 1
+
+@get:GoIntrinsic("len(\$0) - 1")
+public val Collection<*>.lastIndex: Int
+    get() = size - 1
+
+/** Only meaningful as the source of a `for` loop: `for ((k, v) in map)`. */
+public operator fun <K, V> Map<K, V>.iterator(): Iterator<Map.Entry<K, V>>
+
+public abstract class BooleanIterator
+public abstract class CharIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Char
+}
+public abstract class ByteIterator
+public abstract class ShortIterator
+public abstract class IntIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Int
+}
+public abstract class LongIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Long
+}
+public abstract class FloatIterator
+public abstract class DoubleIterator

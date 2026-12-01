@@ -1,6 +1,12 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.Expansion
 import gokotlin.backend.codegen.GoNaming
+import gokotlin.backend.codegen.IntrinsicCodegen
+import gokotlin.backend.codegen.IntrinsicException
+import gokotlin.backend.codegen.IntrinsicHoles
+import gokotlin.backend.codegen.IntrinsicSpec
+import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.codegen.GoTyping
 import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
@@ -16,7 +22,10 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -24,6 +33,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
 /**
@@ -39,7 +49,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         val users = userFiles.toSet()
         val names = GoNaming(userFiles)
         val referenced = referencedInline(userFiles)
-        return userFiles.map { FileGen(it, users, names, referenced).generate() }
+        val lists = MutableLists(userFiles)
+        return userFiles.map { FileGen(it, users, names, referenced, lists).generate() }
     }
 
     /**
@@ -65,7 +76,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>) {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists) {
         private val imports = ImportRegistry(names.packageLevelNames)
         private var currentFn: IrSimpleFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
@@ -80,7 +91,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val decls = ArrayList<GoDecl>()
             for (d in file.declarations) {
                 when (d) {
-                    is IrSimpleFunction -> if (!d.isInline || d.symbol in referencedInline) function(d)?.let { decls += it }
+                    // a body-less function is an intrinsic (S2-06, nothing to emit) or reported where it is called
+                    is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it }
                     is IrProperty -> property(d, decls)
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
@@ -110,7 +122,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun topLevel(e: IrElement, f: IrSimpleFunction): String? = names.top(f)?.let { ident(e, it) } ?: run { unsupported(e, "function ${f.name} has no Go name"); null }
 
         private fun goType(e: IrElement, t: IrType): GoType? =
-            TypeMapper.map(t) ?: run { unsupported(e, "type ${TypeMapper.describe(t)}"); null }
+            TypeMapper.map(t) ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
 
         // ------------------------------------------------------------ declarations
 
@@ -132,7 +144,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = goType(p, field.type) ?: return
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer (lateinit: S3-01)"); return }
-            val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else expr(initExpr)
+            val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
             val natural = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init)
             val goType = if (natural) null else type
@@ -298,7 +310,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrSetValue -> setValue(e)?.let { out += it }
                 is IrReturn -> out += ret(e)
                 is IrWhen -> whenStmt(e)?.let { out += it }
-                is IrWhileLoop -> (if (e.origin == GoktOrigins.RANGE_FOR) rangeFor(e) else whileLoop(e))?.let { out += it }
+                is IrWhileLoop -> (when (e.origin) {
+                    GoktOrigins.RANGE_FOR -> rangeFor(e)
+                    GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR -> rangeOver(e)
+                    else -> whileLoop(e)
+                })?.let { out += it }
                 is IrDoWhileLoop -> doWhileLoop(e)?.let { out += it }
                 is IrBreak -> jump(e, isBreak = true)?.let { out += it }
                 is IrContinue -> jump(e, isBreak = false)?.let { out += it }
@@ -314,7 +330,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         /** `x = v`; `x++` / `x--` / `x += v` when the IR is exactly the desugared form of those (readability, same meaning). */
         private fun setValue(e: IrSetValue): GoStmt? {
-            val v = expr(e.value) ?: return null
+            val v = (if (lists.isPrivate(e.symbol)) listValue(e.value) else exprAs(e.value, e.symbol.owner.type)) ?: return null
             val n = local(e, e.symbol.owner) ?: return null
             return assignment(n, e.origin, e.value, v, pos(e)) { (it as? IrGetValue)?.symbol == e.symbol }
         }
@@ -341,6 +357,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     val n = propertyName(c, kind.property) ?: return null
                     return assignment(n, c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
+                is CalleeKind.GoIntrinsic -> if (kind.spec.isStatement) return intrinsicStatement(c, c.symbol.owner, kind.spec, p)
                 is CalleeKind.ArrayOp -> if (kind.op == "set") {
                     val args = c.arguments
                     val target = Index(expr(args[0] ?: return null) ?: return null, listOf(expr(args[1] ?: return null) ?: return null), p)
@@ -369,8 +386,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun variable(v: IrVariable, out: MutableList<GoStmt>) {
             if (v.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE) { inductionVar = v; return } // printed by the loop's header
             val name = local(v, v) ?: return
-            val type = goType(v, v.type) ?: return
-            val init = v.initializer?.let { expr(it) ?: return }
+            val private = lists.isPrivate(v.symbol)
+            val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
+            val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
             val p = pos(v)
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             val natural = init != null && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
@@ -396,7 +414,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 return Return(emptyList(), pos(r))
             }
             if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) return Return(emptyList(), pos(r))
-            return Return(listOfNotNull(expr(v)), pos(r))
+            return Return(listOfNotNull(exprAs(v, target.returnType)), pos(r))
         }
 
         private fun IrExpression.isUnitValue(): Boolean =
@@ -439,6 +457,26 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val out = ArrayList<GoStmt>()
             within(w) { stmts.dropLast(1).forEach { statement(it, out) } }
             return labeled(w, For(init, cond, post, Block(out, pos(w.body ?: w)), pos(w)))
+        }
+
+        /** `for _, x := range xs { body }` and its variants, see [GoktOrigins.RANGE_VALUE]. */
+        private fun rangeOver(w: IrWhileLoop): GoStmt? {
+            val body = w.body as? IrContainerExpression ?: run { unsupported(w, "range loop without a body"); return null }
+            val count = if (w.origin == GoktOrigins.RANGE_PAIR) 2 else 1
+            val vars = body.statements.take(count).map { it as? IrVariable ?: run { unsupported(w, "range loop without its variables"); return null } }
+            val coll = (if (TypeMapper.isMutableList(w.condition.type)) listValue(w.condition) else expr(w.condition)) ?: return null
+            // a loop variable that nothing reads must not be declared (Go rejects it): `_`
+            fun name(v: IrVariable): GoExpr? = if (v.symbol in reads) local(v, v)?.let { Ident(it, pos(v)) } else Ident("_", pos(v))
+            val names = vars.map { name(it) ?: return null }
+            var key: GoExpr? = if (w.origin == GoktOrigins.RANGE_VALUE) Ident("_", pos(w)) else names[0]
+            var value: GoExpr? = if (w.origin == GoktOrigins.RANGE_VALUE) names[0] else if (w.origin == GoktOrigins.RANGE_PAIR) names[1] else null
+            fun GoExpr?.isBlank() = (this as? Ident)?.name == "_"
+            if (value.isBlank()) value = null
+            if (value == null && key.isBlank()) key = null // nothing used: `for range xs`
+            val out = ArrayList<GoStmt>()
+            within(w) { body.statements.drop(count).forEach { statement(it, out) } }
+            val loop = ForRange(key = key, value = value, x = coll, body = Block(out, pos(w.body ?: w)), pos = pos(w))
+            return labeled(w, loop)
         }
 
         private fun loopBody(w: IrLoop, body: IrExpression?): Block = within(w) { body?.let { block(it) } ?: Block(emptyList()) }
@@ -554,8 +592,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetField -> packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
-                is IrGetValue -> local(e, e.symbol.owner)?.let { Ident(it, p) }
+                is IrGetValue -> if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value (internal: not boxed)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrCall -> call(e)
+                is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)
                 is IrFunctionReference -> functionReference(e)
                 is IrBlock -> when (e.origin) {
@@ -634,11 +673,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
                 is CalleeKind.Primitive -> primitive(c, kind, p)
-                is CalleeKind.GoFunction -> {
-                    val qualifier = imports.use(kind.path)
-                    val gargs = c.arguments.mapIndexed { i, a -> a?.let { argFor(a, callee.parameters.getOrNull(i)?.type) } ?: run { omitted(c, callee, i); return null } }
-                    Call(Selector(Ident(qualifier), kind.name), gargs, pos = p)
-                }
+                is CalleeKind.GoIntrinsic -> intrinsicCall(c, callee, kind.spec, p)
+                is CalleeKind.NoMapping -> { unsupported(c, kind.what); null }
                 is CalleeKind.UserFunction -> {
                     val file = callee.fileOrNull
                     if (file == null || file !in userFiles) { unsupported(c, "call to ${callee.name} outside user code"); return null }
@@ -661,6 +697,109 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
         }
 
+        // ------------------------------------------------------------ @GoIntrinsic (S2-06)
+
+        /** The value of an intrinsic call (S2-06); a statement template (`into`) is only valid as a statement, see [intrinsicStatement]. */
+        private fun intrinsicCall(c: IrCall, callee: IrFunction, spec: IntrinsicSpec, p: SourcePos?): GoExpr? {
+            if (spec.isStatement) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value; Q63)"); return null }
+            return expandIntrinsic(c, c.arguments, callee, spec, p)?.value
+        }
+
+        /** `into = target` of a `@GoIntrinsic(target, into = ...)` call in statement position. */
+        private fun intrinsicStatement(c: IrCall, callee: IrFunction, spec: IntrinsicSpec, p: SourcePos?): GoStmt? {
+            val x = expandIntrinsic(c, c.arguments, callee, spec, p) ?: return null
+            val place = x.place ?: return ExprStmt(x.value, p)
+            return Assign(listOf(place), "=", listOf(x.value), p)
+        }
+
+        private fun expandIntrinsic(at: IrElement, args: List<IrExpression?>, callee: IrFunction, spec: IntrinsicSpec, p: SourcePos?): Expansion? {
+            val reported = diagnostics.all.size
+            val holes = object : IntrinsicHoles {
+                private val cache = HashMap<Int, List<GoExpr>>()
+                override val argCount: Int get() = args.size
+
+                override fun args(n: Int): List<GoExpr> = cache.getOrPut(n) {
+                    val param = callee.parameters.getOrNull(n)
+                    val a = args[n]
+                    if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a) // no element: an empty vararg
+                    if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")
+                    listOf(intrinsicArg(a, param) ?: throw Reported)
+                }
+
+                override fun resultType(): GoType {
+                    val t = (at as? IrExpression)?.type
+                    return t?.let { TypeMapper.map(it) } ?: throw IntrinsicException(t?.let { TypeMapper.keyProblem(it) } ?: "no Go type for the result of ${callee.name}")
+                }
+
+                override fun typeArg(n: Int): GoType {
+                    val t = (at as? IrMemberAccessExpression<*>)?.typeArguments?.getOrNull(n) ?: throw IntrinsicException("${callee.name} has no type argument $n")
+                    return TypeMapper.map(t) ?: throw IntrinsicException(TypeMapper.keyProblem(t) ?: "type ${TypeMapper.describe(t)} has no Go mapping")
+                }
+            }
+            return try {
+                IntrinsicCodegen.expand(spec, holes, imports, p)
+            } catch (e: IntrinsicException) {
+                unsupported(at, "@GoIntrinsic of ${callee.name}: ${e.message}"); null
+            } catch (_: Reported) {
+                if (diagnostics.all.size == reported) unsupported(at, "argument of ${callee.name}")
+                null
+            }
+        }
+
+        /** The elements of a `vararg` argument as Go expressions; a `Pair` element written `k to v` is the map entry `k: v` (a map literal, S2-03). */
+        private fun varargHole(at: IrElement, a: IrExpression): List<GoExpr> {
+            val v = a as? IrVararg ?: throw IntrinsicException("vararg argument ${describe(a)}")
+            return v.elements.map { el ->
+                if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
+                val e = el as IrExpression
+                val pair = (e as? IrCall)?.takeIf { it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
+                if (pair != null) KeyValue(expr(pair.arguments[0]!!) ?: throw Reported, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
+                else if (TypeMapper.fqName(e.type) == "kotlin.Pair") throw IntrinsicException("a Pair value as an element (only `a to b` literals; Pair is S2-08)")
+                else expr(e) ?: throw Reported
+            }
+        }
+
+        /**
+         * An argument of an intrinsic: a `MutableList` is its slice (templates are written for slices, ADR-0004) unless the parameter is
+         * a type parameter (`mutableListOf(a, b)` stores the lists themselves); a parameter of type `Any?` gets what Kotlin would print.
+         */
+        private fun intrinsicArg(a: IrExpression, param: IrValueParameter?): GoExpr? = when {
+            param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
+            param != null && param.kind == IrParameterKind.Regular && TypeMapper.isSliceView(param.type) -> exprAs(a, param.type) // not a receiver: `size` of a Set is `len(s)`
+            else -> sliceOrExpr(a)
+        }
+
+        // ------------------------------------------------------------ lists (ADR-0004)
+
+        /** [e] where a Go value of the Kotlin type [expected] is needed: a `MutableList` (`*[]T`) given to a read-only `List` parameter is its slice. */
+        private fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
+            if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
+            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
+            else expr(e)
+
+        /** An argument of an intrinsic: the slice of a `MutableList`, otherwise the plain expression. */
+        private fun sliceOrExpr(a: IrExpression): GoExpr? = if (TypeMapper.isMutableList(a.type)) listValue(a) else expr(a)
+
+        /**
+         * The Go slice a list expression stands for, which is also the assignable place of a `MutableList`: a private local is its own
+         * variable, a fresh list is the slice literal itself, any other `MutableList` expression (a `*[]T`) is dereferenced.
+         */
+        private fun listValue(e: IrExpression): GoExpr? {
+            if (e is IrGetValue && lists.isPrivate(e.symbol)) return local(e, e.symbol.owner)?.let { Ident(it, pos(e)) }
+            val g = expr(e) ?: return null
+            if (!TypeMapper.isMutableList(e.type)) return g
+            if (MutableLists.isFresh(e) && g is Unary && g.op == "&") return g.x
+            return Star(g, pos(e))
+        }
+
+        /** `IntArray(n)`: only a constructor with a `@GoIntrinsic` mapping exists before classes (S3). */
+        private fun constructorCall(c: IrConstructorCall): GoExpr? {
+            val ctor = c.symbol.owner
+            val spec = Builtins.intrinsic(ctor) ?: run { unsupported(c, "constructor call of ${ctor.parentAsClass.name} (classes are S3)"); return null }
+            return expandIntrinsic(c, c.arguments, ctor, spec, pos(c))?.value
+        }
+
         private fun omitted(c: IrCall, callee: IrFunction, i: Int) {
             unsupported(c, "call of ${callee.name} without an argument for parameter '${callee.parameters.getOrNull(i)?.name}' (no default value could be filled in)")
         }
@@ -675,7 +814,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 val elem = param.varargElementType
                 if (elem == null) {
                     if (a == null) { omitted(c, callee, i); return null }
-                    args += expr(a) ?: return null
+                    args += exprAs(a, param.type) ?: return null
                     continue
                 }
                 if (i != callee.parameters.lastIndex) { unsupported(c, "call of ${callee.name} with a vararg parameter that is not the last (S1-06)"); return null }
@@ -768,6 +907,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * `Char` and floating point values are passed as the string Kotlin would print (a rune would print as a number, `5.0` as `5`).
          */
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
+            // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: toString of collections is S3-12
+            if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             val g = expr(a) ?: return null
             val fq = TypeMapper.fqName(a.type)
             // `fmt` prints a rune as a number and `5.0` as `5`: pass what Kotlin prints (Q39)
@@ -859,5 +1000,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
     }
 }
+
+/** Thrown inside an intrinsic expansion once a diagnostic about its argument was reported. */
+private object Reported : Exception() { private fun readResolve(): Any = Reported; override fun fillInStackTrace(): Throwable = this }
 
 private class VarargPart(val expr: IrExpression, val spread: Boolean)

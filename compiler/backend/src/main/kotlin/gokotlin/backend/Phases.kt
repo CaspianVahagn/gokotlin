@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
+import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
 import gokotlin.backend.lower.ReturnableBlocks
 import gokotlin.backend.lower.RangeContainsLowering
@@ -27,7 +28,7 @@ fun interface GoktLowering {
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
  * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
- * calls), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
+ * calls), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * expression-to-statement (S1-02), which must stay last because it flattens the blocks the earlier passes leave behind.
  * Lambdas and local functions (S1-07/S1-08) need no pass of their own: the IR already has them in place (`IrFunctionExpression`,
@@ -36,7 +37,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), ReturnableBlocks(), DefaultArgsLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
+        InlinePhase(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

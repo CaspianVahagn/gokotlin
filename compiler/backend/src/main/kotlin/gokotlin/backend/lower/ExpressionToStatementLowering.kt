@@ -285,9 +285,19 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrDoWhileLoop -> doWhileLoop(s, out)
             is IrBreak, is IrContinue -> out += s
             is IrConst, is IrGetValue -> {} // a value without effect
-            is IrExpression -> out += value(s, out)
+            is IrExpression -> { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             else -> out += s
         }
+    }
+
+    /**
+     * A comparison or negation of constants and reads, whose value nobody uses: `index >= 0` left over when an inlined function's
+     * result is discarded (`list.remove(x)` as a statement). Go rejects such an expression statement.
+     */
+    private fun hasNoEffect(e: IrExpression): Boolean = when (e) {
+        is IrConst, is IrGetValue -> true
+        is IrCall -> Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.Operator && e.arguments.all { it != null && hasNoEffect(it) }
+        else -> false
     }
 
     private fun container(c: IrContainerExpression, out: MutableList<IrStatement>) {

@@ -35,7 +35,64 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type)
+
+    private const val COLLECTIONS = "kotlin.collections."
+    private val SLICE_TYPES = setOf("List", "Collection", "Iterable")
+    private val MAP_TYPES = setOf("Map", "MutableMap")
+    private val SET_TYPES = setOf("Set", "MutableSet")
+
+    /** The key types of a Go `map` that keep Kotlin's `equals` (Q11): primitives that compare by value, and `String`. `Float`/`Double` differ for NaN and `-0.0`. */
+    private val KEY_TYPES: Set<String> = linkedSetOf(
+        "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Char", "kotlin.Boolean", "kotlin.String",
+        "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte",
+    )
+
+    /** True for `MutableList<E>`: the one collection that is a pointer to a slice (ADR-0004). */
+    fun isMutableList(type: IrType): Boolean = fqName(type) == COLLECTIONS + "MutableList"
+
+    /** True for a read-only view that is a Go slice: `List`, `Collection`, `Iterable`. */
+    fun isSliceView(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SLICE_TYPES } == true
+
+    fun isSet(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SET_TYPES } == true
+
+    /**
+     * Collections (D13, D14, ADR-0004): `List<E>` / `Collection<E>` / `Iterable<E>` are `[]E`, `MutableList<E>` is `*[]E`,
+     * `Map` / `MutableMap` are `map[K]V`, `Set` / `MutableSet` are `map[E]struct{}`. Null when an element type has no Go type or a key type
+     * is not [KEY_TYPES]; [keyProblem] tells the reason.
+     */
+    private fun collectionType(type: IrType): GoType? {
+        val fq = fqName(type) ?: return null
+        if (!fq.startsWith(COLLECTIONS)) return null
+        val name = fq.removePrefix(COLLECTIONS)
+        val args = (type as IrSimpleType).arguments.map { (it as? IrTypeProjection)?.type }
+        if (keyProblem(type) != null) return null
+        return when {
+            name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Slice(it) }
+            name == "MutableList" && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Slice(it)) }
+            name in SET_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Map(it, GoType.Struct()) }
+            name in MAP_TYPES && args.size == 2 -> {
+                val k = args[0]?.let(::map) ?: return null
+                val v = args[1]?.let(::map) ?: return null
+                GoType.Map(k, v)
+            }
+            else -> null
+        }
+    }
+
+    /** Why a `Map` / `Set` type, or a type that has one as an argument, has no Go type because of its key (Q11), or null. */
+    fun keyProblem(type: IrType): String? {
+        for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> keyProblem(t)?.let { return it } }
+        val fq = fqName(type) ?: return null
+        if (!fq.startsWith(COLLECTIONS)) return null
+        val name = fq.removePrefix(COLLECTIONS)
+        if (name !in MAP_TYPES && name !in SET_TYPES) return null
+        val key = ((type as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        val kfq = fqName(key)
+        if (kfq != null && kfq in KEY_TYPES) return null
+        val what = if (name in SET_TYPES) "set element" else "map key"
+        return "$what type ${describe(key)} (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)"
+    }
 
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */
     private fun arrayType(type: IrType): GoType? {

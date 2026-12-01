@@ -40,7 +40,11 @@ object GoNameRules {
     )
 
     /** Qualifiers of the packages generated code imports; a local of that name would shadow the import. */
-    val IMPORT_QUALIFIERS: Set<String> = linkedSetOf("fmt", "math", "strconv", "strings", "errors", "os", "rt")
+    val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
+        "fmt", "math", "strconv", "strings", "errors", "os", "rt",
+        // standard packages that `@GoIntrinsic` templates of the stdlib name (S2-06, S2-03); a package added there is added here
+        "slices", "maps", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io",
+    )
 
     private val TEMPORARY = Regex("_t[0-9]+")
 

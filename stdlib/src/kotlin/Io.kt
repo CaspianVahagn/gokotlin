@@ -2,13 +2,13 @@
 
 package kotlin.io
 
-import gokotlin.internal.GoBuiltin
+import gokotlin.internal.GoIntrinsic
 
-@GoBuiltin("fmt.Println")
+@GoIntrinsic("fmt.Println")
 public fun println(message: Any?)
 
-@GoBuiltin("fmt.Println")
+@GoIntrinsic("fmt.Println")
 public fun println()
 
-@GoBuiltin("fmt.Print")
+@GoIntrinsic("fmt.Print")
 public fun print(message: Any?)

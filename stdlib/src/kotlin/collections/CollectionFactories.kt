@@ -1,0 +1,51 @@
+@file:Suppress("NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "NON_MEMBER_FUNCTION_NO_BODY")
+
+package kotlin.collections
+
+import gokotlin.internal.GoIntrinsic
+
+// Collection literals (S2-03): the elements are the literal of the Go type. `$R` is the Go type of the result, `$T0` of the first
+// type argument. A `Pair` element `a to b` of a map literal is the entry `a: b` (no Pair exists at run time; Pair values are S2-08).
+
+@GoIntrinsic("\$R{\$0}")
+public fun <T> listOf(vararg elements: T): List<T>
+
+@GoIntrinsic("\$R{}")
+public fun <T> emptyList(): List<T>
+
+@GoIntrinsic("&[]\$T0{\$0}")
+public fun <T> mutableListOf(vararg elements: T): MutableList<T>
+
+@GoIntrinsic("\$R{\$0: {}}")
+public fun <T> setOf(vararg elements: T): Set<T>
+
+@GoIntrinsic("\$R{}")
+public fun <T> emptySet(): Set<T>
+
+@GoIntrinsic("\$R{\$0: {}}")
+public fun <T> mutableSetOf(vararg elements: T): MutableSet<T>
+
+@GoIntrinsic("\$R{\$0}")
+public fun <K, V> mapOf(vararg pairs: Pair<K, V>): Map<K, V>
+
+@GoIntrinsic("\$R{}")
+public fun <K, V> emptyMap(): Map<K, V>
+
+@GoIntrinsic("\$R{\$0}")
+public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
+
+/** `getValue` reads the map directly: a missing key gives the zero value (Kotlin throws NoSuchElementException, S4; Q63). */
+@GoIntrinsic("\$0[\$1]")
+public fun <K, V> Map<K, V>.getValue(key: K): V
+
+public inline fun <reified E> buildList(builderAction: MutableList<E>.() -> Unit): List<E> {
+    val list = mutableListOf<E>()
+    list.builderAction()
+    return list
+}
+
+public inline fun <reified K, reified V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): Map<K, V> {
+    val map = mutableMapOf<K, V>()
+    map.builderAction()
+    return map
+}

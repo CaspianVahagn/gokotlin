@@ -1,0 +1,368 @@
+package gokotlin.backend.codegen
+
+import gokotlin.goast.BINARY_PRECEDENCE
+import gokotlin.goast.BasicLit
+import gokotlin.goast.Call
+import gokotlin.goast.CompositeLit
+import gokotlin.goast.Conversion
+import gokotlin.goast.GoExpr
+import gokotlin.goast.GoType
+import gokotlin.goast.Ident
+import gokotlin.goast.ImportRegistry
+import gokotlin.goast.Index
+import gokotlin.goast.KeyValue
+import gokotlin.goast.LitKind
+import gokotlin.goast.Paren
+import gokotlin.goast.Selector
+import gokotlin.goast.Slice
+import gokotlin.goast.SourcePos
+import gokotlin.goast.Star
+import gokotlin.goast.TypeExpr
+import gokotlin.goast.UNARY_OPS
+import gokotlin.goast.Unary
+import gokotlin.goast.Binary
+
+/** A `@GoIntrinsic` template that cannot be expanded (malformed, or an argument it needs is missing); the caller reports it as a diagnostic. */
+class IntrinsicException(message: String) : Exception(message)
+
+/**
+ * S2-06: the parsed form of one `@GoIntrinsic(target, into)` annotation (see `stdlib/README.md#goIntrinsic` for the template language).
+ *
+ * [target] is a Go expression; [into] (when not null) makes the call the statement `into = target`; [statement] marks a Go call statement
+ * without a value (`delete(m, k)`). A target that is only a (qualified)
+ * function name is a call with all arguments (`fmt.Println` is `fmt.Println($*)`).
+ */
+class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false) {
+    val target: String = if (FUNCTION_NAME.matches(target)) "$target($*)" else target
+
+    /** The placeholders in the order Go evaluates them (the assigned place first); -1 stands for `$*` (every argument, in order). */
+    val holeOrder: List<Int> by lazy {
+        val out = ArrayList<Int>()
+        for (text in listOfNotNull(into, this.target)) for (t in IntrinsicLexer.lex(text)) {
+            when (t) {
+                is Tok.Hole -> out += t.n
+                is Tok.HoleAll -> out += -1
+                else -> {}
+            }
+        }
+        out
+    }
+
+    /** How many times argument [n] (of [argCount]) is written by the template. */
+    fun uses(n: Int, argCount: Int): Int = holeOrder.count { it == n || it == -1 && n < argCount }
+
+    /** True when the arguments are written in call order (so evaluation order of the Kotlin call is kept without temporaries). */
+    fun inCallOrder(argCount: Int): Boolean {
+        val expanded = holeOrder.flatMap { if (it == -1) (0 until argCount).toList() else listOf(it) }
+        return expanded.zipWithNext().all { (a, b) -> a <= b }
+    }
+
+    /** Placeholders that name an argument beyond the [argCount] the call has. */
+    fun missing(argCount: Int): Int? = holeOrder.firstOrNull { it >= argCount }
+
+    val isStatement: Boolean get() = into != null || statement
+    override fun toString(): String = if (into == null) target else "$into = $target"
+
+    private companion object {
+        /** `fmt.Println`, `` `math/rand`.Intn ``: a function name alone means a call with all the arguments. */
+        val FUNCTION_NAME = Regex("[`\\w/]+(\\.\\w+)*")
+    }
+}
+
+/** What the template stands for at one call site; the caller supplies the Go form of the arguments and types. */
+interface IntrinsicHoles {
+    val argCount: Int
+
+    /** The Go expressions of argument [n]; a `vararg` parameter yields one per element (a `Pair` element of a map literal yields one `k: v`). */
+    fun args(n: Int): List<GoExpr>
+
+    /** `$R`: the Go type of the call's result. */
+    fun resultType(): GoType
+
+    /** `$Tn`: the Go type of type argument [n]. */
+    fun typeArg(n: Int): GoType
+}
+
+class Expansion(val value: GoExpr, val place: GoExpr?)
+
+/** Expands [IntrinsicSpec] templates into Go AST: a small Go expression parser whose placeholders are replaced while it parses. */
+object IntrinsicCodegen {
+    fun expand(spec: IntrinsicSpec, holes: IntrinsicHoles, imports: ImportRegistry, pos: SourcePos?): Expansion {
+        spec.missing(holes.argCount)?.let { throw IntrinsicException("template '$spec' uses \$$it but the call has ${holes.argCount} arguments") }
+        val place = spec.into?.let { TemplateParser(it, holes, imports, pos).parseAll() }
+        return Expansion(TemplateParser(spec.target, holes, imports, pos).parseAll(), place)
+    }
+}
+
+internal sealed interface Tok {
+    data class Ident(val text: String) : Tok
+    data class Num(val text: String) : Tok
+    data class Str(val text: String) : Tok
+    data class Chr(val text: String) : Tok
+    data class Path(val path: String) : Tok
+    data class Hole(val n: Int) : Tok
+    data object HoleAll : Tok
+    data object HoleResult : Tok
+    data class HoleType(val n: Int) : Tok
+    data class Op(val text: String) : Tok
+    data object Eof : Tok
+}
+
+internal object IntrinsicLexer {
+    private val OPS3 = listOf("...")
+    private val OPS2 = listOf("&&", "||", "==", "!=", "<=", ">=", "<<", ">>", "&^", "<-")
+
+    fun lex(s: String): List<Tok> {
+        val out = ArrayList<Tok>()
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            when {
+                c.isWhitespace() -> i++
+                c == '$' -> {
+                    i++
+                    when {
+                        i < s.length && s[i] == '*' -> { out += Tok.HoleAll; i++ }
+                        i < s.length && s[i] == 'R' -> { out += Tok.HoleResult; i++ }
+                        i < s.length && s[i] == 'T' && i + 1 < s.length && s[i + 1].isDigit() -> {
+                            val start = ++i
+                            while (i < s.length && s[i].isDigit()) i++
+                            out += Tok.HoleType(s.substring(start, i).toInt())
+                        }
+                        i < s.length && s[i].isDigit() -> {
+                            val start = i
+                            while (i < s.length && s[i].isDigit()) i++
+                            out += Tok.Hole(s.substring(start, i).toInt())
+                        }
+                        else -> throw IntrinsicException("bad placeholder in template '$s'")
+                    }
+                }
+                c.isLetter() || c == '_' -> {
+                    val start = i
+                    while (i < s.length && (s[i].isLetterOrDigit() || s[i] == '_')) i++
+                    out += Tok.Ident(s.substring(start, i))
+                }
+                c.isDigit() -> {
+                    val start = i
+                    while (i < s.length && (s[i].isLetterOrDigit() || s[i] == '.' && i + 1 < s.length && s[i + 1].isDigit())) i++
+                    out += Tok.Num(s.substring(start, i))
+                }
+                c == '"' || c == '\'' -> {
+                    val start = i++
+                    while (i < s.length && s[i] != c) { if (s[i] == '\\') i++; i++ }
+                    if (i >= s.length) throw IntrinsicException("unterminated literal in template '$s'")
+                    i++
+                    val text = s.substring(start, i)
+                    out += if (c == '"') Tok.Str(text) else Tok.Chr(text)
+                }
+                c == '`' -> {
+                    val end = s.indexOf('`', i + 1)
+                    if (end < 0) throw IntrinsicException("unterminated import path in template '$s'")
+                    out += Tok.Path(s.substring(i + 1, end))
+                    i = end + 1
+                }
+                else -> {
+                    val op = OPS3.firstOrNull { s.startsWith(it, i) } ?: OPS2.firstOrNull { s.startsWith(it, i) } ?: c.toString()
+                    if (op.length == 1 && op[0] !in "+-*/%&|^<>=!()[]{},.:") throw IntrinsicException("unexpected '$c' in template '$s'")
+                    out += Tok.Op(op)
+                    i += op.length
+                }
+            }
+        }
+        out += Tok.Eof
+        return out
+    }
+}
+
+private class TemplateParser(
+    private val text: String,
+    private val holes: IntrinsicHoles,
+    private val imports: ImportRegistry,
+    private val pos: SourcePos?,
+) {
+    private val toks = IntrinsicLexer.lex(text)
+    private var i = 0
+
+    private fun peek(k: Int = 0): Tok = toks.getOrElse(i + k) { Tok.Eof }
+    private fun next(): Tok = toks[i].also { if (it != Tok.Eof) i++ }
+    private fun isOp(t: Tok, op: String) = t is Tok.Op && t.text == op
+    private fun fail(msg: String): Nothing = throw IntrinsicException("template '$text': $msg")
+
+    private fun expect(op: String) {
+        val t = next()
+        if (!isOp(t, op)) fail("expected '$op'")
+    }
+
+    fun parseAll(): GoExpr {
+        val e = expr(1)
+        if (peek() != Tok.Eof) fail("unexpected ${peek()}")
+        return e
+    }
+
+    private fun expr(minPrec: Int): GoExpr {
+        var left = unary()
+        while (true) {
+            val t = peek()
+            val prec = if (t is Tok.Op) BINARY_PRECEDENCE[t.text] else null
+            if (t !is Tok.Op || prec == null || prec < minPrec) return left
+            next()
+            left = fold(Binary(t.text, left, expr(prec + 1), pos))
+        }
+    }
+
+    /** `0 + 1` (a placeholder that was a constant) is written `1`. */
+    private fun fold(b: Binary): GoExpr {
+        val l = (b.l as? BasicLit)?.takeIf { it.kind == LitKind.INT }?.value?.toLongOrNull()
+        val r = (b.r as? BasicLit)?.takeIf { it.kind == LitKind.INT }?.value?.toLongOrNull()
+        if (l == null || r == null || l < 0 || r < 0) return b
+        val v = when (b.op) { "+" -> l + r; "-" -> l - r; else -> return b }
+        return if (v < 0) b else BasicLit.int(v, pos)
+    }
+
+    private fun unary(): GoExpr {
+        val t = peek()
+        if (t is Tok.Op && t.text in UNARY_OPS) { next(); return Unary(t.text, unary(), pos) }
+        if (t is Tok.Op && t.text == "*") { next(); return Star(unary(), pos) }
+        return postfix(primary())
+    }
+
+    private fun postfix(start: GoExpr): GoExpr {
+        var e = start
+        while (true) {
+            val t = peek()
+            if (t !is Tok.Op) return e
+            when (t.text) {
+                "." -> { next(); val n = next() as? Tok.Ident ?: fail("expected a name after '.'"); e = Selector(e, n.text, pos) }
+                "(" -> {
+                    next()
+                    val args = items(")")
+                    val ellipsis = isOp(peek(), "...")
+                    if (ellipsis) next()
+                    expect(")")
+                    e = Call(e, args, ellipsis = ellipsis, pos = pos)
+                }
+                "[" -> { next(); e = indexOrSlice(e) }
+                else -> return e
+            }
+        }
+    }
+
+    private fun indexOrSlice(x: GoExpr): GoExpr {
+        val lo = if (isOp(peek(), ":")) null else expr(1)
+        if (!isOp(peek(), ":")) { expect("]"); return Index(x, listOf(lo!!), pos) }
+        next()
+        val hi = if (isOp(peek(), "]") || isOp(peek(), ":")) null else expr(1)
+        var max: GoExpr? = null
+        if (isOp(peek(), ":")) { next(); max = expr(1) }
+        expect("]")
+        return Slice(x, lo, hi, max, pos)
+    }
+
+    /** Comma separated items up to [close] (not consumed); a vararg placeholder or `$*` contributes several. */
+    private fun items(close: String): List<GoExpr> {
+        val out = ArrayList<GoExpr>()
+        while (!isOp(peek(), close) && !isOp(peek(), "...") && peek() != Tok.Eof) {
+            val t = peek()
+            val after = peek(1)
+            val last = isOp(after, ",") || isOp(after, close) || isOp(after, "...")
+            when {
+                t is Tok.Hole && isOp(after, ":") -> { // `$0: {}`: every element is a key (a set literal)
+                    next(); next()
+                    val v = expr(1)
+                    out += holes.args(t.n).map { KeyValue(it, v, pos) }
+                }
+                t is Tok.Hole && last -> { next(); out += holes.args(t.n) }
+                t is Tok.HoleAll && last -> { next(); for (n in 0 until holes.argCount) out += holes.args(n) }
+                else -> {
+                    val e = expr(1)
+                    out += if (isOp(peek(), ":")) { next(); KeyValue(e, expr(1), pos) } else e
+                }
+            }
+            if (isOp(peek(), ",")) next() else break
+        }
+        return out
+    }
+
+    /**
+     * Go rejects a constant key written twice in a map literal, Kotlin keeps the last value (`setOf(1, 1)`, `mapOf("a" to 1, "a" to 2)`):
+     * an earlier entry with the same literal key and a value without effect is dropped.
+     */
+    private fun dedupe(elts: List<GoExpr>): List<GoExpr> {
+        val last = HashMap<String, Int>()
+        elts.forEachIndexed { i, e -> ((e as? KeyValue)?.key as? BasicLit)?.let { last[it.kind.name + it.value] = i } }
+        if (last.size == elts.count { it is KeyValue && it.key is BasicLit }) return elts
+        return elts.filterIndexed { i, e ->
+            val k = ((e as? KeyValue)?.key as? BasicLit) ?: return@filterIndexed true
+            if (last[k.kind.name + k.value] == i) return@filterIndexed true
+            val v = (e as KeyValue).value
+            if (v !is BasicLit && v !is Ident && !(v is CompositeLit && v.elts.isEmpty())) fail("the key ${k.value} is written twice and an earlier value has an effect")
+            false
+        }
+    }
+
+    private fun isTypeStart(t: Tok): Boolean =
+        t is Tok.HoleResult || t is Tok.HoleType || isOp(t, "[") || (t is Tok.Ident && (t.text == "map" || t.text == "struct"))
+
+    private fun primary(): GoExpr {
+        val t = peek()
+        if (isTypeStart(t)) return typeOperand()
+        next()
+        return when (t) {
+            is Tok.Num -> BasicLit(if ('.' in t.text) LitKind.FLOAT else LitKind.INT, t.text, pos)
+            is Tok.Str -> BasicLit(LitKind.STRING, t.text, pos)
+            is Tok.Chr -> BasicLit(LitKind.CHAR, t.text, pos)
+            is Tok.Hole -> holes.args(t.n).singleOrNull() ?: fail("\$${t.n} is a vararg (or empty) parameter, allowed only as a list item")
+            is Tok.HoleAll -> fail("\$* is allowed only as a list item")
+            is Tok.Path -> {
+                if (!isOp(peek(), ".")) fail("an import path must be followed by '.Name'")
+                next()
+                val n = next() as? Tok.Ident ?: fail("expected a name after the import path")
+                Selector(Ident(imports.use(t.path), pos), n.text, pos)
+            }
+            is Tok.Ident -> {
+                val dot = peek()
+                val member = peek(1)
+                if (isOp(dot, ".") && member is Tok.Ident && member.text.first().isUpperCase()) {
+                    next(); next()
+                    Selector(Ident(imports.use(t.text), pos), member.text, pos)
+                } else ident(t.text)
+            }
+            is Tok.Op -> when (t.text) {
+                "(" -> { val e = expr(1); expect(")"); Paren(e, pos) }
+                "{" -> { val elts = items("}"); expect("}"); CompositeLit(null, elts, pos) } // an elided literal `{}` (the value of a set entry)
+                else -> fail("unexpected '${t.text}'")
+            }
+            else -> fail("unexpected $t")
+        }
+    }
+
+    private fun ident(name: String): Ident = try { Ident(name, pos) } catch (e: IllegalArgumentException) { fail("'$name' is not a Go identifier") }
+
+    /** A type used as an operand: `T{...}`, `T(x)` or the bare type (`make([]int, 0)`). */
+    private fun typeOperand(): GoExpr {
+        val type = type()
+        return when {
+            isOp(peek(), "{") -> { next(); val elts = items("}"); expect("}"); CompositeLit(type, dedupe(elts), pos) }
+            isOp(peek(), "(") -> { next(); val x = expr(1); expect(")"); Conversion(type, x, pos) }
+            else -> TypeExpr(type, pos)
+        }
+    }
+
+    private fun type(): GoType {
+        val t = next()
+        return when {
+            t is Tok.HoleResult -> holes.resultType()
+            t is Tok.HoleType -> holes.typeArg(t.n)
+            isOp(t, "[") -> { expect("]"); GoType.Slice(type(), pos) }
+            isOp(t, "*") -> GoType.Pointer(type(), pos)
+            t is Tok.Ident && t.text == "map" -> { expect("["); val k = type(); expect("]"); GoType.Map(k, type(), pos) }
+            t is Tok.Ident && t.text == "struct" -> { expect("{"); expect("}"); GoType.Struct(emptyList(), pos) }
+            t is Tok.Ident && t.text == "any" -> GoType.Any(pos)
+            t is Tok.Ident -> {
+                if (isOp(peek(), ".") && peek(1) is Tok.Ident) { next(); val n = next() as Tok.Ident; GoType.Named(imports.use(t.text), n.text, pos = pos) }
+                else GoType.Named(null, t.text, pos = pos)
+            }
+            else -> fail("expected a type, found $t")
+        }
+    }
+}

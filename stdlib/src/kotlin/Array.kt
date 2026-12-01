@@ -2,61 +2,90 @@
 
 package kotlin
 
-// Arrays are Go slices (S1-06): `Array<T>` is `[]T`, `IntArray` is `[]int`. Only what `vararg` needs exists so far: `size`,
-// indexing and the `...ArrayOf(...)` literals; constructors with a size, iteration (`for (x in a)`) and the rest come with S2-03.
+import gokotlin.internal.GoIntrinsic
+import kotlin.collections.*
+
+// Arrays are Go slices (S1-06): `Array<T>` is `[]T`, `IntArray` is `[]int`. S2-03 adds `iterator()` (only a `for` loop uses it, the
+// loop lowering turns it into `for _, x := range a`), `indices` and the sized constructors `IntArray(n)`; the rest of the array API
+// (`copyOf`, `fill`, ...) is not there yet (Q53).
 
 public class Array<T> private constructor() {
     public val size: Int
     public operator fun get(index: Int): T
     public operator fun set(index: Int, value: T)
+    public operator fun iterator(): Iterator<T>
 }
 
-public class BooleanArray private constructor() {
+public class BooleanArray {
     public val size: Int
     public operator fun get(index: Int): Boolean
     public operator fun set(index: Int, value: Boolean)
+    public operator fun iterator(): BooleanIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class CharArray private constructor() {
+public class CharArray {
     public val size: Int
     public operator fun get(index: Int): Char
     public operator fun set(index: Int, value: Char)
+    public operator fun iterator(): CharIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class ByteArray private constructor() {
+public class ByteArray {
     public val size: Int
     public operator fun get(index: Int): Byte
     public operator fun set(index: Int, value: Byte)
+    public operator fun iterator(): ByteIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class ShortArray private constructor() {
+public class ShortArray {
     public val size: Int
     public operator fun get(index: Int): Short
     public operator fun set(index: Int, value: Short)
+    public operator fun iterator(): ShortIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class IntArray private constructor() {
+public class IntArray {
     public val size: Int
     public operator fun get(index: Int): Int
     public operator fun set(index: Int, value: Int)
+    public operator fun iterator(): IntIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class LongArray private constructor() {
+public class LongArray {
     public val size: Int
     public operator fun get(index: Int): Long
     public operator fun set(index: Int, value: Long)
+    public operator fun iterator(): LongIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class FloatArray private constructor() {
+public class FloatArray {
     public val size: Int
     public operator fun get(index: Int): Float
     public operator fun set(index: Int, value: Float)
+    public operator fun iterator(): FloatIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
-public class DoubleArray private constructor() {
+public class DoubleArray {
     public val size: Int
     public operator fun get(index: Int): Double
     public operator fun set(index: Int, value: Double)
+    public operator fun iterator(): DoubleIterator
+    @GoIntrinsic("make(\$R, \$0)")
+    public constructor(size: Int)
 }
 
 public fun <T> arrayOf(vararg elements: T): Array<T>
@@ -69,3 +98,25 @@ public fun longArrayOf(vararg elements: Long): LongArray
 public fun floatArrayOf(vararg elements: Float): FloatArray
 public fun doubleArrayOf(vararg elements: Double): DoubleArray
 public fun <T> arrayOfNulls(size: Int): Array<T?>
+
+/** Only meaningful as the source of a `for` loop (`for (i in a.indices)`). */
+public val Array<*>.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val BooleanArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val CharArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val ByteArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val ShortArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val IntArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val LongArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val FloatArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+public val DoubleArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
+
+/** Only meaningful as the source of a `for` loop: `for ((i, x) in a.withIndex())`. */
+public fun <T> Array<T>.withIndex(): Iterable<IndexedValue<T>>
+public fun BooleanArray.withIndex(): Iterable<IndexedValue<Boolean>>
+public fun CharArray.withIndex(): Iterable<IndexedValue<Char>>
+public fun ByteArray.withIndex(): Iterable<IndexedValue<Byte>>
+public fun ShortArray.withIndex(): Iterable<IndexedValue<Short>>
+public fun IntArray.withIndex(): Iterable<IndexedValue<Int>>
+public fun LongArray.withIndex(): Iterable<IndexedValue<Long>>
+public fun FloatArray.withIndex(): Iterable<IndexedValue<Float>>
+public fun DoubleArray.withIndex(): Iterable<IndexedValue<Double>>

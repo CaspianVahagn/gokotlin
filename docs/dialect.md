@@ -20,7 +20,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 | D10 | `Nothing` | function ends with `panic` | |
 | D11 | `T?` (reference) | `*T` / interface value, `nil` | |
 | D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int` |
-| D13 | `List<T>` / `MutableList<T>` | `[]T` | Mutability is enforced by the Kotlin type checker only. |
+| D13 | `List<T>` / `MutableList<T>` | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach) | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder, see [Collections](#collections-s2-03) and [ADR-0004](adr/0004-mutablelist-representation.md). |
 | D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). Provide `LinkedMap` in stdlib if needed. |
 | D15 | `Set<T>` | `map[T]struct{}` | |
 | D16 | class | `struct` + pointer receiver; reference = `*T` | |
@@ -84,7 +84,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - A subject that is a variable or parameter is used directly. Any other subject (`when (f())`) is evaluated exactly once into `_t<n>` first.
 - Repeating a constant (`1 -> ..; 1, 2 -> ..`) is legal Kotlin; the compiler keeps the first occurrence and drops the later ones, because Go rejects duplicate cases.
 - `break` / `continue` inside a `when` that became a `switch` still refer to the enclosing loop; the loop then gets a Go label (`break loop`), see labels below.
-- `x in a..b` / `x !in a until b` are comparisons (`x >= a && x <= b`, `x < a || x >= b`), no range object is created. Only ranges written inline are supported (not `x in someRange`, not `downTo`); `in collection` arrives with S2-03.
+- `x in a..b` / `x !in a until b` are comparisons (`x >= a && x <= b`, `x < a || x >= b`), no range object is created. Only ranges written inline are supported (not `x in someRange`, not `downTo`). `x in collection` / `x !in collection` is `slices.Contains(xs, x)` for a list and a set / map lookup for a set (see Collections).
 - An exhaustive `when` without `else` (Boolean, enum, sealed) needs the `NoWhenBranchMatchedException` path and is not supported yet (S3-04, S3-07).
 
 ### Loops and ranges (S1-04)
@@ -104,7 +104,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - Empty ranges (`5..1`, `3 until 3`) simply do not run. `step` must be a positive constant (a non-constant step is reported; the run-time check arrives with S4), and `reversed()` of a stepped progression is not supported.
 - **Differences:** `Int` is 64 bit (D1), so `a..Int.MAX_VALUE` terminates but a `Long` range ending at `Long.MAX_VALUE` would never end; ranges are never objects, so `val r = 1..5`, `for (i in r)` and `r.first` are reported as unsupported.
 - Go labels are only written for loops that a `break` / `continue` really has to name (an unused label is a Go error); Kotlin labels that repeat in one function are numbered (`a`, `a2`).
-- `continue` inside `do { } while` is not supported yet (it would skip the condition). `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration with the collections (S2-03).
+- `continue` inside `do { } while` is not supported yet (it would skip the condition). `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration are in [Collections](#collections-s2-03).
 
 ### Local functions, lambdas, closures (S1-07, S1-08)
 
@@ -157,7 +157,7 @@ fun sum(vararg xs: Int)                       // sum(1, 2) / sum(*arr)  -> sum(1
 - `vararg x: T` is the Go variadic `x ...T` (inside the function `x` is `[]T`; `Array<T>` / `IntArray` are Go slices). Elements are separate arguments, `*arr` alone is `arr...`, a mix is `append(append([]T{a}, arr...), b)...`.
 - **Difference:** `f(*arr)` passes the slice itself (`arr...`), Kotlin copies the array: a callee that writes into its `vararg` parameter changes the caller's array. A spread mixed with other elements does copy.
 - A `vararg` parameter that is not the last one is reported as unsupported (a Go variadic is last; pass the following parameters positionally by reordering the declaration).
-- Arrays are only what `vararg` needs so far: `arrayOf` / `intArrayOf` ... literals, `size`, `a[i]` and `a[i] = v`. Constructors with a size, `for (x in array)` and the array functions come with the collections (S2-03).
+- Arrays are Go slices: `arrayOf` / `intArrayOf` ... literals, `IntArray(n)` (and the other primitive arrays) is `make([]int, n)`, `size`, `a[i]`, `a[i] = v`, `a.indices`, `for (x in a)`, `a.withIndex()`. The rest of the array API (`copyOf`, `fill`, `Array(n) { }`) is not there yet (Q53).
 - Defaults of constructors (S3-01), of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
 
 ### Names (S1-10)
@@ -229,6 +229,40 @@ function. Guarantees and limits:
   receivers (`this` is the receiver local); on classes after S3-01.
 - Not yet: `reified` type parameters with `is T` (needs `Any`, S3-08), inline properties and inline classes (S3-14), generic inline
   functions whose type argument is not a primitive or `String`.
+
+### Collections (S2-03)
+
+| Kotlin | Go |
+|---|---|
+| `List<T>`, `Collection<T>`, `Iterable<T>` | `[]T` |
+| `MutableList<T>` | `*[]T`; a bare `[]T` for a local that is not shared (below) |
+| `Map<K, V>`, `MutableMap<K, V>` | `map[K]V` |
+| `Set<T>`, `MutableSet<T>` | `map[T]struct{}` |
+| `listOf(1, 2)`, `emptyList<Int>()` | `[]int{1, 2}`, `[]int{}` |
+| `val xs = mutableListOf(1, 2); xs.add(3)` | `xs := []int{1, 2}; xs = append(xs, 3)` |
+| `mapOf("a" to 1)`, `mutableMapOf<K, V>()` | `map[string]int{"a": 1}`, `map[K]V{}` (never nil, writes are safe) |
+| `setOf(1)`, `mutableSetOf<Int>()` | `map[int]struct{}{1: {}}`, `map[int]struct{}{}` |
+| `xs.size`, `xs.isEmpty()`, `xs[i]`, `xs[i] = v`, `xs.lastIndex` | `len(xs)`, `len(xs) == 0`, `xs[i]`, `xs[i] = v`, `len(xs) - 1` |
+| `xs.add(v)`, `xs.addAll(ys)`, `xs.removeAt(i)`, `xs.remove(v)`, `xs.clear()` | `xs = append(xs, v)`, `append(xs, ys...)`, `slices.Delete(xs, i, i+1)`, `slices.Index` + `slices.Delete`, `xs = xs[:0]` |
+| `x in xs`, `x !in xs`, `xs.indexOf(x)` | `slices.Contains(xs, x)`, `!slices.Contains(xs, x)`, `slices.Index(xs, x)` |
+| `m[k] = v`, `m.put(k, v)`, `m.remove(k)`, `m.clear()`, `m.size` | `m[k] = v`, `m[k] = v`, `delete(m, k)`, `clear(m)`, `len(m)` |
+| `m.containsKey(k)`, `m.getOrDefault(k, d)`, `s.contains(x)` | `rt.HasKey(m, k)`, `rt.GetOrDefault(m, k, d)`, `rt.HasKey(s, x)` |
+| `m.getOrPut(k) { v }`, `m.getValue(k)` | `if !rt.HasKey(m, k) { m[k] = v }` then `m[k]`, `m[k]` |
+| `s.add(x)`, `s.remove(x)`, `s.clear()` | `s[x] = struct{}{}`, `delete(s, x)`, `clear(s)` |
+| `buildList { add(1) }`, `buildMap { put(1, 2) }` | the body on a local `[]int` / `map[int]int`, no builder object |
+| `for (x in xs)` (list, set, array, string) | `for _, x := range xs` (a set: `for x := range s`) |
+| `for ((i, x) in xs.withIndex())`, `for (i in xs.indices)` | `for i, x := range xs`, `for i := 0; i < len(xs); i++` (the length is read once) |
+| `for ((k, v) in m)`, `for (k in m.keys)`, `for (v in m.values)` | `for k, v := range m`, `for k := range m`, `for _, v := range m` |
+
+- **Aliasing ([ADR-0004](adr/0004-mutablelist-representation.md)).** A `MutableList` is a reference, as in Kotlin: what a callee, a closure, a property or another variable adds is seen by the owner. A list that is passed to a function taking `MutableList`, assigned to another variable, stored in a property or in another collection is a pointer (`xs := &[]int{}`, `fill(xs)`, `*l = append(*l, 1)`); a local list that only the function itself uses stays a bare slice. Which one a variable is, is the compiler's choice and changes nothing observable.
+- A `List` parameter given a `MutableList` receives the slice as it is at the call; a `List` that is *kept* does not follow later `add`s of the list it came from. Keep the `MutableList` for that.
+- **Iteration order of maps and sets is Go's, unspecified and randomised (D14).** Programs must not depend on it; tests print sorted keys or use single entries. Strings are iterated by code point (`for (c in s)` is `for _, c := range s`, a Go `rune` is a Kotlin `Char`).
+- **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `m.getValue(k)` of a missing key is the zero value (Kotlin throws); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
+- **Not supported yet (reported at the call):** `m[k]` (it is `V?`, nullable types are S3-09: use `getOrDefault` / `getValue`); printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type (Q11); `Pair` as a value (S2-08); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
+
+### `@GoIntrinsic` (S2-06)
+
+A stdlib function without a body is mapped onto Go by `@GoIntrinsic("template")` (`stdlib/README.md#goIntrinsic`). It is stdlib-internal, not a user API: Go libraries are called through the bindings of S5. The call becomes the Go expression of the template, with the import added once per file; no wrapper function exists in the output.
 
 ## Stage S3 · Classes and types
 

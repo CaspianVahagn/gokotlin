@@ -6,7 +6,10 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -17,6 +20,7 @@ import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.functions
+import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -29,7 +33,8 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * hidden induction variables, nothing a Go `for` header can be recognised from.
  *
  * Recognised: `a..b`, `a until b`, `a..<b`, `b downTo a`, each with `step <constant>`, and `reversed()` on those with step 1.
- * Everything else (`for (x in list)`, a range kept in a variable, a non-constant step) is reported as an unsupported construct.
+ * `for (i in xs.indices)` is `0 until xs.size`. A loop over a collection (S2-03: `for (x in xs)`, `withIndex()`, a map, `keys`, `values`, a set, an array, a string) becomes
+ * a Go `range` loop, see [rangeOver]. Everything else (a range kept in a variable, a non-constant step) is reported as an unsupported construct.
  *
  * Result (see [GoktOrigins.RANGE_FOR]): `{ [val _tN = bound]; var i = first; while (i <cmp> bound) { body; i = step } }`.
  * Operands are evaluated once and in order: a bound that is not stable (a call, a read of a `var`) is first stored in a
@@ -38,6 +43,13 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 class ForLoopsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, IrKit(ctx)))
+    }
+
+    private companion object {
+        val MAPS = setOf("Map", "MutableMap")
+        val SETS = setOf("Set", "MutableSet")
+        val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection", "Iterable", "MutableIterable")
+        val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 
     /** `first` ... `last` walked by [step] (absolute value) upwards or downwards. [exclusive]: `last` itself is not visited (up only). */
@@ -74,13 +86,12 @@ class ForLoopsLowering : GoktLowering {
             val source = iterCall.arguments.getOrNull(0) ?: return null
             val body = loop.body as? IrContainerExpression ?: return null
             val loopVar = body.statements.getOrNull(0) as? IrVariable ?: return null
+            // `for ((a, b) in xs)`: the element is a `<destruct>` temporary read by `component1()` / `component2()`
+            if (loopVar.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE) return rangeOver(block, owner, source, loop, body)
             if (loopVar.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE) return null
 
             val prog = progression(source)
-            if (prog == null) {
-                report(block, "for loop over ${source.type.fq() ?: source.type} (only ranges `a..b`, `until`, `downTo`, `step` are supported before S2-03)")
-                return null
-            }
+            if (prog == null) return rangeOver(block, owner, source, loop, body)
             val stmts = ArrayList<IrStatement>()
             // evaluation order: first, then last. A bound that must not be re-evaluated per iteration goes to a temporary.
             var first = prog.first
@@ -116,6 +127,108 @@ class ForLoopsLowering : GoktLowering {
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
         }
 
+        // ------------------------------------------------------------ collections (S2-03)
+
+        /**
+         * `for (x in xs)`, `for ((i, x) in xs.withIndex())`, `for ((k, v) in map)`, `for (k in map.keys)` ... -> a Go `range` loop, see
+         * [GoktOrigins.RANGE_VALUE]. The collection is evaluated once (Go does the same); one that needs statements first is stored in a temporary.
+         */
+        private fun rangeOver(block: IrBlock, owner: IrFunction, source: IrExpression, loop: IrWhileLoop, body: IrContainerExpression): IrExpression? {
+            val first = body.statements[0] as IrVariable
+            val destructured = first.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE
+            val vars = ArrayList<IrVariable?>()      // component 1, component 2 of a destructured element
+            var next = 1
+            if (destructured) {
+                while (next < body.statements.size) {
+                    val v = body.statements[next] as? IrVariable ?: break
+                    val c = v.initializer as? IrCall ?: break
+                    val index = componentIndex(c) ?: break
+                    if ((c.arguments.getOrNull(0) as? IrGetValue)?.symbol != first.symbol) break
+                    while (vars.size < index) vars += null
+                    vars[index - 1] = v
+                    next++
+                }
+            }
+            val rest = body.statements.drop(next)
+
+            // which collection, and which part of it the loop variables are
+            var coll = source
+            val srcType = source.type.fq()
+            val origin: IrStatementOrigin
+            val loopVars: List<IrVariable>
+            val call = source as? IrCall
+            fun blank(i: Int) = vars.getOrNull(i) ?: dummy(owner, first, "_")
+            when {
+                call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && isCollectionsFunction(call) -> {
+                    if (!destructured) { report(block, "for loop over withIndex() without destructuring (an IndexedValue object does not exist; write `for ((i, x) in xs.withIndex())`)"); return null }
+                    coll = call.arguments[0]!!
+                    origin = GoktOrigins.RANGE_PAIR
+                    loopVars = listOf(blank(0), blank(1))
+                }
+                call != null && isMapPart(call, "<get-keys>") -> {
+                    if (destructured) return notSupported(block, source)
+                    coll = call.arguments[0]!!
+                    origin = GoktOrigins.RANGE_KEY
+                    loopVars = listOf(first)
+                }
+                call != null && isMapPart(call, "<get-values>") -> {
+                    if (destructured) return notSupported(block, source)
+                    coll = call.arguments[0]!!
+                    origin = GoktOrigins.RANGE_VALUE
+                    loopVars = listOf(first)
+                }
+                srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in MAPS -> {
+                    if (!destructured) { report(block, "for loop over a map entry object (an Entry does not exist at run time; write `for ((k, v) in map)`, S2-08)"); return null }
+                    origin = GoktOrigins.RANGE_PAIR
+                    loopVars = listOf(blank(0), blank(1))
+                }
+                destructured -> return notSupported(block, source)
+                srcType != null && srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in SETS -> {
+                    origin = GoktOrigins.RANGE_KEY
+                    loopVars = listOf(first)
+                }
+                srcType != null && (srcType.startsWith("kotlin.collections.") && srcType.removePrefix("kotlin.collections.") in LISTS || srcType in ARRAYS || srcType == "kotlin.String") -> {
+                    origin = GoktOrigins.RANGE_VALUE
+                    loopVars = listOf(first)
+                }
+                else -> return notSupported(block, source)
+            }
+            for (v in loopVars) { v.initializer = null; v.origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE }
+
+            val stmts = ArrayList<IrStatement>()
+            if (!noControlFlow(coll)) {
+                val t = kit.temp(owner, coll)
+                stmts += t
+                coll = kit.read(t, coll)
+            }
+            val user = rest
+            val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
+            loop.condition = coll
+            loop.origin = origin
+            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, loopVars + userStmts)
+            stmts += loop
+            return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        private fun notSupported(block: IrBlock, source: IrExpression): IrExpression? {
+            report(block, "for loop over ${source.type.fq() ?: source.type} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
+            return null
+        }
+
+        private fun componentIndex(c: IrCall): Int? = (c.origin as? IrStatementOrigin.COMPONENT_N)?.index
+
+        private fun isCollectionsFunction(c: IrCall): Boolean = (c.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() in setOf("kotlin.collections", "kotlin")
+
+        /** The getter `keys` / `values` of a `Map`. */
+        private fun isMapPart(c: IrCall, getter: String): Boolean {
+            val f = c.symbol.owner
+            val owner = c.arguments.getOrNull(0)?.type?.fq()?.removePrefix("kotlin.collections.")
+            return f.name.asString() == getter && owner in MAPS && c.arguments.size == 1
+        }
+
+        private fun dummy(owner: IrFunction, at: IrElement, name: String): IrVariable =
+            buildVariable(owner, at.startOffset, at.endOffset, IrDeclarationOrigin.FOR_LOOP_VARIABLE, Name.identifier(name), ctx.irBuiltIns.anyNType, isVar = false)
+
         /** True when evaluating [e] needs no statement of its own (no `if`/`when`/block inside), so it may stay a loop initializer. */
         private fun noControlFlow(e: IrExpression): Boolean {
             var ok = true
@@ -134,6 +247,7 @@ class ForLoopsLowering : GoktLowering {
         private fun progression(e: IrExpression): Prog? {
             simpleRange(e)?.let { return Prog(it.first, it.last, down = false, exclusive = it.exclusive, step = 1, at = e) }
             val call = e as? IrCall ?: return null
+            indicesOf(call)?.let { return it }
             val args = call.arguments
             when {
                 isRangesFunction(e, "downTo") && args.size == 2 -> return Prog(args[0]!!, args[1]!!, down = true, exclusive = false, step = 1, at = e)
@@ -154,6 +268,19 @@ class ForLoopsLowering : GoktLowering {
                 }
             }
             return null
+        }
+
+        /** `xs.indices` of a collection or array: `0 until xs.size`. */
+        private fun indicesOf(call: IrCall): Prog? {
+            val f = call.symbol.owner
+            if (f.name.asString() != "<get-indices>" || call.arguments.size != 1) return null
+            val recv = call.arguments[0] ?: return null
+            val cls = recv.type.classOrNull?.owner ?: return null
+            val size = cls.properties.firstOrNull { it.name.asString() == "size" }?.getter ?: return null
+            val last = IrCallImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, size.symbol, 0, IrStatementOrigin.GET_PROPERTY, null)
+            last.arguments[0] = recv
+            val zero = IrConstImpl(call.startOffset, call.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, 0)
+            return Prog(zero, last, down = false, exclusive = true, step = 1, at = call)
         }
 
         /** `e - 1` in the type of [e]: constants are folded, otherwise a call of the type's `minus`. */

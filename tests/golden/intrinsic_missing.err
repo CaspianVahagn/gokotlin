@@ -1,0 +1,1 @@
+intrinsic_missing.kt:7:13: error: unsupported: call of unmapped: a function without a body needs a `@GoIntrinsic("...")` Go mapping

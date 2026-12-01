@@ -1,0 +1,6 @@
+collections_unsupported.kt:4:5: error: unsupported: map key type kotlin.Double (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)
+collections_unsupported.kt:5:5: error: unsupported: set element type kotlin.collections.List (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)
+collections_unsupported.kt:6:13: error: unsupported: kotlin.collections.MutableList passed as Any? (printing a collection needs its toString, S3-12)
+collections_unsupported.kt:7:13: error: unsupported: call to kotlin.collections.MutableMap.get has no Go mapping (`map[key]` is `V?`, which needs nullable types, S3-09; use getOrDefault(key, default) or getValue(key))
+collections_unsupported.kt:8:20: error: unsupported: the result of removeAt (it is the Go statement `$0 = slices.Delete($0, $1, $1 + 1)`, which has no value; Q63)
+collections_unsupported.kt:9:24: error: unsupported: call to kotlin.collections.Set.toString has no Go mapping
