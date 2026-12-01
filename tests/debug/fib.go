@@ -19,6 +19,7 @@ func Fib(n int) int {
 	return Fib(prev) + Fib(n-2)
 }
 
+//line fib.kt:7:1
 func main() {
 //line fib.kt:7:1
 	defer rt.Uncaught()

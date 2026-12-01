@@ -1,0 +1,2 @@
+Exception in thread "main" IllegalStateException: too small: 3
+precondition_panic.kt:2

@@ -24,6 +24,7 @@ func Sign(x int) string {
 	return s
 }
 
+//line expr_if.kt:6:1
 func Classify(x int) string {
 	var _t1 string
 //line expr_if.kt:7:17
@@ -45,6 +46,7 @@ func Classify(x int) string {
 	return c
 }
 
+//line expr_if.kt:11:1
 func Early(c bool) int {
 	var _t1 int
 //line expr_if.kt:12:17
@@ -60,6 +62,7 @@ func Early(c bool) int {
 	return v + 1
 }
 
+//line expr_if.kt:16:1
 func Pick(c bool, a int, b int) int {
 //line expr_if.kt:16:45
 	var _t1 int
@@ -107,6 +110,7 @@ func CondIf(a int) int {
 	return 0
 }
 
+//line expr_if.kt:28:1
 func Loop() int {
 	i := 0
 	for {
@@ -131,6 +135,7 @@ func Loop() int {
 	return i
 }
 
+//line expr_if.kt:36:1
 func Nested(a int, b int) int {
 	var _t1 int
 //line expr_if.kt:37:17
@@ -153,6 +158,7 @@ func Nested(a int, b int) int {
 	return r
 }
 
+//line expr_if.kt:44:1
 func main() {
 //line expr_if.kt:44:1
 	defer rt.Uncaught()

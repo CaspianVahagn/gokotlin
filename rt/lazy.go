@@ -6,20 +6,32 @@ import "sync"
 // holds the lock while it runs the initialiser (Kotlin's default synchronized mode: concurrent readers wait for one computation). When the
 // initialiser panics the value stays unset, so the next Get runs it again, as Kotlin does when its initialiser throws. (sync.Once would not do
 // that: it counts a panicking call as done.)
+//
+// The lock is the default of Kotlin's `lazy(initializer)` (LazyThreadSafetyMode.SYNCHRONIZED); a Lazy made by NewLazyUnsynchronized has none
+// (LazyThreadSafetyMode.NONE, S3-24). PUBLICATION is the locked one too: a stronger guarantee than Kotlin's.
 type Lazy[T any] struct {
-	mu    sync.Mutex
-	init  func() T
-	value T
-	done  bool
+	mu             sync.Mutex
+	unsynchronized bool // no lock (NONE); the zero value is the locked Lazy
+	init           func() T
+	value          T
+	done           bool
 }
 
 // NewLazy is `lazy(initializer)`.
 func NewLazy[T any](init func() T) *Lazy[T] { return &Lazy[T]{init: init} }
 
+// NewLazyUnsynchronized is `lazy(LazyThreadSafetyMode.NONE, initializer)`: the same value and retry rule as NewLazy, without the lock, so
+// concurrent first reads race (Kotlin's contract for NONE: the caller guarantees one thread reads it).
+func NewLazyUnsynchronized[T any](init func() T) *Lazy[T] {
+	return &Lazy[T]{init: init, unsynchronized: true}
+}
+
 // Get is the value of the Lazy: computed by the initialiser on the first call, then the same value.
 func (l *Lazy[T]) Get() T {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	if !l.unsynchronized {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+	}
 	if !l.done {
 		l.value = l.init()
 		l.done = true

@@ -64,6 +64,7 @@ func (b *BaseBase) Call() string {
 	return b.self.F(3)
 }
 
+//line extensions_members.kt:7:9
 func (b *BaseBase) Label(i int) string {
 //line extensions_members.kt:7:27
 	return "L" + strconv.Itoa(i)
@@ -227,6 +228,7 @@ func (c Color) Tag() string {
 	return colorTag[c]
 }
 
+//line extensions_members.kt:45:5
 func (c Color) Wrap(s string) string {
 //line extensions_members.kt:45:55
 	return c.Tag() + "(" + s + ")"

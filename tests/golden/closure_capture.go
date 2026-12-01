@@ -17,6 +17,7 @@ func MakeCounter() func() int {
 	}
 }
 
+//line closure_capture.kt:9:1
 func Add(a int, b int) int {
 //line closure_capture.kt:9:42
 	return a*10 + b

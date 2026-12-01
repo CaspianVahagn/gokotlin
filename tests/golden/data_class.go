@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/gokotlin/gokotlin/rt"
@@ -266,9 +267,71 @@ func (t *Tagged) Equals(other any) bool {
 	return true
 }
 
-//line data_class.kt:14:1
+//line data_class.kt:15:1
+type Measure struct {
+	V float64
+	F float32
+}
+
+//line data_class.kt:15:19
+func NewMeasure(v float64, f float32) *Measure {
+//line data_class.kt:15:19
+	return &Measure{V: v, F: f}
+}
+
+//line data_class.kt:15:1
+func (m *Measure) Copy(v float64, f float32) *Measure {
+//line data_class.kt:15:1
+	return NewMeasure(v, f)
+}
+
+//line data_class.kt:15:1
+func (m *Measure) String() string {
+//line data_class.kt:15:1
+	return "Measure(v=" + rt.FormatDouble(m.V) + ", f=" + rt.FormatFloat(m.F) + ")"
+}
+
+//line data_class.kt:15:1
+func (m *Measure) HashCode() int {
+//line data_class.kt:15:1
+	result := rt.HashDouble(m.V)
+//line data_class.kt:15:1
+	result = result*31 + rt.HashFloat(m.F)
+//line data_class.kt:15:1
+	return result
+}
+
+//line data_class.kt:15:1
+func (m *Measure) Equals(other any) bool {
+//line data_class.kt:15:1
+	if m == other {
+//line data_class.kt:15:1
+		return true
+	}
+//line data_class.kt:15:1
+	if !rt.Is[*Measure](other) {
+//line data_class.kt:15:1
+		return false
+	}
+//line data_class.kt:15:1
+	_t1 := other.(*Measure)
+//line data_class.kt:15:1
+	if !rt.EqDouble(m.V, _t1.V) {
+//line data_class.kt:15:1
+		return false
+	}
+//line data_class.kt:15:1
+	if !rt.EqFloat(m.F, _t1.F) {
+//line data_class.kt:15:1
+		return false
+	}
+//line data_class.kt:15:1
+	return true
+}
+
+//line data_class.kt:17:1
 func main() {
-//line data_class.kt:14:1
+//line data_class.kt:17:1
 	defer rt.Uncaught()
 	p := NewP(1, 2)
 	fmt.Println(p.String())
@@ -281,7 +344,7 @@ func main() {
 	fmt.Println(q == p)
 	fmt.Println(rt.Equals(p.Copy(p.X, p.Y), p))
 	a := p.X
-//line data_class.kt:25:13
+//line data_class.kt:28:13
 	b := p.Y
 	fmt.Println(a + b)
 	fmt.Println(rt.Equals(NewNamed(rt.Ptr("ann"), rt.Ptr(3)), NewNamed(rt.Ptr("ann"), rt.Ptr(3))))
@@ -298,4 +361,14 @@ func main() {
 	fmt.Println(rt.Equals(NewTagged(7), NewTagged(7)))
 	fmt.Println(NewP(1, 2).HashCode())
 	fmt.Println(p.HashCode() == NewP(1, 2).HashCode())
+	zero := 0.0
+	nan := zero / zero
+	fmt.Println(rt.Equals(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
+	fmt.Println(!rt.Equals(NewMeasure(nan, 1.0), NewMeasure(nan, 1.0)))
+	fmt.Println(rt.Equals(NewMeasure(0.0, 0.0), NewMeasure(-zero, 0.0)))
+	fmt.Println(rt.Equals(NewMeasure(1.0, 0.0), NewMeasure(1.0, float32(math.Copysign(0, -1)))))
+	fmt.Println(rt.Equals(NewMeasure(1.5, 2.5), NewMeasure(1.5, 2.5)))
+	fmt.Println(rt.Equals(NewMeasure(nan, 0.0), NewMeasure(1.0, 0.0)))
+	fmt.Println(nan == nan)
+	fmt.Println(zero == -zero)
 }

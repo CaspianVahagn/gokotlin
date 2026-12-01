@@ -129,6 +129,7 @@ func (d *Dot) String() string {
 	return "dot " + strconv.Itoa(d.D)
 }
 
+//line equality.kt:21:1
 func Describe(a any) string {
 //line equality.kt:21:55
 	return "value " + rt.ToString(a)

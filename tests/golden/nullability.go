@@ -50,11 +50,13 @@ func NewTop(mid *Mid) *Top {
 //line nullability.kt:9:1
 var Calls = 0
 
+//line nullability.kt:11:1
 func Top_2(t *Top) *Top {
 	Calls++
 	return t
 }
 
+//line nullability.kt:16:1
 func TagOf(t *Top) string {
 //line nullability.kt:16:30
 	_t1 := Top_2(t)
@@ -168,6 +170,7 @@ func FirstWord(s *string) string {
 	return w
 }
 
+//line nullability.kt:25:1
 func MustHave(s *string) string {
 //line nullability.kt:25:36
 	_t1 := s
@@ -311,6 +314,7 @@ func Report(l *Leaf) {
 	fmt.Println("tag " + rt.Str(_t4))
 }
 
+//line nullability.kt:48:1
 func Greet(l *Leaf) {
 	_t1 := l
 //line nullability.kt:49:8
@@ -340,6 +344,7 @@ func Biggest(xs []int) *int {
 	return best
 }
 
+//line nullability.kt:62:1
 func Half(d *float64) *float64 {
 //line nullability.kt:62:33
 	var _t1 *float64

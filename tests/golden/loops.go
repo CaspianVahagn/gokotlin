@@ -91,6 +91,7 @@ func Longs(n int64) {
 	fmt.Println(total)
 }
 
+//line loops.kt:31:1
 func Empty() {
 	for i := 5; i <= 1; i++ {
 //line loops.kt:32:21
@@ -127,6 +128,7 @@ func Sum(n int) int {
 	return s
 }
 
+//line loops.kt:47:1
 func Table(n int) {
 	for i := 1; i <= n; i++ {
 		for j := i; j <= n; j++ {
@@ -135,6 +137,7 @@ func Table(n int) {
 	}
 }
 
+//line loops.kt:55:1
 func WhileLoops() {
 	i := 0
 	for i < 3 {
@@ -163,6 +166,7 @@ func WhileLoops() {
 	fmt.Println(k)
 }
 
+//line loops.kt:73:1
 func main() {
 //line loops.kt:73:1
 	defer rt.Uncaught()

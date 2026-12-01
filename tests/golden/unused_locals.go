@@ -14,6 +14,7 @@ func SideEffect() int {
 	return 7
 }
 
+//line unused_locals.kt:6:1
 func Other(n int) {
 //line unused_locals.kt:8:5
 	var last int64 = 0
@@ -27,6 +28,7 @@ func Other(n int) {
 	_ = t
 }
 
+//line unused_locals.kt:15:1
 func main() {
 //line unused_locals.kt:15:1
 	defer rt.Uncaught()

@@ -51,6 +51,7 @@ func (c *Cat) Label() string {
 	return "cat " + c.Name
 }
 
+//line casts.kt:12:1
 func Kind(a any) string {
 //line casts.kt:12:28
 	var _t1 string
@@ -79,6 +80,7 @@ func Probe(x any) {
 	fmt.Println(Kind(x))
 }
 
+//line casts.kt:23:1
 func AsNamed(x any) string {
 //line casts.kt:23:51
 	return rt.As[Named](x, "Named").Label()
@@ -172,6 +174,7 @@ func MadePair() *Pair2 {
 	return NewPair2(5)
 }
 
+//line casts.kt:61:1
 func FinalOperands() {
 	fmt.Println(rt.Const(NewPair2(1), true))
 	fmt.Println(rt.Const(NewPair2(1), false))
@@ -185,6 +188,7 @@ func FinalOperands() {
 	fmt.Println(rt.Const(MadePair(), false))
 }
 
+//line casts.kt:72:1
 func NarrowedInLambda(x any) func() string {
 //line casts.kt:72:109
 	return func() string {
@@ -209,6 +213,7 @@ func ShowLambda() {
 	fmt.Println(NarrowedInLambda(7)())
 }
 
+//line casts.kt:79:1
 func OnlyFoldedRead() {
 	q := NewPair2(7)
 //line casts.kt:80:5

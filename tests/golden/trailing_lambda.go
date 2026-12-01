@@ -27,11 +27,13 @@ func Fold(start int, n int, step func(int, int) int) int {
 	return acc
 }
 
+//line trailing_lambda.kt:11:1
 func WithLabel(label string, body func()) {
 	fmt.Println(label)
 	body()
 }
 
+//line trailing_lambda.kt:16:1
 func main() {
 //line trailing_lambda.kt:16:1
 	defer rt.Uncaught()

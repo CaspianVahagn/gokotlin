@@ -80,6 +80,7 @@ func (c *Cat) Label() string {
 	return "cat " + c.Name
 }
 
+//line extensions.kt:21:1
 func String_shout(s string) string {
 //line extensions.kt:21:47
 	return strings.ToUpper(s) + "!"
@@ -133,11 +134,13 @@ func StringOrNull_orEmpty2(s *string) string {
 	return _t2
 }
 
+//line extensions.kt:36:5
 func String_getDoubled(s string) string {
 //line extensions.kt:36:24
 	return s + s
 }
 
+//line extensions.kt:39:5
 func Box_getValue(b *Box) int {
 //line extensions.kt:39:19
 	return b.V * 10
@@ -148,6 +151,7 @@ func Box_setValue(b *Box, x int) {
 	b.V = x / 10
 }
 
+//line extensions.kt:44:1
 func main() {
 //line extensions.kt:44:1
 	defer rt.Uncaught()

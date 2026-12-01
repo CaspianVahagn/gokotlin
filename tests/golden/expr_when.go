@@ -29,6 +29,7 @@ func Name(n int) string {
 	return s
 }
 
+//line expr_when.kt:10:1
 func Grade(score int) string {
 	var _t1 string
 	if score >= 90 {
@@ -50,6 +51,7 @@ func Grade(score int) string {
 	return g
 }
 
+//line expr_when.kt:20:1
 func Risky(n int) int {
 	var _t1 int
 //line expr_when.kt:21:13
@@ -70,6 +72,7 @@ func Risky(n int) int {
 	return r + 1
 }
 
+//line expr_when.kt:29:1
 func Both(a bool, b bool) string {
 	var _t1 string
 	if a && b {
@@ -88,6 +91,7 @@ func Both(a bool, b bool) string {
 	return x
 }
 
+//line expr_when.kt:38:1
 func Label(n int) {
 //line expr_when.kt:41:9
 	if n < 0 {
@@ -102,6 +106,7 @@ func Label(n int) {
 	}
 }
 
+//line expr_when.kt:47:1
 func main() {
 //line expr_when.kt:47:1
 	defer rt.Uncaught()

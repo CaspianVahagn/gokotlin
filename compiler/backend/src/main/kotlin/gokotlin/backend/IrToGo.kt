@@ -134,6 +134,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { Ident(it, pos(at)) }
 
+        override fun localFunctionRead(at: IrElement, f: IrSimpleFunction): GoExpr? = local(at, f)?.let { Ident(it, pos(at)) }
+
         override fun pos(e: IrElement): SourcePos? {
             if (e.startOffset < 0) return null
             val fe = file.fileEntry
@@ -165,7 +167,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
          * initialisation by dependency, not by text (docs/dialect.md); the exported/unexported naming is S1-10.
          */
         private fun property(p: IrProperty, decls: MutableList<GoDecl>) {
-            if (p.isDelegated) { unsupported(p, "delegated property ${p.name} (S3-16)"); return }
+            // `val x by lazy` (S3-24): the backing field holds the Lazy, a package variable of the property's name; its getter reads the value (DelegationLowering)
+            if (p.isDelegated && p.backingField?.let { TypeMapper.isLazy(it.type) } != true) {
+                unsupported(p, "delegated property ${p.name} by something other than lazy (S3-16, S3-24: only `by lazy`)"); return
+            }
             // an extension property has no backing field: its accessors are functions with the receiver first (S3-10)
             p.backingField?.let { backingVariable(p, it, decls) }
             for (accessor in listOfNotNull(p.getter, p.setter)) {
@@ -328,7 +333,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
                 override fun visitConstructorCall(expression: IrConstructorCall) {
-                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found += it.symbol }
+                    (expression.symbol.owner.parent as? IrClass)?.let { names.anonymousObject(it) }?.captures?.forEach { found += (it as? IrValueDeclaration)?.symbol ?: (it as IrSimpleFunction).symbol }
                     super.visitConstructorCall(expression)
                 }
             }, null)
@@ -393,7 +398,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 else -> false
             }
             if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
-            return (if (target!!.parent is IrFile) topLevel(e, target) else local(e, target))?.let { Ident(it, pos(e)) }
+            if (target!!.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
+            return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { Ident(it, pos(e)) }
         }
 
         // ------------------------------------------------------------ statements
@@ -478,8 +484,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** `x = v`; `x++` / `x--` / `x += v` when the IR is exactly the desugared form of those (readability, same meaning). */
         private fun setValue(e: IrSetValue): GoStmt? {
             val v = (if (lists.isPrivate(e.symbol)) listValue(e.value) else exprAs(e.value, e.symbol.owner.type)) ?: return null
-            val n = local(e, e.symbol.owner) ?: return null
-            return assignment(Ident(n), e.origin, e.value, v, pos(e)) { (it as? IrGetValue)?.symbol == e.symbol }
+            val target = classes.capturedRead(e, e.symbol.owner) ?: Ident(local(e, e.symbol.owner) ?: return null)
+            return assignment(target, e.origin, e.value, v, pos(e)) { (it as? IrGetValue)?.symbol == e.symbol }
         }
 
         /** [isSelf]: tells whether an IR expression reads the assigned variable or field (the `x` of `x = x + 1`). */
@@ -496,6 +502,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** The same variable or field path, ignoring positions. */
         private fun sameTarget(a: GoExpr, b: GoExpr): Boolean = when {
             a is Ident && b is Ident -> a.name == b.name
+            a is Star && b is Star -> sameTarget(a.x, b.x)
             a is Selector && b is Selector -> a.sel == b.sel && sameTarget(a.x, b.x)
             else -> false
         }
@@ -1223,8 +1230,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
 
         private fun floatLit(c: IrConst, v: Double, p: SourcePos?, text: String? = null): GoExpr? =
             if (v.isNaN() || v.isInfinite()) { unsupported(c, "non-finite ${TypeMapper.describe(c.type)} constant"); null }
-            else if (v < 0 || (v == 0.0 && 1 / v < 0)) Unary("-", BasicLit(LitKind.FLOAT, text?.removePrefix("-") ?: (-v).toString(), p), p)
+            else if (v == 0.0 && 1 / v < 0) Operators.negativeZero(TypeMapper.fqName(c.type), p, imports) // a Go constant has no sign of zero (S3-25)
+            else if (v < 0) Unary("-", BasicLit(LitKind.FLOAT, text?.removePrefix("-") ?: (-v).toString(), p), p)
             else BasicLit(LitKind.FLOAT, text ?: v.toString(), p)
+
 
         private fun charLit(c: IrConst, v: Char, p: SourcePos?): GoExpr? {
             val text = when {
@@ -1269,7 +1278,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     if (file == null || file !in userFiles) { unsupported(c, "call to ${callee.name} outside user code"); return null }
                     userCall(c, callee, topLevel(c, callee), p)
                 }
-                is CalleeKind.LocalFunction -> userCall(c, callee, local(c, callee), p)
+                is CalleeKind.LocalFunction -> {
+                    val captured = classes.capturedRead(c, callee) // a local function of the enclosing function, held by an anonymous object (S3-26)
+                    userCall(c, callee, if (captured == null) local(c, callee) else "", p, captured)
+                }
                 is CalleeKind.Invoke -> {
                     val fn = expr(args[0] ?: return null) ?: return null
                     Call(fn, goArgs(c, args.drop(1)) ?: return null, pos = p)
@@ -1435,14 +1447,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
 
         /** A call of a user function (top-level or local): positional arguments, a trailing `vararg` as a Go variadic (S1-06). */
-        private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?): GoExpr? {
+        private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?, target: GoExpr? = null): GoExpr? {
             if (name == null) return null
             val args = callArgs(c, callee, p) ?: return null
             val targs = if (callee.typeParameters.isEmpty()) emptyList() else {
                 val given = c.typeArguments.map { it ?: run { unsupported(c, "call of ${callee.name} without all its type arguments"); return null } }
                 typeArguments(c, callee, callee.typeParameters, given, args) ?: return null
             }
-            return Call(Ident(name), args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
+            return Call(target ?: Ident(name), args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
         }
 
         /**
@@ -1740,8 +1752,24 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             }
         }
 
+        /**
+         * The `==` / `!=` of the generated `equals` of a data class over a Double or a Float field (S3-25, Q117): the comparison is
+         * `rt.EqDouble` / `rt.EqFloat`, which Kotlin/JVM has (NaN equals NaN, 0.0 is not -0.0). The `==` of user code stays IEEE.
+         */
+        private fun dataClassFloatEquality(args: List<IrExpression>, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
+            val fn = currentFn
+            if (fn == null || fn.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER || fn.name.asString() != "equals") return null
+            if ((kind.op != "==" && kind.op != "!=") || args.size != 2) return null
+            val fq = TypeMapper.fqName(args[0].type)
+            if ((fq != "kotlin.Double" && fq != "kotlin.Float") || TypeMapper.fqName(args[1].type) != fq) return null
+            val helper = if (fq == "kotlin.Float") "EqFloat" else "EqDouble"
+            val eq = Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+            return if (kind.op == "!=") Unary("!", eq, p) else eq
+        }
+
         private fun operator(c: IrCall, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
             val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
+            dataClassFloatEquality(args, kind, p)?.let { return it }
             // `p == null` of a class reference is a nil test (D11); `a == b` of two references of one class is pointer equality (the class has no `equals`, S3-12)
             if (!kind.unary && (kind.op == "==" || kind.op == "!=")) {
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }

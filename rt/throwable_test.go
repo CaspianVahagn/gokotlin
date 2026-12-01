@@ -180,3 +180,31 @@ func TestOverriddenMessageIsUsed(t *testing.T) {
 		t.Fatalf("Error() = %q", got)
 	}
 }
+
+func TestNotImplementedError(t *testing.T) {
+	tests := []struct {
+		name    string
+		e       Throwable
+		text    string
+		isError bool
+		isExc   bool
+	}{
+		{"default message", NewNotImplementedErrorDefault(), "NotImplementedError: An operation is not implemented.", true, false},
+		{"reason", NewNotImplementedError(str("An operation is not implemented: later"), nil), "NotImplementedError: An operation is not implemented: later", true, false},
+		{"no message", NewNotImplementedError(nil, nil), "NotImplementedError", true, false},
+		{"cause", NewNotImplementedErrorCause(NewIllegalStateException(str("c"), nil)), "NotImplementedError: IllegalStateException: c", true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.e.Error(); got != tt.text {
+				t.Errorf("Error() = %q, want %q", got, tt.text)
+			}
+			if got := Is[Error](tt.e); got != tt.isError {
+				t.Errorf("is Error = %v, want %v", got, tt.isError)
+			}
+			if got := Is[Exception](tt.e); got != tt.isExc {
+				t.Errorf("is Exception = %v, want %v", got, tt.isExc)
+			}
+		})
+	}
+}

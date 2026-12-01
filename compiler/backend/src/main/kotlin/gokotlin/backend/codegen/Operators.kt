@@ -36,6 +36,14 @@ object Operators {
         "kotlin.Boolean" to "HashBool", "kotlin.Double" to "HashDouble", "kotlin.Float" to "HashFloat", "kotlin.String" to "HashString",
     )
 
+    /**
+     * `-0.0`, which a Go constant cannot be (constants have no sign of zero): `math.Copysign(0, -1)`, a float32 for a Float (S3-25).
+     */
+    fun negativeZero(resultFq: String?, pos: SourcePos?, imports: ImportRegistry): GoExpr {
+        val zero = Call(Selector(Ident(imports.use("math")), "Copysign"), listOf(BasicLit(LitKind.INT, "0", pos), Unary("-", BasicLit(LitKind.INT, "1", pos), pos)), pos = pos)
+        return if (resultFq == "kotlin.Float") Conversion(GoType.Named(null, "float32"), zero, pos) else zero
+    }
+
     fun member(owner: String, name: String, resultFq: String?, args: List<Operand>, pos: SourcePos?, imports: ImportRegistry): OpResult {
         val recv = args[0]
         val other = args.getOrNull(1)
@@ -80,7 +88,12 @@ object Operators {
                 }
                 return ok(Binary(ARITH.getValue(name), l, r, pos))
             }
-            name == "unaryMinus" -> return ok(Unary("-", convTo(recv, resultFq, pos) ?: return fail(), pos))
+            name == "unaryMinus" -> {
+                val x = convTo(recv, resultFq, pos) ?: return fail()
+                // `-0.0` of a literal: a Go constant has no sign of zero, so the literal `-0.0` is `+0.0` (S3-25)
+                if (x is BasicLit && x.kind == LitKind.FLOAT && x.value.toDoubleOrNull() == 0.0) return ok(negativeZero(resultFq, pos, imports))
+                return ok(Unary("-", x, pos))
+            }
             name == "unaryPlus" -> return ok(convTo(recv, resultFq, pos) ?: return fail())
             name == "inc" -> return ok(Binary("+", recv.expr, BasicLit.int(1, pos), pos))
             name == "dec" -> return ok(Binary("-", recv.expr, BasicLit.int(1, pos), pos))

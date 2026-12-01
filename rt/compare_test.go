@@ -106,3 +106,60 @@ func TestSorted(t *testing.T) {
 		t.Fatalf("empty: got %v", got)
 	}
 }
+
+// EqDouble / EqFloat are the equality of the generated data class equals (Kotlin/JVM): NaN equals NaN, 0.0 and -0.0 differ.
+func TestEqDouble(t *testing.T) {
+	nan := math.NaN()
+	otherNaN := math.Float64frombits(0x7ff0000000000001) // another NaN payload
+	inf := math.Inf(1)
+	tests := []struct {
+		name string
+		a, b float64
+		want bool
+	}{
+		{"equal", 1.5, 1.5, true},
+		{"different", 1.5, 2.5, false},
+		{"NaN and NaN", nan, nan, true},
+		{"NaN payloads", nan, otherNaN, true},
+		{"NaN and a number", nan, 0, false},
+		{"number and NaN", 0, nan, false},
+		{"0.0 and -0.0", 0.0, math.Copysign(0, -1), false},
+		{"-0.0 and 0.0", math.Copysign(0, -1), 0.0, false},
+		{"-0.0 and -0.0", math.Copysign(0, -1), math.Copysign(0, -1), true},
+		{"infinities", inf, inf, true},
+		{"infinity and minus infinity", inf, math.Inf(-1), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := EqDouble(tt.a, tt.b); got != tt.want {
+				t.Errorf("EqDouble(%v, %v) = %v, want %v", tt.a, tt.b, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestEqFloat(t *testing.T) {
+	nan := float32(math.NaN())
+	otherNaN := math.Float32frombits(0x7fc00001)
+	negZero := float32(math.Copysign(0, -1))
+	tests := []struct {
+		name string
+		a, b float32
+		want bool
+	}{
+		{"equal", 1.5, 1.5, true},
+		{"different", 1.5, 2.5, false},
+		{"NaN and NaN", nan, nan, true},
+		{"NaN payloads", nan, otherNaN, true},
+		{"NaN and a number", nan, 0, false},
+		{"0.0 and -0.0", 0, negZero, false},
+		{"-0.0 and -0.0", negZero, negZero, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := EqFloat(tt.a, tt.b); got != tt.want {
+				t.Errorf("EqFloat(%v, %v) = %v, want %v", tt.a, tt.b, got, tt.want)
+			}
+		})
+	}
+}

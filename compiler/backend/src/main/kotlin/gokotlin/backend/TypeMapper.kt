@@ -236,7 +236,8 @@ object TypeMapper {
     /** The stdlib exception classes (`stdlib/src/kotlin/Throwable.kt`, `Exceptions.kt`), each the Go interface of the same name in `rt`; keep in step with `rt/throwable.go`. */
     val EXCEPTIONS: Set<String> = linkedSetOf(
         "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "IllegalStateException", "NullPointerException",
-        "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException", "GoError",
+        "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException",
+        "NotImplementedError", "GoError",
     )
 
     /** The name of the `rt` type of a stdlib exception class, or null for any other class. */

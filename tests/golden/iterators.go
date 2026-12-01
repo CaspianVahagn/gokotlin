@@ -49,6 +49,7 @@ func (c *Countdown) Iterator() rt.Iterator[int] {
 	return NewCountIt(c.from)
 }
 
+//line iterators.kt:14:1
 func Total(xs *Countdown) int {
 	sum := 0
 	_t1 := xs.Iterator()
@@ -63,6 +64,7 @@ func Total(xs *Countdown) int {
 	return sum
 }
 
+//line iterators.kt:20:1
 func main() {
 //line iterators.kt:20:1
 	defer rt.Uncaught()

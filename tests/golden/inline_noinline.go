@@ -19,6 +19,7 @@ func Store(f func()) {
 	Stored = f
 }
 
+//line inline_noinline.kt:7:1
 func Run2(f func()) {
 	f()
 	f()

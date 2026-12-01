@@ -51,6 +51,7 @@ func Outer(n int) int {
 	return shifted(n) + fact(4)
 }
 
+//line local_fun.kt:14:1
 func main() {
 //line local_fun.kt:14:1
 	defer rt.Uncaught()

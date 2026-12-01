@@ -12,6 +12,7 @@ import (
 //line collections_iter.kt:3:1
 var Primes = []int{2, 3, 5, 7}
 
+//line collections_iter.kt:5:1
 func SumValues(m map[string]int) int {
 	sum := 0
 	for _, v := range m {
@@ -20,6 +21,7 @@ func SumValues(m map[string]int) int {
 	return sum
 }
 
+//line collections_iter.kt:13:1
 func main() {
 //line collections_iter.kt:13:1
 	defer rt.Uncaught()

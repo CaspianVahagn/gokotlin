@@ -139,6 +139,8 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     }
 
     private fun decl(d: GoDecl) {
+        // a function's first //line precedes `func` even when the implied position already matches (spec 02: Delve frames show the .kt name)
+        if (d is FuncDecl && d.pos != null) lastPos = null
         mark(d.pos)
         when (d) {
             is FuncDecl -> {

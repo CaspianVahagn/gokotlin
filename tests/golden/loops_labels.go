@@ -29,6 +29,7 @@ outer:
 	return found
 }
 
+//line loops_labels.kt:15:1
 func Grid() {
 outer:
 //line loops_labels.kt:16:12
@@ -49,6 +50,7 @@ outer:
 	}
 }
 
+//line loops_labels.kt:25:1
 func WhileLabel() int {
 	n := 0
 scan:
@@ -134,6 +136,7 @@ func Plain() {
 	}
 }
 
+//line loops_labels.kt:76:1
 func UnusedLabel() {
 	for i := 0; i <= 1; i++ {
 //line loops_labels.kt:77:29

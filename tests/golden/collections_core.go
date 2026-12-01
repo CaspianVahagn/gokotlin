@@ -19,6 +19,7 @@ func Show(label string, xs []int) {
 	fmt.Println(line)
 }
 
+//line collections_core.kt:9:1
 func Kind(x int, xs []int, s map[int]struct{}) string {
 	_t1 := x
 //line collections_core.kt:10:12

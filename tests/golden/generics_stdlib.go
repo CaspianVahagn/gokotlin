@@ -55,6 +55,7 @@ func (v *Version) String() string {
 	return "v" + strconv.Itoa(v.Major) + "." + strconv.Itoa(v.Minor)
 }
 
+//line generics_stdlib.kt:8:1
 func MapIt[T, R any](xs []T, f func(T) R) []R {
 //line generics_stdlib.kt:8:58
 	var _t1 []R

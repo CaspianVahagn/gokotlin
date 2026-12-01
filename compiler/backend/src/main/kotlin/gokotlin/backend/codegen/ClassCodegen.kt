@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
@@ -72,6 +73,9 @@ interface ClassHost {
 
     /** The Go expression that reads the local or parameter [d] at [at] in the function being generated (IrToGo's `local`). */
     fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr?
+
+    /** The Go variable of the local function [f] at [at] (a Go func value, S3-26). */
+    fun localFunctionRead(at: IrElement, f: IrSimpleFunction): GoExpr?
 
     /** The Go arguments of a call of [callee] (positional, defaults already filled in by `DefaultArgsLowering`, a trailing `vararg` as a Go variadic). */
     fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs?
@@ -139,7 +143,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val recv = names.receiver(c)
         val fields = ArrayList<Field>()
         // the values an anonymous object captures are fields that its constructor sets (S3-17)
-        for (d in names.anonymousObject(c)?.captures.orEmpty()) fields += Field(names.captureField(c, d) ?: return, host.goType(c, d.type) ?: return)
+        for (d in names.anonymousObject(c)?.captures.orEmpty()) fields += Field(names.captureField(c, d) ?: return, captureType(c, d) ?: return)
         val ctors = ArrayList<GoDecl>()
         val members = ArrayList<GoDecl>()
         val vmethods = ArrayList<Method>() // the members of the interface of an open class (own, not inherited ones)
@@ -711,7 +715,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private class CapturedParam(val field: String, val param: Param)
 
     private fun captureParams(c: IrClass): List<CapturedParam>? = names.anonymousObject(c)?.captures.orEmpty().map { d ->
-        CapturedParam(names.captureField(c, d) ?: return null, Param(names.captureParam(c, d) ?: return null, host.goType(c, d.type) ?: return null))
+        CapturedParam(names.captureField(c, d) ?: return null, Param(names.captureParam(c, d) ?: return null, captureType(c, d) ?: return null))
+    }
+
+    /**
+     * The Go type of the field of a captured declaration: its own type for a parameter or `val`, a pointer to it for a `var` (shared with the
+     * enclosing function), and the func type of a local function.
+     */
+    private fun captureType(c: IrClass, d: IrDeclaration): GoType? = when {
+        d is IrSimpleFunction -> GoType.Func(host.signature(d))
+        d is IrValueDeclaration -> (host.goType(c, d.type) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
+        else -> null
     }
 
     /** Appends the Go constructor function(s) of [ctor] to [out]; false after a diagnostic. */
@@ -754,7 +768,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val selfArgs = generics.selfArguments(c)
         val structType = GoType.Named(null, structName, selfArgs)
         val p = host.pos(ctor)
-        val sig = host.signature(ctor, emptyList())
+        val plainSig = host.signature(ctor, emptyList())
+        // the captured values of an anonymous object that extends a class come last and are stored in the struct literal (S3-26)
+        val captureParams = captureParams(c) ?: return false
+        val sig = Signature(plainSig.params + captureParams.map { it.param }, plainSig.results, plainSig.variadic)
         val first = body.statements.firstOrNull() as? IrDelegatingConstructorCall
         val toSameClass = first != null && first.symbol.owner.parentAsClass == c
         // the statements after the delegation, on the allocated value `recv`
@@ -799,7 +816,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (toSameClass) {
             full += stmts // `recv := NewOther(...)` and the rest
         } else {
-            full += Assign(listOf(Ident(recv)), ":=", listOf(Unary("&", CompositeLit(structType, emptyList(), p), p)), p)
+            val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
+            full += Assign(listOf(Ident(recv)), ":=", listOf(Unary("&", CompositeLit(structType, stores, p), p)), p)
             full += selves(c, recv, p)
             full += stmts
         }
@@ -924,7 +942,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** The struct pointer of a member access: `this` of an open class is its receiver variable (the struct of that level), anything else is the expression. */
     private fun receiverExpr(e: IrExpression): GoExpr? {
         val owner = (e as? IrGetValue)?.symbol?.owner as? IrValueParameter
-        return if (owner != null && thisClassOf(e) != null) receiverIdent(owner, e) else host.expr(e)
+        return if (owner != null && thisClassOf(e) != null) capturedRead(e, owner) ?: receiverIdent(owner, e) else host.expr(e)
     }
 
     /** `recv.Field` of a property stored in a field. */
@@ -1132,13 +1150,28 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * of a `val` or a parameter is read from the object's receiver, never from the Go variable of the enclosing function, which a closure
      * does not reach from a method of a package-level struct.
      */
-    fun capturedRead(at: IrElement, d: IrValueDeclaration): GoExpr? {
+    fun capturedRead(at: IrElement, d: IrDeclaration): GoExpr? {
+        val field = capturedField(at, d) ?: return null
+        return if (AnonymousObjects.isShared(d)) Star(field, host.pos(at)) else field
+    }
+
+    /** The struct field of the captured [d] in the object being generated (for a `var`: the pointer itself), or null. */
+    private fun capturedField(at: IrElement, d: IrDeclaration): GoExpr? {
         val c = frame ?: return null
         return Selector(Ident(names.receiver(c), host.pos(at)), names.captureField(c, d) ?: return null, host.pos(at))
     }
 
-    /** The Go value of [d] at [at] where an anonymous object is made or read: its own field inside an object, else the local (IrToGo). */
-    private fun readValue(at: IrElement, d: IrValueDeclaration): GoExpr? = capturedRead(at, d) ?: host.valueRead(at, d)
+    /**
+     * What the constructor of an anonymous object is given for the captured [d] where the object is made: a `var` as the pointer to the variable
+     * (the field itself inside another anonymous object that captured it), `this` of the enclosing class as its receiver, a local function as its
+     * func value, a parameter or `val` as its value.
+     */
+    private fun readValue(at: IrElement, d: IrDeclaration): GoExpr? {
+        capturedField(at, d)?.let { return it }
+        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver) return thisValue(d, at) ?: run { host.unsupported(at, "this of a class that is not generated"); null }
+        val read = if (d is IrValueDeclaration) host.valueRead(at, d) else host.localFunctionRead(at, d as IrSimpleFunction)
+        return if (read != null && AnonymousObjects.isShared(d)) Unary("&", read, host.pos(at)) else read
+    }
 
     /** True for a constructor call this codegen handles (so the caller knows `null` is a failure and not "not mine"). */
     fun handlesConstructor(c: IrConstructorCall): Boolean = isUserClass(c.symbol.owner.parentAsClass)

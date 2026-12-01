@@ -29,6 +29,7 @@ func FirstOver(limit int) int {
 	return -1
 }
 
+//line inline_nonlocal_return.kt:16:1
 func Labeled(limit int) string {
 	seen := 0
 	for {
@@ -67,6 +68,7 @@ func Labeled(limit int) string {
 	return "seen=" + strconv.Itoa(seen)
 }
 
+//line inline_nonlocal_return.kt:25:1
 func Chosen(flag bool) int {
 	var _t1 int
 //line inline_nonlocal_return.kt:26:13
@@ -82,6 +84,7 @@ func Chosen(flag bool) int {
 	return v + 1
 }
 
+//line inline_nonlocal_return.kt:30:1
 func main() {
 //line inline_nonlocal_return.kt:30:1
 	defer rt.Uncaught()

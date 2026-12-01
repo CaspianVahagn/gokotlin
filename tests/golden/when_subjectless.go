@@ -55,10 +55,12 @@ func Both(a bool, b bool) string {
 	return "none"
 }
 
+//line when_subjectless.kt:26:1
 func InRange(x int, lo int, hi int) bool {
 	return x >= lo && x <= hi
 }
 
+//line when_subjectless.kt:30:1
 func Outside(x int) bool {
 //line when_subjectless.kt:30:48
 	return x < 0 || x >= 10

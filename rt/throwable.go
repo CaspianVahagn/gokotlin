@@ -237,6 +237,37 @@ func NewIllegalStateExceptionCause(cause Throwable) IllegalStateException {
 	return NewIllegalStateException(CauseMessage(cause), cause)
 }
 
+// NotImplementedError is `kotlin.NotImplementedError` (S2-09, `TODO()`): an Error, not an Exception.
+type NotImplementedError interface {
+	Error
+	isNotImplementedError()
+}
+
+// NotImplementedErrorBase is the struct of `NotImplementedError`; a subclass embeds it.
+type NotImplementedErrorBase struct{ ErrorBase }
+
+func (*NotImplementedErrorBase) isNotImplementedError() {}
+
+// Kind is the name of the Kotlin class.
+func (*NotImplementedErrorBase) Kind() string { return "NotImplementedError" }
+
+// NewNotImplementedError is `NotImplementedError(message, cause)`.
+func NewNotImplementedError(message *string, cause Throwable) NotImplementedError {
+	b := &NotImplementedErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNotImplementedErrorCause is `NotImplementedError(cause)`: the message is the text of the cause.
+func NewNotImplementedErrorCause(cause Throwable) NotImplementedError {
+	return NewNotImplementedError(CauseMessage(cause), cause)
+}
+
+// NewNotImplementedErrorDefault is `NotImplementedError()`: the message of Kotlin's default argument.
+func NewNotImplementedErrorDefault() NotImplementedError {
+	return NewNotImplementedError(Ptr("An operation is not implemented."), nil)
+}
+
 // NullPointerException is `kotlin.NullPointerException`.
 type NullPointerException interface {
 	RuntimeException

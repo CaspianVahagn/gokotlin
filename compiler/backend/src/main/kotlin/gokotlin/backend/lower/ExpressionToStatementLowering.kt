@@ -157,7 +157,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         lowerNested(body)
         if (!hasWork(body)) return
         val out = ArrayList<IrStatement>()
-        for (s in body.statements) statement(s, out)
+        for (s in body.statements) { statement(s, out); if (terminates(s)) break }
         body.statements.clear()
         body.statements.addAll(out)
         numberTemporaries(body)
@@ -259,6 +259,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 found = true
             }
 
+            override fun visitThrow(expression: IrThrow) {
+                found = true // a statement of its own when it is a value (`error()` in an expression, S2-09)
+            }
+
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
                 if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
             }
@@ -282,12 +286,16 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     private fun statement(s: IrStatement, out: MutableList<IrStatement>) {
         when (s) {
             is IrVariable -> {
-                                s.initializer?.let { s.initializer = value(it, out) }
+                // a variable initialised by a `Nothing` expression (`val s: String = error(...)`) is unreachable: its initializer is a statement
+                val init = s.initializer
+                if (init != null && neverCompletes(init)) { statement(init, out); return }
+                s.initializer?.let { s.initializer = value(it, out) }
                 out += s
             }
             is IrSetValue -> { s.value = value(s.value, out); out += s }
             is IrSetField -> { s.value = value(s.value, out); out += s }
-            is IrReturn -> { s.value = value(s.value, out); out += s }
+            // a return of a `Nothing` value (`fun f(): Int = TODO()`) is unreachable: the value is a statement, the return is dropped
+            is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out) else { s.value = value(s.value, out); out += s }
             is IrThrow -> { s.value = value(s.value, out); out += s }
             is IrTypeOperatorCall ->
                 if (s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(s.argument, out)
@@ -305,6 +313,23 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     }
 
     /**
+     * A statement after which the code is unreachable: an expression of type `Nothing` (`throw`, `return`, `error()`), or a variable that
+     * such an expression initialises. The statements after it are dropped, so Go sees no unreachable code (vet) after a `panic`.
+     */
+    private fun terminates(s: IrStatement): Boolean = when (s) {
+        is IrVariable -> s.initializer?.let(::neverCompletes) == true
+        is IrExpression -> neverCompletes(s)
+        else -> false
+    }
+
+    /**
+     * True when [e] never completes: its type is `Nothing`, or it is a `throw`, or a block whose last statement is one (the inliner
+     * types the body of `TODO()` in `fun f(): Int = TODO()` as `Unit`).
+     */
+    private fun neverCompletes(e: IrExpression): Boolean =
+        e.type.isNothing() || e is IrThrow || (e is IrContainerExpression && (e.statements.lastOrNull() as? IrExpression)?.let(::neverCompletes) == true)
+
+    /**
      * A comparison or negation of constants and reads, whose value nobody uses: `index >= 0` left over when an inlined function's
      * result is discarded (`list.remove(x)` as a statement). Go rejects such an expression statement.
      */
@@ -319,10 +344,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         // a user block only needs Go braces when it declares something (a `do { } while` is wrapped in a block of its own)
         if (c is IrBlock && c.origin == null && c.statements.any { it is IrVariable }) {
             val inner = ArrayList<IrStatement>()
-            for (s in c.statements) statement(s, inner)
+            for (s in c.statements) { statement(s, inner); if (terminates(s)) break }
             out += IrBlockImpl(c.startOffset, c.endOffset, builtIns.unitType, null, inner)
         } else {
-            for (s in c.statements) statement(s, out)
+            for (s in c.statements) { statement(s, out); if (terminates(s)) break }
         }
     }
 
@@ -460,9 +485,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                     read(t, e)
                 }
             }
+            is IrThrow -> { statement(e, pre); unitValue(e) }
             is IrContainerExpression -> {
                 if (e.statements.isEmpty()) return unitValue(e)
-                for (s in e.statements.dropLast(1)) statement(s, pre)
+                for (s in e.statements.dropLast(1)) { statement(s, pre); if (terminates(s)) return unitValue(e) }
                 when (val last = e.statements.last()) {
                     is IrExpression -> value(last, pre)
                     else -> { statement(last, pre); unitValue(e) }

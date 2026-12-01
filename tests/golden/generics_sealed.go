@@ -38,6 +38,7 @@ func NewNothing2[T any]() *Nothing2[T] {
 //line generics_sealed.kt:5:1
 func (n *Nothing2[T]) isMaybe() {}
 
+//line generics_sealed.kt:7:1
 func OrElse[T any](m Maybe[T], d T) T {
 //line generics_sealed.kt:7:40
 	var _t1 T

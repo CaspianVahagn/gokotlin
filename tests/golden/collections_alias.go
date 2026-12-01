@@ -12,17 +12,20 @@ import (
 //line collections_alias.kt:3:1
 var Shared = &[]int{100}
 
+//line collections_alias.kt:5:1
 func Fill(l *[]int) {
 	*l = append(*l, 1)
 	*l = append(*l, 2)
 }
 
+//line collections_alias.kt:10:1
 func AddTo(l *[]int, n int) {
 	for i := 0; i < n; i++ {
 		*l = append(*l, i*10)
 	}
 }
 
+//line collections_alias.kt:16:1
 func Total(l []int) int {
 	sum := 0
 	for _, x := range l {
@@ -31,16 +34,19 @@ func Total(l []int) int {
 	return sum
 }
 
+//line collections_alias.kt:24:1
 func Make() *[]int {
 	l := &[]int{7}
 	*l = append(*l, 8)
 	return l
 }
 
+//line collections_alias.kt:30:1
 func Describe(l []int) {
 	fmt.Println("size " + strconv.Itoa(len(l)))
 }
 
+//line collections_alias.kt:34:1
 func main() {
 //line collections_alias.kt:34:1
 	defer rt.Uncaught()

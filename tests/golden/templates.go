@@ -15,11 +15,13 @@ func Name() string {
 	return "n"
 }
 
+//line templates.kt:6:1
 func Num() int {
 	fmt.Println("num")
 	return 7
 }
 
+//line templates.kt:11:1
 func main() {
 //line templates.kt:11:1
 	defer rt.Uncaught()

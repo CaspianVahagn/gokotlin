@@ -1,22 +1,13 @@
-open class Base
-
-fun reassigned(): Int {
-    var n = 1
-    val o = object {
-        fun get() = n
-    }
-    n = 2
-    return o.get()
+interface Named {
+    fun label(): String
 }
 
-fun extended(): Int {
-    val o = object : Base() {
-        fun get() = 1
+open class Shape(val name: String) {
+    fun named(): Named = object : Named {
+        override fun label() = name
     }
-    return o.get()
 }
 
 fun main() {
-    println(reassigned())
-    println(extended())
+    println(Shape("circle").named().label())
 }

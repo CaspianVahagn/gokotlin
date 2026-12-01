@@ -14,16 +14,19 @@ func A() int {
 	return 1
 }
 
+//line expr_order.kt:6:1
 func B() int {
 	fmt.Println("b")
 	return 2
 }
 
+//line expr_order.kt:11:1
 func D() int {
 	fmt.Println("d")
 	return 3
 }
 
+//line expr_order.kt:16:1
 func G(x int, y int) int {
 //line expr_order.kt:16:40
 	return x*10 + y
@@ -41,6 +44,7 @@ func Cond(c bool) bool {
 	return c
 }
 
+//line expr_order.kt:25:1
 func main() {
 //line expr_order.kt:25:1
 	defer rt.Uncaught()

@@ -39,3 +39,9 @@ Make `by lazy` work for top-level properties and with the `LazyThreadSafetyMode`
 - Deviations from ticket/spec (+ ADR link):
 - Findings / open questions added to docs/open-questions.md: Q…
 - Verification: commands run + result
+
+## Progress note (partial, not a completion note)
+- Date: 2026-12-01
+- Done: top-level `val x by lazy` (`IrToGo.property`: the backing field is the package variable `x`, the getter `GetX()` returns `X.Get()`; golden `delegation_top`); `rt.NewLazyUnsynchronized` (no lock; table-driven tests `TestLazyUnsynchronized`, `TestLazyUnsynchronizedHasNoLock`, `cd rt && go test -race ./...` green); `delegation_unsupported` drops the top-level case.
+- Not done: `LazyThreadSafetyMode` and `lazy(mode, init)`. A stdlib `enum class` has no Go mapping (`TypeMapper.classType` maps user classes only; its type and `==` are "unsupported"). Moved to S3-28 (Q122 stays open for it).
+

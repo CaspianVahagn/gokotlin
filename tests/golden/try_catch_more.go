@@ -367,6 +367,7 @@ func Duplicates(n int) string {
 	return "none"
 }
 
+//line try_catch_more.kt:107:1
 func Attempt[T any](value T, n int) T {
 	var _t1 T
 //line try_catch_more.kt:108:5

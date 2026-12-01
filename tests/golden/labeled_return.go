@@ -19,6 +19,7 @@ func RunIt(f func()) {
 	f()
 }
 
+//line labeled_return.kt:7:1
 func Outer(n int) int {
 	double := func(x int) int {
 //line labeled_return.kt:8:38
@@ -41,6 +42,7 @@ func Outer(n int) int {
 	return double(n) + r
 }
 
+//line labeled_return.kt:16:1
 func main() {
 //line labeled_return.kt:16:1
 	defer rt.Uncaught()

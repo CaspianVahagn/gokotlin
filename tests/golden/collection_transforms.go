@@ -24,6 +24,7 @@ func Render(xs []int) string {
 	return s + "]"
 }
 
+//line collection_transforms.kt:12:1
 func main() {
 //line collection_transforms.kt:12:1
 	defer rt.Uncaught()

@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 )
@@ -85,6 +86,23 @@ func cmpFloat(a, b float64) int {
 }
 
 func signbit(f float64) bool { return 1/f < 0 }
+
+// EqDouble is `a == b` of two Doubles in the generated equals of a data class (S3-25, Q117), which Kotlin/JVM compares by bits as Double.compare
+// does: NaN equals NaN (every NaN is the canonical one), and 0.0 is not -0.0. The `==` of user code stays IEEE (NaN != NaN, 0.0 == -0.0).
+func EqDouble(a, b float64) bool {
+	if a != a || b != b {
+		return a != a && b != b
+	}
+	return math.Float64bits(a) == math.Float64bits(b)
+}
+
+// EqFloat is EqDouble for two Floats.
+func EqFloat(a, b float32) bool {
+	if a != a || b != b {
+		return a != a && b != b
+	}
+	return math.Float32bits(a) == math.Float32bits(b)
+}
 
 func boolInt(b bool) int {
 	if b {

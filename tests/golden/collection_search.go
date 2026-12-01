@@ -15,6 +15,7 @@ func Visit(x int) bool {
 	return x > 3
 }
 
+//line collection_search.kt:6:1
 func main() {
 //line collection_search.kt:6:1
 	defer rt.Uncaught()

@@ -184,11 +184,13 @@ func (h *Holder) NameOrNone() string {
 	return _t1
 }
 
+//line interfaces.kt:40:1
 func Show(s Shape) {
 	fmt.Println(s.Describe())
 	fmt.Println(s.Twice(21))
 }
 
+//line interfaces.kt:45:1
 func Pick(c *Circle) Shape {
 //line interfaces.kt:45:33
 	return rt.IfaceOrNil[Shape](c)

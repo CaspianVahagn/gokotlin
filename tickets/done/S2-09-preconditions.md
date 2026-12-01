@@ -42,8 +42,8 @@ Provide `require`, `requireNotNull`, `check`, `checkNotNull`, `error`, `TODO`, `
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `stdlib/src/kotlin/Preconditions.kt` (new): `require`, `requireNotNull`, `check`, `checkNotNull` (each with and without the lazy message), `error`, `TODO()` and `TODO(reason)`, all `inline` and `throw`-based, with Kotlin's messages. `NotImplementedError` (an `Error`) in `stdlib/src/kotlin/Exceptions.kt` and `rt/throwable.go` (+ `TestNotImplementedError`). The mapping of `kotlin.NotImplementedError` is in `TypeMapper.EXCEPTIONS`. `ExpressionToStatementLowering`: a `Nothing` expression (a `throw`, a `return` or a block that ends in one) ends its statement list, a `throw` used as a value is a statement, and a variable or return of a `Nothing` value is its statement; so `val s: String = error("boom")`, `fun f(): Int = TODO()` and `if (c) x else error(..)` emit the panic as the last statement, with no unreachable code or missing return.
+- Deviations from ticket/spec (+ ADR link): the smart cast after `require(x != null)` is not done (no `contract {}` in the stdlib, S3-08; Q138). `requireNotNull` / `checkNotNull` used as a discarded statement on a nullable local is reported unsupported (Q137); the value-used form is in the golden. No ADR: the lowering is within ADR-0008's `Nothing` rule.
+- Findings / open questions added to docs/open-questions.md: Q137, Q138
+- Verification: `./gradlew goldenTest` (115 passed, 0 failed) with the new cases `preconditions`, `precondition_panic`, `todo_nothing`; `./gradlew check :stdlib:checkStdlib` green; `(cd rt && go test ./...)` green, gofmt/vet clean. Generated Go read: the call sites are `//line` mapped, no stdlib calls and no closures for the inlined lambdas.

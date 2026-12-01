@@ -58,6 +58,7 @@ func NewCounter(start int) *Counter {
 	return c
 }
 
+//line classes_basic.kt:12:9
 func (c *Counter) Doubled() int {
 //line classes_basic.kt:12:26
 	return c.Count * 2
@@ -99,6 +100,7 @@ func (c *Counter) CallHidden() int {
 	return c.hidden()
 }
 
+//line classes_basic.kt:34:1
 func main() {
 //line classes_basic.kt:34:1
 	defer rt.Uncaught()

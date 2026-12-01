@@ -25,6 +25,7 @@ func RunIt(f func()) {
 	f()
 }
 
+//line lambdas.kt:9:1
 func Adder(n int) func(int) int {
 //line lambdas.kt:9:45
 	return func(it int) int {

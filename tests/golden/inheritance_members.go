@@ -230,6 +230,7 @@ func NewMid_None() Mid {
 //line inheritance_members.kt:27:1
 func (m *MidBase) isMid() {}
 
+//line inheritance_members.kt:29:32
 func (m *MidBase) Label() string {
 //line inheritance_members.kt:29:50
 	return "mid" + strconv.Itoa(m.Id())
@@ -269,6 +270,7 @@ func NewTop_Int(k int) *Top {
 	return t
 }
 
+//line inheritance_members.kt:37:1
 func main() {
 //line inheritance_members.kt:37:1
 	defer rt.Uncaught()

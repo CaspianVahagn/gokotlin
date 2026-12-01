@@ -49,6 +49,7 @@ var Bucket = func() string {
 	return _t1
 }()
 
+//line toplevel_props.kt:18:5
 func GetDoubled() int {
 //line toplevel_props.kt:18:24
 	return Counter * 2
@@ -62,6 +63,7 @@ func SetTracked(v int) {
 	Tracked = v * 2
 }
 
+//line toplevel_props.kt:25:1
 func Name() string {
 //line toplevel_props.kt:25:21
 	return "there"
@@ -78,11 +80,13 @@ func Bump() {
 	Counter++
 }
 
+//line toplevel_props.kt:33:1
 func Bumped() int {
 	Counter += 10
 	return Counter
 }
 
+//line toplevel_props.kt:38:1
 func main() {
 //line toplevel_props.kt:38:1
 	defer rt.Uncaught()

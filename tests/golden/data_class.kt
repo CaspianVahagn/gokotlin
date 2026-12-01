@@ -11,6 +11,9 @@ data class Tagged(val id: Int) {
     override fun toString() = "tagged " + id
 }
 
+// a Double or Float field compares as Kotlin/JVM does: NaN equals NaN, 0.0 is not -0.0 (S3-25); the `==` of user code is IEEE
+data class Measure(val v: Double, val f: Float)
+
 fun main() {
     val p = P(1, 2)
     println(p)
@@ -38,4 +41,14 @@ fun main() {
     println(Tagged(7) == Tagged(7))
     println(P(1, 2).hashCode())
     println(p.hashCode() == P(1, 2).hashCode())
+    val zero = 0.0
+    val nan = zero / zero
+    println(Measure(nan, 1.0f) == Measure(nan, 1.0f))
+    println(Measure(nan, 1.0f) != Measure(nan, 1.0f))
+    println(Measure(0.0, 0.0f) == Measure(-zero, 0.0f))
+    println(Measure(1.0, 0.0f) == Measure(1.0, -0.0f))
+    println(Measure(1.5, 2.5f) == Measure(1.5, 2.5f))
+    println(Measure(nan, 0.0f) == Measure(1.0, 0.0f))
+    println(nan == nan)
+    println(zero == -zero)
 }

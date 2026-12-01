@@ -22,6 +22,7 @@ func NewRect_Int_Int(w int, h int) *Rect {
 	return &Rect{W: w, H: h, Name: "rect"}
 }
 
+//line classes_ctor.kt:4:5
 func NewRect_Int(side int) *Rect {
 //line classes_ctor.kt:4:30
 	r := NewRect_Int_Int(side, side)
@@ -89,6 +90,7 @@ func newAccount(id int) *Account {
 	return &Account{Id: id, Balance: 0}
 }
 
+//line classes_ctor.kt:29:5
 func NewAccount() *Account {
 //line classes_ctor.kt:29:21
 	a := newAccount(100)
@@ -121,6 +123,7 @@ func (d *Defaults) Show() string {
 	return strconv.Itoa(d.A) + "," + strconv.Itoa(d.B) + "," + d.C
 }
 
+//line classes_ctor.kt:40:1
 func Make() *Account {
 //line classes_ctor.kt:40:32
 	return NewAccount()

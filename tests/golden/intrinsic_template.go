@@ -14,6 +14,7 @@ func Say(s string) string {
 	return s
 }
 
+//line intrinsic_template.kt:23:1
 func main() {
 //line intrinsic_template.kt:23:1
 	defer rt.Uncaught()

@@ -384,6 +384,26 @@ count code points (`Char` is a Go `rune`, D5). `"hÃ©llo".length` is `6` and `"hÃ
   bit operations beyond `shl` / `shr`. `coerceIn` with `min > max` returns `min` (Kotlin throws `IllegalArgumentException`, S4).
 - `Double.isNaN()` and `Double.isInfinite()` are declared as extensions in package `kotlin` (`Primitives.kt` has no members for them).
 
+### Preconditions (S2-09)
+
+`require`, `requireNotNull`, `check`, `checkNotNull`, `error` and `TODO` are inline functions (`stdlib/src/kotlin/Preconditions.kt`). The
+failure is a `throw` at the call site, so it is caught by `catch` and an uncaught one shows the `.kt` line of the call.
+
+| Kotlin | Fails with | Message |
+|---|---|---|
+| `require(cond)` / `require(cond) { msg }` | `IllegalArgumentException` | `Failed requirement.` / the text of `msg` |
+| `requireNotNull(x)` / `requireNotNull(x) { msg }` | `IllegalArgumentException` | `Required value was null.` / `msg` |
+| `check(cond)` / `check(cond) { msg }` | `IllegalStateException` | `Check failed.` / `msg` |
+| `checkNotNull(x)` / `checkNotNull(x) { msg }` | `IllegalStateException` | `Required value was null.` / `msg` |
+| `error(msg)` | `IllegalStateException` | `msg` (type `Nothing`) |
+| `TODO()` / `TODO(reason)` | `NotImplementedError` (an `Error`) | `An operation is not implemented.` / `An operation is not implemented: reason` |
+
+- The lazy message (`{ ... }`) is evaluated only on failure, and it is inlined: no closure is made for it.
+- `error(...)` and `TODO(...)` have type `Nothing`: `val s: String = error("boom")` and `if (c) x else TODO()` are valid; the code after the
+  failure is not emitted (Go's vet reports no unreachable code).
+- Not yet: the smart cast after `require(x != null)` (the stdlib has no `contract { }`, S3-08), `assert`, and a discarded `requireNotNull(x)` /
+  `checkNotNull(x)` whose argument is a nullable local (its value is used, `println(requireNotNull(x))`, it compiles; Q137).
+
 ### `@GoIntrinsic` (S2-06)
 
 A stdlib function without a body is mapped onto Go by `@GoIntrinsic("template")` (`stdlib/README.md#goIntrinsic`). It is stdlib-internal, not a user API: Go libraries are called through the bindings of S5. The call becomes the Go expression of the template, with the import added once per file; no wrapper function exists in the output.
@@ -686,12 +706,19 @@ func Make(k float64) Shape {
 | a member that calls another member of the object (`area()` in `doubled()`) | the method on the receiver, as in a class |
 | an object made inside a member of another object | lifted too; the outer object captures what the inner one captures |
 
-- **Captures (decision, S3-17):** a captured value is copied into a field when the object is made. That is right for a parameter or a `val`,
-  which never change after that. A captured `var` is reported at its read (`unsupported: anonymous object that reads the var n of the enclosing
-  function`), because a copy does not see a later assignment (Go closures would, but the object is a struct, not a closure). `this` of an
-  enclosing class and a local function captured by the object are reported too (S3-17 follow-up).
-- Not yet: an object that extends a class (`object : Base() { }`, reported at the `object` keyword; only interfaces are supported), a named
-  local class (`class Local` in a function).
+- **Captures (decision, S3-17, S3-26):** each captured declaration is a struct field set by the constructor:
+
+| Captured | Field | In the object |
+|---|---|---|
+| parameter or `val` | a copy, `k float64` | `m.k` |
+| `var` (read or written by the object) | a pointer to the variable of the enclosing function, `n *int`; the function declares `n` as usual and passes `&n`, Go keeps it on the heap | `*m.n`, `*m.n += 10`; the function's own `n = 2` is unchanged and both sides see every assignment |
+| `this` of an enclosing final class | the receiver, `outer *Owner` | `m.outer.Calls++`, `len(m.outer.Name)` |
+| local function of the enclosing function | its Go func value, `twice func(x int) int` | `m.twice(x)` |
+| an object that extends a class (`object : Base(7) { }`) | as for a named subclass (ADR-0002): `BaseBase` is embedded, the constructor runs `initBase(&m.BaseBase, 7)` after the captured fields are stored | overrides are methods, `Start()` is the promoted member |
+
+  Only a `var` that an object captures is shared by pointer; every other `var` stays a plain Go local.
+- Not yet: `this` of an enclosing **open** class (reported at the read: `anonymous object that reads this of the open class Shape`, the Go
+  receiver of its members is the base struct, not the interface the object would need), a named local class (`class Local` in a function).
 
 ### Nullability (S3-09)
 
@@ -776,8 +803,10 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
 - A `toString`, `equals` or `hashCode` declared in the body is the one that is used; the generated member is not emitted for it.
 - `hashCode` is Kotlin's: the hash of an `Int` is its value, of a `Long` the fold of its halves, of a `Boolean` 1231 / 1237, of a `Char` its code, of a
   `String` Java's hash over the UTF-16 units (the `rt` helpers of `rt/hash.go`). The values are reproduced; Kotlin does not promise them (D21).
-- A `Double` or `Float` field compares with Go's `==` (`NaN != NaN`, `0.0 == -0.0`), where Kotlin's data class uses `compareTo` (`NaN == NaN`,
-  `0.0 != -0.0`). Kept as a known difference (Q117).
+- A `Double` or `Float` field compares as Kotlin/JVM does (S3-25): `rt.EqDouble` / `rt.EqFloat`, so `NaN` equals `NaN` and `0.0` is not `-0.0`
+  (`Measure(nan) == Measure(nan)` is `true`, `Measure(0.0) == Measure(-0.0)` is `false`). Their hash is the canonical-NaN bits (`rt.HashDouble`), so
+  equal values hash equally. The `==` of two `Double`s in user code is IEEE (`NaN != NaN`, `0.0 == -0.0`), as it is in Kotlin.
+- A `-0.0` literal is `math.Copysign(0, -1)`: a Go constant has no sign of zero.
 - Not in this section: `@GoTag` (S5-09). `Pair` and `Triple` are in [their own section](#pair-triple-and-destructuring-s2-08).
 
 ### Pair, Triple and destructuring (S2-08)
@@ -859,9 +888,12 @@ is `c.x_.Get()`. The initialiser runs on the first read; the later reads return 
 (rt/lazy.go holds a lock for the computation, as Kotlin's default mode does). A `lazy` in an `object` is the same, behind the object's accessor.
 
 - Other property delegates (`by Delegates.observable`, `by map`, a user `getValue` / `setValue`) are reported unsupported.
-- A top-level `val x by lazy` is reported unsupported (a package-level variable with a delegate is not implemented).
+- A top-level `val x by lazy { ... }` (S3-24) is a package variable holding the Lazy (`var Top = rt.NewLazy(func() int {...})`), initialised
+  with the package, and its getter is `Top.Get()`: the initialiser runs on the first read, not at start-up. Go's package initialisation order
+  does not matter here, since no initialiser reads the Lazy.
 - The exception rule of Kotlin's `lazy` (an initialiser that throws runs again on the next read) is kept by rt/lazy.go and tested in Go; the Kotlin
-  test waits for `throw` (S4-02). The modes `LazyThreadSafetyMode.NONE` / `PUBLICATION` are not implemented (Q122).
+  test waits for `throw` (S4-02). The modes `lazy(LazyThreadSafetyMode.NONE / PUBLICATION, ...)` are not in the stdlib yet: a stdlib enum has no
+  Go type (S3-28, Q122). rt has `NewLazyUnsynchronized` (the NONE mode, no lock) for them.
 
 ### Sealed types and `when` (S3-07, [ADR-0002](adr/0002-inheritance-lowering.md))
 

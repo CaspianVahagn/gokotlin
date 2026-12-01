@@ -29,6 +29,7 @@ const BIGL int64 = 12000000000
 //line int_consts.kt:8:7
 const GREETING = "max=9223372036854775807"
 
+//line int_consts.kt:10:1
 func main() {
 //line int_consts.kt:10:1
 	defer rt.Uncaught()

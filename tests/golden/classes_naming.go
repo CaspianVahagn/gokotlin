@@ -104,6 +104,7 @@ func (h *hidden) Twice() int {
 	return h.V * 2
 }
 
+//line classes_naming.kt:25:1
 func UseHidden() int {
 //line classes_naming.kt:25:42
 	return newHidden(21).Twice()

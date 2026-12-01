@@ -163,10 +163,10 @@ class GoNaming(userFiles: List<IrFile>) {
     fun anonymousObject(c: IrClass): AnonymousAnalysis? = anonymous[c]
 
     /** The struct field that holds the captured value [d] of the anonymous object [c] (`k`). */
-    fun captureField(c: IrClass, d: IrValueDeclaration): String? = captureFields[CaptureKey(c, d)]
+    fun captureField(c: IrClass, d: IrDeclaration): String? = captureFields[CaptureKey(c, d)]
 
     /** The constructor parameter that sets [captureField] (`k_`): a name that no package-level name of the Go package takes, nor the receiver. */
-    fun captureParam(c: IrClass, d: IrValueDeclaration): String? = captureField(c, d)?.let { field ->
+    fun captureParam(c: IrClass, d: IrDeclaration): String? = captureField(c, d)?.let { field ->
         var n = field
         while (n in packageLevelNames || n in GoNameRules.IMPORT_QUALIFIERS || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
         n
@@ -346,8 +346,17 @@ class GoNaming(userFiles: List<IrFile>) {
     /** Key of the `initShape` function of one constructor of an open class. */
     private data class InitKey(val ctor: IrConstructor)
 
+    /** The Go name a captured declaration gets as a field: `this` of an enclosing class is `outer`, another receiver `receiver`. */
+    private fun captureName(d: IrDeclaration): String = when {
+        d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver -> "outer"
+        d is IrValueParameter && d.name.asString().startsWith("<") -> "receiver"
+        d is IrValueDeclaration -> d.name.asString()
+        d is IrSimpleFunction -> d.name.asString()
+        else -> "captured"
+    }
+
     /** Key of the struct field of a captured value of an anonymous object (S3-17). */
-    private data class CaptureKey(val cls: IrClass, val decl: IrValueDeclaration)
+    private data class CaptureKey(val cls: IrClass, val decl: IrDeclaration)
 
     /** Keys of the package-level names of an object: `global`, `instance`, `once` (see [objectGlobal]). */
     private data class ObjectPart(val obj: IrClass, val part: String)
@@ -501,7 +510,7 @@ class GoNaming(userFiles: List<IrFile>) {
         val entries = ArrayList<Entry>()
         // a captured value of an anonymous object is a field of the struct (S3-17), named like the members
         for (d in anonymous[c]?.captures.orEmpty()) {
-            val n = GoNameRules.sanitize(d.name.asString())
+            val n = GoNameRules.sanitize(captureName(d))
             entries += Entry(CaptureKey(c, d), false, n, GoNameRules.withCase(n, false), emptyList())
         }
         fun method(f: IrSimpleFunction, base: String, exported: Boolean) {

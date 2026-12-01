@@ -264,6 +264,7 @@ func (v *Version) String() string {
 	return "v" + strconv.Itoa(v.Major) + "." + strconv.Itoa(v.Minor)
 }
 
+//line generics.kt:66:1
 func Identity[T any](x T) T {
 //line generics.kt:66:30
 	return x
@@ -316,6 +317,7 @@ func Biggest[T Shape](xs []T) T {
 	return best
 }
 
+//line generics.kt:84:1
 func Drain[T any](s Source[T], k int) []T {
 	out := []T{}
 	for it := 0; it < k; it++ {
@@ -326,6 +328,7 @@ func Drain[T any](s Source[T], k int) []T {
 	return out
 }
 
+//line generics.kt:90:1
 func Same[T any](a T, b T) bool {
 //line generics.kt:90:43
 	return rt.Equals(a, b)
@@ -348,11 +351,13 @@ func Total(shapes []Shape) float64 {
 	return sum
 }
 
+//line generics.kt:100:1
 func Unwrap(b any) int {
 	typed := rt.As[*Box[int]](b, "Box")
 	return typed.Get()
 }
 
+//line generics.kt:105:1
 func Erase(b *Box[int]) any {
 //line generics.kt:105:35
 	return b

@@ -41,6 +41,7 @@ func (i *Item) Size() int {
 	return i.S
 }
 
+//line generics_more.kt:14:1
 func DescribeBoth[T interface {
 	Named
 	Sized
@@ -234,6 +235,7 @@ func CountMatches[T any](xs []T, p func(T) bool) int {
 	return n
 }
 
+//line generics_more.kt:63:1
 func Fill[T any](n int, x T) []T {
 	out := []T{}
 	for i := 0; i < n; i++ {
@@ -244,6 +246,7 @@ func Fill[T any](n int, x T) []T {
 	return out
 }
 
+//line generics_more.kt:69:1
 func MapAll[T, R any](xs []T, f func(T) R) []R {
 	out := []R{}
 	for _, x := range xs {
@@ -254,6 +257,7 @@ func MapAll[T, R any](xs []T, f func(T) R) []R {
 	return out
 }
 
+//line generics_more.kt:75:1
 func main() {
 //line generics_more.kt:75:1
 	defer rt.Uncaught()

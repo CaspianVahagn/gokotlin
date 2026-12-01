@@ -48,6 +48,7 @@ func Show_Int(n int) string {
 //line naming_overloads.kt:14:9
 var shown = 1
 
+//line naming_overloads.kt:16:9
 func shown_2() int {
 //line naming_overloads.kt:16:29
 	return 2

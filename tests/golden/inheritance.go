@@ -605,6 +605,7 @@ func (b *Both) Hi() string {
 	return left_hi(b) + right_hi(b)
 }
 
+//line inheritance.kt:96:1
 func Kind(s Shape) string {
 //line inheritance.kt:96:30
 	var _t1 string

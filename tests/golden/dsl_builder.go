@@ -21,6 +21,7 @@ func NewTag(name string) *Tag {
 	return &Tag{Name: name, Attrs: "", Children: ""}
 }
 
+//line dsl_builder.kt:8:5
 func (t *Tag) Attr(key string, value string) {
 	t.Attrs = t.Attrs + " " + key + "=\"" + value + "\""
 }
@@ -53,6 +54,7 @@ func NewHtml() *Html {
 	return &Html{Children: ""}
 }
 
+//line dsl_builder.kt:25:5
 func (h *Html) Head(init_ func(*Tag)) {
 	h.Children = h.Children + Build("head", init_)
 }
@@ -68,18 +70,21 @@ func (h *Html) Render() string {
 	return "<html>" + h.Children + "</html>"
 }
 
+//line dsl_builder.kt:34:1
 func Build(name string, init_ func(*Tag)) string {
 	t := NewTag(name)
 	init_(t)
 	return t.Render()
 }
 
+//line dsl_builder.kt:40:1
 func Html_2(init_ func(*Html)) *Html {
 	h := NewHtml()
 	init_(h)
 	return h
 }
 
+//line dsl_builder.kt:46:1
 func main() {
 //line dsl_builder.kt:46:1
 	defer rt.Uncaught()

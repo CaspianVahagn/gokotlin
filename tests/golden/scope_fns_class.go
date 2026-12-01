@@ -26,6 +26,7 @@ func (v *Vec) Sum() int {
 	return v.X + v.Y
 }
 
+//line scope_fns_class.kt:5:1
 func main() {
 //line scope_fns_class.kt:5:1
 	defer rt.Uncaught()

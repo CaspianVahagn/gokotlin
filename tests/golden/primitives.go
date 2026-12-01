@@ -33,6 +33,7 @@ func Widths() {
 	fmt.Println(rt.FormatDouble(float64(f) * 3))
 }
 
+//line primitives.kt:24:1
 func Division() {
 	fmt.Println(7 / 2)
 	fmt.Println(-7 % 3)
@@ -44,6 +45,7 @@ func Division() {
 	fmt.Println(rt.FormatDouble(math.Mod(-7.5, 2)))
 }
 
+//line primitives.kt:35:1
 func Bits() {
 	x := 12
 	fmt.Println(1 << 3)
@@ -63,6 +65,7 @@ func Bits() {
 	fmt.Println(x)
 }
 
+//line primitives.kt:54:1
 func Chars() {
 	c := 'a'
 	n := 3
@@ -79,6 +82,7 @@ func Chars() {
 	fmt.Println(rune(97) == c)
 }
 
+//line primitives.kt:70:1
 func Counters() {
 	i := 0
 	i++
@@ -103,6 +107,7 @@ func Counters() {
 	fmt.Println(int(c))
 }
 
+//line primitives.kt:94:1
 func Conversions() {
 	d := 3.99
 	fmt.Println(int(d))
@@ -117,6 +122,7 @@ func Conversions() {
 	fmt.Println(rt.FormatFloat(float32(5) / 2))
 }
 
+//line primitives.kt:108:1
 func Flags() {
 	t := true
 	f := false
@@ -132,6 +138,7 @@ func Flags() {
 	fmt.Println(int(int8(3)) < int(int8(4)))
 }
 
+//line primitives.kt:123:1
 func main() {
 //line primitives.kt:123:1
 	defer rt.Uncaught()

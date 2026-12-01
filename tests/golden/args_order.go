@@ -11,41 +11,49 @@ import (
 //line args_order.kt:1:1
 var Counter = 0
 
+//line args_order.kt:3:1
 func X() int {
 	fmt.Println("x")
 	return 1
 }
 
+//line args_order.kt:8:1
 func Y() int {
 	fmt.Println("y")
 	return 2
 }
 
+//line args_order.kt:13:1
 func Z() int {
 	fmt.Println("z")
 	return 3
 }
 
+//line args_order.kt:18:1
 func Next() int {
 	Counter++
 	return Counter
 }
 
+//line args_order.kt:23:1
 func Diff(a int, b int) int {
 //line args_order.kt:23:33
 	return a - b
 }
 
+//line args_order.kt:26:1
 func Mid(a int, b int, c int) int {
 //line args_order.kt:26:61
 	return a*100 + b*10 + c
 }
 
+//line args_order.kt:29:1
 func Dep(a int, b int, c int) int {
 //line args_order.kt:29:71
 	return a*100 + b*10 + c
 }
 
+//line args_order.kt:32:1
 func Reads(a int, b int) int {
 //line args_order.kt:32:49
 	return a*10 + b

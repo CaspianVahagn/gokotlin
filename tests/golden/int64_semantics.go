@@ -30,6 +30,7 @@ const LI = 3000000000
 //line int64_semantics.kt:9:7
 const S = "v=2147483648"
 
+//line int64_semantics.kt:11:1
 func Dflt(x int) int {
 //line int64_semantics.kt:11:43
 	return x

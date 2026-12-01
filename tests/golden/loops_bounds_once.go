@@ -14,11 +14,13 @@ func Bound(n int) int {
 	return n
 }
 
+//line loops_bounds_once.kt:6:1
 func Start(n int) int {
 	fmt.Println("start")
 	return n
 }
 
+//line loops_bounds_once.kt:11:1
 func main() {
 //line loops_bounds_once.kt:11:1
 	defer rt.Uncaught()

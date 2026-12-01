@@ -23,6 +23,7 @@ func Render(xs []int) string {
 	return s + "]"
 }
 
+//line collection_groupby.kt:12:1
 func main() {
 //line collection_groupby.kt:12:1
 	defer rt.Uncaught()

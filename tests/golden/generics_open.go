@@ -410,6 +410,7 @@ func Probe(x any) {
 	fmt.Println(rt.AsOrNil[Wrapper[int]](x) == nil)
 }
 
+//line generics_open.kt:57:1
 func main() {
 //line generics_open.kt:57:1
 	defer rt.Uncaught()

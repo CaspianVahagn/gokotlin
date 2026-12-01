@@ -33,6 +33,7 @@ func Sum(xs ...int) int {
 	return total
 }
 
+//line args.kt:11:1
 func Count(label string, names ...string) int {
 //line args.kt:11:65
 	return len(names)

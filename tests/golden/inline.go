@@ -14,6 +14,7 @@ func SideEffect(tag string) int {
 	return 2
 }
 
+//line inline.kt:22:1
 func main() {
 //line inline.kt:22:1
 	defer rt.Uncaught()

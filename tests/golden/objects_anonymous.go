@@ -13,6 +13,7 @@ type Shape interface {
 	Area() float64
 }
 
+//line objects_anonymous.kt:5:1
 func Make(k float64) Shape {
 //line objects_anonymous.kt:7:2
 	return newMakeObj1(k)
@@ -26,12 +27,14 @@ func Counter() int {
 	return o.Twice()
 }
 
+//line objects_anonymous.kt:18:1
 func Nested(p int) int {
 	o := newNestedObj1(p)
 //line objects_anonymous.kt:25:5
 	return o.Get()
 }
 
+//line objects_anonymous.kt:28:1
 func main() {
 //line objects_anonymous.kt:28:1
 	defer rt.Uncaught()

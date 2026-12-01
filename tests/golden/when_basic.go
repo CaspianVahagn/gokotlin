@@ -14,6 +14,7 @@ func Noisy(n int) int {
 	return n
 }
 
+//line when_basic.kt:6:1
 func Small(x int) string {
 	switch x {
 	case 1, 2:
@@ -28,6 +29,7 @@ func Small(x int) string {
 	}
 }
 
+//line when_basic.kt:14:1
 func Word(s string) int {
 	var _t1 int
 //line when_basic.kt:15:13
@@ -48,6 +50,7 @@ func Word(s string) int {
 	return n
 }
 
+//line when_basic.kt:23:1
 func Kind(c rune) string {
 	switch c {
 	case 'a', 'e', 'i', 'o', 'u':
@@ -195,6 +198,7 @@ loop:
 	return sum
 }
 
+//line when_basic.kt:99:1
 func main() {
 //line when_basic.kt:99:1
 	defer rt.Uncaught()

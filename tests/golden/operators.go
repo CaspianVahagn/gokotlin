@@ -80,6 +80,7 @@ func NewSlots() *Slots {
 	return &Slots{A: 0, B: 0}
 }
 
+//line operators.kt:15:14
 func (s *Slots) Get(i int) int {
 //line operators.kt:15:37
 	var _t1 int

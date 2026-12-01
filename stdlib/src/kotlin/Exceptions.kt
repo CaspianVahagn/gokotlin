@@ -160,5 +160,20 @@ public open class NoSuchElementException : RuntimeException {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+/** `TODO()` (S2-09): a placeholder that is not implemented yet. */
+public open class NotImplementedError : Error {
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNotImplementedErrorDefault()")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNotImplementedError(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNotImplementedError(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNotImplementedErrorCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 /** A Go `error` seen as an exception (S4-03, S5); it is made by the runtime, not by Kotlin code. */
 public open class GoError private constructor() : Exception()

@@ -48,7 +48,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S2-06 | `@GoIntrinsic` mechanism | S2-01 | scout |
 | [x] | S2-07 | Strings API | S2-06, S2-03 | drone |
 | [x] | S2-08 | `Pair`, `Triple`, `to`, destructuring | S3-02 | drone |
-| [ ] | S2-09 | Preconditions: `require`, `check`, `error`, `TODO` | S4-02 | drone |
+| [x] | S2-09 | Preconditions: `require`, `check`, `error`, `TODO` | S4-02 | drone |
 | [x] | S2-10 | `kotlin.math` → Go `math` | S2-06 | drone |
 
 ## S3 · Type system (M2)
@@ -78,9 +78,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S3-22 | Generic open, abstract and sealed classes (S3-13 follow-up) | S3-13, S3-06 | scout |
 | [x] | S3-23 | Generic user code over the stdlib's inline functions (S3-13 follow-up) | S3-13, S2-03 | scout |
 | [ ] | S3-24 | Delegation follow-ups: top-level `by lazy`, lazy modes (S3-16 follow-up) | S3-16, S1-09 | drone |
-| [ ] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
-| [ ] | S3-26 | Anonymous objects follow-ups: captured `var`, `this`, local functions, superclasses (S3-17 follow-up, Q123) | S3-17 | scout |
+| [x] | S3-25 | Data class `Double` / `Float` equality follows Kotlin's `compareTo` (S3-02 follow-up, Q117) | S3-02 | drone |
+| [x] | S3-26 | Anonymous objects follow-ups: captured `var`, `this`, local functions, superclasses (S3-17 follow-up, Q123) | S3-17 | scout |
 | [ ] | S3-27 | `Pair` / `Triple` follow-ups: variance, type tests, literal destructuring (S2-08 follow-up) | S2-08 | drone |
+| [ ] | S3-28 | Stdlib enum classes, `lazy(mode, init)` with `LazyThreadSafetyMode` (S3-24 follow-up, Q122; closes S3-24) | S3-04 | drone |
+| [ ] | S3-29 | Anonymous objects reading `this` of an enclosing open class (S3-26 follow-up, Q123) | S3-26 | drone |
 
 ## S4 · Exceptions (M2)
 | ✓ | ID | Title | Depends on | Route |

@@ -31,8 +31,8 @@ constructor; the analysis is `AnonymousObjects.analyze`.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-01
+- Summary: `AnonymousObjects.analyze` now lists captured values, `this` receivers and local functions (no superclass problem any more). `ClassCodegen`: a captured `var` is a `*T` field (the function passes `&n`, reads/writes in the object are `*m.n`, `Star` target in `IrToGo.setValue`), `this` of an enclosing final class is the field `outer`, a local function is a Go func value field called as `m.f(x)` (`IrToGo` call / function reference), an object extending a class goes through `inheritedConstructor` with the captured fields stored in the struct literal. Golden `objects_anonymous_capture` added; `objects_anonymous_unsupported` now reports only `this` of an open class.
+- Deviations from ticket/spec (+ ADR link): `this` of an enclosing open class stays reported (decision in docs/dialect.md); no ADR.
+- Findings / open questions added to docs/open-questions.md: Q123 updated (resolved except open-class `this`).
+- Verification: `./gradlew check :stdlib:checkStdlib` green (117 golden cases).

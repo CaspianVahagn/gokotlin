@@ -96,3 +96,81 @@ func TestLazyConcurrentGetComputesOnce(t *testing.T) {
 		t.Fatalf("initialiser ran %d times, want once", calls)
 	}
 }
+
+// NewLazyUnsynchronized (LazyThreadSafetyMode.NONE) computes once, keeps the value and retries after a panic, as the locked one does.
+func TestLazyUnsynchronized(t *testing.T) {
+	tests := []struct {
+		name string
+		make func(init func() int) *Lazy[int]
+	}{
+		{"NewLazy", NewLazy[int]},
+		{"NewLazyUnsynchronized", NewLazyUnsynchronized[int]},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			l := tt.make(func() int {
+				calls++
+				if calls == 1 {
+					panic("first try fails")
+				}
+				return calls * 10
+			})
+			if calls != 0 {
+				t.Fatalf("initialiser ran before the first Get: %d calls", calls)
+			}
+			func() {
+				defer func() {
+					if recover() == nil {
+						t.Fatal("first Get did not panic")
+					}
+				}()
+				l.Get()
+			}()
+			for i := 0; i < 3; i++ {
+				if got := l.Get(); got != 20 {
+					t.Fatalf("Get #%d = %d, want 20", i, got)
+				}
+			}
+			if calls != 2 {
+				t.Fatalf("initialiser ran %d times, want 2 (one failed, one computed)", calls)
+			}
+		})
+	}
+}
+
+// The unsynchronised Lazy takes no lock: Get runs while the mutex is held by someone else (it would deadlock otherwise).
+func TestLazyUnsynchronizedHasNoLock(t *testing.T) {
+	tests := []struct {
+		name   string
+		make   func(init func() int) *Lazy[int]
+		locked bool
+	}{
+		{"NewLazy waits for the lock", NewLazy[int], true},
+		{"NewLazyUnsynchronized does not", NewLazyUnsynchronized[int], false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			l := tt.make(func() int { return 5 })
+			l.mu.Lock()
+			done := make(chan int, 1)
+			go func() { done <- l.Get() }()
+			if tt.locked {
+				select {
+				case <-done:
+					t.Fatal("Get did not wait for the lock")
+				default:
+				}
+				l.mu.Unlock()
+				if got := <-done; got != 5 {
+					t.Fatalf("Get = %d, want 5", got)
+				}
+				return
+			}
+			if got := <-done; got != 5 {
+				t.Fatalf("Get = %d, want 5", got)
+			}
+			l.mu.Unlock()
+		})
+	}
+}

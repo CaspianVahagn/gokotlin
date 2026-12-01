@@ -42,6 +42,7 @@ func (c Color) Rgb() int {
 	return colorRgb[c]
 }
 
+//line enums.kt:4:5
 func (c Color) Double() int {
 //line enums.kt:4:27
 	return c.Rgb() * 2
@@ -119,6 +120,7 @@ func (l Level) SetHits(v int) {
 	levelHits[l] = v
 }
 
+//line enums.kt:11:5
 func (l Level) Shout() string {
 //line enums.kt:11:5
 	return levelShout[l]
@@ -199,6 +201,7 @@ func (t Tag) Code() int {
 	return tagCode[t]
 }
 
+//line enums.kt:19:14
 func (t Tag) String() string {
 //line enums.kt:19:44
 	return "tag#" + strconv.Itoa(t.Code())
@@ -251,6 +254,7 @@ func (d Dir) String() string {
 	return dirNames[d]
 }
 
+//line enums.kt:30:14
 func (d Dir) Describe() string {
 //line enums.kt:30:47
 	return strings.ToLower(d.String())
@@ -312,6 +316,7 @@ func Warm(c Color) int {
 	}
 }
 
+//line enums.kt:47:1
 func main() {
 //line enums.kt:47:1
 	defer rt.Uncaught()

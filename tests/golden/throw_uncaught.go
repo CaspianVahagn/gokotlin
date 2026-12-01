@@ -39,6 +39,7 @@ func Load(name string) int {
 	return len(name)
 }
 
+//line throw_uncaught.kt:8:1
 func main() {
 //line throw_uncaught.kt:8:1
 	defer rt.Uncaught()

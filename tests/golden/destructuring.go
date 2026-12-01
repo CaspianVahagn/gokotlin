@@ -202,6 +202,7 @@ func main() {
 	fmt.Println(Swapped())
 }
 
+//line destructuring.kt:53:1
 func LetDestructure(p *rt.Pair[int, int]) int {
 //line destructuring.kt:53:48
 	var _t1 int

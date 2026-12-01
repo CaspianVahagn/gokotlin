@@ -21,6 +21,7 @@ var range_ = 2
 //line naming.kt:5:10
 var select_ = 3
 
+//line naming.kt:7:1
 func Go(func_ int, map_ int) int {
 	chan_ := func_ + map_
 	interface_ := chan_ * 2
@@ -28,6 +29,7 @@ func Go(func_ int, map_ int) int {
 	return default_
 }
 
+//line naming.kt:14:9
 func defer_(x int) int {
 //line naming.kt:14:39
 	return x + 1
@@ -42,6 +44,7 @@ func LenOf(xs []int) string {
 	return strconv.Itoa(len_) + string_ + strconv.Itoa(nil_) + strconv.Itoa(int_)
 }
 
+//line naming.kt:24:1
 func Temps(n int) int {
 	_t1_ := n + 1
 	my_name_ := _t1_ * 2
@@ -60,6 +63,7 @@ func Temps(n int) int {
 	return x + my_name_
 }
 
+//line naming.kt:32:9
 func sum(xs []int) int {
 	total := 0
 	i := 0
@@ -70,11 +74,13 @@ func sum(xs []int) int {
 	return total
 }
 
+//line naming.kt:42:1
 func Shadow(xs []int) int {
 	sum_ := sum(xs)
 	return sum_ + 1
 }
 
+//line naming.kt:47:1
 func Foo() int {
 //line naming.kt:47:14
 	return 1
