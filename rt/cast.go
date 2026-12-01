@@ -29,3 +29,7 @@ func AsPtrOrNil[T any](x any) *T {
 	}
 	return &v
 }
+
+// Const is the answer of a type test that the static types decide (S3-21, Q110): the operand is evaluated first, as Kotlin evaluates it, and
+// the answer is r. A type test of a value whose static type is a user class has no run-time part.
+func Const[T any](_ T, r bool) bool { return r }

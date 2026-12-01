@@ -147,28 +147,69 @@ func main() {
 	Narrowed(NewDog("x"))
 	fmt.Println(IntOf(3) + 1)
 	ShowLambda()
+	FinalOperands()
+	OnlyFoldedRead()
+}
+
+type Node interface{}
+
+//line casts.kt:54:1
+type Pair2 struct {
+	X int
+}
+
+//line casts.kt:54:12
+func NewPair2(x int) *Pair2 {
+//line casts.kt:54:12
+	return &Pair2{X: x}
+}
+
+//line casts.kt:56:1
+func MadePair() *Pair2 {
+	fmt.Println("made")
+	return NewPair2(5)
+}
+
+func FinalOperands() {
+	fmt.Println(rt.Const(NewPair2(1), true))
+	fmt.Println(rt.Const(NewPair2(1), false))
+	p := NewPair2(4)
+//line casts.kt:64:5
+	_ = p
+	fmt.Println(true)
+	fmt.Println(true)
+	fmt.Println(true)
+	fmt.Println(rt.Const(MadePair(), true))
+	fmt.Println(rt.Const(MadePair(), false))
 }
 
 func NarrowedInLambda(x any) func() string {
-//line casts.kt:51:109
+//line casts.kt:72:109
 	return func() string {
-//line casts.kt:51:48
+//line casts.kt:72:48
 		var _t1 string
-//line casts.kt:51:52
+//line casts.kt:72:52
 		if _t2, _t3 := x.(*Circle); _t3 {
-//line casts.kt:51:65
+//line casts.kt:72:65
 			_t1 = "lambda circle " + rt.FormatDouble(_t2.R)
 		} else {
-//line casts.kt:51:93
+//line casts.kt:72:93
 			_t1 = "lambda other"
 		}
-//line casts.kt:51:107
+//line casts.kt:72:107
 		return _t1
 	}
 }
 
-//line casts.kt:53:1
+//line casts.kt:74:1
 func ShowLambda() {
 	fmt.Println(NarrowedInLambda(NewCircle(1.5))())
 	fmt.Println(NarrowedInLambda(7)())
+}
+
+func OnlyFoldedRead() {
+	q := NewPair2(7)
+//line casts.kt:80:5
+	_ = q
+	fmt.Println(true)
 }

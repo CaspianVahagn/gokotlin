@@ -531,6 +531,10 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
 - The comma-ok narrowing applies to an `if` / `when` branch whose condition is one `is` test of a local `val` or parameter, or a conjunction of such tests
   without an `else`, where each conjunct after the first becomes a nested `if`. With an `else`, a conjunction keeps `rt.Is` and the repeated assertion (Q101).
 - A comparison on a smart-cast `Any` (`x > 2` after `x is Int`) is unsupported (Q102, the same gap as Q99).
+- `x is T` / `x !is T` of a non-null value whose static type is a user class (S3-21, Q110) has no run-time test: a subtype of `T` is an instance (`true`),
+  a final class that is not a subtype of `T` is not (`false`). The answer is a constant. A read of a local, a parameter, a constant or an object
+  is the constant alone, and a local read only under such a test gets `_ = x` (S1-11). An operand with effects is evaluated first, as `rt.Const(x, true)`. The frontend rejects the impossible checks of a final class (an error), so only the
+  answer `true` and the negation of a subtype test (`Pair2(1) !is Node`) are reachable from source (Q126).
 - A failed `as` is a Go panic with the ClassCastException text until S4-01 (Q100). `null as T` panics with the NullPointerException text.
 
 ### Extensions (S3-10)
@@ -587,6 +591,7 @@ func ColorValueOf(name string) Color { /* switch name { case "RED": return Color
 |---|---|
 | entry `RED`, `DARK_BLUE` | `ColorRed`, `ColorDarkBlue` (upper-case names are split at `_`; `private`/`internal` enums: `colorRed`) |
 | `c.name`, `c.toString()`, `println(c)`, `"$c"` | `c.String()` (`fmt` prints it too) |
+| `override fun toString()` in the enum | `func (c Color) String() string` (the user's method; the entry-name table is then read by `c.name` directly, S3-20, Q109) |
 | `c.ordinal` | `int(c)` |
 | `a.compareTo(b)` | `int(a) - int(b)` |
 | `Color.entries` | the package variable `ColorEntries` (`[]Color`): `for (c in Color.entries)`, `.size`, `.map { }` as for any `List` |
@@ -734,12 +739,18 @@ compares its pointers; a class with `equals` (its own or an inherited one) compa
 | `override fun toString()` | `func (c *C) String() string` (`fmt.Stringer`) |
 | `"$c"`, `println(c)`, `c.toString()` of a class with `toString` | `c.String()` |
 | `"$x"`, `x.toString()` of `Any` or an interface | `rt.ToString(x)`: `String()` when there is one, `null` for null |
+| `x.hashCode()` of `Any` or an interface | `rt.HashCode(x)`: the `HashCode()` method when there is one, Kotlin's hash of a primitive or `String` otherwise (S3-20) |
 
 - A class gets a `String()`, `Equals` or `HashCode` method only when it overrides the member (generated method sets stay minimal). In an open class the
   override is part of the interface and is called through `self` (ADR-0002), so a base class's `toString` is the subclass's when the subclass overrides it.
 - A class without `toString` has no text: `"$c"` and `c.toString()` are reported unsupported, as are `c.hashCode()` and `x.hashCode()` without an
-  override (Kotlin's `ClassName@hash` and identity hash are not produced). `rt.ToString` of such an instance inside an `Any` prints the Go name and address.
-- The IEEE rules of Go apply to `Float` and `Double` `==` (`NaN != NaN`, `-0.0 == 0.0`), not the boxed `equals` of Kotlin (Q105).
+  override (Kotlin's `ClassName@hash` and identity hash are not produced). `rt.ToString` of such an instance inside an `Any` prints the Go name and address;
+  `rt.HashCode` of such an instance hashes its address (Q107), so the value differs per run, as Kotlin's identity hash does.
+- The width of `hashCode`: a Kotlin `Int` is 32 bits, and the Go `int` of this dialect is 64 bits (S0-09). `rt.HashCode` and the hash helpers return Kotlin's
+  32-bit hash sign-extended into the 64-bit `Int`, so `println(x.hashCode())` prints what Kotlin prints (`1` for `1`, `97` for `"a"`, `1074003968` for `2.5`,
+  `2146959360` for NaN). `rt.HashCode(nil)` is `0`, as `Any?.hashCode()` is in Kotlin; a value of type `Any` is not null.
+- The IEEE rules of Go apply to `Float` and `Double` `==` (`NaN != NaN`, `-0.0 == 0.0`) of statically typed operands. The boxed `equals` of Kotlin (`Any`, interfaces,
+  generic `T`, `rt.Equals`) compares the bits of a float: `NaN == NaN`, `-0.0 != 0.0` (Q105).
 - `rt.Equals` never compares the values of different Go types: `1` and `1L` are different, as in Kotlin.
 - `Map` / `Set` keys of class type (S2-03) and the `Comparable` operators (S3-11) are not part of this section.
 

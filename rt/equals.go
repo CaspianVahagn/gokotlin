@@ -2,6 +2,7 @@ package rt
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 )
 
@@ -13,7 +14,8 @@ type Equaler interface {
 // Equals is Kotlin's `a == b` of two values of type Any or of an interface of the program (S3-12). Null is equal only to null. A value that
 // has an Equals method decides itself; any other value is equal to a value of the same comparable Go type that holds the same value (so 1
 // and int64(1) differ, as the boxes of Int and Long do in Kotlin, and two class instances without equals are equal only when they are the same
-// pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver.
+// pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver. Floats compare by their bits, as Kotlin's boxed
+// equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE).
 func Equals(a, b any) bool {
 	if isNilValue(a) || isNilValue(b) {
 		return isNilValue(a) && isNilValue(b)
@@ -27,7 +29,18 @@ func Equals(a, b any) bool {
 	}
 	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, a class reference by identity (a generic `T` may be either, ADR-0003)
 	if ta.Kind() == reflect.Pointer && isScalarKind(ta.Elem().Kind()) {
-		return reflect.ValueOf(a).Elem().Interface() == reflect.ValueOf(b).Elem().Interface()
+		return scalarEqual(reflect.ValueOf(a).Elem().Interface(), reflect.ValueOf(b).Elem().Interface())
+	}
+	return scalarEqual(a, b)
+}
+
+// scalarEqual is `a == b` of two values of the same comparable type, with floats compared by their bits (Q105).
+func scalarEqual(a, b any) bool {
+	switch reflect.ValueOf(a).Kind() {
+	case reflect.Float64:
+		return math.Float64bits(reflect.ValueOf(a).Float()) == math.Float64bits(reflect.ValueOf(b).Float())
+	case reflect.Float32:
+		return math.Float32bits(float32(reflect.ValueOf(a).Float())) == math.Float32bits(float32(reflect.ValueOf(b).Float()))
 	}
 	return a == b
 }

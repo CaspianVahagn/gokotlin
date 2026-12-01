@@ -13,6 +13,12 @@ enum class Level(val label: String, var hits: Int = 0) {
 
 enum class Plain { A, B }
 
+enum class Tag(val code: Int) {
+    ALPHA(1), BETA(2);
+
+    override fun toString() = "tag#" + code
+}
+
 interface Describe {
     fun describe(): String
     fun twice() = describe() + describe()
@@ -71,6 +77,10 @@ fun main() {
     val d: Describe = Dir.SOUTH
     println(d.describe())
     println(Dir.NORTH.twice())
+
+    println(Tag.ALPHA)
+    println("${Tag.BETA} ${Tag.BETA.name} ${Tag.BETA.ordinal}")
+    println(Tag.BETA.toString())
 
     val counts = mutableMapOf<Color, Int>()
     counts[Color.RED] = 2

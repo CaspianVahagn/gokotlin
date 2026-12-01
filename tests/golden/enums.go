@@ -174,94 +174,138 @@ func PlainValueOf(name string) Plain {
 }
 
 //line enums.kt:16:1
+type Tag int
+
+//line enums.kt:16:1
+const (
+	TagAlpha Tag = iota
+	TagBeta
+)
+
+//line enums.kt:16:1
+var TagEntries = []Tag{TagAlpha, TagBeta}
+
+//line enums.kt:16:1
+var tagNames = [...]string{"ALPHA", "BETA"}
+
+//line enums.kt:16:16
+var tagCode = [...]int{1, 2}
+
+//line enums.kt:16:16
+func (t Tag) Code() int {
+//line enums.kt:16:16
+	return tagCode[t]
+}
+
+func (t Tag) String() string {
+//line enums.kt:19:44
+	return "tag#" + strconv.Itoa(t.Code())
+}
+
+//line enums.kt:16:1
+func TagValueOf(name string) Tag {
+//line enums.kt:16:1
+	switch name {
+	case "ALPHA":
+//line enums.kt:16:1
+		return TagAlpha
+	case "BETA":
+//line enums.kt:16:1
+		return TagBeta
+	}
+//line enums.kt:16:1
+	panic("No enum constant Tag." + name)
+}
+
+//line enums.kt:22:1
 type Describe interface {
 	Describe() string
 	Twice() string
 }
 
-//line enums.kt:18:5
+//line enums.kt:24:5
 func describe_twice(self Describe) string {
-//line enums.kt:18:42
+//line enums.kt:24:42
 	return self.Describe() + self.Describe()
 }
 
 type Dir int
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 const (
 	DirNorth Dir = iota
 	DirSouth
 )
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 var DirEntries = []Dir{DirNorth, DirSouth}
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 var dirNames = [...]string{"NORTH", "SOUTH"}
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 func (d Dir) String() string {
-//line enums.kt:21:1
+//line enums.kt:27:1
 	return dirNames[d]
 }
 
 func (d Dir) Describe() string {
-//line enums.kt:24:47
+//line enums.kt:30:47
 	return strings.ToLower(d.String())
 }
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 func (d Dir) Twice() string {
-//line enums.kt:21:1
+//line enums.kt:27:1
 	return describe_twice(d)
 }
 
-//line enums.kt:21:1
+//line enums.kt:27:1
 func DirValueOf(name string) Dir {
-//line enums.kt:21:1
+//line enums.kt:27:1
 	switch name {
 	case "NORTH":
-//line enums.kt:21:1
+//line enums.kt:27:1
 		return DirNorth
 	case "SOUTH":
-//line enums.kt:21:1
+//line enums.kt:27:1
 		return DirSouth
 	}
-//line enums.kt:21:1
+//line enums.kt:27:1
 	panic("No enum constant Dir." + name)
 }
 
-//line enums.kt:27:1
+//line enums.kt:33:1
 func Word(c Color) string {
-//line enums.kt:27:30
+//line enums.kt:33:30
 	var _t1 string
-//line enums.kt:27:30
+//line enums.kt:33:30
 	switch c {
 	case ColorRed:
-//line enums.kt:28:18
+//line enums.kt:34:18
 		_t1 = "red"
 	case ColorGreen:
-//line enums.kt:29:20
+//line enums.kt:35:20
 		_t1 = "green"
 	default:
-//line enums.kt:30:24
+//line enums.kt:36:24
 		_t1 = "blue"
 	}
-//line enums.kt:31:2
+//line enums.kt:37:2
 	return _t1
 }
 
-//line enums.kt:33:1
+//line enums.kt:39:1
 func Warm(c Color) int {
 	switch c {
 	case ColorRed:
-//line enums.kt:35:22
+//line enums.kt:41:22
 		return 1
 	case ColorGreen:
-//line enums.kt:36:24
+//line enums.kt:42:24
 		return 2
 	default:
-//line enums.kt:37:17
+//line enums.kt:43:17
 		return 0
 	}
 }
@@ -274,10 +318,10 @@ func main() {
 	fmt.Println(c)
 	fmt.Println("color: " + c.String() + " / " + c.String())
 	for _, x := range ColorEntries {
-//line enums.kt:48:30
+//line enums.kt:54:30
 		fmt.Println(x.Double())
 	}
-//line enums.kt:49:5
+//line enums.kt:55:5
 	fmt.Println(len(ColorEntries))
 	fmt.Println(len(slices.Clone(ColorEntries)))
 	fmt.Println(ColorValueOf("DARK_BLUE").Rgb())
@@ -288,7 +332,7 @@ func main() {
 	fmt.Println(c == ColorGreen)
 	fmt.Println(c != ColorGreen)
 	fmt.Println(ColorRed.IsWarm())
-//line enums.kt:60:5
+//line enums.kt:66:5
 	lv := LevelHigh
 	fmt.Println(lv.Label() + " " + strconv.Itoa(lv.Hits()) + " " + lv.Shout())
 	lv.SetHits(9)
@@ -296,53 +340,57 @@ func main() {
 	fmt.Println(LevelHigh.Hits())
 	fmt.Println(LevelLow.Hits())
 	fmt.Println(LevelLow.Shout())
-//line enums.kt:68:5
+//line enums.kt:74:5
 	fmt.Println(PlainA)
 	_t1 := PlainEntries
-//line enums.kt:69:27
+//line enums.kt:75:27
 	var _t2 []string
-//line enums.kt:69:27
+//line enums.kt:75:27
 	{
-//line enums.kt:69:27
+//line enums.kt:75:27
 		result := []string{}
-//line enums.kt:69:27
+//line enums.kt:75:27
 		result = slices.Grow(result, len(_t1))
-//line enums.kt:69:27
+//line enums.kt:75:27
 		for _, it := range _t1 {
-//line enums.kt:69:27
+//line enums.kt:75:27
 			result = append(result, it.String())
 		}
-//line enums.kt:69:27
+//line enums.kt:75:27
 		_t2 = result
 	}
-//line enums.kt:69:43
+//line enums.kt:75:43
 	var _t4 string
-//line enums.kt:69:43
+//line enums.kt:75:43
 	{
-//line enums.kt:69:43
+//line enums.kt:75:43
 		result := ""
-//line enums.kt:69:43
+//line enums.kt:75:43
 		_t5 := len(_t2)
-//line enums.kt:69:43
+//line enums.kt:75:43
 		for i := 0; i < _t5; i++ {
-//line enums.kt:69:43
+//line enums.kt:75:43
 			if i > 0 {
-//line enums.kt:69:43
+//line enums.kt:75:43
 				result += ","
 			}
-//line enums.kt:69:43
+//line enums.kt:75:43
 			result += _t2[i]
 		}
-//line enums.kt:69:43
+//line enums.kt:75:43
 		_t4 = result
 	}
-//line enums.kt:69:5
+//line enums.kt:75:5
 	fmt.Println(_t4)
-//line enums.kt:71:5
+//line enums.kt:77:5
 	var d Describe = DirSouth
 	fmt.Println(d.Describe())
 	fmt.Println(DirNorth.Twice())
-//line enums.kt:75:5
+//line enums.kt:81:5
+	fmt.Println(TagAlpha)
+	fmt.Println(TagBeta.String() + " " + tagNames[TagBeta] + " " + strconv.Itoa(int(TagBeta)))
+	fmt.Println(TagBeta.String())
+//line enums.kt:85:5
 	counts := map[Color]int{}
 	counts[ColorRed] = 2
 	fmt.Println(counts[ColorRed])

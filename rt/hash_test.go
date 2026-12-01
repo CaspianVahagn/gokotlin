@@ -1,6 +1,9 @@
 package rt
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestHashPrimitives(t *testing.T) {
 	cases := []struct {
@@ -79,6 +82,77 @@ func TestHashCombine(t *testing.T) {
 			if got := HashCombine(c.result, c.h); got != c.want {
 				t.Fatalf("HashCombine(%d, %d) = %d, want %d", c.result, c.h, got, c.want)
 			}
+		})
+	}
+}
+
+// hashed has a HashCode method, as a class of the program that overrides hashCode does (S3-20).
+type hashed struct{ h int }
+
+func (x hashed) HashCode() int { return x.h }
+
+// plainHashed has no HashCode method: its hash is its address.
+type plainHashed struct{ v int }
+
+func TestHashCode(t *testing.T) {
+	nilPtr := (*plainHashed)(nil)
+	cases := []struct {
+		name string
+		v    any
+		want int
+	}{
+		{"null is 0", nil, 0},
+		{"typed nil pointer is 0", nilPtr, 0},
+		{"Int", 1, 1},
+		{"negative Int", -1, -1},
+		{"Long of a small value", int64(7), 7},
+		{"Long folds its high half", int64(1<<32 | 5), 4},
+		{"Short", int16(-3), -3},
+		{"Byte", int8(7), 7},
+		{"Char is its code", rune('A'), 65},
+		{"Boolean true", true, 1231},
+		{"Boolean false", false, 1237},
+		{"Double 1.0", 1.0, 1072693248},
+		{"Float 1.0", float32(1), 1065353216},
+		{"String a", "a", 97},
+		{"String abc", "abc", 96354},
+		{"empty String", "", 0},
+		{"HashCode method decides", hashed{42}, 42},
+		{"box of Int? hashes its value", rt1(9), 9},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := HashCode(c.v); got != c.want {
+				t.Fatalf("HashCode(%v) = %d, want %d", c.v, got, c.want)
+			}
+		})
+	}
+}
+
+func TestHashCodeOfClassWithoutMethod(t *testing.T) {
+	p := &plainHashed{1}
+	want := HashLong(int64(reflect.ValueOf(p).Pointer()))
+	if got := HashCode(p); got != want {
+		t.Fatalf("HashCode of an instance = %d, want its address hash %d", got, want)
+	}
+}
+
+func TestHashCodeUnsupportedPanics(t *testing.T) {
+	cases := []struct {
+		name string
+		v    any
+	}{
+		{"Unit", struct{}{}},
+		{"slice", []int{1}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Fatalf("HashCode(%s) did not panic", c.name)
+				}
+			}()
+			HashCode(c.v)
 		})
 	}
 }

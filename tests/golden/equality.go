@@ -168,4 +168,18 @@ func main() {
 	fmt.Println(rt.ToString(boxed))
 	var none any = nil
 	fmt.Println(rt.ToString(none))
+	var small any = 1
+	var word any = "a"
+	fmt.Println(rt.HashCode(small))
+	fmt.Println(rt.HashCode(word))
+	fmt.Println(rt.HashCode(boxed))
+	fmt.Println(rt.HashCode(a))
+	zero := 0.0
+	nan := zero / zero
+	negZero := -zero
+	posZero := zero
+	fmt.Println(rt.HashCode(nan))
+	fmt.Println(rt.Equals(nan, nan))
+	fmt.Println(rt.Equals(negZero, posZero))
+	fmt.Println(zero/zero == zero/zero)
 }

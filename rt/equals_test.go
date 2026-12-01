@@ -1,9 +1,15 @@
 package rt
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
+
+func nanBox() *float64 {
+	d := math.NaN()
+	return &d
+}
 
 type eqCase struct {
 	name string
@@ -43,6 +49,12 @@ func TestEquals(t *testing.T) {
 		{"Equaler against null", &eqPoint{1}, nil, false},
 		{"boxes of Int? compare by value", rt1(1), rt1(1), true},
 		{"boxes of Int? with other values", rt1(1), rt1(2), false},
+		{"Double NaN equals NaN by bits", math.NaN(), math.NaN(), true},
+		{"Float NaN equals NaN by bits", float32(math.NaN()), float32(math.NaN()), true},
+		{"Double -0.0 differs from 0.0", math.Copysign(0, -1), 0.0, false},
+		{"Double equal values", 1.5, 1.5, true},
+		{"Double different values", 1.5, 2.5, false},
+		{"box of Double? that is NaN", nanBox(), nanBox(), true},
 		{"uncomparable slices are not equal", []int{1}, []int{1}, false},
 		{"uncomparable against comparable", []int{1}, 1, false},
 	}

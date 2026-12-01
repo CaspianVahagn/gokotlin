@@ -46,6 +46,27 @@ fun main() {
     narrowed(Dog("x"))
     println(intOf(3) + 1)
     showLambda()
+    finalOperands()
+    onlyFoldedRead()
+}
+
+interface Node
+class Pair2(val x: Int) : Node
+
+fun madePair(): Pair2 {
+    println("made")
+    return Pair2(5)
+}
+
+fun finalOperands() {
+    println(Pair2(1) is Node)
+    println(Pair2(1) !is Node)
+    val p = Pair2(4)
+    println(p is Node)
+    println(p is Pair2)
+    println(p is Any)
+    println(madePair() is Node)
+    println(madePair() !is Node)
 }
 
 fun narrowedInLambda(x: Any): () -> String = { if (x is Circle) "lambda circle " + x.r else "lambda other" }
@@ -53,4 +74,9 @@ fun narrowedInLambda(x: Any): () -> String = { if (x is Circle) "lambda circle "
 fun showLambda() {
     println(narrowedInLambda(Circle(1.5))())
     println(narrowedInLambda(7)())
+}
+
+fun onlyFoldedRead() {
+    val q = Pair2(7)
+    println(q is Node)
 }

@@ -1,7 +1,9 @@
 package rt
 
 import (
+	"fmt"
 	"math"
+	"reflect"
 	"unicode/utf16"
 )
 
@@ -55,3 +57,52 @@ func HashString(s string) int {
 
 // HashCombine is the step of a hash over several fields (`31 * result + h`, the combination of Kotlin's data classes), in 32-bit arithmetic.
 func HashCombine(result, h int) int { return int(int32(31*int32(result) + int32(h))) }
+
+// Hasher is a class of the program that overrides Kotlin's hashCode(): the generated method HashCode (S3-20).
+type Hasher interface {
+	HashCode() int
+}
+
+// HashCode is Kotlin's `x.hashCode()` of a value of type Any or of an interface of the program (S3-20). The result is Kotlin's 32-bit hash
+// held in the 64-bit Int, sign-extended like the helpers above, so `println(x.hashCode())` prints what Kotlin prints for the same value.
+// Null hashes to 0 (`Any?.hashCode()`). A value that has a HashCode method decides itself; the primitive types hash as the helpers above
+// (`int` is an Int, `int64` a Long, `int16` / `int8` a Short / Byte, `rune` a Char, `float64` / `float32` a Double / Float) and a `string` as a
+// String. A class instance without hashCode hashes its address, the Go form of Kotlin's identity hash (Q107: it differs per run, as in
+// Kotlin). Any other value panics, rather than returning a hash Kotlin would not.
+func HashCode(v any) int {
+	if isNilValue(v) {
+		return 0
+	}
+	switch x := v.(type) {
+	case Hasher:
+		return x.HashCode()
+	case int:
+		return HashInt(x)
+	case int64:
+		return HashLong(x)
+	case int16:
+		return HashInt(int(x))
+	case int8:
+		return HashInt(int(x))
+	case rune:
+		return HashChar(x)
+	case bool:
+		return HashBool(x)
+	case float64:
+		return HashDouble(x)
+	case float32:
+		return HashFloat(x)
+	case string:
+		return HashString(x)
+	}
+	// the box of a nullable value type (`Int?` is a `*int`, S3-09) hashes its value; a class instance hashes its address
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+		switch {
+		case isScalarKind(rv.Elem().Kind()):
+			return HashCode(rv.Elem().Interface())
+		case rv.Elem().Kind() == reflect.Struct:
+			return HashLong(int64(rv.Pointer()))
+		}
+	}
+	panic(fmt.Sprintf("hashCode of a value of type %T is not supported (Q107)", v))
+}

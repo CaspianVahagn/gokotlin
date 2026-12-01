@@ -82,3 +82,24 @@ func TestAsOrNil(t *testing.T) {
 		})
 	}
 }
+
+func TestConst(t *testing.T) {
+	tests := []struct {
+		name string
+		x    any
+		r    bool
+		want bool
+	}{
+		{"true answer", 1, true, true},
+		{"false answer", "a", false, false},
+		{"nil operand", nil, true, true},
+		{"struct operand", castShape{}, false, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Const(tc.x, tc.r); got != tc.want {
+				t.Errorf("Const(%v, %v) = %v, want %v", tc.x, tc.r, got, tc.want)
+			}
+		})
+	}
+}

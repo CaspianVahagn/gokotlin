@@ -512,7 +512,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
             }
             is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
-                if (!d.isFakeOverride && StdlibMembers.anyGoName(d) == "String") { host.unsupported(d, "toString of enum ${c.name} (the entry names are its String(); S3-12 follow-up)"); failed = true; continue }
                 val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self)
                 if (decl != null) methods += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
             }
@@ -524,8 +523,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (entriesVar != null) decls += VarDecl(entriesVar, init = CompositeLit(GoType.Slice(self), entryNames.map { Ident(it) }, at), pos = at)
         decls += VarDecl(namesVar, init = CompositeLit(GoType.Array(null, string), entries.map { BasicLit.string(it.name.asString(), at) }, at), pos = at)
         decls += tables
-        decls += FuncDecl(Receiver(recv, self), "String", sig = Signature(emptyList(), listOf(Param(null, string))),
-            body = Block(listOf(Return(listOf(Index(Ident(namesVar), listOf(Ident(recv)), at)), at)), at), pos = at)
+        // a toString override is the enum's String() (S3-20, Q109); `name` then reads the entry-name table directly (enumCall)
+        if (!enumOverridesString(c)) decls += FuncDecl(Receiver(recv, self), "String",
+            sig = Signature(emptyList(), listOf(Param(null, string))), body = Block(listOf(Return(listOf(Index(Ident(namesVar), listOf(Ident(recv)), at)), at)), at), pos = at)
         decls += methods
         decls += sealedMarkers(c, recv, self)
         if (valueOf != null) {
@@ -1018,7 +1018,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /**
      * `x.equals(y)`, `x.toString()`, `x.hashCode()` of a class or interface of the user's code that does not override the member itself (S3-12).
      * A class without an override compares by identity (equals) or has no text (toString, hashCode: Kotlin's `ClassName@hash` is not supported);
-     * an interface has no such member of its own, so the value decides at run time (`rt.Equals`, `rt.ToString`).
+     * an interface has no such member of its own, so the value decides at run time (`rt.Equals`, `rt.ToString`, `rt.HashCode`, S3-20).
      */
     private fun anyMemberCall(c: IrCall, callee: IrSimpleFunction): GoExpr? {
         val p = host.pos(c)
@@ -1031,7 +1031,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             "toString" -> if (dynamic) Call(Selector(rt(), "ToString"), listOf(recv), pos = p) else {
                 host.unsupported(c, "toString of ${owner?.name} without an override (Kotlin prints ClassName@hash; S3-12: declare toString)"); null
             }
-            else -> { host.unsupported(c, "hashCode of ${owner?.name} without an override (Kotlin's identity hash; S3-12: declare hashCode)"); null }
+            "hashCode" -> if (dynamic) Call(Selector(rt(), "HashCode"), listOf(recv), pos = p) else {
+                host.unsupported(c, "hashCode of ${owner?.name} without an override (Kotlin's identity hash; S3-12: declare hashCode)"); null
+            }
+            else -> { host.unsupported(c, "call of ${callee.name} on ${owner?.name}"); null }
         }
     }
 
@@ -1045,6 +1048,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         (member == "toString" && exceptionSuper(c) != null) || // an exception has the String() of rt.ThrowableBase
         c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == member && StdlibMembers.overridesAny(it) } ||
             superclass(c)?.let { overrides(it, member) } == true
+
+    /** True when the enum declares its own `toString` (S3-20): the Go method `String()` is then that override, not the entry-name table. */
+    private fun enumOverridesString(c: IrClass): Boolean = c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && StdlibMembers.anyGoName(it) == "String" }
 
     /** The members every enum class has without declaring them: `valueOf`, `values`, `entries`, `name`, `ordinal`, `compareTo`, `toString`. */
     private fun isEnumBuiltin(f: IrSimpleFunction): Boolean {
@@ -1067,7 +1073,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val entries = names.enumEntriesVar(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no entries (kotlin.enums.EnumEntries is missing from the stdlib)"); return null }
                 if (callee.name.asString() == "values") Call(Selector(Ident(host.importPkg("slices")), "Clone"), listOf(Ident(entries, p)), pos = p) else Ident(entries, p)
             }
-            "<get-name>", "toString" -> Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
+            // `name` is the entry-name table; when the enum overrides toString, String() is the override, so the table is read directly (S3-20)
+            "<get-name>" -> if (!enumOverridesString(owner)) Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
+                else Index(Ident(names.enumNames(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no name table"); return null }, p), listOf(receiver() ?: return null), p)
+            "toString" -> Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
             "<get-ordinal>" -> Conversion(int, receiver() ?: return null, p)
             "compareTo" -> Binary("-", Conversion(int, receiver() ?: return null, p), Conversion(int, receiver(1) ?: return null, p), p)
             else -> { host.unsupported(c, "call of ${callee.name} on an enum"); null }

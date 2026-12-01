@@ -53,4 +53,18 @@ fun main() {
     println(boxed)
     val none: Any? = null
     println(none)
+    val small: Any = 1
+    val word: Any = "a"
+    println(small.hashCode())
+    println(word.hashCode())
+    println(boxed.hashCode())
+    println(a.hashCode())
+    val zero = 0.0
+    val nan: Any = zero / zero
+    val negZero: Any = -zero
+    val posZero: Any = zero
+    println(nan.hashCode())
+    println(nan == nan)
+    println(negZero == posZero)
+    println(zero / zero == zero / zero)
 }

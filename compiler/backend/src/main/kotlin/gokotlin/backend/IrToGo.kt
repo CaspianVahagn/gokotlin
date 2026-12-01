@@ -43,8 +43,10 @@ import org.jetbrains.kotlin.ir.symbols.IrSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
@@ -299,6 +301,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             body.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
+                // the read of a local under a type test that the static types decide is folded away (S3-21): Go sees no use, so `_ = x` follows its declaration
+                override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+                    if (expression.argument is IrGetValue && staticAnswer(expression) != null) return
+                    super.visitTypeOperator(expression)
+                }
                 override fun visitCall(expression: IrCall) { found += expression.symbol; super.visitCall(expression) }
                 override fun visitFunctionReference(expression: IrFunctionReference) { found += expression.symbol; super.visitFunctionReference(expression) }
                 // an anonymous object is made where it is read: the values it captures are read there (S3-17)
@@ -888,6 +895,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand)) {
                 unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a star-projected or use-site variant generic class is erased to `any`, Go cannot test for it (cast to a concrete instantiation, ADR-0003)"); return null
             }
+            // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
+            if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
             // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
             val x = anyOf(arg, expr(arg) ?: return null)
@@ -902,6 +911,41 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 else -> TypeAssert(x, goTarget, p)
             }
         }
+
+        /**
+         * `x is T` / `x !is T` whose static operand type is a user class (S3-21, Q110). A subtype of `T` is an instance (the operand is not null), and
+         * a final class that is not a subtype of `T` is never one, so the answer is a constant. An operand that is not a constant, an object or an enum
+         * entry is evaluated first, as Kotlin does: `rt.Const(x, answer)` (a statement of its own is not possible in an expression). Null when the static
+         * types do not decide: the run-time test stays.
+         */
+        private fun staticTypeTest(e: IrTypeOperatorCall): GoExpr? {
+            val answer = staticAnswer(e) ?: return null
+            val arg = e.argument
+            val p = pos(e)
+            // a read of a local, a parameter, a constant or an object has no effect: the constant alone (a folded read of a local is not a use, see readsOf)
+            if (arg is IrConst || arg is IrGetValue || arg is IrGetObjectValue || arg is IrGetEnumValue) return Ident(answer.toString(), p)
+            return Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(arg) ?: return null, Ident(answer.toString(), p)), pos = p)
+        }
+
+        /** The answer of an `is` / `!is` that the static types decide (S3-21), or null when the run-time test stays. */
+        private fun staticAnswer(e: IrTypeOperatorCall): Boolean? {
+            if (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF) return null
+            val operand = TypeMapper.userClass(e.argument.type) ?: return null
+            if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
+            val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
+                val target = TypeMapper.userClass(e.typeOperand) ?: return null
+                when {
+                    isSubclass(operand, target) -> true
+                    operand.modality == Modality.FINAL -> false
+                    else -> return null
+                }
+            }
+            return if (e.operator == IrTypeOperator.NOT_INSTANCEOF) !isInstance else isInstance
+        }
+
+        /** True when [c] is [ancestor] or has it among its supertypes, directly or through the supertypes of a supertype (S3-21). */
+        private fun isSubclass(c: IrClass, ancestor: IrClass): Boolean =
+            c == ancestor || c.superTypes.any { s -> s.classOrNull?.takeIf { it.isBound }?.owner?.let { isSubclass(it, ancestor) } == true }
 
         /**
          * The Go type that a type test or cast of [e] names, or null when the operator is not supported (reported by [typeOperatorProblem]).
@@ -1616,12 +1660,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun compareCall(c: IrCall): GoExpr? =
             Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = pos(c))
 
-        /** `x.toString()`, `x.equals(y)` of a value typed `Any` (S3-12): the run-time functions of rt; `hashCode` is not supported. */
+        /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
             return when (callee.name.asString()) {
                 "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(c.arguments[0] ?: return null) ?: return null), pos = p)
                 "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = p)
-                else -> { unsupported(c, "hashCode of a value of type Any (S3-12: Kotlin's identity hash is not supported)"); null }
+                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), "HashCode"), listOf(expr(c.arguments[0] ?: return null) ?: return null), pos = p)
+                else -> { unsupported(c, "call of ${callee.name} on a value of type Any"); null }
             }
         }
 
