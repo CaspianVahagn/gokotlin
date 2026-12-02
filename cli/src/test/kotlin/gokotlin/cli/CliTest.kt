@@ -103,6 +103,17 @@ class CliTest {
     }
 
     @Test
+    fun `testing for an object of another package is a diagnostic, not wrong Go (Q180)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n")
+        Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n}\n\nfun main() { println(show(None)) }\n")
+        val log = Captured()
+        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertTrue(log.toString().contains("object None of another Kotlin package"), log.toString())
+    }
+
+    @Test
     fun `a compile error prints the diagnostics, exits 1 and leaves no generated code`() {
         val broken = fixture("broken")
         val log = Captured()

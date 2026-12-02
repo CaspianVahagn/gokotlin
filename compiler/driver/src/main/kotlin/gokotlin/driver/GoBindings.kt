@@ -1,5 +1,6 @@
 package gokotlin.driver
 
+import gokotlin.driver.stubgen.NameMapper
 import gokotlin.driver.stubgen.StubGenerator
 import java.nio.file.Files
 import java.nio.file.Path
@@ -67,17 +68,29 @@ class GoBindings(
         return requiredModule(segments)
     }
 
-    /** `[github, com, google, uuid]` -> `github.com/google/uuid` when a required module is named so (the longest module wins, the rest is the path below it). */
+    /**
+     * `[github, com, google, uuid]` -> `github.com/google/uuid` when a required module is named so (the longest module wins, the rest is the path below it).
+     * The Kotlin name is the sanitized one of the stub package ([NameMapper.kotlinPackage]): `github.com/gin-gonic/gin` is `github.com.gin_gonic.gin`.
+     */
     private fun requiredModule(segments: List<String>): String? {
         val dir = moduleDir ?: return null
         val dotted = segments.joinToString(".")
-        val module = modules(dir).filter { dotted == it.replace('/', '.') || dotted.startsWith(it.replace('/', '.') + ".") }.maxByOrNull { it.length } ?: return null
-        val rest = dotted.removePrefix(module.replace('/', '.')).removePrefix(".")
+        fun dottedOf(path: String) = path.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { NameMapper.sanitize(it) } }
+        val module = modules(dir).filter { dotted == dottedOf(it) || dotted.startsWith(dottedOf(it) + ".") }.maxByOrNull { it.length } ?: return null
+        val rest = dotted.removePrefix(dottedOf(module)).removePrefix(".")
         // the segments below the module are directories, the last ones may be a type or function of the package (`.UUID`): the longest existing package wins
         val parts = if (rest.isEmpty()) emptyList() else rest.split('.')
         for (n in parts.size downTo 1) {
             val candidate = (listOf(module) + parts.take(n)).joinToString("/")
             if (go(dir, "go", "list", candidate).exit == 0) return candidate
+        }
+        if (parts.isNotEmpty()) {
+            // a directory with a character that the Kotlin name replaced (`foo-bar` is `foo_bar`): match the packages of the module by their Kotlin name
+            val packages = go(dir, "go", "list", "-e", "$module/...").stdout.lines().filter { it.isNotBlank() }
+            for (n in parts.size downTo 1) {
+                val wanted = dottedOf(module) + "." + parts.take(n).joinToString(".")
+                packages.firstOrNull { dottedOf(it) == wanted }?.let { return it }
+            }
         }
         return module
     }

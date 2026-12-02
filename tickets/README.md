@@ -120,6 +120,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S8-02 | Multi-package output: Kotlin package `a.b` -> Go package `<module>/gen/a/b` | S8-01 | scout |
 | [x] | S8-03 | IDE support: IntelliJ analyses gokotlin sources (highlighting, Go imports, run configs; plan S8.4 pulled forward) | S8-01, S5-04 | research → scout |
 | [ ] | S8-04 | IDE: analyse golden and debug cases one by one (per-case modules; follow-up of S8-03) | S8-03 | research → scout |
+| [ ] | S8-12 | Unit tests read the pre-S8-04 golden paths (5 failures hidden by the build cache); declare test inputs | S8-04 (its layout, already in the tree; the GUI check does not block) | drone |
 
 ## Release
 | ✓ | ID | Title | Depends on | Route |
@@ -153,3 +154,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-11 | Go interop gaps | R-01 | scout |
 | [ ] | P-12 | String and numeric semantics | R-01 | drone |
 | [ ] | P-13 | Smart casts, type tests and codegen polish | R-01 | scout |
+| [ ] | P-14 | e2e: multi-package REST app on gin + modernc.org/sqlite (owner goal; gaps fixed or split into tickets) | R-01, S8-02, S5-10 | research → scout |

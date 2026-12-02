@@ -62,6 +62,8 @@ object Operators {
             val arg = if (owner == "kotlin.Short" || owner == "kotlin.Byte") Conversion(GoType.Named(null, "int"), recv.expr, pos) else recv.expr
             return ok(Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(arg), pos = pos))
         }
+        // `x.toString()` of a primitive is the conversion of a string template (`"$x"`)
+        if (name == "toString" && other == null) return Templates.toStringExpr(owner, recv.expr, pos, imports)?.let { ok(it) } ?: fail()
         if (owner == "kotlin.Boolean") return boolean(name, recv, other, pos)?.let { ok(it) } ?: fail()
         if (resultFq == null) return fail()
         if (owner == CHAR) {

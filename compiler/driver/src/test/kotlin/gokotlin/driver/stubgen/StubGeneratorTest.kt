@@ -277,9 +277,19 @@ class StubGeneratorTest {
         assertHas(text, "fun each(f: (String, Int) -> GoError?)", "fun make(): ((Int) -> Pair<String, GoError?>)?", "fun run(f: () -> Unit)", "public var onErr: ((String, Int) -> GoError?)?")
     }
 
-    @Test fun `a named function type can be called`() {
-        val text = one("context", types = namedType("CancelFunc", func()))
-        assertHas(text, "public external class CancelFunc {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke()")
+    @Test fun `a named function type without methods is a typealias of the Kotlin function type`() {
+        val ctx = named("Context", "gin")
+        val text = one("context", types = namedType("CancelFunc", func()) + "," + namedType("HandlerFunc", func(params = p("c", ptr(ctx)))) + "," + struct("Context"),
+            funcs = fn("Handle", params = p("h", named("HandlerFunc", "context"))))
+        assertHas(text, "public typealias CancelFunc = () -> Unit", "public typealias HandlerFunc = (go.gin.Context) -> Unit", "fun handle(h: HandlerFunc)")
+        assertLacks(text, "class CancelFunc", "class HandlerFunc")
+    }
+
+    @Test fun `a named function type with methods, with an error result or with a struct parameter stays a class that can be called`() {
+        val text = one("net/http", types = namedType("HandlerFunc", func(params = p("n", int)), methods = method("Serve", params = p("n", int))) + "," +
+            namedType("Action", func(results = p("", error))) + "," + namedType("Visit", func(params = p("s", named("T", "net/http")))) + "," + struct("T"))
+        assertHas(text, "public external class HandlerFunc {", "public external class Action {", "public external class Visit {", "@gokotlin.GoName(recv = \"call\")\n    public operator fun invoke(")
+        assertLacks(text, "typealias HandlerFunc", "typealias Action", "typealias Visit")
     }
 
     @Test fun `a variadic parameter is a vararg of the element type`() {

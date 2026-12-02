@@ -657,6 +657,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 out += Return(classes.constructorResult(target), pos(r)) // the constructor function returns the new object, an `init` function nothing
                 return
             }
+            // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
+            if (TypeMapper.isUnit(target.returnType) && !v.isUnitValue()) statement(v, out)
             val value = if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
             returnValue(r, value, out)
         }
@@ -899,7 +901,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     else -> return false
                 }
                 if (subject == null) { subject = expr(arg)?.let { anyOf(arg, it) } ?: return false; subjectSymbol = (arg as? IrGetValue)?.symbol }
-                out += goType(c, type) ?: return false
+                val t = goType(c, type) ?: return false
+                // an object is an unexported Go type (S3-03): another package cannot name it in a `case` (Q180)
+                val named = (t as? GoType.Pointer)?.elem as? GoType.Named ?: t as? GoType.Named
+                if (named != null && named.pkg != null && named.name.firstOrNull()?.isLowerCase() == true) {
+                    unsupported(c, "`is` / `->` test of the object ${(type.classOrNull?.owner)?.name ?: named.name} of another Kotlin package (its Go type is unexported, Q180); declare it as a class")
+                    return false
+                }
+                out += t
                 return true
             }
             // the subject and the Go types of every branch first: the binding needs both

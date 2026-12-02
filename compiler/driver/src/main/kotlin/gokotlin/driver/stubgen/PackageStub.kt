@@ -36,7 +36,9 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return try {
             when (t.kind) {
                 "alias" -> alias(t)
-                "interface", "struct", "named" -> classOrInterface(t)
+                // a named function type without methods (`gin.HandlerFunc`) is the Kotlin function type: a lambda is assignable to it in Go too (P-14)
+                "named" -> if (isPlainFunc(t)) alias(t) else classOrInterface(t)
+                "interface", "struct" -> classOrInterface(t)
                 else -> throw Unmappable("type kind '${t.kind}'")
             }
         } catch (e: Unmappable) {
@@ -44,6 +46,13 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         } finally {
             types.typeParams = emptySet()
         }
+    }
+
+    /** A named `func` type that has no methods and whose function type maps without conversions: written as a `typealias` of the Kotlin function type. */
+    private fun isPlainFunc(t: BindType): Boolean {
+        val f = t.underlying?.takeIf { it.kind == "func" } ?: return false
+        if (t.kind != "named" || t.methods.isNotEmpty() || t.typeParams.isNotEmpty() || f.variadic) return false
+        return try { types.conv(f).isEmpty().also { types.map(f, Pos.PARAM) } } catch (e: Unmappable) { false }
     }
 
     private fun alias(t: BindType): String {
