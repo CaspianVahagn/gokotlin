@@ -22,8 +22,11 @@ object Gokt {
     fun build(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), debug: Boolean = false): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         val work = layout.root.resolve("build/gokt")
+        val bindings = GoBindings(bindDir, work, layout.root) { err.println("gokt: $it") }
         val stubs = try {
-            GoBindings(bindDir, work, layout.root) { err.println("gokt: $it") }.stubsFor("", layout.sources)
+            val blank = bindings.blankImportProblems(layout.sources, layout.root)
+            if (blank.isNotEmpty()) { blank.forEach(err::println); return BuildOutcome(1, layout) }
+            bindings.stubsFor("", layout.sources)
         } catch (e: Exception) {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); return BuildOutcome(1, layout)
         }

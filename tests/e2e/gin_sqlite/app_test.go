@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	_ "modernc.org/sqlite" // SPIKE: the driver import that gokotlin cannot write yet
-
 	"example.com/gin_sqlite/gen/app/store"
 	"example.com/gin_sqlite/gen/app/web"
 )

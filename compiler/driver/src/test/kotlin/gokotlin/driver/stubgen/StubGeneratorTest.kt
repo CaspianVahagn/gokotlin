@@ -292,6 +292,19 @@ class StubGeneratorTest {
         assertLacks(text, "typealias HandlerFunc", "typealias Action", "typealias Visit")
     }
 
+    @Test fun `a named map type whose methods are Go-side hooks is a typealias, one with methods Kotlin could call stays a class`() {
+        val text = one("gin", types = namedType("H", map(string, any), methods = method("MarshalXML", results = p("", error))) + "," +
+            namedType("Header", map(string, slice(string)), methods = method("Get", params = p("k", string), results = p("", string))) + "," +
+            namedType("Names", slice(string), methods = method("UnmarshalJSON", params = p("b", slice(basic("uint8"))), results = p("", error))) + "," +
+            namedType("Raw", slice(basic("uint8"))),
+            funcs = fn("Render", params = p("h", named("H", "gin"))))
+        assertHas(text, "public typealias H = Map<String, Any?>", "// omitted: methods of H (MarshalXML): a Kotlin-built H is a plain map at run time and Go does not call them", "fun render(h: H)", "public external class Header {")
+        assertLacks(text, "class H ")
+        assertHas(text, "public typealias Names = List<String>")
+        // a slice of bytes needs a conversion: not an alias
+        assertHas(text, "public external class Raw")
+    }
+
     @Test fun `a variadic parameter is a vararg of the element type`() {
         val text = one("fmt", funcs = fn("Println", params = p("a", slice(any)), results = p("n", int) + "," + p("err", error), variadic = true) + "," + fn("Sprint", params = p("a", slice(any)), results = p("", string), variadic = true))
         assertHas(text, "fun println(vararg a: Any?): Int", "fun sprint(vararg a: Any?): String")

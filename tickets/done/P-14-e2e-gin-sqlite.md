@@ -34,13 +34,13 @@ Owner request 2026-12-02.
 - new tickets for gaps not fixed here; `docs/open-questions.md` rows for findings
 
 ## Acceptance criteria
-- [ ] `./gradlew e2eTest -Pcase=gin_sqlite` passes (`go test -race ./...` green), offline with the cached modules
-- [ ] the sources use at least three Kotlin packages in separate directories, and at least one package has two or more files
-- [ ] the generated Go: `gofmt -l` empty, `go vet ./...` clean, readable (CLAUDE.md DoD 3), `//line` mappings present
-- [ ] `gokt run` in `tests/e2e/gin_sqlite` starts the server (manual check: `curl localhost:8080/todos` returns `[]`); documented in the ticket's completion note
-- [ ] every gap met is fixed (with tests) or has its own ticket in `tickets/tbd/` and a row in `tickets/README.md`; the completion note lists them
-- [ ] `./gradlew check :cli:test e2eTest` green (the other e2e projects and all golden cases unchanged unless a fix intentionally changes them, then `-PupdateGolden` with a reviewed diff)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `./gradlew e2eTest -Pcase=gin_sqlite` passes (`go test -race ./...` green), offline with the cached modules
+- [x] the sources use at least three Kotlin packages in separate directories, and at least one package has two or more files
+- [x] the generated Go: `gofmt -l` empty, `go vet ./...` clean, readable (CLAUDE.md DoD 3), `//line` mappings present
+- [x] `gokt run` in `tests/e2e/gin_sqlite` starts the server (manual check: `curl localhost:8080/todos` returns `[]`); documented in the ticket's completion note
+- [x] every gap met is fixed (with tests) or has its own ticket in `tickets/tbd/` and a row in `tickets/README.md`; the completion note lists them
+- [x] `./gradlew check :cli:test e2eTest` green (the other e2e projects and all golden cases unchanged unless a fix intentionally changes them, then `-PupdateGolden` with a reviewed diff)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Start with a spike: write the app in idiomatic gokotlin, run `gokt build`, and catalogue every diagnostic and wrong output before fixing anything. Put the catalogue into this ticket (a "Gap catalogue" section) so the owner sees what blocked.
@@ -50,27 +50,27 @@ Owner request 2026-12-02.
 
 ## Gap catalogue (phase 1 spike, 2026-12-02)
 
-State: the app (`tests/e2e/gin_sqlite/`, packages `app`, `app.model` (2 files), `app.store` (2 files), `app.web` (2 files)) compiles with `gokt build`, the generated Go is `gofmt`-clean and `go vet`-clean, `./gradlew e2eTest -Pcase=gin_sqlite` passes (`go test -race`). **One thing is still a workaround**: `app_test.go` imports `_ "modernc.org/sqlite"` itself (gap 1); without it `gokt run` fails at the first request with `sql: unknown driver "sqlite"`. Bind of gin (+ transitive packages `net/http`, `html/template`, `crypto/tls`, `encoding/xml`, `mime/multipart`, ...) takes about 7 s cold, 736 KB of cache, 12 stub files, no omissions that the app needs.
+Phase 1 state (before the phase 2 fixes marked in the table): the app (`tests/e2e/gin_sqlite/`, packages `app`, `app.model` (2 files), `app.store` (2 files), `app.web` (2 files)) compiles with `gokt build`, the generated Go is `gofmt`-clean and `go vet`-clean, `./gradlew e2eTest -Pcase=gin_sqlite` passes (`go test -race`). **One thing was still a workaround in phase 1**: `app_test.go` imported `_ "modernc.org/sqlite"` itself (gap 1); without it `gokt run` fails at the first request with `sql: unknown driver "sqlite"`. Bind of gin (+ transitive packages `net/http`, `html/template`, `crypto/tls`, `encoding/xml`, `mime/multipart`, ...) takes about 7 s cold, 736 KB of cache, 12 stub files, no omissions that the app needs.
 
 `go.mod` note: `go mod tidy` cannot run offline (gin's tests need `google.golang.org/protobuf` v1.36.10 that is not cached): use `GOWORK=off GOFLAGS=-mod=mod GOPROXY=off go mod tidy -e`, then re-add the `rt` require that `-e` drops and `require google.golang.org/protobuf v1.36.11 // indirect` so that `go list -m all` (used by the binder) resolves offline.
 
 | # | Problem (diagnostic / wrong Go) | Kotlin construct | Go API | Size | Status / proposed fix |
 |---|---|---|---|---|---|
-| 1 | `sql: unknown driver "sqlite" (forgotten import?)` at run time; Kotlin cannot write `import _ "modernc.org/sqlite"` | `openDb` calls `sql.open("sqlite", path)` | `database/sql` driver registration in `init` | **large** (dialect decision, ADR) | open, design below (D1) |
+| 1 | `sql: unknown driver "sqlite" (forgotten import?)` at run time; Kotlin cannot write `import _ "modernc.org/sqlite"` | `openDb` calls `sql.open("sqlite", path)` | `database/sql` driver registration in `init` | **large** (dialect decision, ADR) | **fixed (phase 2)**: `@file:GoBlankImport`, ADR-0013, golden `blank_import`, `CliTest` |
 | 2 | `Unresolved reference 'go'` for `import go.github.com.gin-gonic.gin.*`: the stub package is `go.github.com.gin_gonic.gin` (`-` is sanitized to `_`) and the import resolver compared the unsanitized module path | `import go.github.com.gin_gonic.gin.*` | modules with `-` in the path | small | **fixed**: `GoBindings.requiredModule` compares the sanitized names and falls back to `go list -e <module>/...` for a package below the module; documented in dialect.md |
 | 3 | `Argument type mismatch: actual type is '(Context) -> Unit', but 'HandlerFunc' was expected`, `Passing value as a vararg is allowed only inside a parenthesized argument list`; the stub wrote `external class HandlerFunc { operator fun invoke(c: Context) }` | `r.get("/todos", { c -> ... })`, `r.use({ c -> ... c.next() })` | `gin.HandlerFunc` (`func(*Context)`), `...HandlerFunc` | small | **fixed**: stubgen writes a named func type without methods (and with a conversion-free, error-free signature) as `typealias HandlerFunc = (Context) -> Unit`; Go takes the func literal as is. Tests: `StubGeneratorTest` (two cases). A trailing lambda for a `vararg` is a Kotlin rule: write `r.get(path, { c -> ... })`, or a function reference `::listTodos` |
 | 4 | **wrong Go, silently**: `val id = idOf(c) ?: return fail(c, 400, "bad id")` and `if (x) return fail(...)` in a `Unit` function generated a bare `return`; the `fail` call vanished (the handler answered nothing) | `return unitCall()` | any | small | **fixed** in `IrToGo.ret` (the call is emitted as a statement before the `return`); golden `return_unit_call` |
 | 5 | `unsupported: operator kotlin.Long.toString is not supported on kotlin.Long` | `counter.n.toString()` | - | small | **fixed**: `Operators.member` handles `toString()` of Int/Long/Short/Byte/Boolean/Char/Double/Float like a string template; golden `primitive_to_string` |
-| 6 | `case *model.missing:` in another package (does not compile): the Go type of an `object` is unexported (S3-03) | `when (r) { is Missing -> ... }` over a sealed type of another Kotlin package | - | medium | **diagnostic added** (`unsupported: ... object Missing of another Kotlin package`, test `CliTest`), Q180; the e2e uses `class Missing : Lookup`. Design D2 below |
-| 7 | `unsupported: nested class in Lookup (a class inside a class is not supported yet)` | `sealed class Lookup { class Found(...) : Lookup() }` | - | medium/large | open, Q184; workaround: top-level subclasses of a `sealed interface` (idiomatic enough, recorded) |
-| 8 | `unsupported: object Missing that extends a class (S3-06 follow-up)` | `object Missing : Lookup()` | - | medium | open, Q185; workaround: `sealed interface Lookup` |
-| 9 | `unsupported: @GoIntrinsic of mapOf: no Go type for the result of mapOf` | `mapOf("error" to msg, "n" to 1)` (value type is the intersection `Comparable<*> & Serializable`) | `gin.H` / `map[string]any` as `c.JSON(code, obj any)` | small/medium | open, Q181; works with `mapOf<String, Any>(...)` (Go `map[string]any{...}`); design D3 |
-| 10 | `Initializer type mismatch: expected 'H', actual 'Map<String, Int>'`: `gin.H` (a named map type with a method `MarshalXML`) is an opaque `external class H` | `val h: H = mapOf(...)`, a parameter of type `H` | `gin.H` | medium | open, Q182; passing a `Map` as `Any?` (all `c.json` calls) works; design D3 |
+| 6 | `case *model.missing:` in another package (does not compile): the Go type of an `object` is unexported (S3-03) | `when (r) { is Missing -> ... }` over a sealed type of another Kotlin package | - | medium | **fixed (phase 2)**: the Go type of a public object is exported (`MissingType`) in multi-package projects; the diagnostic is gone; `CliTest` cross-package `is` / `->` runs; the e2e uses `object Missing : Lookup` |
+| 7 | `unsupported: nested class in Lookup (a class inside a class is not supported yet)` | `sealed class Lookup { class Found(...) : Lookup() }` | - | medium/large | open: ticket P-15 (Q184); the e2e uses top-level subclasses of a `sealed interface` |
+| 8 | `unsupported: object Missing that extends a class (S3-06 follow-up)` | `object Missing : Lookup()` | - | medium | open: ticket P-16 (Q185); the e2e uses `sealed interface` |
+| 9 | `unsupported: @GoIntrinsic of mapOf: no Go type for the result of mapOf` | `mapOf("error" to msg, "n" to 1)` (value type is the intersection `Comparable<*> & Serializable`) | `gin.H` / `map[string]any` as `c.JSON(code, obj any)` | small/medium | **fixed (phase 2)**: `Comparable<*>` is `any` in `backend/TypeMapper`; golden `mixed_map_literal`; the e2e error body is `mapOf("error" to message, "status" to status)` |
+| 10 | `Initializer type mismatch: expected 'H', actual 'Map<String, Int>'`: `gin.H` (a named map type with a method `MarshalXML`) is an opaque `external class H` | `val h: H = mapOf(...)`, a parameter of type `H` | `gin.H` | medium | **fixed (phase 2)**: stubgen writes `typealias H = Map<String, Any?>` (Go-side hook methods dropped, rule in ADR-0013); `StubGeneratorTest`; the e2e uses `val body: H` |
 | 11 | none: `rows.Scan(dest ...any)` with `ptr(id)`, `ptr(title)` works (`rows.Scan(&id, &title, &done)`), `db.QueryRow(...).Scan`, `res.LastInsertId()`, `res.RowsAffected()`, `defer { rows.close() }` | - | `database/sql` | - | works unchanged |
 | 12 | none: `sql.ErrNoRows` + `errors.Is`: ``import go.errors.`is` `` and `` `is`(e, errNoRows) `` in a `catch (e: GoError)` gives `errors.Is(rt.ErrorOf(e), sql.ErrNoRows)` | - | `errors.Is` | - | works unchanged |
 | 13 | none: `c.shouldBindJSONResult(body)` (`ShouldBindJSON` into a `@GoTag` class), `c.param`, `c.json(code, obj)`, `c.header`, `c.next()`, `c.status`, `new()`, `Engine.run(addr)`, `StatusOK` constants (`go.net.http`, keep the Go case) | - | gin | - | work unchanged; `e.message` of a `GoError` is `String?` (Kotlin rule) |
 | 14 | tooling: `go list -m all` in the binder needs `GOWORK=off` (tools set it) and, offline, a resolvable module graph (see the `go.mod` note above) | - | - | small | documented here; `go mod tidy` is not usable offline for gin (its tests need protobuf) |
-| 15 | pre-existing, not P-14: `./gradlew :compiler:driver:test` has 4 failing tests (`DriverTest`, `ExpressionLoweringTest`, `IsolationTest`, `LineCoverageTest`) that read `tests/golden/<case>.kt` (S8-04 moved the cases into `tests/golden/<case>/`); `check` stops at that task | - | - | small | not touched; ticket needed |
+| 15 | pre-existing, not P-14: `./gradlew :compiler:driver:test` has 4 failing tests (`DriverTest`, `ExpressionLoweringTest`, `IsolationTest`, `LineCoverageTest`) that read `tests/golden/<case>.kt` (S8-04 moved the cases into `tests/golden/<case>/`); `check` stops at that task | - | - | small | fixed by S8-12 (not by this ticket) |
 
 ### Proposed designs for the open large gaps
 
@@ -95,8 +95,9 @@ State: the app (`tests/e2e/gin_sqlite/`, packages `app`, `app.model` (2 files), 
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-02
+- Summary: `tests/e2e/gin_sqlite/` is a multi-package REST app (Kotlin packages `app`, `app.model`, `app.store`, `app.web`; two files each in model, store and web) on gin v1.12.0 and `database/sql` + `modernc.org/sqlite` v1.60.1, with `app_test.go` (httptest: create, list, get, patch, delete, 404, bad requests, middleware counter; `go test -race`). Fixed on the way: hyphenated module paths in `import go.…`, named func / map / slice types as typealiases (`HandlerFunc`, `gin.H`), `return unitCall()` dropping the call (wrong Go), `Long.toString()`, `Comparable<*>` as `any` for mixed `mapOf`, exported object types across packages, and the new `@file:GoBlankImport` for the driver import.
+- Manual `gokt run` check: in `tests/e2e/gin_sqlite`, `PORT=18080 gokt run` (the default port is 8080; 18080 only avoided a clash) then `curl localhost:18080/todos` returned `[]`; a `POST /todos {"title":"a"}` returned `{"id":1,"title":"a","done":false}` and the next `GET /todos` listed it.
+- Deviations from ticket/spec (+ ADR link): [ADR-0013](../../docs/adr/0013-go-blank-import-and-plain-named-types.md) (blank import annotation, object type export, plain named types as typealiases, `Comparable<*>` as `any`). Workarounds that remain in the e2e sources, because the features are separate tickets: the subclasses of the sealed `Lookup` are top-level classes of a `sealed interface` ([P-15](P-15-nested-classes.md), nested classes) and `Missing` is an object of a `sealed interface`, not of a sealed class ([P-16](P-16-object-extends-class.md)). Handlers are passed as `{ c -> … }` in the parentheses (a Kotlin rule for a `vararg`).
+- Findings / open questions added to docs/open-questions.md: Q180-Q185 (all with dispositions: Q180-Q183 resolved here, Q184 P-15, Q185 P-16).
+- Verification: `./gradlew check :cli:test e2eTest --rerun-tasks --no-build-cache` green (147 golden cases, 5 e2e projects incl. `gin_sqlite`); `git diff --stat tests/golden` empty (no existing golden changed; two new cases `blank_import`, `mixed_map_literal`, plus phase 1 `return_unit_call`, `primitive_to_string`); `gofmt -l gen` empty and `GOWORK=off go vet ./...` clean in `tests/e2e/gin_sqlite`.

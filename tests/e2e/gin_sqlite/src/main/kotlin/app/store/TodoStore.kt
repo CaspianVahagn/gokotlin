@@ -30,7 +30,7 @@ class TodoStore(private val db: DB) {
         try {
             db.queryRow("SELECT title, done FROM todos WHERE id = ?", id)!!.scan(ptr(title), ptr(done))
         } catch (e: GoError) {
-            if (`is`(e, errNoRows)) return Missing()
+            if (`is`(e, errNoRows)) return Missing
             return Failed(e.message ?: "database error")
         }
         return Found(Todo(id, title, done))

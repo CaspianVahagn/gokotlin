@@ -4,3 +4,6 @@ public enum class AnnotationTarget { CLASS, ANNOTATION_CLASS, FILE, FUNCTION, PR
 
 @Target(AnnotationTarget.ANNOTATION_CLASS)
 public annotation class Target(vararg val allowedTargets: AnnotationTarget)
+
+@Target(AnnotationTarget.ANNOTATION_CLASS)
+public annotation class Repeatable

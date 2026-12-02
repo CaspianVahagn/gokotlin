@@ -323,7 +323,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 is IrClass -> {
                     val exported = exported(d)
                     val base = GoNameRules.sanitize(d.name.asString())
-                    val typeCased = if (d.kind == ClassKind.OBJECT) GoNameRules.withCase(base, false) else GoNameRules.withCase(base, exported)
+                    // an object is an unexported type, its value the exported name; in a multi-package project the type of a public object is exported too
+                    // (`MissingType`), as another package names it in a type switch (`case *model.MissingType`, P-14)
+                    val typeCased = if (d.kind == ClassKind.OBJECT) (if (exportInternal && exported) GoNameRules.withCase(base + "Type", true) else GoNameRules.withCase(base, false)) else GoNameRules.withCase(base, exported)
                     out += Entry(d, false, base, typeCased, emptyList())
                     // an object is an unexported type (`counter`), its value the exported name `Counter` (S3-03)
                     if (d.kind == ClassKind.OBJECT) objectEntries(d, base, exported, out)

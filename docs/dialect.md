@@ -1222,7 +1222,7 @@ The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/g
 | `const`, `var` | `const val` (named types: `val`), top-level property |
 | Go doc comment | KDoc |
 
-- A named function type without methods (`gin.HandlerFunc`, `context.CancelFunc`) is a `typealias` of the Kotlin function type: `r.get("/x", { c -> … })` and `cancel()` work, and Go accepts the func literal. A named function type with methods (`http.HandlerFunc`) or whose function type needs a conversion or returns an `error` is still a class that can be called.
+- A named function, map or slice type that Kotlin sees as the plain Kotlin type is a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit` (`r.get("/x", { c -> … })`, `cancel()` work; a trailing lambda cannot be a `vararg`, write it in the parentheses), `gin.H` is `Map<String, Any?>` (`val h: H = mapOf("error" to msg)`). The rule (ADR-0013): not generic, the type maps without conversions and has no `error` result, and it has no methods, or only Go-side hooks (`Marshal*`, `Unmarshal*`, `GoString`), which the alias drops (the stub says `// omitted: methods of H ...`). A type with methods Kotlin could call (`http.HandlerFunc`, `http.Header`) is still a class that can be called. **Consequence:** a value built in Kotlin as an aliased type (`val h: H = mapOf(...)`) is a plain `map[string]any` at run time, so Go's encoders never call the dropped hooks on it: `c.XML(200, h)` with a Kotlin-built `gin.H` fails at run time (`MarshalXML` is what lets `encoding/xml` encode a map), and a named slice or map with a custom `MarshalJSON` / `MarshalText` serialises differently when Kotlin built it. A value that comes from Go keeps its dynamic named type and its hooks. JSON of `gin.H` is unaffected. Follow-up: Q186. A mixed `mapOf("a" to "x", "n" to 1)` or `listOf("a", 1)` (Kotlin infers `Comparable<*>`) is `map[string]any` / `[]any`.
 - Names: functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHTTP`, `URL` is `url`), types and constants keep their Go name; a Kotlin keyword is in backticks (`` `in` ``).
 - `any` / `interface{}` is `Any?`, `error` is `GoError?`; an interface parameter takes `null` for Go's `nil`.
 - Go integer types without a Kotlin counterpart take the signed type of their width (`uint8` and `byte` are `Byte`, `uint32` and `int32` are `Int`); Q155.
@@ -1253,6 +1253,24 @@ b.writeString("x")                         // rt.Must(b.WriteString("x"))
 - **Integers.** A Go integer type that Kotlin has no counterpart for is converted at the call (`uint32(x)`, `int8(f())`); the value keeps the width but not the sign (`uint64` above `Long.MAX_VALUE` is negative; Q155).
 - **Not yet** (a diagnostic with `.kt:line:col`, never wrong Go): generic Go functions and types (`atomic.Pointer[T]`), a call with several results that need a conversion (`bits.Mul32`), a parameter or result type that no conversion handles (`[][]byte`, a function value that returns an `error`), writing a Go slice variable. Q159, Q160.
 - Imports: a Go package is imported where, and only where, the generated code names it; two packages of the same name (`math/rand`, `crypto/rand`) get distinct qualifiers (`rand`, `rand2`).
+
+### Go packages imported for their side effects: `@GoBlankImport` (P-14)
+
+A Go package that only registers itself in its `init` (a `database/sql` driver) is imported with a file annotation, the Go `import _ "path"`:
+
+```kotlin
+@file:GoBlankImport("modernc.org/sqlite")
+
+package app.store
+
+import gokotlin.GoBlankImport
+import go.database.sql.*
+
+fun openDb(path: String): DB = open("sqlite", path)!!   // the driver "sqlite" is registered by the import above
+```
+
+- The annotation is repeatable and goes before `package`; `path` is a string literal naming a package of the standard library or of a module in `go.mod` (`go get` it as for any Go code). The Go file generated from this Kotlin file gets `import _ "modernc.org/sqlite"`. Any other path is `file.kt:line:col: error: @GoBlankImport("...") ...` from `gokt build`, nothing generated. The package is not bound: nothing in it can be called.
+- Example: `tests/e2e/gin_sqlite` (gin + SQLite, several Kotlin packages), golden `blank_import`. ADR-0013.
 
 ### Kotlin classes that implement Go interfaces (S5-08)
 
@@ -1290,7 +1308,7 @@ myapp/
 - `gokt build` finds `go.mod` from the working directory upwards, binds the Go packages the sources import (`import go.strings.*`, `import go.github.com.google.uuid.*` for a module in `go.mod`) with `gokt-bind`, generates the stubs, compiles to `gen/` and prints the diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`, exit 1, nothing generated). Bindings are cached per package (`gokt: bind cache hit|miss <package>` on stderr).
 - `gokt run [-- args]` builds and then runs `go run ./gen/cmd/<name>`, forwarding stdout, stderr and the exit code.
 - `gokt build --debug` writes absolute `//line` paths and builds `build/gokt/debug/<name>` with `-gcflags=all=-N -l`; `gokt debug [--listen host:port] [--break File.kt:line]... [-- args]` starts headless Delve on it with those breakpoints set (S8-08, docs/debugging.md, ADR-0011).
-- Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174). An `object` of another package cannot be tested with `is` / `->` in a `when` (its Go type is unexported, a diagnostic; declare a class, Q180).
+- Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174). An `object` of another package can be tested with `is` / `->` in a `when`: in a project with several Kotlin packages the Go type of a public object is exported as `<Name>Type` (`model.MissingType`; the value is `model.Missing`), single-package output is unchanged (ADR-0013).
 - The location of the `bind` module of the checkout is baked into the script (`-Dgokt.bindDir`); `GOKT_BIND_DIR` overrides it. Go modules must be reachable (module cache, or the network): set `GOPROXY=off` to stay offline.
 
 ### Struct tags: `@GoTag` (S5-09)

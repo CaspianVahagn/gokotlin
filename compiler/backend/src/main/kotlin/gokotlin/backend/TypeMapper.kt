@@ -149,7 +149,14 @@ object TypeMapper {
     }
 
     /** `Any` / `Any?` is the Go empty interface `any` (S3-08): a value of any Go type, `nil` for `Any?` (null). */
-    private fun anyType(type: IrType): GoType? = if (isAny(type)) GoType.Named(null, "any") else null
+    /**
+     * `Any` is `any`. So is `Comparable<*>`: the supertype Kotlin infers for a mixed `mapOf("a" to "x", "n" to 1)` / `listOf("a", 1)` (an intersection
+     * `Comparable<*> & Serializable`, of which the stdlib has the first); the elements are boxed values, tested and cast back like an `Any`'s (P-14).
+     */
+    private fun anyType(type: IrType): GoType? = if (isAny(type) || isComparable(type)) GoType.Named(null, "any") else null
+
+    /** True for `kotlin.Comparable<..>`, which is Go's `any` (see [anyType]). */
+    private fun isComparable(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Comparable"
 
     /** True for `kotlin.Any`, nullable or not. */
     fun isAny(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Any"
@@ -416,7 +423,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true

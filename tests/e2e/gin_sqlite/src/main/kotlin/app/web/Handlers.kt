@@ -7,7 +7,8 @@ import go.net.http.*
 import go.strconv.*
 
 private fun fail(c: Context, status: Int, message: String) {
-    c.json(status, ApiError(message))
+    val body: H = mapOf("error" to message, "status" to status)
+    c.json(status, body)
 }
 
 private fun idOf(c: Context): Long? {
@@ -23,7 +24,7 @@ fun getTodo(store: TodoStore, c: Context) {
     val id = idOf(c) ?: return fail(c, StatusBadRequest, "bad id")
     when (val found = store.get(id)) {
         is Found -> c.json(StatusOK, found.todo)
-        is Missing -> fail(c, StatusNotFound, "todo $id not found")
+        Missing -> fail(c, StatusNotFound, "todo $id not found")
         is Failed -> fail(c, StatusInternalServerError, found.message)
     }
 }

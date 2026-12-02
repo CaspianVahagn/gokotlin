@@ -136,7 +136,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
             }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
-            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
+            val named = imports.toImports(Qualifiers.used(decls))
+            // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
+            val blank = file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }
+                .mapNotNull { a -> ((a.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String) ?: run { unsupported(a, "@GoBlankImport needs a string literal"); null } }
+                .distinct().filter { p -> named.none { it.path == p } }.map { GoImport(it, "_") }
+            val all = (named + blank).sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1))
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -902,12 +908,6 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 if (subject == null) { subject = expr(arg)?.let { anyOf(arg, it) } ?: return false; subjectSymbol = (arg as? IrGetValue)?.symbol }
                 val t = goType(c, type) ?: return false
-                // an object is an unexported Go type (S3-03): another package cannot name it in a `case` (Q180)
-                val named = (t as? GoType.Pointer)?.elem as? GoType.Named ?: t as? GoType.Named
-                if (named != null && named.pkg != null && named.name.firstOrNull()?.isLowerCase() == true) {
-                    unsupported(c, "`is` / `->` test of the object ${(type.classOrNull?.owner)?.name ?: named.name} of another Kotlin package (its Go type is unexported, Q180); declare it as a class")
-                    return false
-                }
                 out += t
                 return true
             }

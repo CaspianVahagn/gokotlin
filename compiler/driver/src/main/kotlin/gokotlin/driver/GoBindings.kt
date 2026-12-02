@@ -55,6 +55,24 @@ class GoBindings(
         }
     }
 
+    /**
+     * The problems of the `@file:GoBlankImport("path")` annotations of [sources] (ADR-0013), rendered like diagnostics (`file.kt:1:1: error: ...`, files shown
+     * relative to [root] when given): the path must be a standard package or a package of a module of `go.mod`. The package is not bound.
+     */
+    fun blankImportProblems(sources: List<Path>, root: Path?): List<String> {
+        val problems = ArrayList<String>()
+        for (source in sources) {
+            val shown = (if (root != null && source.toAbsolutePath().startsWith(root.toAbsolutePath())) root.toAbsolutePath().relativize(source.toAbsolutePath()) else source).toString().replace('\\', '/')
+            Files.readAllLines(source).forEachIndexed { i, line ->
+                val m = BLANK_IMPORT.find(line) ?: return@forEachIndexed
+                val path = m.groupValues[1]
+                val known = path in standardPackages() || moduleDir?.let { go(it, "go", "list", path).exit == 0 } == true
+                if (!known) problems += "$shown:${i + 1}:${m.range.first + 1}: error: @GoBlankImport(\"$path\"): not a Go package of the standard library or of a module in go.mod"
+            }
+        }
+        return problems
+    }
+
     /** The Go import paths named by the `import go.<path>` lines of [source]; a package that is not part of the standard library is a failure (offline cases). */
     fun importedPackages(source: String): List<String> =
         IMPORT.findAll(source).mapNotNull { m -> resolve(m.groupValues[1].split('.')) }.toList()
@@ -122,6 +140,7 @@ class GoBindings(
     }
 
     private companion object {
+        val BLANK_IMPORT = Regex("""^\s*@file:GoBlankImport\(\s*"([^"]*)"\s*\)""")
         val IMPORT = Regex("""^import\s+go\.([\w.`]+?)(?:\.\*)?\s*$""", RegexOption.MULTILINE)
     }
 }

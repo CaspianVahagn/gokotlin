@@ -103,14 +103,34 @@ class CliTest {
     }
 
     @Test
-    fun `testing for an object of another package is a diagnostic, not wrong Go (Q180)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n")
+    fun `GoBlankImport of an unknown package is a diagnostic and a known one is an underscore import (ADR-0013)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/blank\n\ngo 1.27\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
-        Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n")
-        Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n}\n\nfun main() { println(show(None)) }\n")
+        Files.writeString(src.resolve("Main.kt"), "@file:GoBlankImport(\"example.org/nope/driver\")\n\nimport gokotlin.GoBlankImport\n\nfun main() { println(\"x\") }\n")
         val log = Captured()
         assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
-        assertTrue(log.toString().contains("object None of another Kotlin package"), log.toString())
+        assertTrue(log.toString().contains("src/main/kotlin/Main.kt:1:1: error: @GoBlankImport(\"example.org/nope/driver\")"), log.toString())
+        assertFalse(Files.exists(dir.resolve("gen")))
+        Files.writeString(src.resolve("Main.kt"), "@file:GoBlankImport(\"time/tzdata\")\n\nimport gokotlin.GoBlankImport\n\nfun main() { println(\"x\") }\n")
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertTrue(Files.readString(dir.resolve("gen/cmd/blank/Main.go")).contains("_ \"time/tzdata\""))
+    }
+
+    @Test
+    fun `an object of another package can be tested in a when, its Go type is exported in a multi-package project (P-14)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n\nrequire github.com/gokotlin/gokotlin/rt v0.0.0\n\nreplace github.com/gokotlin/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n\nobject Other : R\n")
+        Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n    Other -> \"other\"\n}\n\nfun main() { println(show(None) + show(Ok(1)) + show(Other)) }\n")
+        val log = Captured()
+        val outcome = Gokt.build(dir, log.stream, bindDir)
+        assertEquals(0, outcome.exitCode, log.toString())
+        val model = Files.readString(dir.resolve("gen/model/Model.go"))
+        assertTrue(model.contains("type NoneType struct"), model)
+        assertTrue(Files.readString(dir.resolve("gen/cmd/app/Main.go")).contains("case *model.NoneType:"))
+        val out = java.io.ByteArrayOutputStream()
+        assertEquals(0, Gokt.run(outcome.layout!!, emptyList(), log.stream, out), log.toString())
+        assertEquals("noneokother\n", out.toString())
     }
 
     @Test

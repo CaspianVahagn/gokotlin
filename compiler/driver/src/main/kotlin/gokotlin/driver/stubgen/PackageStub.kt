@@ -36,8 +36,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return try {
             when (t.kind) {
                 "alias" -> alias(t)
-                // a named function type without methods (`gin.HandlerFunc`) is the Kotlin function type: a lambda is assignable to it in Go too (P-14)
-                "named" -> if (isPlainFunc(t)) alias(t) else classOrInterface(t)
+                // a named func / map / slice type without methods that Kotlin could call is the plain Kotlin type (`gin.HandlerFunc`, `gin.H`); see [isAliasable] (P-14)
+                "named" -> if (isAliasable(t)) alias(t) else classOrInterface(t)
                 "interface", "struct" -> classOrInterface(t)
                 else -> throw Unmappable("type kind '${t.kind}'")
             }
@@ -48,18 +48,27 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         }
     }
 
-    /** A named `func` type that has no methods and whose function type maps without conversions: written as a `typealias` of the Kotlin function type. */
-    private fun isPlainFunc(t: BindType): Boolean {
-        val f = t.underlying?.takeIf { it.kind == "func" } ?: return false
-        if (t.kind != "named" || t.methods.isNotEmpty() || t.typeParams.isNotEmpty() || f.variadic) return false
-        return try { types.conv(f).isEmpty().also { types.map(f, Pos.PARAM) } } catch (e: Unmappable) { false }
+    /**
+     * A named `func`, `map` or slice type that Kotlin sees as its plain Kotlin type, written as a `typealias` (`HandlerFunc = (Context) -> Unit`,
+     * `H = Map<String, Any?>`, P-14): its underlying type maps without conversions, it is not generic, and it has no methods, or only Go-side hooks that Go calls
+     * on its own (`MarshalXML`, `UnmarshalJSON`, `GoString`: [isHook]), which the alias drops (the stub says so in a comment). A type whose methods Kotlin could call
+     * (`http.Header.Get`, `sort.StringSlice.Sort`) stays a class.
+     */
+    private fun isAliasable(t: BindType): Boolean {
+        val u = t.underlying?.takeIf { it.kind == "func" || it.kind == "map" || it.kind == "slice" } ?: return false
+        if (t.kind != "named" || t.typeParams.isNotEmpty() || u.variadic || !t.methods.all { isHook(it.name) }) return false
+        return try { types.conv(u).isEmpty().also { types.map(u, Pos.PARAM) } } catch (e: Unmappable) { false }
     }
+
+    /** A method that exists for Go's own machinery (encoders call it), not for the program. */
+    private fun isHook(name: String): Boolean = name.startsWith("Marshal") || name.startsWith("Unmarshal") || name == "GoString"
 
     private fun alias(t: BindType): String {
         val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.PARAM)
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
         sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${target.removeSuffix("?").ifEmpty { target }}")
+        if (t.kind == "named" && t.methods.isNotEmpty()) sb.append("\n// omitted: methods of ${t.name} (${t.methods.joinToString(", ") { it.name }}): a Kotlin-built ${t.name} is a plain ${t.underlying?.kind ?: "value"} at run time and Go does not call them (a value that comes from Go keeps them)")
         return sb.toString()
     }
 
