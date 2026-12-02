@@ -160,7 +160,7 @@ class WhenLowering : GoktLowering {
         if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return typeTests(c.branches[0].condition, subject) && typeTests(c.branches[1].result, subject)
         if (c is IrCall && c.origin == IrStatementOrigin.EQEQ && c.arguments.size == 2) {
             val obj = (c.arguments[1] as? IrGetObjectValue)?.symbol?.owner ?: return false
-            return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.name.asString() == "equals" }
+            return (c.arguments[0] as? IrGetValue)?.symbol == subject.symbol && obj.declarations.none { it is IrSimpleFunction && !it.isFakeOverride && it.origin != IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
         }
         return c is IrTypeOperatorCall && c.operator == IrTypeOperator.INSTANCEOF && (c.argument as? IrGetValue)?.symbol == subject.symbol
     }

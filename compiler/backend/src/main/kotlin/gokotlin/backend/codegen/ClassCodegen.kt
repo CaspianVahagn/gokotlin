@@ -703,7 +703,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
             c.isInner -> no("inner class ${c.name} (S3-06 follow-up: it needs an outer reference)")
             c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
-            c.kind == ClassKind.OBJECT && TypeMapper.superclass(c) != null -> no("object ${c.name} that extends a class (S3-06 follow-up)")
             c.typeParameters.isNotEmpty() && c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE -> no("generic ${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
             c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (S3-06 follow-up: it needs an outer reference)"); false }
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")

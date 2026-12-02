@@ -150,11 +150,15 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-06 | Sequences | R-01 | scout |
 | [ ] | P-07 | Unsigned integer types | R-01 | scout |
 | [ ] | P-08 | Exception and control-flow gaps | R-01 | scout |
-| [ ] | P-09 | Class model gaps | R-01 | scout |
-| [ ] | P-10 | Collections and stdlib API gaps | R-01 | scout |
-| [ ] | P-11 | Go interop gaps | R-01 | scout |
+| [ ] | P-09 | Class model gaps, phase 1: enum entry bodies, `fun interface` SAM, checked `lateinit`, lazy companions, default `toString` (refined) | R-01, P-16 | scout |
+| [ ] | P-10 | Collections and stdlib gaps, phase 1: statement intrinsics as values, `append` chains, `sumOf`, `Array` API, data classes with collections (refined) | R-01 | scout |
+| [ ] | P-11 | Go interop gaps, phase 1: named Go types kept (`gin.H`), cross-package interface `implements`, `use` on `io.Closer`, `ptr` of fields (refined) | R-01 | scout |
 | [ ] | P-12 | String and numeric semantics | R-01 | drone |
 | [ ] | P-13 | Smart casts, type tests and codegen polish | R-01 | scout |
 | [x] | P-14 | e2e: multi-package REST app on gin + modernc.org/sqlite (owner goal; gaps fixed or split into tickets) | R-01, S8-02, S5-10 | research → scout |
 | [x] | P-15 | Nested classes (static nested; Q184, P-14 follow-up) | R-01 | scout |
-| [ ] | P-16 | `object` / `data object` that extends a class (Q185, P-14 follow-up) | R-01, P-15 | scout |
+| [x] | P-16 | `object` / `data object` that extends a class (Q185, P-14 follow-up) | R-01, P-15 | scout |
+| [ ] | P-17 | Generics representation: variance, `T?` arguments, star projections, `Iterable` values (Q47 Q88 Q112 Q113 Q115 Q124 Q128; from P-09) | R-01, P-09 | research → scout |
+| [ ] | P-18 | Map/set keys by `equals`/`hashCode`, `rt`-free lookups (Q11 Q67 Q73; from P-10) | R-01, P-10 | research → scout |
+| [ ] | P-19 | Go generics, wider conversions, transitive bindings in interop (Q156-Q160 Q162 Q164; from P-11) | R-01, P-11 | research → scout |
+| [ ] | P-20 | `@GoTag` without escaping: `@GoTag("json", "id")`, typed `@GoTag.Json("id", omitEmpty = true)`, `@GoTags("json", "yaml", "toml", naming = SnakeCase)` on properties / classes / presets (owner request) | R-01 | scout |

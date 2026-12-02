@@ -1,5 +1,4 @@
-objects_unsupported.kt:3:1: error: unsupported: object Child that extends a class (S3-06 follow-up)
-objects_unsupported.kt:10:5: error: unsupported: companion object of P that implements a supertype (S3-03 follow-up)
-objects_unsupported.kt:15:1: error: unsupported: extension function ext on a companion object (S3-03 follow-up)
-objects_unsupported.kt:19:9: error: unsupported: init block in the companion object of Q (S3-03 follow-up)
+objects_unsupported.kt:6:5: error: unsupported: companion object of P that implements a supertype (S3-03 follow-up)
+objects_unsupported.kt:11:1: error: unsupported: extension function ext on a companion object (S3-03 follow-up)
+objects_unsupported.kt:15:9: error: unsupported: init block in the companion object of Q (S3-03 follow-up)
 

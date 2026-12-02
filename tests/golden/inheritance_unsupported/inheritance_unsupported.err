@@ -1,2 +1,1 @@
 inheritance_unsupported.kt:6:14: error: unsupported: override of make with another Go signature than the member it overrides (a covariant result type; Go has no covariance)
-inheritance_unsupported.kt:9:1: error: unsupported: object Single that extends a class (S3-06 follow-up)

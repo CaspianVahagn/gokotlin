@@ -250,8 +250,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun kotlinName(c: IrClass): String =
         if (NestedClasses.outerOf(c) == null) c.name.asString() else NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
 
-    /** The unexported marker method of an open class (`isShape`) that makes `x is Shape` a type assertion that only subclasses satisfy. */
-    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
+    /** The unexported marker method of an open class (`isShape`, from the final Go type name, so `Box.Item` = `BoxItem_2` and a top-level `BoxItem` differ, Q188) that makes `x is Shape` a type assertion that only subclasses satisfy. */
+    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
 
     /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
     fun field(p: IrProperty): String? = fields[p] ?: enumTables[p]

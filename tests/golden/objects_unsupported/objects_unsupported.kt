@@ -1,7 +1,3 @@
-open class Base
-
-object Child : Base()
-
 interface Shape {
     fun area(): Int
 }

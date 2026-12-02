@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 class DataClassLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         for (file in module.files) for (d in file.declarations) if (d is IrClass) dropComponents(d)
+        for (file in module.files) for (d in file.declarations) if (d is IrClass) dropObjectIdentity(d)
         for (file in module.files) {
             for (d in file.declarations) if (d is IrClass) place(d)
             file.transformChildrenVoid(Components())
@@ -61,6 +62,16 @@ class DataClassLowering : GoktLowering {
     private fun componentField(f: IrSimpleFunction): org.jetbrains.kotlin.ir.declarations.IrField? {
         val ret = (f.body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn ?: return null
         return (ret.value as? IrGetField)?.symbol?.owner
+    }
+
+    /**
+     * A `data object` is one instance: the generated `equals` (a type test that is always the identity) is dropped and the object keeps the
+     * identity one of any object; the generated `hashCode` (a constant) and `toString` (its name) stay (P-16).
+     */
+    private fun dropObjectIdentity(c: IrClass) {
+        if (c.isData && c.kind == org.jetbrains.kotlin.descriptors.ClassKind.OBJECT)
+            c.declarations.removeAll { it is IrSimpleFunction && it.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && it.name.asString() == "equals" }
+        for (d in c.declarations) if (d is IrClass) dropObjectIdentity(d)
     }
 
     private fun dropComponents(c: IrClass) {

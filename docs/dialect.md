@@ -528,7 +528,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
-- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, `inner` classes, a nested class in a companion object, a generic *member* of an open class (Q12), a class that extends an exception
+- Not yet, each reported with its position: sealed classes (S3-07), `inner` classes, a nested class in a companion object, a generic *member* of an open class (Q12), a class that extends an exception
   or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
 
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
@@ -665,7 +665,8 @@ func PointOrigin() *Point { return NewPoint(0, 0) }
 | `@JvmStatic` | ignored (every companion member is package-level already) |
 
 - Not yet, each reported at its `.kt` position: a companion implementing an interface or any other supertype, an extension function on a
-  companion, an `init` block in a companion, a custom accessor of a companion property, an `object` that extends a class (S3-06 follow-up).
+  companion, an `init` block in a companion, a custom accessor of a companion property.
+- An `object` or `data object` may extend an open, abstract or sealed class (P-16, ADR-0002): the object is the final subclass with its base struct embedded, constructor arguments of the superclass, overrides and `super.m()` work, and the singleton is the usual unexported type with the exported accessor / variable. A `data object` has `toString` = its name, a constant `hashCode`, and equality is the identity of the singleton (no generated `equals`); in `when`, `Obj ->` and `is Obj ->` are the same type switch case. A companion object that extends a class is still not supported.
 - An object whose initialiser reads the object itself deadlocks on its `sync.Once` (Q93).
 
 ### Anonymous objects (S3-17)
@@ -942,7 +943,7 @@ func Eval(e Expr) int {
   `default: panic(rt.Unreachable())`, the only default that Go needs. A missing subtype is a Kotlin error (the `sealed_missing` golden).
 - Sealed hierarchies with nested sealed interfaces and sealed classes with state are supported; the subtypes are plain classes and objects in this
   section (data classes wait for S3-02, and cross-package sealed hierarchies are not part of the POC).
-- An `object` is a pointer to its struct (`*Nil`), so it has a Go type of its own (an object that extends a class is still S3-06 follow-up).
+- An `object` is a pointer to its struct (`*Nil`), so it has a Go type of its own (an object may extend the sealed class itself, P-16).
 
 ### Operators (S3-11)
 

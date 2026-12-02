@@ -6,8 +6,6 @@ class Sub : Base() {
     override fun make(): Sub = this
 }
 
-object Single : Base()
-
 fun main() {
     val s = Sub()
     println(s.make() === s)
