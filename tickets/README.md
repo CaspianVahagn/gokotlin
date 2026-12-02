@@ -118,6 +118,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 |---|---|---|---|---|
 | [x] | S8-01 | `gokt build` / `gokt run` (lite) | S0-06, S5-03, S5-04 | drone |
 | [ ] | S8-02 | Multi-package output: Kotlin package `a.b` -> Go package `<module>/gen/a/b` | S8-01 | scout |
+| [x] | S8-03 | IDE support: IntelliJ analyses gokotlin sources (highlighting, Go imports, run configs; plan S8.4 pulled forward) | S8-01, S5-04 | research → scout |
+| [ ] | S8-04 | IDE: analyse golden and debug cases one by one (per-case modules; follow-up of S8-03) | S8-03 | research → scout |
 
 ## Release
 | ✓ | ID | Title | Depends on | Route |

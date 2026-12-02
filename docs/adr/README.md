@@ -22,3 +22,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0007 | pair-triple-in-rt | Accepted | S2-08 |
 | 0008 | try-catch-closure | Accepted | S4-02 |
 | 0009 | go-binding-stubs | Accepted | S5-04 |
+| 0010 | ide-analysis-model | Accepted | S8-03 |

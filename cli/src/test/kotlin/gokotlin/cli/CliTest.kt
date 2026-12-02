@@ -68,4 +68,28 @@ class CliTest {
         assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode)
         assertTrue(log.toString().contains("A.kt") && log.toString().contains("B.kt"), log.toString())
     }
+
+    @Test
+    fun `stubs writes the binding stubs of a project without compiling it (S8-03)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Main.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
+        val log = Captured()
+        val root = Gokt.stubs(dir, log.stream, bindDir)
+        assertEquals(dir.toRealPath().resolve("build/gokt/bindings"), root?.toRealPath(), log.toString())
+        val stub = Files.readString(root!!.resolve("go/strings.kt"))
+        assertTrue(stub.contains("package go.strings"), stub)
+        assertTrue(stub.contains("@file:Suppress(\"WRONG_MODIFIER_TARGET\""), stub) // analysable as Kotlin/JVM by the IDE
+        assertFalse(Files.exists(dir.resolve("gen")), "stubs must not compile")
+    }
+
+    @Test
+    fun `stubs of loose sources use the offline module below the work directory (S8-03)`(@TempDir dir: Path) {
+        val srcs = Files.createDirectories(dir.resolve("cases"))
+        Files.writeString(srcs.resolve("a.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
+        val log = Captured()
+        val root = Gokt.stubs(listOf(srcs), dir.resolve("work"), log.stream, bindDir)
+        assertEquals(dir.resolve("work/bindings"), root, log.toString())
+        assertTrue(Files.isRegularFile(root!!.resolve("go/strings.kt")))
+    }
 }

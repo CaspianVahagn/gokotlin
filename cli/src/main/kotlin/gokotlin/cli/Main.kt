@@ -6,7 +6,7 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokt build | gokt run [-- args...]"
+private const val USAGE = "usage: gokt build | gokt run [-- args...] | gokt stubs [--sources <dir>... --work <dir>]"
 
 /** Result of [Gokt.build]: exit code 0 ok, 1 project or compile errors (already printed to the err stream). */
 class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?)
@@ -36,6 +36,28 @@ object Gokt {
         return BuildOutcome(0, layout)
     }
 
+    /**
+     * `gokt stubs` (S8-03): writes the Go binding stubs of the project that contains [cwd] (the same files `build` hands to the frontend) without compiling,
+     * so that an IDE sees the `go.*` packages. Returns the directory that holds `go/` (a source root), `build/gokt/bindings` of the project, or null on failure.
+     */
+    fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir()): Path? {
+        val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
+        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir)
+    }
+
+    /** The stubs of loose sources (the repository's golden cases, which have no go.mod): the offline standard-library module below [work]. */
+    fun stubs(sourceDirs: List<Path>, work: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir()): Path? {
+        val sources = sourceDirs.flatMap { d -> java.nio.file.Files.walk(d).use { s -> s.filter { it.toString().endsWith(".kt") && java.nio.file.Files.isRegularFile(it) }.sorted().toList() } }
+        return stubsOf(sources, work, null, err, bindDir)
+    }
+
+    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path): Path? = try {
+        GoBindings(bindDir, work, moduleDir) { err.println("gokt: $it") }.stubsFor("", sources)
+        work.resolve("bindings").also { java.nio.file.Files.createDirectories(it) }
+    } catch (e: Exception) {
+        err.println("gokt: cannot bind the Go packages: ${e.message}"); null
+    }
+
     /** `go run ./gen/cmd/<main> args`, stdio inherited (the program's stdout goes to [stdout] when given); returns the exit code of the program. */
     fun run(layout: ProjectLayout, args: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null): Int {
         if (!layout.isProgram) { err.println("gokt: nothing to run: no file declares fun main"); return 1 }
@@ -59,6 +81,18 @@ object Gokt {
 
 fun main(args: Array<String>) {
     val cmd = args.firstOrNull()
+    if (cmd == "stubs") {
+        val rest = args.drop(1)
+        fun values(flag: String) = rest.indices.filter { rest[it] == flag }.mapNotNull { rest.getOrNull(it + 1) }
+        val sources = values("--sources")
+        val dir = if (sources.isEmpty()) Gokt.stubs(Path.of("").toAbsolutePath()) else {
+            val work = values("--work").singleOrNull() ?: run { System.err.println("gokt: stubs --sources needs --work <dir>"); exitProcess(2) }
+            Gokt.stubs(sources.map { Path.of(it).toAbsolutePath() }, Path.of(work).toAbsolutePath())
+        }
+        if (dir == null) exitProcess(1)
+        println(dir)
+        exitProcess(0)
+    }
     if (cmd != "build" && cmd != "run") { System.err.println(USAGE); exitProcess(2) }
     val rest = args.drop(1)
     val passthrough = rest.indexOf("--").let { if (it >= 0) rest.drop(it + 1) else emptyList() }

@@ -1,9 +1,12 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
 }
 
 subprojects {
     if (name == "stdlib") return@subprojects // compiled by our own driver, see stdlib/build.gradle.kts (S0-03)
+    if (name.startsWith("ide-")) return@subprojects // IDE analysis modules, see the IDE section of build.gradle.kts (S8-03)
 
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
@@ -130,4 +133,82 @@ tasks.register("e2eTest") {
     group = "verification"
     description = "Alias of :tests:runner:e2eTest"
     dependsOn(":tests:runner:e2eTest")
+}
+
+// ---- IDE analysis modules (S8-03, ADR-0010, docs/ide.md) ----
+// IntelliJ imports these as Kotlin modules whose ONLY stdlib is stdlib/src (package kotlin) and whose `go.*` packages are the generated binding stubs.
+// They are analysis-only: their compile/jar/process tasks are disabled unless `-PideProbe` is given, so `build` / `check` do no work for them.
+//
+//   ./gradlew ideStubs                                   writes the binding stubs of every module (re-run after changing `import go.*` lines, then sync)
+//   ./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin    probe: the Kotlin Gradle plugin analyses the module with the same arguments as the IDE; only the
+//                                                        `e: file:` lines matter (the JVM backend then fails on the stdlib sources, which is expected)
+//   ./gradlew goktRun [-Pproject=tests/e2e/io_writer] [-Pargs="a b"]   `gokt run` for a project directory (the IDE run configuration of docs/ide.md)
+@Suppress("UNCHECKED_CAST")
+val ideModules = gradle.extra["gokt.ideModules"] as List<String>
+val ideProbe = providers.gradleProperty("ideProbe").isPresent
+val ideStdlibSrc = rootProject.file("stdlib/src")
+val ideGokt = rootProject.file("cli/build/install/gokt/bin/gokt") // :cli:installDist
+
+fun Project.ideStubsDir(): java.io.File = when (name) {
+    "ide-golden", "ide-debug" -> rootProject.file("build/gokt/ide/$name/bindings")
+    else -> projectDir.resolve("build/gokt/bindings")
+}
+
+configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
+    apply(plugin = "org.jetbrains.kotlin.jvm")
+    extensions.configure<KotlinJvmProjectExtension> {
+        jvmToolchain(rootProject.libs.versions.jdk.get().toInt())
+        compilerOptions {
+            // mirrors compiler/frontend-bridge Session.kt (ADR-0001): builtins come from the module itself, `package kotlin` is allowed, no JDK
+            freeCompilerArgs.addAll("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk")
+        }
+    }
+    // no kotlin-stdlib dependency: stdlib/src is the only one (the compiler's own classpaths keep theirs)
+    configurations.matching { it.name.endsWith("Classpath", ignoreCase = true) && !it.name.startsWith("kotlin") }
+        .configureEach { exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib") }
+    val sets = extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
+    val kotlinMain = extensions.getByType<KotlinJvmProjectExtension>().sourceSets.getByName("main").kotlin
+    if (path == ":stdlib") {
+        kotlinMain.setSrcDirs(listOf(ideStdlibSrc))
+    } else {
+        val isProject = projectDir.resolve("src/main/kotlin").isDirectory
+        kotlinMain.setSrcDirs(listOf(if (isProject) projectDir.resolve("src/main/kotlin") else projectDir, ideStubsDir(), ideStdlibSrc))
+    }
+    sets.getByName("main").apply { java.setSrcDirs(emptyList<Any>()); resources.setSrcDirs(emptyList<Any>()) }
+    sets.getByName("test").apply { java.setSrcDirs(emptyList<Any>()); resources.setSrcDirs(emptyList<Any>()) }
+    tasks.configureEach {
+        if (!ideProbe && (name.startsWith("compile") || name == "jar" || name == "test" || name.startsWith("process"))) enabled = false
+    }
+    if (path != ":stdlib") {
+        val moduleName = project.name
+        tasks.register<Exec>("ideStubs") {
+            group = "ide"
+            description = "Writes the Go binding stubs (`gokt stubs`) that the IDE module reads from ${ideStubsDir().relativeTo(rootProject.projectDir)}"
+            dependsOn(":cli:installDist")
+            environment("JAVA_HOME", System.getProperty("java.home"))
+            if (moduleName == "ide-golden" || moduleName == "ide-debug") {
+                workingDir = rootProject.projectDir
+                commandLine(ideGokt, "stubs", "--sources", projectDir.relativeTo(rootProject.projectDir).path, "--work", "build/gokt/ide/$moduleName")
+            } else {
+                workingDir = projectDir
+                commandLine(ideGokt, "stubs")
+            }
+            standardOutput = java.io.ByteArrayOutputStream() // the stubs directory, not interesting
+        }
+    }
+}
+tasks.register("ideStubs") {
+    group = "ide"
+    description = "Writes the Go binding stubs of all IDE modules (docs/ide.md); sync Gradle afterwards"
+    dependsOn(ideModules.map { ":$it:ideStubs" })
+}
+
+tasks.register<Exec>("goktRun") {
+    group = "application"
+    description = "gokt run in a project directory: -Pproject=tests/e2e/io_writer (default), -Pargs=\"a b\""
+    dependsOn(":cli:installDist")
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    workingDir = rootProject.file(providers.gradleProperty("project").orElse("tests/e2e/io_writer").get())
+    commandLine(listOf(ideGokt.path, "run") + (providers.gradleProperty("args").orNull?.split(' ')?.filter { it.isNotBlank() }?.let { listOf("--") + it } ?: emptyList()))
+    standardInput = System.`in`
 }
