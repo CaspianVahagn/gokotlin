@@ -48,6 +48,20 @@ A user project is a Go module (`go.mod`) with sources in `src/main/kotlin` (spec
 
 `./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin` runs the same K2 frontend with the same arguments through the Kotlin Gradle plugin. Zero lines starting `e: file:` means no unresolved reference or type error; the final `Class kotlin/ranges/ClosedRange is not found` stack trace is the JVM backend giving up on the stdlib sources and is expected. Add `:stdlib:compileKotlin` for the stdlib.
 
+## The IDE-analysis modules have no JDK (S8-13, ADR-0014)
+
+IntelliJ ignores `-no-jdk`; with the toolchain JDK as module SDK K2 maps `kotlin.String` / collections to `java.lang` / `java.util` (false errors in `stdlib/src/kotlin/String.kt`, `isEmpty` unresolved). The probe above cannot see this (it honours `-no-jdk`). The gokotlin plugin (below) therefore sets the module SDK of the `ide-*` and `stdlib` modules to none after every Gradle sync and at project open. Without the plugin: Project Structure | Modules | the `ide-*` / `stdlib` modules | Dependencies | Module SDK = `<No SDK>`; a Gradle sync resets it.
+
+Manual check (verified by the user 2026-12-02: errors gone, S8-13), IntelliJ IDEA 2026.2.3 with the plugin installed, after a Gradle sync:
+
+1. `stdlib/src/kotlin/String.kt` and `tests/e2e/gin_sqlite/src/main/kotlin/app/web/Handlers.kt` show no errors.
+2. `"x"[0]` has type `Byte`; Ctrl+click on `isEmpty` in `Handlers.kt` opens `stdlib/src/kotlin/String.kt`.
+3. Project Structure | Modules: the `ide-*` / `stdlib` modules show Module SDK `<No SDK>` (also after a second sync).
+4. `stdlib/src/kotlin/collections/Aggregates.kt` has no `iterator()` ambiguity.
+5. Record the result in the S8-13 ticket and Q187.
+
+Side effect: gokotlin files show IntelliJ's "Project JDK is not defined / Setup SDK" banner, because their module has no SDK on purpose. Ignore it and do not click "Setup SDK" (Q189).
+
 ## Manual verification (pending user verification, S8-03)
 
 Cannot be done headlessly (a second IDE instance cannot import the Gradle project without the GUI). In a fresh clone:
@@ -87,7 +101,7 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 ./gradlew -p intellij-plugin runIde              # sandbox IDE (needs a display)
 ```
 
-Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; no expression evaluation (S8-11).
+Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; no expression evaluation (S8-11). The plugin also clears the module SDK of the `ide-*` / `stdlib` modules after each sync (S8-13, above).
 
 ### Manual verification (S8-09, verified by the user 2026-12-02 in IntelliJ IDEA 2026.2: all steps pass)
 

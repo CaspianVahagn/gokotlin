@@ -1,0 +1,60 @@
+package gokotlin.intellij
+
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImportListener
+import com.intellij.openapi.module.Module
+import com.intellij.openapi.module.ModuleManager
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.projectRoots.Sdk
+import com.intellij.openapi.roots.ModuleRootManager
+import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.startup.ProjectActivity
+
+/**
+ * S8-13 (Q187, ADR-0014): the IDE-analysis modules (`:ide-*`, `:stdlib`, ADR-0010) must be analysed without a JDK.
+ * The Kotlin IDE ignores `-no-jdk` and uses the module SDK that the Gradle import sets (the toolchain JDK); K2 then maps `kotlin.String`, `CharSequence`
+ * and the collections to `java.lang` / `java.util`. This sets the SDK of those modules to none after every Gradle import and when a project opens.
+ */
+object GoktModuleSdk {
+    /** `<root>.ide-e2e-io_writer`, `<root>.ide-e2e-io_writer.main`, ... (IntelliJ appends the source set); `<root>.stdlib.main` only in a project that has `ide-*` modules. */
+    fun isAnalysisModule(module: Module, hasIdeModules: Boolean): Boolean {
+        val parts = module.name.split('.')
+        return parts.any { it.startsWith("ide-") } || (hasIdeModules && parts.drop(1).firstOrNull() == "stdlib")
+    }
+
+    fun analysisModules(project: Project): List<Module> {
+        val modules = ModuleManager.getInstance(project).modules
+        val hasIde = modules.any { m -> m.name.split('.').any { it.startsWith("ide-") } }
+        return modules.filter { isAnalysisModule(it, hasIde) }
+    }
+
+    private fun needsClearing(module: Module): Boolean = ModuleRootManager.getInstance(module).let { it.sdk != null || it.isSdkInherited }
+
+    /** Sets the module SDK of every analysis module that has one (or inherits one) to none; returns the modules changed. Idempotent. */
+    fun clear(project: Project): List<Module> {
+        val todo = analysisModules(project).filter { !it.isDisposed && needsClearing(it) }
+        val change = { todo.forEach { m -> ModuleRootModificationUtil.updateModel(m) { model -> model.setSdk(null as Sdk?) } } }
+        if (ApplicationManager.getApplication().isDispatchThread) change() else ApplicationManager.getApplication().invokeAndWait(change)
+        return todo
+    }
+}
+
+/** After a Gradle (external system) import the SDK is set again: clear it once the import data is applied. */
+class GoktSdkImportListener : ProjectDataImportListener {
+    override fun onImportFinished(projectPath: String?) = clearAll(projectPath)
+    override fun onFinalTasksFinished(projectPath: String?) = clearAll(projectPath)
+
+    private fun clearAll(projectPath: String?) {
+        // the listener is registered per project (<projectListeners>), but the topic is also published for the application: match by base path
+        ProjectManager.getInstance().openProjects.filter { projectPath == null || it.basePath == projectPath || projectPath.startsWith(it.basePath ?: "\u0000") }
+            .forEach { GoktModuleSdk.clear(it) }
+    }
+}
+
+/** A project that was opened (not imported) keeps the persisted SDK of the last import: clear it there as well. */
+class GoktSdkStartupActivity : ProjectActivity {
+    override suspend fun execute(project: Project) {
+        GoktModuleSdk.clear(project)
+    }
+}

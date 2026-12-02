@@ -14,7 +14,13 @@
     <supportsKotlinPluginMode supportsK2="true"/>
   </extensions>
 
+  <projectListeners>
+    <listener class="gokotlin.intellij.GoktSdkImportListener"
+              topic="com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImportListener"/>
+  </projectListeners>
+
   <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="gokotlin.intellij.GoktSdkStartupActivity"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>
     <configurationType implementation="gokotlin.intellij.GoktConfigurationType"/>
     <runConfigurationProducer implementation="gokotlin.intellij.GoktRunConfigurationProducer"/>

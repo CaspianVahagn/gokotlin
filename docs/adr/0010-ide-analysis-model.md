@@ -79,3 +79,8 @@ Evidence:
 | the same after: 157 IDE modules | configuring projects 0.42-0.48 s, total about 1.0 s (the first run after a settings change: 1.4 s) |
 
 Not verified: the IntelliJ editor opening `tests/golden/go_iface_writer/go_iface_writer.kt` and `tests/golden/args/args.kt` side by side without red code (manual steps in `docs/ide.md`, pending user verification), and the time a Gradle sync of 157 modules takes in the IDE (configuration time above is a lower bound).
+
+## Amendment (S8-13): the module SDK, see ADR-0014
+
+The IDE ignores `-no-jdk` and analyses against the module SDK, which maps `kotlin.String` / collections to `java.*`. The probe honours `-no-jdk` and cannot see these errors (it was only reproduced by removing the argument). The gokotlin plugin clears the module SDK of the analysis modules (ADR-0014); the probe stays the check for everything else.
+

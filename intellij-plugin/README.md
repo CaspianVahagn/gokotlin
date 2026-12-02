@@ -65,4 +65,9 @@ ticket or tell the agent, so S8-09 can close.
 - Only line breakpoints. Conditions, logpoints, method and exception breakpoints, step filters, value renderers and expression evaluation
   come with S8-11.
 - A gokotlin module is a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (Q178).
+- gokotlin files show a "Project JDK is not defined" banner: their module has no SDK on purpose (S8-13); ignore it (Q189).
 - The "Configure Kotlin in project" banner cannot be hidden by the plugin, and the Kotlin plugin's own Run icon may show next to ours (Q177).
+
+## Module SDK of the analysis modules (S8-13, ADR-0014)
+
+`GoktModuleSdk` sets the module SDK of the `ide-*` / `stdlib` Gradle modules to none after every Gradle import and at project startup, so K2 does not map `kotlin.String` / collections to `java.*`. Known limits: a sync briefly shows the JDK until the import finishes; the effect on K2 and the import hook are not covered by headless tests (`GoktModuleSdkTest` tests the SDK logic only).

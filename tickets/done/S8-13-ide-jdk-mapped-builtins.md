@@ -36,3 +36,12 @@ IntelliJ shows no false errors in gokotlin sources or `stdlib/src`: the `:ide-*`
 ## Notes
 - Q187. ADR-0010 verified resolution of `println` / `uppercase` / stubs, which the JDK does not shadow; members of mapped classes (`String.isEmpty`, `length`, collection `iterator`) were not checked.
 - The Kotlin IDE reads the module SDK from the Gradle import (`jvmToolchain(25)` in `build.gradle.kts`, the `configure(...ideModules...)` block).
+
+## Completion note
+- Date: 2026-12-02
+- Summary: the gokotlin IntelliJ plugin sets the module SDK of the analysis modules (`<root>.ide-*[.main|.test]`, `<root>.stdlib.*` when `ide-*` modules exist) to none after every Gradle import (`ProjectDataImportListener` via `<projectListeners>`) and at project startup (`ProjectActivity`): `GoktModuleSdk.kt`, `plugin.xml`. Option 1 (Gradle model): the SDK comes from the IDEA model's `javaLanguageSettings.jdk` (toolchain, else Gradle JVM); the `idea` DSL has no "no SDK" value and a JDK-less Kotlin target means a KMP rewrite of 157 modules / probe / stubs: not attempted. Option 3 (manual `<No SDK>`) kept as a documented fallback; a sync resets it.
+- Deviations from ticket/spec (+ ADR link): docs/adr/0014-ide-modules-without-jdk.md, ADR-0010 amended.
+- Findings / open questions added to docs/open-questions.md: Q187 resolved (GUI check pending).
+- Acceptance: criterion 1 (IDE: String.kt / Handlers.kt clean, `"x"[0]` is Byte, Ctrl+click) is a manual step, written to docs/ide.md as pending user verification; criterion 2: no build change, probe unchanged (0 `e: file:` lines for gin_sqlite); criterion 3 green; criterion 4 docs/ide.md, ADR-0014, plugin README.
+- Verification: `./gradlew -p intellij-plugin test buildPlugin` green (`GoktModuleSdkTest`, 4 tests, heavy fixture; tests the SDK logic only: the light/heavy fixture cannot set `-Xstdlib-compilation`, so "K2 maps no JDK classes" and the import hook firing are not covered headlessly); `./gradlew -PideProbe :ide-e2e-gin_sqlite:compileKotlin` 0 `e: file:`; `./gradlew check :cli:test e2eTest --rerun-tasks --no-build-cache` BUILD SUCCESSFUL.
+- User verification (2026-12-02): the IDE errors are gone. Side effect: the "Project JDK is not defined / Setup SDK" banner on gokotlin files (Q189).
