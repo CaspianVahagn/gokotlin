@@ -34,10 +34,6 @@ public fun <K, V> emptyMap(): Map<K, V>
 @GoIntrinsic("\$R{\$0}")
 public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
 
-/** The value of [key], or the zero value of `V` when it is missing: the Go read `m[k]`, for the stdlib functions that know the key is there (or want the zero value). */
-@GoIntrinsic("\$0[\$1]")
-public fun <K, V> Map<K, V>.getOrZero(key: K): V
-
 /** The value of [key]; a missing key throws `NoSuchElementException` ("Key k is missing in the map.") as in Kotlin (P-10, Q63). */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.GetValue(\$0, \$1)")
 public fun <K, V> Map<K, V>.getValue(key: K): V

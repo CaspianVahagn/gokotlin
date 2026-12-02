@@ -59,7 +59,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -423,7 +423,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
@@ -452,6 +452,21 @@ object TypeMapper {
     /** True for a non-null `List` / `MutableList` / `Collection` / `Iterable` / `Set` / `MutableSet` / `Map` / `MutableMap`: the types whose text, equality and hash are structural (P-10, Q169; `rt.ToString`, `rt.Equals`, `rt.HashCode`). */
     fun isCollection(type: IrType): Boolean =
         !type.isMarkedNullable() && fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS).let { n -> n in SLICE_TYPES || n in MAP_TYPES || n in SET_TYPES || n == "MutableList" } } == true
+
+    /** The names (below `kotlin.collections.`) of the collection types whose nullable form is the Go slice, map or `*[]T` itself, `nil` being `null` (ADR-0019). */
+    private fun isCollectionName(name: String): Boolean = name in SLICE_TYPES || name in MAP_TYPES || name in SET_TYPES || name == "MutableList"
+
+    /** True for `List<E>?`, `Set<E>?`, `Map<K, V>?`, `MutableList<E>?` ...: the Go type of the non-null collection, in which `nil` is `null` (ADR-0019). */
+    fun isNullableCollection(type: IrType): Boolean =
+        type is IrSimpleType && type.isMarkedNullable() && fqName(type.makeNotNull())?.let { it.startsWith(COLLECTIONS) && isCollectionName(it.removePrefix(COLLECTIONS)) } == true
+
+    private fun nullableCollectionType(type: IrType): GoType? = if (isNullableCollection(type)) collectionType(type.makeNotNull()) else null
+
+    /** True for a collection that is a Go slice view (`List`, `Collection`, `Iterable`), nullable or not. */
+    fun isSliceViewOrNullable(type: IrType): Boolean = isSliceView(if (type.isMarkedNullable()) type.makeNotNull() else type)
+
+    /** True for `MutableList<E>` or `MutableList<E>?`. */
+    fun isMutableListOrNullable(type: IrType): Boolean = isMutableList(if (type.isMarkedNullable()) type.makeNotNull() else type)
 
     fun isSet(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SET_TYPES } == true
 
@@ -483,6 +498,7 @@ object TypeMapper {
 
     /** Why a `Map` / `Set` type, or a type that has one as an argument, has no Go type because of its key (Q11), or null. */
     fun keyProblem(type: IrType): String? {
+        if (isNullableCollection(type)) return keyProblem(type.makeNotNull())
         for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> keyProblem(t)?.let { return it } }
         val fq = fqName(type) ?: return null
         if (!fq.startsWith(COLLECTIONS)) return null

@@ -1,0 +1,17 @@
+Box(items=[1], index=null)
+true
+false
+true
+Box(items=null, index=null)
+null
+[2]
+null
+6
+0
+null
+size 1
+[2, 4]
+null
+null
+{a=null, b=[1]}
+null

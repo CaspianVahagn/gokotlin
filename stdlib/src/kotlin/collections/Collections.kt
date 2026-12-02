@@ -69,7 +69,12 @@ public interface Map<K, out V> {
     @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Lookup(\$0, \$1)", refTarget = "\$0[\$1]")
     public operator fun get(key: K): V?
 
+    /** The keys as a new set (a copy, not a view); iterating it is as unordered as iterating the map. `keys.sorted()` is the keys in order. */
+    @get:GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Keys(\$0)")
     public val keys: Set<K>
+
+    /** The values as a new list (a copy, not a view), in the unspecified order of the map. */
+    @get:GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Values(\$0)")
     public val values: Collection<V>
 
     // The Go struct value `rt.Entry[K, V]` (S2-08): only the lambdas of `Map.filter` / `mapValues` / `mapKeys` receive one; a `for` loop has none.

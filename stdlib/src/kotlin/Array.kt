@@ -3,6 +3,7 @@
 package kotlin
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.arrayCopyInto
 import kotlin.collections.*
 
 // Arrays are Go slices (S1-06): `Array<T>` is `[]T`, `IntArray` is `[]int`. S2-03 adds `iterator()` (only a `for` loop uses it, the
@@ -402,10 +403,231 @@ public fun String.encodeToByteArray(): ByteArray
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.DecodeToString(\$0)")
 public fun ByteArray.decodeToString(): String
 
-/** The bytes as a read-only list: the same slice, not a copy (a change of the array shows in the list, as in Kotlin). */
-@GoIntrinsic("\$0")
-public fun ByteArray.asList(): List<Byte>
-
 /** The bytes of the list as an array (a copy). */
 @GoIntrinsic("slices.Clone(\$0)")
 public fun List<Byte>.toByteArray(): ByteArray
+
+// ------------------------------------------------------------ the rest of the array API (P-22, Q199)
+// `copyOf(newSize)` of an `Array<T>` is an `Array<T?>`; `sort` / `sorted` use `slices.Sort` for a Go ordered element and `rt.Compare` otherwise (Double / Float: NaN last, as Kotlin);
+// `sum` is a loop; `toTypedArray` and `toList` copy; `asList` is the same memory (a change of the array shows in the list, as in Kotlin); `copyInto` is `rt.CopyInto`.
+
+/** A copy of [newSize] elements: shorter cuts, longer is padded with `null`. */
+public inline fun <T> Array<T>.copyOf(newSize: Int): Array<T?> {
+    val result = arrayOfNulls<T>(newSize)
+    val count = if (newSize < size) newSize else size
+    for (i in 0 until count) result[i] = this[i]
+    return result
+}
+
+/** Sorts the array in place (stable; the order of `compareTo`). */
+@GoIntrinsic("slices.Sort(\$0)", statement = true, unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)")
+public fun <T : Comparable<T>> Array<T>.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+public fun <T : Comparable<T>> Array<T>.sorted(): List<T>
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun <T> Array<T>.asList(): List<T>
+
+public inline fun <T> Array<T>.copyInto(destination: Array<T>, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): Array<T> =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The elements of the list as a new array. */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun <T> List<T>.toTypedArray(): Array<T>
+
+public inline fun Array<Int>.sum(): Int {
+    var total = 0
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun Array<Long>.sum(): Long {
+    var total = 0L
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun Array<Double>.sum(): Double {
+    var total = 0.0
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun BooleanArray.copyInto(destination: BooleanArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): BooleanArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun BooleanArray.asList(): List<Boolean>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Boolean>.toBooleanArray(): BooleanArray
+
+public inline fun CharArray.copyInto(destination: CharArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): CharArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun CharArray.asList(): List<Char>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Char>.toCharArray(): CharArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("slices.Sort(\$0)", statement = true)
+public fun CharArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+public fun CharArray.sorted(): List<Char>
+
+public inline fun ByteArray.copyInto(destination: ByteArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): ByteArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun ByteArray.asList(): List<Byte>
+
+/** Sorts the array in place. */
+@GoIntrinsic("slices.Sort(\$0)", statement = true)
+public fun ByteArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+public fun ByteArray.sorted(): List<Byte>
+
+public inline fun ByteArray.sum(): Int {
+    var total = 0
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun ShortArray.copyInto(destination: ShortArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): ShortArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun ShortArray.asList(): List<Short>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Short>.toShortArray(): ShortArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("slices.Sort(\$0)", statement = true)
+public fun ShortArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+public fun ShortArray.sorted(): List<Short>
+
+public inline fun ShortArray.sum(): Int {
+    var total = 0
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun IntArray.copyInto(destination: IntArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): IntArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun IntArray.asList(): List<Int>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Int>.toIntArray(): IntArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("slices.Sort(\$0)", statement = true)
+public fun IntArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+public fun IntArray.sorted(): List<Int>
+
+public inline fun IntArray.sum(): Int {
+    var total = 0
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun LongArray.copyInto(destination: LongArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): LongArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun LongArray.asList(): List<Long>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Long>.toLongArray(): LongArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("slices.Sort(\$0)", statement = true)
+public fun LongArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+public fun LongArray.sorted(): List<Long>
+
+public inline fun LongArray.sum(): Long {
+    var total = 0L
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun FloatArray.copyInto(destination: FloatArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): FloatArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun FloatArray.asList(): List<Float>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Float>.toFloatArray(): FloatArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+public fun FloatArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+public fun FloatArray.sorted(): List<Float>
+
+public inline fun FloatArray.sum(): Float {
+    var total = 0.0f
+    for (i in 0 until size) total += this[i]
+    return total
+}
+
+public inline fun DoubleArray.copyInto(destination: DoubleArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): DoubleArray =
+    arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
+
+/** The array as a list over the same memory. */
+@GoIntrinsic("\$0")
+public fun DoubleArray.asList(): List<Double>
+
+/** The elements of the list as a new array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Double>.toDoubleArray(): DoubleArray
+
+/** Sorts the array in place. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+public fun DoubleArray.sort()
+
+/** A sorted copy as a list; the array is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+public fun DoubleArray.sorted(): List<Double>
+
+public inline fun DoubleArray.sum(): Double {
+    var total = 0.0
+    for (i in 0 until size) total += this[i]
+    return total
+}

@@ -66,9 +66,12 @@ func collectionString(rv reflect.Value) string {
 	return sb.String()
 }
 
-// elementString is the text of one element: what ToString gives, and for a nil slice or map `[]` / `{}` (an empty collection, not null).
+// elementString is the text of one element: what ToString gives, and `null` for a nil interface, slice or map (the null of a `List<T>?` element, ADR-0019).
 func elementString(v reflect.Value) string {
 	if v.Kind() == reflect.Interface && v.IsNil() {
+		return "null"
+	}
+	if (v.Kind() == reflect.Slice || v.Kind() == reflect.Map) && v.IsNil() {
 		return "null"
 	}
 	return ToString(v.Interface())
@@ -139,4 +142,52 @@ func collectionHash(rv reflect.Value) int {
 		h = int(int32(h + (HashCode(k.Interface()) ^ HashCode(rv.MapIndex(k).Interface()))))
 	}
 	return h
+}
+
+// isNilCollection reports whether v is a nil slice or a nil map: Kotlin's `null` of a nullable collection (`List<T>?`, `Map<K, V>?`, ADR-0019).
+// Every collection the program makes is non-nil (`[]T{}`, `map[K]V{}`), so a nil one is a null.
+func isNilCollection(v any) bool {
+	if v == nil {
+		return false
+	}
+	switch rv := reflect.ValueOf(v); rv.Kind() {
+	case reflect.Slice, reflect.Map:
+		return rv.IsNil()
+	}
+	return false
+}
+
+// isNullCollection is isNilCollection or a nil pointer (a nil `MutableList<T>?`).
+func isNullCollection(v any) bool { return isNilValue(v) || isNilCollection(v) }
+
+// ToStringNull is the text of a value of a nullable collection type: `null` for a nil slice, map or pointer, else ToString.
+func ToStringNull(v any) string {
+	if isNullCollection(v) {
+		return "null"
+	}
+	return ToString(v)
+}
+
+// EqualsNull is `a == b` where one side is a nullable collection: null equals only null, otherwise the elements decide.
+func EqualsNull(a, b any) bool {
+	if isNullCollection(a) || isNullCollection(b) {
+		return isNullCollection(a) && isNullCollection(b)
+	}
+	return Equals(a, b)
+}
+
+// HashCodeNull is the hash of a nullable collection: 0 for null.
+func HashCodeNull(v any) int {
+	if isNullCollection(v) {
+		return 0
+	}
+	return HashCode(v)
+}
+
+// ListOrNil is a `MutableList<T>?` (a `*[]T`, nil for null) as a `List<T>?`: the slice, or nil.
+func ListOrNil[T any](p *[]T) []T {
+	if p == nil {
+		return nil
+	}
+	return *p
 }

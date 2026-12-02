@@ -1,6 +1,9 @@
 package rt
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestHasKey(t *testing.T) {
 	m := map[string]int{"a": 0}
@@ -55,4 +58,33 @@ func TestGetValue(t *testing.T) {
 		}
 	}()
 	GetValue(m, "zz")
+}
+
+func TestKeysValuesSorted(t *testing.T) {
+	m := map[string]int{"b": 2, "a": 1, "c": 3}
+	keys := Keys(m)
+	if len(keys) != 3 || !HasKey(keys, "a") || !HasKey(keys, "c") {
+		t.Errorf("Keys = %v", keys)
+	}
+	delete(keys, "a")
+	if !HasKey(m, "a") {
+		t.Errorf("Keys is a view: removing from it changed the map")
+	}
+	values := Values(m)
+	slices.Sort(values)
+	if !slices.Equal(values, []int{1, 2, 3}) {
+		t.Errorf("Values = %v", values)
+	}
+	if got := Values(map[string]int{}); got == nil || len(got) != 0 {
+		t.Errorf("Values of an empty map = %#v, want a non-nil empty slice", got)
+	}
+	if got := SortedKeys(m); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Errorf("SortedKeys = %v", got)
+	}
+	if got := SortedKeys(map[int]struct{}{}); got == nil {
+		t.Errorf("SortedKeys of an empty set is nil")
+	}
+	if got := SortedKeysFunc(map[int]struct{}{3: {}, 1: {}, 2: {}}); !slices.Equal(got, []int{1, 2, 3}) {
+		t.Errorf("SortedKeysFunc = %v", got)
+	}
 }

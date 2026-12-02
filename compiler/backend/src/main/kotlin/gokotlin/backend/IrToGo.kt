@@ -1134,7 +1134,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val rt = Ident(imports.use(Templates.RT))
             return when {
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
-                TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
+                TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
                 else -> { unsupported(c, "!! on ${TypeMapper.describe(arg.type)}"); null }
             }
         }
@@ -1631,7 +1631,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
-            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
+            else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
+            // a `MutableList<T>?` (a `*[]T`, nil for null) where a `List<T>?` is expected: the slice, nil for nil (ADR-0019)
+            // (the value of a branch that Kotlin knows is not null, such as `m ?: listOf(0)`, is read through the pointer)
+            else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableListOrNullable(e.type) && e.type.isMarkedNullable())
+                expr(e)?.let { if (expected.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(it), pos = pos(e)) else Star(it, pos(e)) }
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
             // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: S3-19 follow-up, use the class type)"); null }
@@ -1859,6 +1863,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a collection prints `[a, b]` / `{k=v}` (P-10, Q169): the run-time function reads the slice or map
             if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(e) ?: return false), pos = pos(e))); return true }
+            // a nullable collection prints `null` for a nil slice or map (ADR-0019)
+            if (TypeMapper.isNullableCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -1901,6 +1907,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
             // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: the run-time function prints a collection as Kotlin does (P-10, Q169)
             if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(a) ?: return null), pos = pos(a))
+            if (TypeMapper.isNullableCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(a) ?: return null), pos = pos(a))
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             val g = expr(a) ?: return null
@@ -2027,7 +2034,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
                 val other = args[1 - maxOf(nullIndex, 0)]
                 if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
-                if (nullIndex >= 0 && TypeMapper.isNilable(other.type)) return Binary(kind.op, expr(other) ?: return null, Ident("nil", p), p)
+                if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, wholeRead(other) ?: return null, Ident("nil", p), p)
                 // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
                 if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {
                     val test = Call(Selector(Ident(imports.use(Templates.RT)), "IsNil"), listOf(expr(other) ?: return null), pos = p)
@@ -2037,6 +2044,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 // two collections are equal by their elements (P-10, Q169)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isCollection(it.type) }) {
                     val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
+                    return if (kind.op == "!=") Unary("!", eq, p) else eq
+                }
+                // a nullable collection is null (nil) or equal by its elements (ADR-0019)
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.any { TypeMapper.isNullableCollection(it.type) } && args.all { TypeMapper.isNullableCollection(it.type) || TypeMapper.isCollection(it.type) }) {
+                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), "EqualsNull"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
                     return if (kind.op == "!=") Unary("!", eq, p) else eq
                 }
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
@@ -2149,10 +2161,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
+            val nullable = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableCollection(it) } == true
             return when (callee.name.asString()) {
-                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
-                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
-                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "ToStringNull" else "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
+                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "HashCodeNull" else "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
                 else -> { unsupported(c, "call of ${callee.name} on a value of type Any"); null }
             }
         }

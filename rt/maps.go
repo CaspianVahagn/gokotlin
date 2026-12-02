@@ -1,5 +1,10 @@
 package rt
 
+import (
+	"cmp"
+	"slices"
+)
+
 // HasKey reports whether m holds key: Kotlin's Map.containsKey and Set.contains (a Go map has no expression for it).
 func HasKey[K comparable, V any](m map[K]V, key K) bool {
 	_, ok := m[key]
@@ -22,4 +27,42 @@ func GetValue[K comparable, V any](m map[K]V, key K) V {
 		panic(NewNoSuchElementException(&msg, nil))
 	}
 	return v
+}
+
+// Keys is Kotlin's `map.keys`: a new set of the keys (a copy, not a view; the order of a Go map is random).
+func Keys[K comparable, V any](m map[K]V) map[K]struct{} {
+	out := make(map[K]struct{}, len(m))
+	for k := range m {
+		out[k] = struct{}{}
+	}
+	return out
+}
+
+// Values is Kotlin's `map.values`: a new list of the values, in the random order of a Go map.
+func Values[K comparable, V any](m map[K]V) []V {
+	out := make([]V, 0, len(m))
+	for _, v := range m {
+		out = append(out, v)
+	}
+	return out
+}
+
+// SortedKeys is `set.sorted()` (and `map.keys.sorted()`) of keys of a Go ordered type: the keys in order, never a nil slice (ADR-0019).
+func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
+	out := make([]K, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// SortedKeysFunc is SortedKeys for keys without a Go order (an enum or a value class): the order of Compare.
+func SortedKeysFunc[K comparable, V any](m map[K]V) []K {
+	out := make([]K, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.SortStableFunc(out, Compare[K])
+	return out
 }

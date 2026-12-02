@@ -3,6 +3,7 @@
 package kotlin.collections
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.getOrZero
 
 // Collection transforms (S2-04). Each operator is an ordinary Kotlin `inline` function over `List<T>` (a Go slice, ADR-0004): the
 // backend inlines it, every stage is a plain Go loop and no lambda or function call remains. Results are new lists (copy semantics,
@@ -18,9 +19,13 @@ public fun <E> MutableList<E>.ensureCapacity(additional: Int)
 @GoIntrinsic("append(\$0, \$1)")
 public fun <E> listWithAppended(list: List<E>, element: E): List<E>
 
-/** Sorted with Go's `slices.Sorted` over the values; the receiver is not changed. Elements must be a Go ordered type (numbers, `String`). */
-@GoIntrinsic("slices.Sorted(slices.Values(\$0))", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+/** Sorted copy (`rt.SortedOrdered`: `slices.Sorted` would give a nil slice for an empty list, which is a `null`, ADR-0019); the receiver is not changed. Elements must be a Go ordered type (numbers, `String`). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> List<T>.sorted(): List<T>
+
+/** The elements of a set in order, as a list (`m.keys.sorted()` is the keys of a map in order). Go's map order is random, this is the way to a stable one. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortedKeysFunc(\$0)")
+public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
 
 public inline fun <T> List<T>.forEach(action: (T) -> Unit) {
     for (element in this) {

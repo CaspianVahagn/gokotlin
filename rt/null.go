@@ -22,7 +22,7 @@ func Deref[T any](p *T) T {
 // NotNil is `x!!` of a class reference, an interface value or a value of a type parameter: x itself, or NullPointerException when it is nil.
 // A typed nil pointer is null too (the convention of Equals).
 func NotNil[T any](x T) T {
-	if isNilValue(any(x)) {
+	if isNilValue(any(x)) || isNilCollection(any(x)) {
 		NPE()
 	}
 	return x

@@ -394,7 +394,7 @@ func main() {
 //line collection_transforms.kt:42:5
 	fmt.Println(Render(_t30))
 //line collection_transforms.kt:45:5
-	fmt.Println(Render(slices.Sorted(slices.Values(xs))))
+	fmt.Println(Render(rt.SortedOrdered(xs)))
 	var _t32 []int
 //line collection_transforms.kt:46:23
 	{

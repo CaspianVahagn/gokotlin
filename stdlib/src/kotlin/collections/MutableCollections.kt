@@ -3,6 +3,7 @@
 package kotlin.collections
 
 import gokotlin.internal.GoIntrinsic
+import gokotlin.internal.getOrZero
 
 // Mutable collections (S2-03, ADR-0004). `MutableList<E>` is `*[]E` where more than one holder can see it and a bare `[]E` for a private
 // local; the templates are written for the slice (`$0`), the compiler dereferences. `into` makes a member an assignment statement
