@@ -72,7 +72,7 @@ class FrontendBridgeTest {
 
     @Test
     fun `fib resolves arithmetic and comparison against the stdlib`() {
-        val fib = Path.of("../../tests/golden/fib.kt").toAbsolutePath().normalize()
+        val fib = Path.of("../../tests/golden/fib/fib.kt").toAbsolutePath().normalize()
         assertTrue(analyze(fib) is FrontendResult.Success)
     }
 

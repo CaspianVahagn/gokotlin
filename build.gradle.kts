@@ -45,6 +45,12 @@ project(":compiler:frontend-bridge") {
         named("main") { resources.srcDir(syncStdlib.map { stdlibResources }) }
     }
 
+    // The tests read the golden case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
+    tasks.named<Test>("test") {
+        inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
+            .withPropertyName("goldenCases").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+
     // `:stdlib:checkStdlib` runs this: the stdlib alone must analyse with zero errors.
     tasks.register<Test>("checkStdlib") {
         group = "verification"
@@ -64,6 +70,14 @@ project(":compiler:backend") {
     }
 }
 project(":compiler:driver") {
+    // The tests read the golden and debug case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
+    tasks.named<Test>("test") {
+        inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
+            .withPropertyName("goldenCases").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
+            .withPropertyName("debugCases").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+
     // irDump (S0-02): `./gradlew :compiler:driver:irDump -Pfiles=a.kt,b.kt [-Pall] [-Pphases=N]`; paths relative to the root project
     tasks.register<JavaExec>("irDump") {
         group = "debugging"

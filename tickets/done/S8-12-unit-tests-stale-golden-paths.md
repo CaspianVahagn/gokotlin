@@ -28,8 +28,11 @@ Found during the P-14 review: the handoff's "gate green" and the S8-09 gate run 
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-02
+- Summary: the five stale tests now read the per-case layout `tests/golden/<case>/<case>.kt` / `tests/debug/<case>/<case>.kt`. Driver tests share one helper `caseSource(kind, case)` in `compiler/driver/src/test/kotlin/gokotlin/driver/CaseFiles.kt` (DriverTest, ExpressionLoweringTest, IsolationTest); LineCoverageTest lists the paths literally, rewritten to the new layout. FrontendBridgeTest has one path, fixed in place. The `test` tasks now declare their case sources as inputs (`goldenCases`, and `debugCases` for driver), with `PathSensitivity.RELATIVE` and `**/build/**` excluded. The brief named `compiler/*/build.gradle.kts`, but there are none: the module config lives in the root `build.gradle.kts` (`project(":compiler:frontend-bridge")` and `project(":compiler:driver")` blocks), so the inputs were added there.
+- Deviations from ticket/spec (+ ADR link): none. No golden case and no `tests/runner` file changed.
+- Findings / open questions added to docs/open-questions.md: none
+- Verification:
+  - `mise exec -- ./gradlew :compiler:frontend-bridge:test :compiler:driver:test --rerun-tasks --no-build-cache` → pass
+  - `mise exec -- ./gradlew check :cli:test e2eTest --rerun-tasks --no-build-cache` → pass
+  - input check: appended a newline to `tests/golden/hello/hello.kt`, ran `:compiler:driver:test` → the task executed (no FROM-CACHE / UP-TO-DATE); file restored, `git status tests/` clean

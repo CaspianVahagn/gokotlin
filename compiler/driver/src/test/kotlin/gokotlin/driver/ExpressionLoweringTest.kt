@@ -68,7 +68,7 @@ class ExpressionLoweringTest {
     @Test
     fun `every temporary is used`(@TempDir dir: Path) {
         for (case in listOf("expr_if", "expr_when", "expr_order")) {
-            val src = Path.of("../..").toAbsolutePath().normalize().resolve("tests/golden/$case.kt")
+            val src = caseSource("golden", case)
             val r = Driver.compile(listOf(src), dir.resolve(case), dir)
             assertTrue(r.ok, r.diagnostics.toString())
             val text = Files.readString(dir.resolve("$case/$case.go"))

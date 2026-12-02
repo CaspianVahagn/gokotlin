@@ -36,7 +36,7 @@ class IsolationTest {
 
     @Test
     fun `irDump prints the user file IR calling println from the stdlib`() {
-        val hello = Path.of("../../tests/golden/hello.kt").toAbsolutePath().normalize()
+        val hello = caseSource("golden", "hello")
         val out = StringBuilder()
         val err = StringBuilder()
         val code = irDump(listOf(hello), false, hello.parent, out, err)

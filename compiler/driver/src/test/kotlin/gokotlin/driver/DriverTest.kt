@@ -20,8 +20,8 @@ class DriverTest {
     @Test
     fun `output is deterministic`(@TempDir dir: Path) {
         val a = dir.resolve("a"); val b = dir.resolve("b")
-        Driver.compile(listOf(repo.resolve("tests/golden/fib.kt")), a, repo)
-        Driver.compile(listOf(repo.resolve("tests/golden/fib.kt")), b, repo)
+        Driver.compile(listOf(caseSource("golden", "fib")), a, repo)
+        Driver.compile(listOf(caseSource("golden", "fib")), b, repo)
         assertEquals(Files.readString(a.resolve("fib.go")), Files.readString(b.resolve("fib.go")))
     }
 
