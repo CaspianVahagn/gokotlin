@@ -135,6 +135,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
 | [ ] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08, S8-06 | scout |
 | [ ] | S8-10 | Publishing: rt/bind tags, Maven Central, Gradle Plugin Portal, gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
+| [ ] | S8-11 | IntelliJ debugger complete: all breakpoint kinds in `.kt` (line/lambda, conditional, logpoint, method, exception), step filters, Kotlin frames and variable renderers | S8-09 | research → scout |
 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
 | ✓ | ID | Title | Depends on | Route |

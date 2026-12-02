@@ -16,6 +16,7 @@ Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, typ
 | User-facing dialect reference | `docs/dialect.md` |
 | IntelliJ setup (highlighting, run configs, stubs) | `docs/ide.md` |
 | Research notes (Kotlin internals, versions) | `docs/research/` |
+| Session handoffs (state, open owner decisions, traps) | `docs/handoff/` |
 
 If code and spec disagree, the spec wins unless an ADR says otherwise. Do not silently diverge from plan §2 or `00-decisions.md`: write an ADR and update `docs/dialect.md`.
 

@@ -17,7 +17,7 @@ In IntelliJ, a click in the gutter of a gokotlin `.kt` file sets a breakpoint th
   our own; the choice follows the S8-08 ADR (no-plugin answers) and goes into a new ADR
 - in: Run and Debug gutter icons on `fun main` (run configuration type "gokotlin" calling `gokt run` / `gokt debug`)
 - in: suppress the JVM Kotlin breakpoint type and "Configure Kotlin in project" prompts in gokotlin modules
-- out: gokotlin diagnostics in the editor (a later ticket), stub regeneration on `go.mod` change (later), Marketplace publishing (S8-10)
+- out: the complete breakpoint and stepping feature set (conditional, logpoints, method and exception breakpoints, step filters, renderers): S8-11; gokotlin diagnostics in the editor (a later ticket), stub regeneration on `go.mod` change (later), Marketplace publishing (S8-10)
 
 ## Deliverables
 - `intellij-plugin/` (new), ADR (new), `docs/ide.md` / `docs/debugging.md` sections
