@@ -77,6 +77,13 @@ public interface Map<K, out V> {
     @get:GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Values(\$0)")
     public val values: Collection<V>
 
+    /**
+     * The entries as a new list (a copy, not a view), in the unspecified order of the map. Kotlin has a `Set` here: an entry is a Go struct that holds
+     * a value of any type, so it cannot be a map key; `for ((k, v) in m.entries)`, `map`, `filter`, `sortedBy` work the same on the list.
+     */
+    @get:GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Entries(\$0)")
+    public val entries: List<Entry<K, V>>
+
     // The Go struct value `rt.Entry[K, V]` (S2-08): only the lambdas of `Map.filter` / `mapValues` / `mapKeys` receive one; a `for` loop has none.
     public interface Entry<out K, out V> {
         @get:GoIntrinsic("\$0.Key")

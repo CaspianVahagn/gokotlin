@@ -48,3 +48,10 @@ public inline fun <K, V> Map<K, V>.filterKeys(predicate: (K) -> Boolean): Map<K,
     }
     return result
 }
+
+/** The lambda takes the entry (`forEach { (k, v) -> }` destructures it, `forEach { e -> }` keeps it); the order is that of the Go map (D14). */
+public inline fun <K, V> Map<K, V>.forEach(action: (Map.Entry<K, V>) -> Unit) {
+    for ((key, value) in this) {
+        action(mapEntry(key, value))
+    }
+}

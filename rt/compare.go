@@ -5,6 +5,7 @@ import (
 	"math"
 	"reflect"
 	"slices"
+	"unicode/utf16"
 )
 
 // Comparer is a class of the program that implements Kotlin's Comparable<T>: the generated method CompareTo (S3-11).
@@ -115,6 +116,26 @@ func boolInt(b bool) int {
 // slice in the order of Compare (S3-23). The elements of a Go ordered type use `slices.Sorted` in the generated code instead.
 func Sorted[T any](xs []T) []T {
 	out := slices.Clone(xs)
+	if out == nil {
+		out = []T{}
+	}
 	slices.SortStableFunc(out, Compare[T])
 	return out
+}
+
+// CompareStrings is `a.compareTo(b)` of two Strings as Kotlin/JVM computes it: the difference of the first two differing UTF-16 code units, else the
+// difference of the lengths in UTF-16 code units. (Go's `<` on strings orders by UTF-8 bytes, which agrees except between a supplementary character
+// and U+E000..U+FFFF.)
+func CompareStrings(a, b string) int {
+	if a == b {
+		return 0
+	}
+	ua, ub := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
+	n := min(len(ua), len(ub))
+	for i := 0; i < n; i++ {
+		if ua[i] != ub[i] {
+			return int(ua[i]) - int(ub[i])
+		}
+	}
+	return len(ua) - len(ub)
 }

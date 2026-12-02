@@ -631,3 +631,228 @@ public inline fun DoubleArray.sum(): Double {
     for (i in 0 until size) total += this[i]
     return total
 }
+
+// ------------------------------------------------------------ reverse, sortDescending, min, max (P-24, Q207)
+// `reverse` is `slices.Reverse`; `sortDescending` sorts, then reverses (a Go ordered element) or is `rt.SortDescendingFunc` (Double / Float / a class: Compare, NaN first);
+// `min` / `max` fail on an empty array (Kotlin: NoSuchElementException); `min` / `max` of Doubles and Floats are NaN when an element is NaN, as in Kotlin (-0.0 and 0.0 are not told apart).
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun <T> Array<T>.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun BooleanArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun CharArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun ByteArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun ShortArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun IntArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun LongArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun FloatArray.reverse()
+
+/** Reverses the array in place. */
+@GoIntrinsic("slices.Reverse(\$0)", statement = true)
+public fun DoubleArray.reverse()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true, unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)")
+public fun <T : Comparable<T>> Array<T>.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+public fun CharArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+public fun ByteArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+public fun ShortArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+public fun IntArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+public fun LongArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
+public fun FloatArray.sortDescending()
+
+/** Sorts the array in place, the greatest first. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
+public fun DoubleArray.sortDescending()
+
+/** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun <T : Comparable<T>> Array<T>.min(): T {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v < best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun <T : Comparable<T>> Array<T>.max(): T {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v > best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun IntArray.min(): Int {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v < best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun IntArray.max(): Int {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v > best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun LongArray.min(): Long {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v < best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun LongArray.max(): Long {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v > best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun DoubleArray.min(): Double {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v != v) return v
+        if (v < best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun DoubleArray.max(): Double {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v != v) return v
+        if (v > best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun FloatArray.min(): Float {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v != v) return v
+        if (v < best) {
+            best = v
+        }
+    }
+    return best
+}
+
+/** The greatest element; fails on an empty array (Kotlin: NoSuchElementException). */
+public inline fun FloatArray.max(): Float {
+    if (size == 0) {
+        panicEmptyCollection("Array is empty.")
+    }
+    var best = this[0]
+    for (i in 1 until size) {
+        val v = this[i]
+        if (v != v) return v
+        if (v > best) {
+            best = v
+        }
+    }
+    return best
+}

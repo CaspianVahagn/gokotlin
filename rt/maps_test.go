@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"cmp"
 	"slices"
 	"testing"
 )
@@ -86,5 +87,29 @@ func TestKeysValuesSorted(t *testing.T) {
 	}
 	if got := SortedKeysFunc(map[int]struct{}{3: {}, 1: {}, 2: {}}); !slices.Equal(got, []int{1, 2, 3}) {
 		t.Errorf("SortedKeysFunc = %v", got)
+	}
+}
+
+func TestEntries(t *testing.T) {
+	cases := []struct {
+		name string
+		in   map[string]int
+		want []Entry[string, int]
+	}{
+		{"two", map[string]int{"b": 2, "a": 1}, []Entry[string, int]{{"a", 1}, {"b", 2}}},
+		{"empty", map[string]int{}, []Entry[string, int]{}},
+		{"nil map", nil, []Entry[string, int]{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := Entries(c.in)
+			if got == nil {
+				t.Fatalf("Entries is nil, want a non-nil list (ADR-0019)")
+			}
+			slices.SortFunc(got, func(a, b Entry[string, int]) int { return cmp.Compare(a.Key, b.Key) })
+			if !slices.Equal(got, c.want) {
+				t.Errorf("Entries(%v) = %v, want %v", c.in, got, c.want)
+			}
+		})
 	}
 }

@@ -87,3 +87,62 @@ func TestCopyInto(t *testing.T) {
 		CopyInto([]int{1, 2, 3}, []int{0}, 0, 0, 3)
 	}()
 }
+
+func TestSortedFloatsNaNLast(t *testing.T) {
+	nan := math.NaN()
+	got := Sorted([]float64{2, nan, -1, 0})
+	if got[0] != -1 || got[1] != 0 || got[2] != 2 || got[3] == got[3] {
+		t.Errorf("Sorted = %v, want -1 0 2 NaN (NaN last, as Kotlin)", got)
+	}
+	if got := Sorted([]float64(nil)); got == nil || len(got) != 0 {
+		t.Errorf("Sorted(nil) = %#v, want a non-nil empty slice", got)
+	}
+}
+
+func TestSortedDescending(t *testing.T) {
+	nan := math.NaN()
+	cases := []struct {
+		name string
+		in   []float64
+		want []float64
+	}{
+		{"plain", []float64{1, 3, 2}, []float64{3, 2, 1}},
+		{"NaN first", []float64{1, nan, 3}, []float64{nan, 3, 1}},
+		{"signed zero", []float64{0, math.Copysign(0, -1)}, []float64{0, math.Copysign(0, -1)}},
+		{"empty", []float64{}, []float64{}},
+		{"nil", nil, []float64{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := SortedDescending(c.in)
+			if got == nil || len(got) != len(c.want) {
+				t.Fatalf("got %#v, want %v", got, c.want)
+			}
+			for i := range got {
+				if !EqDouble(got[i], c.want[i]) {
+					t.Errorf("got %v, want %v", got, c.want)
+				}
+			}
+		})
+	}
+	in := []int{2, 3, 1}
+	if got := SortedDescendingOrdered(in); !slices.Equal(got, []int{3, 2, 1}) || in[0] != 2 {
+		t.Errorf("SortedDescendingOrdered(%v) = %v: sorted copy expected", in, got)
+	}
+	if got := SortedDescendingOrdered([]string(nil)); got == nil || len(got) != 0 {
+		t.Errorf("SortedDescendingOrdered(nil) = %#v, want a non-nil empty slice", got)
+	}
+}
+
+func TestSortDescendingInPlace(t *testing.T) {
+	ints := []int{2, 9, 4}
+	SortDescendingOrdered(ints)
+	if !slices.Equal(ints, []int{9, 4, 2}) {
+		t.Errorf("SortDescendingOrdered = %v", ints)
+	}
+	fs := []float64{1, math.NaN(), 3}
+	SortDescendingFunc(fs)
+	if fs[0] == fs[0] || fs[1] != 3 || fs[2] != 1 {
+		t.Errorf("SortDescendingFunc = %v, want NaN 3 1", fs)
+	}
+}

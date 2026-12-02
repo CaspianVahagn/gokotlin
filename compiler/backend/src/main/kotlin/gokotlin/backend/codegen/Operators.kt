@@ -64,6 +64,8 @@ object Operators {
         }
         // `x.toString()` of a primitive is the conversion of a string template (`"$x"`)
         if (name == "toString" && other == null) return Templates.toStringExpr(owner, recv.expr, pos, imports)?.let { ok(it) } ?: fail()
+        // Q205: an explicit `a.compareTo(b)` is the Go `cmp.Compare` (-1, 0, 1), `rt.CompareStrings` for a String (the JVM difference); a Double / Float follows Kotlin's order (rt.Compare)
+        if (name == "compareTo" && other != null && owner != "kotlin.Boolean") return compareCall(owner, recv, other, pos, imports)?.let { ok(it) } ?: fail()
         if (owner == "kotlin.Boolean") return boolean(name, recv, other, pos)?.let { ok(it) } ?: fail()
         if (resultFq == null) return fail()
         if (owner == CHAR) {
@@ -116,6 +118,28 @@ object Operators {
             }
         }
         return fail()
+    }
+
+    private fun compareCall(owner: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry): GoExpr? {
+        if (owner == "kotlin.String") return Call(Selector(Ident(imports.use(Templates.RT)), "CompareStrings"), listOf(l.expr, r.expr), pos = pos)
+        val wide = when {
+            l.fq == r.fq -> l.fq
+            l.fq in RANK && r.fq in RANK -> if (RANK.indexOf(l.fq) >= RANK.indexOf(r.fq)) l.fq else r.fq
+            else -> null
+        } ?: return null
+        val a = convTo(l, wide, pos) ?: return null
+        val b = convTo(r, wide, pos) ?: return null
+        // Byte, Short and Char of both sides compare as the JVM does (`Character.compare`): the difference, not -1/0/1
+        if (l.fq == r.fq && (wide == CHAR || wide == "kotlin.Byte" || wide == "kotlin.Short")) {
+            val int = go("kotlin.Int") ?: return null
+            return Binary("-", Conversion(int, l.expr, pos), Conversion(int, r.expr, pos), pos)
+        }
+        if (wide == "kotlin.Double") return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(a, b), pos = pos)
+        if (wide == "kotlin.Float") {
+            val d = go("kotlin.Double") ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(Conversion(d, a, pos), Conversion(d, b, pos)), pos = pos)
+        }
+        return Call(Selector(Ident(imports.use("cmp")), "Compare"), listOf(a, b), pos = pos)
     }
 
     private val RANK = listOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")

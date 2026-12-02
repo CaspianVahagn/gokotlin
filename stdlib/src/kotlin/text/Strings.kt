@@ -63,6 +63,16 @@ public fun String.repeat(n: Int): String
 @GoIntrinsic("strings.TrimSpace(\$0) == \"\"")
 public fun String.isBlank(): Boolean
 
+@GoIntrinsic("strings.TrimSpace(\$0) != \"\"")
+public fun String.isNotBlank(): Boolean
+
+@GoIntrinsic("len(\$0) != 0")
+public fun String.isNotEmpty(): Boolean
+
+/** The code points as an array (`[]rune`, D5): a `Char` is a rune, so a non-ASCII letter is one element. */
+@GoIntrinsic("[]rune(\$0)")
+public fun String.toCharArray(): CharArray
+
 /** The code points (`[]rune`). The count is `runeCount()`, and `length` is the byte count (D7). */
 @GoIntrinsic("[]rune(\$0)")
 public fun String.runes(): List<Char>

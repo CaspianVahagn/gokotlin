@@ -91,7 +91,7 @@ object Builtins {
             }
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
-            if (owner in Operators.OWNERS || (owner == "kotlin.String" && name == "hashCode")) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
+            if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
             return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping")
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory

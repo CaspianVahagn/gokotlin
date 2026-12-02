@@ -47,6 +47,16 @@ func Values[K comparable, V any](m map[K]V) []V {
 	return out
 }
 
+// Entries is Kotlin's `map.entries`: a new list of the entries, in the random order of a Go map, never nil (ADR-0019). Kotlin has a Set here; an Entry
+// holds a value of any type, so it cannot be a Go map key.
+func Entries[K comparable, V any](m map[K]V) []Entry[K, V] {
+	out := make([]Entry[K, V], 0, len(m))
+	for k, v := range m {
+		out = append(out, Entry[K, V]{Key: k, Value: v})
+	}
+	return out
+}
+
 // SortedKeys is `set.sorted()` (and `map.keys.sorted()`) of keys of a Go ordered type: the keys in order, never a nil slice (ADR-0019).
 func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
 	out := make([]K, 0, len(m))

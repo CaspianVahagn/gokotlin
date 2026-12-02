@@ -35,3 +35,31 @@ func CopyInto[T any](source, destination []T, destinationOffset, startIndex, end
 	copy(destination[destinationOffset:destinationOffset+(endIndex-startIndex)], source[startIndex:endIndex])
 	return destination
 }
+
+// SortedDescendingOrdered is `xs.sortedDescending()` of a list of a Go ordered type: a new slice, the greatest first, never nil.
+func SortedDescendingOrdered[T cmp.Ordered](xs []T) []T {
+	out := SortedOrdered(xs)
+	slices.Reverse(out)
+	return out
+}
+
+// SortedDescending is `xs.sortedDescending()` of Doubles, Floats or a type whose order is Compare: a new, stably sorted slice, never nil (NaN first).
+func SortedDescending[T any](xs []T) []T {
+	out := slices.Clone(xs)
+	if out == nil {
+		out = []T{}
+	}
+	slices.SortStableFunc(out, func(a, b T) int { return Compare(b, a) })
+	return out
+}
+
+// SortDescendingOrdered is `a.sortDescending()` of an array of a Go ordered type.
+func SortDescendingOrdered[T cmp.Ordered](a []T) {
+	slices.Sort(a)
+	slices.Reverse(a)
+}
+
+// SortDescendingFunc is `a.sortDescending()` of an array of Doubles, Floats or a type whose order is Compare: stable, NaN first.
+func SortDescendingFunc[T any](a []T) {
+	slices.SortStableFunc(a, func(x, y T) int { return Compare(y, x) })
+}

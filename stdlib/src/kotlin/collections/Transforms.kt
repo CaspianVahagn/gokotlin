@@ -23,6 +23,24 @@ public fun <E> listWithAppended(list: List<E>, element: E): List<E>
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> List<T>.sorted(): List<T>
 
+/** `Double` order is Kotlin's: NaN last (`rt.Sorted` compares with `rt.Compare`; `slices.Sort` would put NaN first, Q206). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+public fun List<Double>.sorted(): List<Double>
+
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+public fun List<Float>.sorted(): List<Float>
+
+/** Copy sorted the greatest first (stable); the receiver is not changed. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedDescendingOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortedDescending(\$0)")
+public fun <T : Comparable<T>> List<T>.sortedDescending(): List<T>
+
+/** NaN comes first, as in Kotlin. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedDescending(\$0)")
+public fun List<Double>.sortedDescending(): List<Double>
+
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedDescending(\$0)")
+public fun List<Float>.sortedDescending(): List<Float>
+
 /** The elements of a set in order, as a list (`m.keys.sorted()` is the keys of a map in order). Go's map order is random, this is the way to a stable one. */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortedKeysFunc(\$0)")
 public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
@@ -362,3 +380,90 @@ public inline fun <K, V> Map<K, V>.toList(): List<Pair<K, V>> {
     }
     return result
 }
+
+// ------------------------------------------------------------ sets and entries (P-24, Q207)
+// A `Set<T>` is a Go map, so these loops are `for x := range set` (random order, D14): the result lists are in that order, `sorted()` makes it stable.
+// Results are always non-nil lists (ADR-0019).
+
+/** The elements as a new list, in the order of the Go map (use `sorted()` for a stable one). */
+public inline fun <T> Set<T>.toList(): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (element in this) {
+        result.add(element)
+    }
+    return result
+}
+
+/** The distinct elements as a new set. */
+public inline fun <T> List<T>.toSet(): Set<T> {
+    val result = mutableSetOf<T>()
+    for (element in this) {
+        result.add(element)
+    }
+    return result
+}
+
+public inline fun <T> Set<T>.filter(predicate: (T) -> Boolean): List<T> {
+    val result = mutableListOf<T>()
+    for (element in this) {
+        if (predicate(element)) {
+            result.add(element)
+        }
+    }
+    return result
+}
+
+public inline fun <T, R> Set<T>.map(transform: (T) -> R): List<R> {
+    val result = mutableListOf<R>()
+    result.ensureCapacity(size)
+    for (element in this) {
+        result.add(transform(element))
+    }
+    return result
+}
+
+public inline fun <T> Set<T>.forEach(action: (T) -> Unit) {
+    for (element in this) {
+        action(element)
+    }
+}
+
+public inline fun <T> Set<T>.any(predicate: (T) -> Boolean): Boolean {
+    for (element in this) {
+        if (predicate(element)) {
+            return true
+        }
+    }
+    return false
+}
+
+public inline fun <T> Set<T>.all(predicate: (T) -> Boolean): Boolean {
+    for (element in this) {
+        if (!predicate(element)) {
+            return false
+        }
+    }
+    return true
+}
+
+public inline fun <T> Set<T>.none(predicate: (T) -> Boolean): Boolean {
+    for (element in this) {
+        if (predicate(element)) {
+            return false
+        }
+    }
+    return true
+}
+
+public inline fun <T> Set<T>.count(predicate: (T) -> Boolean): Int {
+    var n = 0
+    for (element in this) {
+        if (predicate(element)) {
+            n++
+        }
+    }
+    return n
+}
+
+public inline fun <T> Set<T>.count(): Int = size

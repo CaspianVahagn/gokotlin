@@ -163,3 +163,31 @@ func TestEqFloat(t *testing.T) {
 		})
 	}
 }
+
+func TestCompareStrings(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b string
+		want int
+	}{
+		{"equal", "abc", "abc", 0},
+		{"both empty", "", "", 0},
+		{"first differs", "a", "c", -2},
+		{"greater", "b", "a", 1},
+		{"prefix", "ab", "abcd", -2},
+		{"prefix reversed", "abcd", "ab", 2},
+		{"empty first", "", "abc", -3},
+		{"empty second", "abc", "", 3},
+		{"non-ascii", "é", "e", 0xe9 - 'e'},
+		{"supplementary is two units", "😀", "a", 0xD83D - 'a'},
+		{"supplementary length", "a", "a😀", -2},
+		{"supplementary before U+E000", "😀", "", 0xD83D - 0xE000},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := CompareStrings(tc.a, tc.b); got != tc.want {
+				t.Errorf("CompareStrings(%q, %q) = %d, want %d", tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}
