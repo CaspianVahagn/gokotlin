@@ -26,3 +26,5 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0011 | ide-debugging | Accepted (IDE answers pending user verification) | S8-08 |
 | 0012 | intellij-plugin-debugger | Accepted (GUI checks pending user verification) | S8-09 |
 | 0013 | go-blank-import-and-plain-named-types | Accepted | P-14 |
+| 0014 | ide-modules-without-jdk | Accepted (GUI check pending user verification) | S8-13 |
+| 0015 | nested-classes | Accepted | P-15 |

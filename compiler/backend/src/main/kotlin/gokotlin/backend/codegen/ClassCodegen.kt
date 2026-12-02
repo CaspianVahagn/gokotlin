@@ -705,7 +705,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind == ClassKind.CLASS && c.modality != Modality.FINAL && !TypeMapper.isOpenClass(c) -> no("${c.modality.name.lowercase()} class ${c.name} (S3-07)")
             c.kind == ClassKind.OBJECT && TypeMapper.superclass(c) != null -> no("object ${c.name} that extends a class (S3-06 follow-up)")
             c.typeParameters.isNotEmpty() && c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE -> no("generic ${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
-            c.declarations.any { it is IrClass && !it.isCompanion } -> no("nested class in ${c.name} (a class inside a class is not supported yet)")
+            c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (S3-06 follow-up: it needs an outer reference)"); false }
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
             // a Go interface of a binding stub (S5-08): a final class only (an open class would need the wrappers on its base struct and its `self`)

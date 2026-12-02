@@ -1,5 +1,5 @@
 class Outer(val n: Int) {
-    class Nested(val m: Int)
+    inner class Nested(val m: Int)
 }
 
 class Plain(val v: Int)

@@ -13,11 +13,13 @@
 ## Scope
 - in: `object` / `data object` with a class supertype (plus interfaces), constructor arguments to the superclass, overriding open/abstract members, `super.m()`, use in exhaustive `when` / `is` (including across Kotlin packages together with the P-14 D2 rule: exported object types)
 - in: `data object` `toString` (its name) and equality (singleton)
+- in: Q188 (P-15 review): `GoNaming.marker` uses the final, clash-suffixed Go type name (`isBoxItem_2`), so an open nested `Box.Item` and an open top-level `BoxItem` do not share a marker
 - out: anonymous `object : Class()` (exists, S3-26), companion objects that extend a class (a later ticket if needed)
 
 ## Acceptance criteria
 - [ ] golden cases: object extending an abstract class with an override and a `super` call; `data object` in a sealed class `when`; object extending an open class with constructor args
 - [ ] `tests/e2e/gin_sqlite` uses a `data object` for the not-found case (after P-15 / P-14 D2); `./gradlew e2eTest` green
+- [ ] golden case for Q188: open top-level `BoxItem` and open nested `Box.Item`, each with a subclass; `is` tells them apart
 - [ ] Q185 dispositioned; Definition of Done (CLAUDE.md) satisfied
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->

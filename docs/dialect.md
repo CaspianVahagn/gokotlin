@@ -444,7 +444,8 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
 | `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
 
-- Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), nested and inner classes, delegated properties other than `by lazy`. Each is reported as `unsupported: ...` with the ticket.
+- Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), `inner` classes (a nested class is supported, see below), delegated properties other than `by lazy`. Each is reported as `unsupported: ...` with the ticket.
+- **Nested classes (P-15, ADR-0015).** A class, data class, enum, interface or object declared inside a class, interface or object (not `inner`, not inside a companion object) is an ordinary Go type whose name is the outer chain joined: `Lookup.Found` is `LookupFound` (`NewLookupFound`), a nested object `Shape.Unit` is the type `shapeUnit` with the value `ShapeUnit`. Refer to it as `Lookup.Found` in Kotlin, from any package. On a clash with a top-level name (`BoxItem` next to `Box.Item`) the top-level class keeps its name and the nested one becomes `BoxItem_2` (`NewBoxItem_2`). `toString` prints the simple Kotlin name (`Failed(reason=x)`). An `inner class` is `unsupported` (it needs an outer reference).
 - Nullable references: see [Nullability](#nullability-s3-09).
 - Property initialisers and `init` blocks of a class without a primary constructor are copied into every constructor that does not delegate with `this(...)`.
 
@@ -527,7 +528,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
 - Cost: an open class carries one `self` word per open level, a virtual call is one interface call, a call on a final class is a static call. A subclass of an open class is
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
-- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, inner classes, a generic *member* of an open class (Q12), a class that extends an exception
+- Not yet, each reported with its position: sealed classes (S3-07), an `object` that extends a class, `inner` classes, a nested class in a companion object, a generic *member* of an open class (Q12), a class that extends an exception
   or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
 
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))

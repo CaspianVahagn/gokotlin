@@ -23,9 +23,9 @@ fun listTodos(store: TodoStore, c: Context) {
 fun getTodo(store: TodoStore, c: Context) {
     val id = idOf(c) ?: return fail(c, StatusBadRequest, "bad id")
     when (val found = store.get(id)) {
-        is Found -> c.json(StatusOK, found.todo)
-        Missing -> fail(c, StatusNotFound, "todo $id not found")
-        is Failed -> fail(c, StatusInternalServerError, found.message)
+        is Lookup.Found -> c.json(StatusOK, found.todo)
+        is Lookup.Missing -> fail(c, StatusNotFound, "todo $id not found")
+        is Lookup.Failed -> fail(c, StatusInternalServerError, found.message)
     }
 }
 

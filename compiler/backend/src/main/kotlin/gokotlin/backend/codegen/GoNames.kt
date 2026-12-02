@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
+import gokotlin.backend.lower.NestedClasses
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -245,8 +246,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The function `initShape(s *ShapeBase, ...)` that runs the constructor [c] of an open class on an allocated value (ADR-0002). */
     fun initFunction(c: IrConstructor): String? = q(c, initFunctions[c])
 
+    /** The Kotlin name a Go name is made of: the class name, for a lifted nested class the names of the outer chain joined (`LookupFound`, ADR-0015). */
+    private fun kotlinName(c: IrClass): String =
+        if (NestedClasses.outerOf(c) == null) c.name.asString() else NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
+
     /** The unexported marker method of an open class (`isShape`) that makes `x is Shape` a type assertion that only subclasses satisfy. */
-    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(c.name.asString()).replaceFirstChar { it.uppercaseChar() }
+    fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
 
     /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
     fun field(p: IrProperty): String? = fields[p] ?: enumTables[p]
@@ -318,11 +323,22 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val full = if (extension != null) typeName(extension.type) + "_" + base else base // extension hook (S3-10)
             out += Entry(f, true, base, GoNameRules.withCase(full, exported(f)), f.parameters.map { typeName(it.type) })
         }
+        // a lifted nested class yields to every top-level class (their names never change because a nested class appears) and to earlier nested ones: `BoxItem_2` (ADR-0015)
+        val classBases = HashSet<String>()
+        for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.outerOf(d) == null) classBases += d.name.asString().replaceFirstChar { it.uppercaseChar() }
+        val nestedBases = HashMap<IrClass, String>() // lookups only
+        for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.outerOf(d) != null) {
+            val plain = kotlinName(d)
+            var n = plain
+            var i = 2
+            while (!classBases.add(n.replaceFirstChar { it.uppercaseChar() })) n = plain + "_" + i++
+            nestedBases[d] = n
+        }
         for (file in files) for (d in file.declarations) {
             when (d) {
                 is IrClass -> {
                     val exported = exported(d)
-                    val base = GoNameRules.sanitize(d.name.asString())
+                    val base = GoNameRules.sanitize(nestedBases[d] ?: d.name.asString())
                     // an object is an unexported type, its value the exported name; in a multi-package project the type of a public object is exported too
                     // (`MissingType`), as another package names it in a type switch (`case *model.MissingType`, P-14)
                     val typeCased = if (d.kind == ClassKind.OBJECT) (if (exportInternal && exported) GoNameRules.withCase(base + "Type", true) else GoNameRules.withCase(base, false)) else GoNameRules.withCase(base, exported)
