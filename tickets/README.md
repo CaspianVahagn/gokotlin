@@ -124,7 +124,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## Release
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | R-01 | 0.1.0 POC: docs, findings triage, tag | all above | drone |
+| [x] | R-01 | 0.1.0 POC: docs, findings triage, tag | all above | drone |
 
 ## v0.2 tooling (after the 0.1.0 POC; scope set by S8-05)
 | ✓ | ID | Title | Depends on | Route |
@@ -135,3 +135,20 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
 | [ ] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08, S8-06 | scout |
 | [ ] | S8-10 | Publishing: rt/bind tags, Maven Central, Gradle Plugin Portal, gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
+
+## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [ ] | P-01 | Export to Go (S6) | R-01 | scout |
+| [ ] | P-02 | Coroutines and concurrency (S7) | R-01 | research |
+| [ ] | P-03 | Full gokt CLI and gokt.yaml | R-01 | scout |
+| [ ] | P-04 | Incremental builds and compile performance | R-01 | scout |
+| [ ] | P-05 | CI and Go version matrix | R-01 | drone |
+| [ ] | P-06 | Sequences | R-01 | scout |
+| [ ] | P-07 | Unsigned integer types | R-01 | scout |
+| [ ] | P-08 | Exception and control-flow gaps | R-01 | scout |
+| [ ] | P-09 | Class model gaps | R-01 | scout |
+| [ ] | P-10 | Collections and stdlib API gaps | R-01 | scout |
+| [ ] | P-11 | Go interop gaps | R-01 | scout |
+| [ ] | P-12 | String and numeric semantics | R-01 | drone |
+| [ ] | P-13 | Smart casts, type tests and codegen polish | R-01 | scout |
