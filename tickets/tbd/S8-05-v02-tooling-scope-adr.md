@@ -1,0 +1,40 @@
+# S8-05 · v0.2 tooling scope, identifiers and release model (ADR)
+
+| Field | Value |
+|---|---|
+| Stage / WP | S8 (plan), v0.2 tooling |
+| Depends on | R-01 |
+| Route | research |
+| Spec | docs/spec/00-decisions.md (T1, T6, T8, T9); gokotlin-implementation-plan.md §S8 |
+
+## Goal
+Open the v0.2 tooling work with a recorded decision: what is in scope beyond the 0.1.0 POC, and the identifiers every later ticket depends on.
+
+## Scope
+- in: ADR-0011 amending T1 (scope: Gradle plugin, `gokt init`, `gokt debug`, IntelliJ plugin, publishing; still out: S6 export, S7 coroutines, S9 hardening)
+- in: decisions that need the owner's input (record them as DECIDED in 00-decisions.md):
+  - Go module path (T8, placeholder `github.com/gokotlin/gokotlin`): the real GitHub org/repo
+  - Gradle plugin ID (`io.github.<user>.gokotlin` vs a domain the owner controls) and Maven group ID
+  - version model: one version for compiler, stdlib, rt, bind, Gradle plugin, IntelliJ plugin (lockstep with the pinned Kotlin version)
+  - CI (T6): GitHub Actions as the release gate from v0.2 on, or still local
+- out: implementing any of it (S8-06..S8-10)
+
+## Deliverables
+- `docs/adr/0011-v02-tooling-scope.md` (new), row in `docs/adr/README.md`
+- `docs/spec/00-decisions.md` – T1 amended, T6/T8/T9 updated, new rows for plugin ID / group ID / version model
+- `tickets/README.md` – dependencies of S8-06..S8-10 adjusted if the decisions change them
+
+## Acceptance criteria
+- [ ] every decision above is DECIDED (with the owner's answer) or explicitly ASSUMED with a reason
+- [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Notes
+Ask the owner for the org and the plugin ID; do not guess them.
+
+<!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
+## Completion note
+- Date:
+- Summary: what was built, where
+- Deviations from ticket/spec (+ ADR link):
+- Findings / open questions added to docs/open-questions.md: Q…
+- Verification: commands run + result
