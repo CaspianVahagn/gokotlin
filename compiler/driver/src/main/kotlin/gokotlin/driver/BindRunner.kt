@@ -34,10 +34,11 @@ class BindRunner(
         val exe = resolveBinary()
         val command = listOf(exe.toString(), "-dir", moduleDir.toString(), "-out", outDir.toString()) + packages
         val process = try {
-            ProcessBuilder(command)
-                .directory(moduleDir.toFile())
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .start()
+            // module mode without the go.work of the repository: a project below it is not one of its workspace modules
+            val pb = ProcessBuilder(command).directory(moduleDir.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            pb.environment()["GOWORK"] = "off"
+            pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
+            pb.start()
         } catch (e: IOException) {
             throw BindException("cannot run $exe: ${e.message}")
         }

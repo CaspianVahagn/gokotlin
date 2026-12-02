@@ -1,0 +1,71 @@
+package gokotlin.cli
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+
+class CliTest {
+    private val repo = Path.of(System.getProperty("gokt.repoRoot"))
+    private val bindDir = repo.resolve("bind")
+    private fun fixture(name: String) = repo.resolve("tests/cli/$name")
+
+    private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
+
+    @Test
+    fun `run prints the program output, from a subdirectory, and the second run hits the bind cache`() {
+        val hello = fixture("hello")
+        hello.resolve("gen").toFile().deleteRecursively()
+        hello.resolve("build").toFile().deleteRecursively()
+
+        val log1 = Captured()
+        val first = Gokt.build(hello.resolve("src/main/kotlin/hello"), log1.stream, bindDir) // found go.mod upwards
+        assertEquals(0, first.exitCode, log1.toString())
+        assertTrue(log1.toString().contains("bind cache miss strings"), log1.toString())
+        val out = ByteArrayOutputStream()
+        assertEquals(0, Gokt.run(first.layout!!, emptyList(), stdout = out))
+        assertEquals("HELLO GOKT\nababab\n", out.toString())
+
+        val log2 = Captured()
+        assertEquals(0, Gokt.build(hello, log2.stream, bindDir).exitCode, log2.toString())
+        assertTrue(log2.toString().contains("bind cache hit strings"), log2.toString())
+        assertTrue(Files.isRegularFile(hello.resolve("gen/cmd/hello/Main.go")))
+        // gofmt -l gen prints nothing
+        val gofmt = ProcessBuilder("gofmt", "-l", "gen").directory(hello.toFile()).redirectErrorStream(true).start()
+        assertEquals("", gofmt.inputStream.readBytes().toString(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `a compile error prints the diagnostics, exits 1 and leaves no generated code`() {
+        val broken = fixture("broken")
+        val log = Captured()
+        val r = Gokt.build(broken, log.stream, bindDir)
+        assertEquals(1, r.exitCode)
+        assertTrue(log.toString().contains("src/main/kotlin/Main.kt:2:16: error"), log.toString())
+        assertFalse(Files.exists(broken.resolve("gen")))
+    }
+
+    @Test
+    fun `a directory without go_mod is a clear error`(@TempDir dir: Path) {
+        val log = Captured()
+        val r = Gokt.build(dir, log.stream, bindDir)
+        assertEquals(1, r.exitCode)
+        assertTrue(log.toString().contains("no go.mod found"), log.toString())
+    }
+
+    @Test
+    fun `two files with fun main are listed`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("A.kt"), "fun main() { println(1) }\n")
+        Files.writeString(src.resolve("B.kt"), "fun main() { println(2) }\n")
+        val log = Captured()
+        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertTrue(log.toString().contains("A.kt") && log.toString().contains("B.kt"), log.toString())
+    }
+}

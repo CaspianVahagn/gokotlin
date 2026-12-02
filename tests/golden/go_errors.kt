@@ -10,6 +10,8 @@ fun main() {
         atoi("x")
     } catch (e: GoError) {
         println("caught: " + e.message)
+        println("err: " + (e.err != null))
+        println("cause: " + e.cause)
     }
     try {
         readFile("/nonexistent/file.txt")

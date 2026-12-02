@@ -1067,7 +1067,12 @@ A Go runtime panic that a `catch` sees is converted by `rt.ToThrowable` (rt/conv
 - A nil map write and a close of a closed channel are recoverable panics of Go: they are `GoError`s (the ticket expected them fatal; the test is in
   rt/convert_test.go). Fatal in Go, not recovered at all, so no `catch` sees them and the program ends: a stack overflow, a concurrent map write,
   a deadlock (`all goroutines are asleep`).
-- A Go `error` value reaches Kotlin only through a `panic` of the runtime or of a Go library that a program calls (the stdlib panics with messages, Q135).
+- A Go `error` value reaches Kotlin only through a `panic` of the runtime or of a Go library that a program calls (the stdlib panics with messages, Q135),
+  or through a bound Go function that returns an `error` (golden `go_errors`).
+- `GoError.cause` is always `null`: a Go `error` is not a `Throwable`. The original error is `e.err` (and `errors.Is` / `Unwrap` work on it).
+- Not reachable from Kotlin code, so only covered by Go unit tests (rt/convert_test.go): `panic(42)` -> `RuntimeException` (Kotlin has no way to panic a
+  non-`Throwable` value) and a nil pointer dereference -> `NullPointerException` (a nullable `T?` is only dereferenced through `!!`, which throws the
+  NPE itself).
 
 ### `throw`, `try` / `catch` / `finally` (S4-02, ADR-0008)
 
@@ -1268,6 +1273,27 @@ class Upper(private val out: StringBuilder) : Writer {
 - The value of the member is `(value, nil)`; an exception that it throws is the `error` that the Go caller gets, `(zero, exception)`, and nothing panics through Go. A Go function that returns it to Kotlin (`fprintf`) throws the same exception again; `fprintfResult` returns it in a `Result`. Only an exception of Kotlin is converted: any other panic goes on.
 - The class is a Go type used through a pointer; the file has `var _ io.Writer = (*Upper)(nil)`, so Go checks the method set at compile time.
 - A class that leaves a method of the interface out is an error at the class (`does not implement Write of the Go interface io.Writer`); a final class that is not generic only (an open class, an object or an interface that names a Go interface is a diagnostic), Q164.
+
+### `gokt build` / `gokt run` (S8-01)
+
+`gokt` compiles a Kotlin project that lives in a Go module (`./gradlew :cli:installDist` makes `cli/build/install/gokt/bin/gokt`):
+
+```
+myapp/
+  go.mod                  module example.com/myapp; require github.com/gokotlin/gokotlin/rt (+ replace to a local rt), third-party modules
+  src/main/kotlin/…       the sources
+  gen/                    generated Go (gitignore it; `gokt build` rewrites the whole directory)
+  build/gokt/             binding cache and stubs
+```
+
+- `gokt build` finds `go.mod` from the working directory upwards, binds the Go packages the sources import (`import go.strings.*`, `import go.github.com.google.uuid.*` for a module in `go.mod`) with `gokt-bind`, generates the stubs, compiles to `gen/` and prints the diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`, exit 1, nothing generated). Bindings are cached per package (`gokt: bind cache hit|miss <package>` on stderr).
+- `gokt run [-- args]` builds and then runs `go run ./gen/cmd/<name>`, forwarding stdout, stderr and the exit code.
+- All sources are one Go package (Q167): a program (one file with `fun main`) is `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>`; a library (no `fun main`, one Kotlin package) is a package named after it in `gen/<package path>`, whose public functions are exported (`newMux` is `server.NewMux()`), so Go code and tests of the module can import it. Two files with `fun main`, or a library of several Kotlin packages, are an error.
+- The location of the `bind` module of the checkout is baked into the script (`-Dgokt.bindDir`); `GOKT_BIND_DIR` overrides it. Go modules must be reachable (module cache, or the network): set `GOPROXY=off` to stay offline.
+
+### Struct tags: `@GoTag` (S5-09)
+
+`@GoTag("json:\"name,omitempty\"") val name: String` puts the text on the Go field: ``Name string `json:"name,omitempty"` `` (a tag that contains a backtick is written as an interpreted string). Only a public property is an exported field that `encoding/json` sees; `@GoTag` on another property is a warning (`warning: @GoTag on 'h' is ignored: ...`) and the tag is not written (`go vet` would reject it); the build goes on. A data class with tagged `var` properties and defaults can be filled by `json.unmarshal(bytes, obj)` (Kotlin objects are pointers in Go) and written by `json.marshal(obj)`; a nullable property is a pointer (`omitempty` leaves a `null` out). Example: `tests/e2e/json`.
 
 ## Unsupported in 0.1.0
 

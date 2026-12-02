@@ -37,9 +37,9 @@ object Driver {
      * Compiles [sources] into `<outDir>/<kt basename>.go`, all in Go package `main` (package mapping is S1-10 / S8-01).
      * Paths in diagnostics and (with [LinePaths.RELATIVE]) in `//line` directives are rendered relative to [root] when
      * the source lies below it, with forward slashes; [LinePaths.ABSOLUTE] writes absolute paths (machine specific). [stubs] are the Go binding stubs of
-     * `StubGenerator` (S5-04): analysed with the program, no Go is generated for them.
+     * `StubGenerator` (S5-04): analysed with the program, no Go is generated for them. [packageName] is the Go package of every written file (`gokt build`, S8-01).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList()): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main"): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -58,7 +58,7 @@ object Driver {
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics).generate(fe.userFiles)
+        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName).generate(fe.userFiles)
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
         Files.createDirectories(outDir)
@@ -82,7 +82,7 @@ object Driver {
             Files.writeString(target, text)
             written.add(target)
         }
-        return CompileResult(0, rendered, written)
+        return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
     }
 
     /** `dir/Hello.kt` -> `Hello.go` */

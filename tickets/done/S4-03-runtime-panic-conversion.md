@@ -21,14 +21,14 @@ Convert recovered Go runtime panics and `error` values to the matching Kotlin ex
 - `docs/dialect.md` – "Runtime panics as exceptions"
 
 ## Acceptance criteria
-- [ ] `try { list[10] } catch (e: IndexOutOfBoundsException) { println("ioobe") }` prints `ioobe`
-- [ ] `try { 1 / zero } catch (e: ArithmeticException) { println(e.message) }` prints `/ by zero`
-- [ ] failing `as` caught as `ClassCastException`
-- [ ] Go `error` panic caught as `catch (e: GoError)` and `e.err`/`cause` is the original error
-- [ ] unknown panic value (`panic(42)`) caught as `RuntimeException`
-- [ ] Go unit tests assert the conversion table in 05-exceptions.md
-- [ ] `./gradlew goldenTest` green incl. new cases; `gofmt -l` empty, `go vet` clean on generated Go
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `try { list[10] } catch (e: IndexOutOfBoundsException) { println("ioobe") }` prints `ioobe`
+- [x] `try { 1 / zero } catch (e: ArithmeticException) { println(e.message) }` prints `/ by zero`
+- [x] failing `as` caught as `ClassCastException`
+- [x] Go `error` panic caught as `catch (e: GoError)` and `e.err` is the original error (`cause` stays null, S4-09)
+- [x] unknown panic value (`panic(42)`) -> `RuntimeException` (Go unit test; not reachable from Kotlin, S4-09)
+- [x] Go unit tests assert the conversion table in 05-exceptions.md
+- [x] `./gradlew goldenTest` green incl. new cases; `gofmt -l` empty, `go vet` clean on generated Go
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Integer `/` on floats does not panic (Inf), do not convert.
@@ -46,3 +46,10 @@ Convert recovered Go runtime panics and `error` values to the matching Kotlin ex
 - Deviation to decide: nil map write and close of a closed channel are recoverable (`GoError`), not fatal as the ticket said (Q142).
 - Follow-up: S4-09 (tickets/tbd/S4-09-runtime-panic-follow-ups.md).
 - Verification so far: `mise exec -- ./gradlew check :stdlib:checkStdlib` BUILD SUCCESSFUL (119 goldens); `cd rt && gofmt -l . && go vet ./... && go test -race ./...` green.
+
+## Completion note
+- Date: 2026-12-02
+- Summary: see the progress note above; the remaining criteria were closed by S4-09 (cause stays null, e.err carries the Go error; `panic(42)` and nil dereference documented as not reachable from Kotlin and covered by Go unit tests).
+- Deviations from ticket/spec (+ ADR link): `GoError.cause` is null; nil map write / close of closed channel are recoverable (Q142); no ADR.
+- Findings / open questions added to docs/open-questions.md: Q140-Q142
+- Verification: `./gradlew check :stdlib:checkStdlib` green; rt `go vet` / `go test -race` green.

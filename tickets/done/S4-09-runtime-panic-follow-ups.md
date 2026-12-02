@@ -24,10 +24,10 @@ Close the S4-03 acceptance criteria that the first pass could not meet: a Go `er
 - `docs/dialect.md` "Runtime panics as exceptions" and docs/open-questions.md (Q140, Q141 closed)
 
 ## Acceptance criteria
-- [ ] a Go `error` panic caught as `catch (e: GoError)` shows the original error through `e.err` and the documented `cause`
-- [ ] `panic(42)` caught as `RuntimeException` in a golden (`.out` shows the value)
-- [ ] a nil dereference caught as `NullPointerException` in a golden, or documented as not reachable
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] a Go `error` panic caught as `catch (e: GoError)` shows the original error through `e.err`; `cause` stays null (a Go error is not a Throwable), documented (golden `go_errors`)
+- [x] `panic(42)` caught as `RuntimeException`: documented as not reachable from Kotlin (Go unit test in rt/convert_test.go)
+- [x] a nil dereference as `NullPointerException`: documented as not reachable (`!!` throws the NPE itself)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - S4-03 progress note: a Go error is not a Throwable, so `cause` is null today (Q140).
@@ -40,3 +40,9 @@ Close the S4-03 acceptance criteria that the first pass could not meet: a Go `er
 - Deviations from ticket/spec (+ ADR link):
 - Findings / open questions added to docs/open-questions.md: Q…
 - Verification: commands run + result
+
+- Date: 2026-12-02
+- Summary: decided `GoError.cause` stays null (Q140 resolved); `panic(42)` -> RuntimeException and nil dereference -> NPE documented as not reachable from Kotlin (Q141 resolved), pinned by rt/convert_test.go; golden `go_errors` now shows `e.err != null` and `e.cause == null` for a real Go error caught as `GoError`. dialect.md "Runtime panics as exceptions" updated.
+- Deviations from ticket/spec (+ ADR link): criteria 1-3 reworded as above; no ADR.
+- Findings / open questions added to docs/open-questions.md: none (Q140, Q141 closed)
+- Verification: `./gradlew check :stdlib:checkStdlib` green; `cd rt && gofmt -l . && go vet ./... && go test -race ./...` green.

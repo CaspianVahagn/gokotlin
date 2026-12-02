@@ -84,7 +84,10 @@ project(":cli") {
     dependencies { "implementation"(project(":compiler:driver")) }
 }
 project(":tests:runner") {
-    dependencies { "implementation"(project(":compiler:driver")) }
+    dependencies {
+        "implementation"(project(":compiler:driver"))
+        "implementation"(project(":cli")) // the e2e runner calls the `gokt build` API (S5-10)
+    }
 
     // goldenTest (S0-06): `./gradlew goldenTest [-Pcase=<name>] [-PupdateGolden]`; spec 07#golden-case-flow
     val goldenTest = tasks.register<JavaExec>("goldenTest") {
@@ -104,4 +107,27 @@ project(":tests:runner") {
         outputs.upToDateWhen { false } // always run: the Go toolchain and rt are inputs too
     }
     tasks.named("check") { dependsOn(goldenTest) }
+
+    // e2eTest (S5-10): `./gradlew e2eTest [-Pcase=<project>]`; every tests/e2e/<name>/ is built with gokt and tested; offline (GOPROXY=off)
+    tasks.register<JavaExec>("e2eTest") {
+        group = "verification"
+        description = "Builds and runs the Go-module projects of tests/e2e with gokt (-Pcase=<name>): go test -race ./... or stdout vs expected.out; SKIP when a Go module is not cached"
+        val sourceSets = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("gokotlin.tests.E2eRunnerKt")
+        workingDir = rootProject.projectDir
+        environment("GOPROXY", "off")
+        val case = providers.gradleProperty("case").orNull
+        args = listOf("--e2e", "tests/e2e", "--bind", "bind") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
+        inputs.dir(rootProject.file("tests/e2e"))
+        inputs.dir(rootProject.file("stdlib/src"))
+        outputs.upToDateWhen { false }
+    }
+}
+
+// `./gradlew e2eTest` at the root
+tasks.register("e2eTest") {
+    group = "verification"
+    description = "Alias of :tests:runner:e2eTest"
+    dependsOn(":tests:runner:e2eTest")
 }

@@ -15,3 +15,6 @@ __debug_bin*
 build/gokt/
 /bind/bind
 /bind/gokt-bind
+
+/tests/cli/*/gen/
+/tests/e2e/*/gen/

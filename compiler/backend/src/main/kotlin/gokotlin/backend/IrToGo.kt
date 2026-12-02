@@ -62,9 +62,10 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  * statements, calls, literals. Everything else produces an "unsupported: ..." [GoktDiagnostic] and generation
  * continues, so one run lists every problem.
  *
- * Package: all user files go into Go package `main` for now; package naming and several packages are S1-10 / S8-01.
+ * Package: all user files go into one Go package, [packageName] (`main` by default; `gokt build` names a library after its Kotlin package, S8-01);
+ * several Go packages from several Kotlin packages are Q167.
  */
-class IrToGo(private val diagnostics: GoktDiagnostics) {
+class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main") {
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
@@ -132,7 +133,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 }
             }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
-            return GoFile("main", imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
+            return GoFile(packageName, imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -150,6 +151,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         }
 
         override fun unsupported(e: IrElement, what: String) = problem(e, "unsupported: $what")
+
+        override fun warn(e: IrElement, what: String) {
+            val p = pos(e)
+            diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what, warning = true))
+        }
 
         override fun problem(e: IrElement, what: String) {
             val p = pos(e)

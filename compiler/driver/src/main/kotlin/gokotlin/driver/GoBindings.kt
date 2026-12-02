@@ -7,11 +7,18 @@ import java.nio.file.Path
 /**
  * The Go bindings of a golden case (S5-07): the Go packages that its sources import (`import go.os.*`), bound with the real `gokt-bind` through the
  * [BindingCache] and turned into Kotlin stubs by [StubGenerator], which `Driver.compile(..., stubs = ...)` hands to the frontend. Only the standard
- * library is bound: the cases are offline and need no `go.mod` of their own beyond an empty module.
+ * library is bound: the cases are offline and need no `go.mod` of their own beyond an empty module. With a [moduleDir] the packages of the modules that its
+ * `go.mod` requires are bound as well (`import go.github.com.google.uuid.*`).
  *
  * [workDir] holds the built `gokt-bind`, the cache and the generated stubs (`<workDir>/bindings/<case>`); [bindDir] is the `bind` module of the repository.
  */
-class GoBindings(private val bindDir: Path, private val workDir: Path) {
+class GoBindings(
+    private val bindDir: Path,
+    private val workDir: Path,
+    /** The Go module of a project (`gokt build`, S8-01): its `go.mod` decides the cache key and its required modules are bound too. Null: the offline module of a golden case. */
+    private val moduleDir: Path? = null,
+    private val log: (String) -> Unit = {},
+) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
 
     /** Runs a Go tool in [dir], module mode without a workspace. */
@@ -37,11 +44,11 @@ class GoBindings(private val bindDir: Path, private val workDir: Path) {
         val packages = sources.flatMap { importedPackages(Files.readString(it)) }.distinct().sorted()
         if (packages.isEmpty()) return emptyList()
         synchronized(lock) {
-            val module = workDir.resolve("module")
+            val module = moduleDir ?: workDir.resolve("module")
             Files.createDirectories(module)
             val goMod = module.resolve("go.mod")
             if (!Files.isRegularFile(goMod)) Files.writeString(goMod, "module goldencase\n\ngo 1.27\n")
-            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary()), BindingCache.Companion::goToolchainVersion, log = {})
+            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary()), BindingCache.Companion::goToolchainVersion, log = log)
             val json = cache.bind(module, packages)
             return StubGenerator.generate(json, workDir.resolve("bindings").resolve(case))
         }
@@ -57,7 +64,31 @@ class GoBindings(private val bindDir: Path, private val workDir: Path) {
             val candidate = segments.take(n).joinToString("/")
             if (candidate in std) return candidate
         }
-        return null
+        return requiredModule(segments)
+    }
+
+    /** `[github, com, google, uuid]` -> `github.com/google/uuid` when a required module is named so (the longest module wins, the rest is the path below it). */
+    private fun requiredModule(segments: List<String>): String? {
+        val dir = moduleDir ?: return null
+        val dotted = segments.joinToString(".")
+        val module = modules(dir).filter { dotted == it.replace('/', '.') || dotted.startsWith(it.replace('/', '.') + ".") }.maxByOrNull { it.length } ?: return null
+        val rest = dotted.removePrefix(module.replace('/', '.')).removePrefix(".")
+        // the segments below the module are directories, the last ones may be a type or function of the package (`.UUID`): the longest existing package wins
+        val parts = if (rest.isEmpty()) emptyList() else rest.split('.')
+        for (n in parts.size downTo 1) {
+            val candidate = (listOf(module) + parts.take(n)).joinToString("/")
+            if (go(dir, "go", "list", candidate).exit == 0) return candidate
+        }
+        return module
+    }
+
+    private var requiredModules: List<String>? = null
+
+    /** The modules of `go.mod` without the main module, through `go list -m`. */
+    private fun modules(dir: Path): List<String> = requiredModules ?: run {
+        val r = go(dir, "go", "list", "-m", "-f", "{{if not .Main}}{{.Path}}{{end}}", "all")
+        check(r.exit == 0) { "go list -m all failed in $dir:\n${r.stderr}" }
+        r.stdout.lines().filter { it.isNotBlank() }.also { requiredModules = it }
     }
 
     private fun standardPackages(): Set<String> = std ?: synchronized(lock) {

@@ -128,7 +128,7 @@ class LineCoverageTest {
             "tests/golden/exceptions_basic.kt", "tests/golden/exceptions_more.kt", "tests/golden/try_catch.kt", "tests/golden/try_catch_more.kt", "tests/golden/throw_uncaught.kt", "tests/golden/data_class.kt", "tests/golden/value_class.kt", "tests/golden/dsl_builder.kt", "tests/golden/delegation.kt",
             "tests/golden/preconditions.kt", "tests/golden/precondition_panic.kt", "tests/golden/todo_nothing.kt", "tests/golden/delegation_top.kt", "tests/golden/pairs_variance.kt", "tests/golden/runtime_panics.kt", "tests/golden/value_class_require.kt", "tests/golden/delegation_retry.kt", "tests/golden/use.kt", "tests/golden/inline_discard.kt", "tests/golden/try_stdlib.kt", "tests/golden/defer.kt", "tests/golden/ptr_deref.kt", "tests/golden/go_block.kt", "tests/golden/chan_basic.kt", "tests/golden/chan_select.kt", "tests/golden/result.kt", "tests/golden/stacktrace.kt",
             "tests/golden/go_errors.kt", "tests/golden/go_tuples.kt", "tests/golden/go_deref.kt", "tests/golden/go_bytes_string.kt",
-            "tests/golden/go_iface_writer.kt", "tests/golden/go_iface_error.kt")) {
+            "tests/golden/go_iface_writer.kt", "tests/golden/go_iface_error.kt", "tests/golden/gotag.kt")) {
             for (file in generate(repo.resolve(kt))) {
                 for (d in file.decls.filterIsInstance<FuncDecl>()) {
                     check(d, kt, missing)

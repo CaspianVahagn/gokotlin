@@ -40,4 +40,18 @@ class DriverTest {
         assertEquals(1, r.exitCode)
         assertTrue(r.diagnostics.single { "error" in it }.startsWith("src/e.kt:"), r.diagnostics.toString())
     }
+
+    @Test
+    fun `GoTag on a private property is a warning, the tag is not written and go vet is clean (S5-09)`(@TempDir dir: Path) {
+        val (r, out) = compileText(dir, "t.kt", "import gokotlin.GoTag\n\nclass Holder(@GoTag(\"json:\\\"h\\\"\") private val h: Int) {\n    fun get() = h\n}\n\nfun main() {\n    println(Holder(1).get())\n}\n")
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:3:") && " warning: @GoTag on 'h' is ignored" in it }, r.diagnostics.toString())
+        assertTrue(!Files.readString(out.resolve("t.go")).contains("json:"), "the tag must not be written")
+        Files.writeString(out.resolve("go.mod"), "module t\n\ngo 1.27\n\nrequire github.com/gokotlin/gokotlin/rt v0.0.0\n\nreplace github.com/gokotlin/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val pb = ProcessBuilder("go", "vet", ".").directory(out.toFile()).redirectErrorStream(true)
+        pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
+        val p = pb.start()
+        val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
+        assertEquals(0, p.waitFor(), text)
+    }
 }

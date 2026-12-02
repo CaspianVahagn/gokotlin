@@ -1,0 +1,8 @@
+{"name":"ann","age":31,"address":{"city":"Oslo"}}
+User(name=bob, age=7, address=Address(city=Rome, zip=00100), nick=b)
+8
+true
+{"name":"ann","address":{"city":"Oslo"}}
+{"members":["ann","bob"],"lead":{"name":"ann","age":31,"address":{"city":"Oslo"}}}
+3
+User(name=zed, age=0, address=Address(city=, zip=), nick=null)

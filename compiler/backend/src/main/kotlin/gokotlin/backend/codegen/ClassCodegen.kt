@@ -58,6 +58,9 @@ interface ClassHost {
 
     /** A diagnostic that is not about an unsupported construct (the message is as it is, at the position of [e]). */
     fun problem(e: IrElement, what: String)
+
+    /** A warning at the position of [e]: the build goes on. */
+    fun warn(e: IrElement, what: String)
     fun goType(e: IrElement, t: IrType): GoType?
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
     fun functionBody(f: IrFunction, body: IrBlockBody): Block
@@ -178,7 +181,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     d.backingField?.let { f ->
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
-                        if (name == null || type == null) failed = true else fields += Field(name, type)
+                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name))
                     }
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
@@ -260,6 +263,17 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /** The Go field of the delegate of `I by b` (S3-16): the lower-case interface name with `_` (`base_` for `Base`, which keeps it unexported). */
+    /** The text of `@GoTag` on [p] (S5-09); a tag on a field that is not exported (not public: `encoding/json` ignores it, `go vet` rejects it) is a warning and is not written. */
+    private fun goTag(p: IrProperty, field: String): String? {
+        val ann = p.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoTag" } ?: return null
+        val tag = (ann.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String ?: run { host.problem(p, "@GoTag needs a string literal"); return null }
+        if (!field.first().isUpperCase()) {
+            host.warn(p, "@GoTag on '${p.name}' is ignored: the field '$field' is not exported (only a public property is), so the tag is not written")
+            return null
+        }
+        return tag
+    }
+
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"
 
     /** The stdlib exception class that [c] extends directly (`class AppEx : Exception()`), or null. */

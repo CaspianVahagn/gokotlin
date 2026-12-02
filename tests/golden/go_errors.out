@@ -2,6 +2,8 @@
 true
 17
 caught: strconv.Atoi: parsing "x": invalid syntax
+err: true
+cause: null
 true
 false
 true
