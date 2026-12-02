@@ -69,7 +69,7 @@ gokotlin/
 | D4 | `Float` / `Double` | `float32` / `float64` | |
 | D5 | `Boolean` | `bool` | |
 | D6 | `Char` | `rune` | |
-| D7 | `String` | `string` (UTF-8) | `length` = byte length (`len`). Provide `.runeCount`, `.runes`, `.bytes`. Indexing `s[i]` returns a byte, documented. |
+| D7 | `String` | `string` (UTF-8) | `length` = byte length (`len`). Provide `.runeCount`, `.runes`, `.bytes`. Indexing `s[i]` returns the `Char` (code point) starting at byte `i` (ADR-0020). |
 | D8 | `Any` / `Any?` | `any` | |
 | D9 | `Unit` | no return value | `struct{}` only where a value is required (generics, lambdas returning Unit). |
 | D10 | `Nothing` | function ends with `panic` | |

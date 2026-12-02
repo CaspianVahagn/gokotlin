@@ -125,6 +125,16 @@ func Lines(s string) []string {
 	return append(out, s[start:])
 }
 
+// CharAt is Kotlin's s[i] (ADR-0020): the code point that starts at byte index i, as Go decodes it (a continuation byte or an invalid
+// sequence is U+FFFD). An index out of range is the Go runtime error that becomes an IndexOutOfBoundsException.
+func CharAt(s string, i int) rune {
+	if b := s[i]; b < utf8.RuneSelf {
+		return rune(b)
+	}
+	r, _ := utf8.DecodeRuneInString(s[i:])
+	return r
+}
+
 // Bytes is Kotlin's String.bytes: the UTF-8 bytes as signed Bytes.
 func Bytes(s string) []int8 {
 	out := make([]int8, len(s))

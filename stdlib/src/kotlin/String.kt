@@ -10,15 +10,15 @@ public class String : CharSequence, Comparable<String> {
     public operator fun plus(other: Any?): String
     public override fun compareTo(other: String): Int
 
-    // D7: the length and the index are in bytes (`len`, Go indexing); `s[i]` is a byte, as a `Byte` (`int8`, so 128..255 are negative).
+    // D7: the length and the index are in bytes (`len`, Go indexing); `s[i]` is the `Char` (code point) that starts at byte `i` (ADR-0020; a continuation byte is U+FFFD, an index out of range is an IndexOutOfBoundsException).
     @get:GoIntrinsic("len(\$0)")
     public val length: Int
 
     @GoIntrinsic("len(\$0) == 0")
     public fun isEmpty(): Boolean
 
-    @GoIntrinsic("int8(\$0[\$1])")
-    public operator fun get(index: Int): Byte
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.CharAt(\$0, \$1)")
+    public operator fun get(index: Int): Char
 }
 
 /** Only meaningful as the source of a `for` loop: `for (c in "text")` ranges over the code points (a Go rune is a Kotlin `Char`, D5). */

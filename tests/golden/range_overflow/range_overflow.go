@@ -14,18 +14,18 @@ func main() {
 	defer rt.Uncaught()
 //line range_overflow.kt:4:5
 	count := 0
-	for i, _t1 := int64(9223372036854775807-2), 9223372036854775807-2 <= 9223372036854775807; _t1; i, _t1 = i+1, i < 9223372036854775807 {
+	for i, _t1 := int64(9223372036854775807-2), true; _t1; i, _t1 = i+1, i < 9223372036854775807 {
 		count++
 		fmt.Println(i)
 	}
 	fmt.Println(count)
 //line range_overflow.kt:12:5
-	for i, _t2 := int64(9223372036854775807-5), 9223372036854775807-5 <= 9223372036854775807; _t2; i, _t2 = i+4, i <= 9223372036854775803 {
+	for i, _t2 := int64(9223372036854775807-5), true; _t2; i, _t2 = i+4, i <= 9223372036854775803 {
 //line range_overflow.kt:12:58
 		fmt.Println(i)
 	}
 //line range_overflow.kt:15:5
-	for i, _t3 := int64(-9223372036854775808+2), -9223372036854775808+2 >= -9223372036854775808; _t3; i, _t3 = i-1, i > -9223372036854775808 {
+	for i, _t3 := int64(-9223372036854775808+2), true; _t3; i, _t3 = i-1, i > -9223372036854775808 {
 		if i == -9223372036854775808+1 {
 //line range_overflow.kt:16:38
 			continue
@@ -39,7 +39,7 @@ func main() {
 		fmt.Println("never")
 	}
 //line range_overflow.kt:24:5
-	for i, _t4 := int64(9223372036854775807-6), 9223372036854775807-6 < 9223372036854775807; _t4; i, _t4 = i+3, i < 9223372036854775804 {
+	for i, _t4 := int64(9223372036854775807-6), true; _t4; i, _t4 = i+3, i < 9223372036854775804 {
 //line range_overflow.kt:24:63
 		fmt.Println(i)
 	}

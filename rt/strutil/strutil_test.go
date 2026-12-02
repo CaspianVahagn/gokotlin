@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/gokotlin/gokotlin/rt"
 )
@@ -223,5 +224,39 @@ func TestWhitespace(t *testing.T) {
 	}
 	if !IsBlank("") || !IsBlank(" \u00a0\t") || IsBlank(" a ") || IsNotBlank("  ") || !IsNotBlank("a") {
 		t.Errorf("IsBlank / IsNotBlank")
+	}
+}
+
+func TestCharAt(t *testing.T) {
+	tests := []struct {
+		name string
+		s    string
+		i    int
+		want rune
+	}{
+		{"ascii", "abc", 1, 'b'},
+		{"start of a two byte char", "héllo", 1, 'é'},
+		{"continuation byte", "héllo", 2, utf8.RuneError},
+		{"after it", "héllo", 3, 'l'},
+		{"three byte char", "a€", 1, '€'},
+		{"four byte char", "😀x", 0, '😀'},
+		{"invalid byte", "\xff", 0, utf8.RuneError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := CharAt(tt.s, tt.i); got != tt.want {
+				t.Errorf("CharAt(%q, %d) = %U, want %U", tt.s, tt.i, got, tt.want)
+			}
+		})
+	}
+	for _, i := range []int{3, -1} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("CharAt(\"abc\", %d) did not panic", i)
+				}
+			}()
+			CharAt("abc", i)
+		}()
 	}
 }

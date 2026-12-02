@@ -753,7 +753,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val next = expr(nextStmt.value) ?: return null
                 val stepped = Binary(if (step > 0) "+" else "-", Ident(name), BasicLit.int(kotlin.math.abs(step), pos(w)), pos(w))
                 within(w) { stmts.dropLast(2).forEach { statement(it, out) } }
-                val header = Assign(listOf(Ident(name), Ident(more)), ":=", listOf((init as Assign).rhs[0], cond), pos(v))
+                val header = Assign(listOf(Ident(name), Ident(more)), ":=", listOf((init as Assign).rhs[0], constantTest(w.condition) ?: cond), pos(v))
                 val post = Assign(listOf(Ident(name), Ident(more)), "=", listOf(stepped, next), pos(w))
                 return labeled(w, For(header, Ident(more), post, Block(out, pos(w.body ?: w)), pos(w)))
             }
@@ -764,6 +764,24 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             within(w) { stmts.dropLast(1).forEach { statement(it, out) } }
             return labeled(w, For(init, cond, post, Block(out, pos(w.body ?: w)), pos(w)))
+        }
+
+        /** The first test of a guarded counting loop when both sides are integer constants (`a <= b` of constants is `true`, not the expression), else null. */
+        private fun constantTest(cond: IrExpression): GoExpr? {
+            val call = cond as? IrCall ?: return null
+            if (call.arguments.size != 2) return null
+            val w = BooleanArray(1)
+            val a = constInt(call.arguments[0], w) ?: return null
+            val b = constInt(call.arguments[1], w) ?: return null
+            val name = call.symbol.owner.name.asString()
+            val result = when {
+                name.contains("OrEqual") && name.startsWith("less", true) -> a <= b
+                name.contains("OrEqual") -> a >= b
+                name.startsWith("less", true) -> a < b
+                name.startsWith("greater", true) -> a > b
+                else -> return null
+            }
+            return Ident(result.toString(), pos(cond))
         }
 
         /** `for _, x := range xs { body }` and its variants, see [GoktOrigins.RANGE_VALUE]. */

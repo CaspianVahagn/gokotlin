@@ -14,7 +14,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 | D4 | `Float` / `Double` | `float32` / `float64` | |
 | D5 | `Boolean` | `bool` | |
 | D6 | `Char` | `rune` | |
-| D7 | `String` | `string` (UTF-8) | `length` = byte length (`len`). Provide `.runeCount`, `.runes`, `.bytes`. Indexing `s[i]` returns a byte, documented. |
+| D7 | `String` | `string` (UTF-8) | `length` = byte length (`len`). Provide `.runeCount`, `.runes`, `.bytes`. Indexing `s[i]` returns the `Char` (code point) starting at byte `i` (ADR-0020). |
 | D8 | `Any` / `Any?` | `any` | |
 | D9 | `Unit` | no return value | `struct{}` only where a value is required (generics, lambdas returning Unit). |
 | D10 | `Nothing` | function ends with `panic` | |
@@ -346,7 +346,7 @@ count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"h�
 | Kotlin | Go |
 |---|---|
 | `s.length`, `s.isEmpty()` | `len(s)`, `len(s) == 0` |
-| `s[i]` | `int8(s[i])`: the byte at byte index `i` as a `Byte` (a byte from 128 up is negative) |
+| `s[i]` | `strutil.CharAt(s, i)`: the `Char` (code point) that starts at byte index `i` (ASCII fast path, `utf8.DecodeRuneInString`) |
 | `s.trim()`, `trimStart()`, `trimEnd()` | `strutil.Trim(s)`, `strutil.TrimStart(s)`, `strutil.TrimEnd(s)` (Kotlin's `isWhitespace` set) |
 | `s.split(",")`, `s.lines()` | `strings.Split(s, ",")`, `strutil.Lines(s)` |
 | `s.startsWith(p)`, `s.endsWith(p)`, `s.contains(x)`, `c in s` | `strings.HasPrefix`, `strings.HasSuffix`, `strings.Contains`, `strings.ContainsRune` |
@@ -365,7 +365,7 @@ count code points (`Char` is a Go `rune`, D5). `"héllo".length` is `6` and `"h�
 | `buildString { append("a"); append(1); appendLine() }` | `b := new(strings.Builder)`, `b.WriteString("a")`, `b.WriteString(strconv.Itoa(1))`, `b.WriteString("\n")`, `b.String()` |
 | `StringBuilder()`, `sb.append(x)`, `sb.appendLine(x)`, `sb.toString()` | `new(strings.Builder)`, `sb.WriteString(x)`, `sb.WriteString(x + "\n")`, `sb.String()` (`StringBuilder` is a `*strings.Builder`) |
 
-- **Differences from Kotlin (D7):** `"héllo".length` is 6, `s[1]` is the byte `0xC3` (`-61` as a `Byte`), `substring` and `indexOf` count bytes. Code that counts characters uses `runeCount()`.
+- **Differences from Kotlin (D7):** `"héllo".length` is 6, `s[1]` is `'é'` (the code point that starts at byte 1, ADR-0020) and `s[2]`, a continuation byte, is U+FFFD; `substring` and `indexOf` count bytes. An index out of range throws `IndexOutOfBoundsException`. Code that counts characters uses `runeCount()`.
 - `padStart(n, c)` / `padEnd(n, c)` count code points (Q81): `"é".padStart(3, '*')` is `**é`, although `"é".length` is 2.
 - `lines()` splits on `\r\n`, `\n` and `\r` as Kotlin does (`strutil.Lines`).
 - `trim`, `trimStart`, `trimEnd`, `isBlank` and `isNotBlank` use Kotlin's `isWhitespace` set (`strutil.IsWhitespace`: the Unicode separators Z*, including the no-break spaces, plus `\t \n \u000B \f \r` and U+001C..U+001F), not Go's `unicode.IsSpace` (which also has U+0085).
@@ -601,7 +601,6 @@ parameter is named after its type (`s` for a `String`) and gets a `_` suffix whe
   package function `fmt_g(self Fmt, i int)`), the extension receiver is static: `open fun Int.f()` is `F(i int)` and `3.f()` in the class is `b.self.F(3)`.
   An extension property in a class is a getter (and setter) method: `val Int.label` is `Label(i int)` and `var Int.scaled` adds `SetScaled(i int, v int)`.
 - Not yet, each reported with its position: an extension on a companion object (S3-03 follow-up), a lambda with receiver (S3-15).
-- `s[i]` on a `String` is typed `Byte` by the stdlib stub, so `val c: Char = s[i]` does not compile (Q104).
 
 ### Enums (S3-04)
 

@@ -24,3 +24,10 @@ Align remaining behaviour with Kotlin: shift-count masking, `Long` range end, `c
 - Deviations from ticket/spec (+ ADR link): none (no ADR). `docs/dialect.md` updated (shifts, `toInt`/`toLong`, constant division, float constants, range overflow, vararg copy, string whitespace/lines/pad, boxed floats).
 - Findings / open questions added to docs/open-questions.md: Q209 (leftovers of Q37 / Q38 / Q44); Q37 Q38 Q39 Q44 Q50 Q51 Q75 Q77 Q81 dispositioned in their rows; Q80 and Q104 untouched.
 - Verification: see the scout report (golden suite, `:cli:test`, `e2eTest`, `rt` gofmt / vet / test).
+
+## Completion note (part 2)
+- Date: 2026-12-02
+- Summary: Q80 and Q104 after the owner decision on D7 (ADR-0020): `String.get` returns `Char` via `strutil.CharAt(s, i)` (ASCII fast path, `utf8.DecodeRuneInString`, continuation byte U+FFFD, out of range is the existing Go index panic mapped to `IndexOutOfBoundsException`); `stdlib/src/kotlin/String.kt`, `rt/strutil` (table-driven `TestCharAt`). Golden `string_index_char` (ASCII, start byte, continuation byte, `when`, `.code`, extension, caught out-of-range index). Changed golden: `strings_utf8` (`.go` and `.out`: `104`, `-61` became `h`, `é`). Also: the guarded loop's first test of two integer constants is `true` / `false` instead of the constant comparison (`IrToGo.constantTest`).
+- Deviations from ticket/spec (+ ADR link): D7 text changed, ADR-0020; plan D7 row and `docs/dialect.md` updated.
+- Findings / open questions: Q80 and Q104 resolved; Q209 no longer mentions them.
+- Verification: `./gradlew check :cli:test e2eTest` green; `(cd rt && gofmt -l . && go vet ./... && go test ./...)` green.

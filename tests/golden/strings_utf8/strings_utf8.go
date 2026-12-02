@@ -21,8 +21,8 @@ func main() {
 	fmt.Println(utf8.RuneCountInString(s))
 	fmt.Println(len([]rune(s)))
 	fmt.Println(len(strutil.Bytes(s)))
-	fmt.Println(int8(s[0]))
-	fmt.Println(int8(s[1]))
+	fmt.Println(string(strutil.CharAt(s, 0)))
+	fmt.Println(string(strutil.CharAt(s, 1)))
 	fmt.Println(s[0:1])
 	fmt.Println(strings.IndexRune(s, 'l'))
 	var _t1 string
