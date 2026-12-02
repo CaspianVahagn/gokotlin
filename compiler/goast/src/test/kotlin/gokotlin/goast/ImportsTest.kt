@@ -65,4 +65,26 @@ class ImportsTest {
         val out = assertGofmtStable(GoFile("p", listOf(GoImport("other/fmt", "fmt2"))))
         assertEquals(true, out.contains("import fmt2 \"other/fmt\"\n"))
     }
+
+    @Test
+    fun `imports that no qualifier of the file uses are left out`() {
+        val r = ImportRegistry()
+        val mathRand = r.use("math/rand")
+        val cryptoRand = r.use("crypto/rand")
+        r.use("os")
+        r.use("io")
+        assertEquals("rand", mathRand)
+        assertEquals("rand2", cryptoRand)
+        val file = GoFile(
+            "p", emptyList(),
+            listOf(
+                FuncDecl(null, "f", body = Block(listOf(ExprStmt(Call(Selector(Ident(cryptoRand), "Read"), listOf(Ident("b"))))))),
+                VarDecl("w", GoType.Pointer(GoType.Named("io", "Writer")), null),
+            ),
+        )
+        val used = Qualifiers.used(file.decls)
+        assertEquals(setOf("rand2", "io"), used.intersect(setOf("rand", "rand2", "os", "io")))
+        assertEquals(listOf(GoImport("crypto/rand", "rand2"), GoImport("io", null)), r.toImports(used))
+        assertEquals(4, r.toImports().size)
+    }
 }

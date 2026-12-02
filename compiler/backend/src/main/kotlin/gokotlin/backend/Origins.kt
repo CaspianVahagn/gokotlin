@@ -50,4 +50,10 @@ object GoktOrigins {
      * declarations (named after the declaration it is in, `makeObj1`) and leaves its constructor call where the object was.
      */
     val ANONYMOUS_OBJECT = IrDeclarationOriginImpl("GOKT_ANONYMOUS_OBJECT")
+
+    /**
+     * `IrBlock` made by `GoMultiResultLowering` (S5-07) for `val (a, b) = f()` of a Go function with several results: the statements are an optional
+     * variable that holds the `error` (the first, named `_t<n>`), the temporary that holds the call, and the component variables. Printed as `a, b := f()`.
+     */
+    val GO_MULTI = IrStatementOriginImpl("GOKT_GO_MULTI")
 }

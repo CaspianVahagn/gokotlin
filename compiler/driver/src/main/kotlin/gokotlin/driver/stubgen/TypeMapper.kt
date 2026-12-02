@@ -151,6 +151,54 @@ class TypeMapper(
         else -> throw Unmappable("${values.size} results (Kotlin has Pair and Triple)")
     }
 
+    /**
+     * How the Kotlin form of the Go type [t] differs from the Go type (S5-07, the `params` / `returns` of `@GoName`): the empty string when the Go mapping of the
+     * Kotlin type is the Go type itself, else the conversion that the call codegen applies: `val` (a struct passed or returned by value, which Kotlin holds as a
+     * pointer), `bytes` (`[]byte`, which Kotlin holds as `[]int8`), `error` (an `error` value, which Kotlin holds as a `GoError`), the Go integer type that has
+     * no Kotlin counterpart of its own (`int32`, `uint8`, `uint64` ...), or `!` for a type that no conversion handles (the call is reported by the codegen).
+     */
+    fun conv(t: TypeRef): String = when (t.kind) {
+        "basic" -> when (t.name) {
+            "int32", "uint", "uint32", "uintptr", "uint8", "byte", "uint16", "uint64" -> if (t.name == "byte") "uint8" else t.name
+            "int", "int8", "int16", "int64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool" -> ""
+            else -> "!"
+        }
+        "named" -> named(t)
+        "pointer" -> {
+            val e = t.elem!!
+            when {
+                e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty() -> index.type(e.pkg, e.name).let { d -> if (d == null || d.kind == "struct") "" else "!" }
+                e.kind == "basic" || e.kind == "slice" -> if (conv(e).isEmpty()) "" else "!"
+                else -> "!"
+            }
+        }
+        "slice" -> {
+            val e = t.elem!!
+            when (val c = conv(e)) {
+                "uint8" -> "bytes"
+                "" -> ""
+                else -> "!"
+            }
+        }
+        "map" -> if (conv(t.key!!).isEmpty() && conv(t.elem!!).isEmpty()) "" else "!"
+        "chan" -> if (conv(t.elem!!).isEmpty()) "" else "!"
+        "func" -> if (t.results.size <= 1 && t.params.all { conv(it.type).isEmpty() } && t.results.all { conv(it.type).isEmpty() }) "" else "!"
+        "array" -> "!"
+        "interface", "struct", "typeparam" -> ""
+        else -> "!"
+    }
+
+    private fun named(t: TypeRef): String {
+        if (t.pkg.isEmpty()) return if (t.name == "error") "error" else ""
+        if (t.args.isNotEmpty()) return "!"
+        val decl = index.type(t.pkg, t.name) ?: return "!"
+        return when (decl.kind) {
+            "struct" -> "val"
+            "alias" -> decl.underlying?.let(::conv) ?: "!"
+            else -> ""
+        }
+    }
+
     /** `Result<R>` for the `fResult` twin of a function that can fail. */
     fun resultOf(value: String): String = "${std("Result")}<$value>"
 

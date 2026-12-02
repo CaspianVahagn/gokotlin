@@ -1,0 +1,188 @@
+package rt
+
+import "unsafe"
+
+// Helpers of the code generated for calls into Go (S5-07, docs/spec/06-go-interop.md). A Go function that returns a value and an `error` is called as
+// `rt.Must(f(args))`: Go passes the results of a call on as the arguments of another, so the call stays one expression, in whatever expression the Kotlin
+// call stood. The `error` becomes the exception of Kotlin: a Throwable that a Kotlin class returned through Go (S5-08) is thrown again as it is, any
+// other error is a GoError whose `Err()` / `Unwrap()` is the original, so `errors.Is` / `errors.As` reach it.
+
+// goThrowable is the exception for the error err that a Go function returned.
+func goThrowable(err error) Throwable {
+	if t, ok := err.(Throwable); ok {
+		return t
+	}
+	return NewGoError(err)
+}
+
+// Check is the call of a Go function whose only result is an `error`: a non-nil error is thrown.
+func Check(err error) {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+}
+
+// Must is the value of a Go call `(T, error)`: a non-nil error is thrown.
+func Must[T any](v T, err error) T {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return v
+}
+
+// Must2 is the call `(A, B, error)` as a Kotlin Pair; a non-nil error is thrown.
+func Must2[A, B any](a A, b B, err error) *Pair[A, B] {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return &Pair[A, B]{First: a, Second: b}
+}
+
+// Must3 is the call `(A, B, C, error)` as a Kotlin Triple; a non-nil error is thrown.
+func Must3[A, B, C any](a A, b B, c C, err error) *Triple[A, B, C] {
+	if err != nil {
+		panic(goThrowable(err))
+	}
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// MakePair is the call `(A, B)` of a Go function as a Kotlin Pair (`val (a, b) = f()` does not need one: the codegen assigns the results directly).
+func MakePair[A, B any](a A, b B) *Pair[A, B] { return &Pair[A, B]{First: a, Second: b} }
+
+// MakeTriple is the call `(A, B, C)` of a Go function as a Kotlin Triple.
+func MakeTriple[A, B, C any](a A, b B, c C) *Triple[A, B, C] {
+	return &Triple[A, B, C]{First: a, Second: b, Third: c}
+}
+
+// ResultErr is the `fResult` form of a Go call `error`: a Result of Unit that holds the error as its failure.
+func ResultErr(err error) *Result[struct{}] {
+	if err != nil {
+		return ResultFailure[struct{}](goThrowable(err))
+	}
+	return ResultSuccess(struct{}{})
+}
+
+// ResultOf is the `fResult` form of a Go call `(T, error)`.
+func ResultOf[T any](v T, err error) *Result[T] {
+	if err != nil {
+		return ResultFailure[T](goThrowable(err))
+	}
+	return ResultSuccess(v)
+}
+
+// ResultOf2 is the `fResult` form of a Go call `(A, B, error)`.
+func ResultOf2[A, B any](a A, b B, err error) *Result[*Pair[A, B]] {
+	if err != nil {
+		return ResultFailure[*Pair[A, B]](goThrowable(err))
+	}
+	return ResultSuccess(&Pair[A, B]{First: a, Second: b})
+}
+
+// ResultOf3 is the `fResult` form of a Go call `(A, B, C, error)`.
+func ResultOf3[A, B, C any](a A, b B, c C, err error) *Result[*Triple[A, B, C]] {
+	if err != nil {
+		return ResultFailure[*Triple[A, B, C]](goThrowable(err))
+	}
+	return ResultSuccess(&Triple[A, B, C]{First: a, Second: b, Third: c})
+}
+
+// ResultOfBytes is ResultOf for a `[]byte` result, which Kotlin holds as a `[]int8`.
+func ResultOfBytes(b []byte, err error) *Result[[]int8] {
+	if err != nil {
+		return ResultFailure[[]int8](goThrowable(err))
+	}
+	return ResultSuccess(Int8s(b))
+}
+
+// ResultOfPtr is ResultOf for a struct result, which Kotlin holds as a pointer to a copy.
+func ResultOfPtr[T any](v T, err error) *Result[*T] {
+	if err != nil {
+		return ResultFailure[*T](goThrowable(err))
+	}
+	return ResultSuccess(&v)
+}
+
+// WrapError is a Go `error` value (not the failure of a call) as Kotlin sees it, a `GoError?`: nil stays nil; a GoError stays itself.
+func WrapError(err error) GoError {
+	if err == nil {
+		return nil
+	}
+	if g, ok := err.(GoError); ok {
+		return g
+	}
+	return NewGoError(err)
+}
+
+// ErrorOf is the Go `error` that a Kotlin `GoError?` stands for, where a Go function takes an `error` (`errors.Is(err, target)`): the error that the GoError wraps (so that
+// `errors.Is` compares the identity of the original, not of the wrapper), nil for null; any other exception is itself an `error`.
+func ErrorOf(e GoError) error {
+	if e == nil {
+		return nil
+	}
+	return e.Err()
+}
+
+// Int8s is the Go `[]byte` b as the `List<Byte>` / `ByteArray` of Kotlin, a `[]int8` (the same memory: the stubs of the Go packages say `[]byte`, Kotlin's Byte is signed).
+func Int8s(b []byte) []int8 {
+	if b == nil {
+		return nil
+	}
+	return unsafe.Slice((*int8)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
+}
+
+// Bytes is the Kotlin `List<Byte>` / `ByteArray` b, a `[]int8`, as a Go `[]byte` (the same memory).
+func Bytes(b []int8) []byte {
+	if b == nil {
+		return nil
+	}
+	return unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
+}
+
+// EncodeToByteArray is Kotlin's `String.encodeToByteArray()`: the UTF-8 bytes of s (a copy).
+func EncodeToByteArray(s string) []int8 { return Int8s([]byte(s)) }
+
+// DecodeToString is Kotlin's `ByteArray.decodeToString()`: the bytes of b as a string (UTF-8, a copy).
+func DecodeToString(b []int8) string { return string(Bytes(b)) }
+
+// The wrappers of the Kotlin methods that implement a Go interface (S5-08): Go calls `Write(p) (int, error)`, the Kotlin member returns the int and may throw. A
+// Throwable that the body throws is the `error` that Go gets (the values are then the zero values); a panic that is not a Throwable is not Kotlin's and goes on.
+// `recover` works here because the function that calls it is itself the one deferred.
+
+func caught(err *error) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	t, ok := r.(Throwable)
+	if !ok {
+		panic(r)
+	}
+	*err = t
+}
+
+// TryErr runs body, a Kotlin member that has no result: the error is the exception that it threw, nil when it returned.
+func TryErr(body func()) (err error) {
+	defer caught(&err)
+	body()
+	return nil
+}
+
+// Try runs body, a Kotlin member with one result: `(value, nil)`, or `(zero, exception)` when it threw.
+func Try[T any](body func() T) (v T, err error) {
+	defer caught(&err)
+	return body(), nil
+}
+
+// Try2 is Try for a member with two results.
+func Try2[A, B any](body func() (A, B)) (a A, b B, err error) {
+	defer caught(&err)
+	a, b = body()
+	return a, b, nil
+}
+
+// Try3 is Try for a member with three results.
+func Try3[A, B, C any](body func() (A, B, C)) (a A, b B, c C, err error) {
+	defer caught(&err)
+	a, b, c = body()
+	return a, b, c, nil
+}

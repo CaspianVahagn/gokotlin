@@ -108,8 +108,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S5-04 | Kotlin stub generator | S5-02, S3-13, S4-01 | scout |
 | [x] | S5-05 | Intrinsics: `defer`, `go`, `ptr`, `deref` | S1-07 | drone |
 | [x] | S5-06 | `Chan<T>` + `select` | S5-05, S3-13 | scout |
-| [ ] | S5-07 | Codegen for calls into Go (errors, tuples, deref, imports) | S5-04 | scout |
-| [ ] | S5-08 | Kotlin classes implementing Go interfaces | S5-07 | scout |
+| [x] | S5-07 | Codegen for calls into Go (errors, tuples, deref, imports) | S5-04 | scout |
+| [x] | S5-08 | Kotlin classes implementing Go interfaces | S5-07 | scout |
 | [ ] | S5-09 | `@GoTag` + e2e/json | S5-07, S3-02 | drone |
 | [ ] | S5-10 | e2e: http_server, third_party uuid, `io.Writer` | S5-08, S8-01 | drone |
 

@@ -4,7 +4,9 @@ import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
 import gokotlin.backend.codegen.Expansion
 import gokotlin.backend.codegen.GoArgs
+import gokotlin.backend.codegen.GoCalls
 import gokotlin.backend.codegen.GoNaming
+import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.IntrinsicCodegen
 import gokotlin.backend.codegen.IntrinsicException
 import gokotlin.backend.codegen.IntrinsicHoles
@@ -101,6 +103,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
     private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists) : ClassHost {
         private val imports = ImportRegistry(names.packageLevelNames)
         private val classes = ClassCodegen(this, names)
+        private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
@@ -115,7 +118,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
         private var inductionVar: IrVariable? = null
 
-        fun generate(): GoFile {
+        fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { generateFile() }
+
+        private fun generateFile(): GoFile {
             val decls = ArrayList<GoDecl>()
             for (d in file.declarations) {
                 when (d) {
@@ -126,7 +131,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
             }
-            return GoFile("main", imports.toImports(), decls, SourcePos(file.fileEntry.name, 1, 1))
+            // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
+            return GoFile("main", imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -143,9 +149,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             return SourcePos(fe.name, fe.getLineNumber(e.startOffset) + 1, fe.getColumnNumber(e.startOffset) + 1)
         }
 
-        override fun unsupported(e: IrElement, what: String) {
+        override fun unsupported(e: IrElement, what: String) = problem(e, "unsupported: $what")
+
+        override fun problem(e: IrElement, what: String) {
             val p = pos(e)
-            diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, "unsupported: $what"))
+            diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what))
         }
 
         /** A name safe to put in the Go AST. [GoNaming] already escaped everything it knows; what is left (compiler-made special names) is reported. */
@@ -452,6 +460,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                     if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
                 is IrBlock -> when (e.origin) {
                     null -> out += block(e)
+                    GoktOrigins.GO_MULTI -> goMulti(e, out)
                     IrStatementOrigin.OBJECT_LITERAL -> unsupported(e, "anonymous object that LocalObjectLowering did not lift (S3-17)")
                     else -> unsupported(e, "block with origin ${e.origin}")
                 }
@@ -461,6 +470,27 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 is IrClass -> unsupported(e, "local class ${e.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
                 else -> unsupported(e, describe(e))
             }
+        }
+
+        /**
+         * `val (a, b) = f()` of a Go function with several results (S5-07, [gokotlin.backend.lower.GoMultiResultLowering]): `a, b := f()`; an `error` of the function is
+         * the last variable and thrown by the statement after it. A component that the destructuring does not declare is `_`, one that is never read is used by `_ = a`.
+         */
+        private fun goMulti(b: IrBlock, out: MutableList<GoStmt>) {
+            val variables = b.statements.filterIsInstance<IrVariable>()
+            val tmp = variables.firstOrNull { it.initializer is IrCall } ?: run { unsupported(b, "malformed destructuring of a Go call"); return }
+            val errorVar = variables.firstOrNull { it.initializer == null }
+            val components = variables.filter { it !== tmp && it !== errorVar }
+            val multi = goCalls.multiValue(tmp.initializer as IrCall) ?: run { unsupported(b, "destructuring of a Go call"); return }
+            val named = components.associateBy { it.initializer.let { init -> (init as? IrCall)?.symbol?.owner?.name?.asString()?.removePrefix("component")?.toIntOrNull() } }
+            val lhs = ArrayList<String>()
+            for (k in 1..multi.values) lhs += named[k]?.let { local(it, it) } ?: "_"
+            val errorName = if (multi.error) errorVar?.let { local(it, it) } ?: run { unsupported(b, "destructuring of a Go call that can fail"); return } else null
+            errorName?.let { lhs += it }
+            val p = pos(tmp)
+            out += Assign(lhs.map { Ident(it, p) }, ":=", listOf(multi.call), p)
+            errorName?.let { out += goCalls.check(it, tmp) }
+            for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
 
         /**
@@ -511,6 +541,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         /** A call in statement position: the write of a package variable, an array store, or a plain call. */
         private fun callStatement(c: IrCall): GoStmt? {
             val p = pos(c)
+            // the write of a field or variable of a Go binding stub (S5-07)
+            c.symbol.owner.takeIf { goCalls.handles(it) && it.correspondingPropertySymbol?.owner?.setter === it }?.let { return goCalls.write(c, it) }
             if (classes.isMember(c.symbol.owner)) classes.defaultSetter(c)?.let { (_, target) ->
                 val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                 // the declared type of a property of a generic class mentions its type parameters: the instantiated one decides how the value is stored
@@ -583,7 +615,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
             val p = pos(v)
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
             // ... not when the variable is an interface that the initializer's class only implements: `var g Greeter = b`
-            val upcast = TypeMapper.isInterface(v.type) && v.initializer?.type?.let { TypeMapper.userClass(it) != TypeMapper.userClass(v.type) } == true
+            val upcast = TypeMapper.isInterface(v.type) && v.initializer?.type?.let { TypeMapper.classOf(it) != TypeMapper.classOf(v.type) } == true
             // ... nor an `Any` that holds a class or exception: `val any: Any = B(1)` is `var any_ any = NewB(1)`, so that `any is B` is a type assertion on an interface
             val toAny = TypeMapper.isAny(v.type) && v.initializer?.type?.let { !TypeMapper.isAny(it) && (TypeMapper.userClass(it) != null || TypeMapper.isException(it)) } == true
             val natural = init != null && !upcast && !toAny && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
@@ -1363,6 +1395,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
                 "ptr" -> if (args.singleOrNull() !is IrGetValue) { unsupported(c, "`ptr` of an expression that is not a variable (a Go address needs a variable: a local or a parameter, S5-05)"); return null }
             }
+            // a function, method or field of a Go binding stub (S5-07)
+            if (goCalls.handles(callee)) return goCalls.call(c, callee)
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
@@ -1565,6 +1599,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics) {
         private fun constructorCall(c: IrConstructorCall): GoExpr? {
             val ctor = c.symbol.owner
             if (classes.handlesConstructor(c)) return classes.constructorCall(c)
+            if (GoStub.isStubClass(ctor.parentAsClass)) return goCalls.constructor(c)
             val spec = Builtins.intrinsic(ctor) ?: run { unsupported(c, "constructor call of ${ctor.parentAsClass.name} (a class outside of user code)"); return null }
             return expandIntrinsic(c, c.arguments, ctor, spec, pos(c))?.value
         }

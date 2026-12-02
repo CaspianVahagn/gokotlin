@@ -1198,7 +1198,7 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 
 ### Go binding stubs (S5-04)
 
-The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/gokt/bindings/go/<import path>.kt`, one file per package, never edited by hand ([ADR-0009](adr/0009-go-binding-stubs.md)). The Go package `net/http` is the Kotlin package `go.net.http` (`import go.net.http.*`), `github.com/google/uuid` is `go.github.com.google.uuid`. *Calling* the stubs from a compiled program arrives with S5-07; until then the frontend accepts them and the driver reports the call as unsupported.
+The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/gokt/bindings/go/<import path>.kt`, one file per package, never edited by hand ([ADR-0009](adr/0009-go-binding-stubs.md)). The Go package `net/http` is the Kotlin package `go.net.http` (`import go.net.http.*`), `github.com/google/uuid` is `go.github.com.google.uuid`. A program calls them like Kotlin functions ([Calling Go](#calling-go-s5-07)).
 
 | Go | Kotlin |
 |---|---|
@@ -1222,6 +1222,52 @@ The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/g
 - Go integer types without a Kotlin counterpart take the signed type of their width (`uint8` and `byte` are `Byte`, `uint32` and `int32` are `Int`); Q155.
 - An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than three results, a struct written in place, a type-set constraint) is left out of the stub with a `// omitted: <reason>` comment, so reading the stub shows why a Go function is missing.
 - A Go type that is not part of a bound package but appears in a signature (`time.Time` of `net/http`) is an opaque class in its own package: it can be passed on, it has no members.
+
+### Calling Go (S5-07)
+
+A call of a stub is the Go call, with the results and the types that Kotlin has for them:
+
+```kotlin
+import go.os.*
+import go.strconv.*
+import go.strings.*
+
+val n = atoi("42")                         // rt.Must(strconv.Atoi("42")): a Go error is a GoError exception
+val r = atoiResult("x")                    // rt.ResultOf(strconv.Atoi("x")): a Result, nothing thrown
+val (before, after, found) = cut("a=b", "=")   // before, after, found := strings.Cut("a=b", "=")
+val (host, port) = splitHostPort(addr)     // host, port, _t1 := net.SplitHostPort(addr); rt.Check(_t1)
+val b = Builder()                          // &strings.Builder{}
+b.writeString("x")                         // rt.Must(b.WriteString("x"))
+```
+
+- **Errors.** The `error` that a Go function returns last is thrown as a `GoError` (`e.message` is its text, `e.err` the Go error itself); the `fResult` twin returns it in a `Result` instead. `errors.Is(e, target)` and `errors.As` work on the original: `` `is`(e, os.errNotExist) `` is `errors.Is`. A Kotlin exception that a Kotlin class returned through Go (S5-08) is thrown again as it is.
+- **Several results** are a `Pair` / `Triple`; `val (a, b) = f()` assigns the results to the variables directly, no tuple is made. Not for a call whose results need a conversion (below).
+- **Structs.** A Go struct is a class that Kotlin holds as a pointer. A Go function that takes or returns one by value gets a copy (`p.add(q)` is `p.Add(*q)`, a result is a pointer to a fresh copy); a struct that a field holds by value is the field itself (`r.min.x = 1` is `r.Min.X = 1`); `copy()` is a Go struct copy.
+- **Bytes.** `[]byte` is `List<Byte>`, which Kotlin's `ByteArray` shares in Go (both `[]int8`): `"text".encodeToByteArray()` and `bytes.decodeToString()` convert from and to `String` (UTF-8, a copy); `bytes.asList()` and `list.toByteArray()` change between the two (`asList` is the same memory). Go gets a `[]byte` over the same memory, so `read(buf.asList())` fills `buf`.
+- **Integers.** A Go integer type that Kotlin has no counterpart for is converted at the call (`uint32(x)`, `int8(f())`); the value keeps the width but not the sign (`uint64` above `Long.MAX_VALUE` is negative; Q155).
+- **Not yet** (a diagnostic with `.kt:line:col`, never wrong Go): generic Go functions and types (`atomic.Pointer[T]`), a call with several results that need a conversion (`bits.Mul32`), a parameter or result type that no conversion handles (`[][]byte`, a function value that returns an `error`), writing a Go slice variable. Q159, Q160.
+- Imports: a Go package is imported where, and only where, the generated code names it; two packages of the same name (`math/rand`, `crypto/rand`) get distinct qualifiers (`rand`, `rand2`).
+
+### Kotlin classes that implement Go interfaces (S5-08)
+
+A class names a Go interface of a stub as a supertype and implements its members; Go then sees an ordinary Go type that satisfies the interface.
+
+```kotlin
+import go.io.Writer
+
+class Upper(private val out: StringBuilder) : Writer {
+    override fun write(p: List<Byte>): Int {       // Go: func (u *Upper) Write(p []byte) (int, error)
+        out.append(p.toByteArray().decodeToString().uppercase())
+        return p.size
+    }
+}
+// fprintf(Upper(out), "hello %s", "go") calls Upper's Write
+```
+
+- The Go method has the exact name and signature of the interface (`Write(p []byte) (int, error)`); the Kotlin member keeps its Kotlin form, is unexported in Go (`write`) and is what Kotlin code calls. A member whose Kotlin signature already is the Go one (`Len(): Int`, no `error`, no conversion) is the Go method itself.
+- The value of the member is `(value, nil)`; an exception that it throws is the `error` that the Go caller gets, `(zero, exception)`, and nothing panics through Go. A Go function that returns it to Kotlin (`fprintf`) throws the same exception again; `fprintfResult` returns it in a `Result`. Only an exception of Kotlin is converted: any other panic goes on.
+- The class is a Go type used through a pointer; the file has `var _ io.Writer = (*Upper)(nil)`, so Go checks the method set at compile time.
+- A class that leaves a method of the interface out is an error at the class (`does not implement Write of the Go interface io.Writer`); a final class that is not generic only (an open class, an object or an interface that names a Go interface is a diagnostic), Q164.
 
 ## Unsupported in 0.1.0
 

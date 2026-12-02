@@ -1,0 +1,122 @@
+package gokotlin.backend.codegen
+
+import gokotlin.goast.Block
+import gokotlin.goast.Call
+import gokotlin.goast.Conversion
+import gokotlin.goast.ExprStmt
+import gokotlin.goast.FuncDecl
+import gokotlin.goast.FuncLit
+import gokotlin.goast.GoExpr
+import gokotlin.goast.GoStmt
+import gokotlin.goast.GoType
+import gokotlin.goast.Ident
+import gokotlin.goast.Param
+import gokotlin.goast.Receiver
+import gokotlin.goast.Return
+import gokotlin.goast.Selector
+import gokotlin.goast.Signature
+import gokotlin.goast.Star
+import gokotlin.goast.Assign
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+
+/**
+ * S5-08: the Go method of a Kotlin member that implements a method of a Go interface. The member keeps its Kotlin form (`override fun write(p: List<Byte>): Int`,
+ * the unexported method `write`, which Kotlin code calls); the method that Go calls has the exact name and signature of the interface:
+ *
+ * ```go
+ * func (u *Upper) Write(p []byte) (int, error) {
+ *     return rt.Try(func() int { return u.write(rt.Int8s(p)) })
+ * }
+ * ```
+ *
+ * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.Try`: only a Throwable is Kotlin's, any other panic goes on). A member
+ * whose Kotlin signature already is the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
+ */
+class GoInterfaces(private val host: ClassHost) {
+    private fun rt(): Ident = Ident(host.importPkg(Templates.RT))
+
+    /** The wrapper of [f] for the Go method [stub], with the receiver [recv] of type [self]; [kotlinName] is the Go name of the member; null after a diagnostic. */
+    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String): FuncDecl? {
+        val at = host.pos(f)
+        val sig = host.signature(f)
+        val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
+        if (regular.size != sig.params.size) { host.unsupported(f, "member ${f.name} that implements a Go method (extension receiver)"); return null }
+        if (stub.params.any { it == "!" } || stub.returns.any { it == "!" }) {
+            host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet (S5-08 follow-up)"); return null
+        }
+        if (sig.variadic && stub.params.lastOrNull().orEmpty().isNotEmpty()) { host.unsupported(f, "variadic Go method ${stub.name} with a conversion of its parameters"); return null }
+        val params = ArrayList<Param>()
+        val args = ArrayList<GoExpr>()
+        for ((i, p) in sig.params.withIndex()) {
+            val token = stub.params.getOrNull(i).orEmpty()
+            val name = p.name ?: "p$i"
+            params += Param(name, goFrom(f, p.type, token) ?: return null)
+            args += toKotlin(Ident(name, at), token, p.type, at) ?: return null
+        }
+        val call = Call(Selector(Ident(recv, at), kotlinName, at), args, ellipsis = sig.variadic, pos = at)
+
+        // the values of the member, as Go's types and as the Go expressions that read them from [value]
+        val valueTypes = valueTypes(f, stub)
+        val goResults = valueTypes.mapIndexed { i, t -> goFrom(f, host.goType(f, t) ?: return null, stub.returns.getOrNull(i).orEmpty()) ?: return null }
+        fun converted(v: GoExpr, i: Int): GoExpr = toGo(v, stub.returns.getOrNull(i).orEmpty(), at)
+        val results = goResults.map { Param(null, it) } + if (stub.error) listOf(Param(null, GoType.Named(null, "error"))) else emptyList()
+
+        val body = ArrayList<GoStmt>()
+        fun fields(tmp: String): List<GoExpr> = valueTypes.indices.map { i -> converted(Selector(Ident(tmp, at), listOf("First", "Second", "Third")[i], at), i) }
+        if (stub.error) {
+            val lit = when (stub.results) {
+                0 -> FuncLit(Signature(), Block(listOf(ExprStmt(call, at)), at), at)
+                1 -> FuncLit(Signature(emptyList(), listOf(goResults.map { Param(null, it) }.single())), Block(listOf(Return(listOf(converted(call, 0)), at)), at), at)
+                else -> FuncLit(
+                    Signature(emptyList(), goResults.map { Param(null, it) }),
+                    Block(listOf(Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at), Return(fields("_t1"), at)), at), at,
+                )
+            }
+            val helper = when (stub.results) { 0 -> "TryErr"; 1 -> "Try"; else -> "Try${stub.results}" }
+            body += Return(listOf(Call(Selector(rt(), helper, at), listOf(lit), pos = at)), at)
+        } else when (stub.results) {
+            0 -> body += ExprStmt(call, at)
+            1 -> body += Return(listOf(converted(call, 0)), at)
+            else -> { body += Assign(listOf(Ident("_t1", at)), ":=", listOf(call), at); body += Return(fields("_t1"), at) }
+        }
+        return FuncDecl(Receiver(recv, self), stub.name, sig = Signature(params, results, sig.variadic), body = Block(body, at), pos = at)
+    }
+
+    /** The Kotlin types of the values of the Go method: the result of the member, or the arguments of its `Pair` / `Triple`. */
+    private fun valueTypes(f: IrSimpleFunction, stub: GoStub): List<IrType> = when (stub.results) {
+        0 -> emptyList()
+        1 -> listOf(f.returnType)
+        else -> (f.returnType as? IrSimpleType)?.arguments?.mapNotNull { (it as? IrTypeProjection)?.type }.orEmpty()
+    }
+
+    /** The Go type of a parameter or result that Kotlin holds as the Go type [mapped] and Go as the conversion [token] says. */
+    private fun goFrom(at: org.jetbrains.kotlin.ir.IrElement, mapped: GoType, token: String): GoType? = when (token) {
+        "" -> mapped
+        "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+        "error" -> GoType.Named(null, "error")
+        "val" -> (mapped as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "a Go struct passed by value that Kotlin does not hold as a pointer"); null }
+        else -> GoType.Named(null, token)
+    }
+
+    /** The Go value [v] (a parameter of the Go method) as the Kotlin member takes it. */
+    private fun toKotlin(v: GoExpr, token: String, kotlin: GoType, at: gokotlin.goast.SourcePos?): GoExpr? = when (token) {
+        "" -> v
+        "bytes" -> Call(Selector(rt(), "Int8s", at), listOf(v), pos = at)
+        "error" -> Call(Selector(rt(), "WrapError", at), listOf(v), pos = at)
+        "val" -> Call(Selector(rt(), "Ptr", at), listOf(v), pos = at)
+        else -> Conversion(kotlin, v, at)
+    }
+
+    /** The value [v] that the Kotlin member returned as the Go method returns it. */
+    private fun toGo(v: GoExpr, token: String, at: gokotlin.goast.SourcePos?): GoExpr = when (token) {
+        "" -> v
+        "bytes" -> Call(Selector(rt(), "Bytes", at), listOf(v), pos = at)
+        "error" -> Call(Selector(rt(), "ErrorOf", at), listOf(v), pos = at)
+        "val" -> Star(v, at)
+        else -> Conversion(GoType.Named(null, token), v, at)
+    }
+}

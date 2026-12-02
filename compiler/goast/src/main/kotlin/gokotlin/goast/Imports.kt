@@ -29,9 +29,13 @@ class ImportRegistry(reserved: Collection<String> = emptyList()) {
         return name
     }
 
-    /** Sorted imports; an alias is set only when the chosen qualifier differs from the real package name. */
-    fun toImports(): List<GoImport> =
+    /**
+     * Sorted imports; an alias is set only when the chosen qualifier differs from the real package name. With [used] (the qualifiers that the file mentions,
+     * see [Qualifiers]) a package nobody mentions is left out: a type that was mapped but not written leaves no import behind.
+     */
+    fun toImports(used: Set<String>? = null): List<GoImport> =
         byPath.entries
+            .filter { (_, e) -> used == null || e.name in used }
             .map { (path, e) -> GoImport(path, if (e.name != e.realName) e.name else null) }
             .sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
 

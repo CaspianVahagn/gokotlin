@@ -1,6 +1,7 @@
 package gokotlin.backend
 
 import gokotlin.backend.codegen.FuncTypes
+import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.ChanDir
 import gokotlin.goast.GoType
 import org.jetbrains.kotlin.descriptors.ClassKind
@@ -57,7 +58,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -232,6 +233,38 @@ object TypeMapper {
         }
     }
 
+    // ------------------------------------------------------------ the classes of the Go binding stubs (S5-07, ADR-0009)
+
+    /** The local qualifier of a Go package (its import is added to the file being generated), set by the generator of a file; null outside of one. */
+    private val goQualifier = ThreadLocal<((String) -> String)?>()
+
+    /** Runs [body] with [qualifier] naming the Go packages of the stub classes that are mapped meanwhile. */
+    fun <T> withGoQualifier(qualifier: (String) -> String, body: () -> T): T {
+        val saved = goQualifier.get()
+        goQualifier.set(qualifier)
+        try { return body() } finally { goQualifier.set(saved) }
+    }
+
+    /** The stub class of a Go type that [type] is an instance of (nullable or not), or null. */
+    fun goClass(type: IrType): IrClass? = (type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner?.takeIf { GoStub.isStubClass(it) }
+
+    /**
+     * A stub class is the Go type it stands for: an interface the Go interface, a struct (or a type that no stub declares) a pointer `*T` as every class of ours
+     * (`nil` is null), a named non-struct type (`time.Duration`, `http.Header`) its own value; the last has no nullable form.
+     */
+    private fun goClassType(type: IrType): GoType? {
+        val c = goClass(type) ?: return null
+        val stub = GoStub.of(c) ?: return null
+        val qualifier = goQualifier.get() ?: return null
+        val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        val named = GoType.Named(qualifier(stub.pkg), stub.name, targs)
+        return when {
+            GoStub.isInterface(c) -> named
+            GoStub.isValue(c) -> if (type.isMarkedNullable()) null else named
+            else -> GoType.Pointer(named)
+        }
+    }
+
     // ------------------------------------------------------------ the exception classes of the stdlib (S4-01, ADR-0006)
 
     /** The stdlib exception classes (`stdlib/src/kotlin/Throwable.kt`, `Exceptions.kt`), each the Go interface of the same name in `rt`; keep in step with `rt/throwable.go`. */
@@ -382,10 +415,13 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || classType(type).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
+    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
-    fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null
+    fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
+
+    /** The class of a type for the question "is it the same class": a class of the user's code or a stub class. */
+    fun classOf(type: IrType): IrClass? = userClass(type) ?: goClass(type)
 
     private const val COLLECTIONS = "kotlin.collections."
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"

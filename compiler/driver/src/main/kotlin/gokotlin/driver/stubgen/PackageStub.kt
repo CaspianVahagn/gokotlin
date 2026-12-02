@@ -74,7 +74,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${NameMapper.escape(t.name)}${typeArguments(t.typeParams)}"
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
-        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\")\n")
+        // a named type that is not a struct is the Go value itself in Kotlin, not a pointer to one (S5-07)
+        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${if (t.kind == "named") ", recv = \"value\"" else ""})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)}")
         if (superNames.isNotEmpty()) sb.append(" : ").append(superNames.joinToString(", "))
         if (body.isNotEmpty()) {
@@ -105,7 +106,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val name = scope.claim(f.name, NameMapper.lowerCamel(f.name))
         return try {
             val type = types.map(f.type, Pos.FIELD)
-            "${annotation(name = f.name, via = via)}\npublic var ${NameMapper.escape(name)}: $type"
+            "${annotation(name = f.name, via = via, returns = types.conv(f.type))}\npublic var ${NameMapper.escape(name)}: $type"
         } catch (e: Unmappable) {
             "// omitted: field ${f.name}: ${e.reason}"
         }
@@ -122,12 +123,12 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             val sig = signature(call, received = recv == "interface" || override)
             val sb = StringBuilder()
             kdoc(m.doc, "", sb)
-            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via)).append('\n')
+            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
             sb.append("public ${if (override) "override " else ""}fun ${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (twin && sig.error) {
                 val twinName = scope.claim(m.name + "Result", name + "Result")
                 sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
-                sb.append(annotation(name = m.name, recv = recv, error = true, asResult = true, results = sig.values, via = via)).append('\n')
+                sb.append(annotation(name = m.name, recv = recv, error = true, asResult = true, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
                 sb.append("public fun ${NameMapper.escape(twinName)}(${sig.params}): ${types.resultOf(sig.valueType)}")
             }
             sb.toString()
@@ -139,7 +140,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun callOperator(f: TypeRef, scope: NameScope): String {
         scope.claim("invoke", "invoke")
         val sig = signature(Callable("", "", emptyList(), f.params, f.variadic, f.results))
-        return "${annotation(recv = "call", error = sig.error, results = sig.values)}\npublic operator fun invoke(${sig.params})${sig.returns}"
+        return "${annotation(recv = "call", error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv)}\npublic operator fun invoke(${sig.params})${sig.returns}"
     }
 
     // ------------------------------------------------------------ promotion of embedded fields
@@ -185,7 +186,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private class Callable(val goName: String, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val variadic: Boolean, val results: List<BindParam>)
 
     /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
-    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean)
+    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "")
 
     private fun signature(c: Callable, received: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
@@ -202,8 +203,12 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val values = if (error) c.results.dropLast(1) else c.results
         val valueType = types.tuple(values.map { types.map(it.type, Pos.RESULT) })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
-        return Signature(params, returns, valueType, values.size, error)
+        val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
+        return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }))
     }
+
+    /** The conversions of [types] for the `params` / `returns` of `@GoName` (S5-07): comma separated, empty when no type needs one. */
+    private fun convs(types: List<TypeRef>): String = this.types.let { m -> types.map { m.conv(it) } }.let { cs -> if (cs.all { it.isEmpty() }) "" else cs.joinToString(",") }
 
     private fun function(f: BindFunc): String {
         return try {
@@ -213,12 +218,12 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
             val sb = StringBuilder()
             kdoc(f.doc, "", sb)
-            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values)).append('\n')
+            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv)).append('\n')
             sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (sig.error) {
                 val twin = top.claim(f.name + "Result", name + "Result")
                 sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
-                sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values)).append('\n')
+                sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values, params = sig.paramConv, returns = sig.returnConv)).append('\n')
                 sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(twin)}(${sig.params}): ${types.resultOf(sig.valueType)}")
             }
             sb.toString()
@@ -242,7 +247,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val name = top.claim(v.name, NameMapper.lowerCamel(v.name))
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path)).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type))).append('\n')
         sb.append("public external var ${NameMapper.escape(name)}: $type")
         return sb.toString()
     }
@@ -253,7 +258,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val name = top.claim(v.name, v.name)
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path)).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type))).append('\n')
         if (v.type.kind != "basic") {
             sb.append("public external val ${NameMapper.escape(name)}: $type")
         } else {
@@ -269,7 +274,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun literal(go: String, kt: String): String = when (kt) {
         "Boolean" -> if (go == "true" || go == "false") go else throw Unmappable("constant value '$go'")
         "String" -> kotlinString(goUnquote(go) ?: throw Unmappable("constant string $go"))
-        "Int", "Long" -> go.toLongOrNull()?.toString() ?: throw Unmappable("constant $go does not fit 64 bits")
+        // `-2147483648` is the negation of a literal that does not fit an `Int`, `-9223372036854775808` of one that does not fit a `Long`: the minimum is written as `(min + 1) - 1`
+        "Int", "Long" -> go.toLongOrNull()?.let { v -> if ((kt == "Int" && v == Int.MIN_VALUE.toLong()) || v == Long.MIN_VALUE) "${v + 1} - 1" else v.toString() } ?: throw Unmappable("constant $go does not fit 64 bits")
         "Byte" -> go.toLongOrNull()?.takeIf { it in Byte.MIN_VALUE..Byte.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Byte")
         "Short" -> go.toLongOrNull()?.takeIf { it in Short.MIN_VALUE..Short.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Short")
         "Double" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.toString() ?: throw Unmappable("constant $go is not a plain floating point number")
@@ -301,7 +307,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     /** `@gokotlin.GoName(...)` with the arguments that are not the default. */
-    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = ""): String {
+    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = ""): String {
         val args = ArrayList<String>()
         if (name.isNotEmpty()) args += "name = ${kotlinString(name)}"
         if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}"
@@ -310,6 +316,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (asResult) args += "asResult = true"
         if (results != 0) args += "results = $results"
         if (via.isNotEmpty()) args += "via = ${kotlinString(via)}"
+        if (params.isNotEmpty()) args += "params = ${kotlinString(params)}"
+        if (returns.isNotEmpty()) args += "returns = ${kotlinString(returns)}"
         return "@gokotlin.GoName(${args.joinToString(", ")})"
     }
 

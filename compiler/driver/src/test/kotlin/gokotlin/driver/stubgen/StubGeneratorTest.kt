@@ -85,6 +85,56 @@ class StubGeneratorTest {
         assertHas(text, "fun f(p0: Int, p1: Int, x: Int, x_: Int)")
     }
 
+    // ------------------------------------------------------------ conversions for the call codegen (S5-07)
+
+    private fun annotationOf(text: String, decl: String): String = text.lines().let { lines -> lines[lines.indexOfFirst { it.contains(decl) } - 1] }
+
+    @Test fun `a type that Kotlin holds differently names its conversion in the annotation`() {
+        val point = struct("Point", fields = field("X", int))
+        val text = one(
+            "p", types = point + "," + iface("Reader") + "," + namedType("Mode", basic("uint32")),
+            funcs = listOf(
+                fn("Bytes", params = p("b", slice(basic("byte"))), results = p("", slice(basic("byte")))),
+                fn("Wide", params = p("a", basic("int32")) + "," + p("b", basic("uint64")) + "," + p("c", basic("uint8")), results = p("", basic("uint32"))),
+                fn("ByValue", params = p("pt", named("Point", "p")) + "," + p("q", ptr(named("Point", "p"))), results = p("", named("Point", "p"))),
+                fn("Err", params = p("e", error), results = p("", error) + "," + p("", error)),
+                fn("Plain", params = p("s", string) + "," + p("n", int) + "," + p("r", named("Reader", "p")) + "," + p("m", named("Mode", "p")), results = p("", slice(string))),
+                fn("Vary", params = p("fmt", string) + "," + p("args", slice(basic("int32"))), variadic = true),
+                fn("Nested", params = p("a", slice(slice(basic("byte")))) + "," + p("f", func(results = p("", int) + "," + p("", error))) + "," + p("g", func(params = p("", int)))),
+            ).joinToString(","),
+        )
+        assertHas(
+            text,
+            "@gokotlin.GoName(name = \"Bytes\", pkg = \"p\", results = 1, params = \"bytes\", returns = \"bytes\")",
+            "@gokotlin.GoName(name = \"Wide\", pkg = \"p\", results = 1, params = \"int32,uint64,uint8\", returns = \"uint32\")",
+            "@gokotlin.GoName(name = \"ByValue\", pkg = \"p\", results = 1, params = \"val,\", returns = \"val\")",
+            "@gokotlin.GoName(name = \"Vary\", pkg = \"p\", params = \",int32\")",
+            "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"!,!,\")",
+        )
+        // `error` is a GoError? in Kotlin: the parameter and a result that is not the last one are converted, the last one is the exception
+        assertHas(text, "@gokotlin.GoName(name = \"Err\", pkg = \"p\", error = true, results = 1, params = \"error\", returns = \"error\")")
+        // what needs no conversion has none: the same Go type on both sides, an interface, a named non-struct type
+        assertHas(text, "@gokotlin.GoName(name = \"Plain\", pkg = \"p\", results = 1)")
+        assertHas(text, "@gokotlin.GoName(name = \"Mode\", pkg = \"p\", recv = \"value\")", "@gokotlin.GoName(name = \"Point\", pkg = \"p\")")
+        assertLacks(annotationOf(text, "fun plain("), "params")
+    }
+
+    @Test fun `a field and a variable carry the conversion of their type`() {
+        val text = one("p", types = struct("T", fields = field("Data", slice(basic("byte"))) + "," + field("Inner", named("T", "p")) + "," + field("N", basic("uint16"))), values = variable("Buf", slice(basic("byte"))))
+        assertHas(
+            text,
+            "@gokotlin.GoName(name = \"Data\", returns = \"bytes\")\n    public var data",
+            "@gokotlin.GoName(name = \"Inner\", returns = \"val\")\n    public var inner",
+            "@gokotlin.GoName(name = \"N\", returns = \"uint16\")\n    public var n",
+            "@gokotlin.GoName(name = \"Buf\", pkg = \"p\", returns = \"bytes\")\npublic external var buf",
+        )
+    }
+
+    @Test fun `the smallest integer of a width is a constant that a Kotlin literal can write`() {
+        val text = one("p", values = const("MinI32", basic("untyped int"), "-2147483648") + "," + const("MinI64", basic("untyped int"), "-9223372036854775808"))
+        assertHas(text, "const val MinI32: Int = -2147483647 - 1", "const val MinI64: Long = -9223372036854775807 - 1")
+    }
+
     // ------------------------------------------------------------ results
 
     @Test fun `no result and one result`() {
@@ -97,8 +147,8 @@ class StubGeneratorTest {
         val text = one("p", funcs = fn("ReadFile", params = p("name", string), results = p("", slice(basic("byte"))) + "," + p("", error)))
         assertHas(
             text,
-            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, results = 1)\npublic external fun readFile(name: String): List<Byte>",
-            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, asResult = true, results = 1)\npublic external fun readFileResult(name: String): Result<List<Byte>>",
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, results = 1, returns = \"bytes\")\npublic external fun readFile(name: String): List<Byte>",
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, asResult = true, results = 1, returns = \"bytes\")\npublic external fun readFileResult(name: String): Result<List<Byte>>",
         )
     }
 
@@ -173,7 +223,7 @@ class StubGeneratorTest {
         val text = one("io", types = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error))))
         assertHas(
             text, "public external interface Writer {",
-            "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1)\n    public fun write(p: List<Byte>): Int",
+            "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1, params = \"bytes\")\n    public fun write(p: List<Byte>): Int",
         )
         assertLacks(text, "writeResult") // a Kotlin class implementing the interface would have to implement the twin
     }

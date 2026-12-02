@@ -1,0 +1,100 @@
+package gokotlin.backend.codegen
+
+import gokotlin.backend.TypeMapper
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.util.constructors
+
+/**
+ * What the Go binding stubs (S5-04, `stdlib/src/gokotlin/GoName.kt`) say about a declaration: the `@gokotlin.GoName` of a function, method, property, constructor
+ * or class, read from the IR. The call codegen ([GoCalls]) and the mapping of the stub classes to Go types ([gokotlin.backend.TypeMapper]) start here.
+ */
+class GoStub(
+    /** The Go name (`ReadFile`); empty for the synthesised members (`recv = "copy"`). */
+    val name: String,
+    /** The import path of the Go package (`os`), empty for a member (it is the package of its class). */
+    val pkg: String,
+    /** `value`, `pointer`, `interface`, `zero`, `copy`, `call` for a member; `value` for the class of a named non-struct Go type; empty for the rest. */
+    val recv: String,
+    val error: Boolean,
+    val asResult: Boolean,
+    val results: Int,
+    val via: String,
+    /** One conversion per Go parameter, `""` when none is needed (see `GoName.params`). */
+    val params: List<String>,
+    val returns: List<String>,
+) {
+    companion object {
+        private const val GO_NAME = "gokotlin.GoName"
+
+        /** The stub annotation of [d], or null when [d] is not a declaration of a Go binding stub. */
+        fun of(d: IrDeclaration): GoStub? {
+            val ann = d.annotations.firstOrNull { it.type.classFqName?.asString() == GO_NAME } ?: return null
+            return from(ann)
+        }
+
+        private fun from(ann: IrConstructorCall): GoStub {
+            val callee = ann.symbol.owner
+            fun arg(name: String): Any? = callee.parameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { (ann.arguments.getOrNull(it) as? IrConst)?.value }
+            fun str(name: String) = arg(name) as? String ?: ""
+            fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
+            return GoStub(
+                str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"),
+            )
+        }
+
+        /** The stub of a function, or of the property that a default accessor belongs to. */
+        fun ofFunction(f: IrFunction): GoStub? {
+            of(f)?.let { return it }
+            val property = (f as? IrSimpleFunction)?.correspondingPropertySymbol?.owner ?: return null
+            return of(property)
+        }
+
+        /** The import path of the stub class [c] or, for a member, of its class: the package of the Go declaration. */
+        fun packageOf(f: IrFunction): String? = ofFunction(f)?.pkg?.takeIf { it.isNotEmpty() } ?: (f.parent as? IrClass)?.let { of(it)?.pkg }?.takeIf { it.isNotEmpty() }
+
+        /** True when [c] is a class of a Go binding stub (`external`, annotated with its Go package). */
+        fun isStubClass(c: IrClass): Boolean = c.isExternal && of(c)?.pkg?.isNotEmpty() == true
+
+        /** True for a stub struct class, which Kotlin holds as a pointer: it has the zero-value constructor. */
+        fun isStruct(c: IrClass): Boolean = c.constructors.any { of(it)?.recv == "zero" }
+
+        /** True for a stub interface. */
+        fun isInterface(c: IrClass): Boolean = c.kind == ClassKind.INTERFACE
+
+        /** True for the class of a named Go type that is not a struct: its Kotlin value is the Go value itself. */
+        fun isValue(c: IrClass): Boolean = of(c)?.recv == "value"
+    }
+}
+
+/**
+ * A Kotlin member that implements a method of a Go interface (S5-08): Go calls the method by its Go name and signature (`Write(p []byte) (int, error)`), so the Go
+ * method set of the class must have it, whatever the Kotlin member looks like.
+ */
+object GoImplements {
+    /** The stub of the Go interface method that [f] overrides, directly or through a Kotlin interface; null when it overrides none. */
+    fun stubMethod(f: IrSimpleFunction): GoStub? {
+        for (o in f.overriddenSymbols) {
+            val owner = o.owner
+            val parent = owner.parent as? IrClass
+            if (parent != null && GoStub.isStubClass(parent) && GoStub.isInterface(parent)) GoStub.of(owner)?.takeIf { it.recv == "interface" }?.let { return it }
+            stubMethod(owner)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * True when the Kotlin member already has the Go signature: no `error` to return, no conversion, at most one result. Its Go name is the Go name then and
+     * no wrapper is written (`Len() int` of `sort.Interface`).
+     */
+    fun isDirect(stub: GoStub): Boolean = !stub.error && stub.results <= 1 && stub.params.all { it.isEmpty() } && stub.returns.all { it.isEmpty() }
+
+    /** The Go interfaces (stub interfaces) among the direct supertypes of [c]. */
+    fun interfaces(c: IrClass): List<IrClass> = c.superTypes.mapNotNull { t -> TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) } }
+}

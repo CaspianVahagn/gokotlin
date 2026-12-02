@@ -1,0 +1,1 @@
+go_iface_missing.kt:4:1: error: class Half does not implement Write of the Go interface io.Writer (member `write` is missing)

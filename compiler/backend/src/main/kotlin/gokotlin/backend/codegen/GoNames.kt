@@ -513,11 +513,17 @@ class GoNaming(userFiles: List<IrFile>) {
             val n = GoNameRules.sanitize(captureName(d))
             entries += Entry(CaptureKey(c, d), false, n, GoNameRules.withCase(n, false), emptyList())
         }
+        // the Go names of the methods of Go interfaces that wrappers implement (S5-08): the member itself is unexported, the wrapper has the Go name
+        val wrapperNames = ArrayList<String>()
         fun method(f: IrSimpleFunction, base: String, exported: Boolean) {
             // the extension receiver of a member extension is a parameter of the method: overloads differ by it (S3-10)
             val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { typeName(it.type) }
-            val e = Entry(f, true, base, GoNameRules.withCase(base, exported), params)
-            e.fixed = f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
+            // a member that implements a method of a Go interface (S5-08) has the exact Go name when its signature is the Go one; otherwise a wrapper has it
+            val goMethod = GoImplements.stubMethod(f)
+            val wrapped = goMethod != null && !GoImplements.isDirect(goMethod)
+            val e = Entry(f, true, base, GoNameRules.withCase(base, exported && !wrapped), params)
+            e.fixed = if (goMethod != null && !wrapped) goMethod.name else f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
+            if (wrapped) wrapperNames += goMethod!!.name
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours
         }
         val bodies = ArrayList<IrDeclaration>()
@@ -547,6 +553,7 @@ class GoNaming(userFiles: List<IrFile>) {
         // what the superclasses already named is taken (a derived field never shadows a base member in silence), and so are the
         // synthetic members of an open class (S3-06)
         val scope = PackageScope()
+        scope.taken.addAll(wrapperNames)
         TypeMapper.superclass(c)?.let { sup ->
             memberScopes[sup]?.let { scope.taken.addAll(it) }
             embeddedName(sup)?.let { scope.taken.add(it) }

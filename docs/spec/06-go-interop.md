@@ -142,20 +142,22 @@ Type mapping follows plan §S5.3 table, with the decisions of [ADR-0009](../adr/
 sequenceDiagram
   participant K as Kotlin code (generated Go)
   participant G as os.ReadFile
-  K->>G: _t1, _t2 := os.ReadFile(path)
+  K->>G: rt.Must(os.ReadFile(path))
   G-->>K: data, err
   alt err != nil
-    K->>K: panic(rt.NewGoError(_t2))
+    K->>K: panic(rt.NewGoError(err))
   else ok
-    K->>K: use _t1
+    K->>K: use data
   end
 ```
+
+`rt.Must(f())` (`Check` for an error only, `Must2` / `Must3` for a `Pair` / `Triple`) is the generated form: Go passes the results of one call on as the arguments of another, so the call stays one expression wherever the Kotlin call stood, and `val (a, b) = f()` is `a, b, _t1 := f(); rt.Check(_t1)`. The `fResult` twin is `rt.ResultOf(f())` (S5-07).
 
 ## Kotlin class implementing a Go interface
 
 ```mermaid
 classDiagram
-  class Writer { <<external interface go.io.Writer>> write(p: ByteArray): Int }
+  class Writer { <<external interface go.io.Writer>> write(p: List~Byte~): Int }
   class Upper { <<Kotlin class>> override write(p) }
   class UpperGo { <<emitted Go>> Write(p []byte) (int, error) }
   Writer <|.. Upper

@@ -12,6 +12,10 @@ package gokotlin
  * - [error]: the Go function's last result is an `error`, which the stub turns into a thrown `GoError` (the Kotlin result type is what comes before it).
  * - [asResult]: this is the `fResult` twin of a function whose last result is an `error`: it returns a `Result` instead of throwing.
  * - [results]: how many Go results the function has (a stub returns `Unit`, the value, a `Pair` or a `Triple` for 0, 1, 2, 3 of them, the error not counted).
+ * - [params]: one conversion per Go parameter (a variadic one by its element type), comma separated, empty when no parameter needs one; [returns] the same for the Go results (the
+ *   `error` not counted; a field or variable has one). A conversion is the difference between the Go type and what Kotlin holds: `val` (a Go struct by value; Kotlin holds a pointer),
+ *   `bytes` (`[]byte`; Kotlin holds `[]int8`), `error` (an `error` value; Kotlin holds a `GoError`), a Go integer type that has no Kotlin counterpart (`int32`, `uint8`, `uint64`),
+ *   `!` (a type that no conversion handles: the call is reported as unsupported), empty (the same Go type).
  * - [via]: the embedded field (`Reader`) through which a method or field is promoted, empty when it is declared by the type itself.
  */
 @Target(
@@ -25,4 +29,6 @@ public annotation class GoName(
     val asResult: Boolean = false,
     val results: Int = 0,
     val via: String = "",
+    val params: String = "",
+    val returns: String = "",
 )

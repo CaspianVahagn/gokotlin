@@ -1,0 +1,3 @@
+Exception in thread "main" GoError: strconv.ParseInt: parsing "zz": invalid syntax
+main.main (
+go_errors.kt:23)

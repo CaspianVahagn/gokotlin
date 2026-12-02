@@ -120,3 +120,21 @@ public fun IntArray.withIndex(): Iterable<IndexedValue<Int>>
 public fun LongArray.withIndex(): Iterable<IndexedValue<Long>>
 public fun FloatArray.withIndex(): Iterable<IndexedValue<Float>>
 public fun DoubleArray.withIndex(): Iterable<IndexedValue<Double>>
+
+// Bytes and strings (S5-07): a Go `[]byte` of a binding stub is a `List<Byte>`, which is the same Go slice as a `ByteArray` (a `[]int8`, D3).
+
+/** The UTF-8 bytes of the string (a copy). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.EncodeToByteArray(\$0)")
+public fun String.encodeToByteArray(): ByteArray
+
+/** The string that the UTF-8 bytes spell (a copy). */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.DecodeToString(\$0)")
+public fun ByteArray.decodeToString(): String
+
+/** The bytes as a read-only list: the same slice, not a copy (a change of the array shows in the list, as in Kotlin). */
+@GoIntrinsic("\$0")
+public fun ByteArray.asList(): List<Byte>
+
+/** The bytes of the list as an array (a copy). */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun List<Byte>.toByteArray(): ByteArray

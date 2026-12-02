@@ -1,6 +1,7 @@
 package gokotlin.tests
 
 import gokotlin.driver.Driver
+import gokotlin.driver.GoBindings
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
@@ -14,6 +15,7 @@ import java.util.concurrent.Executors
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
+ * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`; null for a runner whose cases call no Go.
  */
 class GoldenRunner(
     private val goldenRoot: Path,
@@ -22,6 +24,7 @@ class GoldenRunner(
     private val updateGolden: Boolean = false,
     private val afterCompile: (Case, List<Path>) -> Unit = { _, _ -> },
     private val parallelism: Int = minOf(4, Runtime.getRuntime().availableProcessors()),
+    private val bindings: GoBindings? = null,
 ) {
     /** The frontend bridge is one-at-a-time (Q27); everything after compilation runs in parallel. */
     private val compileLock = Any()
@@ -53,7 +56,8 @@ class GoldenRunner(
         Files.createDirectories(out)
 
         // compile -> out/<case>/*.go
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, goldenRoot) }
+        val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, goldenRoot, stubs = stubs) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
@@ -196,7 +200,7 @@ fun main(args: Array<String>) {
     // several roots (golden + debug): one work directory per root, results concatenated in root order
     val results = goldens.flatMapIndexed { i, g ->
         val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
-        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update).runAll(only)
+        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update, bindings = GoBindings(Path.of("bind").toAbsolutePath(), work.resolve("_bindings"))).runAll(only)
     }
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)

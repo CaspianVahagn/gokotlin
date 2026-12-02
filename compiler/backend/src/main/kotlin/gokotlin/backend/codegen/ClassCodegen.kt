@@ -55,6 +55,9 @@ class GoArgs(val args: List<GoExpr>, val ellipsis: Boolean)
 interface ClassHost {
     fun pos(e: IrElement): SourcePos?
     fun unsupported(e: IrElement, what: String)
+
+    /** A diagnostic that is not about an unsupported construct (the message is as it is, at the position of [e]). */
+    fun problem(e: IrElement, what: String)
     fun goType(e: IrElement, t: IrType): GoType?
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
     fun functionBody(f: IrFunction, body: IrBlockBody): Block
@@ -109,6 +112,10 @@ interface ClassHost {
  */
 class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private val generics = Generics(host, names)
+    private val interfaces = GoInterfaces(host)
+
+    /** The methods that Go calls on the class being declared, for the members that implement a Go interface (S5-08): after the members, before the assertions. */
+    private val wrappers = ArrayList<GoDecl>()
 
     /** The anonymous object whose declaration is being generated (S3-17): its members read its captured values through its fields. */
     private var frame: IrClass? = null
@@ -130,8 +137,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun declare0(c: IrClass, decls: MutableList<GoDecl>) {
         if (c.kind == ClassKind.ANNOTATION_CLASS) return // an annotation (`@DslMarker`, S3-15) only informs the frontend: no Go form
         val typeName = names.type(c) ?: return
+        wrappers.clear()
         names.anonymousObject(c)?.problem?.let { (at, what) -> host.unsupported(at, what); return }
         if (!supported(c)) return
+        if (!implementsGoInterfaces(c)) return
         if (c.isValue) { declareValue(c, typeName, decls); return }
         if (c.kind == ClassKind.INTERFACE) { declareInterface(c, typeName, decls); return }
         if (c.kind == ClassKind.ENUM_CLASS) { declareEnum(c, typeName, decls); return }
@@ -211,6 +220,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             decls += ctors
         }
         decls += members
+        decls += wrappers.toList()
+        wrappers.clear()
+        // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
+        for (t in c.superTypes) if (TypeMapper.goClass(t)?.let { GoStub.isInterface(it) } == true) {
+            decls += VarDecl("_", host.goType(c, t) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
+        }
         if (isException(c)) decls += FuncDecl(Receiver(recv, self), "Kind", sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, "string")))),
             body = Block(listOf(Return(listOf(BasicLit.string(c.name.asString(), host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
         decls += sealedMarkers(c, recv, self)
@@ -641,6 +656,25 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p))
     }
 
+    /**
+     * Every method of a Go interface that [c] names has a member of [c] that implements it (S5-08). The frontend does not ask for it: the members of an `external`
+     * interface are not abstract, so a class that forgets one would reach `go vet` as "missing method"; this is the message at the class instead.
+     */
+    private fun implementsGoInterfaces(c: IrClass): Boolean {
+        val implemented = c.declarations.filterIsInstance<IrSimpleFunction>().filter { !it.isFakeOverride }.mapNotNull { GoImplements.stubMethod(it)?.name }.toSet()
+        var ok = true
+        for (iface in GoImplements.interfaces(c)) {
+            for (m in iface.declarations.filterIsInstance<IrSimpleFunction>()) {
+                val stub = GoStub.of(m)?.takeIf { it.recv == "interface" } ?: continue
+                if (stub.name !in implemented) {
+                    host.problem(c, "class ${c.name} does not implement ${stub.name} of the Go interface ${GoStub.of(iface)?.pkg}.${GoStub.of(iface)?.name} (member `${m.name}` is missing)")
+                    ok = false
+                }
+            }
+        }
+        return ok
+    }
+
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
         if (c.isValue) valueProblem(c)?.let { return no(it) }
@@ -654,7 +688,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.declarations.any { it is IrClass && !it.isCompanion } -> no("nested class in ${c.name} (a class inside a class is not supported yet)")
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
-            c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null } ->
+            // a Go interface of a binding stub (S5-08): a final class only (an open class would need the wrappers on its base struct and its `self`)
+            c.kind == ClassKind.CLASS && (TypeMapper.isOpenClass(c) || c.typeParameters.isNotEmpty()) && GoImplements.interfaces(c).isNotEmpty() ->
+                no("${if (TypeMapper.isOpenClass(c)) "open" else "generic"} class ${c.name} that implements a Go interface (S5-08: only a final class that is not generic does)")
+            c.kind != ClassKind.CLASS && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class does)")
+            c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null && TypeMapper.goClass(it)?.let { g -> GoStub.isInterface(g) } != true } ->
                 no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true
         }
@@ -663,8 +701,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun method(c: IrClass, f: IrSimpleFunction, recv: String, self: GoType, classTps: List<TypeParam> = emptyList()): FuncDecl? {
         if (f.typeParameters.isNotEmpty()) return liftedMember(c, f, recv, self, classTps)
         val name = names.method(f) ?: run { host.unsupported(f, "member ${f.name} has no Go name"); return null }
+        // a member that implements a method of a Go interface (S5-08) is a foreign override that the codegen knows
+        val goMethod = GoImplements.stubMethod(f)
         val foreign = f.overriddenSymbols.any { o -> !(o.owner.parent as? IrClass).let { it != null && isUserClass(it) } }
-        if (foreign && !StdlibMembers.overridesKnown(f)) {
+        if (foreign && goMethod == null && !StdlibMembers.overridesKnown(f)) {
             host.unsupported(f, "override of ${f.name} that is not a member of a class of the user's code (only toString / hashCode / equals of Any, S3-12, and compareTo of Comparable, S3-11)"); return null
         }
         // Go has no covariant results: an override must have the Go signature of the member it overrides (the library ones have fixed Go signatures)
@@ -676,6 +716,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             }
         }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
+        // the method that Go calls, next to the member (S5-08): written after the members of the class
+        if (goMethod != null && !GoImplements.isDirect(goMethod)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name) ?: return null
         return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f))
     }
 

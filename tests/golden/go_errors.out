@@ -1,0 +1,8 @@
+42
+true
+17
+caught: strconv.Atoi: parsing "x": invalid syntax
+true
+false
+true
+127
