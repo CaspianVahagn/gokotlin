@@ -19,14 +19,14 @@ Printing or templating a local `MutableList` works: `val xs = mutableListOf(1, 2
 - out: the rest of P-22
 
 ## Acceptance criteria
-- [ ] golden `print_mutable_collections`: the shapes above for `MutableList` (and set / map if relevant), output as Kotlin/JVM
-- [ ] no `(internal: ...)` message for any of them; existing golden `.go` byte-identical (list any change and why)
-- [ ] Q203 resolved; Definition of Done (CLAUDE.md) satisfied
+- [x] golden `print_mutable_collections`: the shapes above for `MutableList` (and set / map if relevant), output as Kotlin/JVM
+- [x] no `(internal: ...)` message for any of them; existing golden `.go` byte-identical (list any change and why)
+- [x] Q203 resolved; Definition of Done (CLAUDE.md) satisfied
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-02
+- Summary: `MutableLists` now counts whole-value reads as borrows (`println`/`print` argument, string-template part, `toString`/`hashCode`/`equals` receiver incl. the implicit `Any` cast, `==` operands); `IrToGo` reads a private list as the bare slice instead of the internal `unsupported`. `MutableSet`/`MutableMap` are Go maps with no boxing analysis: already fine. New golden `print_mutable_collections`.
+- Deviations from ticket/spec (+ ADR link): none. `ptr_field_index` workaround left as is (`.go` stays byte-identical). Changed existing `.go`: `data_class_collections` (`mutable := &[]int{1, 2}` is now `[]int{1, 2}`: it was only printed/compared, so it is private now).
+- Findings / open questions added to docs/open-questions.md: Q203 resolved
+- Verification: `./gradlew check :cli:test e2eTest --rerun-tasks --no-build-cache` (see report)

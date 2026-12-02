@@ -212,7 +212,7 @@ func main() {
 	fmt.Println(rt.ToString([]string{"a", "b"}))
 	fmt.Println(rt.Equals(map[int]struct{}{1: {}}, map[int]struct{}{1: {}}))
 	fmt.Println(rt.Equals(map[int]string{1: "a"}, map[int]string{1: "a"}))
-	mutable := &[]int{1, 2}
+	mutable := []int{1, 2}
 	fmt.Println(rt.Equals(mutable, []int{1, 2}))
 	fmt.Println("list: " + rt.ToString(mutable))
 }

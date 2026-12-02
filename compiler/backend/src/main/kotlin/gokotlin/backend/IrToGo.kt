@@ -993,7 +993,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
                 is IrGetValue -> classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
-                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value (internal: not boxed)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
+                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrCall -> call(e)
                 is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)
@@ -1659,6 +1659,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return Call(Selector(Ident(imports.use(Templates.RT)), "Ptr"), listOf(v), targs = if (natural) emptyList() else listOf(elem), pos = pos(e))
         }
 
+        /**
+         * A whole-value read that `MutableLists` models as a borrow (P-23): the text, equality or hash of the list. A private list is its bare
+         * slice there, which `rt.ToString` / `rt.Equals` / `rt.HashCode` accept like a boxed one; any other read of a private list is rejected by [expr].
+         */
+        private fun wholeRead(e: IrExpression): GoExpr? {
+            val inner = if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST) e.argument else e
+            if (inner is IrGetValue && lists.isPrivate(inner.symbol)) return local(inner, inner.symbol.owner)?.let { Ident(it, pos(inner)) }
+            return expr(e)
+        }
+
         /** An argument of an intrinsic: the slice of a `MutableList`, otherwise the plain expression. */
         private fun sliceOrExpr(a: IrExpression): GoExpr? = if (TypeMapper.isMutableList(a.type)) listValue(a) else expr(a)
 
@@ -1848,7 +1858,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a collection prints `[a, b]` / `{k=v}` (P-10, Q169): the run-time function reads the slice or map
-            if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -1890,7 +1900,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          */
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
             // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: the run-time function prints a collection as Kotlin does (P-10, Q169)
-            if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
+            if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(a) ?: return null), pos = pos(a))
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             val g = expr(a) ?: return null
@@ -2026,7 +2036,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
                 // two collections are equal by their elements (P-10, Q169)
                 if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isCollection(it.type) }) {
-                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(wholeRead(args[0]) ?: return null, wholeRead(args[1]) ?: return null), pos = p)
                     return if (kind.op == "!=") Unary("!", eq, p) else eq
                 }
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
@@ -2140,9 +2150,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
             return when (callee.name.asString()) {
-                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(c.arguments[0] ?: return null) ?: return null), pos = p)
-                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = p)
-                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), "HashCode"), listOf(expr(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
+                "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
                 else -> { unsupported(c, "call of ${callee.name} on a value of type Any"); null }
             }
         }

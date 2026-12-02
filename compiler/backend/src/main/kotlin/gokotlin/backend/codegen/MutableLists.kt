@@ -7,12 +7,16 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
@@ -91,14 +95,37 @@ class MutableLists(files: List<IrFile>) {
         override fun visitCall(expression: IrCall) {
             val callee = expression.symbol.owner
             val intrinsic = Builtins.intrinsic(callee) != null
-            for ((i, a) in expression.arguments.withIndex()) {
-                if (a !is IrGetValue) continue
+            for ((i, arg) in expression.arguments.withIndex()) {
+                // `xs.toString()` receives the list as `Any` through an implicit cast
+                val a = (if (arg is IrTypeOperatorCall && arg.operator == IrTypeOperator.IMPLICIT_CAST && readsWhole(callee, i)) arg.argument else arg) as? IrGetValue ?: continue
                 val param = callee.parameters.getOrNull(i)
                 // `mutableListOf(a)` keeps the list itself; an element of a read-only `List` type (`result.add(chunk)`, `result: MutableList<List<T>>`) is the slice (Q72)
                 val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !storedAsView(expression, param.type.classifierOrNull as IrTypeParameterSymbol)
-                if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type))) borrowed += a
+                if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type)) || readsWhole(callee, i)) borrowed += a
             }
             super.visitCall(expression)
+        }
+
+        /**
+         * True when argument [i] of [callee] is only read as a whole value: `println(xs)`, `xs.toString()` / `hashCode()` / `equals(ys)`,
+         * `xs == ys` (rt.ToString / rt.HashCode / rt.Equals look at the slice and keep nothing) (P-23, Q203).
+         */
+        private fun readsWhole(callee: IrFunction, i: Int): Boolean {
+            val name = callee.name.asString()
+            val pkg = (callee.parent as? IrPackageFragment)?.packageFqName?.asString()
+            val member = callee.parent is IrClass // `toString` of `Any`, or its fake override in `MutableList` / `Collection`
+            return when {
+                member -> name == "toString" || name == "hashCode" || name == "equals"
+                pkg == "kotlin.io" -> name == "println" || name == "print"
+                pkg == "kotlin.internal.ir" -> name == "EQEQ"
+                pkg == "kotlin" -> name == "toString" || name == "hashCode"
+                else -> false
+            }
+        }
+
+        override fun visitStringConcatenation(expression: IrStringConcatenation) {
+            for (a in expression.arguments) if (a is IrGetValue) borrowed += a
+            super.visitStringConcatenation(expression)
         }
 
         /** True when the type parameter [tp] of the member [call] calls is, at this call, a read-only list type (`E` of a `MutableList<List<Int>>`). */
