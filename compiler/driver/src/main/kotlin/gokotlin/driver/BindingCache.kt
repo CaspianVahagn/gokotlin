@@ -23,6 +23,9 @@ class BindingCache(
         /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
         const val SCHEMA_VERSION = 1
 
+        /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168). */
+        const val DATA_REVISION = 2
+
         /** `go env GOVERSION` of the `go` on PATH, e.g. `go1.27.2`. */
         fun goToolchainVersion(): String {
             val process = try {
@@ -86,7 +89,7 @@ class BindingCache(
     }
 
     private fun key(goVer: String, pkg: String, modHash: String, sumHash: String): String =
-        sha256("schema=$schemaVersion\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\n".toByteArray(StandardCharsets.UTF_8))
+        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\n".toByteArray(StandardCharsets.UTF_8))
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

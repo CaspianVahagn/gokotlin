@@ -51,3 +51,11 @@ fun deleteTodo(store: TodoStore, c: Context) {
     if (!store.delete(id)) return fail(c, StatusNotFound, "todo $id not found")
     c.status(StatusNoContent)
 }
+
+/** `GET /todos/:id/xml`: a Kotlin-built `gin.H` answered as XML (Q186: `encoding/xml` encodes a map only through `gin.H.MarshalXML`). */
+fun xmlSummary(store: TodoStore, c: Context) {
+    val id = idOf(c) ?: return fail(c, StatusBadRequest, "bad id")
+    val found = store.get(id) as? Lookup.Found ?: return fail(c, StatusNotFound, "todo $id not found")
+    val summary: H = mapOf("title" to found.todo.title, "done" to found.todo.done)
+    c.xml(StatusOK, summary)
+}

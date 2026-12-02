@@ -32,3 +32,11 @@ public annotation class GoName(
     val params: String = "",
     val returns: String = "",
 )
+
+/**
+ * The Go named type behind a plain Kotlin type that a binding stub writes as a typealias (`typealias H = @GoNamedType("gin", ...) Map<String, Any?>`, ADR-0013): a
+ * value of the alias that meets a Go parameter of another type (an `any`) is converted to the named type (`gin.H(m)`), so that the Go side methods (`MarshalXML`,
+ * `MarshalJSON`) are found (Q186, ADR-0018). The IR keeps no typealias abbreviation, a type annotation is what survives. User code does not write it.
+ */
+@Target(AnnotationTarget.TYPE)
+public annotation class GoNamedType(val name: String, val pkg: String)

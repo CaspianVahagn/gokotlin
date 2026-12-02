@@ -18,6 +18,7 @@ fun newRouter(store: TodoStore): Engine {
     })
     r.get("/todos", { c -> listTodos(store, c) })
     r.get("/todos/:id", { c -> getTodo(store, c) })
+    r.get("/todos/:id/xml", { c -> xmlSummary(store, c) })
     r.post("/todos", { c -> createTodo(store, c) })
     r.patch("/todos/:id", { c -> patchTodo(store, c) })
     r.delete("/todos/:id", { c -> deleteTodo(store, c) })

@@ -234,6 +234,20 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.RuneReader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.RuneScanner",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -386,6 +400,12 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
         }
       ]
     },

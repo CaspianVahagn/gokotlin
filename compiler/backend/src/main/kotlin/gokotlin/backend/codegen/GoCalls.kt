@@ -21,7 +21,11 @@ import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 
 /**
  * S5-07: calls of the Go binding stubs (`external` declarations that carry `@gokotlin.GoName`, S5-04, ADR-0009) as Go. The stub says what the Go declaration
@@ -179,7 +183,7 @@ class GoCalls(private val host: ClassHost) {
             val a = c.arguments.getOrNull(i)
             if (param.varargElementType == null) {
                 if (a == null) { host.unsupported(c, "call of ${callee.name} without an argument for '${param.name}'"); return null }
-                args += convertArgument(host.exprAs(a, param.type) ?: return null, token, c, stub) ?: return null
+                args += aliasConverted(convertArgument(host.exprAs(a, param.type) ?: return null, token, c, stub) ?: return null, a, param.type, token, c)
                 continue
             }
             if (a == null) continue // no element: an empty Go variadic
@@ -193,6 +197,27 @@ class GoCalls(private val host: ClassHost) {
         }
         return GoArgs(args, ellipsis)
     }
+
+    /**
+     * Q186: a Kotlin value whose declared type is the alias of a named Go map / slice / func type (`val h: H`, `gin.H`) that is passed where the Go parameter is not that
+     * type (an `any`) is converted to the named Go type, `gin.H(h)`, so that the Go side methods (`MarshalXML`, `MarshalJSON`) are found. The type of the argument has the
+     * alias as its abbreviation (or the variable it reads does).
+     */
+    private fun aliasConverted(go: GoExpr, arg: IrExpression, paramType: IrType, token: String, at: IrElement): GoExpr {
+        if (token.isNotEmpty() || goAlias(paramType) != null) return go
+        val alias = goAlias(arg.type) ?: ((arg as? IrGetValue)?.symbol?.owner as? IrValueDeclaration)?.type?.let { goAlias(it) } ?: return go
+        return Conversion(GoType.Named(host.importPkg(alias.pkg), alias.name), go, host.pos(at))
+    }
+
+    /** The Go type that the type annotation `@GoNamedType` of [t] names (the expansion of a stub alias such as `gin.H`), or null. */
+    private fun goAlias(t: IrType): GoNamed? {
+        val ann = t.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoNamedType" } ?: return null
+        val callee = ann.symbol.owner
+        fun str(name: String) = callee.parameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { (ann.arguments.getOrNull(it) as? IrConst)?.value as? String }.orEmpty()
+        return GoNamed(str("pkg"), str("name")).takeIf { it.pkg.isNotEmpty() && it.name.isNotEmpty() }
+    }
+
+    private class GoNamed(val pkg: String, val name: String)
 
     private fun convertArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub): GoExpr? = when (token) {
         "" -> arg

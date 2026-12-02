@@ -152,7 +152,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-08 | Exception and control-flow gaps | R-01 | scout |
 | [x] | P-09 | Class model gaps, phase 1: enum entry bodies, `fun interface` SAM, checked `lateinit`, lazy companions, default `toString` (refined) | R-01, P-16 | scout |
 | [x] | P-10 | Collections and stdlib gaps, phase 1: statement intrinsics as values, `append` chains, `sumOf`, `Array` API, data classes with collections (refined) | R-01 | scout |
-| [ ] | P-11 | Go interop gaps, phase 1: named Go types kept (`gin.H`), cross-package interface `implements`, `use` on `io.Closer`, `ptr` of fields (refined) | R-01 | scout |
+| [x] | P-11 | Go interop gaps, phase 1: named Go types kept (`gin.H`), cross-package interface `implements`, `use` on `io.Closer`, `ptr` of fields (refined) | R-01 | scout |
 | [ ] | P-12 | String and numeric semantics | R-01 | drone |
 | [ ] | P-13 | Smart casts, type tests and codegen polish | R-01 | scout |
 | [x] | P-14 | e2e: multi-package REST app on gin + modernc.org/sqlite (owner goal; gaps fixed or split into tickets) | R-01, S8-02, S5-10 | research → scout |

@@ -1,6 +1,9 @@
 package rt
 
-import "unsafe"
+import (
+	"runtime"
+	"unsafe"
+)
 
 // Helpers of the code generated for calls into Go (S5-07, docs/spec/06-go-interop.md). A Go function that returns a value and an `error` is called as
 // `rt.Must(f(args))`: Go passes the results of a call on as the arguments of another, so the call stays one expression, in whatever expression the Kotlin
@@ -155,7 +158,12 @@ func caught(err *error) {
 	}
 	t, ok := r.(Throwable)
 	if !ok {
-		panic(r)
+		// a Go runtime error (nil dereference, index out of range, ...) is the Kotlin exception of its kind, as in a `try` (ToThrowable, Q166); any other panic goes on
+		re, isRuntime := r.(runtime.Error)
+		if !isRuntime {
+			panic(r)
+		}
+		t = ToThrowable(re)
 	}
 	*err = t
 }

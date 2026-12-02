@@ -22,7 +22,11 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
 
     fun generate(): StubGenerator.PackageBody {
         val members = ArrayList<String>()
-        for (t in pkg.types) members += type(t)
+        for (t in pkg.types) {
+            val text = type(t)
+            members += text
+            if (!text.startsWith("// omitted") && (t.kind == "interface" || t.kind == "struct" || (t.kind == "named" && !isAliasable(t)))) closer(t)?.let { members += it }
+        }
         for (f in pkg.funcs) members += function(f)
         for (v in pkg.values) members += value(v)
         val source = if (pkg.module == "std" || pkg.module.isEmpty()) "standard library" else "module ${pkg.module}${if (pkg.moduleVersion.isEmpty()) "" else "@" + pkg.moduleVersion}"
@@ -63,12 +67,47 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     /** A method that exists for Go's own machinery (encoders call it), not for the program. */
     private fun isHook(name: String): Boolean = name.startsWith("Marshal") || name.startsWith("Unmarshal") || name == "GoString"
 
+    /**
+     * `use` of a Go value whose type has `Close() error` (`os.File`, `io.ReadCloser`, `sql.Rows`; Q145): the `use` of `kotlin.Closeable` written for this type, as an
+     * inline extension (the `close()` of the stub throws the `GoError` that Go returned, so the code is the one of `kotlin.use`). It is a member of the package of the
+     * type: `import go.os.*` (or `import go.os.use`) brings it in.
+     */
+    private fun closer(t: BindType): String? {
+        if (t.typeParams.isNotEmpty() || t.kind == "alias") return null
+        val close = t.methods.singleOrNull { it.name == "Close" } ?: return null
+        if (close.params.isNotEmpty() || close.variadic || close.results.size != 1 || !close.results[0].type.isError) return null
+        val self = NameMapper.escape(t.name)
+        return """
+            |/** Calls [block] with this resource and closes it afterwards (`Close()`, a returned `error` is thrown as a `GoError`), also when [block] throws; the result of [block] is returned. */
+            |public inline fun <GoRes : $self?, GoOut> GoRes.use(block: (GoRes) -> GoOut): GoOut {
+            |    var primary: Throwable? = null
+            |    try {
+            |        return block(this)
+            |    } catch (e: Throwable) {
+            |        primary = e
+            |        throw e
+            |    } finally {
+            |        if (this != null) {
+            |            if (primary == null) {
+            |                this.close()
+            |            } else {
+            |                try {
+            |                    this.close()
+            |                } catch (closeException: Throwable) {
+            |                    primary.addSuppressed(closeException)
+            |                }
+            |            }
+            |        }
+            |    }
+            |}""".trimMargin()
+    }
+
     private fun alias(t: BindType): String {
         val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.PARAM)
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
-        sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${target.removeSuffix("?").ifEmpty { target }}")
-        if (t.kind == "named" && t.methods.isNotEmpty()) sb.append("\n// omitted: methods of ${t.name} (${t.methods.joinToString(", ") { it.name }}): a Kotlin-built ${t.name} is a plain ${t.underlying?.kind ?: "value"} at run time and Go does not call them (a value that comes from Go keeps them)")
+        sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${if (t.kind == "named") "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\") " else ""}${target.removeSuffix("?").ifEmpty { target }}")
+        if (t.kind == "named" && t.methods.isNotEmpty()) sb.append("\n// omitted: methods of ${t.name} (${t.methods.joinToString(", ") { it.name }}): the program does not call them; Go does, on a ${t.name} value: the compiler converts a Kotlin-built ${t.name} where it is passed as an `any` (a value that comes from Go keeps them)")
         return sb.toString()
     }
 

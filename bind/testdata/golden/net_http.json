@@ -1087,6 +1087,36 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadCloser",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadSeekCloser",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadSeeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io/fs.File",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -3098,6 +3128,12 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
         }
       ]
     },

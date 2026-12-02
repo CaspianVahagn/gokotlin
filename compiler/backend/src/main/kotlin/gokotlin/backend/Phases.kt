@@ -8,6 +8,7 @@ import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
 import gokotlin.backend.lower.GoMultiResultLowering
+import gokotlin.backend.lower.GoPointerReceiverLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
 import gokotlin.backend.lower.LocalObjectLowering
@@ -35,7 +36,7 @@ fun interface GoktLowering {
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
  * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
- * calls), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
+ * calls), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * expression-to-statement (S1-02), which must stay last (but for the next one) because it flattens the blocks the earlier passes leave behind, then [GoMultiResultLowering] (S5-07: `val (a, b) = f()` of a Go function with several results is `a, b := f()`).
  * `try` / `catch` / `finally` and `throw` (S4-02) have no pass of their own either: [ExpressionToStatementLowering] gives a `try` expression its result temporary, and IrToGo makes the func literal with `defer` / `recover` and the flags of `return` / `break` / `continue` that leave it (ADR-0008); `FinallyBlocksLowering` of backend.common is not used (Q132).
@@ -47,7 +48,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), DefaultArgsLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
+        InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

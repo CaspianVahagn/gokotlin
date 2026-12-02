@@ -50,10 +50,17 @@ class GoBindings(
             val goMod = module.resolve("go.mod")
             if (!Files.isRegularFile(goMod)) Files.writeString(goMod, "module goldencase\n\ngo 1.27\n")
             val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary()), BindingCache.Companion::goToolchainVersion, log = log)
-            val json = cache.bind(module, packages)
+            var json = cache.bind(module, packages)
+            // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
+            val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
+            if (extra.isNotEmpty()) json = cache.bind(module, (packages + extra).sorted())
             return StubGenerator.generate(json, workDir.resolve("bindings").resolve(case))
         }
     }
+
+    /** The packages of the interfaces that the interface types of [json] implement (the interface-to-interface `implements` of `gokt-bind`), sorted. */
+    private fun implementedPackages(json: List<Path>): List<String> =
+        json.flatMap { f -> gokotlin.driver.stubgen.BindPackage.parse(Files.readString(f)).types.filter { it.kind == "interface" }.flatMap { t -> t.implements.map { it.iface.substringBeforeLast('.') } } }.distinct().sorted()
 
     /**
      * The problems of the `@file:GoBlankImport("path")` annotations of [sources] (ADR-0013), rendered like diagnostics (`file.kt:1:1: error: ...`, files shown

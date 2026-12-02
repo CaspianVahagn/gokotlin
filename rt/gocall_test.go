@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"os"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -172,9 +174,43 @@ func TestTryReturnsTheThrownExceptionAsTheError(t *testing.T) {
 	if _, _, _, err := Try3(func() (int, string, bool) { panic(ex) }); err != error(ex) {
 		t.Fatalf("Try3 = %v", err)
 	}
-	// a Go error that is not a Throwable (a nil dereference, a foreign panic) is not Kotlin's: it goes on
+	// a panic that is neither an exception nor a runtime error is not Kotlin's: it goes on
 	r := catch(func() { _ = TryErr(func() { panic("not kotlin") }) })
 	if r.panicked != "not kotlin" {
 		t.Fatalf("a foreign panic was swallowed: %v", r.panicked)
+	}
+}
+
+// A Go runtime error inside a member that Go called is the Kotlin exception of its kind in the error, as in a `try` (Q166).
+func TestTryConvertsRuntimeErrors(t *testing.T) {
+	var nilPtr *struct{ x int }
+	var xs []int
+	i := 3
+	zero := 0
+	var iface any = "s"
+	tests := []struct {
+		name string
+		run  func() error
+		want string // the Kotlin class name of the exception
+	}{
+		{"nil dereference", func() error { return TryErr(func() { _ = nilPtr.x }) }, "NullPointerException"},
+		{"index out of range", func() error { return TryErr(func() { _ = xs[i] }) }, "IndexOutOfBoundsException"},
+		{"division by zero", func() error { return TryErr(func() { _ = 1 / zero }) }, "ArithmeticException"},
+		{"failed assertion", func() error { return TryErr(func() { _ = iface.(int) }) }, "ClassCastException"},
+		{"Try", func() error { _, err := Try(func() int { return xs[i] }); return err }, "IndexOutOfBoundsException"},
+		{"Try2", func() error { _, _, err := Try2(func() (int, int) { return xs[i], 1 }); return err }, "IndexOutOfBoundsException"},
+		{"Try3", func() error { _, _, _, err := Try3(func() (int, int, int) { return xs[i], 1, 2 }); return err }, "IndexOutOfBoundsException"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.run()
+			th, ok := err.(Throwable)
+			if !ok {
+				t.Fatalf("err = %T %v, want an exception", err, err)
+			}
+			if got := reflect.TypeOf(th).Elem().Name(); !strings.Contains(got, tc.want) {
+				t.Fatalf("exception %s, want %s", got, tc.want)
+			}
+		})
 	}
 }

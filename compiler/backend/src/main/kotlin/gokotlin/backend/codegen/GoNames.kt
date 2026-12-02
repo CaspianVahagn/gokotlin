@@ -105,7 +105,7 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet()) {
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
 
@@ -135,6 +135,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private val anonymous = HashMap<IrClass, AnonymousAnalysis>()
     /** The struct field of a captured value of an anonymous object (`k`), filled with the members. */
     private val captureFields = HashMap<CaptureKey, String>()
+
+    /** True for the qualifier of a Go package that generated code imports: the fixed list of [GoNameRules.IMPORT_QUALIFIERS] and the Go packages that the program names (Q161). */
+    private fun isQualifier(n: String): Boolean = n in GoNameRules.IMPORT_QUALIFIERS || n in goQualifiers
 
     /** The names of the Go packages of a multi-package project: a local of that name would hide the import (S8-02). */
     private val packageQualifiers: Set<String> =
@@ -245,7 +248,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The constructor parameter that sets [captureField] (`k_`): a name that no package-level name of the Go package takes, nor the receiver. */
     fun captureParam(c: IrClass, d: IrDeclaration): String? = captureField(c, d)?.let { field ->
         var n = field
-        while (n in packageLevelNames || n in GoNameRules.IMPORT_QUALIFIERS || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
+        while (n in packageLevelNames || isQualifier(n) || GoNameRules.needsEscape(n) || n == receiver(c)) n += "_"
         n
     }
 
@@ -335,7 +338,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The Go name of the receiver of the methods and the constructor of [c]: no local of those bodies is called like it. */
     fun receiver(c: IrClass): String = if (c.kind == ClassKind.ENUM_ENTRY) enumOfEntry(c)?.let(::receiver) ?: "o" else receivers.getOrPut(c) {
         var n = if (c.kind == ClassKind.INTERFACE) "self" else c.name.asString().firstOrNull { it.isLetter() }?.lowercaseChar()?.toString() ?: "r"
-        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS || n in packageLevelNames) n += "_"
+        while (!GoSyntax.isValidIdentifier(n) || GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames) n += "_"
         n
     }
 
@@ -346,7 +349,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     fun typeParam(tp: IrTypeParameter): String = typeParams.getOrPut(tp) {
         var n = GoNameRules.sanitize(tp.name.asString())
-        if (GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS || n in packageLevelNames) n += "_"
+        if (GoNameRules.needsEscape(n) || isQualifier(n) || n in packageLevelNames) n += "_"
         val around = generateSequence(tp.parent.let { (it as? IrDeclaration)?.parent }) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrTypeParametersContainer>().flatMap { it.typeParameters }.toList()
         while (around.any { it !== tp && typeParam(it) == n }) n += "_"
         n
@@ -784,7 +787,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (r in roots) r.accept(visitor, null)
         if (found.isEmpty()) return
         val shown = found.filter { isNamed(it) }
-        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && n !in GoNameRules.IMPORT_QUALIFIERS && n !in packageQualifiers && n !in packageLevelNames && n !in reserved
+        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && !isQualifier(n) && n !in packageQualifiers && n !in packageLevelNames && n !in reserved
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()

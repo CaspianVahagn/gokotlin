@@ -1,0 +1,1 @@
+go_iface_inherited.kt:8:1: error: unsupported: class Sink gets Write of the Go interface io.Writer only from a superclass (member `write` is inherited): declare it in Sink itself

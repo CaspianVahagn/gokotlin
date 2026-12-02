@@ -30,3 +30,14 @@ fun main() {
     inTry()
     asValue()
 }
+
+// a map element and a computed property have no Go address
+class Box(val items: Map<String, Int>) {
+    val doubled: Int get() = items.size * 2
+}
+
+fun notAddressable(b: Box): Int {
+    val p = ptr(b.items["a"])
+    val q = ptr(b.doubled)
+    return deref(p)!! + deref(q)
+}

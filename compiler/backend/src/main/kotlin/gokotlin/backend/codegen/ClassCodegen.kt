@@ -1070,15 +1070,20 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * interface are not abstract, so a class that forgets one would reach `go vet` as "missing method"; this is the message at the class instead.
      */
     private fun implementsGoInterfaces(c: IrClass): Boolean {
-        val implemented = c.declarations.filterIsInstance<IrSimpleFunction>().filter { !it.isFakeOverride }.mapNotNull { GoImplements.stubMethod(it)?.name }.toSet()
+        val own = c.declarations.filterIsInstance<IrSimpleFunction>()
+        val implemented = own.filter { !it.isFakeOverride }.mapNotNull { GoImplements.stubMethod(it)?.name }.toSet()
+        // a member that the class inherits from a Kotlin superclass satisfies the Kotlin compiler, but Go sees no method of the class (Q165)
+        val inherited = own.filter { f -> f.isFakeOverride && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let { !GoStub.isStubClass(it) } == true } }.mapNotNull { f -> GoImplements.stubMethod(f)?.name?.let { it to f } }.toMap()
         var ok = true
         for (iface in GoImplements.interfaces(c)) {
+            val ifaceName = "${GoStub.of(iface)?.pkg}.${GoStub.of(iface)?.name}"
             for (m in iface.declarations.filterIsInstance<IrSimpleFunction>()) {
                 val stub = GoStub.of(m)?.takeIf { it.recv == "interface" } ?: continue
-                if (stub.name !in implemented) {
-                    host.problem(c, "class ${c.name} does not implement ${stub.name} of the Go interface ${GoStub.of(iface)?.pkg}.${GoStub.of(iface)?.name} (member `${m.name}` is missing)")
-                    ok = false
-                }
+                if (stub.name in implemented) continue
+                val from = inherited[stub.name]
+                host.unsupported(c, if (from != null) "class ${c.name} gets ${stub.name} of the Go interface $ifaceName only from a superclass (member `${m.name}` is inherited): declare it in ${c.name} itself"
+                    else "class ${c.name} does not implement ${stub.name} of the Go interface $ifaceName (member `${m.name}` is missing)")
+                ok = false
             }
         }
         return ok

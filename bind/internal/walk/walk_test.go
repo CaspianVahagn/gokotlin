@@ -70,6 +70,9 @@ func TestStdlibImplements(t *testing.T) {
 	}{
 		{"strings", "Builder", model.Implements{Iface: "io.Writer", ViaPointer: true}},
 		{"strings", "Reader", model.Implements{Iface: "io.Reader", ViaPointer: true}},
+		// interface to interface across packages (Q168)
+		{"net/http", "ResponseWriter", model.Implements{Iface: "io.Writer"}},
+		{"io", "ReadWriter", model.Implements{Iface: "io.Reader"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.pkg+"."+tc.typ, func(t *testing.T) {
@@ -81,6 +84,17 @@ func TestStdlibImplements(t *testing.T) {
 			}
 			t.Errorf("%v lacks %v", got, tc.want)
 		})
+	}
+}
+
+func TestInterfaceImplementsExcludesSelfAndEqualSets(t *testing.T) {
+	for _, in := range find(t, loadPkg(t, "io"), "ReadWriter").Implements {
+		if in.Iface == "io.ReadWriter" {
+			t.Errorf("an interface implements itself: %v", in)
+		}
+	}
+	for _, in := range find(t, loadPkg(t, "io"), "Reader").Implements {
+		t.Errorf("io.Reader has one method, nothing is smaller: %v", in)
 	}
 }
 

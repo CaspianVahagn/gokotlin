@@ -72,13 +72,40 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
-        val names = GoNaming(userFiles, packages)
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles))
         val referenced = referencedInline(userFiles)
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam) {
             val lists = MutableLists(userFiles)
             userFiles.map { FileGen(it, users, names, referenced, lists).generate() }
         }
+    }
+
+    /**
+     * The local qualifiers of the Go packages that the program names (a call, a constructor or a type of a binding stub): a local of the program is not called like
+     * one of them, it would hide the import (`val json = 1` next to `json.Marshal`, Q161).
+     */
+    private fun goQualifiers(files: List<IrFile>): Set<String> {
+        val found = java.util.TreeSet<String>()
+        fun type(t: org.jetbrains.kotlin.ir.types.IrType) {
+            val simple = t as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: return
+            (simple.classifier.owner as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { c -> GoStub.of(c)?.pkg?.takeIf { it.isNotEmpty() }?.let { found += ImportRegistry.defaultName(it) } }
+            for (a in simple.arguments) (a as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.let { type(it.type) }
+        }
+        for (f in files) f.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitCall(expression: IrCall) {
+                GoStub.packageOf(expression.symbol.owner)?.let { found += ImportRegistry.defaultName(it) }
+                super.visitCall(expression)
+            }
+            override fun visitConstructorCall(expression: org.jetbrains.kotlin.ir.expressions.IrConstructorCall) {
+                GoStub.packageOf(expression.symbol.owner)?.let { found += ImportRegistry.defaultName(it) }
+                super.visitConstructorCall(expression)
+            }
+            override fun visitVariable(declaration: org.jetbrains.kotlin.ir.declarations.IrVariable) { type(declaration.type); super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: org.jetbrains.kotlin.ir.declarations.IrValueParameter) { type(declaration.type); super.visitValueParameter(declaration) }
+        }, null)
+        return found
     }
 
     /**
@@ -1409,6 +1436,21 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return if (diagnostics.all.size == reported) out else null
         }
 
+        /** The read of a property of a class of the program that has a backing field and a default getter: Go's `p.field`. */
+        private fun isFieldRead(c: IrCall): Boolean {
+            val getter = c.symbol.owner
+            val property = getter.correspondingPropertySymbol?.owner ?: return false
+            return property.getter === getter && property.backingField != null && getter.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !goCalls.handles(getter) && classes.isMember(getter)
+        }
+
+        /** `xs[i]` of a `List`, `MutableList` or `Array` (a Go slice or array element; the element of a `Map` is not addressable in Go). */
+        private fun isElementRead(c: IrCall): Boolean {
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "get" || c.arguments.size != 2) return false
+            val receiver = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return false
+            return receiver == "kotlin.collections.List" || receiver == "kotlin.collections.MutableList" || receiver == "kotlin.Array"
+        }
+
         private fun call(c: IrCall): GoExpr? {
             val callee = c.symbol.owner
             val p = pos(c)
@@ -1416,7 +1458,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             when (kotlinFunction(c)) {
                 "defer", "go", "send", "select" -> { unsupported(c, "`${callee.name}` used as a value (it is a statement, S5-05)"); return null }
                 // `ptr(x)` is `&x`: Go takes the address of a variable only
-                "ptr" -> if (args.singleOrNull() !is IrGetValue) { unsupported(c, "`ptr` of an expression that is not a variable (a Go address needs a variable: a local or a parameter, S5-05)"); return null }
+                // a field of a class of the program (`ptr(p.count)`) and an element of a list or an array (`ptr(xs[i])`) are addressable as well (Q152)
+                "ptr" -> {
+                    val operand = args.singleOrNull()
+                    if (operand !is IrGetValue) {
+                        val addressable = (operand as? IrCall)?.takeIf { isFieldRead(it) || isElementRead(it) }?.let { expr(it) }?.takeIf { it is Selector || it is Index }
+                        if (addressable == null) { unsupported(c, "`ptr` of an expression that is not addressable (Go takes the address of a variable, a field of a class of the program or an element of a list or an array: `ptr(x)`, `ptr(p.field)`, `ptr(xs[i])`; S5-05)"); return null }
+                        return Unary("&", addressable, p)
+                    }
+                }
             }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)

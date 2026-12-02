@@ -27,6 +27,11 @@ import (
 //   - sealed (has unexported methods) and declared in another package than T.
 //
 // Generic named types T are skipped as well (no canonical instantiation).
+//
+// An interface type T records the interfaces with strictly fewer methods that it
+// includes (`net/http.ResponseWriter` is an `io.Writer`), the interface-to-interface
+// edge of the stub generator (Q168); the interface itself and interfaces with the
+// same method set are left out (they would extend each other).
 // Implements entries are sorted by interface path, then viaPointer.
 func addImplements(out *model.Package, pkg *packages.Package) {
 	ifaces := ifacesInScope(pkg)
@@ -36,7 +41,7 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 	scope := pkg.Types.Scope()
 	for i := range out.Types {
 		t := &out.Types[i]
-		if t.Kind != "named" && t.Kind != "struct" || len(t.TypeParams) > 0 {
+		if t.Kind != "named" && t.Kind != "struct" && t.Kind != "interface" || len(t.TypeParams) > 0 {
 			continue
 		}
 		named, ok := scope.Lookup(t.Name).Type().(*types.Named)
@@ -44,8 +49,12 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 			continue
 		}
 		ptr := types.NewPointer(named)
+		self, _ := named.Underlying().(*types.Interface)
 		for _, in := range ifaces {
 			if in.sealed && in.pkgPath != pkg.PkgPath {
+				continue
+			}
+			if t.Kind == "interface" && (self == nil || in.iface.NumMethods() >= self.NumMethods()) {
 				continue
 			}
 			switch {

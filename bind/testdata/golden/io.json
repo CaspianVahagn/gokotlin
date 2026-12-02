@@ -87,6 +87,12 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.ByteReader",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -601,6 +607,16 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -712,6 +728,28 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadCloser",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadSeeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -803,6 +841,16 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": false
         }
       ]
     },
@@ -910,6 +958,32 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadCloser",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadWriter",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.WriteCloser",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
         }
       ]
     },
@@ -1041,6 +1115,32 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.ReadSeeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.ReadWriter",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.WriteSeeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -1128,6 +1228,16 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
         }
       ]
     },
@@ -1359,6 +1469,12 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.RuneReader",
+          "viaPointer": false
         }
       ]
     },
@@ -1696,6 +1812,16 @@
             }
           ]
         }
+      ],
+      "implements": [
+        {
+          "iface": "io.Closer",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
+        }
       ]
     },
     {
@@ -1787,6 +1913,16 @@
               }
             }
           ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Seeker",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
         }
       ]
     },

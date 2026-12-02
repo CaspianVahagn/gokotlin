@@ -281,7 +281,7 @@ class StubGeneratorTest {
         val ctx = named("Context", "gin")
         val text = one("context", types = namedType("CancelFunc", func()) + "," + namedType("HandlerFunc", func(params = p("c", ptr(ctx)))) + "," + struct("Context"),
             funcs = fn("Handle", params = p("h", named("HandlerFunc", "context"))))
-        assertHas(text, "public typealias CancelFunc = () -> Unit", "public typealias HandlerFunc = (go.gin.Context) -> Unit", "fun handle(h: HandlerFunc)")
+        assertHas(text, "public typealias CancelFunc = @gokotlin.GoNamedType(name = \"CancelFunc\", pkg = \"context\") () -> Unit", "public typealias HandlerFunc = @gokotlin.GoNamedType(name = \"HandlerFunc\", pkg = \"context\") (go.gin.Context) -> Unit", "fun handle(h: HandlerFunc)")
         assertLacks(text, "class CancelFunc", "class HandlerFunc")
     }
 
@@ -298,11 +298,26 @@ class StubGeneratorTest {
             namedType("Names", slice(string), methods = method("UnmarshalJSON", params = p("b", slice(basic("uint8"))), results = p("", error))) + "," +
             namedType("Raw", slice(basic("uint8"))),
             funcs = fn("Render", params = p("h", named("H", "gin"))))
-        assertHas(text, "public typealias H = Map<String, Any?>", "// omitted: methods of H (MarshalXML): a Kotlin-built H is a plain map at run time and Go does not call them", "fun render(h: H)", "public external class Header {")
+        assertHas(text, "public typealias H = @gokotlin.GoNamedType(name = \"H\", pkg = \"gin\") Map<String, Any?>", "// omitted: methods of H (MarshalXML): the program does not call them; Go does, on a H value: the compiler converts a Kotlin-built H where it is passed as an `any`", "fun render(h: H)", "public external class Header {")
         assertLacks(text, "class H ")
-        assertHas(text, "public typealias Names = List<String>")
+        assertHas(text, "public typealias Names = @gokotlin.GoNamedType(name = \"Names\", pkg = \"gin\") List<String>")
         // a slice of bytes needs a conversion: not an alias
         assertHas(text, "public external class Raw")
+    }
+
+    @Test fun `a type with Close returning an error gets a use extension, another Close does not (Q145)`() {
+        val text = one("p", types = struct("File", methods = method("Close", results = p("", error))) + "," + struct("Pipe", methods = method("Close")) + "," +
+            struct("Conn", methods = method("Close", params = p("n", int), results = p("", error))))
+        assertHas(text, "public inline fun <GoRes : File?, GoOut> GoRes.use(block: (GoRes) -> GoOut): GoOut {", "this.close()", "primary.addSuppressed(closeException)")
+        assertLacks(text, "GoRes : Pipe?", "GoRes : Conn?")
+    }
+
+    @Test fun `an interface extends the interfaces of another bound package with fewer methods (Q168)`() {
+        val rw = """{"name":"ResponseWriter","kind":"interface","methods":[${method("Write", params = p("b", slice(basic("uint8"))), results = p("n", int) + "," + p("", error))},${method("Header")},${method("WriteHeader", params = p("c", int))}],"implements":[${impl("io.Writer")},${impl("net/http.ResponseWriter")}]}"""
+        val w = """{"name":"Writer","kind":"interface","methods":[${method("Write", params = p("b", slice(basic("uint8"))), results = p("n", int) + "," + p("", error))}]}"""
+        val files = gen(pkg("net/http", types = rw), pkg("io", types = w))
+        assertHas(files.getValue("go/net/http.kt"), "public external interface ResponseWriter : go.io.Writer {", "public override fun write(")
+        assertLacks(files.getValue("go/net/http.kt"), "go.net.http.ResponseWriter")
     }
 
     @Test fun `a variadic parameter is a vararg of the element type`() {

@@ -2,6 +2,7 @@ package gin_sqlite_test
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -121,5 +122,29 @@ func TestMiddlewareCountsRequests(t *testing.T) {
 	res := do(t, srv, "GET", "/todos", "", nil)
 	if got := res.Header.Get("X-Request-Count"); got != "2" {
 		t.Fatalf("X-Request-Count = %q, want 2", got)
+	}
+}
+
+// TestXMLOfKotlinBuiltH: the handler answers c.XML with a Kotlin-built gin.H; encoding/xml encodes a map only through gin.H.MarshalXML (Q186).
+func TestXMLOfKotlinBuiltH(t *testing.T) {
+	srv := newServer(t)
+	do(t, srv, "POST", "/todos", `{"title":"write tests"}`, nil)
+	res, err := http.Get(srv.URL + "/todos/1/xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var sb strings.Builder
+	if _, err := io.Copy(&sb, res.Body); err != nil {
+		t.Fatal(err)
+	}
+	body := sb.String()
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "xml") {
+		t.Fatalf("xml: %d %q %q", res.StatusCode, res.Header.Get("Content-Type"), body)
+	}
+	for _, want := range []string{"<title>write tests</title>", "<done>false</done>"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("xml body %q lacks %s", body, want)
+		}
 	}
 }
