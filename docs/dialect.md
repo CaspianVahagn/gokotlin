@@ -161,7 +161,7 @@ fun sum(vararg xs: Int)                       // sum(1, 2) / sum(*arr)  -> sum(1
 - `vararg x: T` is the Go variadic `x ...T` (inside the function `x` is `[]T`; `Array<T>` / `IntArray` are Go slices). Elements are separate arguments, `*arr` alone is `arr...`, a mix is `append(append([]T{a}, arr...), b)...`.
 - **Difference:** `f(*arr)` passes the slice itself (`arr...`), Kotlin copies the array: a callee that writes into its `vararg` parameter changes the caller's array. A spread mixed with other elements does copy.
 - A `vararg` parameter that is not the last one is reported as unsupported (a Go variadic is last; pass the following parameters positionally by reordering the declaration).
-- Arrays are Go slices: `arrayOf` / `intArrayOf` ... literals, `IntArray(n)` (and the other primitive arrays) is `make([]int, n)`, `size`, `a[i]`, `a[i] = v`, `a.indices`, `for (x in a)`, `a.withIndex()`. The rest of the array API (`copyOf`, `fill`, `Array(n) { }`) is not there yet (Q53).
+- Arrays are Go slices: `arrayOf` / `intArrayOf` ... literals, `IntArray(n)` (and the other primitive arrays) is `make([]int, n)`, `size`, `a[i]`, `a[i] = v`, `a.indices`, `for (x in a)`, `a.withIndex()`. `Array(n) { i -> ... }` and `IntArray(n) { }` (a `make` and a loop), `arrayOfNulls<T>(n)`, `copyOf()`, `copyOf(n)` (primitive arrays), `copyOfRange(from, to)`, `fill(v, from, to)`, `contentEquals`, `contentToString()` and `toList()` (a copy; P-10, Q69). A `Array<T>.copyOf(n)` (its result is `Array<T?>`), `sort`, `sum`, `toTypedArray` ... are not there yet (Q53). `contentEquals` on a `Double` / `Float` array equals NaN to NaN, as Kotlin does (`rt.Equals`); `copyOfRange` with a `to` beyond the size is a Go slice-bounds panic.
 - Defaults of constructors work like those of functions (filled in at the call, S3-01); defaults of interface or override methods (S3-05, S3-06) and `@GoOverloads` exports are later tickets.
 
 ### Names (S1-10)
@@ -250,7 +250,9 @@ function. Guarantees and limits:
 | `x in xs`, `x !in xs`, `xs.indexOf(x)` | `slices.Contains(xs, x)`, `!slices.Contains(xs, x)`, `slices.Index(xs, x)` |
 | `m[k] = v`, `m.put(k, v)`, `m.remove(k)`, `m.clear()`, `m.size` | `m[k] = v`, `m[k] = v`, `delete(m, k)`, `clear(m)`, `len(m)` |
 | `m.containsKey(k)`, `m.getOrDefault(k, d)`, `s.contains(x)` | `rt.HasKey(m, k)`, `rt.GetOrDefault(m, k, d)`, `rt.HasKey(s, x)` |
-| `m.getOrPut(k) { v }`, `m.getValue(k)` | `if !rt.HasKey(m, k) { m[k] = v }` then `m[k]`, `m[k]` |
+| `m.getOrPut(k) { v }`, `m.getValue(k)` | `if !rt.HasKey(m, k) { m[k] = v }` then `m[k]`, `rt.GetValue(m, k)` (a missing key throws `NoSuchElementException`: `Key k is missing in the map.`) |
+| `val x = xs.removeAt(i)`, `xs.set(i, v)`, `if (s.add(x))`, `s.remove(x)`, `m.put(k, v)`, `m.remove(k)`, `xs.add(v)`, `xs.addAll(ys)` as values | the value is read before the statement: `x := xs[i]; xs = slices.Delete(xs, i, i+1)`, `_t1 := !rt.HasKey(s, x); s[x] = struct{}{}; if _t1 {`, `old := rt.Lookup(m, k); m[k] = v`; `add` is `true`, `addAll` is `len(ys) != 0` |
+| printing, `"$xs"`, `xs.toString()`, `xs == ys`, `xs.hashCode()` | `rt.ToString(xs)` (`[a, b]`; a map `{k=v}`), `rt.Equals(xs, ys)` (by elements, `Set` and `Map` by entries), `rt.HashCode(xs)` (Kotlin's hash of a list / set / map); a data class with `List` / `Set` / `Map` fields has the structural `toString`, `equals`, `hashCode` (P-10, Q169) |
 | `s.add(x)`, `s.remove(x)`, `s.clear()` | `s[x] = struct{}{}`, `delete(s, x)`, `clear(s)` |
 | `buildList { add(1) }`, `buildMap { put(1, 2) }` | the body on a local `[]int` / `map[int]int`, no builder object |
 | `for (x in xs)` (list, set, array, string) | `for _, x := range xs` (a set: `for x := range s`) |
@@ -260,8 +262,9 @@ function. Guarantees and limits:
 - **Aliasing ([ADR-0004](adr/0004-mutablelist-representation.md)).** A `MutableList` is a reference, as in Kotlin: what a callee, a closure, a property or another variable adds is seen by the owner. A list that is passed to a function taking `MutableList`, assigned to another variable, stored in a property or in another collection is a pointer (`xs := &[]int{}`, `fill(xs)`, `*l = append(*l, 1)`); a local list that only the function itself uses stays a bare slice. Which one a variable is, is the compiler's choice and changes nothing observable.
 - A `List` parameter given a `MutableList` receives the slice as it is at the call; a `List` that is *kept* does not follow later `add`s of the list it came from. Keep the `MutableList` for that.
 - **Iteration order of maps and sets is Go's, unspecified and randomised (D14).** Programs must not depend on it; tests print sorted keys or use single entries. Strings are iterated by code point (`for (c in s)` is `for _, c := range s`, a Go `rune` is a Kotlin `Char`).
-- **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `m.getValue(k)` of a missing key is the zero value (Kotlin throws); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
-- **Not supported yet (reported at the call):** printing or `toString` of a collection (S3-12); the value of `add`, `remove`, `removeAt` and `put` (they are Go statements, Q63); map or set keys of a class type, a `Pair` too (Q11); transforms (`map`, `filter`, ...) are S2-04, aggregates (`sum`, `joinToString`, ...) S2-05, `==` of two collections S3-12.
+- **Differences from Kotlin:** a list that is modified while a `for` loop walks it is not detected (Kotlin throws `ConcurrentModificationException`, Go ranges over the slice header it saw at the start); an out-of-range index is a Go runtime panic (`index out of range`) until exceptions arrive (S4); `setOf(1, 1)` keeps one element as in Kotlin (a constant key written twice is dropped); `Float` / `Double` map keys and set elements are not supported (NaN and `-0.0` compare differently in Go).
+- **Text of a collection:** `[1, 2]` for a list and a set, `{a=1, b=2}` for a map, as Kotlin prints them; but the order of a set and a map is **not** insertion order (D14): the text lists the entries in the order of their keys (numbers, strings), so one map always prints the same. A nullable collection (`List<Int>?`) is not supported as a value or in a template. A `MutableList` stored as an element of a `List` (`result.add(chunk)` with `result: MutableList<List<T>>`) is stored as the slice it is at that moment (Q72).
+- **Not supported yet (reported at the call):** map or set keys of a class type, a `Pair` too (Q11).
 
 ### Transforms (S2-04)
 
@@ -320,8 +323,8 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 - **Nullable results** (`firstOrNull`, `lastOrNull`, `find`, `minOrNull`, `maxOrNull`, `minByOrNull`, `maxByOrNull`, `reduceOrNull`; S3-09) are the same loops with an empty result of `null` (`nil`, a `*int` for `Int`).
 - **`min` / `max` / `minBy` / `maxBy` on `Double`:** a NaN is not ordered as in Kotlin (`minOf`/`maxOf` propagate it): the result depends on
   where the NaN is in the list.
-- **Not yet:** `sumOf` for `Long` and `Double` selectors (the overloads by lambda result type are ambiguous, Q78); `sumOf` returns an `Int`
-  for an `Int` selector only; `joinToString` builds by concatenation (quadratic; `buildString` with `strings.Builder` is S2-07); the element
+- **`sumOf { }`** has `Int`, `Long` and `Double` overloads; the type of the lambda's result picks one (`@OverloadResolutionByLambdaReturnType`, Q78).
+- **Not yet:** `joinToString` builds by concatenation (quadratic; `buildString` with `strings.Builder` is S2-07); the element
   type of `min()` / `max()` must be a Go ordered type (`Int`, `Long`, `Double`, `String`, `Char`).
 
 ### String API (S2-07)
@@ -355,7 +358,7 @@ count code points (`Char` is a Go `rune`, D5). `"hÃ©llo".length` is `6` and `"hÃ
 - `trim` and friends use Go's `unicode.IsSpace`, which is close to Kotlin's `isWhitespace` but not the same set.
 - `toInt`, `toLong`, `toDouble` throw `NumberFormatException` (an `IllegalArgumentException`, S4-08) with Kotlin's message (`For input string: "x"`); `toIntOrNull()` and `toDoubleOrNull()` return `null` (a `*int` / `*float64`, S3-09). `first()` / `last()` of an empty string throw `NoSuchElementException` (`Char sequence is empty.`). A negative
   `repeat` and an out-of-range `substring` are Go panics (not yet the Kotlin exceptions).
-- `StringBuilder.append` and `appendLine` are statements: their `StringBuilder` result cannot be used (no chaining yet, Q63). A
+- `StringBuilder.append` and `appendLine` are Go statements whose value is the builder: `sb.append(a).append(b)` is the two statements on `sb`, and `val same = sb.append(x)` is `same := sb` after the write (Q82). A call that is not a plain variable (`StringBuilder().append("a")`) first goes into a temporary. A
   `StringBuilder` in a signature needs the `strings` import, which only the constructor registers (Q79).
 - The `String` API is the list above; regex, `format`, `String.toRegex`, `split(vararg)`, `ignoreCase` are not provided.
 
@@ -375,15 +378,15 @@ count code points (`Char` is a Go `rune`, D5). `"hÃ©llo".length` is `6` and `"hÃ
 | `sign(x)` | an inline `if`: `1.0`, `-1.0`, or `x` itself (NaN, `-0.0`, `0.0`) |
 | `min(a, b)`, `max(a, b)` on Int, Long, Double | `min(a, b)`, `max(a, b)` (Go builtins) |
 | `PI`, `E` | `math.Pi`, `math.E` |
-| `x.isNaN()`, `x.isInfinite()` | `math.IsNaN(x)`, `math.IsInf(x, 0)` |
-| `x.coerceIn(a, b)`, `coerceAtLeast`, `coerceAtMost` (Int, Long, Double) | inline `if`s (`kotlin.ranges`) |
+| `x.isNaN()`, `x.isInfinite()`, `x.isFinite()` (Double, Float) | `math.IsNaN(x)`, `math.IsInf(x, 0)`, `!math.IsNaN(x) && !math.IsInf(x, 0)` |
+| `x.coerceIn(a, b)`, `coerceAtLeast`, `coerceAtMost` (Int, Long, Double, and any `Comparable`: `String`, a class of the program) | inline `if`s (`kotlin.ranges`); a `Comparable` that is a class compares with `rt.Compare` |
 
 - **Rounding.** `round` is half to even (Kotlin's `Math.rint`), not `math.Round` (half away from zero). `round(-0.5)` is `-0.0`.
 - **Edge values.** `abs` of the smallest `Int` / `Long` is the smallest again (two's complement, as in Kotlin). `min` / `max` with a NaN
   operand give NaN and `-0.0` is less than `0.0` (Go builtins and Kotlin agree here).
 - **Not yet:** `Float` overloads, `Int.pow`, `roundToInt` and the other `to*Int` conversions, `kotlin.random`, `BigInteger` / `BigDecimal`, and the
   bit operations beyond `shl` / `shr`. `coerceIn` with `min > max` returns `min` (Kotlin throws `IllegalArgumentException`, S4).
-- `Double.isNaN()` and `Double.isInfinite()` are declared as extensions in package `kotlin` (`Primitives.kt` has no members for them).
+- `isNaN()`, `isInfinite()` and `isFinite()` are members of `Double` and `Float` (`Primitives.kt`, Q84).
 
 ### Preconditions (S2-09)
 

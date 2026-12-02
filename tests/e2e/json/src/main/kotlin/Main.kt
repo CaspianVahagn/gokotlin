@@ -15,9 +15,8 @@ data class User(
     @GoTag.Json(omitEmpty = true) var nick: String? = null,
 )
 
-// a data class with a List field has no toString / equals yet (Q169): a plain class carries the list
 @GoTags("json")
-class Team(
+data class Team(
     var members: List<String> = emptyList(),
     var lead: User = User(),
 )
@@ -46,4 +45,7 @@ fun team() {
     unmarshal("{\"members\":[\"x\",\"y\",\"z\"],\"lead\":{\"name\":\"zed\"}}".encodeToByteArray().asList(), back)
     println(back.members.size)
     println(back.lead)
+    println(back.members)
+    println(back)
+    println(back == Team(listOf("x", "y", "z"), User("zed")))
 }

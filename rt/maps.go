@@ -13,3 +13,13 @@ func GetOrDefault[K comparable, V any](m map[K]V, key K, def V) V {
 	}
 	return def
 }
+
+// GetValue is Kotlin's Map.getValue: the value of key; an absent key throws NoSuchElementException, "Key <key> is missing in the map." (P-10, Q63).
+func GetValue[K comparable, V any](m map[K]V, key K) V {
+	v, ok := m[key]
+	if !ok {
+		msg := "Key " + ToString(key) + " is missing in the map."
+		panic(NewNoSuchElementException(&msg, nil))
+	}
+	return v
+}

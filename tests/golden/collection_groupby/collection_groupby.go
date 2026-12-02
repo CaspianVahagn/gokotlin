@@ -47,7 +47,7 @@ func main() {
 	byRemainder := _t1
 //line collection_groupby.kt:16:5
 	for _, key := range []int{0, 1, 2} {
-		fmt.Println(strconv.Itoa(key) + " " + Render(byRemainder[key]))
+		fmt.Println(strconv.Itoa(key) + " " + Render(rt.GetValue(byRemainder, key)))
 	}
 	fmt.Println(len(byRemainder))
 	_t2 := []int{}

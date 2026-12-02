@@ -151,7 +151,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-07 | Unsigned integer types | R-01 | scout |
 | [ ] | P-08 | Exception and control-flow gaps | R-01 | scout |
 | [x] | P-09 | Class model gaps, phase 1: enum entry bodies, `fun interface` SAM, checked `lateinit`, lazy companions, default `toString` (refined) | R-01, P-16 | scout |
-| [ ] | P-10 | Collections and stdlib gaps, phase 1: statement intrinsics as values, `append` chains, `sumOf`, `Array` API, data classes with collections (refined) | R-01 | scout |
+| [x] | P-10 | Collections and stdlib gaps, phase 1: statement intrinsics as values, `append` chains, `sumOf`, `Array` API, data classes with collections (refined) | R-01 | scout |
 | [ ] | P-11 | Go interop gaps, phase 1: named Go types kept (`gin.H`), cross-package interface `implements`, `use` on `io.Closer`, `ptr` of fields (refined) | R-01 | scout |
 | [ ] | P-12 | String and numeric semantics | R-01 | drone |
 | [ ] | P-13 | Smart casts, type tests and codegen polish | R-01 | scout |
@@ -163,3 +163,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-19 | Go generics, wider conversions, transitive bindings in interop (Q156-Q160 Q162 Q164; from P-11) | R-01, P-11 | research → scout |
 | [x] | P-20 | `@GoTag` without escaping: `@GoTag("json", "id")`, typed `@GoTag.Json("id", omitEmpty = true)`, `@GoTags("json", "yaml", "toml", naming = SnakeCase)` on properties / classes / presets (owner request) | R-01 | scout |
 | [ ] | P-21 | Class model gaps, phase 2: what P-09 still reports (top-level `lateinit`, SAM with defaults, entry-body properties, companion `init`, `ClassName@hash` names; Q191-Q194) | P-09 | scout |
+| [ ] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |

@@ -143,7 +143,6 @@ func TestHashCodeUnsupportedPanics(t *testing.T) {
 		v    any
 	}{
 		{"Unit", struct{}{}},
-		{"slice", []int{1}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

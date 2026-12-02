@@ -56,7 +56,7 @@ func TestEquals(t *testing.T) {
 		{"Double equal values", 1.5, 1.5, true},
 		{"Double different values", 1.5, 2.5, false},
 		{"box of Double? that is NaN", nanBox(), nanBox(), true},
-		{"uncomparable slices are not equal", []int{1}, []int{1}, false},
+		{"slices are equal by elements (P-10, Q169)", []int{1}, []int{1}, true},
 		{"uncomparable against comparable", []int{1}, 1, false},
 	}
 	for _, c := range cases {

@@ -24,6 +24,10 @@ func Equals(a, b any) bool {
 		return e.Equals(b)
 	}
 	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
+	if ca, ok := collectionOf(a); ok {
+		cb, ok := collectionOf(b)
+		return ok && collectionEquals(ca, cb)
+	}
 	if ta != tb || !ta.Comparable() {
 		return false
 	}
@@ -83,6 +87,9 @@ func ToString(v any) string {
 		return string(x)
 	case struct{}:
 		return "kotlin.Unit" // Unit as a type argument is struct{} (D9, ADR-0003)
+	}
+	if rv, ok := collectionOf(v); ok {
+		return collectionString(rv)
 	}
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {

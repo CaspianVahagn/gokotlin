@@ -1,0 +1,142 @@
+package rt
+
+import (
+	"reflect"
+	"sort"
+	"strings"
+)
+
+// Structural toString / equals / hashCode of the collections (P-10, Q169). A Kotlin List is a Go slice, a Set a `map[T]struct{}`, a Map a
+// `map[K]V`, and a `MutableList` that more than one holder sees is a `*[]T` (ADR-0004): ToString, Equals and HashCode (which see them as `any`)
+// read through that pointer and give the text, the equality and the hash Kotlin gives.
+
+// collectionOf returns the slice or map held by v (through the pointer of a boxed MutableList), or ok == false for any other value.
+func collectionOf(v any) (reflect.Value, bool) {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Pointer && !rv.IsNil() && rv.Elem().Kind() == reflect.Slice {
+		rv = rv.Elem()
+	}
+	switch rv.Kind() {
+	case reflect.Slice, reflect.Map:
+		return rv, true
+	}
+	return reflect.Value{}, false
+}
+
+// isSetType reports whether t is the Go form of a Kotlin Set, `map[T]struct{}`.
+func isSetType(t reflect.Type) bool {
+	return t.Kind() == reflect.Map && t.Elem().Kind() == reflect.Struct && t.Elem().NumField() == 0
+}
+
+// collectionString is `[a, b]` of a List, `[a, b]` of a Set and `{k=v}` of a Map. A map has no insertion order in Go (D14): the entries
+// are written in the order of their keys, so that the text of one map is always the same.
+func collectionString(rv reflect.Value) string {
+	var sb strings.Builder
+	switch {
+	case rv.Kind() == reflect.Slice:
+		sb.WriteByte('[')
+		for i := 0; i < rv.Len(); i++ {
+			if i > 0 {
+				sb.WriteString(", ")
+			}
+			sb.WriteString(elementString(rv.Index(i)))
+		}
+		sb.WriteByte(']')
+	case isSetType(rv.Type()):
+		sb.WriteByte('[')
+		for i, k := range sortedKeys(rv) {
+			if i > 0 {
+				sb.WriteString(", ")
+			}
+			sb.WriteString(elementString(k))
+		}
+		sb.WriteByte(']')
+	default:
+		sb.WriteByte('{')
+		for i, k := range sortedKeys(rv) {
+			if i > 0 {
+				sb.WriteString(", ")
+			}
+			sb.WriteString(elementString(k))
+			sb.WriteByte('=')
+			sb.WriteString(elementString(rv.MapIndex(k)))
+		}
+		sb.WriteByte('}')
+	}
+	return sb.String()
+}
+
+// elementString is the text of one element: what ToString gives, and for a nil slice or map `[]` / `{}` (an empty collection, not null).
+func elementString(v reflect.Value) string {
+	if v.Kind() == reflect.Interface && v.IsNil() {
+		return "null"
+	}
+	return ToString(v.Interface())
+}
+
+// sortedKeys is the keys of the map rv in the order of their values (numbers, strings), or of their text for any other key.
+func sortedKeys(rv reflect.Value) []reflect.Value {
+	keys := rv.MapKeys()
+	sort.SliceStable(keys, func(i, j int) bool {
+		a, b := keys[i], keys[j]
+		switch a.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			return a.Int() < b.Int()
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			return a.Uint() < b.Uint()
+		case reflect.Float32, reflect.Float64:
+			return a.Float() < b.Float()
+		case reflect.String:
+			return a.String() < b.String()
+		}
+		return ToString(a.Interface()) < ToString(b.Interface())
+	})
+	return keys
+}
+
+// collectionEquals is Kotlin's `==` of two collections: equal size and equal elements (a List in order, a Set and a Map by key). A List is never
+// equal to a Set, and a Set never to a Map.
+func collectionEquals(a, b reflect.Value) bool {
+	if a.Kind() != b.Kind() || a.Type() != b.Type() || a.Len() != b.Len() {
+		return false
+	}
+	if a.Kind() == reflect.Slice {
+		for i := 0; i < a.Len(); i++ {
+			if !Equals(a.Index(i).Interface(), b.Index(i).Interface()) {
+				return false
+			}
+		}
+		return true
+	}
+	for _, k := range a.MapKeys() {
+		w := b.MapIndex(k)
+		if !w.IsValid() || !Equals(a.MapIndex(k).Interface(), w.Interface()) {
+			return false
+		}
+	}
+	return true
+}
+
+// collectionHash is Kotlin's hashCode of a collection: List `31 * h + hash(e)` from 1, Set the sum of the element hashes, Map the sum of
+// `hash(k) xor hash(v)`.
+func collectionHash(rv reflect.Value) int {
+	switch {
+	case rv.Kind() == reflect.Slice:
+		h := 1
+		for i := 0; i < rv.Len(); i++ {
+			h = HashCombine(h, HashCode(rv.Index(i).Interface()))
+		}
+		return h
+	case isSetType(rv.Type()):
+		h := 0
+		for _, k := range rv.MapKeys() {
+			h = int(int32(h + HashCode(k.Interface())))
+		}
+		return h
+	}
+	h := 0
+	for _, k := range rv.MapKeys() {
+		h = int(int32(h + (HashCode(k.Interface()) ^ HashCode(rv.MapIndex(k).Interface()))))
+	}
+	return h
+}

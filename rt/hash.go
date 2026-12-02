@@ -95,6 +95,9 @@ func HashCode(v any) int {
 	case string:
 		return HashString(x)
 	}
+	if rv, ok := collectionOf(v); ok {
+		return collectionHash(rv)
+	}
 	// the box of a nullable value type (`Int?` is a `*int`, S3-09) hashes its value; a class instance hashes its address
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {

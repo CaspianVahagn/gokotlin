@@ -402,6 +402,6 @@ func main() {
 //line enums.kt:85:5
 	counts := map[Color]int{}
 	counts[ColorRed] = 2
-	fmt.Println(counts[ColorRed])
+	fmt.Println(rt.GetValue(counts, ColorRed))
 	fmt.Println(ColorValueOf("PURPLE"))
 }

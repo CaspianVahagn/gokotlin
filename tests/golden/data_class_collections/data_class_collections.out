@@ -1,0 +1,19 @@
+Team(name=core, members=[ann, bob])
+true
+false
+true
+97945590
+Team(name=ops, members=[ann, bob])
+Index(ids=[1, 2, 3], scores={x=1, y=2})
+true
+true
+Matrix(rows=[[1, 2], [3]])
+true
+true
+true
+30817
+[a, b]
+true
+true
+true
+list: [1, 2]

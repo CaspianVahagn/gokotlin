@@ -20,10 +20,10 @@ func main() {
 	fmt.Println(rt.HasKey(ages, "bob"))
 	fmt.Println(rt.HasKey(ages, "zed"))
 	fmt.Println(len(ages) == 0)
-	fmt.Println(ages["bob"])
+	fmt.Println(rt.GetValue(ages, "bob"))
 //line collections_map_set.kt:14:5
 	single := map[int]string{1: "one"}
-	fmt.Println(single[1])
+	fmt.Println(rt.GetValue(single, 1))
 	nothing := map[string]int{}
 	fmt.Println(len(nothing))
 //line collections_map_set.kt:20:5
@@ -72,8 +72,8 @@ func main() {
 //line collections_map_set.kt:37:50
 		*_t2 = append(*_t2, w)
 	}
-	fmt.Println(len(*groups[1]))
-	fmt.Println(len(*groups[2]))
+	fmt.Println(len(*rt.GetValue(groups, 1)))
+	fmt.Println(len(*rt.GetValue(groups, 2)))
 //line collections_map_set.kt:43:5
 	s := map[int]struct{}{1: {}, 3: {}, 2: {}}
 	fmt.Println(len(s))
@@ -104,6 +104,6 @@ func main() {
 //line collections_map_set.kt:59:5
 	squares := _t3
 //line collections_map_set.kt:64:5
-	fmt.Println(squares[3])
+	fmt.Println(rt.GetValue(squares, 3))
 	fmt.Println(len(squares))
 }

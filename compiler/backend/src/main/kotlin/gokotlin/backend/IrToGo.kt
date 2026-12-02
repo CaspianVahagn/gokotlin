@@ -585,7 +585,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is CalleeKind.ArrayOp -> if (kind.op == "set") {
                     val args = c.arguments
                     val target = Index(expr(args[0] ?: return null) ?: return null, listOf(expr(args[1] ?: return null) ?: return null), p)
-                    return Assign(listOf(target), "=", listOf(expr(args[2] ?: return null) ?: return null), p)
+                    // an element of `Array<String?>` is the box of the value: `slots[0] = "x"` stores `rt.Ptr("x")` (P-10)
+                    val elem = ((args[0]?.type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type
+                    val value = args[2] ?: return null
+                    return Assign(listOf(target), "=", listOf((if (elem != null) exprAs(value, elem) else expr(value)) ?: return null), p)
                 }
                 else -> {}
             }
@@ -1423,6 +1426,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
             if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
+            // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169)
+            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") == true && StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
             StdlibMembers.libraryIteratorName(callee)?.let { name ->
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
@@ -1542,6 +1547,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             param?.type?.classFqName?.asString() == "kotlin.Any" -> argFor(a, param.type)
             // a Pair or Triple holds the type its type arguments say: a `MutableList` given as `List<T>` is stored as the slice, not as the list (S2-08)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && isTupleMaker(callee) -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // a `MutableList` stored as an element whose type is a read-only `List` (`result.add(chunk)` with `result: MutableList<List<T>>`): the slice, not the box (Q72)
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && TypeMapper.isMutableList(a.type) &&
+                param.type.substitute(substitution(at, callee)).let { TypeMapper.isSliceView(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // `Exception(message: String?, cause: Throwable?)` takes the box of a `String` and a nil interface for a nil user class (S4-01)
             param != null && param.kind == IrParameterKind.Regular && (TypeMapper.isBoxed(param.type) || TypeMapper.isException(param.type)) -> exprAs(a, param.type)
@@ -1789,6 +1797,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (TypeMapper.isException(e.type) || TypeMapper.isTuple(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a value of a type parameter is printed at run time, as an `Any` is (ADR-0003)
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // a collection prints `[a, b]` / `{k=v}` (P-10, Q169): the run-time function reads the slice or map
+            if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -1829,7 +1839,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * `Char` and floating point values are passed as the string Kotlin would print (a rune would print as a number, `5.0` as `5`).
          */
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
-            // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: toString of collections is S3-12
+            // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: the run-time function prints a collection as Kotlin does (P-10, Q169)
+            if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(a) ?: return null), pos = pos(a))
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             val g = expr(a) ?: return null
@@ -1963,6 +1974,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     return if (kind.op == "!=") Unary("!", test, p) else test
                 }
                 if (nullIndex < 0 && args.any { TypeMapper.isBoxed(it.type) }) return boxedEquality(c, kind.op, args, p)
+                // two collections are equal by their elements (P-10, Q169)
+                if (nullIndex < 0 && c.symbol.owner.name.asString() != "EQEQEQ" && args.all { TypeMapper.isCollection(it.type) }) {
+                    val eq = Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
+                    return if (kind.op == "!=") Unary("!", eq, p) else eq
+                }
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
                 if (nullIndex < 0 && TypeMapper.isRtEnum(args[0].type) && TypeMapper.isRtEnum(args[1].type)) return bin(kind.op, args[0], args[1], p) // an rt enum is an int too (S3-28)
                 val identity = c.symbol.owner.name.asString() == "EQEQEQ"
@@ -2054,10 +2070,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return if (op == "!=") Unary("!", call, p) else call
         }
 
-        /** True for `a.compareTo(b)` of `kotlin.Comparable` on a value whose type is a type parameter (`T : Comparable<T>`). */
+        /** True for `a.compareTo(b)` of `kotlin.Comparable` on a value whose type is a type parameter (`T : Comparable<T>`) or, in an inlined body, a class of the program (`level.coerceIn(a, b)`, P-10). */
         private fun isTypeParamCompare(c: IrCall): Boolean =
             c.symbol.owner.name.asString() == "compareTo" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Comparable" &&
-                c.arguments.size == 2 && c.arguments[0]?.type?.let { TypeMapper.isTypeParam(it) } == true
+                c.arguments.size == 2 && c.arguments[0]?.type?.let { TypeMapper.isTypeParam(it) || TypeMapper.userClass(it) != null } == true
 
         /**
          * True for `a.compareTo(b)` of `kotlin.Comparable` whose operands are primitives: the inlined body of `min()` / `sortedBy` over a `K : Comparable<K>`

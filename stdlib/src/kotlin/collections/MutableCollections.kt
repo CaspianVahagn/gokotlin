@@ -65,5 +65,5 @@ public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V
     if (!containsKey(key)) {
         this[key] = defaultValue()
     }
-    return getValue(key)
+    return getOrZero(key)
 }

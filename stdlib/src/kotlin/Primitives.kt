@@ -2,6 +2,8 @@
 
 package kotlin
 
+import gokotlin.internal.GoIntrinsic
+
 // Every member here is bodyless: the backend emits the matching Go operator/conversion (see stdlib/README.md).
 // Signatures follow Kotlin (Byte/Short arithmetic yields Int, mixed operands promote); the backend inserts the Go conversions.
 // Generated once from a table; edit by hand from here on.
@@ -324,6 +326,16 @@ public class Float private constructor() : Number(), Comparable<Float> {
     public override fun toFloat(): Float
     public override fun toDouble(): Double
 
+    @GoIntrinsic("math.IsNaN(float64(\$0))")
+    public fun isNaN(): Boolean
+
+    /** True for both infinities. */
+    @GoIntrinsic("math.IsInf(float64(\$0), 0)")
+    public fun isInfinite(): Boolean
+
+    @GoIntrinsic("!math.IsNaN(float64(\$0)) && !math.IsInf(float64(\$0), 0)")
+    public fun isFinite(): Boolean
+
     public companion object {
         public const val MAX_VALUE: Float = 3.4028235E38F
         public const val MIN_VALUE: Float = 1.4E-45F
@@ -377,6 +389,16 @@ public class Double private constructor() : Number(), Comparable<Double> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+
+    @GoIntrinsic("math.IsNaN(\$0)")
+    public fun isNaN(): Boolean
+
+    /** True for both infinities. */
+    @GoIntrinsic("math.IsInf(\$0, 0)")
+    public fun isInfinite(): Boolean
+
+    @GoIntrinsic("!math.IsNaN(\$0) && !math.IsInf(\$0, 0)")
+    public fun isFinite(): Boolean
 
     public companion object {
         public const val MAX_VALUE: Double = 1.7976931348623157E308

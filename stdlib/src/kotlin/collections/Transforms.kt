@@ -98,7 +98,7 @@ public inline fun <T, K> List<T>.groupBy(keySelector: (T) -> K): Map<K, List<T>>
     val groups = mutableMapOf<K, List<T>>()
     for (element in this) {
         val key = keySelector(element)
-        groups[key] = listWithAppended(groups.getValue(key), element)
+        groups[key] = listWithAppended(groups.getOrZero(key), element)
     }
     return groups
 }

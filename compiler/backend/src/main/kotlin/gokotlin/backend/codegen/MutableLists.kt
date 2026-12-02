@@ -4,6 +4,7 @@ import gokotlin.backend.Builtins
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
@@ -15,6 +16,9 @@ import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 
@@ -90,10 +94,20 @@ class MutableLists(files: List<IrFile>) {
             for ((i, a) in expression.arguments.withIndex()) {
                 if (a !is IrGetValue) continue
                 val param = callee.parameters.getOrNull(i)
-                val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol // `mutableListOf(a)` keeps the list itself
+                // `mutableListOf(a)` keeps the list itself; an element of a read-only `List` type (`result.add(chunk)`, `result: MutableList<List<T>>`) is the slice (Q72)
+                val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !storedAsView(expression, param.type.classifierOrNull as IrTypeParameterSymbol)
                 if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type))) borrowed += a
             }
             super.visitCall(expression)
+        }
+
+        /** True when the type parameter [tp] of the member [call] calls is, at this call, a read-only list type (`E` of a `MutableList<List<Int>>`). */
+        private fun storedAsView(call: IrCall, tp: IrTypeParameterSymbol): Boolean {
+            val owner = tp.owner.parent as? IrClass ?: return false
+            val receiver = call.arguments.getOrNull(0)?.type as? IrSimpleType ?: return false
+            if (receiver.classOrNull?.owner !== call.symbol.owner.parent) return false
+            val actual = (receiver.arguments.getOrNull(tp.owner.index) as? IrTypeProjection)?.type ?: return false
+            return owner.typeParameters.size == receiver.arguments.size && TypeMapper.isSliceView(actual)
         }
 
         override fun visitWhileLoop(loop: IrWhileLoop) {

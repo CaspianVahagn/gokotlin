@@ -671,8 +671,8 @@ func main() {
 	}
 //line collection_transforms.kt:59:5
 	groups := _t56
-	fmt.Println("pos " + Render(groups["pos"]))
-	fmt.Println("non " + Render(groups["non"]))
+	fmt.Println("pos " + Render(rt.GetValue(groups, "pos")))
+	fmt.Println("non " + Render(rt.GetValue(groups, "non")))
 	_t58 := []int{10, 21, 32}
 //line collection_transforms.kt:62:37
 	var _t59 map[int]int
@@ -690,7 +690,7 @@ func main() {
 	}
 //line collection_transforms.kt:62:5
 	byLast := _t59
-	fmt.Println(strconv.Itoa(byLast[1]) + " " + strconv.Itoa(len(byLast)))
+	fmt.Println(strconv.Itoa(rt.GetValue(byLast, 1)) + " " + strconv.Itoa(len(byLast)))
 	_t60 := []int{1, 2, 3}
 //line collection_transforms.kt:64:35
 	var _t61 map[int]int
@@ -708,7 +708,7 @@ func main() {
 	}
 //line collection_transforms.kt:64:5
 	squares := _t61
-	fmt.Println(squares[3])
+	fmt.Println(rt.GetValue(squares, 3))
 	_t62 := map[int]int{1: 10, 2: 20, 3: 30}
 //line collection_transforms.kt:66:46
 	var _t63 map[int]int

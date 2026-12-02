@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
@@ -25,6 +26,9 @@ import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.statements
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.name.Name
@@ -58,6 +62,10 @@ import org.jetbrains.kotlin.name.Name
  * - `try` (S4-02) is handled like a `when`: as a value it gets a temporary that the body and every `catch` assign (a branch that ends in
  *   `return`, `throw`, `break` assigns nothing); the `try` itself stays an `IrTry` whose body, catches and `finally` are plain statement blocks,
  *   which IrToGo prints as a func literal with `defer` / `recover` (the closure and the control-flow flags are codegen, not IR).
+ *
+ * - The value of a statement-template intrinsic (`@GoIntrinsic(into = ...)` / `statement = true`, P-10, Q63 / Q82) is made from statements: `val x = xs.removeAt(0)`
+ *   is `val x = xs[0]; xs = slices.Delete(...)` (the value is read before the call), `if (s.add(e))` is `val _t1 = !(e in s); s[e] = {}; if (_t1)`, `sb.append(a).append(b)`
+ *   is the two statements on `sb` (the value of `append` is its receiver); see [ValueForm].
  *
  * Runs last before IR -> Go (spec 01-pipeline.md#lowering-order). Elvis/safe calls (S3-09) are
  * left alone and reported by IrToGo as unsupported. Returnable blocks only appear with inlining (S2-01).
@@ -196,10 +204,25 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     /** True when [e] contains something this pass rewrites. Untouched trees keep their exact IR. */
     private fun hasWork(e: IrElement): Boolean {
         var found = false
+        val discarded = HashSet<IrCall>() // a statement-template call whose value nobody uses needs no work (identity: IrCall has no equals)
         e.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) {
                 if (found) return
                 element.acceptChildren(this, null)
+            }
+
+            override fun visitBlockBody(body: IrBlockBody) {
+                body.statements.filterIsInstance<IrCall>().forEach { discarded += it }
+                super.visitBlockBody(body)
+            }
+
+            override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+                if (expression.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) (expression.argument as? IrCall)?.let { discarded += it }
+                super.visitTypeOperator(expression)
+            }
+
+            override fun visitCall(expression: IrCall) {
+                if (hasValueForm(expression) && expression !in discarded) found = true else super.visitCall(expression)
             }
 
             override fun visitWhen(expression: IrWhen) {
@@ -266,6 +289,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 found = true // a statement of its own when it is a value (`error()` in an expression, S2-09)
             }
 
+            override fun visitCall(expression: IrCall) {
+                if (hasValueForm(expression)) found = true else super.visitCall(expression)
+            }
+
             override fun visitMemberAccess(expression: IrMemberAccessExpression<*>) {
                 if (hasClosureHazard(expression.arguments)) found = true else super.visitMemberAccess(expression)
             }
@@ -292,6 +319,15 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 // a variable initialised by a `Nothing` expression (`val s: String = error(...)`) is unreachable: its initializer is a statement
                 val init = s.initializer
                 if (init != null && neverCompletes(init)) { statement(init, out); return }
+                // `val x = xs.removeAt(0)`: the variable takes the value read before the call, the call follows it
+                if (init is IrCall && hasValueForm(init)) {
+                    val form = valueForm(init, out)
+                    if (form.before != null) { s.initializer = form.before; out += s; out += init; return }
+                    s.initializer = form.after
+                    out += init
+                    out += s
+                    return
+                }
                 s.initializer?.let { s.initializer = value(it, out) }
                 out += s
             }
@@ -310,6 +346,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrDoWhileLoop -> doWhileLoop(s, out)
             is IrBreak, is IrContinue -> out += s
             is IrConst, is IrGetValue -> {} // a value without effect
+            // a statement-template call whose value is dropped stays the one statement (its operands may still need statements)
+            is IrCall -> if (hasValueForm(s)) { operands(s.arguments, out); out += s } else { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             is IrExpression -> { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             else -> out += s
         }
@@ -504,6 +542,20 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 e.arguments.addAll(args.filterNotNull())
                 e
             }
+            is IrCall -> {
+                if (!hasValueForm(e)) { operands(e.arguments, pre); e }
+                else {
+                    val form = valueForm(e, pre)
+                    if (form.before == null) { pre += e; form.after!! }
+                    else {
+                        val t = temp(form.before.type, form.before)
+                        t.initializer = form.before
+                        pre += t
+                        pre += e
+                        read(t, e)
+                    }
+                }
+            }
             is IrMemberAccessExpression<*> -> { operands(e.arguments, pre); e }
             is IrVararg -> {
                 val parts = e.elements.map { (it as? IrSpreadElement)?.expression ?: it as IrExpression }.toMutableList<IrExpression?>()
@@ -681,6 +733,80 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, v, null)
             }
         }
+    }
+
+    // ------------------------------------------------------------ values of statement-template intrinsics (P-10)
+
+    /**
+     * What a statement-template intrinsic stands for as a value: [before] is an expression that reads the value *before* the call runs (the removed
+     * element, the old value of a key, whether the set holds the element) and is kept in a variable; [after] is a value that needs no variable (`true`, the
+     * receiver of a `StringBuilder` append). The call itself is the statement that follows.
+     */
+    private class ValueForm(val before: IrExpression?, val after: IrExpression?)
+
+    private val valueForms: Map<String, String> = linkedMapOf(
+        "kotlin.collections.MutableList.add" to "true", "kotlin.collections.MutableList.addAll" to "nonEmpty", "kotlin.collections.MutableList.set" to "get", "kotlin.collections.MutableList.removeAt" to "get",
+        "kotlin.collections.MutableSet.add" to "!contains", "kotlin.collections.MutableSet.remove" to "contains",
+        "kotlin.collections.MutableMap.put" to "get", "kotlin.collections.MutableMap.remove" to "get",
+        "kotlin.text.StringBuilder.append" to "receiver", "kotlin.text.StringBuilder.appendLine" to "receiver",
+    )
+
+    /** The key of [c] in [valueForms] when it is a statement-template call that has a value (a `Unit` one has the value `Unit`). */
+    private fun formKey(c: IrCall): String? {
+        val callee = c.symbol.owner
+        val spec = Builtins.intrinsic(callee) ?: return null
+        if (!spec.isStatement) return null
+        val owner = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return if (c.type == builtIns.unitType) "unit" else null
+        return (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: if (c.type == builtIns.unitType) "unit" else null
+    }
+
+    private fun hasValueForm(c: IrCall): Boolean = formKey(c) != null
+
+    /**
+     * The value of the statement-template call [c] (see [ValueForm]). The operands are hoisted first; one that is not a constant or a read is moved to a
+     * temporary, since the value reads it as well as the call. [c] keeps its place as the statement the caller emits after what this appends to [pre].
+     */
+    private fun valueForm(c: IrCall, pre: MutableList<IrStatement>): ValueForm {
+        val key = formKey(c)!!
+        operands(c.arguments, pre)
+        for (i in c.arguments.indices) {
+            val a = c.arguments[i] ?: continue
+            if (a is IrConst || a is IrGetValue) continue
+            val t = temp(a.type, a)
+            t.initializer = a
+            pre += t
+            c.arguments[i] = read(t, a)
+        }
+        fun again(i: Int): IrExpression = c.arguments[i]!!.deepCopyWithSymbols(fn)
+        fun call(cls: IrClass, name: String, vararg args: Int): IrExpression {
+            val f = memberOf(cls, name, args.size - 1) ?: error("no member $name in ${cls.name}")
+            val g = IrCallImpl(c.startOffset, c.endOffset, if (name == "contains") builtIns.booleanType else c.type, f.symbol, 0, null, null)
+            for ((k, i) in args.withIndex()) g.arguments[k] = again(i)
+            return g
+        }
+        val cls = (c.symbol.owner.parent as? IrClass) ?: return ValueForm(null, unitValue(c))
+        return when (valueForms[key]) {
+            "true" -> ValueForm(null, IrConstImpl(c.startOffset, c.endOffset, builtIns.booleanType, IrConstKind.Boolean, true))
+            "receiver" -> ValueForm(null, again(0))
+            "get" -> ValueForm(call(cls, "get", 0, 1), null)
+            "contains" -> ValueForm(call(cls, "contains", 0, 1), null)
+            "!contains" -> ValueForm(not(call(cls, "contains", 0, 1)), null)
+            // `addAll(elements)` changes the list when there are elements to add
+            "nonEmpty" -> {
+                val isEmpty = c.arguments[1]?.type?.classOrNull?.owner?.let { memberOf(it, "isEmpty", 0) } ?: error("no isEmpty for the argument of addAll")
+                val g = IrCallImpl(c.startOffset, c.endOffset, builtIns.booleanType, isEmpty.symbol, 0, null, null)
+                g.arguments[0] = again(1)
+                ValueForm(not(g), null)
+            }
+            else -> ValueForm(null, unitValue(c))
+        }
+    }
+
+    /** The member [name] of [cls] with [params] value parameters, declared there (a fake override too) or in a supertype. */
+    private fun memberOf(cls: IrClass, name: String, params: Int): IrSimpleFunction? {
+        cls.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { f -> f.name.asString() == name && f.parameters.count { it.kind == IrParameterKind.Regular } == params }?.let { return it }
+        for (t in cls.superTypes) t.classOrNull?.owner?.let { memberOf(it, name, params)?.let { f -> return f } }
+        return null
     }
 
     // ------------------------------------------------------------ builders

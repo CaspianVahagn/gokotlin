@@ -449,6 +449,10 @@ object TypeMapper {
     /** True for a read-only view that is a Go slice: `List`, `Collection`, `Iterable`. */
     fun isSliceView(type: IrType): Boolean = fqName(type)?.let { (it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SLICE_TYPES) || it == ENUM_ENTRIES } == true
 
+    /** True for a non-null `List` / `MutableList` / `Collection` / `Iterable` / `Set` / `MutableSet` / `Map` / `MutableMap`: the types whose text, equality and hash are structural (P-10, Q169; `rt.ToString`, `rt.Equals`, `rt.HashCode`). */
+    fun isCollection(type: IrType): Boolean =
+        !type.isMarkedNullable() && fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS).let { n -> n in SLICE_TYPES || n in MAP_TYPES || n in SET_TYPES || n == "MutableList" } } == true
+
     fun isSet(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SET_TYPES } == true
 
     /**

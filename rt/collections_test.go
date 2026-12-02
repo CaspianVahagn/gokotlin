@@ -1,0 +1,89 @@
+package rt
+
+import "testing"
+
+func TestCollectionToString(t *testing.T) {
+	list := []int{1, 2, 3}
+	mutable := []string{"a", "b"}
+	boxedNil := []*int{rt1(1), nil}
+	cases := []struct {
+		name string
+		v    any
+		want string
+	}{
+		{"list", list, "[1, 2, 3]"},
+		{"empty list", []int{}, "[]"},
+		{"nil list is empty", []int(nil), "[]"},
+		{"boxed MutableList", &mutable, "[a, b]"},
+		{"doubles print like Kotlin", []float64{1, 2.5}, "[1.0, 2.5]"},
+		{"chars", []rune{'a', 'b'}, "[a, b]"},
+		{"nullable elements", boxedNil, "[1, null]"},
+		{"nested", [][]int{{1}, {2, 3}}, "[[1], [2, 3]]"},
+		{"set", map[int]struct{}{3: {}, 1: {}, 2: {}}, "[1, 2, 3]"},
+		{"map in key order", map[string]int{"b": 2, "a": 1}, "{a=1, b=2}"},
+		{"empty map", map[string]int{}, "{}"},
+		{"map of lists", map[int][]string{1: {"x"}}, "{1=[x]}"},
+		{"list of Stringers", []stringer{{}, {}}, "[custom, custom]"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := ToString(c.v); got != c.want {
+				t.Errorf("ToString(%v) = %q, want %q", c.v, got, c.want)
+			}
+		})
+	}
+}
+
+func TestCollectionEquals(t *testing.T) {
+	a, b := []string{"x", "y"}, []string{"x", "y"}
+	cases := []struct {
+		name string
+		x, y any
+		want bool
+	}{
+		{"same elements", []int{1, 2}, []int{1, 2}, true},
+		{"order matters", []int{1, 2}, []int{2, 1}, false},
+		{"size differs", []int{1}, []int{1, 2}, false},
+		{"empty and nil", []int{}, []int(nil), true},
+		{"boxed lists", &a, &b, true},
+		{"boxed and plain", &a, b, true},
+		{"nested", [][]int{{1}, {2}}, [][]int{{1}, {2}}, true},
+		{"nested differs", [][]int{{1}, {2}}, [][]int{{1}, {3}}, false},
+		{"sets ignore order", map[int]struct{}{1: {}, 2: {}}, map[int]struct{}{2: {}, 1: {}}, true},
+		{"sets differ", map[int]struct{}{1: {}}, map[int]struct{}{2: {}}, false},
+		{"maps", map[string]int{"a": 1}, map[string]int{"a": 1}, true},
+		{"maps differ in value", map[string]int{"a": 1}, map[string]int{"a": 2}, false},
+		{"list is no set", []int{1}, map[int]struct{}{1: {}}, false},
+		{"list against null", []int{1}, nil, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Equals(c.x, c.y); got != c.want {
+				t.Errorf("Equals(%v, %v) = %v, want %v", c.x, c.y, got, c.want)
+			}
+		})
+	}
+}
+
+func TestCollectionHashCode(t *testing.T) {
+	strs := []string{"a", "b"}
+	cases := []struct {
+		name string
+		v    any
+		want int
+	}{
+		{"empty list", []int{}, 1},
+		{"list of Int (Kotlin: listOf(1, 2, 3).hashCode() == 30817)", []int{1, 2, 3}, 30817},
+		{"boxed list hashes as the list", &strs, 31*(31*1+97) + 98},
+		{"empty set", map[int]struct{}{}, 0},
+		{"set sums", map[int]struct{}{1: {}, 2: {}, 3: {}}, 6},
+		{"map: key xor value", map[int]int{1: 2}, 1 ^ 2},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := HashCode(c.v); got != c.want {
+				t.Errorf("HashCode(%v) = %d, want %d", c.v, got, c.want)
+			}
+		})
+	}
+}

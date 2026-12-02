@@ -39,3 +39,20 @@ func TestGetOrDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestGetValue(t *testing.T) {
+	m := map[string]int{"a": 1}
+	if got := GetValue(m, "a"); got != 1 {
+		t.Errorf("GetValue(a) = %d, want 1", got)
+	}
+	defer func() {
+		e, ok := recover().(NoSuchElementException)
+		if !ok {
+			t.Fatalf("GetValue of a missing key did not throw NoSuchElementException")
+		}
+		if got := *e.Message(); got != "Key zz is missing in the map." {
+			t.Errorf("message = %q", got)
+		}
+	}()
+	GetValue(m, "zz")
+}

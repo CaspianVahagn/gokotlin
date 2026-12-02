@@ -6,3 +6,6 @@ true
 {"members":["ann","bob"],"lead":{"name":"ann","age":31,"address":{"city":"Oslo"}}}
 3
 User(name=zed, age=0, address=Address(city=, zip=), nick=null)
+[x, y, z]
+Team(members=[x, y, z], lead=User(name=zed, age=0, address=Address(city=, zip=), nick=null))
+true

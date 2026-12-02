@@ -363,10 +363,28 @@ public inline fun List<Double>.average(): Double {
     return total / size.toDouble()
 }
 
-// `sumOf` for an `Int` selector only: the `Long` and `Double` overloads need the lambda-return-type resolution that the frontend
-// does not apply yet (the overloads are ambiguous, Q78).
+// `sumOf` has an `Int`, a `Long` and a `Double` overload; the type of the lambda's result picks one (`@OverloadResolutionByLambdaReturnType`, Q78).
+@OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.sumOf(selector: (T) -> Int): Int {
     var total = 0
+    for (element in this) {
+        total += selector(element)
+    }
+    return total
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sumOf(selector: (T) -> Long): Long {
+    var total = 0L
+    for (element in this) {
+        total += selector(element)
+    }
+    return total
+}
+
+@OverloadResolutionByLambdaReturnType
+public inline fun <T> List<T>.sumOf(selector: (T) -> Double): Double {
+    var total = 0.0
     for (element in this) {
         total += selector(element)
     }
