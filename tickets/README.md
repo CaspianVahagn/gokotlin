@@ -165,3 +165,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-21 | Class model gaps, phase 2: what P-09 still reports (top-level `lateinit`, SAM with defaults, entry-body properties, companion `init`, `ClassName@hash` names; Q191-Q194) | P-09 | scout |
 | [x] | P-23 | `println(xs)` / `"$xs"` of a local `MutableList` (Q203; internal message today) | P-10 | scout |
 | [x] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |
+| [ ] | P-24 | Everyday stdlib/operator gaps: string `<` / `compareTo`, `isNotEmpty`, `toSet`, set `filter`, map `entries` / `forEach`, descending sorts (Q205-Q207) | P-22 | scout |
