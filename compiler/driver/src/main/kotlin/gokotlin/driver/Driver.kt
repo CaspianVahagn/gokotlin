@@ -3,6 +3,8 @@ package gokotlin.driver
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktDiagnostics
 import gokotlin.backend.IrToGo
+import gokotlin.backend.codegen.GoPackage
+import gokotlin.backend.codegen.PackageMap
 import gokotlin.backend.Phases
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
@@ -28,6 +30,9 @@ class CompileResult(
     val ok: Boolean get() = exitCode == 0
 }
 
+/** Where one Kotlin package is generated (S8-02): the Go [importPath] others use, the package clause [name] and the output directory [dir]. */
+class PackageTarget(val importPath: String, val name: String, val dir: Path)
+
 /** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md). */
 enum class LinePaths { RELATIVE, ABSOLUTE }
 
@@ -38,8 +43,10 @@ object Driver {
      * Paths in diagnostics and (with [LinePaths.RELATIVE]) in `//line` directives are rendered relative to [root] when
      * the source lies below it, with forward slashes; [LinePaths.ABSOLUTE] writes absolute paths (machine specific). [stubs] are the Go binding stubs of
      * `StubGenerator` (S5-04): analysed with the program, no Go is generated for them. [packageName] is the Go package of every written file (`gokt build`, S8-01).
+     * With [packages] (S8-02) every Kotlin package is a Go package of its own: [packages] tells where, files are written into `PackageTarget.dir` (created), [outDir] is unused,
+     * and a dependency cycle between packages, or a use of the `main` package by another, is a diagnostic (Go has no import cycles and cannot import `main`).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main"): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -49,19 +56,21 @@ object Driver {
         fun rel(f: String): String = runCatching { Path.of(f) }.getOrNull()?.takeIf { root != null && it.startsWith(root) }?.let { root!!.relativize(it).toString() } ?: f
         val rendered = feLines.map { it.render() }
 
+        fun targetOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): PackageTarget? = packages?.invoke(f.packageFqName.asString())
+        fun dirOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): Path = targetOf(f)?.dir ?: outDir
         val names = HashSet<String>()
         for (f in fe.userFiles) {
-            val out = goFileName(f.fileEntry.name)
-            if (!names.add(out)) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$out'", emptyList())
+            val out = dirOf(f).resolve(goFileName(f.fileEntry.name)).toString()
+            if (!names.add(out)) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '${goFileName(f.fileEntry.name)}'", emptyList())
         }
 
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName).generate(fe.userFiles)
+        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }).generate(fe.userFiles)
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
-        Files.createDirectories(outDir)
+        if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
         fun linePath(f: String): String {
             val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
             val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
@@ -71,7 +80,8 @@ object Driver {
         val written = ArrayList<Path>()
         val gofmt = Gofmt()
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
-            val target = outDir.resolve(goFileName(irFile.fileEntry.name))
+            val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name))
+            Files.createDirectories(target.parent)
             val raw = printer.print(goFile)
             val text = try {
                 gofmt.format(raw)
@@ -83,6 +93,36 @@ object Driver {
             written.add(target)
         }
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
+    }
+
+    /**
+     * The first dependency problem between the generated packages: a package that imports `main`, or a cycle (packages and files in sorted order, so the report is the same
+     * on every run). Null when there is none.
+     */
+    private fun packageProblem(files: List<org.jetbrains.kotlin.ir.declarations.IrFile>, goFiles: List<gokotlin.goast.GoFile>, packages: (String) -> PackageTarget): String? {
+        val byPath = java.util.TreeMap<String, String>() // import path -> Kotlin package
+        for (f in files) byPath[packages(f.packageFqName.asString()).importPath] = f.packageFqName.asString()
+        val edges = java.util.TreeMap<String, java.util.TreeSet<String>>()
+        for ((f, g) in files.zip(goFiles)) {
+            val from = f.packageFqName.asString()
+            val into = edges.getOrPut(from) { java.util.TreeSet() }
+            for (i in g.imports) byPath[i.path]?.takeIf { it != from }?.let { into += it }
+        }
+        fun show(p: String) = p.ifEmpty { "<default package>" }
+        for ((from, tos) in edges) for (to in tos) if (packages(to).name == "main") {
+            return "error: package ${show(from)} uses package ${show(to)}, the program's `main` package, which Go cannot import: move the shared declarations into another package"
+        }
+        val state = HashMap<String, Int>() // lookups only: 1 = on the stack, 2 = done
+        val stack = ArrayList<String>()
+        fun visit(p: String): List<String>? {
+            when (state[p]) { 1 -> return stack.dropWhile { it != p } + p; 2 -> return null }
+            state[p] = 1; stack += p
+            for (q in edges[p].orEmpty()) visit(q)?.let { return it }
+            stack.removeLast(); state[p] = 2
+            return null
+        }
+        for (p in edges.keys) visit(p)?.let { return "error: Kotlin packages depend on each other (${it.joinToString(" -> ") { q -> show(q) }}); Go forbids import cycles: move the shared declarations into a third package" }
+        return null
     }
 
     /** `dir/Hello.kt` -> `Hello.go` */

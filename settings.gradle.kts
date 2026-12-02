@@ -32,7 +32,10 @@ listOf("tests/e2e", "tests/cli").forEach { root ->
     file(root).listFiles()?.sortedBy { it.name }?.filter { it.resolve("go.mod").isFile && it.resolve("src/main/kotlin").isDirectory }
         ?.forEach { ideModules["ide-${root.substringAfterLast('/')}-${it.name}"] = it }
 }
-ideModules["ide-golden"] = file("tests/golden")
-ideModules["ide-debug"] = file("tests/debug")
+// one module per golden / debug case (S8-04, ADR-0010): the cases all live in the default package, so a module that held several of them would report redeclarations
+listOf("golden", "debug").forEach { kind ->
+    file("tests/$kind").listFiles()?.sortedBy { it.name }?.filter { d -> d.name != "build" && d.isDirectory && d.listFiles { f -> f.extension == "kt" }.orEmpty().isNotEmpty() }
+        ?.forEach { ideModules["ide-$kind-${it.name}"] = it }
+}
 ideModules.forEach { (name, dir) -> include(":$name"); project(":$name").projectDir = dir }
 gradle.extra["gokt.ideModules"] = ideModules.keys.toList()

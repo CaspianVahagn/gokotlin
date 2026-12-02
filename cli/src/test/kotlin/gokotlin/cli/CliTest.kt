@@ -41,6 +41,68 @@ class CliTest {
     }
 
     @Test
+    fun `a project with several Kotlin packages is several Go packages that run together (S8-02)`() {
+        val dir = fixture("multi_package")
+        dir.resolve("gen").toFile().deleteRecursively()
+        val log = Captured()
+        val built = Gokt.build(dir, log.stream, bindDir)
+        assertEquals(0, built.exitCode, log.toString())
+        val out = ByteArrayOutputStream()
+        assertEquals(0, Gokt.run(built.layout!!, emptyList(), stdout = out))
+        assertEquals(
+            "main says hi to gokt\nutil says hello to util\nHELLO!\n3\n42\n2\n4\ncircle r=2.0 area=12.0\nsquare side=3.0 area=9.0\n21.0\nGREEN #00f\nlocal\n",
+            out.toString(),
+        )
+        // one directory per Kotlin package, the program is gen/cmd/<name>; the Go package is named after the last segment
+        assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/app/Main.go")))
+        val util = Files.readString(dir.resolve("gen/app/util/Util.go"))
+        assertTrue(util.contains("package util"), util)
+        assertTrue(util.contains("func Secret("), "internal is exported when there are several packages:\n$util")
+        val main = Files.readString(dir.resolve("gen/cmd/app/Main.go"))
+        assertTrue(main.contains("\"example.com/multi/gen/app/util\"") && main.contains("util.Greet("), main)
+        for (cmd in listOf(listOf("gofmt", "-l", "gen"), listOf("go", "vet", "./gen/..."))) {
+            val p = ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true).also { it.environment()["GOWORK"] = "off"; it.environment()["GOFLAGS"] = "-mod=mod" }.start()
+            assertEquals("", p.inputStream.readBytes().toString(Charsets.UTF_8), cmd.toString())
+        }
+        // the output does not depend on the run: building again gives the same bytes
+        fun snapshot() = Files.walk(dir.resolve("gen")).use { s -> s.filter { Files.isRegularFile(it) }.sorted().map { it.toString() + "\n" + Files.readString(it) }.toList() }
+        val first = snapshot()
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertEquals(first, snapshot())
+    }
+
+    @Test
+    fun `fun main in two packages is an error that lists both files, and packages that use each other are reported (S8-02)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("A.kt"), "package a\n\nfun main() { println(1) }\n")
+        Files.writeString(src.resolve("B.kt"), "package b\n\nfun main() { println(2) }\n")
+        val log = Captured()
+        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertTrue(log.toString().contains("several files declare fun main") && log.toString().contains("A.kt") && log.toString().contains("B.kt"), log.toString())
+
+        Files.delete(src.resolve("B.kt"))
+        Files.writeString(src.resolve("A.kt"), "package a\n\nimport b.fromB\n\nfun fromA(): Int = 1\n\nfun main() { println(fromB()) }\n")
+        Files.writeString(src.resolve("C.kt"), "package b\n\nimport c.fromC\n\nfun fromB(): Int = fromC()\n")
+        Files.writeString(src.resolve("D.kt"), "package c\n\nimport a.fromA\n\nfun fromC(): Int = fromA()\n")
+        val log2 = Captured()
+        assertEquals(1, Gokt.build(dir, log2.stream, bindDir).exitCode)
+        assertTrue(log2.toString().contains("the program's `main` package") || log2.toString().contains("depend on each other"), log2.toString())
+        assertFalse(Files.exists(dir.resolve("gen")))
+    }
+
+    @Test
+    fun `extending an open class of another package is a diagnostic, not wrong Go (S8-02)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/open\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Base.kt"), "package lib\n\nopen class Base { open fun hi(): String = \"base\" }\n")
+        Files.writeString(src.resolve("Main.kt"), "package app\n\nimport lib.Base\n\nclass Sub : Base() { override fun hi(): String = \"sub\" }\n\nfun main() { println(Sub().hi()) }\n")
+        val log = Captured()
+        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertTrue(log.toString().contains("Main.kt:5:1: error: unsupported: Sub extends or implements Base of another Kotlin package"), log.toString())
+    }
+
+    @Test
     fun `a compile error prints the diagnostics, exits 1 and leaves no generated code`() {
         val broken = fixture("broken")
         val log = Captured()

@@ -35,7 +35,7 @@ flowchart TD
   Out -->|no| FailO([FAIL stdout diff])
 ```
 
-Case files in `tests/golden/<case>.*`:
+Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so that the IDE can analyse each case as its own module; the runner also accepts a loose `<case>.kt` next to its suffix files):
 
 | Suffix | Meaning | Required |
 |---|---|---|
@@ -46,7 +46,7 @@ Case files in `tests/golden/<case>.*`:
 | `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 
-Multi-file cases: directory `tests/golden/<case>/` with the same suffix files at its root.
+Multi-file cases: the same directory with several `.kt` files. Diagnostics and `//line` paths are relative to the case directory (`args.kt:3:5: error: ...`). Debug cases (`tests/debug/<case>/`) additionally hold their `*.dlv` scripts.
 
 ## Debug cases (`tests/debug/`)
 
@@ -63,7 +63,7 @@ sequenceDiagram
 
 - runner skips debug cases with a clear SKIP when `dlv` is not on PATH (never silent pass)
 
-## `gokt build` / `gokt run` (S8-01 lite)
+## `gokt build` / `gokt run` (S8-01, S8-02)
 
 ```mermaid
 sequenceDiagram
@@ -93,6 +93,15 @@ myapp/
   src/main/kotlin/…      Kotlin package a.b → Go package <module>/gen/a/b
   gen/                   generated, committed or ignored by user choice
 ```
+
+Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (import path `<module>/gen/a/b`, package clause `b`). The program is the Kotlin package of the one file that declares `fun main`; it is `package main` in `gen/cmd/<last segment>`. Rules:
+
+- a reference to another package is `qualifier.Name` plus an import of the file (alias on a clash, `ImportRegistry`); each Go package has its own scope for name resolution (a `greet` in two Kotlin packages is `Greet` in two Go packages);
+- `public` is exported (D22); `internal` is exported as soon as the project has more than one Kotlin package (Go knows only the package boundary; a single-package build is unchanged); `private` stays unexported;
+- two files with `fun main`, in the same or in different packages, are an error that lists both; a file without `package` is only allowed in the program's package;
+- the program's package cannot be used by another package (Go cannot import `main`), and packages must not use each other in a cycle (Go forbids import cycles): both are diagnostics, nothing is generated;
+- limit: a class of one package cannot extend an open class, or implement an interface with default method bodies, of another package (diagnostic; its base struct and default functions are unexported);
+- output is sorted by package and file and byte-identical between runs.
 
 ## Constraints
 

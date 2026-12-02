@@ -336,7 +336,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (!isUserClass(c)) { host.unsupported(e, "object ${c.name} outside of the user's code or not generated"); return null }
         val p = host.pos(e)
         val global = names.objectGlobal(c) ?: run { host.unsupported(e, "object ${c.name} has no Go name"); return null }
-        return if (names.objectInstance(c) == null) Ident(global, p) else Call(Ident(global, p), emptyList(), pos = p)
+        return if (names.objectInstance(c) == null) QualifiedName.expr(global, p) else Call(QualifiedName.expr(global, p), emptyList(), pos = p)
     }
 
     /**
@@ -692,6 +692,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
         if (c.isValue) valueProblem(c)?.let { return no(it) }
+        // Go cannot call the unexported `initShape` / default-method functions of another package, nor embed its base struct under a plain name (S8-02)
+        for (st in c.superTypes) {
+            val sup = (st as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: continue
+            if (isUserClass(sup) && !names.samePackage(c, sup) && (TypeMapper.isOpenClass(sup) || sup.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && it.body != null || it is IrProperty && it.getter?.body != null && it.getter?.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }))
+                return no("${c.name} extends or implements ${sup.name} of another Kotlin package, which has ${if (TypeMapper.isOpenClass(sup)) "open class state" else "default method bodies"} (S8-02 limit: declare them in one package)")
+        }
         return when {
             c.kind == ClassKind.ANNOTATION_CLASS -> true
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
@@ -782,7 +788,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         d is IrSimpleFunction -> GoType.Func(host.signature(d))
         // `this` of an enclosing open class: the struct pointer (field reads); its virtual calls and `this` as a value go through `self` (S3-29)
         d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true ->
-            names.baseType(receiverClass(d)!!)?.let { GoType.Pointer(GoType.Named(null, it)) }
+            names.baseType(receiverClass(d)!!)?.let { GoType.Pointer(QualifiedName.type(it)) }
         d is IrValueDeclaration -> (host.goType(c, d.type) ?: return null).let { if (AnonymousObjects.isShared(d)) GoType.Pointer(it) else it }
         else -> null
     }
@@ -1065,7 +1071,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (superOf != null && superOf.kind == ClassKind.INTERFACE) {
             val target = defaultTarget(callee)
             val fn = target?.let { names.defaultFunction(it) } ?: run { host.unsupported(c, "super<${superOf.name}>.${callee.name}() has no default body"); return null }
-            return Call(Ident(fn), listOf(host.expr(recvArg) ?: return null) + args.args, args.ellipsis, interfaceArguments(recvArg.type, superOf, c) ?: return null, pos = p)
+            return Call(QualifiedName.expr(fn), listOf(host.expr(recvArg) ?: return null) + args.args, args.ellipsis, interfaceArguments(recvArg.type, superOf, c) ?: return null, pos = p)
         }
         // super.f() of a class: a static call on the embedded base struct, never `self` (that would be the override itself)
         if (superOf != null) {
@@ -1076,7 +1082,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (callee.visibility == DescriptorVisibilities.PRIVATE && (callee.parent as? IrClass)?.kind == ClassKind.INTERFACE) {
             val fn = names.defaultFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name} has no Go function"); return null }
             val targs = (callee.parent as? IrClass)?.takeIf { it.typeParameters.isNotEmpty() }?.let { interfaceArguments(recvArg.type, it, c) ?: return null } ?: emptyList()
-            return Call(Ident(fn), listOf(host.expr(recvArg) ?: return null) + args.args, args.ellipsis, targs, pos = p)
+            return Call(QualifiedName.expr(fn), listOf(host.expr(recvArg) ?: return null) + args.args, args.ellipsis, targs, pos = p)
         }
         // inside an open class a virtual member is called on `self`, so that the override of a subclass runs (ADR-0002); anything else is static
         val ownThis = thisClassOf(recvArg)
@@ -1096,7 +1102,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val classArgs = sup.arguments.map { (it as? IrTypeProjection)?.type ?: run { host.unsupported(c, "star projection as the receiver type of ${callee.name}"); return null } }
         val ownArgs = c.typeArguments.map { it ?: run { host.unsupported(c, "call of ${callee.name} without all its type arguments"); return null } }
         val targs = host.typeArguments(c, callee, cls.typeParameters + callee.typeParameters, classArgs + ownArgs, args, recvArg to recv) ?: return null
-        return Call(Ident(fn, p), listOf(recv) + args.args, args.ellipsis, targs, pos = p)
+        return Call(QualifiedName.expr(fn, p), listOf(recv) + args.args, args.ellipsis, targs, pos = p)
     }
 
     /**
@@ -1151,15 +1157,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return when (callee.name.asString()) {
             "valueOf" -> {
                 val fn = names.enumValueOf(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no valueOf"); return null }
-                Call(Ident(fn), host.callArgs(c, callee, p)?.args ?: return null, pos = p)
+                Call(QualifiedName.expr(fn), host.callArgs(c, callee, p)?.args ?: return null, pos = p)
             }
             "values", "<get-entries>" -> {
                 val entries = names.enumEntriesVar(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no entries (kotlin.enums.EnumEntries is missing from the stdlib)"); return null }
-                if (callee.name.asString() == "values") Call(Selector(Ident(host.importPkg("slices")), "Clone"), listOf(Ident(entries, p)), pos = p) else Ident(entries, p)
+                if (callee.name.asString() == "values") Call(Selector(Ident(host.importPkg("slices")), "Clone"), listOf(QualifiedName.expr(entries, p)), pos = p) else QualifiedName.expr(entries, p)
             }
             // `name` is the entry-name table; when the enum overrides toString, String() is the override, so the table is read directly (S3-20)
             "<get-name>" -> if (!enumOverridesString(owner)) Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
-                else Index(Ident(names.enumNames(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no name table"); return null }, p), listOf(receiver() ?: return null), p)
+                else Index(QualifiedName.expr(names.enumNames(owner) ?: run { host.unsupported(c, "enum ${owner.name} has no name table"); return null }, p), listOf(receiver() ?: return null), p)
             "toString" -> Call(Selector(receiver() ?: return null, "String", p), emptyList(), pos = p)
             "<get-ordinal>" -> Conversion(int, receiver() ?: return null, p)
             "compareTo" -> Binary("-", Conversion(int, receiver() ?: return null, p), Conversion(int, receiver(1) ?: return null, p), p)
@@ -1169,7 +1175,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The Go constant of an enum entry that is read (`Color.RED`). */
     fun enumValue(e: IrGetEnumValue): GoExpr? =
-        names.enumEntry(e.symbol.owner)?.let { Ident(it, host.pos(e)) } ?: run { host.unsupported(e, "enum entry ${e.symbol.owner.name} has no Go name"); null }
+        names.enumEntry(e.symbol.owner)?.let { QualifiedName.expr(it, host.pos(e)) } ?: run { host.unsupported(e, "enum entry ${e.symbol.owner.name} has no Go name"); null }
 
     /** `recv.X = v` for a call of the default setter of a member property; null when [c] is something else. */
     fun defaultSetter(c: IrCall): Pair<IrProperty, GoExpr>? {
@@ -1201,7 +1207,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val targs = host.typeArguments(c, ctor, cls.typeParameters, classArgs, args) ?: return null
         // an anonymous object takes its captured values as the last arguments, read where the object is made (S3-17)
         val captured = names.anonymousObject(cls)?.captures.orEmpty().map { d -> readValue(c, d) ?: return null }
-        return Call(Ident(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
+        return Call(QualifiedName.expr(name), args.args + captured, args.ellipsis, targs, pos = host.pos(c))
     }
 
     /**

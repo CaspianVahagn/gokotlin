@@ -2,11 +2,12 @@ package gokotlin.cli
 
 import gokotlin.driver.Driver
 import gokotlin.driver.GoBindings
+import gokotlin.driver.LinePaths
 import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokt build | gokt run [-- args...] | gokt stubs [--sources <dir>... --work <dir>]"
+private const val USAGE = "usage: gokt build [--debug] | gokt run [-- args...] | gokt debug [--listen host:port] [--break File.kt:line]... [-- args...] | gokt stubs [--sources <dir>... --work <dir>]"
 
 /** Result of [Gokt.build]: exit code 0 ok, 1 project or compile errors (already printed to the err stream). */
 class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?)
@@ -15,9 +16,10 @@ class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?)
 object Gokt {
     /**
      * Compiles the Kotlin project that contains [cwd] into its `gen/` directory: binds the Go packages that the sources import (cached below
-     * `build/gokt`), generates the stubs, compiles, writes the Go files. Diagnostics and the `bind cache hit|miss` lines go to [err].
+     * `build/gokt`), generates the stubs, compiles, writes the Go files. Diagnostics and the `bind cache hit|miss` lines go to [err]. With [debug] (S8-08) the `//line`
+     * directives hold absolute paths (Delve and an IDE open the `.kt` from there); such files are machine specific and never committed.
      */
-    fun build(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir()): BuildOutcome {
+    fun build(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), debug: Boolean = false): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         val work = layout.root.resolve("build/gokt")
         val stubs = try {
@@ -26,7 +28,7 @@ object Gokt {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); return BuildOutcome(1, layout)
         }
         layout.root.resolve("gen").toFile().deleteRecursively()
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage)
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -93,11 +95,40 @@ fun main(args: Array<String>) {
         println(dir)
         exitProcess(0)
     }
-    if (cmd != "build" && cmd != "run") { System.err.println(USAGE); exitProcess(2) }
+    if (cmd != "build" && cmd != "run" && cmd != "debug") { System.err.println(USAGE); exitProcess(2) }
     val rest = args.drop(1)
-    val passthrough = rest.indexOf("--").let { if (it >= 0) rest.drop(it + 1) else emptyList() }
-    val outcome = try { Gokt.build(Path.of("").toAbsolutePath()) } catch (e: ProjectException) { System.err.println("gokt: ${e.message}"); exitProcess(1) }
+    val dashes = rest.indexOf("--")
+    val passthrough = if (dashes >= 0) rest.drop(dashes + 1) else emptyList()
+    val flags = if (dashes >= 0) rest.take(dashes) else rest
+    val allowed = when (cmd) { "build" -> setOf("--debug"); "debug" -> setOf("--listen", "--break"); else -> emptySet() }
+    flags.firstOrNull { it.startsWith("--") && it !in allowed }?.let { System.err.println("gokt: unknown option '$it'\n$USAGE"); exitProcess(2) }
+    val debug = cmd == "debug" || "--debug" in flags
+    val outcome = try { Gokt.build(Path.of("").toAbsolutePath(), debug = debug) } catch (e: ProjectException) { System.err.println("gokt: ${e.message}"); exitProcess(1) }
     if (outcome.exitCode != 0) exitProcess(outcome.exitCode)
-    if (cmd == "build") exitProcess(0)
-    exitProcess(Gokt.run(outcome.layout!!, passthrough))
+    val layout = outcome.layout!!
+    when (cmd) {
+        "run" -> exitProcess(Gokt.run(layout, passthrough))
+        "debug" -> exitProcess(debugCommand(layout, flags, passthrough))
+        else -> if (debug) {
+            if (!layout.isProgram) { println("gokt: a library has no binary; the generated Go carries absolute //line paths"); exitProcess(0) }
+            println(Debugger.compile(layout) ?: exitProcess(1))
+        }
+    }
+    exitProcess(0)
+}
+
+/** `gokt debug` (S8-08): the debug-path build is done; compile with `-N -l`, start headless Delve, print how to attach, stay until it ends. Returns the exit code. */
+private fun debugCommand(layout: ProjectLayout, flags: List<String>, args: List<String>): Int {
+    val listens = ArrayList<String>()
+    val breaks = ArrayList<String>()
+    var i = 0
+    while (i < flags.size) {
+        val target = when (flags[i]) { "--listen" -> listens; "--break" -> breaks; else -> { System.err.println("gokt: unexpected argument '${flags[i]}'\n$USAGE"); return 2 } }
+        target += flags.getOrNull(i + 1) ?: run { System.err.println("gokt: ${flags[i]} needs a value"); return 2 }
+        i += 2
+    }
+    val bin = Debugger.compile(layout) ?: return 1
+    val session = Debugger.start(layout, bin, DebugOptions(listens.lastOrNull() ?: DebugOptions().listen, breaks, args)) ?: return 1
+    System.err.println(Debugger.attachInstructions(session))
+    return session.awaitExit()
 }

@@ -11,7 +11,7 @@
 Open the v0.2 tooling work with a recorded decision: what is in scope beyond the 0.1.0 POC, and the identifiers every later ticket depends on.
 
 ## Scope
-- in: ADR-0011 amending T1 (scope: Gradle plugin, `gokt init`, `gokt debug`, IntelliJ plugin, publishing; still out: S6 export, S7 coroutines, S9 hardening)
+- in: an ADR (next free number) amending T1 (scope: Gradle plugin, `gokt init`, `gokt debug`, IntelliJ plugin, publishing; still out: S6 export, S7 coroutines, S9 hardening)
 - in: decisions that need the owner's input (record them as DECIDED in 00-decisions.md):
   - Go module path (T8, placeholder `github.com/gokotlin/gokotlin`): the real GitHub org/repo
   - Gradle plugin ID (`io.github.<user>.gokotlin` vs a domain the owner controls) and Maven group ID
@@ -20,7 +20,7 @@ Open the v0.2 tooling work with a recorded decision: what is in scope beyond the
 - out: implementing any of it (S8-06..S8-10)
 
 ## Deliverables
-- `docs/adr/0011-v02-tooling-scope.md` (new), row in `docs/adr/README.md`
+- `docs/adr/NNNN-v02-tooling-scope.md` (new), row in `docs/adr/README.md`
 - `docs/spec/00-decisions.md` – T1 amended, T6/T8/T9 updated, new rows for plugin ID / group ID / version model
 - `tickets/README.md` – dependencies of S8-06..S8-10 adjusted if the decisions change them
 

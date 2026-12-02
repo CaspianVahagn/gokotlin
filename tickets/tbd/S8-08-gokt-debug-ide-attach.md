@@ -38,6 +38,11 @@ Debug a gokotlin program at its `.kt` lines from the command line and from an ID
 - `dlv` is looked up on PATH, then `$(go env GOPATH)/bin/dlv` (as the debug test stage does).
 - Inlined code maps to the call site (docs/debugging.md "Inlined code"): stepping into an inline function is not possible; say so in the docs.
 
+## Progress note (2026-12-02) -- ticket stays in tbd/: IDE spike pending user verification
+- Done: `gokt build --debug`, `gokt debug [--listen] [--break File.kt:N]... [-- args]` (`cli/.../Debug.kt`, `Main.kt`, `Gokt.build(debug = true)` -> absolute `//line` paths via `Driver.compile(linePaths)`); `DebugTest` (scripted JSON-RPC Delve client on `tests/e2e/io_writer`: stop at `Main.kt:20` with the absolute `.kt` path, `next` -> 21, client breakpoint at 22; skipped without dlv); Gradle `goktDebug`; `.run/gokt debug io_writer.run.xml`, `.run/attach io_writer (Go Remote).run.xml` (type/factory ids read from the Go plugin classes, attributes unverified); `docs/debugging.md` (`gokt debug`, VS Code launch/tasks templates); `docs/adr/0011-ide-debugging.md`.
+- Criteria: [x] scripted stop at the `.kt` line; [ ] spike questions 1-3 for GoLand and IntelliJ+Go (ADR-0011 has the Delve evidence, the static analysis of `DlvBreakpointType`, and the manual steps; answers marked pending user verification, Q175); [x] check / e2eTest green (see verification below); [x] Definition of Done.
+- When the user has run the steps: fill the table of ADR-0011, then add the Completion note below and `git mv` the ticket to tickets/done/ and tick it in tickets/README.md.
+
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
 - Date:

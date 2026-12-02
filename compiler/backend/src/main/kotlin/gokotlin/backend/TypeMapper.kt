@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.QualifiedName
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.ChanDir
@@ -220,15 +221,15 @@ object TypeMapper {
         if (c.typeParameters.isNotEmpty() && genericProblem(type) != null) return null
         return when {
             // a value class is the named Go type of its one property (S3-14): the value itself, a nullable one a box like `Int?`
-            c.kind == ClassKind.CLASS && c.isValue -> if (type.isMarkedNullable()) GoType.Pointer(GoType.Named(null, name, targs)) else GoType.Named(null, name, targs)
-            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner -> GoType.Pointer(GoType.Named(null, name, targs))
-            c.kind == ClassKind.INTERFACE -> GoType.Named(null, name, targs)
+            c.kind == ClassKind.CLASS && c.isValue -> if (type.isMarkedNullable()) GoType.Pointer(QualifiedName.type(name, targs)) else QualifiedName.type(name, targs)
+            c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner -> GoType.Pointer(QualifiedName.type(name, targs))
+            c.kind == ClassKind.INTERFACE -> QualifiedName.type(name, targs)
             // an open or abstract class is the Go interface of its virtual methods, nil is null (S3-06, ADR-0002)
-            isOpenClass(c) && !c.isValue && !c.isInner -> GoType.Named(null, name, targs)
+            isOpenClass(c) && !c.isValue && !c.isInner -> QualifiedName.type(name, targs)
             // an enum is its ordinal; a nullable enum would be `*Color` (S3-09) and has no mapping yet
-            c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> GoType.Named(null, name)
+            c.kind == ClassKind.ENUM_CLASS && !type.isMarkedNullable() -> QualifiedName.type(name)
             // an object is the pointer to its struct, the value of its variable (S3-03); a type test of it is the case `*Nil` (S3-07)
-            c.kind == ClassKind.OBJECT && !c.isCompanion && !type.isMarkedNullable() -> GoType.Pointer(GoType.Named(null, name))
+            c.kind == ClassKind.OBJECT && !c.isCompanion && !type.isMarkedNullable() -> GoType.Pointer(QualifiedName.type(name))
             else -> null
         }
     }

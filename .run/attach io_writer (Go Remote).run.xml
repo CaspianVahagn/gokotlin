@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <!-- needs the Go plugin (GoLand, or IntelliJ Ultimate + Go); start "gokt debug io_writer" first (docs/debugging.md, ADR-0011). Without the plugin IntelliJ lists it as an unknown configuration type. -->
+  <configuration default="false" name="attach io_writer (Go Remote)" type="GoRemoteDebugConfigurationType" factoryName="Go Remote" port="2345">
+    <option name="host" value="127.0.0.1" />
+    <method v="2" />
+  </configuration>
+</component>

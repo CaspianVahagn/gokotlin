@@ -183,7 +183,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 | a local named like a package-level Go name or an imported package (`fmt`, `math`, ...) | suffix `_`, so `val sum = sum(xs)` still calls the function |
 
 - Public overloads are mangled the same way as private ones for now; an exported API with overloads will need `@GoName` (S6, Q55).
-- A rename by suffix is silent today (Q56). All user files are one Go package `main` (Q57).
+- A rename by suffix is silent today (Q56). All user files are one Go package `main` (Q57) when compiled without `gokt build`; `gokt build` maps Kotlin packages to Go packages (S8-02).
 
 ### Top-level properties and `const val` (S1-09)
 
@@ -1288,7 +1288,8 @@ myapp/
 
 - `gokt build` finds `go.mod` from the working directory upwards, binds the Go packages the sources import (`import go.strings.*`, `import go.github.com.google.uuid.*` for a module in `go.mod`) with `gokt-bind`, generates the stubs, compiles to `gen/` and prints the diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`, exit 1, nothing generated). Bindings are cached per package (`gokt: bind cache hit|miss <package>` on stderr).
 - `gokt run [-- args]` builds and then runs `go run ./gen/cmd/<name>`, forwarding stdout, stderr and the exit code.
-- All sources are one Go package (Q167): a program (one file with `fun main`) is `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>`; a library (no `fun main`, one Kotlin package) is a package named after it in `gen/<package path>`, whose public functions are exported (`newMux` is `server.NewMux()`), so Go code and tests of the module can import it. Two files with `fun main`, or a library of several Kotlin packages, are an error.
+- `gokt build --debug` writes absolute `//line` paths and builds `build/gokt/debug/<name>` with `-gcflags=all=-N -l`; `gokt debug [--listen host:port] [--break File.kt:line]... [-- args]` starts headless Delve on it with those breakpoints set (S8-08, docs/debugging.md, ADR-0011).
+- Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174).
 - The location of the `bind` module of the checkout is baked into the script (`-Dgokt.bindDir`); `GOKT_BIND_DIR` overrides it. Go modules must be reachable (module cache, or the network): set `GOPROXY=off` to stay offline.
 
 ### Struct tags: `@GoTag` (S5-09)

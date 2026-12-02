@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
 /**
  * Runs golden cases through the flow of spec 07#golden-case-flow-gradlew-goldentest.
  *
- * - [goldenRoot]: directory with the cases; diagnostics are rendered relative to it (`name.kt:3:5: error: ...`).
+ * - [goldenRoot]: directory with the cases; a case is `<name>.kt` or a directory `<name>/` (S8-04: the repository keeps one directory per case); diagnostics and `//line` paths are rendered relative to the case directory (`name.kt:3:5: error: ...`).
  * - [workRoot]: per-case output module `<workRoot>/<case>/` (go.mod + generated `.go`), recreated on every run.
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
@@ -57,7 +57,7 @@ class GoldenRunner(
 
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, goldenRoot, stubs = stubs) }
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))

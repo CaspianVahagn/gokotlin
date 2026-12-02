@@ -117,7 +117,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
 | [x] | S8-01 | `gokt build` / `gokt run` (lite) | S0-06, S5-03, S5-04 | drone |
-| [ ] | S8-02 | Multi-package output: Kotlin package `a.b` -> Go package `<module>/gen/a/b` | S8-01 | scout |
+| [x] | S8-02 | Multi-package output: Kotlin package `a.b` -> Go package `<module>/gen/a/b` | S8-01 | scout |
 | [x] | S8-03 | IDE support: IntelliJ analyses gokotlin sources (highlighting, Go imports, run configs; plan S8.4 pulled forward) | S8-01, S5-04 | research → scout |
 | [ ] | S8-04 | IDE: analyse golden and debug cases one by one (per-case modules; follow-up of S8-03) | S8-03 | research → scout |
 
@@ -129,7 +129,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## v0.2 tooling (after the 0.1.0 POC; scope set by S8-05)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model, ADR-0011 | R-01 | research |
+| [ ] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
 | [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
 | [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
 | [ ] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |

@@ -104,8 +104,9 @@ project(":tests:runner") {
         args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden", "--rt", "rt") +
             (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList()) +
             (if (providers.gradleProperty("updateGolden").isPresent) listOf("--update-golden") else emptyList())
-        inputs.dir(rootProject.file("tests/golden"))
-        inputs.dir(rootProject.file("tests/debug"))
+        // the IDE modules of S8-04 put Gradle output below the case directories
+        inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
+        inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
         inputs.dir(rootProject.file("stdlib/src"))
         outputs.upToDateWhen { false } // always run: the Go toolchain and rt are inputs too
     }
@@ -149,10 +150,10 @@ val ideProbe = providers.gradleProperty("ideProbe").isPresent
 val ideStdlibSrc = rootProject.file("stdlib/src")
 val ideGokt = rootProject.file("cli/build/install/gokt/bin/gokt") // :cli:installDist
 
-fun Project.ideStubsDir(): java.io.File = when (name) {
-    "ide-golden", "ide-debug" -> rootProject.file("build/gokt/ide/$name/bindings")
-    else -> projectDir.resolve("build/gokt/bindings")
-}
+/** The cases of `tests/golden` / `tests/debug` (one module each, S8-04) share one stubs directory per kind: the `go.*` stubs of every case together. */
+fun Project.ideCaseKind(): String? = listOf("golden", "debug").firstOrNull { name.startsWith("ide-$it-") }
+
+fun Project.ideStubsDir(): java.io.File = ideCaseKind()?.let { rootProject.file("build/gokt/ide/ide-$it/bindings") } ?: projectDir.resolve("build/gokt/bindings")
 
 configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
     apply(plugin = "org.jetbrains.kotlin.jvm")
@@ -160,7 +161,9 @@ configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
         jvmToolchain(rootProject.libs.versions.jdk.get().toInt())
         compilerOptions {
             // mirrors compiler/frontend-bridge Session.kt (ADR-0001): builtins come from the module itself, `package kotlin` is allowed, no JDK
-            freeCompilerArgs.addAll("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk")
+            freeCompilerArgs.addAll("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk",
+                // `value class` without `@JvmInline` (the dialect: a named Go type of its property, S3-14) is a JVM-platform error otherwise
+                "-XXLanguage:+FullValueClasses")
         }
     }
     // no kotlin-stdlib dependency: stdlib/src is the only one (the compiler's own classpaths keep theirs)
@@ -179,28 +182,34 @@ configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
     tasks.configureEach {
         if (!ideProbe && (name.startsWith("compile") || name == "jar" || name == "test" || name.startsWith("process"))) enabled = false
     }
-    if (path != ":stdlib") {
-        val moduleName = project.name
+    if (path != ":stdlib" && ideCaseKind() == null) {
         tasks.register<Exec>("ideStubs") {
             group = "ide"
             description = "Writes the Go binding stubs (`gokt stubs`) that the IDE module reads from ${ideStubsDir().relativeTo(rootProject.projectDir)}"
             dependsOn(":cli:installDist")
             environment("JAVA_HOME", System.getProperty("java.home"))
-            if (moduleName == "ide-golden" || moduleName == "ide-debug") {
-                workingDir = rootProject.projectDir
-                commandLine(ideGokt, "stubs", "--sources", projectDir.relativeTo(rootProject.projectDir).path, "--work", "build/gokt/ide/$moduleName")
-            } else {
-                workingDir = projectDir
-                commandLine(ideGokt, "stubs")
-            }
+            workingDir = projectDir
+            commandLine(ideGokt, "stubs")
             standardOutput = java.io.ByteArrayOutputStream() // the stubs directory, not interesting
         }
+    }
+}
+// the golden and debug cases share one stubs directory per kind (every case module reads it): one `gokt stubs --sources` run each
+listOf("golden", "debug").forEach { kind ->
+    tasks.register<Exec>("ideStubs${kind.replaceFirstChar { it.uppercase() }}") {
+        group = "ide"
+        description = "Writes the Go binding stubs of all tests/$kind cases into build/gokt/ide/ide-$kind/bindings"
+        dependsOn(":cli:installDist")
+        environment("JAVA_HOME", System.getProperty("java.home"))
+        workingDir = rootProject.projectDir
+        commandLine(ideGokt, "stubs", "--sources", "tests/$kind", "--work", "build/gokt/ide/ide-$kind")
+        standardOutput = java.io.ByteArrayOutputStream() // the stubs directory, not interesting
     }
 }
 tasks.register("ideStubs") {
     group = "ide"
     description = "Writes the Go binding stubs of all IDE modules (docs/ide.md); sync Gradle afterwards"
-    dependsOn(ideModules.map { ":$it:ideStubs" })
+    dependsOn(ideModules.filter { n -> listOf("golden", "debug").none { n.startsWith("ide-$it-") } }.map { ":$it:ideStubs" } + listOf("ideStubsGolden", "ideStubsDebug"))
 }
 
 tasks.register<Exec>("goktRun") {
@@ -210,5 +219,17 @@ tasks.register<Exec>("goktRun") {
     environment("JAVA_HOME", System.getProperty("java.home"))
     workingDir = rootProject.file(providers.gradleProperty("project").orElse("tests/e2e/io_writer").get())
     commandLine(listOf(ideGokt.path, "run") + (providers.gradleProperty("args").orNull?.split(' ')?.filter { it.isNotBlank() }?.let { listOf("--") + it } ?: emptyList()))
+    standardInput = System.`in`
+}
+
+// `gokt debug` in a project directory (S8-08): headless Delve on -Plisten (default 127.0.0.1:2345), -Pbreak="Main.kt:20 Other.kt:7"; then attach a Go Remote configuration
+tasks.register<Exec>("goktDebug") {
+    group = "application"
+    description = "gokt debug in a project directory: -Pproject=tests/e2e/io_writer (default), -Pbreak=\"Main.kt:20\", -Plisten=127.0.0.1:2345"
+    dependsOn(":cli:installDist")
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    workingDir = rootProject.file(providers.gradleProperty("project").orElse("tests/e2e/io_writer").get())
+    val breaks = providers.gradleProperty("break").orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty().flatMap { listOf("--break", it) }
+    commandLine(listOf(ideGokt.path, "debug", "--listen", providers.gradleProperty("listen").orElse("127.0.0.1:2345").get()) + breaks)
     standardInput = System.`in`
 }

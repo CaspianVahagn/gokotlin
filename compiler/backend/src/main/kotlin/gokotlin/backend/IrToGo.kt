@@ -3,9 +3,11 @@ package gokotlin.backend
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
 import gokotlin.backend.codegen.Expansion
+import gokotlin.backend.codegen.QualifiedName
 import gokotlin.backend.codegen.GoArgs
 import gokotlin.backend.codegen.GoCalls
 import gokotlin.backend.codegen.GoNaming
+import gokotlin.backend.codegen.PackageMap
 import gokotlin.backend.codegen.GoStub
 import gokotlin.backend.codegen.IntrinsicCodegen
 import gokotlin.backend.codegen.IntrinsicException
@@ -62,14 +64,15 @@ import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
  * statements, calls, literals. Everything else produces an "unsupported: ..." [GoktDiagnostic] and generation
  * continues, so one run lists every problem.
  *
- * Package: all user files go into one Go package, [packageName] (`main` by default; `gokt build` names a library after its Kotlin package, S8-01);
- * several Go packages from several Kotlin packages are Q167.
+ * Package: without [packages] all user files go into one Go package, [packageName] (`main` by default). With [packages] (`gokt build`, S8-02) each Kotlin
+ * package is a Go package of its own: [GoNaming] names each package separately, a reference to a declaration of another package is `qualifier.Name` with the import
+ * of that package added to the file, and `internal` is exported.
  */
-class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main") {
+class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null) {
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
-        val names = GoNaming(userFiles)
+        val names = GoNaming(userFiles, packages)
         val referenced = referencedInline(userFiles)
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam) {
@@ -119,7 +122,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
         private var inductionVar: IrVariable? = null
 
-        fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { generateFile() }
+        fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { names.inFile(file, { imports.use(it.importPath, it.name) }) { generateFile() } }
 
         private fun generateFile(): GoFile {
             val decls = ArrayList<GoDecl>()
@@ -133,7 +136,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
             }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
-            return GoFile(packageName, imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, imports.toImports(Qualifiers.used(decls)), decls, SourcePos(file.fileEntry.name, 1, 1))
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -164,7 +167,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /** A name safe to put in the Go AST. [GoNaming] already escaped everything it knows; what is left (compiler-made special names) is reported. */
         private fun ident(e: IrElement, name: String): String? =
-            if (GoNames.isValidIdentifier(name) && name !in GoNames.KEYWORDS) name
+            if (name.split('.').all { GoNames.isValidIdentifier(it) && it !in GoNames.KEYWORDS }) name
             else { unsupported(e, "name '$name' is not a valid Go identifier"); null }
 
         private fun local(e: IrElement, d: IrDeclaration): String? = (d as? IrVariable)?.let { loopIterators[it.symbol] } ?: ident(e, names.local(d))
@@ -231,7 +234,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         /** The `main` of the program: the top-level function without parameters that [GoNaming] left called `main`. */
-        private fun isProgramEntry(f: IrSimpleFunction, goName: String): Boolean = goName == "main" && f.parent is IrFile && f.parameters.isEmpty()
+        private fun isProgramEntry(f: IrSimpleFunction, goName: String): Boolean = goName == "main" && f.parent is IrFile && f.parameters.isEmpty() && (packages == null || packages.of(file.packageFqName.asString()).name == "main")
 
         /**
          * `defer rt.Uncaught()` first in `main` (S4-02): an exception that nothing caught is reported as Kotlin does (`Exception in thread "main" ...`)
@@ -414,7 +417,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
             if (target!!.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
-            return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { Ident(it, pos(e)) }
+            return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { QualifiedName.expr(it, pos(e)) }
         }
 
         // ------------------------------------------------------------ statements
@@ -569,7 +572,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                     val v = expr(value) ?: return null
                     val n = propertyName(c, kind.property) ?: return null
-                    return assignment(Ident(n), c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
+                    return assignment(QualifiedName.expr(n), c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
                 is CalleeKind.GoIntrinsic -> if (kind.spec.isStatement) return intrinsicStatement(c, c.symbol.owner, kind.spec, p)
                 is CalleeKind.ArrayOp -> if (kind.op == "set") {
@@ -945,7 +948,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrConst -> const(e)
                 is IrStringConcatenation -> stringConcat(e, p)
                 is IrGetEnumValue -> if (TypeMapper.isRtEnum(e.type)) Selector(Ident(imports.use(Templates.RT)), TypeMapper.rtEnumEntryName(e.type, e.symbol.owner.name.asString()), p) else classes.enumValue(e)
-                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { Ident(it, p) }
+                is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
                 is IrGetValue -> classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
@@ -1443,7 +1446,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     sliceOf(args.singleOrNull() as? IrVararg, type, p)
                 }
                 is CalleeKind.ArrayOp -> arrayOp(c, kind, p)
-                is CalleeKind.PropertyRead -> propertyName(c, kind.property)?.let { Ident(it, p) }
+                is CalleeKind.PropertyRead -> propertyName(c, kind.property)?.let { QualifiedName.expr(it, p) }
                 is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.property.name} used as a value"); null }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
             }
@@ -1555,7 +1558,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             else if (expected != null && TypeMapper.isAny(expected) && TypeMapper.isBoxed(e.type)) { unsupported(e, "a nullable value type ${TypeMapper.describe(e.type)} as ${TypeMapper.describe(expected)} (the box would be stored, not the value; Q103)"); null }
             // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08)
             else if (expected != null && TypeMapper.isAny(expected) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
-                expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
+                expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
@@ -1622,7 +1625,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val given = c.typeArguments.map { it ?: run { unsupported(c, "call of ${callee.name} without all its type arguments"); return null } }
                 typeArguments(c, callee, callee.typeParameters, given, args) ?: return null
             }
-            return Call(target ?: Ident(name), args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
+            return Call(target ?: QualifiedName.expr(name), args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
         }
 
         /**
