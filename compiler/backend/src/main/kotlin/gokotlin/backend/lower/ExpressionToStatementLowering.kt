@@ -72,6 +72,8 @@ class ExpressionToStatementLowering : GoktLowering {
             is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
             is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
+            // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13)
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) }
             is IrProperty -> {
                 d.getter?.let { declaration(it, ctx, file) }
                 d.setter?.let { declaration(it, ctx, file) }

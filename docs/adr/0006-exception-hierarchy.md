@@ -50,7 +50,7 @@ func InitThrowable(b *ThrowableBase, self Throwable, message *string, cause Thro
 - An exception class costs the hand-written block in `rt` (boilerplate of 12 lines per class; the structure is regular) and the three-way sync. A new stdlib exception needs an entry in all three.
 - A user subclass costs one `Kind()` method and, as an open class, the `self` field of ADR-0002.
 - Go code outside the generated package can use and catch the exceptions (`errors.As(err, &rt.IllegalStateException)`), and an `error` that is a user exception works with `errors.Is` / `Unwrap`.
-- A user member called `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` in an exception subclass collides with the Go method (reported by the Go compiler, not by the compiler of gokotlin; Q116).
+- A user member called `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` in an exception subclass collides with the Go method: gokotlin gives such a member the Go name with a `_` suffix (`Kind_`, P-09, Q116, ADR-0017).
 
 ## Alternatives rejected
 

@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -127,5 +128,13 @@ func TestToString(t *testing.T) {
 	// a class instance without toString: its name and an address (Kotlin's ClassName@hash shape)
 	if got := ToString(&plainObj{1}); !strings.HasPrefix(got, "plainObj@") {
 		t.Errorf("ToString(class instance) = %q, want the ClassName@ shape", got)
+	}
+	// the text is Kotlin's: the name, `@`, and the hex of the identity hash that hashCode() returns (P-09)
+	obj := &plainObj{2}
+	if got, want := ToString(obj), fmt.Sprintf("plainObj@%x", uint32(HashCode(obj))); got != want {
+		t.Errorf("ToString(class instance) = %q, want %q", got, want)
+	}
+	if HashCode(obj) != HashCode(obj) {
+		t.Errorf("HashCode of one instance is not stable")
 	}
 }

@@ -205,7 +205,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun backingVariable(p: IrProperty, field: org.jetbrains.kotlin.ir.declarations.IrField, decls: MutableList<GoDecl>) {
             val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = goType(p, field.type) ?: return
-            val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer (lateinit: S3-01)"); return }
+            val initExpr = field.initializer?.expression ?: run { unsupported(p, if (p.isLateinit) "top-level lateinit property ${p.name} (P-09: a lateinit property must be a member of a class, where its read is checked)" else "property ${p.name} without an initializer"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
             val natural = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init)
@@ -577,6 +577,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is CalleeKind.PropertyWrite -> {
                     val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
                     val v = expr(value) ?: return null
+                    classes.lazyCompanionWrite(kind.property, v, c)?.let { return it }
                     val n = propertyName(c, kind.property) ?: return null
                     return assignment(QualifiedName.expr(n), c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
@@ -991,6 +992,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val arg = e.argument
             when (e.operator) {
                 IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> return expr(arg)
+                IrTypeOperator.SAM_CONVERSION -> return classes.samConversion(e, expr(arg) ?: return null)
                 IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {}
                 else -> { unsupported(e, typeOperatorProblem(e)); return null }
             }
@@ -1086,7 +1088,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         private fun typeOperatorProblem(e: IrTypeOperatorCall): String = when (e.operator) {
-            IrTypeOperator.SAM_CONVERSION -> "SAM conversion of a lambda to `${TypeMapper.describe(e.typeOperand)}` (a `fun interface` can be declared and implemented by a class, but a lambda cannot stand for it yet; Q87)"
+            IrTypeOperator.SAM_CONVERSION -> "SAM conversion to `${TypeMapper.describe(e.typeOperand)}`"
             IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.IMPLICIT_CAST ->
                 "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)"
             else -> "type operator ${e.operator}"
@@ -1415,6 +1417,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
+            classes.isInitializedCall(c)?.let { return it }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
@@ -1455,7 +1458,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     sliceOf(args.singleOrNull() as? IrVararg, type, p)
                 }
                 is CalleeKind.ArrayOp -> arrayOp(c, kind, p)
-                is CalleeKind.PropertyRead -> propertyName(c, kind.property)?.let { QualifiedName.expr(it, p) }
+                is CalleeKind.PropertyRead -> classes.lazyCompanionRead(kind.property, c) ?: propertyName(c, kind.property)?.let { QualifiedName.expr(it, p) }
                 is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.property.name} used as a value"); null }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
             }
@@ -1801,17 +1804,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /**
          * A value of a class or interface of the program as the Go string that Kotlin prints (S3-12): an interface value (and an open class, whose
          * value is one) asks the value at run time (`rt.ToString`, which calls String() when there is one); a final class calls its `String()`,
-         * a nullable one goes through the run-time function too, since its nil pointer is `null`. A class without a toString is not supported.
+         * a nullable one goes through the run-time function too, since its nil pointer is `null`. A class without a toString prints `ClassName@hash` (rt.ToString).
          */
         private fun objectText(e: IrExpression, g: GoExpr): GoExpr? {
             val p = pos(e)
             val c = TypeMapper.userClass(e.type) ?: return null
-            if (c.kind != ClassKind.INTERFACE && !classes.hasToString(c)) {
-                unsupported(e, "value of class ${c.name} in a string template without a toString (Kotlin prints ClassName@hash; S3-12: declare toString)"); return null
-            }
             fun rt(): Ident = Ident(imports.use(Templates.RT))
             return when {
-                TypeMapper.isInterface(e.type) -> Call(Selector(rt(), "ToString"), listOf(g), pos = p)
+                // no toString of its own: `ClassName@hash` is what rt.ToString prints (P-09, Q107)
+                TypeMapper.isInterface(e.type) || (c.kind != ClassKind.INTERFACE && !classes.hasToString(c)) && !e.type.isMarkedNullable() -> Call(Selector(rt(), "ToString"), listOf(g), pos = p)
                 e.type.isMarkedNullable() -> Call(Selector(rt(), "ToString"), listOf(Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Named(null, "any")), pos = p)), pos = p)
                 else -> Call(Selector(g, "String"), emptyList(), pos = p)
             }

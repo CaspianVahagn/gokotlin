@@ -279,7 +279,7 @@ object TypeMapper {
     val EXCEPTIONS: Set<String> = linkedSetOf(
         "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "NumberFormatException", "IllegalStateException", "NullPointerException",
         "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException",
-        "NotImplementedError", "GoError",
+        "NotImplementedError", "UninitializedPropertyAccessException", "GoError",
     )
 
     /** The name of the `rt` type of a stdlib exception class, or null for any other class. */

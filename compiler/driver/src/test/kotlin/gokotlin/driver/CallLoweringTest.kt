@@ -131,10 +131,10 @@ class CallLoweringTest {
     }
 
     @Test
-    fun `a nullable class reference in a template is reported, a nullable value prints its value or null`(@TempDir dir: Path) {
-        val r = compile(dir, "class Box\n\nprivate fun f(b: Box?) = \"\$b\"\n\nfun main() {\n    println(f(null))\n}\n")
-        assertEquals(1, r.exitCode)
-        assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:") && "error: unsupported:" in it }, r.diagnostics.toString())
+    fun `a nullable class reference in a template prints through rt, a nullable value prints its value or null`(@TempDir dir: Path) {
+        // a class without toString prints ClassName@hash (P-09, Q107); a nil reference is null
+        val boxed = go(dir, "class Box\n\nprivate fun f(b: Box?) = \"\$b\"\n\nfun main() {\n    println(f(null))\n}\n")
+        assertTrue("rt.ToString(rt.IfaceOrNil[any](b))" in boxed, boxed)
         val code = go(dir, "private fun f(s: String?, n: Int?) = \"\$s \$n\"\n\nfun main() {\n    println(f(null, 2))\n}\n")
         assertTrue("rt.Str(s) + \" \" + rt.Str(n)" in code, code)
     }

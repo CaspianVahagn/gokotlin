@@ -28,6 +28,8 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
@@ -124,7 +126,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private var frame: IrClass? = null
 
     /** True when [c] is a class of the user's code, whose members this codegen emits and calls. */
-    fun isUserClass(c: IrClass): Boolean = names.type(c) != null
+    fun isUserClass(c: IrClass): Boolean = names.type(c) != null || isEntryClass(c)
+
+    /** True for the class of an enum entry with a body (`ADD { override fun apply... }`): its members are package functions of the enum (P-09, Q13). */
+    private fun isEntryClass(c: IrClass): Boolean = enumOfEntry(c)?.let { names.type(it) != null } == true
+
+    /** The enum class that the entry class [c] belongs to; null for any other class. */
+    private fun enumOfEntry(c: IrClass?): IrClass? = if (c?.kind == ClassKind.ENUM_ENTRY) (c.parent as? IrEnumEntry)?.parent as? IrClass ?: (c.parent as? IrClass) else null
 
     fun isMember(f: IrFunction): Boolean = (f.parent as? IrClass)?.let(::isUserClass) == true
 
@@ -184,6 +192,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
                         if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++ })
+                        names.lateinitFlag(d)?.let { fields += Field(it, GoType.Named(null, "bool")) }
                     }
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
@@ -325,6 +334,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             decls += VarDecl(global, init = Call(Ident(newFn), emptyList(), pos = at), pos = at)
             return
         }
+        // the accessor would call itself inside sync.Once.Do: a deadlock, where Kotlin sees the half-initialised instance (Q93, P-09)
+        var selfRead: IrGetObjectValue? = null
+        ctor.body?.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetObjectValue(expression: IrGetObjectValue) { if (selfRead == null && expression.symbol.owner === c) selfRead = expression }
+        })
+        selfRead?.let { host.unsupported(it, "object ${c.name} reads itself while it is initialised (its lazy initialiser would wait for itself; move the read into a function or a getter)"); return }
         val ptr = GoType.Pointer(GoType.Named(null, typeName))
         val instance = names.objectInstance(c) ?: return
         val once = names.objectOnce(c) ?: return
@@ -353,30 +369,105 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun declareCompanion(c: IrClass, comp: IrClass, decls: MutableList<GoDecl>) {
         if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" }) { host.unsupported(comp, "companion object of ${c.name} that implements a supertype (S3-03 follow-up)"); return }
+        val lazy = names.lazyCompanion(comp)
+        val values = ArrayList<GoDecl>()
+        val inits = ArrayList<GoStmt>()
+        val accessors = ArrayList<GoDecl>()
         for (d in comp.declarations) when (d) {
-            is IrSimpleFunction -> if (!d.isFakeOverride) companionFunction(d, decls)
-            is IrProperty -> if (!d.isFakeOverride) companionProperty(d, decls)
+            is IrSimpleFunction -> if (!d.isFakeOverride) companionFunction(d, decls, if (lazy) classInitTrigger(comp, host.pos(d)) else null)
+            is IrProperty -> if (!d.isFakeOverride) { if (lazy && !d.isConst) lazyCompanionProperty(comp, d, values, inits, accessors) else companionProperty(d, decls) }
             is IrAnonymousInitializer -> host.unsupported(d, "init block in the companion object of ${c.name} (S3-03 follow-up)")
             is IrClass -> host.unsupported(d, "nested class in the companion object of ${c.name} (S3-03 follow-up)")
             else -> {}
         }
+        if (lazy) {
+            val at = host.pos(comp)
+            decls += values
+            decls += VarDecl(names.companionInitVar(comp) ?: return, GoType.Named(host.importPkg(Templates.RT), "ClassInit"), pos = at)
+            decls += FuncDecl(null, names.companionInitFunc(comp) ?: return, sig = Signature(), body = Block(inits, at), pos = at)
+            decls += accessors
+        }
     }
 
-    private fun companionFunction(f: IrSimpleFunction, decls: MutableList<GoDecl>) {
+    /** `configClassInit.Run(initConfigCompanion)`: what the first use of a class with a lazy companion runs (P-09, Q92), reentrant for the goroutine that initialises it. */
+    private fun classInitTrigger(comp: IrClass, at: SourcePos?): GoStmt? {
+        val v = names.companionInitVar(comp) ?: return null
+        val fn = names.companionInitFunc(comp) ?: return null
+        return ExprStmt(Call(Selector(Ident(v), "Run", at), listOf(Ident(fn)), pos = at), at)
+    }
+
+    /** The trigger of the lazy companion of [c], or null when [c] has none: the statement that starts a constructor of [c] (Kotlin initialises the class first). */
+    private fun constructorTrigger(c: IrClass, at: SourcePos?): GoStmt? =
+        c.declarations.firstOrNull { it is IrClass && it.isCompanion && names.lazyCompanion(it) }?.let { classInitTrigger(it as IrClass, at) }
+
+    private fun companionFunction(f: IrSimpleFunction, decls: MutableList<GoDecl>, trigger: GoStmt?) {
         if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) { host.unsupported(f, "extension function ${f.name} in a companion object (S3-03 follow-up)"); return }
         val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return
         val name = names.top(f) ?: run { host.unsupported(f, "companion function ${f.name} has no Go name"); return }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "companion function ${f.name} without a block body"); return }
-        decls += FuncDecl(null, name, tparams = tps, sig = host.signature(f), body = host.functionBody(f, body), pos = host.pos(f))
+        val block = host.functionBody(f, body)
+        decls += FuncDecl(null, name, tparams = tps, sig = host.signature(f), body = if (trigger == null) block else block.copy(stmts = listOf(trigger) + block.stmts), pos = host.pos(f))
     }
 
     private fun companionProperty(p: IrProperty, decls: MutableList<GoDecl>) {
-        if (p.isDelegated) { host.unsupported(p, "delegated property ${p.name} (S3-16)"); return }
-        if (listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }) {
-            host.unsupported(p, "custom accessor of companion property ${p.name} (S3-03 follow-up)"); return
-        }
+        if (!companionPropertySupported(p)) return
         host.packageProperty(p, decls)
     }
+
+    private fun companionPropertySupported(p: IrProperty): Boolean {
+        if (p.isDelegated) { host.unsupported(p, "delegated property ${p.name} (S3-16)"); return false }
+        if (listOfNotNull(p.getter, p.setter).any { it.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }) {
+            host.unsupported(p, "custom accessor of companion property ${p.name} (S3-03 follow-up)"); return false
+        }
+        return true
+    }
+
+    /**
+     * A property of a companion whose initialiser has effects (P-09, Q92): the value is an unexported package variable that the one function
+     * `initConfigCompanion` assigns in declaration order, and the property is its accessors, which run that function first (`rt.ClassInit`).
+     *
+     * ```go
+     * var configDefaultValue string
+     * var configClassInit rt.ClassInit
+     * func initConfigCompanion() { configDefaultValue = makeDefault() }
+     * func ConfigDefault() string { configClassInit.Run(initConfigCompanion); return configDefaultValue }
+     * ```
+     */
+    private fun lazyCompanionProperty(comp: IrClass, p: IrProperty, values: MutableList<GoDecl>, inits: MutableList<GoStmt>, accessors: MutableList<GoDecl>) {
+        if (!companionPropertySupported(p)) return
+        val field = p.backingField ?: return
+        val at = host.pos(p)
+        val tmp = ArrayList<GoDecl>()
+        host.packageProperty(p, tmp)
+        val decl = tmp.singleOrNull() as? VarDecl ?: return // after a diagnostic
+        val raw = names.companionValue(p) ?: run { host.unsupported(p, "companion property ${p.name} has no Go variable"); return }
+        val type = decl.type ?: host.goType(p, field.type) ?: return
+        values += VarDecl(raw, type, pos = at)
+        inits += Assign(listOf(Ident(raw)), "=", listOf(decl.init ?: return), at)
+        val getName = names.property(p) ?: return
+        val trigger = classInitTrigger(comp, at)!!
+        accessors += FuncDecl(null, getName, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(trigger, Return(listOf(Ident(raw)), at)), at), pos = at)
+        if (p.setter != null) {
+            val setName = names.companionSetter(p) ?: return
+            val v = "v"
+            accessors += FuncDecl(null, setName, sig = Signature(listOf(Param(v, type))), body = Block(listOf(trigger, Assign(listOf(Ident(raw)), "=", listOf(Ident(v)), at)), at), pos = at)
+        }
+    }
+
+    /** The read of the property [p] of a lazy companion, `ConfigDefault()`; null (no diagnostic) when [p] is another property. */
+    fun lazyCompanionRead(p: IrProperty, at: IrElement): GoExpr? {
+        if (!isLazyCompanionProperty(p)) return null
+        return Call(QualifiedName.expr(names.property(p) ?: return null, host.pos(at)), emptyList(), pos = host.pos(at))
+    }
+
+    /** The write of the `var` [p] of a lazy companion, `SetConfigCount(v)`; null (no diagnostic) when [p] is another property. */
+    fun lazyCompanionWrite(p: IrProperty, value: GoExpr, at: IrElement): GoStmt? {
+        if (!isLazyCompanionProperty(p)) return null
+        val pos = host.pos(at)
+        return ExprStmt(Call(QualifiedName.expr(names.companionSetter(p) ?: return null, pos), listOf(value), pos = pos), pos)
+    }
+
+    private fun isLazyCompanionProperty(p: IrProperty): Boolean = (p.parent as? IrClass)?.let { it.isCompanion && names.lazyCompanion(it) } == true && !p.isConst
 
     // ------------------------------------------------------------ interfaces (S3-05)
 
@@ -415,6 +506,58 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val embeds = c.superTypes.mapNotNull { t -> userInterface(t)?.let { host.goType(c, t) ?: return } }
         decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds), pos = host.pos(c))
         decls += funcs
+        samFuncDecls(c, tps)?.let { decls += it }
+    }
+
+    /**
+     * The single abstract method of the `fun interface` [c] when a lambda can stand for it, else null (P-09, Q87): the interface has nothing but that
+     * method (no default member, no superinterface that has members) and the method is not generic.
+     */
+    private fun samMethod(c: IrClass): IrSimpleFunction? {
+        if (c.kind != ClassKind.INTERFACE || !c.isFun || names.samFunc(c) == null) return null
+        if (c.superTypes.any { userInterface(it) != null }) return null
+        val members = c.declarations.filter { it is IrSimpleFunction && !it.isFakeOverride || it is IrProperty && !it.isFakeOverride }
+        val m = members.singleOrNull() as? IrSimpleFunction ?: return null
+        return m.takeIf { it.modality == Modality.ABSTRACT && it.typeParameters.isEmpty() && it.parameters.none { p -> p.kind == IrParameterKind.ExtensionReceiver } }
+    }
+
+    /**
+     * The func type of a `fun interface` and its one method, which calls the func value (a lambda converted to the interface is `checkFunc(func ...)`):
+     *
+     * ```go
+     * type checkFunc func(x int) bool
+     * func (f checkFunc) Ok(x int) bool { return f(x) }
+     * ```
+     */
+    private fun samFuncDecls(c: IrClass, tps: List<TypeParam>): List<GoDecl>? {
+        val m = samMethod(c) ?: return null
+        val name = names.samFunc(c) ?: return null
+        val method = names.method(m) ?: return null
+        val at = host.pos(c)
+        val sig = host.signature(m)
+        if (sig.variadic) return null
+        val recv = if (sig.params.any { it.name == "f" }) "fn" else "f"
+        val self = GoType.Named(null, name, generics.selfArguments(c))
+        val call = Call(Ident(recv), sig.params.map { Ident(it.name!!) }, pos = at)
+        val stmt: GoStmt = if (sig.results.isEmpty()) ExprStmt(call, at) else Return(listOf(call), at)
+        return listOf(
+            TypeDecl(name, tparams = tps, type = GoType.Func(Signature(sig.params, sig.results)), pos = at),
+            FuncDecl(Receiver(recv, self), method, sig = sig, body = Block(listOf(stmt), at), pos = at),
+        )
+    }
+
+    /**
+     * `Check { it > 0 }`: the conversion of the func value [value] to the `fun interface` of [e] (P-09, Q87), `checkFunc(func(x int) bool {...})`.
+     * Null after a diagnostic (the interface has other members than its one method, or a generic one).
+     */
+    fun samConversion(e: org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall, value: GoExpr): GoExpr? {
+        val c = TypeMapper.userClass(e.typeOperand)
+        val name = c?.let { names.samFunc(it) }
+        if (c == null || name == null || samMethod(c) == null) {
+            host.unsupported(e, "SAM conversion of a lambda to `${TypeMapper.describe(e.typeOperand)}` (only a `fun interface` of the user's code with one non-generic abstract method and nothing else; P-09, Q87)"); return null
+        }
+        val targs = (host.goType(e, e.typeOperand) as? GoType.Named)?.targs.orEmpty()
+        return Conversion(QualifiedName.type(name, targs), value, host.pos(e))
     }
 
     // ------------------------------------------------------------ value classes (S3-14)
@@ -526,12 +669,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val self = GoType.Named(null, typeName)
         val at = host.pos(c)
         val entries = c.declarations.filterIsInstance<IrEnumEntry>()
-        entries.firstOrNull { it.correspondingClass != null }?.let { host.unsupported(it, "enum entry ${it.name} with its own body or members (S3-06; Q89)"); return }
         val entryNames = entries.map { names.enumEntry(it) ?: run { host.unsupported(it, "enum entry ${it.name} has no Go name"); return } }
         val entriesVar = names.enumEntriesVar(c)
         val namesVar = names.enumNames(c) ?: return
         val valueOf = names.enumValueOf(c)
         val string = GoType.Named(null, "string")
+        if (!entries.map { entryBodySupported(c, it) }.all { it }) return
+        // how each entry constructs: the constructors that run (primary, then the secondary ones that delegate to it) with the values of their parameters
+        val runs = entries.map { entryRuns(c, it) ?: return }
 
         val tables = ArrayList<GoDecl>()
         val methods = ArrayList<GoDecl>()
@@ -539,7 +684,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for (d in c.declarations) when (d) {
             is IrProperty -> {
                 if (d.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER || d.isFakeOverride) {
-                    for (a in listOfNotNull(d.getter, d.setter)) if (a.isFakeOverride) forwarder(c, a, recv, self)?.let { methods += it }
+                    for (a in listOfNotNull(d.getter, d.setter)) if (a.isFakeOverride) (if (entries.any { overrideOf(it, a) != null }) dispatch(c, a, entries, entryNames, recv, self) else forwarder(c, a, recv, self))?.let { methods += it }
                     continue
                 }
                 if (d.isDelegated) { host.unsupported(d, "delegated property ${d.name} (S3-16)"); failed = true; continue }
@@ -548,12 +693,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     val table = names.field(d)
                     val elemType = host.goType(d, field.type)
                     if (table == null || elemType == null) { failed = true; continue }
-                    val values = entries.map { e -> enumValue(c, e, field, d) ?: run { failed = true; null } }
+                    val values = entries.mapIndexed { i, e -> enumValue(c, e, runs[i], field, d) ?: run { failed = true; null } }
                     if (values.any { it == null }) continue
                     tables += VarDecl(table, init = CompositeLit(GoType.Array(null, elemType), values.map { it!! }, host.pos(d)), pos = host.pos(d))
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
                     val decl = when {
+                        entries.any { overrideOf(it, a) != null } || (a.modality == Modality.ABSTRACT && !a.isFakeOverride) -> dispatch(c, a, entries, entryNames, recv, self)
                         a.isFakeOverride -> forwarder(c, a, recv, self)
                         a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR -> method(c, a, recv, self)
                         else -> accessor(d, a, recv, self)
@@ -562,21 +708,39 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 }
             }
             is IrSimpleFunction -> if (d.origin != IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER) {
-                val decl = if (d.isFakeOverride) forwarder(c, d, recv, self) else method(c, d, recv, self)
+                val decl = when {
+                    entries.any { overrideOf(it, d) != null } || (d.modality == Modality.ABSTRACT && !d.isFakeOverride) -> dispatch(c, d, entries, entryNames, recv, self)
+                    d.isFakeOverride -> forwarder(c, d, recv, self)
+                    else -> method(c, d, recv, self)
+                }
                 if (decl != null) methods += decl else if (!d.isFakeOverride || defaultTarget(d) != null) failed = true
             }
             else -> {}
         }
+        // the functions of the entry bodies: package functions with the entry value first (`opAddApply(o Op, a int, b int) int`), which the members call
+        val entryFunctions = ArrayList<GoDecl>()
+        for (e in entries) e.correspondingClass?.let { ec ->
+            for (d in ec.declarations) when (d) {
+                is IrSimpleFunction -> if (!d.isFakeOverride) entryFunction(d, recv, self)?.let { entryFunctions += it } ?: run { failed = true }
+                is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) if (a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) entryFunction(a, recv, self)?.let { entryFunctions += it } ?: run { failed = true }
+                else -> {}
+            }
+        }
+        // what the constructors do besides storing properties (an `init` block, a secondary constructor's body): run for each entry at program start (Q89)
+        val initBody = ArrayList<GoStmt>()
+        for ((i, e) in entries.withIndex()) if (!enumInitStatements(c, e, runs[i], initBody)) failed = true
         if (failed) return
         decls += TypeDecl(typeName, type = GoType.Named(null, "int"), pos = at)
         decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null) }, at)
         if (entriesVar != null) decls += VarDecl(entriesVar, init = CompositeLit(GoType.Slice(self), entryNames.map { Ident(it) }, at), pos = at)
         decls += VarDecl(namesVar, init = CompositeLit(GoType.Array(null, string), entries.map { BasicLit.string(it.name.asString(), at) }, at), pos = at)
         decls += tables
+        if (initBody.isNotEmpty()) decls += FuncDecl(null, "init", sig = Signature(), body = Block(initBody, at), pos = at)
         // a toString override is the enum's String() (S3-20, Q109); `name` then reads the entry-name table directly (enumCall)
         if (!enumOverridesString(c)) decls += FuncDecl(Receiver(recv, self), "String",
             sig = Signature(emptyList(), listOf(Param(null, string))), body = Block(listOf(Return(listOf(Index(Ident(namesVar), listOf(Ident(recv)), at)), at)), at), pos = at)
         decls += methods
+        decls += entryFunctions
         decls += sealedMarkers(c, recv, self)
         if (valueOf != null) {
             // Kotlin throws IllegalArgumentException("No enum constant Color.X"), which a `catch` sees (S4-02, Q90)
@@ -587,31 +751,210 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
     }
 
+    // ------------------------------------------------------------ enum entries with a body (P-09, Q13)
+
     /**
-     * The value that the entry [e] gives the property [p]: the value of the constructor's store into the field, with the constructor parameters
-     * replaced by the entry's arguments and `this` by the entry itself (so `val label = name` reads `ColorRed.String()`).
+     * What an enum entry body can be: functions (and property getters) that override or add members, and properties that override a member and have an
+     * initialiser or a getter. Another property, an `init` block or a nested class of the body is reported. The members of the entry are not methods
+     * (an enum value is an `int`): see [dispatch] and [entryFunction].
      */
-    private fun enumValue(c: IrClass, e: IrEnumEntry, field: IrField, p: IrProperty): GoExpr? {
-        val call = e.initializerExpression?.expression as? IrEnumConstructorCall ?: run { host.unsupported(e, "enum entry ${e.name} without a constructor call"); return null }
-        val ctor = call.symbol.owner
+    private fun entryBodySupported(c: IrClass, e: IrEnumEntry): Boolean {
+        val ec = e.correspondingClass ?: return true
+        fun no(at: IrElement, what: String): Boolean { host.unsupported(at, "enum entry ${e.name} $what (P-09: an entry body can override or add functions and override properties)"); return false }
+        for (d in ec.declarations) when (d) {
+            is IrSimpleFunction -> if (!d.isFakeOverride && d.body !is IrBlockBody) return no(d, "has function ${d.name} without a block body")
+            is IrProperty -> if (!d.isFakeOverride) {
+                if (d.getter?.overriddenSymbols.isNullOrEmpty()) return no(d, "declares its own property ${d.name}")
+                if (d.setter != null) return no(d, "overrides the var ${d.name}")
+                if (d.isDelegated) return no(d, "has the delegated property ${d.name}")
+            }
+            is IrAnonymousInitializer -> return no(d, "has an init block")
+            is IrClass -> return no(d, "has the nested class ${d.name}")
+            else -> {}
+        }
+        return true
+    }
+
+    /** The member of the body of [e] that overrides the member [f] of the enum (a function, or the getter of an overriding property); null when it does not. */
+    private fun overrideOf(e: IrEnumEntry, f: IrSimpleFunction): IrSimpleFunction? {
+        val ec = e.correspondingClass ?: return null
+        // the member [f] of the enum may itself be a fake override of an interface member: the entry overrides it or what it stands for
+        val targets = HashSet<IrSimpleFunction>()
+        fun collect(x: IrSimpleFunction) { if (targets.add(x)) x.overriddenSymbols.forEach { collect(it.owner) } }
+        collect(f)
+        fun overrides(o: IrSimpleFunction) = o.overriddenSymbols.any { it.owner in targets }
+        for (d in ec.declarations) when (d) {
+            is IrSimpleFunction -> if (!d.isFakeOverride && overrides(d)) return d
+            is IrProperty -> if (!d.isFakeOverride) listOfNotNull(d.getter).firstOrNull { a -> overrides(a) }?.let { return it }
+            else -> {}
+        }
+        return null
+    }
+
+    /**
+     * A member of the enum that an entry body overrides (or an abstract one): the method switches on the entry and calls the entry's function, the
+     * last case of an abstract member being the `default` (Kotlin has made sure that every entry overrides it). A member that has a body of its own
+     * runs it for the entries that do not override it.
+     *
+     * ```go
+     * func (o Op) Apply(a int, b int) int {
+     *     switch o {
+     *     case OpAdd:
+     *         return opAddApply(o, a, b)
+     *     default:
+     *         return opSubApply(o, a, b)
+     *     }
+     * }
+     * ```
+     */
+    private fun dispatch(c: IrClass, f: IrSimpleFunction, entries: List<IrEnumEntry>, entryNames: List<String>, recv: String, self: GoType): FuncDecl? {
+        val name = names.method(f) ?: run { host.unsupported(f, "member ${f.name} has no Go name"); return null }
+        val sig = host.signature(f)
+        val at = host.pos(f)
+        val own = (f.body as? IrBlockBody)
+        val overrides = entries.mapIndexedNotNull { i, e -> overrideOf(e, f)?.let { Triple(entryNames[i], e, it) } }
+        // what runs for the entries that do not override the member: its own body, the default of an interface (a forwarder), the table read of a default getter; nothing when abstract
+        val property = f.correspondingPropertySymbol?.owner
+        val fallback: List<GoStmt> = when {
+            f.isFakeOverride -> forwarder(c, f, recv, self)?.body?.stmts.orEmpty()
+            own == null -> emptyList()
+            f.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null -> accessor(property, f, recv, self)?.body?.stmts ?: return null
+            else -> host.functionBody(f, own).stmts
+        }
+        val cases = ArrayList<CaseClause>()
+        for ((k, t) in overrides.withIndex()) {
+            val (constant, e, o) = t
+            val stmt = entryResult(e, o, sig, recv) ?: return null
+            cases += CaseClause(if (fallback.isEmpty() && k == overrides.lastIndex) null else listOf(Ident(constant)), listOf(stmt))
+        }
+        val body = ArrayList<GoStmt>()
+        if (cases.isNotEmpty()) body += Switch(tag = Ident(recv), cases = cases, pos = at)
+        body += fallback
+        return FuncDecl(Receiver(recv, self), name, sig = sig, body = Block(body, at), pos = at)
+    }
+
+    /** The statement of a case of [dispatch]: the call of the entry's function, or the value of an overriding property that is set by its initialiser. */
+    private fun entryResult(e: IrEnumEntry, o: IrSimpleFunction, sig: Signature, recv: String): GoStmt? {
+        val at = host.pos(o)
+        if (o.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) {
+            val field = o.correspondingPropertySymbol?.owner?.backingField
+            val init = field?.initializer?.expression ?: run { host.unsupported(o, "enum entry ${e.name}: property ${o.correspondingPropertySymbol?.owner?.name} has no initialiser"); return null }
+            val value = host.inFunction(o, o.body as IrBlockBody) { host.exprAs(init, field.type) } ?: return null
+            return Return(listOf(value), at)
+        }
+        val fn = names.top(o) ?: run { host.unsupported(o, "member ${o.name} of enum entry ${e.name} has no Go name"); return null }
+        val call = Call(Ident(fn), listOf<GoExpr>(Ident(recv)) + sig.params.map { Ident(it.name!!) }, ellipsis = sig.variadic, pos = at)
+        return if (sig.results.isEmpty()) ExprStmt(call, at) else Return(listOf(call), at)
+    }
+
+    /** The package function of a member of an entry body: the entry value is its first parameter, named like the receiver of the enum's methods. */
+    private fun entryFunction(f: IrSimpleFunction, recv: String, self: GoType): FuncDecl? {
+        val name = names.top(f) ?: run { host.unsupported(f, "member ${f.name} of an enum entry has no Go name"); return null }
+        val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member ${f.name} of an enum entry without a block body"); return null }
+        val sig = host.signature(f)
+        return FuncDecl(null, name, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f))
+    }
+
+    /** The call of a member that an enum entry body declares itself (`helper()` of `SUB { fun helper() = ... }`): the package function, the receiver first. */
+    private fun entryCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
+        val fn = names.top(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a property of an enum entry body has no Go form (P-09)"); return null }
+        val recvArg = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
+        val args = host.callArgs(c, callee, p) ?: return null
+        return Call(Ident(fn), listOf(receiverExpr(recvArg) ?: return null) + args.args, args.ellipsis, pos = p)
+    }
+
+    // ------------------------------------------------------------ enum constructors (S3-04, Q89)
+
+    /** One constructor that runs for an entry, with the values its parameters have (as expressions of the entry's arguments). */
+    private class CtorRun(val ctor: IrConstructor, val args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>)
+
+    /**
+     * The constructors that run for the entry [e], the first to run first: the primary one, then each secondary one that delegates to it. An entry with
+     * a body constructs through its own class, which only calls the enum's constructor. Null after a diagnostic.
+     */
+    private fun entryRuns(c: IrClass, e: IrEnumEntry): List<CtorRun>? {
+        var call = e.initializerExpression?.expression as? IrFunctionAccessExpression ?: run { host.unsupported(e, "enum entry ${e.name} without a constructor call"); return null }
+        val ctor = call.symbol.owner as? IrConstructor ?: run { host.unsupported(e, "enum entry ${e.name} without a constructor call"); return null }
+        if (ctor.parentAsClass !== c) {
+            // the constructor of the entry's own class: its first statement is the call of the enum's constructor, the rest is the initialisers of the body
+            val body = ctor.body as? IrBlockBody ?: run { host.unsupported(e, "enum entry ${e.name} without a constructor body"); return null }
+            call = body.statements.firstOrNull() as? IrEnumConstructorCall ?: run { host.unsupported(e, "enum entry ${e.name}: its constructor does not call the constructor of ${c.name}"); return null }
+        }
+        return runsOf(c, e, call, emptyMap())
+    }
+
+    private fun runsOf(c: IrClass, e: IrEnumEntry, call: IrFunctionAccessExpression, outer: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>): List<CtorRun>? {
+        val ctor = call.symbol.owner as? IrConstructor ?: return null
+        val args = HashMap<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>()
+        for ((i, p) in ctor.parameters.withIndex()) {
+            val a = call.arguments.getOrNull(i) ?: run { host.unsupported(e, "enum entry ${e.name} omits the argument for ${p.name}"); return null }
+            args[p.symbol] = substitute(a, outer, e, c)
+        }
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(e, "enum constructor without a body"); return null }
-        for (s in body.statements) if (s !is IrSetField) { host.unsupported(s, "statement in an enum constructor (an enum constructor can only set properties from its parameters; Q89)"); return null }
-        val store = body.statements.filterIsInstance<IrSetField>().firstOrNull { it.symbol.owner === field }
-            ?: run { host.unsupported(p, "property ${p.name} of enum ${c.name} is not set by the constructor of ${e.name}"); return null }
-        val params = ctor.parameters
+        val first = body.statements.firstOrNull()
+        // a secondary constructor delegates to another constructor of the enum: that one runs first
+        if ((first is IrDelegatingConstructorCall || first is IrEnumConstructorCall) && (first as IrFunctionAccessExpression).symbol.owner.parentAsClass === c) {
+            return (runsOf(c, e, first, args) ?: return null) + CtorRun(ctor, args)
+        }
+        return listOf(CtorRun(ctor, args))
+    }
+
+    /** A copy of [expr] with the parameters in [args] replaced by their values and `this` of the enum by the entry [e] (so `val label = name` reads `ColorRed.String()`). */
+    private fun substitute(expr: IrExpression, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass): IrExpression {
         val self = c.thisReceiver!!
-        var failed = false
-        val copy = store.value.deepCopyWithSymbols(null).transform(object : IrElementTransformerVoid() {
+        return expr.deepCopyWithSymbols(null).transform(object : IrElementTransformerVoid() {
             override fun visitGetValue(expression: IrGetValue): IrExpression {
                 if (expression.symbol == self.symbol) return IrGetEnumValueImpl(e.startOffset, e.endOffset, self.type, e.symbol)
-                val i = params.indexOfFirst { it.symbol == expression.symbol }
-                if (i < 0) return expression
-                val arg = call.arguments.getOrNull(i) ?: run { host.unsupported(e, "enum entry ${e.name} omits the argument for ${params[i].name}"); failed = true; return expression }
-                return arg.deepCopyWithSymbols(null)
+                return args[expression.symbol]?.deepCopyWithSymbols(null) ?: expression
             }
         }, null) as IrExpression
-        if (failed) return null
-        return host.exprAs(copy, field.type)
+    }
+
+    /**
+     * The value that the entry [e] gives the property [p]: the value of the constructor's store into the field, with the constructor parameters
+     * replaced by the entry's arguments and `this` by the entry itself.
+     */
+    private fun enumValue(c: IrClass, e: IrEnumEntry, runs: List<CtorRun>, field: IrField, p: IrProperty): GoExpr? {
+        for (run in runs) {
+            val store = (run.ctor.body as IrBlockBody).statements.filterIsInstance<IrSetField>().firstOrNull { it.symbol.owner === field } ?: continue
+            return host.inFunction(run.ctor, run.ctor.body as IrBlockBody) { host.exprAs(substitute(store.value, run.args, e, c), field.type) }
+        }
+        host.unsupported(p, "property ${p.name} of enum ${c.name} is not set by the constructor of ${e.name}")
+        return null
+    }
+
+    /**
+     * The statements of the enum's constructors that are not the store of a property (an `init { println(..) }` block, the body of a secondary
+     * constructor), for the entry [e], appended to [out]. They run once per entry, in entry order, in the Go `init()` of the package (before `main`; a Kotlin enum
+     * runs them when it is first used, Q89). False after a diagnostic.
+     */
+    private fun enumInitStatements(c: IrClass, e: IrEnumEntry, runs: List<CtorRun>, out: MutableList<GoStmt>): Boolean {
+        for (run in runs) {
+            val body = run.ctor.body as IrBlockBody
+            val statements = body.statements.filter { s ->
+                !(s is IrSetField && s.symbol.owner.correspondingPropertySymbol?.owner?.parent === c) && s !is IrEnumConstructorCall && s !is IrDelegatingConstructorCall && s !is org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
+            }
+            if (statements.isEmpty()) continue
+            val ok = host.inFunction(run.ctor, body) {
+                val reported = ArrayList<GoStmt>()
+                for (s in statements) host.statement(substituteStatement(s, run.args, e, c), reported)
+                // the locals of one entry's init block must not clash with those of the next entry
+                if (statements.any { it is org.jetbrains.kotlin.ir.declarations.IrVariable }) out += Block(reported, host.pos(e)) else out += reported
+                true
+            }
+            if (ok != true) return false
+        }
+        return true
+    }
+
+    private fun substituteStatement(s: IrStatement, args: Map<org.jetbrains.kotlin.ir.symbols.IrValueSymbol, IrExpression>, e: IrEnumEntry, c: IrClass): IrStatement {
+        val self = c.thisReceiver!!
+        return s.deepCopyWithSymbols(null).transform(object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression {
+                if (expression.symbol == self.symbol) return IrGetEnumValueImpl(e.startOffset, e.endOffset, self.type, e.symbol)
+                return args[expression.symbol]?.deepCopyWithSymbols(null) ?: expression
+            }
+        }, null) as IrStatement
     }
 
     private fun userInterface(t: IrType): IrClass? = TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE }
@@ -666,6 +1009,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun accessor(p: IrProperty, a: IrSimpleFunction, recv: String, self: GoType): FuncDecl? {
         val name = names.method(a) ?: run { host.unsupported(p, "property ${p.name} has no Go accessor name"); return null }
         val fieldName = names.field(p) ?: return null
+        if (p.isLateinit) return lateinitAccessor(p, a, name, fieldName, recv, self)
         // an enum property is a table indexed by the entry
         val field: GoExpr = if ((p.parent as? IrClass)?.kind == ClassKind.ENUM_CLASS) Index(Ident(fieldName), listOf(Ident(recv))) else Selector(Ident(recv), fieldName)
         if (p.setter === a) {
@@ -675,6 +1019,50 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         val type = host.goType(p, a.returnType) ?: return null
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p))
+    }
+
+    /**
+     * The accessors of a `lateinit` property (P-09, Q85): the getter throws `UninitializedPropertyAccessException` while the property is unset, the setter
+     * marks it set. Unset is `x_ == nil` for a pointer, else the flag field `xSet` (a string or a slice has no value that means unset).
+     *
+     * ```go
+     * func (h *Holder) Name() string { if !h.nameSet { rt.LateinitFailed("name") }; return h.name_ }
+     * func (h *Holder) SetName(v string) { h.name_ = v; h.nameSet = true }
+     * ```
+     */
+    private fun lateinitAccessor(p: IrProperty, a: IrSimpleFunction, name: String, fieldName: String, recv: String, self: GoType): FuncDecl? {
+        val at = host.pos(p)
+        val field = Selector(Ident(recv), fieldName)
+        val flag = names.lateinitFlag(p)?.let { Selector(Ident(recv), it) }
+        if (p.setter === a) {
+            val type = host.goType(p, a.parameters.last().type) ?: return null
+            val v = if (recv == "v") "v_" else "v"
+            val body = mutableListOf<GoStmt>(Assign(listOf(field), "=", listOf(Ident(v)), at))
+            if (flag != null) body += Assign(listOf(flag), "=", listOf(Ident("true")), at)
+            return FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v, type))), body = Block(body, at), pos = at)
+        }
+        val type = host.goType(p, a.returnType) ?: return null
+        val unset: GoExpr = if (flag != null) Unary("!", flag, at) else Binary("==", field, Ident("nil"), at)
+        val fail = ExprStmt(Call(Selector(Ident(host.importPkg(Templates.RT)), "LateinitFailed"), listOf(BasicLit.string(p.name.asString(), at)), pos = at), at)
+        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))),
+            body = Block(listOf(If(cond = unset, then = Block(listOf(fail), at), pos = at), Return(listOf(field), at)), at), pos = at)
+    }
+
+    /**
+     * `::x.isInitialized` (P-09, Q85): the test of a `lateinit` property of a class of the user's code, the flag field or the nil comparison of its field.
+     * Null (without a diagnostic) when [c] is another call; null after a diagnostic when the reference is not of that form.
+     */
+    fun isInitializedCall(c: IrCall): GoExpr? {
+        val callee = c.symbol.owner
+        if (callee.correspondingPropertySymbol?.owner?.name?.asString() != "isInitialized" || (callee.parent as? org.jetbrains.kotlin.ir.declarations.IrPackageFragment)?.packageFqName?.asString() != "kotlin") return null
+        val ref = c.arguments.filterNotNull().firstOrNull { it is org.jetbrains.kotlin.ir.expressions.IrPropertyReference } as? org.jetbrains.kotlin.ir.expressions.IrPropertyReference
+        val prop = ref?.symbol?.owner
+        if (prop == null || !prop.isLateinit || !isUserClass(prop.parent as? IrClass ?: return run { host.unsupported(c, "isInitialized of a lateinit property that is not a member of a class (P-09: only a member of a class)"); null })) {
+            host.unsupported(c, "isInitialized of a property that is not a lateinit member of a class of the user's code (P-09)"); return null
+        }
+        val recv = ref.arguments.firstNotNullOfOrNull { it } ?: run { host.unsupported(c, "isInitialized of a property reference without a receiver"); return null }
+        val field = Selector(receiverExpr(recv) ?: return null, names.field(prop) ?: return null, host.pos(c))
+        return names.lateinitFlag(prop)?.let { Selector(receiverExpr(recv) ?: return null, it, host.pos(c)) } ?: Binary("!=", field, Ident("nil"), host.pos(c))
     }
 
     /**
@@ -848,6 +1236,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the statements after the delegation, on the allocated value `recv`
         val stmts: List<GoStmt> = host.inFunction(ctor, body) {
             val list = ArrayList<GoStmt>()
+            if (!toSameClass) constructorTrigger(c, p)?.let { list += it } // the class is initialised before its first instance (Q92)
             if (first != null) {
                 val target = first.symbol.owner
                 val args = host.callArgs(first, target, host.pos(first)) ?: return@inFunction null
@@ -949,6 +1338,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val out = ArrayList<GoStmt>()
             var rest: List<IrStatement> = body.statements
             val first = rest.firstOrNull()
+            if (first !is IrDelegatingConstructorCall) constructorTrigger(c, p)?.let { out += it } // the class is initialised before its first instance (Q92)
             var literal: GoExpr? = null
             if (first is IrDelegatingConstructorCall) {
                 val target = first.symbol.owner
@@ -1036,7 +1426,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (!names.hasAccessorMethods(property)) return false
         val own = property.parent as? IrClass ?: return true
         val direct = TypeMapper.isOpenClass(own) && thisClassOf(receiver) === own && property.modality == Modality.FINAL && !property.isFakeOverride &&
-            property.backingField != null && property.getter?.overriddenSymbols.isNullOrEmpty() && property.setter?.overriddenSymbols.isNullOrEmpty() &&
+            property.backingField != null && !property.isLateinit && property.getter?.overriddenSymbols.isNullOrEmpty() && property.setter?.overriddenSymbols.isNullOrEmpty() &&
             listOfNotNull(property.getter, property.setter).all { it.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }
         return !direct
     }
@@ -1063,6 +1453,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             return selector(c.arguments[0], property, c)
         }
         if (isEnumBuiltin(callee)) return enumCall(c, callee)
+        if (!callee.isFakeOverride && (callee.parent as? IrClass)?.let(::isEntryClass) == true) return entryCall(c, callee, p)
         if (callee.typeParameters.isNotEmpty()) return liftedCall(c, callee, p)
         val name = names.method(callee)
         if (name == null) {
@@ -1113,23 +1504,19 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /**
      * `x.equals(y)`, `x.toString()`, `x.hashCode()` of a class or interface of the user's code that does not override the member itself (S3-12).
-     * A class without an override compares by identity (equals) or has no text (toString, hashCode: Kotlin's `ClassName@hash` is not supported);
-     * an interface has no such member of its own, so the value decides at run time (`rt.Equals`, `rt.ToString`, `rt.HashCode`, S3-20).
+     * A class without an override compares by identity (equals), prints `ClassName@hash` (toString) and hashes its identity (hashCode), all through
+     * `rt` (`rt.Equals`, `rt.ToString`, `rt.HashCode`, S3-20, P-09): the value decides at run time, which also covers an interface receiver.
      */
     private fun anyMemberCall(c: IrCall, callee: IrSimpleFunction): GoExpr? {
         val p = host.pos(c)
         val recv = host.expr(c.arguments[0] ?: return null) ?: return null
         fun rt(): Ident = Ident(host.importPkg(Templates.RT))
         val owner = callee.parent as? IrClass
-        val dynamic = owner?.kind == ClassKind.INTERFACE
         return when (callee.name.asString()) {
             "equals" -> Call(Selector(rt(), "Equals"), listOf(recv, host.expr(c.arguments[1] ?: return null) ?: return null), pos = p)
-            "toString" -> if (dynamic) Call(Selector(rt(), "ToString"), listOf(recv), pos = p) else {
-                host.unsupported(c, "toString of ${owner?.name} without an override (Kotlin prints ClassName@hash; S3-12: declare toString)"); null
-            }
-            "hashCode" -> if (dynamic) Call(Selector(rt(), "HashCode"), listOf(recv), pos = p) else {
-                host.unsupported(c, "hashCode of ${owner?.name} without an override (Kotlin's identity hash; S3-12: declare hashCode)"); null
-            }
+            // without an override the value decides at run time: `ClassName@<hex identity hash>` and the identity hash (P-09, Q107)
+            "toString" -> Call(Selector(rt(), "ToString"), listOf(recv), pos = p)
+            "hashCode" -> Call(Selector(rt(), "HashCode"), listOf(recv), pos = p)
             else -> { host.unsupported(c, "call of ${callee.name} on ${owner?.name}"); null }
         }
     }
@@ -1150,13 +1537,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The members every enum class has without declaring them: `valueOf`, `values`, `entries`, `name`, `ordinal`, `compareTo`, `toString`. */
     private fun isEnumBuiltin(f: IrSimpleFunction): Boolean {
-        val owner = f.parent as? IrClass ?: return false
+        val owner = (f.parent as? IrClass)?.let { enumOfEntry(it) ?: it } ?: return false
         if (owner.kind != ClassKind.ENUM_CLASS || !isUserClass(owner)) return false
         return f.origin == IrDeclarationOrigin.ENUM_CLASS_SPECIAL_MEMBER || (f.isFakeOverride && f.name.asString() in setOf("<get-name>", "<get-ordinal>", "compareTo", "toString"))
     }
 
     private fun enumCall(c: IrCall, callee: IrSimpleFunction): GoExpr? {
-        val owner = callee.parent as IrClass
+        val owner = (callee.parent as IrClass).let { enumOfEntry(it) ?: it }
         val p = host.pos(c)
         val int = GoType.Named(null, "int")
         fun receiver(i: Int = 0): GoExpr? = host.expr(c.arguments[i] ?: run { host.unsupported(c, "call of ${callee.name} without a receiver"); return null })

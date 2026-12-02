@@ -209,3 +209,19 @@ func TestNotImplementedError(t *testing.T) {
 		})
 	}
 }
+
+func TestLateinitFailed(t *testing.T) {
+	defer func() {
+		r := recover()
+		e, ok := r.(UninitializedPropertyAccessException)
+		if !ok {
+			t.Fatalf("LateinitFailed panicked with %T, want UninitializedPropertyAccessException", r)
+		}
+		if got, want := e.Error(), "UninitializedPropertyAccessException: lateinit property name has not been initialized"; got != want {
+			t.Errorf("Error() = %q, want %q", got, want)
+		}
+		var re RuntimeException = e
+		_ = re
+	}()
+	LateinitFailed("name")
+}

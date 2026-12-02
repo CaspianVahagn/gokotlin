@@ -499,6 +499,39 @@ func NewNoSuchElementExceptionCause(cause Throwable) NoSuchElementException {
 	return NewNoSuchElementException(CauseMessage(cause), cause)
 }
 
+// UninitializedPropertyAccessException is `kotlin.UninitializedPropertyAccessException`: a `lateinit` property that is read before it is set.
+type UninitializedPropertyAccessException interface {
+	RuntimeException
+	isUninitializedPropertyAccessException()
+}
+
+// UninitializedPropertyAccessExceptionBase is the struct of `UninitializedPropertyAccessException`; a subclass embeds it.
+type UninitializedPropertyAccessExceptionBase struct{ RuntimeExceptionBase }
+
+func (*UninitializedPropertyAccessExceptionBase) isUninitializedPropertyAccessException() {}
+
+// Kind is the name of the Kotlin class.
+func (*UninitializedPropertyAccessExceptionBase) Kind() string {
+	return "UninitializedPropertyAccessException"
+}
+
+// NewUninitializedPropertyAccessException is `UninitializedPropertyAccessException(message, cause)`.
+func NewUninitializedPropertyAccessException(message *string, cause Throwable) UninitializedPropertyAccessException {
+	b := &UninitializedPropertyAccessExceptionBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewUninitializedPropertyAccessExceptionCause is `UninitializedPropertyAccessException(cause)`: the message is the text of the cause.
+func NewUninitializedPropertyAccessExceptionCause(cause Throwable) UninitializedPropertyAccessException {
+	return NewUninitializedPropertyAccessException(CauseMessage(cause), cause)
+}
+
+// LateinitFailed throws what Kotlin throws for a read of the `lateinit` property name before its first write (P-09, Q85).
+func LateinitFailed(name string) {
+	panic(NewUninitializedPropertyAccessException(Ptr("lateinit property "+name+" has not been initialized"), nil))
+}
+
 // GoError is a Go `error` that was panicked or returned and is seen as a Kotlin exception (S4-03, S5): its text is the text of the error. Err is
 // the error itself (`e.err` in Kotlin, a Go value of the type `error`), and `Unwrap` is the same, so `errors.Is` / `errors.As` reach it. A Go
 // error is not a Throwable, so its `cause` is null.

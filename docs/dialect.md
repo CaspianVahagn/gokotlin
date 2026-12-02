@@ -199,7 +199,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 - **Initialisation order differs from Kotlin.** Kotlin runs top-level initializers in textual order; Go initialises package variables in *dependency order*. With `val derived = next()` above `val base = 5` and `fun next() = base + 1`, Kotlin on the JVM reads `base` as `0` and `derived` is `1`; gokotlin initialises `base` first and `derived` is `6`. (A direct forward reference `val b = a + 1` before `val a = 5` is a Kotlin compile error, it only happens through a function.) Initializers with side effects run in Go's order; a dependency cycle through functions (`val x = f()` where `f` reads `x`) is a Go compile error ("initialization cycle"), not a `0` as on the JVM. Across several files of one package Go's dependency analysis applies too, and otherwise the order in which the files are given to the compiler.
 - A `const val` read is replaced by its value by the frontend, so the generated Go declares `const MAX = 10` and uses `10`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
 - **Evaluation order:** Kotlin reads `counter` in `counter + bump()` before the call; Go reads it after. A read of a `var` property (or of an array element) next to a later call is copied to a temporary first (`_t1 := counter`), as for closure variables (Q41, Q48).
-- Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties other than `by lazy` (S3-16) and `lateinit` (S3-01) are reported.
+- Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties other than `by lazy` (S3-16) and a top-level `lateinit var` (a `lateinit` member of a class is supported, P-09) are reported.
 
 ### Unused locals (S1-11)
 
@@ -440,9 +440,11 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | member function | method with a pointer receiver named like the first letter of the class (`p`); a local or parameter of that name is renamed (`p_`) |
 | `private` / `internal` member | unexported (`hidden()`, `x`) |
 | property and function of one name in a class | the first declared keeps the Go name, the other gets `_2` (fields and methods share one namespace); overloaded methods are mangled (`Put_Int`, `Put_String`) |
-| `lateinit var x: T` | a plain field with its zero value (Q85: no "not initialized" check yet) |
+| `lateinit var x: T` (member) | the field `x_`, the getter `X()` and the setter `SetX(v)`; a read before the first write throws `UninitializedPropertyAccessException` (`lateinit property x has not been initialized`, via `rt.LateinitFailed`). Unset is `x_ == nil` for a final class of the program (`*T`), else the flag field `xSet` (a `String`, a list or an interface has no value that means unset) |
+| `::x.isInitialized`, `this::x.isInitialized` | `c.xSet` / `c.x_ != nil` |
+| `p.toString()`, `p.hashCode()` of a class without an override | `rt.ToString(p)` (`Plain@1b6d3586`: the class name, `@`, the hex of the identity hash) and `rt.HashCode(p)` (the identity hash: it differs per run, as Kotlin's does, and is the same for one object) |
 | `a == b`, `a === b` of two references of one class, `p == null` | `a == b` (pointer identity: no `equals` is generated), `p == nil` |
-| `p.toString()`, `equals`, `hashCode`, `println(p)` | not available: no `String()` / `Equals` is generated unless the class declares them (S3-12) |
+| `p.toString()`, `equals`, `hashCode`, `println(p)` | no `String()` / `Equals` is generated unless the class declares them (S3-12); `toString` / `hashCode` of a class without an override are `rt.ToString(p)` / `rt.HashCode(p)` (see above), `equals` is identity |
 
 - Not yet: `data` (S3-02), `object` / `companion` (S3-03), `value` (S3-14), `inner` classes (a nested class is supported, see below), delegated properties other than `by lazy`. Each is reported as `unsupported: ...` with the ticket.
 - **Nested classes (P-15, ADR-0015).** A class, data class, enum, interface or object declared inside a class, interface or object (not `inner`, not inside a companion object) is an ordinary Go type whose name is the outer chain joined: `Lookup.Found` is `LookupFound` (`NewLookupFound`), a nested object `Shape.Unit` is the type `shapeUnit` with the value `ShapeUnit`. Refer to it as `Lookup.Found` in Kotlin, from any package. On a clash with a top-level name (`BoxItem` next to `Box.Item`) the top-level class keeps its name and the nested one becomes `BoxItem_2` (`NewBoxItem_2`). `toString` prints the simple Kotlin name (`Failed(reason=x)`). An `inner class` is `unsupported` (it needs an outer reference).
@@ -478,13 +480,14 @@ func (c *Circle) Describe() string { return shape_describe(c) } // forwarding me
 | class that does not override a default member | a forwarding method that calls the package function; a class that overrides keeps its own body and gets no forwarder |
 | `val x: T` / `var x: T` in an interface | method `X() T` (and `SetX(v T)`) |
 | `override val x` / `override var x` in a class | the backing field is `x_` and the accessors are real methods `X()` / `SetX(v)`, so the class satisfies the interface; a read through the class is `c.X()` too |
-| `fun interface` | an ordinary Go interface; a lambda converted to it (SAM conversion) is reported (Q87) |
+| `fun interface Check { fun ok(x: Int): Boolean }` | an ordinary Go interface and the func type `type checkFunc func(x int) bool` with the method `func (f checkFunc) Ok(x int) bool { return f(x) }` (generic ones: `transformFunc[T, R any]`) |
+| `Check { it > 0 }`, a lambda or a function value given where a `fun interface` is expected | the conversion `checkFunc(func(it int) bool { return it > 0 })` (P-09, Q87); only a `fun interface` whose one abstract method is not generic and that has no default member or superinterface; any other is reported |
 | `a: Shape = circle`, `List<Shape>` | `var a Shape = circle`, `[]Shape`; elements dispatch dynamically |
 | a nullable class reference used as an interface value | `rt.IfaceOrNil[Shape](p)`: a nil `*Circle` inside a Go interface would be non-nil, the call turns it into the nil interface (assignments, arguments, returns) |
 
 - Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
 - Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is the package function of that default, `a_f(c)` (S3-06).
-- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06), SAM conversion (Q87); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
 
 ### Inheritance and its cost (S3-06, [ADR-0002](adr/0002-inheritance-lowering.md))
 
@@ -625,7 +628,11 @@ func ColorValueOf(name string) Color { /* switch name { case "RED": return Color
 | `when (c) { RED -> ..; GREEN -> .. }` | `switch c { case ColorRed: ... }`; a `when` that covers every entry has no dead `default` panic (as a value, its last case is the `default:`) |
 | `Map<Color, V>`, `c == Color.RED` | `map[Color]V`, `c == ColorRed` |
 
-- Not yet: entries with their own body or abstract members, an enum constructor that does more than set properties (an `init` block with statements), a secondary constructor (all Q89); a nullable enum `Color?` is `*Color` (S3-09).
+| entries with a body (`ADD { override fun apply(a: Int, b: Int) = a + b }`), an abstract or open member, a member of an interface that the entries implement | the enum stays an `int`; each member that an entry overrides is a method that switches on the entry (`case OpAdd: return opAddApply(o, a, b)`, the last case of an abstract member is the `default`) and every function of an entry body is a package function with the entry first (`func opAddApply(o Op, a int, b int) int`); the members of the enum without an override run for the other entries. A function that only the entry declares (`helper()`) is such a function too (P-09, Q13) |
+| `override val title = "x"` / `override val title get() = ...` in an entry body | a case of the method `Title()` that returns the value / calls the entry's getter function |
+| `init { }` and the body of a secondary constructor of the enum | statements of a Go `func init()` that runs them for each entry, in entry order, with the entry's argument values, **at program start before `main`** (Kotlin runs them when the enum is first used; Q89) |
+
+- Not yet, each reported at its `.kt` position: an entry body that declares its own property, an `init` block or a nested class (only functions and overriding properties), a `var` property overridden in an entry; a nullable enum `Color?` is `*Color` (S3-09).
 - Package-level tables are initialised by Go in dependency order, not source order (see top-level properties), which is what makes `val shout = label + "!"` work.
 
 ### Objects and companions (S3-03)
@@ -661,13 +668,14 @@ func PointOrigin() *Point { return NewPoint(0, 0) }
 | members of an object | methods of its struct, as for a class (`Counter.Inc()`) |
 | `companion object` member `fun origin()` | `func PointOrigin()` (`<Class><Member>`, exported when both are public, overloads mangled like functions); the call `Point.origin()` is `PointOrigin()` |
 | companion `const val ORIGIN_NAME` | `const PointOriginName = "origin"` |
-| companion `val` / `var` with a backing field | package variable `PointCreated`, initialised by Go at package initialisation like a top-level property (Q92) |
+| companion `val` / `var` with a backing field and a constant, literal or library initialiser | package variable `PointCreated`, initialised by Go at package initialisation like a top-level property |
+| companion `val` / `var` whose initialiser runs the program's code (a function or constructor of the program, `println`) | lazy (P-09, Q92, ADR-0017): the values are unexported variables (`configDefaultValue`) that `func initConfigCompanion()` assigns in declaration order; the property is the accessors `ConfigDefault()` / `SetConfigCount(v)`, a companion function and a constructor of the class begin with `configClassInit.Run(initConfigCompanion)` (`rt.ClassInit`). The initialisers run on the first use of the class, as Kotlin runs them; a use from the initialiser itself does not wait (it sees the half-initialised state, as on the JVM) |
 | `@JvmStatic` | ignored (every companion member is package-level already) |
 
 - Not yet, each reported at its `.kt` position: a companion implementing an interface or any other supertype, an extension function on a
   companion, an `init` block in a companion, a custom accessor of a companion property.
 - An `object` or `data object` may extend an open, abstract or sealed class (P-16, ADR-0002): the object is the final subclass with its base struct embedded, constructor arguments of the superclass, overrides and `super.m()` work, and the singleton is the usual unexported type with the exported accessor / variable. A `data object` has `toString` = its name, a constant `hashCode`, and equality is the identity of the singleton (no generated `equals`); in `when`, `Obj ->` and `is Obj ->` are the same type switch case. A companion object that extends a class is still not supported.
-- An object whose initialiser reads the object itself deadlocks on its `sync.Once` (Q93).
+- An object whose lazy initialiser reads the object itself (`object A { val x = A.f() }`) is reported at the read: the accessor would wait for its own `sync.Once` (Q93).
 
 ### Anonymous objects (S3-17)
 
@@ -748,7 +756,7 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 | `s.toIntOrNull()`, `toDoubleOrNull()` | `strutil.AtoiOrNil(s)`, `strutil.ParseFloatOrNil(s)` |
 
 - `x!!` on `null` panics with a `NullPointerException` (`rt.NewNullPointerException`), which `catch (e: NullPointerException)` handles (S4-02). `throw e` is `panic(e)`.
-- Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `lateinit` checks, `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
+- Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
 - A nullable class reference stored into an interface type goes through `rt.IfaceOrNil` (S3-05), unchanged.
 
 ### Equality and `toString` (S3-12, D20)
@@ -774,9 +782,9 @@ compares its pointers; a class with `equals` (its own or an inherited one) compa
 
 - A class gets a `String()`, `Equals` or `HashCode` method only when it overrides the member (generated method sets stay minimal). In an open class the
   override is part of the interface and is called through `self` (ADR-0002), so a base class's `toString` is the subclass's when the subclass overrides it.
-- A class without `toString` has no text: `"$c"` and `c.toString()` are reported unsupported, as are `c.hashCode()` and `x.hashCode()` without an
-  override (Kotlin's `ClassName@hash` and identity hash are not produced). `rt.ToString` of such an instance inside an `Any` prints the Go name and address;
-  `rt.HashCode` of such an instance hashes its address (Q107), so the value differs per run, as Kotlin's identity hash does.
+- A class without `toString` prints `ClassName@hash` (`"$c"`, `println(c)`, `c.toString()` are `rt.ToString(c)`: the Go type name, `@`, the hex of `rt.HashCode(c)`),
+  and `c.hashCode()` is the identity hash `rt.HashCode(c)`, the address of the object (P-09, Q107): it differs per run and is the same for one object, as in Kotlin.
+  A program must not depend on the digits. The text uses the Go type name (an open class prints its struct, `AnimalBase`, a `object` its unexported type).
 - The width of `hashCode`: a Kotlin `Int` is 32 bits, and the Go `int` of this dialect is 64 bits (S0-09). `rt.HashCode` and the hash helpers return Kotlin's
   32-bit hash sign-extended into the 64-bit `Int`, so `println(x.hashCode())` prints what Kotlin prints (`1` for `1`, `97` for `"a"`, `1074003968` for `2.5`,
   `2146959360` for NaN). `rt.HashCode(nil)` is `0`, as `Any?.hashCode()` is in Kotlin; a value of type `Any` is not null.
@@ -1045,7 +1053,8 @@ func (a *AppEx) Kind() string { return "AppEx" }
 - The stack is captured when the exception is **constructed**, not when it is thrown; `stackTraceToString()` / `printStackTrace()` print one `at function (file:line)` per frame and the causes after `Caused by:`.
 - User classes may extend them (also `open` ones); `override val message` is supported. The printed class name is the Kotlin name without a package (`AppEx`, not `main.AppEx`).
 - `throw` and `try`/`catch`/`finally` are below (S4-02); the exceptions of the Go runtime (an index out of range, a division by zero) become Kotlin exceptions with S4-03.
-- Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error` or `String` collide with the Go methods of `rt.Throwable` (Q116).
+- Members of an exception subclass named `Kind`, `Message`, `Cause`, `Stack`, `Unwrap`, `Error`, `String` (and `AddSuppressed`, `Suppressed`) would collide with the Go methods of `rt.Throwable`: the Go name of such a member (a property, its accessors, a function) gets a `_` suffix (`Kind_`, `Error_`; P-09, Q116). An override of `message`, `cause` or `toString` keeps the name that rt gives it.
+- `UninitializedPropertyAccessException` (a `lateinit` property read before it is set, P-09) is a `RuntimeException`.
 
 ### Runtime panics as exceptions (S4-03)
 
@@ -1361,7 +1370,6 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - Coroutines and `suspend` functions (S7; see D18 for the intended model).
 - Exporting Kotlin code as Go packages (S6).
 - Unsigned integer types (`UInt`, `ULong`, ...): Go unsigned values map to signed Kotlin types (Q155, P-07).
-- Enum entries with bodies and `fun interface` SAM conversion of lambdas (P-09).
 - Calling generic Go functions and types (P-11).
 - Jumps (`return`, `break`, `continue`) out of a `finally` block, and `defer` inside `try` (P-08).
 

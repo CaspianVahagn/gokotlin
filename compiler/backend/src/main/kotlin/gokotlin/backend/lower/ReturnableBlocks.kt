@@ -68,6 +68,8 @@ class ReturnableBlocks : GoktLowering {
             is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body != null && containsInlined(d)) FunctionPass(d, ctx, file).run()
             is IrProperty -> { d.getter?.let { declaration(it, ctx, file) }; d.setter?.let { declaration(it, ctx, file) } }
             is org.jetbrains.kotlin.ir.declarations.IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
+            // the body of an enum entry is a class of its own (P-09, Q13)
+            is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) }
             else -> {}
         }
     }

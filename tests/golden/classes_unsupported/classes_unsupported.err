@@ -1,3 +1,1 @@
 classes_unsupported.kt:2:5: error: unsupported: inner class Nested (S3-06 follow-up: it needs an outer reference)
-classes_unsupported.kt:11:15: error: unsupported: toString of Plain without an override (Kotlin prints ClassName@hash; S3-12: declare toString)
-classes_unsupported.kt:12:15: error: unsupported: hashCode of Plain without an override (Kotlin's identity hash; S3-12: declare hashCode)

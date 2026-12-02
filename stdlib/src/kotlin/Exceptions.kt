@@ -174,6 +174,21 @@ public open class NoSuchElementException : RuntimeException {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+/** Thrown by the read of a `lateinit` property before its first write (P-09, Q85). */
+public open class UninitializedPropertyAccessException : RuntimeException {
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewUninitializedPropertyAccessException(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewUninitializedPropertyAccessException(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewUninitializedPropertyAccessException(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewUninitializedPropertyAccessExceptionCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 /** `TODO()` (S2-09): a placeholder that is not implemented yet. */
 public open class NotImplementedError : Error {
     @GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewNotImplementedErrorDefault()")

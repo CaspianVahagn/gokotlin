@@ -1,1 +1,1 @@
-interfaces_unsupported.kt:6:16: error: unsupported: SAM conversion of a lambda to `Check` (a `fun interface` can be declared and implemented by a class, but a lambda cannot stand for it yet; Q87)
+interfaces_unsupported.kt:7:16: error: unsupported: SAM conversion of a lambda to `Check` (only a `fun interface` of the user's code with one non-generic abstract method and nothing else; P-09, Q87)

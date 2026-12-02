@@ -67,7 +67,7 @@ func EqualsRef[T comparable](a, b T) bool {
 
 // ToString is Kotlin's `x.toString()` and `"$x"` of a value of type Any or of an interface of the program (S3-12): "null" for null, the String
 // method of a value that has one, and the Kotlin text of the primitive types (a Double prints `5.0`, a Char its character). A class instance
-// without a toString prints its name and an address, the Go form of Kotlin's `ClassName@hash` (the hash is the address, so it differs per run).
+// without a toString prints `ClassName@hash` as Kotlin does, with the hex of HashCode (the identity hash, the address of the object, so it differs per run).
 func ToString(v any) string {
 	if isNilValue(v) {
 		return "null"
@@ -87,7 +87,7 @@ func ToString(v any) string {
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {
 		case rv.Elem().Kind() == reflect.Struct:
-			return fmt.Sprintf("%s@%x", rv.Elem().Type().Name(), rv.Pointer())
+			return fmt.Sprintf("%s@%x", rv.Elem().Type().Name(), uint32(HashCode(v)))
 		case isScalarKind(rv.Elem().Kind()):
 			return ToString(rv.Elem().Interface()) // the box of `Int?` prints its value (a generic `T` instantiated by `Int?`, ADR-0003)
 		}

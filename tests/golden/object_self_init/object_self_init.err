@@ -1,0 +1,1 @@
+object_self_init.kt:3:17: error: unsupported: object Registry reads itself while it is initialised (its lazy initialiser would wait for itself; move the read into a function or a getter)

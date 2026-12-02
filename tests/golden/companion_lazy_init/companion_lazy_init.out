@@ -1,0 +1,17 @@
+start
+3
+5
+init default
+init count
+DEFAULT
+6
+Config:DEFAULT
+a
+before
+init tag
+hello
+make third
+init boot
+1
+registry created
+true

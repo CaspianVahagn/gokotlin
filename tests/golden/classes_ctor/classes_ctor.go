@@ -62,15 +62,35 @@ func (r *Rect) Describe() string {
 }
 
 type Node struct {
-	Value int
-	Next  *Node
-	Tag   string
+	Value  int
+	Next   *Node
+	tag_   string
+	tagSet bool
 }
 
 //line classes_ctor.kt:19:11
 func NewNode(value int) *Node {
 //line classes_ctor.kt:19:11
 	return &Node{Value: value, Next: nil}
+}
+
+//line classes_ctor.kt:21:14
+func (n *Node) Tag() string {
+//line classes_ctor.kt:21:14
+	if !n.tagSet {
+//line classes_ctor.kt:21:14
+		rt.LateinitFailed("tag")
+	}
+//line classes_ctor.kt:21:14
+	return n.tag_
+}
+
+//line classes_ctor.kt:21:14
+func (n *Node) SetTag(v string) {
+//line classes_ctor.kt:21:14
+	n.tag_ = v
+//line classes_ctor.kt:21:14
+	n.tagSet = true
 }
 
 //line classes_ctor.kt:23:5
@@ -146,8 +166,8 @@ func main() {
 	n1 := NewNode(1)
 	n2 := NewNode(2)
 	n1.Next = n2
-	n1.Tag = "first"
-	fmt.Println(n1.Tag)
+	n1.SetTag("first")
+	fmt.Println(n1.Tag())
 	fmt.Println(n1.HasNext())
 	fmt.Println(n2.HasNext())
 	fmt.Println(n1.Next == n2)
