@@ -132,7 +132,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
 | [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
 | [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
-| [ ] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
+| [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
 | [ ] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08, S8-06 | scout |
 | [ ] | S8-10 | Publishing: rt/bind tags, Maven Central, Gradle Plugin Portal, gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
 

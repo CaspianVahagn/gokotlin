@@ -50,3 +50,10 @@ Debug a gokotlin program at its `.kt` lines from the command line and from an ID
 - Deviations from ticket/spec (+ ADR link):
 - Findings / open questions added to docs/open-questions.md: Q…
 - Verification: commands run + result
+
+## Completion note
+- Date: 2026-12-02
+- Summary: `gokt build --debug` / `gokt debug` (cli/.../Debug.kt: `-gcflags=all=-N -l`, absolute `//line` paths, headless Delve, `--break File.kt:N`, `--listen`), scripted JSON-RPC test `DebugTest`, Gradle `goktDebug`, `.run/` configs, VS Code templates in docs/debugging.md, ADR-0011.
+- Deviations: the spike was answered by the user in GoLand (IntelliJ + Go plugin shares the Go plugin's debugger, not checked separately). The shared `Go Remote` XML was not checked.
+- Findings: Q175 resolved: stop at a `.kt` line opens and highlights it, locals and frames work; gutter clicks in `.kt` create no breakpoint, only `--break` breakpoints stop -> S8-09 needs its own breakpoint type.
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` green (DebugTest ran with dlv 1.27.2); manual GoLand attach by the user, 2026-12-02.

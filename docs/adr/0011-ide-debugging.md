@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for the command line (`gokt debug`, scripted test); the IDE answers are **pending user verification** (the GUI cannot be driven from the build environment). Static evidence from the GoLand 2026.2.3 installation is recorded below; it decides the scope of S8-09.
+Accepted for the command line (`gokt debug`, scripted test); the IDE answers were verified by the user in GoLand on 2026-12-02 (table below). Static evidence from the GoLand 2026.2.3 installation is recorded below; it decides the scope of S8-09.
 
 ## Date
 
@@ -25,15 +25,15 @@ S8-08: debug a gokotlin program at its `.kt` lines from the command line and fro
 - Delve 1.27.2 (and GoLand's bundled Delve 1.27.0, `plugins/go-plugin/lib/dlv/linux/dlv`): `break Main.kt:20` on the debug binary resolves to `main.main() ./src/main/kotlin/Main.kt:20`; the stop prints the `.kt` source listing with `=>` at line 20; the stack frame is `./src/main/kotlin/Main.kt:20`; the JSON-RPC state reports the absolute path `/…/src/main/kotlin/Main.kt` (`DebugTest`), which an IDE can open.
 - `break <abs>/gen/cmd/io_writer/Main.go:40` and `break Main.go:41` (lines of the generated Go) answer `location … not found`: with `//line` directives the Go file's lines are not in the line table. So a breakpoint placed in the **generated `.go`** file never hits; only `.kt` positions exist for Delve.
 
-## Spike answers (GoLand, IntelliJ Ultimate + Go plugin) -- pending user verification
+## Spike answers (GoLand, verified by the user 2026-12-02; IntelliJ Ultimate + Go plugin uses the same Go plugin)
 
 Questions and what the installed plugin (GoLand 2026.2.3, build 262.10968.67; the Go plugin of IntelliJ is the same code) shows by static inspection of `intellij.go.impl.jar`:
 
 | # | Question | Evidence so far | Answer |
 |---|---|---|---|
-| 1 | Does a stop at a Delve breakpoint (`gokt debug --break Main.kt:20`, then a "Go Remote" attach and Resume) open and highlight the `.kt` line? | Delve reports the absolute `.kt` path (above); the debug process maps frames to `VirtualFile`s by path; the file exists on disk. `DlvErrorBreakpointType` uses `getDebuggerPath(file)` and the message "no debug information for file", i.e. paths are compared as given by Delve | expected yes -- **pending user verification** |
-| 2 | Can a breakpoint be placed by clicking in a `.kt` file and is it sent to Delve? | `DlvBreakpointType` is an `XLineBreakpointType` whose `canPutAt` accepts only files whose PSI language is `GoLanguage` (`LanguageUtil.getLanguageForPsi(project, file) == GoLanguage.INSTANCE`) and checks tokens with `GoParserDefinition`. A `.kt` file is Kotlin (IntelliJ) or plain text (GoLand), never `GoLanguage`, and the Go plugin has no extension point for other languages. A click in a `.kt` file therefore creates no Delve breakpoint (IntelliJ's Kotlin plugin offers its JVM breakpoint type there, which a Go attach ignores). A click in the generated `.go` creates one that Delve rejects (above) | expected **no** -- **pending user verification** |
-| 3 | Do step over/into, locals, watches, frames work with `.kt` positions? | Stepping and locals are Delve-side and were checked by CLI and by the JSON-RPC test (`next` from 20 to 21, `locals` shows Kotlin names, frames show `Main.kt:20`); the IDE side only displays what Delve returns. Expression evaluation uses Go syntax, not Kotlin | expected yes for step / locals / frames, watches in Go syntax -- **pending user verification** |
+| 1 | Does a stop at a Delve breakpoint (`gokt debug --break Main.kt:20`, then a "Go Remote" attach and Resume) open and highlight the `.kt` line? | Delve reports the absolute `.kt` path (above); the debug process maps frames to `VirtualFile`s by path; the file exists on disk. `DlvErrorBreakpointType` uses `getDebuggerPath(file)` and the message "no debug information for file", i.e. paths are compared as given by Delve | **yes** (GoLand, user 2026-12-02): the `.kt` line opens and is highlighted |
+| 2 | Can a breakpoint be placed by clicking in a `.kt` file and is it sent to Delve? | `DlvBreakpointType` is an `XLineBreakpointType` whose `canPutAt` accepts only files whose PSI language is `GoLanguage` (`LanguageUtil.getLanguageForPsi(project, file) == GoLanguage.INSTANCE`) and checks tokens with `GoParserDefinition`. A `.kt` file is Kotlin (IntelliJ) or plain text (GoLand), never `GoLanguage`, and the Go plugin has no extension point for other languages. A click in a `.kt` file therefore creates no Delve breakpoint (IntelliJ's Kotlin plugin offers its JVM breakpoint type there, which a Go attach ignores). A click in the generated `.go` creates one that Delve rejects (above) | **no** (GoLand, user 2026-12-02): gutter clicks create no working breakpoint; only `--break` breakpoints stop. S8-09 needs its own breakpoint type |
+| 3 | Do step over/into, locals, watches, frames work with `.kt` positions? | Stepping and locals are Delve-side and were checked by CLI and by the JSON-RPC test (`next` from 20 to 21, `locals` shows Kotlin names, frames show `Main.kt:20`); the IDE side only displays what Delve returns. Expression evaluation uses Go syntax, not Kotlin | **yes** for locals and frames (GoLand, user 2026-12-02); watches in Go syntax (not checked) |
 
 Consequence for S8-09: breakpoints set by `--break` (or by a plugin) work; clicking in `.kt` needs the IntelliJ plugin of S8-09 with its own `XLineBreakpointType` for Kotlin files in gokotlin modules that forwards `file:line` to Delve (the same `CreateBreakpoint` call `gokt debug` makes). Until then the workflow is `gokt debug --break Main.kt:20` + "Go Remote" attach.
 
