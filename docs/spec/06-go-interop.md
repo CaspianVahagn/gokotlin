@@ -165,7 +165,7 @@ classDiagram
 ```
 
 - method on Go interface implemented in Kotlin: thrown exception → returned `error` (recover wrapper); normal return → `nil` error
-- `@GoTag("json:\"name\"")` on property → struct tag (S5-09)
+- `@GoTag("json", "name")`, `@GoTag.Json("name")`, `@GoTags("json", "yaml")` on property or class → struct tag (S5-09, P-20, ADR-0016)
 
 ## Interop intrinsics (S5-05, S5-06)
 

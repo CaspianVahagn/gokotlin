@@ -28,3 +28,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0013 | go-blank-import-and-plain-named-types | Accepted | P-14 |
 | 0014 | ide-modules-without-jdk | Accepted (GUI check pending user verification) | S8-13 |
 | 0015 | nested-classes | Accepted | P-15 |
+| 0016 | go-struct-tags | Accepted | P-20 |

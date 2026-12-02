@@ -248,7 +248,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The Kotlin name a Go name is made of: the class name, for a lifted nested class the names of the outer chain joined (`LookupFound`, ADR-0015). */
     private fun kotlinName(c: IrClass): String =
-        if (NestedClasses.outerOf(c) == null) c.name.asString() else NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
+        if (!NestedClasses.isLifted(c)) c.name.asString() else NestedClasses.path(c).joinToString("") { n -> n.replaceFirstChar { it.uppercaseChar() } }
 
     /** The unexported marker method of an open class (`isShape`, from the final Go type name, so `Box.Item` = `BoxItem_2` and a top-level `BoxItem` differ, Q188) that makes `x is Shape` a type assertion that only subclasses satisfy. */
     fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
@@ -325,9 +325,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         // a lifted nested class yields to every top-level class (their names never change because a nested class appears) and to earlier nested ones: `BoxItem_2` (ADR-0015)
         val classBases = HashSet<String>()
-        for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.outerOf(d) == null) classBases += d.name.asString().replaceFirstChar { it.uppercaseChar() }
+        for (file in files) for (d in file.declarations) if (d is IrClass && !NestedClasses.isLifted(d)) classBases += d.name.asString().replaceFirstChar { it.uppercaseChar() }
         val nestedBases = HashMap<IrClass, String>() // lookups only
-        for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.outerOf(d) != null) {
+        for (file in files) for (d in file.declarations) if (d is IrClass && NestedClasses.isLifted(d)) {
             val plain = kotlinName(d)
             var n = plain
             var i = 2

@@ -1313,9 +1313,32 @@ myapp/
 - Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174). An `object` of another package can be tested with `is` / `->` in a `when`: in a project with several Kotlin packages the Go type of a public object is exported as `<Name>Type` (`model.MissingType`; the value is `model.Missing`), single-package output is unchanged (ADR-0013).
 - The location of the `bind` module of the checkout is baked into the script (`-Dgokt.bindDir`); `GOKT_BIND_DIR` overrides it. Go modules must be reachable (module cache, or the network): set `GOPROXY=off` to stay offline.
 
-### Struct tags: `@GoTag` (S5-09)
+### Struct tags: `@GoTag`, `@GoTags` (S5-09, P-20)
 
-`@GoTag("json:\"name,omitempty\"") val name: String` puts the text on the Go field: ``Name string `json:"name,omitempty"` `` (a tag that contains a backtick is written as an interpreted string). Only a public property is an exported field that `encoding/json` sees; `@GoTag` on another property is a warning (`warning: @GoTag on 'h' is ignored: ...`) and the tag is not written (`go vet` would reject it); the build goes on. A data class with tagged `var` properties and defaults can be filled by `json.unmarshal(bytes, obj)` (Kotlin objects are pointers in Go) and written by `json.marshal(obj)`; a nullable property is a pointer (`omitempty` leaves a `null` out). Example: `tests/e2e/json`.
+A Go struct tag is written without any escaping; the compiler builds the tag text and escapes quotes and backslashes of a name (Go `strconv.Quote` rules). Only a public property is an exported field that `encoding/json` sees; a tag annotation on another property is a warning (`warning: @GoTag on 'h' is ignored: ...`) and the tag is not written (`go vet` would reject it); the build goes on. A tag that contains a backtick is written as an interpreted Go string. Order: `key:"value"` pairs separated by one space, in source order. Example: `tests/e2e/json`, goldens `go_tags`, `go_tags_multi`.
+
+```kotlin
+@GoTag("json", "id")                          // json:"id"
+@GoTag("json", "title", "omitempty")          // json:"title,omitempty"
+@GoTag("db", "title") @GoTag("binding", "required")   // repeatable: db:"title" binding:"required"
+@GoTag("json")                                // json:"<property name>" (empty name = the Kotlin name as written)
+@GoTag.Json("title", omitEmpty = true)        // json:"title,omitempty"; also omitZero, string
+@GoTag.Json                                   // json:"<property name>"
+@GoTag.Json(skip = true)                      // json:"-"
+@GoTag.Xml("item", attr = true)               // xml:"item,attr"; also chardata, innerxml, omitEmpty
+@GoTag.Yaml("y", flow = true) @GoTag.Toml("t", omitEmpty = true) @GoTag.Db("created_at") @GoTag.Form("q")
+@GoTag.Binding("required", "min=1")           // binding:"required,min=1" (gin); @GoTag.Validate likewise
+@GoTagRaw("custom:\"x\"")                     // escape hatch: the text as it is
+```
+
+- The same key twice on one property is an error. The old whole-text form `@GoTag("json:\"id\"")` is an error with a hint (use `@GoTag("json", "id")`, a shortcut, or `@GoTagRaw`).
+- **Several keys, one name.** `@GoTags("json", "yaml", "toml") val title: String` is `json:"title" yaml:"title" toml:"title"`; `name = "id"` sets the name for every key, `omitEmpty = true` adds `omitempty` to every key, `naming` converts the property name.
+- **Class level.** `@GoTags("json", "yaml", naming = GoTagNaming.SnakeCase) class ServerConfig(val listenAddr: String, ...)` tags every public property (`listen_addr`). A tag annotation on a property that names the same key overrides the class default for that key (`@GoTag.Json("port") val portNumber` gives `json:"port" yaml:"port_number"`); `@GoTag.Json(skip = true)` gives `json:"-"` and the other keys keep the class default. Key order: the class keys, then the keys only on the property. A class-level `@GoTags` on a class without a public field is a warning.
+- **Presets.** `@GoTags(...) annotation class ConfigTags` and `@ConfigTags class DbConfig(...)`: an annotation class that carries `@GoTags` stands for those tags wherever it is used (class or property).
+- `GoTagNaming`: `AsWritten` (`listenAddr`), `SnakeCase` (`listen_addr`), `KebabCase` (`listen-addr`), `PascalCase` (`ListenAddr`), `LowerCase` (`listenaddr`). Words split at a lower-case letter or digit followed by an upper-case letter, at the end of an acronym and at `_` / `-`: `httpURL` is `http_url` (`HttpUrl` in Pascal case), `HTTPServer` is `http_server`.
+- Not supported: different naming policies per key on one class (write the key on the property).
+
+A data class with tagged `var` properties and defaults can be filled by `json.unmarshal(bytes, obj)` (Kotlin objects are pointers in Go) and written by `json.marshal(obj)`; a nullable property is a pointer (`omitempty` leaves a `null` out).
 
 ## Tooling and test conventions (S0-06, S0-07, S5-10, S8-03)
 

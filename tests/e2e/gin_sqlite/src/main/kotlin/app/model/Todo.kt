@@ -1,20 +1,23 @@
 package app.model
 
-import gokotlin.GoTag
+import gokotlin.GoTags
 
 /** A row of the `todos` table; the JSON form is the body of the REST API. */
+@GoTags("json")
 data class Todo(
-    @GoTag("json:\"id\"") val id: Long,
-    @GoTag("json:\"title\"") val title: String,
-    @GoTag("json:\"done\"") val done: Boolean,
+    val id: Long,
+    val title: String,
+    val done: Boolean,
 )
 
 /** The body of `POST /todos`. */
+@GoTags("json")
 class CreateRequest(
-    @GoTag("json:\"title\"") var title: String = "",
+    var title: String = "",
 )
 
 /** The body of `PATCH /todos/:id`; `done` is absent (null) when the client leaves it out. */
+@GoTags("json")
 class TodoPatch(
-    @GoTag("json:\"done\"") var done: Boolean? = null,
+    var done: Boolean? = null,
 )

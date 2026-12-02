@@ -161,4 +161,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-17 | Generics representation: variance, `T?` arguments, star projections, `Iterable` values (Q47 Q88 Q112 Q113 Q115 Q124 Q128; from P-09) | R-01, P-09 | research → scout |
 | [ ] | P-18 | Map/set keys by `equals`/`hashCode`, `rt`-free lookups (Q11 Q67 Q73; from P-10) | R-01, P-10 | research → scout |
 | [ ] | P-19 | Go generics, wider conversions, transitive bindings in interop (Q156-Q160 Q162 Q164; from P-11) | R-01, P-11 | research → scout |
-| [ ] | P-20 | `@GoTag` without escaping: `@GoTag("json", "id")`, typed `@GoTag.Json("id", omitEmpty = true)`, `@GoTags("json", "yaml", "toml", naming = SnakeCase)` on properties / classes / presets (owner request) | R-01 | scout |
+| [x] | P-20 | `@GoTag` without escaping: `@GoTag("json", "id")`, typed `@GoTag.Json("id", omitEmpty = true)`, `@GoTags("json", "yaml", "toml", naming = SnakeCase)` on properties / classes / presets (owner request) | R-01 | scout |

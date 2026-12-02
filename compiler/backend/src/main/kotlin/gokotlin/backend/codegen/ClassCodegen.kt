@@ -160,6 +160,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val members = ArrayList<GoDecl>()
         val vmethods = ArrayList<Method>() // the members of the interface of an open class (own, not inherited ones)
         var failed = false
+        val classKeys = tagReader.classKeys(c) ?: run { failed = true; emptyList() }
+        var tagged = 0
         // an open class is the pair of the struct (data, non-virtual part, `self`) and the interface of its virtual methods (ADR-0002)
         if (sup != null) fields += Field(null, GoType.Named(null, structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }, superArguments(c, sup) ?: return))
         // a stdlib exception as the superclass: embed the struct of `rt` (ADR-0006)
@@ -181,7 +183,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     d.backingField?.let { f ->
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
-                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name))
+                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++ })
                     }
                 }
                 for (a in listOfNotNull(d.getter, d.setter)) {
@@ -211,6 +213,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             else -> {}
         }
         if (failed) return
+        if (classKeys.isNotEmpty() && tagged == 0) host.warn(c, "@GoTags on class ${c.name} has no effect: it has no public property that is a field")
         if (virtual) {
             val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t))?.let { host.goType(c, t) ?: return } }
             val marker = names.marker(c)
@@ -263,15 +266,19 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /** The Go field of the delegate of `I by b` (S3-16): the lower-case interface name with `_` (`base_` for `Base`, which keeps it unexported). */
-    /** The text of `@GoTag` on [p] (S5-09); a tag on a field that is not exported (not public: `encoding/json` ignores it, `go vet` rejects it) is a warning and is not written. */
-    private fun goTag(p: IrProperty, field: String): String? {
-        val ann = p.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoTag" } ?: return null
-        val tag = (ann.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String ?: run { host.problem(p, "@GoTag needs a string literal"); return null }
+    private val tagReader by lazy { GoTagReader(host) }
+
+    /**
+     * The struct tag of the field [field] of [p] (S5-09, P-20, ADR-0016): the tag annotations of the property over the class-level [classKeys].
+     * A tag on a field that is not exported (not public: `encoding/json` ignores it, `go vet` rejects it) is a warning and is not written; the
+     * class-level keys silently skip such a field.
+     */
+    private fun goTag(p: IrProperty, field: String, classKeys: List<KeySpec>): String? {
         if (!field.first().isUpperCase()) {
-            host.warn(p, "@GoTag on '${p.name}' is ignored: the field '$field' is not exported (only a public property is), so the tag is not written")
+            if (tagReader.hasOwn(p)) host.warn(p, "@GoTag on '${p.name}' is ignored: the field '$field' is not exported (only a public property is), so the tag is not written")
             return null
         }
-        return tag
+        return tagReader.tag(p, classKeys)
     }
 
     private fun delegateField(f: IrField): String = (f.type.classOrNull?.owner?.name?.asString() ?: "delegate").lowercase() + "_"

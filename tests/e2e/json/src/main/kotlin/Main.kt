@@ -1,22 +1,25 @@
 import gokotlin.GoTag
+import gokotlin.GoTags
 import go.encoding.json.*
 
+@GoTags("json")
 data class Address(
-    @GoTag("json:\"city\"") var city: String = "",
-    @GoTag("json:\"zip,omitempty\"") var zip: String = "",
+    var city: String = "",
+    @GoTag.Json(omitEmpty = true) var zip: String = "",
 )
 
 data class User(
-    @GoTag("json:\"name\"") var name: String = "",
-    @GoTag("json:\"age,omitempty\"") var age: Int = 0,
-    @GoTag("json:\"address\"") var address: Address = Address(),
-    @GoTag("json:\"nick,omitempty\"") var nick: String? = null,
+    @GoTag.Json var name: String = "",
+    @GoTag("json", "age", "omitempty") var age: Int = 0,
+    @GoTag.Json("address") var address: Address = Address(),
+    @GoTag.Json(omitEmpty = true) var nick: String? = null,
 )
 
 // a data class with a List field has no toString / equals yet (Q169): a plain class carries the list
+@GoTags("json")
 class Team(
-    @GoTag("json:\"members\"") var members: List<String> = emptyList(),
-    @GoTag("json:\"lead\"") var lead: User = User(),
+    var members: List<String> = emptyList(),
+    var lead: User = User(),
 )
 
 fun main() {

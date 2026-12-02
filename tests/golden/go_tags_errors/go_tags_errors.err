@@ -1,0 +1,5 @@
+go_tags_errors.kt:5:26: error: duplicate tag key 'json' on 'id'
+go_tags_errors.kt:6:29: error: duplicate tag key 'yaml' on 'name'
+go_tags_errors.kt:10:5: error: @GoTag("json:\"id\""...) is not a tag key: the whole-text form is gone, write @GoTag("json", "id") or @GoTag.Json("id"), or @GoTagRaw("...") for a tag the shortcuts do not cover (P-20)
+go_tags_errors.kt:13:1: error: duplicate tag key 'json' on class ClassDup
+go_tags_errors.kt:16:1: warning: @GoTags on class NoFields has no effect: it has no public property that is a field

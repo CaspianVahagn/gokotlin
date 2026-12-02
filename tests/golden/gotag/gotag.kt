@@ -1,9 +1,9 @@
 import gokotlin.GoTag
 
 data class User(
-    @GoTag("json:\"name\"") val name: String,
-    @GoTag("json:\"age,omitempty\"") val age: Int,
-    @GoTag("json:\"note\" xml:\"`n`\"") val note: String,
+    @GoTag("json", "name") val name: String,
+    @GoTag("json", "age", "omitempty") val age: Int,
+    @GoTag("json", "note") @GoTag("xml", "`n`") val note: String,
     val plain: Boolean,
 )
 

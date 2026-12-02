@@ -43,7 +43,7 @@ class DriverTest {
 
     @Test
     fun `GoTag on a private property is a warning, the tag is not written and go vet is clean (S5-09)`(@TempDir dir: Path) {
-        val (r, out) = compileText(dir, "t.kt", "import gokotlin.GoTag\n\nclass Holder(@GoTag(\"json:\\\"h\\\"\") private val h: Int) {\n    fun get() = h\n}\n\nfun main() {\n    println(Holder(1).get())\n}\n")
+        val (r, out) = compileText(dir, "t.kt", "import gokotlin.GoTag\n\nclass Holder(@GoTag(\"json\", \"h\") private val h: Int) {\n    fun get() = h\n}\n\nfun main() {\n    println(Holder(1).get())\n}\n")
         assertEquals(0, r.exitCode, r.diagnostics.toString())
         assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:3:") && " warning: @GoTag on 'h' is ignored" in it }, r.diagnostics.toString())
         assertTrue(!Files.readString(out.resolve("t.go")).contains("json:"), "the tag must not be written")

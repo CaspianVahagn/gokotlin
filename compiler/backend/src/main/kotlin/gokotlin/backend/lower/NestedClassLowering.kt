@@ -40,25 +40,30 @@ class NestedClassLowering : GoktLowering {
         }
     }
 
-    /** The stdlib is compiled with the program (its `Map.Entry` must stay nested: the type mapper knows it by that name); user code cannot declare `kotlin.*`. */
-    private fun isStdlib(file: IrFile): Boolean = file.packageFqName.asString().let { it == "kotlin" || it.startsWith("kotlin.") }
+    /**
+     * The stdlib is compiled with the program (its `Map.Entry` must stay nested: the type mapper knows it by that name; the `GoTag.Json` shortcut annotations
+     * are recognised by that name, P-20); user code cannot declare `kotlin.*` or `gokotlin`.
+     */
+    private fun isStdlib(file: IrFile): Boolean = file.packageFqName.asString().let { it == "kotlin" || it.startsWith("kotlin.") || it == "gokotlin" }
 
     private fun liftable(d: IrDeclaration): Boolean = d is IrClass && !d.isCompanion && !d.isInner
 }
 
-/** The outer class of every lifted nested class (identity keys, weak: one compilation's classes never leak into the next). */
+/**
+ * The Kotlin names of every lifted nested class, outermost first (identity keys, weak: one compilation's classes never leak into the next).
+ * The values are plain strings on purpose: a value that reached an IR element (the outer class reaches the key through its file) would keep the whole IR alive.
+ */
 object NestedClasses {
-    private val outers: MutableMap<IrClass, IrClass> = Collections.synchronizedMap(WeakHashMap())
+    private val paths: MutableMap<IrClass, List<String>> = Collections.synchronizedMap(WeakHashMap())
 
-    fun register(nested: IrClass, outer: IrClass) { outers[nested] = outer }
+    fun register(nested: IrClass, outer: IrClass) { paths[nested] = path(outer) + nested.name.asString() }
 
-    fun outerOf(c: IrClass): IrClass? = outers[c]
+    /** True when [c] was a nested class that the lowering lifted. */
+    fun isLifted(c: IrClass): Boolean = c in paths
 
     /** The Kotlin names from the outermost class to [c]: `[Lookup, Found]`. */
-    fun path(c: IrClass): List<String> {
-        val out = ArrayList<String>()
-        var cur: IrClass? = c
-        while (cur != null) { out += cur.name.asString(); cur = outerOf(cur) }
-        return out.asReversed()
-    }
+    fun path(c: IrClass): List<String> = paths[c] ?: listOf(c.name.asString())
+
+    /** Number of live entries (the regression test of the leak). */
+    fun liveEntries(): Int = paths.size
 }

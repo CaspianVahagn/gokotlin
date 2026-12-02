@@ -1,0 +1,19 @@
+Id: json=id
+Title: json=title,omitempty
+DbTitle: db=title binding=required
+SameName: json=sameName
+Plain: json=plain
+Numeric: json=renamed,omitempty,string
+Secret: json=-
+Zero: json=zero,omitzero
+Item: xml=item,attr
+Body: xml=body,chardata
+YamlName: yaml=y,flow
+TomlName: toml=t,omitempty
+CreatedAt: db=created_at
+Query: form=q
+Count: binding=required,min=1
+Mail: validate=email
+Tricky: json=a"b\c db=with space
+Raw: json=note custom=raw
+json:"a\"b\\c" db:"with space"

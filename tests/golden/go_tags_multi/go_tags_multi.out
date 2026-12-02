@@ -1,0 +1,29 @@
+Props
+  Title: json=title yaml=title toml=title
+  Key: json=id,omitempty yaml=id,omitempty
+  ListenAddr: json=listen_addr
+ServerConfig
+  ListenAddr: json=listen_addr yaml=listen_addr toml=listen_addr
+  PortNumber: json=port yaml=port_number toml=port_number
+  Secret: json=- yaml=secret toml=secret
+  DbSecret: json=db_secret yaml=db_secret toml=db_secret db=server_secret
+  HttpURL: json=http_url yaml=http_url toml=http_url
+  hidden: 
+Kebab
+  ListenAddr: json=listen-addr
+  MaxConns: json=max-conns
+Pascal
+  ListenAddr: json=ListenAddr
+  HttpURL: json=HttpUrl
+Lower
+  ListenAddr: json=listenaddr
+  MaxConns: json=maxconns
+Written
+  ListenAddr: json=listenAddr
+  MaxConns: json=maxConns
+Omit
+  Note: json=note,omitempty
+  Other: json=n2
+DbConfig
+  MaxConns: json=max_conns yaml=max_conns toml=max_conns
+  UserID: json=user_id yaml=user_id toml=user_id
