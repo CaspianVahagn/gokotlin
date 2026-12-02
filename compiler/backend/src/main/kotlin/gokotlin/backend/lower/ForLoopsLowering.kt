@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.functions
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
@@ -118,7 +119,14 @@ class ForLoopsLowering : GoktLowering {
                 last = kit.read(t, last)
             }
             val op = if (prog.down) Cmp.GE else if (prog.exclusive) Cmp.LT else Cmp.LE
-            val cond = kit.cmp(op, kit.read(loopVar, loop), last, prog.at)
+            // Q44: a constant end so close to the limit of its type that `i += step` could wrap makes the loop guarded (see GoktOrigins.RANGE_FOR_GUARDED)
+            val guardLast = overflowGuard(prog, last, loopVar)
+            if (guardLast != null && !kit.isStable(first) && stmts.none { (it as? IrVariable)?.initializer === first }) {
+                val t = kit.temp(owner, first)
+                stmts += t
+                first = kit.read(t, first)
+            }
+            val cond = kit.cmp(op, if (guardLast != null) first.deepCopyWithSymbols() else kit.read(loopVar, loop), last, prog.at)
             if (cond == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
 
             loopVar.initializer = first
@@ -126,15 +134,55 @@ class ForLoopsLowering : GoktLowering {
             val signed = if (prog.down) -prog.step else prog.step
             val stepConst = IrConstImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.intType, IrConstKind.Int, signed.toInt().also { check(it.toLong() == signed) })
             val step = IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, stepConst, GoktOrigins.RANGE_STEP)
+            // the test of the next element, made before the step (`i <= max - step`): the one that cannot wrap
+            // (carried as an assignment to the induction variable, which the expression lowering keeps; IrToGo reads the value as the test)
+            val nextTest: IrExpression? = guardLast?.let { (nextOp, bound) ->
+                kit.cmp(nextOp, kit.read(loopVar, loop), bound, prog.at)?.let { IrSetValueImpl(loop.startOffset, loop.endOffset, ctx.irBuiltIns.unitType, loopVar.symbol, it, GoktOrigins.RANGE_NEXT) }
+            }
+            if (guardLast != null && nextTest == null) { report(block, "for loop over a range of ${loopVar.type.fq()} with a bound of another type"); return null }
 
             val user = body.statements.drop(1)
             val userStmts = if (user.size == 1 && user[0] is IrBlock && (user[0] as IrBlock).origin == null) (user[0] as IrBlock).statements.toList() else user
             loop.condition = cond
-            loop.origin = GoktOrigins.RANGE_FOR
-            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, userStmts + step)
+            loop.origin = if (nextTest != null) GoktOrigins.RANGE_FOR_GUARDED else GoktOrigins.RANGE_FOR
+            loop.body = IrBlockImpl(body.startOffset, body.endOffset, ctx.irBuiltIns.unitType, null, userStmts + listOfNotNull(nextTest, step))
             stmts += loopVar
             stmts += loop
             return IrBlockImpl(block.startOffset, block.endOffset, block.type, IrStatementOrigin.FOR_LOOP, stmts)
+        }
+
+        /**
+         * Q44: the Go loop `for i := a; i <= b; i += s` never ends when `i += s` wraps past the limit of the type before `i <= b` is false
+         * (`Long.MAX_VALUE` as end, a `step` that jumps over it). Provable only for a constant end: when it is closer to the limit than
+         * the step the loop is guarded, the result is the comparison and its constant of the *next* element (`i <= b - s`, `i < b` for
+         * step 1). A bound that is a variable stays a plain loop (its value would have to be within [step] of the limit of the 64 bit type).
+         * Returns null for a plain loop.
+         */
+        private fun overflowGuard(prog: Prog, last: IrExpression, loopVar: IrVariable): Pair<Cmp, IrExpression>? {
+            val c = last as? IrConst ?: return null
+            val v: Long = when (val x = c.value) { is Long -> x; is Int -> x.toLong(); is Short -> x.toLong(); is Byte -> x.toLong(); else -> return null }
+            val (min, max) = when (c.kind) {
+                IrConstKind.Long, IrConstKind.Int -> Long.MIN_VALUE to Long.MAX_VALUE
+                IrConstKind.Short -> Short.MIN_VALUE.toLong() to Short.MAX_VALUE.toLong()
+                IrConstKind.Byte -> Byte.MIN_VALUE.toLong() to Byte.MAX_VALUE.toLong()
+                else -> return null
+            }
+            // an Int is 64 bit in Go, its constants are 32 bit values: never near the limit
+            val s = prog.step
+            val risky = if (prog.down) v < min + s else if (prog.exclusive) s > 1 && v > max - s + 1 else v > max - s
+            if (!risky) return null
+            fun like(n: Long): IrExpression? = when (val x = c.value) {
+                is Long -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Long, n)
+                is Int -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Int, n.toInt())
+                is Short -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Short, n.toShort())
+                is Byte -> IrConstImpl(c.startOffset, c.endOffset, c.type, IrConstKind.Byte, n.toByte())
+                else -> null
+            }
+            return when {
+                prog.down -> if (s == 1L) Cmp.GT to like(v) else Cmp.GE to like(v + s)
+                prog.exclusive -> Cmp.LT to like(v - s)
+                else -> if (s == 1L) Cmp.LT to like(v) else Cmp.LE to like(v - s)
+            }.let { (op, e) -> e?.let { op to it } }
         }
 
         // ------------------------------------------------------------ collections (S2-03)

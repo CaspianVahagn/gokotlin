@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gokotlin/gokotlin/rt"
+	"github.com/gokotlin/gokotlin/rt/strutil"
 )
 
 //line set_operations.kt:2:1
@@ -272,7 +273,7 @@ loop3:
 	fmt.Println(rt.ToString(rt.SortedKeys(_t15)))
 	fmt.Println(len("") != 0)
 	fmt.Println(len("x") != 0)
-	fmt.Println(strings.TrimSpace("  ") == "")
-	fmt.Println(strings.TrimSpace("  ") != "")
-	fmt.Println(strings.TrimSpace(" a ") != "")
+	fmt.Println(strutil.IsBlank("  "))
+	fmt.Println(strutil.IsNotBlank("  "))
+	fmt.Println(strutil.IsNotBlank(" a "))
 }

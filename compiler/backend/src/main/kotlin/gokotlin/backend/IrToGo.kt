@@ -58,6 +58,7 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /**
  * IR -> Go AST for the S0-05 subset: top-level functions, locals, arithmetic and comparisons, `if` / `while` as
@@ -491,7 +492,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrTry -> tryStatement(e, out)
                 is IrWhen -> whenStmt(e)?.let { out += it }
                 is IrWhileLoop -> (when (e.origin) {
-                    GoktOrigins.RANGE_FOR -> rangeFor(e)
+                    GoktOrigins.RANGE_FOR, GoktOrigins.RANGE_FOR_GUARDED -> rangeFor(e)
                     GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR -> rangeOver(e)
                     else -> whileLoop(e)
                 })?.let { out += it }
@@ -742,12 +743,25 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val stepStmt = stmts.lastOrNull() as? IrSetValue
             if (stepStmt == null || stepStmt.origin != GoktOrigins.RANGE_STEP) { unsupported(w, "counting loop without its step"); return null }
             val step = ((stepStmt.value as? IrConst)?.value as? Number)?.toLong() ?: return null
+            val guarded = w.origin == GoktOrigins.RANGE_FOR_GUARDED
+            val out = ArrayList<GoStmt>()
+            if (guarded) {
+                // Q44: `for i, more := first, first <= b; more; i, more = i+s, i <= b-s`, the test of the next element is made before the step
+                val more = freshTemp()
+                val nextStmt = stmts[stmts.size - 2] as? IrSetValue
+                if (nextStmt == null || nextStmt.origin != GoktOrigins.RANGE_NEXT) { unsupported(w, "guarded counting loop without its next test"); return null }
+                val next = expr(nextStmt.value) ?: return null
+                val stepped = Binary(if (step > 0) "+" else "-", Ident(name), BasicLit.int(kotlin.math.abs(step), pos(w)), pos(w))
+                within(w) { stmts.dropLast(2).forEach { statement(it, out) } }
+                val header = Assign(listOf(Ident(name), Ident(more)), ":=", listOf((init as Assign).rhs[0], cond), pos(v))
+                val post = Assign(listOf(Ident(name), Ident(more)), "=", listOf(stepped, next), pos(w))
+                return labeled(w, For(header, Ident(more), post, Block(out, pos(w.body ?: w)), pos(w)))
+            }
             val post: GoStmt = when (step) {
                 1L -> IncDec(Ident(name), inc = true, pos = pos(w))
                 -1L -> IncDec(Ident(name), inc = false, pos = pos(w))
                 else -> Assign(listOf(Ident(name)), if (step > 0) "+=" else "-=", listOf(BasicLit.int(kotlin.math.abs(step), pos(w))), pos(w))
             }
-            val out = ArrayList<GoStmt>()
             within(w) { stmts.dropLast(1).forEach { statement(it, out) } }
             return labeled(w, For(init, cond, post, Block(out, pos(w.body ?: w)), pos(w)))
         }
@@ -1778,11 +1792,42 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val parts = varargParts(a)
                 when {
                     parts.none { it.spread } -> for (part in parts) args += expr(part.expr) ?: return null
-                    parts.size == 1 -> { args += expr(parts[0].expr) ?: return null; ellipsis = true } // f(*arr) is f(arr...)
+                    parts.size == 1 -> { // f(*arr) is f(arr...); Kotlin copies, so a callee that may write to its vararg gets `slices.Clone(arr)...` (Q51)
+                        val spread = expr(parts[0].expr) ?: return null
+                        args += if (mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                        ellipsis = true
+                    }
                     else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p) ?: return null; ellipsis = true }
                 }
             }
             return GoArgs(args, ellipsis)
+        }
+
+        /**
+         * Q51: whether [callee], a function of this module with a body, may change the array behind its `vararg` parameter [param]. Only the
+         * reads `p[i]`, `p.size` and a `for` over `p` are known to be harmless; any other use of the parameter (a store, passing it on,
+         * returning it, capturing it) counts as a write. A function without a body (Go function, stdlib stub) is never cloned for.
+         */
+        private fun mayWriteVararg(callee: IrFunction, param: IrValueParameter): Boolean {
+            val body = callee.body ?: return false
+            var writes = false
+            body.acceptVoid(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitCall(expression: IrCall) {
+                    val name = expression.symbol.owner.name.asString()
+                    if ((name == "get" || name == "<get-size>") && (expression.arguments.getOrNull(0) as? IrGetValue)?.symbol == param.symbol) {
+                        expression.arguments.drop(1).forEach { it?.acceptVoid(this) }
+                        return
+                    }
+                    super.visitCall(expression)
+                }
+                override fun visitWhileLoop(loop: IrWhileLoop) {
+                    val source = loop.condition as? IrGetValue
+                    if (source != null && source.symbol == param.symbol && loop.origin in READ_LOOPS) loop.body?.acceptVoid(this) else super.visitWhileLoop(loop)
+                }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == param.symbol) writes = true }
+            })
+            return writes
         }
 
         /** True for the constructors of `Pair` and `Triple` and for `a to b`. */
@@ -2187,6 +2232,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
 /** Thrown inside an intrinsic expansion once a diagnostic about its argument was reported. */
 private object Reported : Exception() { private fun readResolve(): Any = Reported; override fun fillInStackTrace(): Throwable = this }
+
+private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 
 private class VarargPart(val expr: IrExpression, val spread: Boolean)
 

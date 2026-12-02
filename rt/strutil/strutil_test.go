@@ -2,6 +2,7 @@ package strutil
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/gokotlin/gokotlin/rt"
@@ -45,6 +46,8 @@ func TestPadStart(t *testing.T) {
 		{"7", 3, '0', "007"},
 		{"abc", 2, '*', "abc"},
 		{"", 2, ' ', "  "},
+		{"héllo", 7, '*', "**héllo"},
+		{"7", 3, 'é', "éé7"},
 	}
 	for _, tt := range tests {
 		if got := PadStart(tt.s, tt.n, tt.c); got != tt.want {
@@ -62,6 +65,7 @@ func TestPadEnd(t *testing.T) {
 	}{
 		{"7", 3, '0', "700"},
 		{"abc", 2, '*', "abc"},
+		{"é", 3, '.', "é.."},
 	}
 	for _, tt := range tests {
 		if got := PadEnd(tt.s, tt.n, tt.c); got != tt.want {
@@ -165,5 +169,59 @@ func TestParseFloatOrNil(t *testing.T) {
 		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
 			t.Errorf("ParseFloatOrNil(%q) = %v, want %v", tt.in, got, tt.want)
 		}
+	}
+}
+
+func TestLines(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want []string
+	}{
+		{"empty", "", []string{""}},
+		{"lf", "a\nb", []string{"a", "b"}},
+		{"crlf", "a\r\nb\r\nc", []string{"a", "b", "c"}},
+		{"cr", "a\rb", []string{"a", "b"}},
+		{"mixed", "a\r\nb\nc\rd", []string{"a", "b", "c", "d"}},
+		{"trailing", "a\r\n", []string{"a", ""}},
+		{"blank lines", "a\n\n\rb", []string{"a", "", "", "b"}},
+		{"cr then lf is one break only when adjacent", "a\r\r\nb", []string{"a", "", "b"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Lines(tt.in); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("Lines(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWhitespace(t *testing.T) {
+	tests := []struct {
+		r    rune
+		want bool
+	}{
+		{' ', true}, {'\t', true}, {'\n', true}, {0x0b, true}, {'\f', true}, {'\r', true},
+		{0x1c, true}, {0x1f, true}, // Kotlin only
+		{0x85, false}, // Go's IsSpace only
+		{0xa0, true}, {0x2007, true}, {0x2028, true}, {0x2029, true}, {0x3000, true},
+		{'a', false}, {'0', false}, {0x200b, false},
+	}
+	for _, tt := range tests {
+		if got := IsWhitespace(tt.r); got != tt.want {
+			t.Errorf("IsWhitespace(%U) = %v, want %v", tt.r, got, tt.want)
+		}
+	}
+	if got := Trim("\u00a0 x\u3000\x1f"); got != "x" {
+		t.Errorf("Trim = %q", got)
+	}
+	if got := TrimStart("\u0085 x "); got != "\u0085 x " {
+		t.Errorf("TrimStart = %q", got)
+	}
+	if got := TrimEnd(" x \u00a0"); got != " x" {
+		t.Errorf("TrimEnd = %q", got)
+	}
+	if !IsBlank("") || !IsBlank(" \u00a0\t") || IsBlank(" a ") || IsNotBlank("  ") || !IsNotBlank("a") {
+		t.Errorf("IsBlank / IsNotBlank")
 	}
 }

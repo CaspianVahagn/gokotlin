@@ -52,6 +52,11 @@ object Operators {
         if (name in CONVERSIONS) {
             val target = CONVERSIONS.getValue(name)
             if (owner == target) return ok(recv.expr)
+            // Q38: `Double.toInt()` / `toLong()` saturate and map NaN to 0 (rt.DoubleToInt / DoubleToLong); a constant is folded by the caller
+            if ((owner == "kotlin.Double" || owner == "kotlin.Float") && (target == "kotlin.Int" || target == "kotlin.Long") && !recv.isConst) {
+                val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr
+                return ok(Call(Selector(Ident(imports.use(Templates.RT)), if (target == "kotlin.Int") "DoubleToInt" else "DoubleToLong"), listOf(arg), pos = pos))
+            }
             val conv = conversion(target, recv, pos) ?: return fail()
             return ok(conv)
         }
@@ -90,6 +95,8 @@ object Operators {
                     val mod = Call(Selector(Ident(math), "Mod"), listOf(convTo(recv, "kotlin.Double", pos) ?: return fail(), convTo(other, "kotlin.Double", pos) ?: return fail()), pos = pos)
                     return ok(if (resultFq == "kotlin.Float") Conversion(go(resultFq) ?: return fail(), mod, pos) else mod)
                 }
+                if (name != "rem" && (resultFq == "kotlin.Double" || resultFq == "kotlin.Float")) foldFloat(name, resultFq, recv, other, pos, imports)?.let { return ok(it) }
+                if ((name == "div" || name == "rem") && other.isConst) divByConstZero(name, resultFq, recv, other, l, r, pos, imports)?.let { return ok(it) }
                 return ok(Binary(ARITH.getValue(name), l, r, pos))
             }
             name == "unaryMinus" -> {
@@ -110,14 +117,105 @@ object Operators {
             (name == "shl" || name == "shr") && other != null -> {
                 // `1L shl n` with a variable count: the constant would take its type from the context, so type it
                 val left = if (recv.isConst && owner != "kotlin.Int" && !other.isConst) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
-                return ok(Binary(if (name == "shl") "<<" else ">>", left, other.expr, pos))
+                return ok(Binary(if (name == "shl") "<<" else ">>", left, shiftCount(other, pos), pos))
             }
             name == "ushr" && other != null -> {
                 val unsigned = GoType.Named(null, if (owner == "kotlin.Int") "uint" else "uint64")
-                return ok(Conversion(go(owner) ?: return fail(), Binary(">>", Conversion(unsigned, recv.expr, pos), other.expr, pos), pos))
+                return ok(Conversion(go(owner) ?: return fail(), Binary(">>", Conversion(unsigned, recv.expr, pos), shiftCount(other, pos), pos), pos))
             }
         }
         return fail()
+    }
+
+    /**
+     * Q37: arithmetic on two floating point literals, where Go's constant evaluation (exact, arbitrary precision) differs from Kotlin's
+     * IEEE arithmetic: `0.1 + 0.2` is `0.3` in Go and `0.30000000000000004` in Kotlin, `1e308 * 10` is a Go compile error and
+     * `Infinity` in Kotlin. Only then the result is computed here and printed as one literal (or `math.Inf` / `math.NaN`); a constant
+     * expression that both evaluate alike stays as written. A nested constant expression is not looked into (its operand is not a literal).
+     */
+    private fun foldFloat(name: String, resultFq: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry): GoExpr? {
+        val float = resultFq == "kotlin.Float"
+        val a = constNumber(l.expr) ?: return null
+        val b = constNumber(r.expr) ?: return null
+        val exactA = exactDecimal(l.expr) ?: return null
+        val exactB = exactDecimal(r.expr) ?: return null
+        val exact = when (name) {
+            "plus" -> exactA.add(exactB)
+            "minus" -> exactA.subtract(exactB)
+            "times" -> exactA.multiply(exactB)
+            "div" -> if (b == 0.0) return null else exactA.divide(exactB, java.math.MathContext(80))
+            else -> return null
+        }
+        val text: String
+        val value: Double
+        if (float) {
+            val fa = a.toFloat(); val fb = b.toFloat()
+            val f = when (name) { "plus" -> fa + fb; "minus" -> fa - fb; "times" -> fa * fb; else -> fa / fb }
+            if (f.isFinite() && exact.toFloat() == f) return null
+            value = f.toDouble(); text = f.toString()
+        } else {
+            val d = when (name) { "plus" -> a + b; "minus" -> a - b; "times" -> a * b; else -> a / b }
+            if (d.isFinite() && exact.toDouble() == d) return null
+            value = d; text = d.toString()
+        }
+        val out: GoExpr = when {
+            value.isNaN() -> Call(Selector(Ident(imports.use("math")), "NaN"), emptyList(), pos = pos)
+            value.isInfinite() -> Call(Selector(Ident(imports.use("math")), "Inf"), listOf(if (value > 0) BasicLit.int(1, pos) else Unary("-", BasicLit.int(1, pos), pos)), pos = pos)
+            value == 0.0 && 1 / value < 0 -> return negativeZero(resultFq, pos, imports)
+            value < 0 -> Unary("-", BasicLit(LitKind.FLOAT, text.removePrefix("-"), pos), pos)
+            else -> BasicLit(LitKind.FLOAT, text, pos)
+        }
+        return if (value.isInfinite() || value.isNaN()) (if (float) Conversion(GoType.Named(null, "float32"), out, pos) else out) else out
+    }
+
+    private fun exactDecimal(e: GoExpr): java.math.BigDecimal? {
+        if (e is Unary && e.op == "-") return exactDecimal(e.x)?.negate()
+        return (e as? BasicLit)?.takeIf { it.kind == LitKind.INT || it.kind == LitKind.FLOAT }?.value?.toBigDecimalOrNull()
+    }
+
+    private fun constNumber(e: GoExpr): Double? {
+        if (e is Unary && e.op == "-") return constNumber(e.x)?.let { -it }
+        return (e as? BasicLit)?.takeIf { it.kind == LitKind.INT || it.kind == LitKind.FLOAT }?.value?.toDoubleOrNull()
+    }
+
+    /**
+     * Q37: a division by the constant zero. Go rejects `n / 0` for an integer at compile time, Kotlin throws `ArithmeticException` at run
+     * time: the divisor becomes `rt.ZeroDivisor()`, so Go's own run time error ("integer divide by zero") is the one S4-03 turns into the
+     * exception. A floating point division of a constant by zero is an Infinity or NaN in Kotlin and a Go constant error: it is folded
+     * to `math.Inf(+-1)` / `math.NaN()` (a Float keeps its type); `x / 0.0` of a variable is valid Go and left alone.
+     */
+    private fun divByConstZero(name: String, resultFq: String, recv: Operand, other: Operand, l: GoExpr, r: GoExpr, pos: SourcePos?, imports: ImportRegistry): GoExpr? {
+        val divisor = constNumber(other.expr)?.takeIf { it == 0.0 } ?: return null
+        if (resultFq == "kotlin.Float" || resultFq == "kotlin.Double") {
+            if (name != "div") return null
+            val dividend = constNumber(recv.expr) ?: return null // a literal, possibly negated (`-1.0` is a call of unaryMinus)
+            val math = Ident(imports.use("math"))
+            val value: GoExpr = when {
+                dividend > 0 -> Call(Selector(math, "Inf"), listOf(BasicLit.int(1, pos)), pos = pos)
+                dividend < 0 -> Call(Selector(math, "Inf"), listOf(Unary("-", BasicLit.int(1, pos), pos)), pos = pos)
+                else -> Call(Selector(math, "NaN"), emptyList(), pos = pos)
+            }
+            return if (resultFq == "kotlin.Float") Conversion(GoType.Named(null, "float32"), value, pos) else value
+        }
+        if (divisor != 0.0) return null
+        val zero = Call(Selector(Ident(imports.use(Templates.RT)), "ZeroDivisor"), emptyList(), pos = pos)
+        return Binary(ARITH.getValue(name), l, if (resultFq == "kotlin.Int") zero else Conversion(go(resultFq) ?: return null, zero, pos), pos)
+    }
+
+    /**
+     * Q38: Kotlin masks a shift count to the type width, and `Int` and `Long` are both 64 bit here (D1): `n & 63`. A constant count
+     * in 0..63 stays as written (plain `x << 3`); another constant is masked at compile time; a variable count is masked in Go
+     * (which also keeps a negative count from panicking).
+     */
+    private fun shiftCount(n: Operand, pos: SourcePos?): GoExpr {
+        val e = n.expr
+        val neg = e is Unary && e.op == "-"
+        val lit = (if (neg) (e as Unary).x else e) as? BasicLit
+        if (n.isConst && lit != null && lit.kind == LitKind.INT) {
+            val v = lit.value.toLongOrNull()?.let { if (neg) -it else it }
+            if (v != null) return if (v in 0..63) n.expr else BasicLit.int(v and 63, pos)
+        }
+        return Binary("&", n.expr, BasicLit.int(63, pos), pos)
     }
 
     private fun compareCall(owner: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry): GoExpr? {

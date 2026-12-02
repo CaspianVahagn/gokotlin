@@ -60,7 +60,7 @@ func Bits() {
 	var y int64 = -16
 	fmt.Println(y >> 2)
 	fmt.Println(int64(uint64(y) >> 60))
-	fmt.Println(int64(1) << x)
+	fmt.Println(int64(1) << (x & 63))
 	fmt.Println(-x)
 	fmt.Println(x)
 }
@@ -110,8 +110,8 @@ func Counters() {
 //line primitives.kt:94:1
 func Conversions() {
 	d := 3.99
-	fmt.Println(int(d))
-	fmt.Println(int(-d))
+	fmt.Println(rt.DoubleToInt(d))
+	fmt.Println(rt.DoubleToInt(-d))
 	fmt.Println(int(3000000000))
 	fmt.Println(int(rune(65)))
 	var b int8 = 127

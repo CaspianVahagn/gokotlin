@@ -9,20 +9,21 @@ import kotlin.collections.panicEmptyCollection
 // points. Most functions are a `strings` / `unicode` call; the `rt/strutil` package holds the conversions that need a check (`toInt`,
 // `padStart`, `bytes`). `uppercase` / `lowercase` are in kotlin/String.kt; `length`, `get`, `isEmpty` are members of String.
 
-@GoIntrinsic("strings.TrimSpace(\$0)")
+/** Trims Kotlin's `isWhitespace` set (Q81, `rt/strutil.IsWhitespace`), not Go's `unicode.IsSpace`. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Trim(\$0)")
 public fun String.trim(): String
 
-@GoIntrinsic("strings.TrimLeftFunc(\$0, unicode.IsSpace)")
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.TrimStart(\$0)")
 public fun String.trimStart(): String
 
-@GoIntrinsic("strings.TrimRightFunc(\$0, unicode.IsSpace)")
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.TrimEnd(\$0)")
 public fun String.trimEnd(): String
 
 @GoIntrinsic("strings.Split(\$0, \$1)")
 public fun String.split(delimiter: String): List<String>
 
-/** Go's `\n` split only: a `\r\n` line keeps its `\r` (Kotlin also splits on `\r`, a difference). A trailing newline gives a last empty line, as in Kotlin. */
-@GoIntrinsic("strings.Split(\$0, \"\\n\")")
+/** Splits on `\r\n`, `\n` and `\r` as Kotlin does (Q81); a trailing line break gives a last empty line. */
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.Lines(\$0)")
 public fun String.lines(): List<String>
 
 @GoIntrinsic("strings.HasPrefix(\$0, \$1)")
@@ -60,10 +61,10 @@ public fun String.indexOf(char: Char): Int
 @GoIntrinsic("strings.Repeat(\$0, \$1)")
 public fun String.repeat(n: Int): String
 
-@GoIntrinsic("strings.TrimSpace(\$0) == \"\"")
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.IsBlank(\$0)")
 public fun String.isBlank(): Boolean
 
-@GoIntrinsic("strings.TrimSpace(\$0) != \"\"")
+@GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.IsNotBlank(\$0)")
 public fun String.isNotBlank(): Boolean
 
 @GoIntrinsic("len(\$0) != 0")
@@ -102,7 +103,7 @@ public fun String.toDouble(): Double
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.ParseFloatOrNil(\$0)")
 public fun String.toDoubleOrNull(): Double?
 
-/** The string padded at the start with [padChar] to [length] bytes (D7); the pad is ASCII for an exact length. */
+/** The string padded at the start with [padChar] to [length] code points (not bytes like `length`, Q81). */
 @GoIntrinsic("`github.com/gokotlin/gokotlin/rt/strutil`.PadStart(\$0, \$1, \$2)")
 public fun String.padStart(length: Int, padChar: Char = ' '): String
 

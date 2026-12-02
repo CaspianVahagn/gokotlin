@@ -21,6 +21,15 @@ object GoktOrigins {
      * `for i := first; i <cmp> bound; i++ { body }`; the step statement is the loop's post statement, so `continue` still steps.
      */
     val RANGE_FOR = IrStatementOriginImpl("GOKT_RANGE_FOR")
+
+    /**
+     * [RANGE_FOR] whose end is a constant within one step of the limit of the loop type (Q44), so `i += s` could wrap and the plain
+     * `i <= b` never ends. The `condition` is the test of the *first* element, the body ends with the test of the *next* element (an
+     * assignment of origin [RANGE_NEXT] whose value is that test, evaluated before the step) followed by the [RANGE_STEP]. In Go:
+     * `for i, _t1 := first, first <= b; _t1; i, _t1 = i+s, i <= b-s { body }` (`continue` still reaches the post statement).
+     */
+    val RANGE_FOR_GUARDED = IrStatementOriginImpl("GOKT_RANGE_FOR_GUARDED")
+    val RANGE_NEXT = IrStatementOriginImpl("GOKT_RANGE_NEXT")
     val RANGE_STEP = IrStatementOriginImpl("GOKT_RANGE_STEP")
 
     /** `IrDoWhileLoop` whose test was moved into the body as `if (!cond) break` (a `continue` in it would skip that test). */

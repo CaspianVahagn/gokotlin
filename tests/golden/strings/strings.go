@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"strings"
-	"unicode"
 
 	"github.com/gokotlin/gokotlin/rt"
 	"github.com/gokotlin/gokotlin/rt/strutil"
@@ -16,14 +15,14 @@ func main() {
 //line strings.kt:1:1
 	defer rt.Uncaught()
 	s := "  Hello, World  "
-	fmt.Println(strings.TrimSpace(s))
-	fmt.Println(strings.TrimLeftFunc(s, unicode.IsSpace) + "|")
-	fmt.Println("|" + strings.TrimRightFunc(s, unicode.IsSpace))
+	fmt.Println(strutil.Trim(s))
+	fmt.Println(strutil.TrimStart(s) + "|")
+	fmt.Println("|" + strutil.TrimEnd(s))
 	fmt.Println(strings.ToUpper("HeLLo") + " " + strings.ToLower("HeLLo"))
 	for _, part := range strings.Split("a,b,,c", ",") {
 		fmt.Println("[" + part + "]")
 	}
-	for _, line := range strings.Split("x\ny", "\n") {
+	for _, line := range strutil.Lines("x\ny") {
 		fmt.Println("<" + line + ">")
 	}
 	fmt.Println(strings.HasPrefix("hello", "he"))
@@ -37,8 +36,8 @@ func main() {
 	fmt.Println(strings.IndexRune("hello", 'z'))
 	fmt.Println(strings.Repeat("ab", 3))
 	fmt.Println(len("") == 0)
-	fmt.Println(strings.TrimSpace("  ") == "")
-	fmt.Println(strings.TrimSpace("x") == "")
+	fmt.Println(strutil.IsBlank("  "))
+	fmt.Println(strutil.IsBlank("x"))
 	fmt.Println("[" + strutil.PadStart("7", 3, '0') + "]")
 	fmt.Println("[" + strutil.PadEnd("7", 3, ' ') + "]")
 	fmt.Println(len("hello"))
