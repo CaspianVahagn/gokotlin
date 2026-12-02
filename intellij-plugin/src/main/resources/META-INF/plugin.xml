@@ -1,0 +1,26 @@
+<idea-plugin>
+  <id>gokotlin.intellij</id>
+  <name>gokotlin</name>
+  <vendor>gokotlin</vendor>
+  <description><![CDATA[
+    Debug and run gokotlin programs (Kotlin compiled to Go): line breakpoints in .kt files are sent to Delve, and fun main gets Run / Debug gutter icons
+    (gokt run / gokt debug). Gokotlin modules are detected from the repository's IDE setup (docs/ide.md, ADR-0010).
+  ]]></description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends>org.jetbrains.kotlin</depends>
+
+  <extensions defaultExtensionNs="org.jetbrains.kotlin">
+    <supportsKotlinPluginMode supportsK2="true"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>
+    <configurationType implementation="gokotlin.intellij.GoktConfigurationType"/>
+    <runConfigurationProducer implementation="gokotlin.intellij.GoktRunConfigurationProducer"/>
+    <programRunner implementation="gokotlin.intellij.GoktProgramRunner"/>
+    <runLineMarkerContributor language="kotlin" implementationClass="gokotlin.intellij.GoktRunLineMarker"/>
+    <applicationService serviceImplementation="gokotlin.intellij.GoktSettings"/>
+    <applicationConfigurable parentId="tools" instance="gokotlin.intellij.GoktSettingsConfigurable" id="gokotlin.settings" displayName="gokotlin"/>
+  </extensions>
+</idea-plugin>

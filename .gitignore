@@ -18,3 +18,9 @@ build/gokt/
 
 /tests/cli/*/gen/
 /tests/e2e/*/gen/
+
+# IntelliJ plugin (S8-09)
+/intellij-plugin/build/
+/intellij-plugin/.intellijPlatform/
+/intellij-plugin/.gradle/
+/intellij-plugin/.kotlin/

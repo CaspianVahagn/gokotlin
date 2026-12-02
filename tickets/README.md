@@ -133,7 +133,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
 | [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
-| [ ] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08, S8-06 | scout |
+| [x] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08 (S8-06 dropped by the owner 2026-12-02) | scout |
 | [ ] | S8-10 | Publishing: rt/bind tags, Maven Central, Gradle Plugin Portal, gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
 | [ ] | S8-11 | IntelliJ debugger complete: all breakpoint kinds in `.kt` (line/lambda, conditional, logpoint, method, exception), step filters, Kotlin frames and variable renderers | S8-09 | research → scout |
 

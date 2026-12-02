@@ -18,7 +18,7 @@ How the IDE analyses `.kt` files that use the gokotlin stdlib (`package kotlin` 
 | `tests/e2e/<p>/src/main/kotlin`, `tests/cli/<p>/src/main/kotlin` | `:ide-e2e-<p>`, `:ide-cli-<p>` | `stdlib/src` + `<p>/build/gokt/bindings` (the `go.*` stubs) |
 | `tests/golden/<case>/`, `tests/debug/<case>/` | `:ide-golden-<case>`, `:ide-debug-<case>` (one module per case, S8-04) | `stdlib/src` + the stubs of all cases under `build/gokt/ide/ide-golden/bindings` (`ide-debug`) |
 
-Not available: gokotlin-specific diagnostics (an unsupported construct is only reported by `gokt build`), gutter run icons for `fun main`, automatic stub regeneration, debugging.
+Not available without the gokotlin plugin (below): gutter run icons for `fun main`, breakpoints that stop the Go program. Not available at all: gokotlin-specific diagnostics (an unsupported construct is only reported by `gokt build`), automatic stub regeneration.
 
 Known limits:
 
@@ -68,3 +68,37 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 3. Open `tests/debug/fib/fib.kt`: no red.
 4. Run `goldenTest (one case, edit -Pcase)` with `-Pcase=args`.
 5. Record the result and the sync time in the S8-04 ticket.
+
+## IntelliJ plugin: breakpoints, Debug and Run on `fun main` (S8-09, ADR-0012)
+
+`intellij-plugin/` is a standalone Gradle build (IntelliJ Platform Gradle Plugin 2.20.1). It is not part of `./gradlew check`.
+
+| What | Value |
+|---|---|
+| Supported IDE builds | `sinceBuild` **262**, `untilBuild` **262.\*** (IntelliJ IDEA 2026.2.x; tested on IU-262.10968.63). Change both in `intellij-plugin/gradle.properties` when you test another release |
+| Needs | the bundled Kotlin plugin (K2 mode); not the Go plugin; `gokt` installed (`./gradlew :cli:installDist`), `go` and `dlv` on the PATH of the IDE, `java` (JAVA_HOME or PATH, else the IDE's runtime is used) |
+| Gokotlin module | a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (ADR-0010); `GoktModules` |
+| Platform | the local IntelliJ IDEA installation (`-PplatformPath=<dir>`, default the Toolbox install `~/.local/share/JetBrains/Toolbox/apps/intellij-idea`); without one the Ultimate `platformVersion` is downloaded |
+
+```bash
+./gradlew :cli:installDist                       # the gokt the plugin runs
+./gradlew -p intellij-plugin test                # BasePlatformTestCase tests + scripted Delve tests (skipped without dlv / gokt)
+./gradlew -p intellij-plugin buildPlugin         # build/distributions/gokotlin-intellij-plugin-0.1.0.zip
+./gradlew -p intellij-plugin runIde              # sandbox IDE (needs a display)
+```
+
+Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; no expression evaluation (S8-11).
+
+### Manual verification (S8-09, verified by the user 2026-12-02 in IntelliJ IDEA 2026.2: all steps pass)
+
+In a sandbox IDE: `./gradlew :cli:installDist` then `./gradlew -p intellij-plugin runIde` (start it from a shell that has the mise environment, so that `java`, `go` and `dlv` are on PATH).
+
+1. In the sandbox IDE open the repository (File | Open, Gradle import) or, faster, the directory `tests/e2e/io_writer` alone (a `go.mod` next to `src/main/kotlin`: a gokotlin project). Do **not** click "Configure Kotlin in project".
+2. Open `src/main/kotlin/Main.kt`. Expected: a green Run icon on `fun main` (line 17); the Kotlin plugin's own marker may also show: note it.
+3. Click the gutter of line 20 (`fprintf(w, ...)`): a red breakpoint. Click the gutter of line 5 (a comment) or line 4: no breakpoint.
+4. Debug on the `fun main` icon: the Debug window opens, the build output (`gokt debug`) shows in the console, then the program stops at line 20, highlighted.
+5. Variables show `out` and `w` (Kotlin names). Frames show `main.main Main.kt:20`. Step Over (F8) moves to 21. Resume ends the program: the console shows `HELLO WORLD, 42`, `SECOND LINE`, `true`, `3`, `31`.
+6. Set a breakpoint on line 22 while stopped at 20, Resume: stops at 22. Remove it, resume: runs to the end.
+7. Run on the `fun main` icon: the Run window prints the same output and ends with exit code 0.
+8. Settings | Tools | gokotlin is there. A `.kt` file in a plain Kotlin project (no `go.mod`) has the normal JVM breakpoint and no gokotlin Run icon.
+9. Record the result in the S8-09 ticket and Q177 (breakpoint priority over the JVM type, duplicate run marker, banner).

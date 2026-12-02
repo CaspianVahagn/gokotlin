@@ -24,3 +24,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0009 | go-binding-stubs | Accepted | S5-04 |
 | 0010 | ide-analysis-model | Accepted | S8-03 |
 | 0011 | ide-debugging | Accepted (IDE answers pending user verification) | S8-08 |
+| 0012 | intellij-plugin-debugger | Accepted (GUI checks pending user verification) | S8-09 |
