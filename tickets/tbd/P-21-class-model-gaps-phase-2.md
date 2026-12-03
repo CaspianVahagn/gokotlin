@@ -17,6 +17,10 @@ The constructs that P-09 reports with a diagnostic (and two of its runtime short
 - in: Q191 enum `init` code at the first use of the enum, if a program needs the order
 - out: generics representation (P-17)
 
+## Owner decisions (2026-12-03)
+- Q191: enum `init` code **stays at program start** (Go `func init()`); enum entries remain Go `const`s. Document the difference from Kotlin (first use), no lazy enums.
+- Q192 default accepted: a companion whose initialiser panics gives `ExceptionInInitializerError` on the first use and `NoClassDefFoundError` on later uses, as on the JVM (no re-run).
+
 ## Acceptance criteria
 - [ ] one golden case per construct; the matching `*_unsupported` rejections removed or replaced by what stays unsupported
 - [ ] Q191 Q192 Q193 Q194 dispositioned; `docs/dialect.md` updated; Definition of Done (CLAUDE.md) satisfied

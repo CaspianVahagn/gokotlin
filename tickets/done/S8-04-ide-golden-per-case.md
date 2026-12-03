@@ -18,7 +18,7 @@ All 140 golden cases are in the default package and one IDE module (`:ide-golden
 - out: changing the dialect, the golden file content.
 
 ## Acceptance criteria
-- [ ] `tests/golden/go_iface_writer/go_iface_writer.kt` and `tests/golden/args/args.kt` open without red code, next to each other (Gradle probe: done, 0 errors; IntelliJ editor: pending user verification, steps in docs/ide.md)
+- [x] `tests/golden/go_iface_writer/go_iface_writer.kt` and `tests/golden/args/args.kt` open without red code, next to each other (Gradle probe: done, 0 errors; IntelliJ editor: verified by the owner 2026-12-03, no red code)
 - [x] `goldenTest` and the S0-06 case naming unchanged for users (`-Pcase=<name>`)
 - [x] `docs/ide.md` updated; ADR-0010 amended
 
@@ -34,3 +34,10 @@ All 140 golden cases are in the default package and one IDE module (`:ide-golden
 - Deviations:
 - Findings:
 - Verification:
+
+## Completion note
+- Date: 2026-12-03
+- Summary: option (a) of the progress note (2026-12-02): every golden / debug case is a directory with its own Gradle IDE module (`:ide-golden-<case>`, `:ide-debug-<case>`), shared stubs per kind; runner reads `case.dir`, `-Pcase=<name>` unchanged. ADR-0010 amended, docs/ide.md updated.
+- Deviations from ticket/spec: none (option (b) rejected, ADR-0010 amendment).
+- Findings: Q176 (sync time not measurable headless); Gradle configuration about 1.0 s with 157 IDE modules.
+- Verification: Gradle probe 0 errors on all case modules except the two negative cases; IntelliJ GUI check by the owner on 2026-12-03: no red code.
