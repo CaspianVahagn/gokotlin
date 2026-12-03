@@ -109,6 +109,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
 
+    private val renamed = ArrayList<Rename>()
+
     private val userFileSet: Set<IrFile> = userFiles.toHashSet()
 
     /** The companion objects whose initialisers run lazily, on the first use of the companion (P-09, Q92); lookups only. */
@@ -650,7 +652,15 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (e in entries) if (!e.escaped && count.getValue(e.desired) == 1) e.goName = scope.numbered(e.desired)
         for (e in entries) if (!e.escaped && count.getValue(e.desired) > 1) e.goName = scope.numbered(e.desired)
         for (e in entries) if (e.escaped) e.goName = scope.suffixed(e.desired)
+        // a name that the rules could not keep (`foo` and `Foo` both public, a property and a function `name`) got a number: the user is told (Q56)
+        for (e in entries) if (!e.escaped && e.goName != e.desired && e.decl is IrDeclaration) renamed += Rename(e.decl, e.desired, e.goName)
     }
+
+    /** A declaration of the program whose Go name is not the one the rules give it, because another declaration has it already (Q56). */
+    class Rename(val decl: IrDeclaration, val wanted: String, val actual: String)
+
+    /** The renames of the declarations, in the order they were resolved (files as given, declarations in file order). */
+    val renames: List<Rename> get() = renamed
 
     /** The taken Go names of the package, with the three ways of picking a free one. */
     private class PackageScope {

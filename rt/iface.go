@@ -23,3 +23,11 @@ func AsOrNil[T any](x any) T {
 	v, _ := x.(T)
 	return v
 }
+
+// AnyOrNil is a nullable value type (`Int?`, a `*int` box) given to `Any` / `Any?` (Q103): the value itself, nil for null, so that `x is Int` holds for it.
+func AnyOrNil[T any](p *T) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}

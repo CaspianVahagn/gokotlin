@@ -92,8 +92,6 @@ func Normal() int {
 //line use.kt:11:29
 			_t2 = 7
 //line use.kt:11:29
-			return
-//line use.kt:11:29
 		}()
 //line use.kt:11:29
 		break
@@ -182,8 +180,6 @@ func BodyFails() {
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body"), nil))
 				}
 //line use.kt:21:25
-				return
-//line use.kt:21:25
 			}()
 //line use.kt:21:25
 			break
@@ -271,8 +267,6 @@ func BothFail() {
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body2"), nil))
 				}
 //line use.kt:32:24
-				return
-//line use.kt:32:24
 			}()
 //line use.kt:32:24
 			break
@@ -357,8 +351,6 @@ func CloseFails() {
 //line use.kt:44:30
 				fmt.Println("ok d")
 //line use.kt:44:24
-				return
-//line use.kt:44:24
 			}()
 //line use.kt:44:24
 			break
@@ -441,8 +433,6 @@ func Early() int {
 //line use.kt:52:29
 			_t2 = 6
 //line use.kt:52:29
-			return
-//line use.kt:52:29
 		}()
 //line use.kt:54:28
 		if _t3 == 1 {
@@ -523,8 +513,6 @@ func Ordered() {
 				}()
 //line use.kt:63:31
 				fmt.Println("in use")
-//line use.kt:63:25
-				return
 //line use.kt:63:25
 			}()
 //line use.kt:63:25

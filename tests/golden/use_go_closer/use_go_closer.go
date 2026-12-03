@@ -75,8 +75,6 @@ func main() {
 //line use_go_closer.kt:10:15
 			_t1 = rt.Must(f.WriteString("hello"))
 //line use_go_closer.kt:10:15
-			return
-//line use_go_closer.kt:10:15
 		}()
 //line use_go_closer.kt:10:15
 		break
@@ -158,8 +156,6 @@ func main() {
 				}()
 //line use_go_closer.kt:18:17
 				fmt.Println("body")
-//line use_go_closer.kt:18:11
-				return
 //line use_go_closer.kt:18:11
 			}()
 //line use_go_closer.kt:18:11
@@ -304,8 +300,6 @@ func main() {
 			}()
 //line use_go_closer.kt:31:16
 			_t2 = rt.Must(rc.Read(rt.Bytes([]int8{})))
-//line use_go_closer.kt:31:16
-			return
 //line use_go_closer.kt:31:16
 		}()
 //line use_go_closer.kt:31:16

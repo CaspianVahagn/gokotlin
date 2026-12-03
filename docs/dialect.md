@@ -83,13 +83,14 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 
 | Kotlin | Go |
 |---|---|
-| `when (x) { 1, 2 -> a; 3 -> b; else -> c }` (every branch `x == constant`, `x` an integer type, `Char`, `String` or `Boolean`) | `switch x { case 1, 2: ...; case 3: ...; default: ... }` |
+| `when (x) { 1, 2 -> a; 3 -> b; else -> c }` (every branch `x == constant`, `x` an integer type, `Char`, `String` or `Boolean`) | `switch x { case 1, 2: ...; case 3: ...; default: ... }`; a subject that is a call is the tag itself, `switch f(n) { ... }` (Q46) |
 | `when { x < 0 -> a; x == 0 -> b; else -> c }` (no subject, also when every condition is `==`) | `if ... else if ... else` |
 | `when (x) { 0 -> a; in 1..9 -> b; else -> c }` and any other mix, `Float`/`Double` subjects (NaN) | `if ... else if ... else` |
 | `when (x) { is A -> ..; is B -> .. }` | `switch x.(type)` (skeleton only: classes and smart casts arrive with S3-08) |
 
 - A subject that is a variable or parameter is used directly. Any other subject (`when (f())`) is evaluated exactly once into `_t<n>` first.
 - Repeating a constant (`1 -> ..; 1, 2 -> ..`) is legal Kotlin; the compiler keeps the first occurrence and drops the later ones, because Go rejects duplicate cases.
+- A discarded expression whose value has no effect and cannot panic (`x.size`, `h.name` as a statement) is dropped; one that can (`Holder().name.length`, `xs[0]`) is `_ = expr`, since `go vet` rejects an expression statement that is not a call (Q195).
 - `break` / `continue` inside a `when` that became a `switch` still refer to the enclosing loop; the loop then gets a Go label (`break loop`), see labels below.
 - `x in a..b` / `x !in a until b` are comparisons (`x >= a && x <= b`, `x < a || x >= b`), no range object is created. Only ranges written inline are supported (not `x in someRange`, not `downTo`). `x in collection` / `x !in collection` is `slices.Contains(xs, x)` for a list and a set / map lookup for a set (see Collections).
 - An exhaustive `when` without `else` (Boolean, enum, sealed) needs the `NoWhenBranchMatchedException` path and is not supported yet (S3-04, S3-07).
@@ -187,7 +188,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 | a local named like a package-level Go name or an imported package (`fmt`, `math`, ...) | suffix `_`, so `val sum = sum(xs)` still calls the function |
 
 - Public overloads are mangled the same way as private ones for now; an exported API with overloads will need `@GoName` (S6, Q55).
-- A rename by suffix is silent today (Q56). All user files are one Go package `main` (Q57) when compiled without `gokt build`; `gokt build` maps Kotlin packages to Go packages (S8-02).
+- A declaration that the rules cannot keep apart (`foo` and `Foo` both public, a property and a function `name`) gets a numeric suffix in declaration order; the compiler reports it as a warning at the declaration (`d.kt:2:1: warning: `Greet` is `Greet_None_2` in Go: ...`, Q56). A local that equals an import qualifier or a predeclared name the generated code uses is renamed with `_` whether or not the body needs it (Q58). All user files are one Go package `main` (Q57) when compiled without `gokt build`; `gokt build` maps Kotlin packages to Go packages (S8-02).
 
 ### Top-level properties and `const val` (S1-09)
 
@@ -419,8 +420,7 @@ failure is a `throw` at the call site, so it is caught by `catch` and an uncaugh
 - The lazy message (`{ ... }`) is evaluated only on failure, and it is inlined: no closure is made for it.
 - `error(...)` and `TODO(...)` have type `Nothing`: `val s: String = error("boom")` and `if (c) x else TODO()` are valid; the code after the
   failure is not emitted (Go's vet reports no unreachable code).
-- Not yet: the smart cast after `require(x != null)` (the stdlib has no `contract { }`, S3-08), `assert`, and a discarded `requireNotNull(x)` /
-  `checkNotNull(x)` whose argument is a nullable local (its value is used, `println(requireNotNull(x))`, it compiles; Q137).
+- `require(x != null)`, `check(x != null)`, `requireNotNull(x)` and `checkNotNull(x)` smart cast `x` afterwards: the stdlib declares them with `contract { returns() implies ... }` (`stdlib/src/kotlin/contracts/Contracts.kt`, Q138); a discarded `requireNotNull(x)` is a statement (Q137). Not yet: `assert`, `callsInPlace` contracts.
 
 ### `@GoIntrinsic` (S2-06)
 
@@ -549,7 +549,7 @@ func (c *Circle) Describe() string { return "round " + c.ShapeBase.Describe() } 
   still a pointer to one struct; nothing is copied.
 - Go has no covariant results: `override fun make(): Sub` of `fun make(): Base` is reported as `unsupported`.
 - Not yet, each reported with its position: sealed classes (S3-07), `inner` classes, a nested class in a companion object, a generic *member* of an open class (Q12), a class that extends an exception
-  or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96).
+  or any class outside the program (S4-01), overriding `toString` / `equals` / `hashCode` (S3-12), `is` / `as` of collections and erased generics (Q96, needs the generics representation of P-17).
 
 ### Casts (S3-08, [ADR-0005](adr/0005-casts.md))
 
@@ -568,11 +568,11 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
 | `isT<String>(v)` of `inline fun <reified T> isT(x: Any) = x is T` | `rt.Is[string](v)`: the inlined body (no helper function of its own) |
 
 - The operand must be `Any` or an interface / open class of the user's code. The target is a primitive, `Any`, or a class or interface of the user's
-  code. Anything else (`is List<*>`, `is Color`, `as Circle?`, `is Int?`) is reported unsupported at the operator.
-- `Int?` (a box, `*int`) given to `Any` is reported unsupported: the box would be stored instead of the value (Q103).
+  code. A nullable target is allowed (`x is Circle?` is `rt.IsOrNil[*Circle](x)`, `x as Int?` is `rt.AsPtrOrNilCast[int]`, `x as Circle?` `rt.AsOrNilCast`; Q96), and so is `x is Int` of an `Int` (always true, as Kotlin warns). `x as Pair<Int, Int>` is a cast to the instantiation (`rt.As[*rt.Pair[int, int]]`, unchecked as in Kotlin; Q139); `x as Pair<*, *>` has no Go type. Anything else (`is List<*>`, `is Color`) is reported unsupported at the operator.
+- `Int?` (a box, `*int`) given to `Any` / `Any?` is the value or nil (`rt.AnyOrNil`), so `x is Int` is Kotlin's answer (Q103).
 - The comma-ok narrowing applies to an `if` / `when` branch whose condition is one `is` test of a local `val` or parameter, or a conjunction of such tests
   without an `else`, where each conjunct after the first becomes a nested `if`. With an `else`, a conjunction keeps `rt.Is` and the repeated assertion (Q101).
-- A comparison on a smart-cast `Any` (`x > 2` after `x is Int`) is unsupported (Q102, the same gap as Q99).
+- A comparison on a smart-cast `Any` (`x > 2` after `x is Int`) asserts the operand to the operator's parameter type, or reads the narrowed temporary inside a comma-ok `if` (Q102). The smart cast of a type parameter in an inlined stdlib body has no cast node, so `filterNotNull` keeps its `element!!` (Q99, Q130).
 - `x is T` / `x !is T` of a non-null value whose static type is a user class (S3-21, Q110) has no run-time test: a subtype of `T` is an instance (`true`),
   a final class that is not a subtype of `T` is not (`false`). The answer is a constant. A read of a local, a parameter, a constant or an object
   is the constant alone, and a local read only under such a test gets `_ = x` (S1-11). An operand with effects is evaluated first, as `rt.Const(x, true)`. The frontend rejects the impossible checks of a final class (an error), so only the
@@ -772,7 +772,7 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 | `s.toIntOrNull()`, `toDoubleOrNull()` | `strutil.AtoiOrNil(s)`, `strutil.ParseFloatOrNil(s)` |
 
 - `x!!` on `null` panics with a `NullPointerException` (`rt.NewNullPointerException`), which `catch (e: NullPointerException)` handles (S4-02). `throw e` is `panic(e)`.
-- Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `Any?` (S3-12), `is`/`as` on nullable types (Q96), `!!` on results of Go libraries (S5-05).
+- Not yet: nullable collections and function types (`List<Int>?`, `(() -> Unit)?`), `Any?` (S3-12), `!!` on results of Go libraries (S5-05).
 - A nullable class reference stored into an interface type goes through `rt.IfaceOrNil` (S3-05), unchanged.
 
 ### Equality and `toString` (S3-12, D20)
@@ -862,7 +862,7 @@ func (p *P) Copy(x int, y int) *P { return NewP(x, y) }
   (an argument, a declared variable, a return), the value is copied: `rt.WidenPair[any, Animal](p)` (`rt.WidenTriple` for `Triple`); a nil
   element stays nil. `x is Pair<*, *>` (or `Triple<*, *, *>`) is the class test `rt.IsPair(x)` (the type arguments are erased in Kotlin too).
 - **Differences from Kotlin:** a `Pair` as a map key or set element is reported (Q11: only primitive keys keep Kotlin's equality); `x as Pair<*, *>` is reported unsupported
-  (a cast to a tuple has no Go form yet, Q125).
+  (a star-projected tuple has no Go type; `x as Pair<Int, Int>` works, Q139).
 - The order of the entries that `Map.filter`, `mapValues`, `toList` visit is the random order of Go maps (D14): print sorted keys or single entries.
 
 ### Value classes (S3-14)
@@ -1171,7 +1171,7 @@ val n: Int = r.getOrThrow()     // rethrows the same exception object
 - Members: `isSuccess`, `isFailure`, `getOrNull()`, `exceptionOrNull()`, `getOrThrow()`, `getOrElse`, `getOrDefault`, `fold`, `map`, `mapCatching`, `onSuccess`, `onFailure`, `recover`, and the companion `Result.success(v)` / `Result.failure(e)`. They are inline extensions (`stdlib/src/kotlin/Result.kt`), so no closure is made beyond the `try` of `runCatching`; `toString()` is `Success(5)` / `Failure(ArithmeticException: / by zero)`.
 - Not Kotlin's API: `value` and `failure` are public members that the inline extensions read (there is no `@PublishedApi` in this stdlib); `failure` is only meaningful after `isFailure`. `recoverCatching` is not provided.
 - A `Result` is not a value class (no `(T, error)` conversion; that is S5-07 / S6).
-- Not supported: `Result.failure(IllegalStateException("x"))` with a constructor call nested inside another call's argument (the companion call is then spilled into a temporary of its type; Q146). Bind the exception to a `val` first.
+- `Result.failure(IllegalStateException("x"))` with a constructor call as the argument is fine (the companion receiver is no argument of the intrinsic, Q146).
 
 ### Stack traces (S4-06)
 

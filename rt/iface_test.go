@@ -65,3 +65,14 @@ func TestIsAndAsOrNil(t *testing.T) {
 		})
 	}
 }
+
+func TestAnyOrNil(t *testing.T) {
+	n := 5
+	var none *int
+	if got := AnyOrNil(&n); got != any(5) {
+		t.Fatalf("AnyOrNil(&5) = %v, want the value 5", got)
+	}
+	if got := AnyOrNil(none); got != nil {
+		t.Fatalf("AnyOrNil(nil) = %v, want nil", got)
+	}
+}

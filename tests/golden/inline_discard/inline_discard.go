@@ -83,8 +83,6 @@ func Discarded() {
 			}()
 			fmt.Println("using " + _t1.Name)
 //line inline_discard.kt:10:14
-			return
-//line inline_discard.kt:10:14
 		}()
 //line inline_discard.kt:10:14
 		break
@@ -167,8 +165,6 @@ func DiscardedInTry() {
 //line inline_discard.kt:20:18
 				}()
 				fmt.Println("using " + _t1.Name)
-//line inline_discard.kt:20:18
-				return
 //line inline_discard.kt:20:18
 			}()
 //line inline_discard.kt:20:18
@@ -324,8 +320,6 @@ func ReturnInside() int {
 			}()
 			fmt.Println("in " + _t1.Name)
 			_t2 = 5
-//line inline_discard.kt:43:9
-			return
 //line inline_discard.kt:41:14
 		}()
 //line inline_discard.kt:43:9

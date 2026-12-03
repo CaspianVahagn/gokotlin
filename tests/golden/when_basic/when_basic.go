@@ -137,11 +137,9 @@ func Doubles(d float64) string {
 
 //line when_basic.kt:68:1
 func Once(n int) string {
-	_t1 := Noisy(n)
-//line when_basic.kt:69:12
 	var _t2 string
 //line when_basic.kt:69:12
-	switch _t1 {
+	switch Noisy(n) {
 	case 1:
 //line when_basic.kt:70:14
 		_t2 = "one"

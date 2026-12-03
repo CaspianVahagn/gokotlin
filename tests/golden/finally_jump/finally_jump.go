@@ -42,8 +42,6 @@ func Overrides() int {
 //line finally_jump.kt:13:5
 		}()
 		_t1 = 1
-//line finally_jump.kt:14:9
-		return
 //line finally_jump.kt:13:5
 	}()
 	return _t1
@@ -152,8 +150,6 @@ func WithCatch() string {
 				case rt.RuntimeException:
 //line finally_jump.kt:55:9
 					_t1 = "outer caught"
-//line finally_jump.kt:55:9
-					return
 				default:
 //line finally_jump.kt:46:5
 					panic(_t2)
@@ -193,8 +189,6 @@ func WithCatch() string {
 		}()
 //line finally_jump.kt:52:13
 		_t1 = _t3
-//line finally_jump.kt:52:13
-		return
 //line finally_jump.kt:46:5
 	}()
 //line finally_jump.kt:52:13

@@ -140,11 +140,11 @@ class ExpressionLoweringTest {
     }
 
     @Test
-    fun `subject with an effect is evaluated once into a temporary`(@TempDir dir: Path) {
+    fun `subject with an effect is evaluated once as the switch tag`(@TempDir dir: Path) {
         val code = go(dir, "private fun g(): Int = 1\nprivate fun f(): Int {\n    when (g()) {\n        1 -> return 1\n        else -> return 2\n    }\n}\n")
         val f = body(code, "f")
         assertEquals(1, Regex("g\\(\\)").findAll(f).count(), f)
-        assertTrue("_t1 := g()" in f && "switch _t1 {" in f, f)
+        assertTrue("_t1 := g()" !in f && "switch g() {" in f, f) // the temporary is folded into the tag (Q46)
     }
 
     @Test
@@ -211,6 +211,15 @@ class ExpressionLoweringTest {
         assertTrue("for _t1 := true; _t1; _t1 = i < 5 {" in header && "continue" in header, header)
         val label = body(go(dir, "private fun f() {\n    var i = 0\n    do {\n        val k = i++\n        if (k < 3) continue\n    } while (k < 5)\n}\n"), "f")
         assertTrue("goto cont" in label && "cont:\n" in label, label)
+    }
+
+    @Test
+    fun `a declaration that was renamed by a clash is reported as a warning (Q56)`(@TempDir dir: Path) {
+        val src = dir.resolve("src").also { Files.createDirectories(it) }.resolve("d.kt")
+        Files.writeString(src, "fun greet() = 1\nfun Greet() = 2\nfun main() {\n    println(greet() + Greet())\n}\n")
+        val r = Driver.compile(listOf(src), dir.resolve("out"), dir)
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { "d.kt:2:1: warning:" in it && "Greet_None_2" in it }, r.diagnostics.toString())
     }
 
     // ---------------------------------------------------------------- S1-11 unused locals

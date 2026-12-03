@@ -1,5 +1,7 @@
 package kotlin
 
+import kotlin.contracts.contract
+
 /**
  * Preconditions (S2-09): ordinary Kotlin `inline` functions over `throw`, inlined by the backend; no Go function exists for them. The
  * exception is raised at the call site (`//line` of the call), and the lazy message is evaluated only on failure. The messages are Kotlin's.
@@ -7,6 +9,7 @@ package kotlin
 
 /** Throws [IllegalArgumentException] when [value] is false. */
 public inline fun require(value: Boolean) {
+    contract { returns() implies value }
     if (!value) {
         throw IllegalArgumentException("Failed requirement.")
     }
@@ -14,6 +17,7 @@ public inline fun require(value: Boolean) {
 
 /** Throws [IllegalArgumentException] with the text of [lazyMessage] when [value] is false. */
 public inline fun require(value: Boolean, lazyMessage: () -> Any) {
+    contract { returns() implies value }
     if (!value) {
         throw IllegalArgumentException(lazyMessage().toString())
     }
@@ -21,6 +25,7 @@ public inline fun require(value: Boolean, lazyMessage: () -> Any) {
 
 /** Throws [IllegalArgumentException] when [value] is null; otherwise the value itself. */
 public inline fun <T : Any> requireNotNull(value: T?): T {
+    contract { returns() implies (value != null) }
     if (value == null) {
         throw IllegalArgumentException("Required value was null.")
     }
@@ -29,6 +34,7 @@ public inline fun <T : Any> requireNotNull(value: T?): T {
 
 /** Throws [IllegalArgumentException] with the text of [lazyMessage] when [value] is null; otherwise the value itself. */
 public inline fun <T : Any> requireNotNull(value: T?, lazyMessage: () -> Any): T {
+    contract { returns() implies (value != null) }
     if (value == null) {
         throw IllegalArgumentException(lazyMessage().toString())
     }
@@ -37,6 +43,7 @@ public inline fun <T : Any> requireNotNull(value: T?, lazyMessage: () -> Any): T
 
 /** Throws [IllegalStateException] when [value] is false. */
 public inline fun check(value: Boolean) {
+    contract { returns() implies value }
     if (!value) {
         throw IllegalStateException("Check failed.")
     }
@@ -44,6 +51,7 @@ public inline fun check(value: Boolean) {
 
 /** Throws [IllegalStateException] with the text of [lazyMessage] when [value] is false. */
 public inline fun check(value: Boolean, lazyMessage: () -> Any) {
+    contract { returns() implies value }
     if (!value) {
         throw IllegalStateException(lazyMessage().toString())
     }
@@ -51,6 +59,7 @@ public inline fun check(value: Boolean, lazyMessage: () -> Any) {
 
 /** Throws [IllegalStateException] when [value] is null; otherwise the value itself. */
 public inline fun <T : Any> checkNotNull(value: T?): T {
+    contract { returns() implies (value != null) }
     if (value == null) {
         throw IllegalStateException("Required value was null.")
     }
@@ -59,6 +68,7 @@ public inline fun <T : Any> checkNotNull(value: T?): T {
 
 /** Throws [IllegalStateException] with the text of [lazyMessage] when [value] is null; otherwise the value itself. */
 public inline fun <T : Any> checkNotNull(value: T?, lazyMessage: () -> Any): T {
+    contract { returns() implies (value != null) }
     if (value == null) {
         throw IllegalStateException(lazyMessage().toString())
     }

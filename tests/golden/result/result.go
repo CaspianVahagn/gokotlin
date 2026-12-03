@@ -46,16 +46,12 @@ func Chain() int {
 					case rt.Throwable:
 //line result.kt:5:13
 						_t1 = rt.ResultFailure[int](e_1)
-//line result.kt:5:13
-						return
 					}
 				}
 //line result.kt:5:13
 			}()
 //line result.kt:5:13
 			_t1 = rt.ResultSuccess[int](5)
-//line result.kt:5:13
-			return
 //line result.kt:5:13
 		}()
 //line result.kt:5:13
@@ -130,8 +126,6 @@ func Failing(n int) *rt.Result[int] {
 					case rt.Throwable:
 //line result.kt:13:12
 						_t1 = rt.ResultFailure[int](e)
-//line result.kt:13:12
-						return
 					}
 				}
 //line result.kt:13:12
@@ -142,8 +136,6 @@ func Failing(n int) *rt.Result[int] {
 			}
 //line result.kt:13:12
 			_t1 = rt.ResultSuccess[int](n * 10)
-//line result.kt:13:12
-			return
 //line result.kt:13:12
 		}()
 //line result.kt:13:12
@@ -195,8 +187,6 @@ func Rethrow() rt.Throwable {
 					_t6 = e
 //line result.kt:26:9
 					_t5 = true
-//line result.kt:26:9
-					return
 				default:
 //line result.kt:23:5
 					panic(_t7)
@@ -237,16 +227,12 @@ func Divide(d int) *rt.Result[int] {
 					case rt.Throwable:
 //line result.kt:32:35
 						_t1 = rt.ResultFailure[int](e)
-//line result.kt:32:35
-						return
 					}
 				}
 //line result.kt:32:35
 			}()
 //line result.kt:32:35
 			_t1 = rt.ResultSuccess[int](10 / d)
-//line result.kt:32:35
-			return
 //line result.kt:32:35
 		}()
 //line result.kt:32:35
@@ -432,8 +418,6 @@ func main() {
 					case rt.Throwable:
 //line result.kt:49:31
 						_t26 = rt.ResultFailure[int](x)
-//line result.kt:49:31
-						return
 					}
 				}
 //line result.kt:49:31
@@ -442,8 +426,6 @@ func main() {
 			_t27 := _t25.Value()
 //line result.kt:49:31
 			_t26 = rt.ResultSuccess[int](12 / (_t27 - 3))
-//line result.kt:49:31
-			return
 //line result.kt:49:31
 		}()
 //line result.kt:49:31
@@ -489,16 +471,12 @@ func main() {
 					case rt.Throwable:
 //line result.kt:52:13
 						_t32 = rt.ResultFailure[string](e_1)
-//line result.kt:52:13
-						return
 					}
 				}
 //line result.kt:52:13
 			}()
 //line result.kt:52:13
 			_t32 = rt.ResultSuccess[string]("text")
-//line result.kt:52:13
-			return
 //line result.kt:52:13
 		}()
 //line result.kt:52:13

@@ -274,14 +274,10 @@ func Names(n int) string {
 					_t2 = "boom " + rt.Str(a.Message())
 //line try_catch_more.kt:79:9
 					_t1 = true
-//line try_catch_more.kt:79:9
-					return
 				case rt.Exception:
 					_t2 = "other"
 //line try_catch_more.kt:81:9
 					_t1 = true
-//line try_catch_more.kt:81:9
-					return
 				default:
 //line try_catch_more.kt:76:5
 					panic(_t3)
@@ -314,8 +310,6 @@ func Names(n int) string {
 					_t5 = "second"
 //line try_catch_more.kt:86:9
 					_t4 = true
-//line try_catch_more.kt:86:9
-					return
 				default:
 //line try_catch_more.kt:83:5
 					panic(_t6)
@@ -352,15 +346,11 @@ func Duplicates(n int) string {
 					_t2 = "first " + rt.Str(e.Message())
 //line try_catch_more.kt:96:9
 					_t1 = true
-//line try_catch_more.kt:96:9
-					return
 				case rt.RuntimeException:
 //line try_catch_more.kt:100:9
 					_t2 = "runtime"
 //line try_catch_more.kt:100:9
 					_t1 = true
-//line try_catch_more.kt:100:9
-					return
 				default:
 //line try_catch_more.kt:93:5
 					panic(_t3)
@@ -394,8 +384,6 @@ func Attempt[T any](value T, n int) T {
 				case *Boom:
 //line try_catch_more.kt:112:9
 					_t1 = value
-//line try_catch_more.kt:112:9
-					return
 				default:
 //line try_catch_more.kt:108:5
 					panic(_t2)
@@ -405,8 +393,6 @@ func Attempt[T any](value T, n int) T {
 		}()
 		Fail(n)
 		_t1 = value
-//line try_catch_more.kt:110:9
-		return
 //line try_catch_more.kt:108:5
 	}()
 //line try_catch_more.kt:110:9
@@ -438,8 +424,6 @@ func main() {
 					case *Boom:
 //line try_catch_more.kt:124:13
 						_t1 = -3
-//line try_catch_more.kt:124:13
-						return
 					default:
 //line try_catch_more.kt:124:13
 						panic(_t3)
@@ -449,8 +433,6 @@ func main() {
 			}()
 //line try_catch_more.kt:124:13
 			_t1 = Fail(3)
-//line try_catch_more.kt:124:13
-			return
 //line try_catch_more.kt:124:13
 		}()
 //line try_catch_more.kt:124:13
@@ -472,8 +454,6 @@ func main() {
 					case *Boom:
 //line try_catch_more.kt:125:13
 						_t2 = -4
-//line try_catch_more.kt:125:13
-						return
 					default:
 //line try_catch_more.kt:125:13
 						panic(_t4)
@@ -483,8 +463,6 @@ func main() {
 			}()
 //line try_catch_more.kt:125:13
 			_t2 = Fail(4) + 1
-//line try_catch_more.kt:125:13
-			return
 //line try_catch_more.kt:125:13
 		}()
 //line try_catch_more.kt:125:13

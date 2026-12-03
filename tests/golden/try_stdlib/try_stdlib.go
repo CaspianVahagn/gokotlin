@@ -24,8 +24,6 @@ func FirstOfEmpty() int {
 //line try_stdlib.kt:6:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 					_t2 = -1
-//line try_stdlib.kt:7:9
-					return
 				default:
 //line try_stdlib.kt:3:5
 					panic(_t3)
@@ -41,8 +39,6 @@ func FirstOfEmpty() int {
 		}
 //line try_stdlib.kt:4:9
 		_t2 = _t1[0]
-//line try_stdlib.kt:4:9
-		return
 //line try_stdlib.kt:3:5
 	}()
 	return _t2
@@ -63,8 +59,6 @@ func BadNumber(s string) int {
 //line try_stdlib.kt:15:9
 					fmt.Println("number " + rt.Str(e.Message()))
 					_t1 = 0
-//line try_stdlib.kt:16:9
-					return
 				default:
 //line try_stdlib.kt:12:5
 					panic(_t2)
@@ -73,8 +67,6 @@ func BadNumber(s string) int {
 //line try_stdlib.kt:12:5
 		}()
 		_t1 = strutil.Atoi(s)
-//line try_stdlib.kt:13:9
-		return
 //line try_stdlib.kt:12:5
 	}()
 	return _t1

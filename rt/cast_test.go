@@ -103,3 +103,31 @@ func TestConst(t *testing.T) {
 		})
 	}
 }
+
+func TestNullableCasts(t *testing.T) {
+	type cls struct{}
+	c := &cls{}
+	tests := []struct {
+		name string
+		got  any
+		want any
+	}{
+		{"IsOrNil of nil", IsOrNil[int](nil), true},
+		{"IsOrNil of a value", IsOrNil[int](3), true},
+		{"IsOrNil of another type", IsOrNil[int]("s"), false},
+		{"AsOrNilCast of nil", AsOrNilCast[*cls](nil, "cls"), (*cls)(nil)},
+		{"AsOrNilCast of a value", AsOrNilCast[*cls](c, "cls"), c},
+		{"AsPtrOrNilCast of nil", AsPtrOrNilCast[int](nil, "kotlin.Int"), (*int)(nil)},
+		{"AsPtrOrNilCast of a value", *AsPtrOrNilCast[int](4, "kotlin.Int"), 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.got != tt.want {
+				t.Fatalf("got %v, want %v", tt.got, tt.want)
+			}
+		})
+	}
+	if r := recovered(func() { AsOrNilCast[*cls]("s", "cls") }); r == nil {
+		t.Fatal("a value of another type must be a ClassCastException")
+	}
+}

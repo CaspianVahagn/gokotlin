@@ -68,8 +68,6 @@ func Guarded() int {
 //line stacktrace.kt:18:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 					_t1 = -1
-//line stacktrace.kt:19:9
-					return
 				default:
 //line stacktrace.kt:15:5
 					panic(_t2)
@@ -78,8 +76,6 @@ func Guarded() int {
 //line stacktrace.kt:15:5
 		}()
 		_t1 = Level1(4)
-//line stacktrace.kt:16:9
-		return
 //line stacktrace.kt:15:5
 	}()
 	return _t1
@@ -118,8 +114,6 @@ func Rethrowing() int {
 //line stacktrace.kt:36:5
 		}()
 		_t1 = Level1(1)
-//line stacktrace.kt:37:9
-		return
 //line stacktrace.kt:36:5
 	}()
 	return _t1

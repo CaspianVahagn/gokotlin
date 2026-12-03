@@ -51,8 +51,11 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
@@ -70,11 +73,23 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * of that package added to the file, and `internal` is exported.
  */
 class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null) {
+    /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
+    private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
+        for (r in names.renames) {
+            val file = r.decl.fileOrNull?.takeIf { it in users } ?: continue
+            val entry = file.fileEntry
+            val line = entry.getLineNumber(r.decl.startOffset) + 1
+            val col = entry.getColumnNumber(r.decl.startOffset) + 1
+            diagnostics.report(GoktDiagnostic(entry.name, line, col, "`${(r.decl as? IrDeclarationWithName)?.name}` is `${r.actual}` in Go: `${r.wanted}` is taken by another declaration", warning = true))
+        }
+    }
+
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
         val names = GoNaming(userFiles, packages, goQualifiers(userFiles))
         val referenced = referencedInline(userFiles)
+        reportRenames(names, users)
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam) {
             val lists = MutableLists(userFiles)
@@ -145,6 +160,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private var tryFrames = ArrayList<TryFrame>()
         /** The Go variable that holds the deferred blocks of the function being generated, when one of its `defer`s is in a try block (Q151). */
         private var deferList: String? = null
+        /** Set by [discarded] when a statement was left out on purpose: a pure value that nothing reads. */
+        private var dropped = false
         /** Variables read and local functions called or referenced anywhere in the current top-level function (lambdas included); a local not in here needs `_ = x` (S1-11). */
         private var reads: Set<IrSymbol> = emptySet()
         /** The Go name of the iterator of a `for` over a user class (S3-11), see [userIteratorLoop]: a lookup only, never iterated. */
@@ -499,14 +516,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         override fun statement(e: IrElement, out: MutableList<GoStmt>) {
             val reported = diagnostics.all.size
             val emitted = out.size
+            val outer = dropped
+            dropped = false
             statement0(e, out)
-            if (out.size == emitted && diagnostics.all.size == reported && !isNoOp(e)) unsupported(e, "${describe(e)} (no Go translation)")
+            val left = dropped
+            dropped = outer
+            if (out.size == emitted && diagnostics.all.size == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
         }
 
         private fun isNoOp(e: IrElement): Boolean = when (e) {
             is IrConst, is IrGetValue -> true
             is IrVariable -> e.origin == IrDeclarationOrigin.FOR_LOOP_VARIABLE || e.symbol in loopIterators // printed by the loop header, or an alias of another temporary
-            is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT // its operand is a statement of its own
+            is IrTypeOperatorCall -> e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST // its operand is a statement of its own
             is IrCall -> Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead // reading a variable has no effect
             else -> false
         }
@@ -520,7 +541,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrReturn -> ret(e, out)
                 is IrThrow -> throwStatement(e)?.let { out += it }
                 is IrTry -> tryStatement(e, out)
-                is IrWhen -> whenStmt(e)?.let { out += it }
+                is IrWhen -> whenStmt(e)?.let { out += foldSwitchSubject(it, e, out) }
                 is IrWhileLoop -> (when (e.origin) {
                     GoktOrigins.RANGE_FOR, GoktOrigins.RANGE_FOR_GUARDED -> rangeFor(e)
                     GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR -> rangeOver(e)
@@ -530,7 +551,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrBreak -> jump(e, isBreak = true, out)
                 is IrContinue -> jump(e, isBreak = false, out)
                 is IrTypeOperatorCall ->
-                    if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
+                    // a smart cast whose value is discarded (`requireNotNull(x)` as a statement, Q137) only has its operand to evaluate
+                    if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
                 is IrBlock -> when (e.origin) {
                     null -> out += block(e)
                     GoktOrigins.GO_MULTI -> goMulti(e, out)
@@ -650,7 +672,30 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 else -> {}
             }
-            return expr(c)?.let { ExprStmt(it, p) }
+            return expr(c)?.let { discarded(it, p) }
+        }
+
+        /**
+         * A Go call (or a receive) is a statement. Anything else is a value that Kotlin discarded (`x.size`, `Holder().name.length`) and that `go vet` rejects
+         * as an expression statement (Q195): dropped when evaluating it can neither have an effect nor panic, else `_ = expr`.
+         */
+        private fun discarded(e: GoExpr, p: SourcePos?): GoStmt? {
+            val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
+            if (isCall || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
+            if (pure(e)) { dropped = true; return null }
+            return Assign(listOf(Ident("_", p)), "=", listOf(e), p)
+        }
+
+        /** True when evaluating [e] can neither have an effect nor panic: names, literals, field reads, `len` and arithmetic other than a division. */
+        private fun pure(e: GoExpr): Boolean = when (e) {
+            is Ident, is BasicLit -> true
+            is Selector -> pure(e.x)
+            is Paren -> pure(e.x)
+            is Conversion -> pure(e.x)
+            is Unary -> e.op != "<-" && pure(e.x)
+            is Binary -> e.op != "/" && e.op != "%" && pure(e.l) && pure(e.r)
+            is Call -> ((e.fn as? Ident)?.name.let { it == "len" || it == "cap" }) && e.args.all { pure(it) }
+            else -> false
         }
 
         /** `field = v`: inside a custom accessor of a top-level property the package variable of the property, in a class the field of the receiver. */
@@ -950,6 +995,34 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return chain(0)
         }
 
+        /**
+         * `_t1 := f(); switch _t1 { ... }` is `switch f() { ... }` (Q46): the temporary of a `when` subject that only the case tests read is the tag.
+         * The declaration is the last statement already in [out], or the one before a result variable that the lowering put between them.
+         */
+        private fun foldSwitchSubject(stmt: GoStmt, w: IrWhen, out: MutableList<GoStmt>): GoStmt {
+            val tag = (stmt as? Switch)?.tag as? Ident ?: return stmt
+            val k = (out.size - 1 downTo maxOf(0, out.size - 2)).firstOrNull { i -> ((out[i] as? Assign)?.lhs?.singleOrNull() as? Ident)?.name == tag.name && (out[i] as Assign).op == ":=" } ?: return stmt
+            if (k == out.size - 2 && out.last() !is VarStmt) return stmt
+            val decl = out[k] as Assign
+            val init = decl.rhs.singleOrNull() ?: return stmt
+            if (init is BasicLit || !tag.name.startsWith("_t")) return stmt
+            val subject = w.branches.firstNotNullOfOrNull { b -> (b as? IrBranch)?.takeIf { it !is IrElseBranch }?.let { equalities(it.condition, ArrayList()) } } as? IrGetValue ?: return stmt
+            val v = subject.symbol.owner as? IrVariable ?: return stmt
+            if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || w.branches.any { readsSymbol(it.result, subject.symbol) }) return stmt
+            out.removeAt(k)
+            dropped = true // the statement count is unchanged: one went, one came
+            return stmt.copy(tag = init)
+        }
+
+        private fun readsSymbol(e: IrElement, symbol: IrSymbol): Boolean {
+            var found = false
+            e.accept(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == symbol) found = true }
+            }, null)
+            return found
+        }
+
         /** The `is` tests of local values that are narrowed in the branch they guard (S3-08): the Go name of the value and its type. */
         private val narrowed = HashMap<IrSymbol, Narrowing>() // lookups only, never iterated
 
@@ -1165,6 +1238,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
+            // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
+            if (e.typeOperand.isMarkedNullable() && (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.operator == IrTypeOperator.CAST)) {
+                val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, e.operator, e.typeOperand.makeNotNull(), arg)
+                val goT = operatorTarget(plain) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
+                val rt = Ident(imports.use(Templates.RT))
+                val x = anyOf(arg, expr(arg) ?: return null)
+                return when (e.operator) {
+                    IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p)
+                    IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p), p)
+                    else -> Call(Selector(rt, if (TypeMapper.isPrimitive(plain.typeOperand)) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(goT), pos = p)
+                }
+            }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
             // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
             val x = anyOf(arg, expr(arg) ?: return null)
@@ -1198,6 +1283,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** The answer of an `is` / `!is` that the static types decide (S3-21), or null when the run-time test stays. */
         private fun staticAnswer(e: IrTypeOperatorCall): Boolean? {
             if (e.operator != IrTypeOperator.INSTANCEOF && e.operator != IrTypeOperator.NOT_INSTANCEOF) return null
+            // `x is Int` of an `Int`: Kotlin only warns that the test is always true (Q96)
+            if (TypeMapper.isPrimitive(e.argument.type) && !e.argument.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
+                (TypeMapper.isAny(e.typeOperand) || TypeMapper.fqName(e.typeOperand) == TypeMapper.fqName(e.argument.type))) return e.operator == IrTypeOperator.INSTANCEOF
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
             if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
             val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
@@ -1226,7 +1314,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
-            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
+            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
 
@@ -1313,6 +1401,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 t.finallyExpression?.let { f -> body += Defer(Call(FuncLit(Signature(), if (finallyJumps) cancelingFinally(f, p) else block(f), p), pos = p), p) }
                 if (t.catches.isNotEmpty()) body += Defer(Call(FuncLit(Signature(), Block(listOf(catchHandler(t, rt) ?: return), p), p), pos = p), p)
                 body += block(t.tryResult).stmts
+                dropTrailingReturn(body) // the closure ends here anyway
             } finally {
                 tryFrames.removeAt(tryFrames.size - 1)
             }
@@ -1342,7 +1431,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (cannotComplete(f)) { // it always jumps: nothing to put back
                 stmts += ExprStmt(Call(Ident("recover"), pos = p), p)
                 stmts += block(f).stmts
-                if ((stmts.last() as? Return)?.results?.isEmpty() == true) stmts.removeAt(stmts.size - 1) // the end of the func returns anyway
+                dropTrailingReturn(stmts)
                 return Block(stmts, p)
             }
             val recovered = freshTemp()
@@ -1350,6 +1439,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             stmts += block(f).stmts
             stmts += If(cond = Binary("!=", Ident(recovered, p), Ident("nil", p), p), then = Block(listOf(ExprStmt(Call(Ident("panic"), listOf(Ident(recovered, p)), pos = p), p)), p), pos = p)
             return Block(stmts, p)
+        }
+
+        /** A bare `return` that ends a func literal's body (or the last statement of its deferred func) is what falling off the end does. */
+        private fun dropTrailingReturn(stmts: MutableList<GoStmt>) {
+            if ((stmts.lastOrNull() as? Return)?.results?.isEmpty() == true) stmts.removeAt(stmts.size - 1)
         }
 
         /** The body of the deferred func that catches: `if _t := recover(); _t != nil { switch e := rt.ToThrowable(_t).(type) { case rt.A: ...; default: panic(_t) } }`. */
@@ -1371,6 +1465,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     if (name != bind) stmts += Assign(listOf(Ident(name, cp)), ":=", listOf(Ident(bind!!, cp)), cp)
                 }
                 stmts += block(c.result).stmts
+                dropTrailingReturn(stmts) // the type switch is the last thing the deferred func does
                 cases += TypeCase(listOf(goType(c, c.catchParameter.type) ?: return null), stmts)
             }
             // `catch (e: Throwable)` catches everything: no clause can be left over
@@ -1754,11 +1849,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 expr(e)?.let { Star(it, pos(e)) }
             // a non-null `Int` / `String` / enum where `Int?` ... is expected is boxed: `rt.Ptr(v)` (S3-09)
             else if (expected != null && TypeMapper.isBoxed(expected) && !e.type.isMarkedNullable() && e.type.classFqName?.asString() != "kotlin.Nothing") box(e, expected)
+            // a nullable value type (`Int?`) is a `*int` box: as an `Any` it holds the value, or nil (`x is Int` is then Kotlin's answer, Q103)
+            else if (expected != null && (TypeMapper.isAny(expected)) && TypeMapper.isBoxed(e.type))
+                expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "AnyOrNil"), listOf(it), pos = pos(e)) }
             // a `*T` that is nil must become a nil interface, not an interface holding a nil pointer (that one is != nil): S3-05
             else if (expected != null && (TypeMapper.isInterface(expected) || TypeMapper.isAny(expected)) && e.type.isMarkedNullable() && TypeMapper.map(e.type) is GoType.Pointer)
                 goType(e, expected)?.let { t -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "IfaceOrNil"), listOf(it), targs = listOf(t), pos = pos(e)) } }
-            // a nullable value type (`Int?`) is a `*int` box: as an `Any` it would hold the pointer, and `x is Int` would be false (Q103)
-            else if (expected != null && TypeMapper.isAny(expected) && TypeMapper.isBoxed(e.type)) { unsupported(e, "a nullable value type ${TypeMapper.describe(e.type)} as ${TypeMapper.describe(expected)} (the box would be stored, not the value; Q103)"); null }
             // an untyped constant of a type Go would not default to keeps its type in an `any` (`3L` is an int64, not an int; S3-08)
             else if (expected != null && TypeMapper.isAny(expected) && e is IrConst && e.value != null && TypeMapper.fqName(e.type)?.let { it !in TypeMapper.CONST_DEFAULTS } == true)
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
@@ -2247,6 +2343,20 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     return Operators.compare(kind.op, ops[0], ops[1], p) ?: run { unsupported(c, "comparison of ${ops.joinToString { it.fq ?: "?" }}"); null }
                 }
             }
+            // `x > 2` on a smart-cast `Any` (`x is Int && x > 2`): the IR has no cast node, so the operand is asserted to the parameter type of the operator (Q99, Q102)
+            val paramTypes = c.symbol.owner.parameters.map { it.type }
+            if (args.size == 2 && paramTypes.size == 2 && args.indices.any { TypeMapper.isAny(args[it].type) && TypeMapper.isPrimitive(paramTypes[it]) }) {
+                val operands = args.mapIndexed { i, a ->
+                    val g = expr(a) ?: return null
+                    if (TypeMapper.isAny(a.type) && TypeMapper.isPrimitive(paramTypes[i])) {
+                        val goType = TypeMapper.map(paramTypes[i]) ?: return null
+                        // inside `if (x is Int && ...)` the value is already narrowed: its temporary, not another assertion
+                        val n = (a as? IrGetValue)?.let { narrowed[it.symbol] }?.takeIf { it.type == goType }
+                        if (n != null) { n.used = true; Ident(n.name, pos(a)) } else TypeAssert(g, goType, pos(a))
+                    } else g
+                }
+                return Binary(kind.op, operands[0], operands[1], p)
+            }
             // `x > best` after `best == null ||`: the IR keeps the nullable type of a smart-cast variable in a comparison, the box is read (S3-09)
             val unboxed = args.map { if (TypeMapper.isBoxed(it.type)) TypeMapper.unboxedFq(it.type) else TypeMapper.fqName(it.type) }
             if (unboxed[0] != unboxed[1] || !Builtins.isComparable(unboxed[0])) {
@@ -2351,6 +2461,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
 /** Thrown inside an intrinsic expansion once a diagnostic about its argument was reported. */
 private object Reported : Exception() { private fun readResolve(): Any = Reported; override fun fillInStackTrace(): Throwable = this }
+
+private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min", "max", "complex", "real", "imag")
 
 private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
 

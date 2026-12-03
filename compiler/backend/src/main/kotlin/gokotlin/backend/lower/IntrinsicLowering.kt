@@ -6,6 +6,7 @@ import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -54,10 +55,13 @@ class IntrinsicLowering : GoktLowering {
             fun rereadable(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetField || e is IrVararg ||
                 (e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead && e.arguments.all { it == null || rereadable0(it) }) ||
                 kit.isStable(e)
-            val uses = (0 until n).map { spec.uses(it, n) }
-            val ordered = spec.inCallOrder(n)
-            val moving = (0 until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
-            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && !kit.isPure(a))) } ||
+            // a member of a companion object is package-level: its dispatch receiver is no argument of the template (Q146, as in IrToGo.expandIntrinsic)
+            val callee = expression.symbol.owner
+            val receiver = if ((callee.parent as? IrClass)?.isCompanion == true && callee.dispatchReceiverParameter != null) 1 else 0
+            val uses = (0 until n).map { if (it < receiver) 0 else spec.uses(it - receiver, n - receiver) }
+            val ordered = spec.inCallOrder(n - receiver)
+            val moving = (receiver until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
+            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !kit.isPure(a))) } ||
                 (!ordered && moving.size > 1)
             if (!needed) return expression
 
@@ -65,7 +69,7 @@ class IntrinsicLowering : GoktLowering {
             for (i in 0 until n) {
                 val a = args[i] ?: continue
                 if (uses[i] == 0) {
-                    if (!kit.isPure(a)) pre += a
+                    if (i >= receiver && !kit.isPure(a)) pre += a
                     continue
                 }
                 if (rereadable(a)) continue

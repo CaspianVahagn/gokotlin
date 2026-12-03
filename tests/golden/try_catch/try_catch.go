@@ -197,8 +197,6 @@ func WithFinally(n int) int {
 					_t2 = 20
 //line try_catch.kt:46:9
 					_t1 = true
-//line try_catch.kt:46:9
-					return
 				default:
 //line try_catch.kt:40:5
 					panic(_t3)
@@ -546,8 +544,6 @@ func AlwaysReturns(n int) int {
 				case rt.Exception:
 //line try_catch.kt:147:9
 					_t1 = -1
-//line try_catch.kt:147:9
-					return
 				default:
 //line try_catch.kt:144:5
 					panic(_t2)
@@ -556,8 +552,6 @@ func AlwaysReturns(n int) int {
 //line try_catch.kt:144:5
 		}()
 		_t1 = Risky(n)
-//line try_catch.kt:145:9
-		return
 //line try_catch.kt:144:5
 	}()
 	return _t1
@@ -577,8 +571,6 @@ func Nested(n int) string {
 				case *AppEx:
 //line try_catch.kt:161:9
 					_t1 = "caught " + rt.Str(e.Message())
-//line try_catch.kt:161:9
-					return
 				default:
 //line try_catch.kt:152:5
 					panic(_t2)
@@ -621,8 +613,6 @@ func Nested(n int) string {
 		}
 //line try_catch.kt:159:9
 		_t1 = "end of outer"
-//line try_catch.kt:159:9
-		return
 //line try_catch.kt:152:5
 	}()
 //line try_catch.kt:155:25

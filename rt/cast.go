@@ -35,3 +35,30 @@ func AsPtrOrNil[T any](x any) *T {
 // Const is the answer of a type test that the static types decide (S3-21, Q110): the operand is evaluated first, as Kotlin evaluates it, and
 // the answer is r. A type test of a value whose static type is a user class has no run-time part.
 func Const[T any](_ T, r bool) bool { return r }
+
+// IsOrNil is Kotlin's `x is T?`: true for null, else whether x holds a T.
+func IsOrNil[T any](x any) bool {
+	if x == nil {
+		return true
+	}
+	_, ok := x.(T)
+	return ok
+}
+
+// AsOrNilCast is Kotlin's `x as T?` for a class or an interface of the program: nil for a null x, a ClassCastException for another type.
+func AsOrNilCast[T any](x any, to string) T {
+	var zero T
+	if x == nil {
+		return zero
+	}
+	return As[T](x, to)
+}
+
+// AsPtrOrNilCast is Kotlin's `x as Int?` (any primitive): nil for a null x, else the box of x; another type is a ClassCastException.
+func AsPtrOrNilCast[T any](x any, to string) *T {
+	if x == nil {
+		return nil
+	}
+	v := As[T](x, to)
+	return &v
+}
