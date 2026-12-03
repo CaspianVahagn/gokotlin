@@ -1,0 +1,207 @@
+# 0029 · Coroutines on goroutines: `suspend`, scopes, cancellation, channels, `select`, `Flow`
+
+## Status
+
+Accepted (owner decisions 2026-12-03: every recommended option of "Open decisions" taken, see "Open decisions")
+
+## Date
+
+2026-12-03
+
+## Context
+
+Plan D18 says: `suspend` functions are blocking functions on goroutines, cancellation is a `context.Context`, there is no continuation-passing transform. Plan S7 lists the surface (S7.1-S7.8); Q153 (non-local jumps out of `select` cases) and Q154 (channel variance, direction markers) are parked on this ticket. This ADR fixes the representation and the library, and cuts the work into the sub-tickets P-27 to P-35.
+
+### Spike evidence (what was run, 2026-12-03, nothing committed)
+
+| Spike | Result |
+|---|---|
+| `irDump` of `suspend fun`, a `suspend () -> Int` parameter, a suspend lambda | `FUN ... [suspend]` with the **untouched** body (no `Continuation` parameter, no state machine); the function type arrives as `kotlin.coroutines.SuspendFunction0<Int>`; the lambda is `FUN LOCAL_FUNCTION_FOR_LAMBDA ... [suspend]`. The frontend synthesises `SuspendFunctionN` itself (as `FunctionN`, `docs/research/s0-01-builtins.md`): **our stdlib needs no `Continuation`, no `kotlin.coroutines` declarations**. |
+| A `kotlinx.coroutines` package written as plain Kotlin (`CoroutineScope`, `launch`, `async`, `await`, `delay`, `coroutineScope` taking `suspend CoroutineScope.() -> T`) and a user `suspend fun app()` / `suspend fun main()` using them | Compiles through FIR to IR. Lambdas with receivers: `@[ExtensionFunctionType] SuspendFunction1<CoroutineScope, T>`, the receiver is the lambda's `$this$async` parameter. `suspend inline fun`: `[inline,suspend]`. An inline lambda inside a suspend function may call suspend functions (frontend rule), and `try { work() } finally { delay(1) }` and `for` loops arrive as ordinary IR. |
+| `fun plain() { work() }` (suspend call from a non-suspend function) | The **frontend** reports `Suspend function 'suspend fun work(): Int' can only be called from a coroutine or another suspend function.` with `.kt:line:col`: the "calling suspend from non-suspend = diagnostic" rule costs nothing. |
+| `select` DSL with `inline fun select`, `inline fun SelectScope.onReceive(..., block)` and `return v` / `break` / `continue` in the case lambdas inside `while (true)` | Accepted by the frontend; IR has `RETURN` / `BREAK` / `CONTINUE` inside the case lambda (non-local break/continue are stable Kotlin since 2.2; we are on 2.4.21). This is the Q153 mechanism. |
+| `goldenTest` of a `suspend fun fetch(n)` and `suspend fun main()` **as the compiler is today** | Compiles and runs: `suspend` is ignored and emitted as a plain function. Nothing is wrong yet but nothing is right either: P-27 must switch the representation on (and, until then, a diagnostic for `suspend` would be safer: Q247). |
+| Throwaway Go program (`/tmp`, `go test -race`): an `rt.Scope` with `Launch`, `CoroutineScope(ctx, body)`, `Delay(ctx, d)`; one child panics, a sibling sleeps in `Delay` | The sibling is cancelled through `context.WithCancelCause`, the scope waits (`WaitGroup`), the **first** panic value is re-panicked in the caller's goroutine, race detector clean. Finding: a cancelled sibling unwinds with its own `CancellationException` panic that the scope's `recover` must **not** record as a failure (Q248). |
+
+## Decision
+
+### 1. `suspend` representation
+
+`suspend fun f(a: A): R` is `func F(ctx context.Context, a A) R`. A `ctx` is the first parameter of every suspend function, method and function value. There is no state machine, no `Continuation`; the goroutine blocks.
+
+```mermaid
+flowchart LR
+  K1["suspend fun f(a: Int): R"] --> G1["func F(ctx context.Context, a int) R"]
+  K2["suspend (A) -> R"] --> G2["func(ctx context.Context, a A) R"]
+  K3["suspend CoroutineScope.() -> R"] --> G3["func(ctx context.Context, s *rt.Scope) R"]
+  K4["call f(1) in a suspend body"] --> G4["F(ctx, 1)"]
+```
+
+- A call to a suspend function inside a suspend body passes the **innermost** `ctx` (a suspend lambda has its own parameter named `ctx`, shadowing the outer one: legal Go, and exactly the child context of the builder).
+- Interface, abstract and open `suspend fun`s are methods with the `ctx` first parameter; overriding follows the same rule; a suspend function value and a plain function value are different Go types, as in Kotlin (no subtyping).
+- A suspend function is not "coloured" in Go: calling it from non-suspend Go code (the S6.6 export) is `F(ctx, …)` with any context. Calling it from non-suspend **Kotlin** is the frontend's diagnostic (spike), nothing to build. `runBlocking { }` is the bridge.
+- `suspend fun main()` is `func main() { defer rt.Uncaught(); rt.RunMain(func(ctx context.Context) { … }) }` (exit status 2 on an uncaught exception, as today). `fun main` + `runBlocking` is the same through `rt.RunBlocking`.
+- The name `ctx` is reserved inside suspend functions: a user parameter or local called `ctx` is renamed by `GoNaming` (`ctx_`), like a keyword.
+- `suspend inline fun` stays inline (InlinePhase); a suspend lambda passed to an inline function is inlined into the suspend caller as today's inline lambdas.
+- Callable references to suspend functions and suspend `operator`/delegate conventions: diagnostic in P-27, listed as out of scope.
+- Type mapping (TypeMapper): `SuspendFunctionN<…>` becomes the func type above; `CoroutineScope` is `*rt.Scope` (a marker type like `Chan`); `Job` is `*rt.Job`; `Deferred<T>` is `*rt.Deferred[T]`.
+
+### 2. API surface and package
+
+Names are **`kotlinx.coroutines`** (and `kotlinx.coroutines.channels`, `.flow`, `.sync`), so that Kotlin code and tutorials read the same. They are written in Kotlin in `stdlib/` with `@GoIntrinsic` calls into `rt`, like `Chan`. The frontend needs no more than a source declaration (spike). The set, with its Go form (everything else is a "not in the subset" diagnostic from the stdlib not declaring it):
+
+| Kotlin | Go | Notes |
+|---|---|---|
+| `runBlocking { }` | `rt.RunBlocking(func(ctx, s) T)` | blocks the calling goroutine; root scope on `context.Background()` |
+| `coroutineScope { }` | `rt.CoroutineScope(ctx, func(ctx, s) T) T` | waits for children; rethrows the first failure |
+| `supervisorScope { }` | `rt.SupervisorScope(...)` | a failing child does not cancel the siblings |
+| `scope.launch { }` | `rt.Launch(s, func(ctx, s))` returns `*rt.Job` | |
+| `scope.async { }` / `d.await()` | `rt.Async(s, ...)` / `d.Await(ctx)` | `Deferred<T>` |
+| `job.join()`, `cancel()`, `cancelAndJoin()`, `isActive`, `isCompleted`, `isCancelled` | methods of `*rt.Job` | |
+| `awaitAll`, `joinAll` | `rt.AwaitAll`, `rt.JoinAll` | |
+| `delay`, `yield` | `rt.Delay(ctx, ms)`, `rt.Yield(ctx)` | |
+| `withTimeout`, `withTimeoutOrNull` | `rt.WithTimeout(ctx, ms, f)` | `TimeoutCancellationException` |
+| `isActive`, `ensureActive()` on `CoroutineScope`; `currentCoroutineContext().ensureActive()` | `s.IsActive()` / `rt.EnsureActive(ctx)` | |
+| `withContext(Dispatchers.X) { }` | the block, called with `ctx` | dispatchers: section 5 |
+| `withContext(NonCancellable) { }` | the block with `context.WithoutCancel(ctx)` | cleanup in `finally` |
+| `Channel`, `produce`, `consumeEach` | section 6 | |
+| `Mutex`, `withLock`; `Flow` | sections 8, 9 | |
+
+Not in the subset (not declared, hence a normal "unresolved reference"): `GlobalScope` (Open decision 3), `CoroutineScope(context)` factory, `CoroutineContext` elements and `+`, `CoroutineStart`, `Job()` factories, `CoroutineExceptionHandler`, `SharedFlow` / `StateFlow` / `channelFlow` / `callbackFlow`, actors, `Semaphore`, `Dispatchers.Main`, `suspendCoroutine` / `Continuation` (they cannot exist without CPS).
+
+### 3. `rt.Scope`, `rt.Job`, `rt.Deferred[T]`
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: Launch / Async / scope entered
+  Active --> Completing: body returned, children still run
+  Completing --> Completed: all children done, no failure
+  Active --> Cancelling: Cancel() / parent cancelled / first failure
+  Completing --> Cancelling: first failure
+  Cancelling --> Cancelled: children done (cause = CancellationException)
+  Cancelling --> Failed: children done (cause = exception)
+  Completed --> [*]
+  Cancelled --> [*]
+  Failed --> [*]
+```
+
+`rt.Scope` is an errgroup-like node: `ctx` from `context.WithCancelCause(parent)`, a `sync.WaitGroup` of the children, a mutex-guarded first-failure slot, a list of suppressed failures. Rules, all as in Kotlin:
+
+1. **Structured.** `coroutineScope` / `runBlocking` return only when every child has finished; a `Launch` whose scope has ended is impossible by construction (no `GlobalScope`).
+2. **First failure cancels.** A child that panics is recovered by the goroutine wrapper, converted like a `catch` converts it (a non-`Throwable` panic such as a Go nil dereference becomes a `GoError`, S4-03), stored as the scope's cause (first wins; later ones go to `AddSuppressed`, S4-04), and the scope's `ctx` is cancelled with that cause; siblings unwind at their next suspension point.
+3. **Rethrown in the parent.** When the scope's body has returned and the children are done, the stored exception is `panic`ked in the **parent's goroutine**, the same object (its stack is the one of the child where it was constructed: the S4-06 trace then shows the real origin). An exception thrown by the scope's own body is the first failure as well.
+4. **`async`:** the exception also cancels the parent scope at once (Kotlin semantics), and `await()` rethrows it. In `supervisorScope` it only reaches `await()`.
+5. **`CancellationException`** is a Throwable class (ADR-0006 pattern: interface, `Base` struct, `NewCancellationException`) extending `IllegalStateException` as on the JVM, so `catch (e: Exception)` catches it, the well-known trap; `TimeoutCancellationException` extends it. A `CancellationException` that reaches a scope wrapper while the scope is already cancelled is **not** a failure (Q248). `cancel()` of a job cancels with a `CancellationException` cause; a child that ends by cancellation does not cancel its parent.
+6. **A child failure in `supervisorScope`** is printed as an uncaught exception (`Exception in thread "main" …`, rt's text and trace) and the program goes on (Kotlin's default handler).
+7. Panics that are not exceptions (`runtime.Goexit`, `os.Exit`) are not touched; a plain `go { }` is unchanged (unstructured, an uncaught panic ends the process, D17).
+
+`Deferred[T]` is a `Job` plus a result slot; reading it after `done` is closed needs no lock (happens-before through the channel close), which the `-race` runs check.
+
+### 4. Cancellation, time, and Go calls
+
+- Cancellation is **cooperative**, exactly as `context.Context`: `delay`, channel operations, `await`, `join`, `yield`, `ensureActive()`, `select` in a suspend function and every other rt blocking primitive check `ctx.Done()` and panic with a `CancellationException`. A CPU loop must poll `isActive` (the dialect says so; Go cannot do better).
+- `delay(ms)`: `timer := time.NewTimer`; `select` on the timer and `ctx.Done()`; the timer is stopped on the way out (no leak).
+- `withTimeout(ms) { }`: `context.WithTimeout`; the `DeadlineExceeded` cause becomes `TimeoutCancellationException` at the `withTimeout` boundary only; a timeout of an inner scope does not cancel the outer one.
+- **Passing the context into Go calls** (Open decision 4): option B (recommended): explicit. `currentCoroutineContext()` / `coroutineContext` gives a value that converts to `go.context.Context` (`goContext()` in a suspend function is `ctx` itself); the user passes it where the Go function wants it. Option A: gokt-bind emits Go functions whose first parameter is `context.Context` as `suspend fun` without that parameter, and the call site passes `ctx` automatically (then a non-suspend Kotlin caller cannot call them: breaking for existing code, so only behind an opt-in in `gokt.yaml`).
+- `runBlocking` has no incoming context: `context.Background()`. SIGINT is not wired to cancellation in this ADR (a `gokt.yaml` flag later).
+- `defer { }` and `finally` blocks run while the context may already be cancelled: a suspend call there throws at once; `withContext(NonCancellable) { … }` runs the block with `context.WithoutCancel(ctx)` (Go 1.21+).
+
+### 5. Dispatchers
+
+None exist: every coroutine is a goroutine and the Go scheduler decides. `Dispatchers.Default`, `.IO`, `.Unconfined` are declared as constants and **ignored** (so `launch(Dispatchers.IO)` and `withContext(Dispatchers.IO)` compile and run on the current goroutine tree); `Dispatchers.Main` and `newSingleThreadContext` are not declared. `flowOn` is a no-op. `docs/dialect.md` states it. (Open decision 5.)
+
+### 6. `Channel<T>`, `produce`, variance (Q154)
+
+```mermaid
+flowchart TD
+  C["Chan&lt;T&gt; (S5-06): raw Go chan T, blocks without ctx"] 
+  K["Channel&lt;T&gt; (kotlinx): the same Go chan T, suspend ops with ctx"]
+  C -- "ch.asChannel() / channel.asGo() (no-op conversions)" --- K
+  K --> S["send: select { case ch <- v: case <-ctx.Done(): panic }"]
+  K --> R["receive: select { case v, ok := <-ch: ...; case <-ctx.Done() } ; closed -> ClosedReceiveChannelException"]
+```
+
+- **Not unified, but the same Go type.** `Chan<T>` stays the raw Go type (zero value on a closed channel, no cancellation). `Channel<T>` / `SendChannel<T>` / `ReceiveChannel<T>` of `kotlinx.coroutines.channels` are Kotlin-semantics views of the same `chan T` / `chan<- T` / `<-chan T`: `send` / `receive` / `receiveCatching` are suspend functions with a ctx-aware `select`, `trySend` / `tryReceive` are `select … default`, `close()` is `close(ch)`, `receive` on a closed channel throws `ClosedReceiveChannelException`. `ch.asGo()` and `chan.asChannel()` are free conversions so that a program mixes both with Go libraries.
+- Capacity: `RENDEZVOUS` (0), `n`, `BUFFERED` (64 as Kotlin) map to `make(chan T, n)`. `UNLIMITED` and `CONFLATED` have no Go channel: diagnostic in the first cut (Open decision 6).
+- `for (x in channel)` is `for x := range ch` when the loop is not in a suspend function (cannot happen for `Channel`), otherwise a `for { select … }` loop that also watches `ctx.Done()`; `consumeEach { }` is the same as an inline function. `produce<T>(capacity) { send(x) }` is `rt.Produce(s, cap, func(ctx, p *rt.ProducerScope[T]))`: a goroutine in the scope, the channel closed when the block ends (a failure also cancels the scope: the consumer is woken by cancellation, not by a failed `close`).
+- **Variance (Q154): invariant.** `ReceiveChannel<out T>` cannot be sound over `<-chan T` (Go has no covariance, `[]Dog` to `[]Animal` needed a copy in P-17; a channel cannot be copied). Declared invariant; `Channel<Dog>` is not a `ReceiveChannel<Animal>`; an adapter goroutine is `map`-style code the user writes. `is ReceiveChannel` / `as SendChannel` at run time is a diagnostic (a Go type assertion on `chan T` cannot see the direction); upcasts `Channel<T>` to its two directions are the static conversions Go allows. A channel of `Unit` is `chan struct{}` (TypeMapper). Go binding stubs for Go `chan T` parameters keep mapping to `Chan` / `RecvChan` / `SendChan` (S5-04).
+
+### 7. `select` with non-local jumps (Q153)
+
+`select`, `onReceive`, `onReceiveOk`, `onSend`, `default` become `inline` (the case lambdas are inline lambdas): the frontend then allows `return`, `break`, `continue` and labelled `return@label` from a case block (spike). IrToGo keeps recognising the `select` shape and emitting the cases in place (not as closures); what is new is how the jumps are written:
+
+```mermaid
+flowchart LR
+  A["Kotlin: while (true) { select { onReceive(a) { if (x) break; continue } } }"] --> B["Go: L1: for { _sel1: select { case v := <-a: if x { break L1 }; continue ... } }"]
+```
+
+| In a case block | Go |
+|---|---|
+| `return v` | `return v` (inside a `try` closure: the existing way out of the closure, ADR-0008) |
+| `continue` (loop outside the select) | `continue` (or `continue L`) |
+| `break` (loop outside the select) | `break L` with `L` the label of that loop: the loop gets a label (the Kotlin label if there is one, else `_l<n>`), because an unlabelled Go `break` would leave only the `select` |
+| `return@onReceive` (the old diagnostic) | `break _sel<n>`: the `select` statement gets a label, only when such a jump exists |
+
+In a suspend function, `select` also gets `case <-ctx.Done(): panic(rt.Cancelled(ctx))` and `onTimeout(ms) { }` is `case <-time.After(...)` (a timer variable that is stopped is overkill for this API; `time.After` is fine since Go 1.23). The Go `break`-leaves-select trap thus never reaches user code. Independent of everything else, so this part ships first (P-31).
+
+### 8. `Mutex` and `withLock`
+
+`kotlinx.coroutines.sync.Mutex` is a `*sync.Mutex`; `withLock { }` is inline: `m.Lock()`, the body, `m.Unlock()` on every way out (a `try`/`finally` as the existing lowering writes it; a bare `defer m.Unlock()` would unlock at the function's end, wrong for a block). `lock()` is **not cancellable** (a deviation from Kotlin, documented); not reentrant (as both). The alternative, a `chan struct{}` of capacity 1 with a ctx-aware `select`, is cancellable and slower (Open decision 7).
+
+### 9. Minimal cold `Flow`
+
+`Flow<T>` is `func(ctx context.Context, emit func(context.Context, T))` (push style, like ADR-0023's `iter.Seq` but with the context); `flow { emit(x) }` builds one, `collect { }` calls it, and the operators `map`, `filter`, `onEach`, `take`, `drop`, `transform`, `toList`, `first`, `count` are inline functions that wrap the function with a new one (readable, no per-element allocation beyond the closure). `take(n)` stops its upstream by an internal sentinel panic that `take` recovers (Kotlin uses `AbortFlowException`); an exception from the collector propagates through `emit` to the producer, as Kotlin. `flowOn` is the identity, `buffer`, `conflate`, `combine`, `zip`, `stateIn` are out. `launchIn(scope)` is `launch { collect }`.
+
+### 10. Debugging, traces, `-race`
+
+- **Traces (S4-06):** the exception's stack is captured where it is constructed, so a failure that is rethrown in the parent shows the child's frames; the `rt` scope frames are collapsed by the existing filter. The text "frames of goroutines other than the one that threw are not in the trace" stays true; the traces of parent and child are not stitched together.
+- **Debugger (S8-11):** `ctx` appears as a variable of every suspend frame: the renderer hides a parameter `ctx` of type `context.Context` and the scope receiver is shown as `this`; the goroutine list already shows goroutines in `.kt` code, which is how every coroutine appears (Q249); step filters must treat `rt.Launch`/`rt.CoroutineScope` closures as glue (P-35).
+- **`-race` (S7.8):** every coroutine golden case carries the `.race` marker (exists since S5-06), the rt tests run `go test -race`; golden output must be deterministic, which excludes timing-ordered output: cases synchronise with `join`/`await`/channels and use `delay` only with generous margins and no ordering assertion between delays closer than 100 ms (no virtual-time scheduler is planned, Open decision 9).
+
+### Work plan (sub-tickets)
+
+```mermaid
+flowchart LR
+  P31["P-31 inline select + non-local jumps"] --> P34
+  P27["P-27 suspend representation + runBlocking"] --> P28["P-28 scopes, launch/async, exceptions"]
+  P28 --> P29["P-29 cancellation, delay, timeout"]
+  P28 --> P30["P-30 Channel, produce"]
+  P31 --> P30
+  P28 --> P32["P-32 Mutex"]
+  P28 --> P33["P-33 Flow"]
+  P29 --> P34["P-34 context into Go calls"]
+  P29 --> P35["P-35 race gate, debugger, docs"]
+  P30 --> P35
+  P32 --> P35
+  P33 --> P35
+```
+
+## Open decisions (owner) — decided 2026-12-03
+
+| # | Question | Options | Recommended = Decision (owner 2026-12-03: all recommendations accepted) |
+|---|---|---|---|
+| 1 | Package and names | (a) `kotlinx.coroutines*` names, written in our stdlib; (b) a `gokotlin.coroutines` package | (a): code and docs are portable, the frontend is happy (spike); the name collision with the real library only matters if a program also depends on it, which cannot work on Go anyway |
+| 2 | Is `CancellationException` an `IllegalStateException` (so `catch (e: Exception)` swallows it, as on the JVM)? | (a) as Kotlin; (b) a separate branch under `Throwable` | (a): same bugs, same knowledge; the docs warn; `catch` of it must rethrow |
+| 3 | `GlobalScope`, `CoroutineScope(...)` factories, free-standing `Job()` | (a) not provided (structured only); (b) provided | (a): unstructured work is `go { }` already; it keeps the leak-free guarantee |
+| 4 | `context.Context` for Go calls | (a) explicit `goContext()` (recommended first); (b) bind emits ctx-taking Go functions as `suspend` with automatic ctx (opt-in, later) | (a) in P-34, (b) only after real programs ask |
+| 5 | Dispatchers | (a) `Default`/`IO`/`Unconfined` accepted and ignored, `Main` absent; (b) none declared | (a): ports of existing code compile; the dialect documents "ignored" |
+| 6 | `Channel` capacity `UNLIMITED` / `CONFLATED` and variance | (a) diagnostic for both, invariant types; (b) implement them with an rt type (not a Go `chan`) | (a): keeps `Channel<T>` = Go `chan T`; revisit on demand |
+| 7 | `Mutex.lock()` | (a) `sync.Mutex`, not cancellable (plan S7.6); (b) channel-based, cancellable | (a) |
+| 8 | A failing child of `supervisorScope` | (a) print as uncaught (rt text) and continue; (b) rethrow at scope end | (a): Kotlin default |
+| 9 | Test timing | (a) no virtual time, deterministic by synchronisation; (b) an rt test clock | (a) |
+| 10 | Order | P-31 (inline `select`) first and alone because it needs no coroutines and closes Q153; the rest in the order P-27..P-35 | as stated |
+
+## Consequences
+
+- One representation rule (`ctx` first) covers functions, lambdas, methods and the future export (S6.6): the exported Go API of a suspend function is natural Go.
+- No continuation transform: stack traces and the debugger see real frames, but a coroutine is a goroutine (2 KB stack, not a heap object): hundreds of thousands are fine, millions are not the target, and cancellation of CPU loops needs `isActive` polls.
+- The generated code carries one extra parameter and one `select` per suspension primitive: readable, and a plain `func(ctx, …)` is what Go programmers expect.
+- Work is large but separable (nine tickets); each lands with golden cases under `-race`.
+
+## Alternatives considered
+
+- **A CPS/state-machine transform** (Kotlin/JVM): rejected by D18; unreadable Go, no gain on goroutines.
+- **A `gokotlin.coroutines` package**: no portability; kept as Open decision 1(b).
+- **Hiding `ctx` in a goroutine-local**: Go has none; the explicit parameter is the Go idiom and is what the S6.6 export needs anyway.
+- **`Channel<T>` replacing `Chan<T>`**: would break the S5-06 users (zero value on closed, no cancellation); two views of one Go type cost nothing.
+- **`rt.Scope` on `golang.org/x/sync/errgroup`**: no third party in `rt` (CLAUDE.md); errgroup also cannot hold suppressed failures or the Kotlin supervisor semantics.

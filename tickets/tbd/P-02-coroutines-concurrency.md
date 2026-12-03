@@ -4,8 +4,29 @@
 |---|---|
 | Stage / WP | S7 (plan) |
 | Depends on | R-01 |
-| Route | research |
-| Spec | docs/open-questions.md (Q153 Q154) |
+| Route | umbrella (research done 2026-12-03, ADR-0029 accepted 2026-12-03) |
+| Spec | docs/adr/0029-coroutines-on-goroutines.md, docs/open-questions.md (Q153 Q154) |
 
 ## Goal
 Coroutines and `suspend` on goroutines and channels (D18), including `select` with non-local jumps and channel variance.
+
+## Scope (umbrella)
+P-02 stays open until every sub-ticket is done. Design: ADR-0029 (`suspend` = implicit `ctx context.Context` first parameter, `kotlinx.coroutines` names in our stdlib, `rt.Scope` / `Job` / `Deferred[T]`, `Channel<T>` over `chan T`, inline `select`, function-based `Flow`). The owner answers the "Open decisions" table of the ADR before P-27 starts; P-31 needs none and may start at once.
+
+| Sub-ticket | Title | Depends on | Route |
+|---|---|---|---|
+| P-31 | Inline `select` with non-local jumps (Q153) | S5-06 | scout |
+| P-27 | `suspend` as `func(ctx, …)`, suspend lambdas, `runBlocking`, `suspend fun main` | ADR-0029 accepted | scout |
+| P-28 | `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
+| P-29 | `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
+| P-30 | `Channel<T>`, `produce`, Q154 variance | P-28, P-31 | scout |
+| P-32 | `Mutex`, `withLock` | P-28 | drone |
+| P-33 | Minimal cold `Flow` | P-28 | scout |
+| P-34 | `context.Context` into Go library calls | P-29, P-19 | scout |
+| P-35 | `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33 | scout |
+
+## Out of the umbrella
+Export of suspend functions to Go (P-01 / S6.6), virtual-time test scheduler, `StateFlow` / `SharedFlow`, dispatchers beyond "ignored".
+
+## Completion
+When all sub-tickets are in `tickets/done/`: append the Completion note here, move this file, tick the index row.

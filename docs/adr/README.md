@@ -41,3 +41,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0026 | gradle-plugin | Accepted | S8-06 |
 | 0027 | debugger-integration | Accepted (GUI checks pending user verification) | S8-11 |
 | 0028 | publishing-via-jitpack | Accepted | S8-10 |
+| 0029 | coroutines-on-goroutines | Accepted | P-02 |
