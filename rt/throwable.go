@@ -387,6 +387,33 @@ func NewNotImplementedErrorDefault() NotImplementedError {
 	return NewNotImplementedError(Ptr("An operation is not implemented."), nil)
 }
 
+// AssertionError is `kotlin.AssertionError`, the failure of a `kotlin.test` assertion (P-45, ADR-0031): an Error, not an Exception, so that
+// `catch (e: Exception)` in the code under test does not swallow a failed assertion.
+type AssertionError interface {
+	Error
+	isAssertionError()
+}
+
+// AssertionErrorBase is the struct of `AssertionError`; a subclass embeds it.
+type AssertionErrorBase struct{ ErrorBase }
+
+func (*AssertionErrorBase) isAssertionError() {}
+
+// Kind is the name of the Kotlin class.
+func (*AssertionErrorBase) Kind() string { return "AssertionError" }
+
+// NewAssertionError is `AssertionError(message, cause)`.
+func NewAssertionError(message *string, cause Throwable) AssertionError {
+	b := &AssertionErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewAssertionErrorCause is `AssertionError(cause)`: the message is the text of the cause.
+func NewAssertionErrorCause(cause Throwable) AssertionError {
+	return NewAssertionError(CauseMessage(cause), cause)
+}
+
 // LinkageError is `LinkageError`, the JVM's base of the errors about a class that cannot be used (P-21, Q192): an Error, not an Exception.
 type LinkageError interface {
 	Error

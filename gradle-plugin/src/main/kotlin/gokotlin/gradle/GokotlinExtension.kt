@@ -19,7 +19,18 @@ abstract class GokotlinExtension {
     /** A checkout of the Go module `bind/`: `gokt-bind` is built from it with `go build` instead of `go install ...bind@<version>`. Property `gokt.bindDir` / env `GOKT_BIND_DIR`. */
     abstract val bindDir: DirectoryProperty
 
-    /** The Kotlin sources of the project, default `src/main/kotlin`. */
+    /**
+     * Runs `goktBuild` and `goktStubs` in a warm compiler process that this Gradle daemon keeps between builds (P-49, ADR-0032); false: one JVM per task (`javaexec`), the
+     * behaviour before P-49. Property `gokotlin.worker`. `goktRun` and `goktDebug` always start a process of their own (they run a program on the terminal).
+     * `-Pgokotlin.worker.maxHeap=2g` sets the heap of the process, `-Pgokotlin.worker.restartAfter=200` the number of builds after which a fresh process replaces it,
+     * `-Pgokotlin.worker.idleMinutes=15` how long an unused one stays.
+     */
+    abstract val worker: Property<Boolean>
+
+    /**
+     * The Kotlin sources of the project, default `source` of `gokt.yaml` (else `src/main/kotlin`). Do not set it in a project with a `go.mod`: `gokt` reads `gokt.yaml`, so a
+     * different value here fails the gokt* tasks with a message (P-03). Modules without a `go.mod` (the repository's IDE modules) may set it.
+     */
     abstract val sourceDir: DirectoryProperty
 
     /** The generated `go.*` stubs (a source root for the analysis); default `build/gokt/bindings`, where `gokt stubs` writes them. */

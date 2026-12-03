@@ -34,9 +34,9 @@ class BindingCache(
         val ENV_KEYS = listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY")
 
         /** `go env GOVERSION` of the `go` on PATH, e.g. `go1.27.2`. */
-        fun goToolchainVersion(): String {
+        fun goToolchainVersion(env: Map<String, String>? = null): String {
             val process = try {
-                ProcessBuilder("go", "env", "GOVERSION").redirectErrorStream(true).start()
+                gokotlin.goast.ToolEnv.apply(ProcessBuilder("go", "env", "GOVERSION").redirectErrorStream(true), env).start()
             } catch (e: java.io.IOException) {
                 throw BindException("cannot run go env GOVERSION: ${e.message}")
             }

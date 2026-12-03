@@ -8,10 +8,11 @@ import kotlin.concurrent.thread
 class GofmtException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 /** Runs the `gofmt` binary found on PATH: source on stdin, formatted source from stdout. */
-class Gofmt(private val executable: String = "gofmt", private val timeoutSeconds: Long = 60) {
+/** [env] is the environment of the process (null: inherited), see [ToolEnv]. */
+class Gofmt(private val executable: String = "gofmt", private val timeoutSeconds: Long = 60, private val env: Map<String, String>? = null) {
     fun format(source: String): String {
         val process = try {
-            ProcessBuilder(executable).start()
+            ToolEnv.apply(ProcessBuilder(executable), env).start()
         } catch (e: IOException) {
             throw GofmtException("cannot run '$executable': binary not found on PATH or not executable (${e.message}). Install Go and make sure `gofmt` is on PATH.", e)
         }

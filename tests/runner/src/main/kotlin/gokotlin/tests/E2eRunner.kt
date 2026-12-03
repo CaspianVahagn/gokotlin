@@ -10,6 +10,8 @@ import kotlin.io.path.name
 /**
  * Runs the projects below `tests/e2e/<name>/` (spec 07#constraints, S5-10): each is a Go module with Kotlin sources. `gokt build` (the S8-01 API, in
  * process) generates `gen/`, then
+ * - a project with Kotlin tests (`src/test/kotlin`, P-45): built with the tests (`gokt test`), then `go test -race -v ./...`; with an `expected.fail` file the run must fail and its output must
+ *   contain every line of that file (a failing assertion names the `.kt` line, which is how the `//line` directives are proven to reach `go test`),
  * - a project with `*_test.go` files at its root: `go test -race ./...`,
  * - else the program (`gen/cmd/<name>`) runs and its stdout is compared with `expected.out`.
  *
@@ -26,12 +28,23 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path) {
         missingModule(dir)?.let { return CaseResult(name, Status.SKIP, null, "skip", it) }
         val log = ByteArrayOutputStream()
         val err = PrintStream(log, true)
-        val outcome = try { Gokt.build(dir, err, bindDir) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
+        val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin"))
+        val outcome = try { Gokt.build(dir, err, bindDir, tests = kotlinTests) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
         if (outcome.exitCode != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
         val layout = outcome.layout!!
 
         val gofmt = GoTool.exec(dir, "gofmt", "-l", "gen")
         if (gofmt.exit != 0 || gofmt.stdout.isNotBlank()) return CaseResult(name, Status.FAIL, FailKind.GOFMT, "gofmt", "gofmt -l gen lists:\n${gofmt.stdout}${gofmt.stderr}")
+
+        if (kotlinTests) {
+            val t = GoTool.exec(dir, "go", "test", "-race", "-count=1", "-v", "./...")
+            val output = t.stdout + t.stderr
+            val expectedFail = dir.resolve("expected.fail")
+            if (!Files.isRegularFile(expectedFail)) return if (t.exit == 0) CaseResult(name, Status.PASS, null, "go test") else CaseResult(name, Status.FAIL, FailKind.RUNTIME, "go test", output)
+            if (t.exit != 1) return CaseResult(name, Status.FAIL, FailKind.TRACE, "go test", "expected go test to fail (expected.fail exists), exit ${t.exit}:\n$output")
+            val missing = Files.readAllLines(expectedFail).map { it.trim() }.filter { it.isNotEmpty() }.filter { it !in output }
+            return if (missing.isEmpty()) CaseResult(name, Status.PASS, null, "go test (expected failure)") else CaseResult(name, Status.FAIL, FailKind.TRACE, "go test", "output lacks ${missing.joinToString()}:\n$output")
+        }
 
         val hasGoTests = Files.list(dir).use { s -> s.anyMatch { it.fileName.toString().endsWith("_test.go") } }
         if (hasGoTests) {

@@ -35,7 +35,7 @@ class BindRunner(
         val command = listOf(exe.toString(), "-dir", moduleDir.toString(), "-out", outDir.toString()) + packages
         val process = try {
             // module mode without the go.work of the repository: a project below it is not one of its workspace modules
-            val pb = ProcessBuilder(command).directory(moduleDir.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            val pb = gokotlin.goast.ToolEnv.apply(ProcessBuilder(command).directory(moduleDir.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD), env)
             pb.environment()["GOWORK"] = "off"
             pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
             pb.start()

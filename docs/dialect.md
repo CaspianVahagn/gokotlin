@@ -1099,7 +1099,7 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 ### The exception classes (S4-01, ADR-0006)
 
 `Throwable`, `Exception`, `Error`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`, `NullPointerException`, `IndexOutOfBoundsException`, `ArithmeticException`,
-`ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException` and `GoError` (a Go `error` seen as an exception) are declared in the stdlib and written by hand in `rt/throwable.go`.
+`ClassCastException`, `UnsupportedOperationException`, `NoSuchElementException`, `AssertionError` (the failure of a `kotlin.test` assertion, an `Error`) and `GoError` (a Go `error` seen as an exception) are declared in the stdlib and written by hand in `rt/throwable.go`.
 Each has the constructors `()`, `(message)`, `(message, cause)` and `(cause)` (the message of the last is the text of the cause), the properties `message` and `cause`, and `printStackTrace()` /
 `stackTraceToString()`.
 
@@ -1509,7 +1509,7 @@ The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/g
 - `any` / `interface{}` is `Any?`, `error` is `GoError?`; an interface parameter takes `null` for Go's `nil`.
 - Go unsigned integers are the unsigned Kotlin types (P-07, Q155, [ADR-0009](adr/0009-go-binding-stubs.md) amendment): `uint` and `uint32` are `UInt`, `uint8` and `byte` are `UByte`, `uint16` is `UShort`, `uint64` and `uintptr` are `ULong`; `int32` is `Int` (converted at the call), `int8` / `int16` / `int64` are `Byte` / `Short` / `Long`. A `[]byte` is `List<Byte>` (the signed bytes of `ByteArray`), not `List<UByte>`. A constant of an unsigned type is an unsigned literal (`const val x: UByte = 255u`; beyond 32 bits a `UInt` constant is a `ULong`).
 - An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than three results, a struct written in place, a type-set constraint) is left out of the stub with a `// omitted: <reason>` comment, so reading the stub shows why a Go function is missing.
-- **Transitive packages (P-19, Q156, [ADR-0025](adr/0025-go-generics-transitive-binding.md)).** The packages that the API of an imported package names are bound too, one level deep: with `import go.net.http.*`, `req.url` is a `url.URL` with `path`, `host`, `query()`, although `net/url` is not imported. A Go type two levels away that no bound package declares (`time.Time` of `net`) is an opaque class in its own package: it can be passed on, it has no members. `GOKT_BIND_TRANSITIVE=0` switches the transitive binding off.
+- **Transitive packages (P-19, Q156, [ADR-0025](adr/0025-go-generics-transitive-binding.md)).** The packages that the API of an imported package names are bound too, one level deep: with `import go.net.http.*`, `req.url` is a `url.URL` with `path`, `host`, `query()`, although `net/url` is not imported. A Go type two levels away that no bound package declares (`time.Time` of `net`) is an opaque class in its own package: it can be passed on, it has no members. `bind.transitive: false` in `gokt.yaml` (or `GOKT_BIND_TRANSITIVE=0`) switches the transitive binding off; `bind.extra: [crypto/x509]` binds a package that is two levels away completely (project layout, below).
 
 ### Calling Go (S5-07)
 
@@ -1586,20 +1586,32 @@ class Upper(private val out: StringBuilder) : Writer {
 ```
 myapp/
   go.mod                  module example.com/myapp; require github.com/CaspianVahagn/gokotlin/rt (+ replace to a local rt), third-party modules
-  src/main/kotlin/…       the sources
+  gokt.yaml               optional: the project settings (below)
+  src/main/kotlin/…       the sources (`source` in gokt.yaml)
   gen/                    generated Go (gitignore it; `gokt build` rewrites the whole directory)
   build/gokt/             binding cache, stubs, last-build (the digest of the last build)
 ```
+
+**`gokt.yaml`** (P-03, [ADR-0026](adr/0026-gradle-plugin.md) amendment) is the one place of the project settings, next to `go.mod`. `gokt` reads it, and so do the Gradle tasks (`goktBuild` and the others run `gokt` in the project directory): a build from the shell and from Gradle generate the same `gen/`. The file is optional, every key has a default, `gokt init` writes it with the defaults and comments:
+
+```yaml
+source: src/main/kotlin     # the Kotlin sources, relative to this directory (below the project, no ..)
+bind:
+  transitive: true          # bind the packages that the API of the imported ones names (one level, P-19); false: only the imported ones
+  extra: [crypto/x509]      # Go import paths bound completely in addition: a type two levels away is opaque otherwise (Q156, Q220)
+```
+
+Only these keys exist (the generated tree is always `gen/`). The file is a small YAML subset (`key: value`, nesting by spaces, lists as `[a, b]` or `- item`, quotes, `#` comments); anything else, an unknown key or a wrong value is an error with the line (`gokt: gokt.yaml:3: unknown key 'bind.xtra'`, exit 1; a Gradle build fails with the same text). `bind.transitive` precedence: `--bind-transitive=<0|1>`, then the environment variable `GOKT_BIND_TRANSITIVE` (`0` or `1`), then `gokt.yaml`, then on. The file is an input of the build digest (P-04) and of the Gradle tasks (P-48). The `gokotlin { }` extension keeps only Gradle values (`version`, `goktHome`, task wiring); `gokotlin { sourceDir }` is a view of `source` and must not differ from it in a project with a `go.mod` (the task fails and says so).
 
 - `gokt build` finds `go.mod` from the working directory upwards, binds the Go packages the sources import (`import go.strings.*`, `import go.github.com.google.uuid.*` for a module in `go.mod`) with `gokt-bind`, generates the stubs, compiles to `gen/` and prints the diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`, exit 1, nothing generated). Bindings are cached per package (`gokt: bind cache hit|miss <package>` on stderr).
 - `gokt build` does nothing when no input changed since the last successful build (P-04): it keeps a digest of the Kotlin sources, `go.mod`, `go.sum`, the files of every local `replace` target of `go.mod`, the gokt jars, the Go version, `--debug`, `--bind-transitive` and the environment variables `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY` in `build/gokt/last-build`, together with a digest of `gen/`. Equal digests and an untouched `gen/` print `gokt: gen/ is up to date` and exit 0 without running `go` at all (`go build` / `go vet` are not part of `gokt build`); a missing or edited file in `gen/` rebuilds. `--no-cache` builds anyway. The mtime of a file is not an input, its content is.
 - `gokt run [-- args]` builds and then runs `go run ./gen/cmd/<name>`, forwarding stdout, stderr and the exit code.
 - `gokt clean [--all]` (P-03) removes `gen/` and `build/gokt`, but keeps the built `gokt-bind` binary and the binding cache (building `gokt-bind` costs seconds and `go install` may be offline); `--all` removes those too. Sources, `go.mod` and the rest of `build/` are never touched; `gokt clean` then `gokt build` reproduces `gen/` byte for byte.
-- `gokt bind` writes the Go binding stubs to `build/gokt/bindings` without compiling (`gokt stubs` is the older name and stays an alias; the Gradle task `goktStubs` and the IntelliJ plugin call it). `--bind-transitive=<0|1>` (build, run, debug, bind) switches the binding of the packages that the API of the imported ones names (P-19, Q220); `GOKT_BIND_TRANSITIVE=0` stays the default source, the flag wins.
+- `gokt bind` writes the Go binding stubs to `build/gokt/bindings` without compiling (`gokt stubs` is the older name and stays an alias; the Gradle task `goktStubs` and the IntelliJ plugin call it). `--bind-transitive=<0|1>` (build, run, debug, bind) switches the binding of the packages that the API of the imported ones names (P-19, Q220); the flag wins over `GOKT_BIND_TRANSITIVE`, which wins over `bind.transitive` of `gokt.yaml`.
 - `gokt --version` prints the gokt version and the Kotlin version it embeds; `gokt --help` and `gokt <command> --help` list every command with its options. Exit codes: 0 ok, 1 project or compile error (no `go.mod`, no sources, diagnostics, a package that cannot be bound), 2 usage error (unknown command or option, missing value) or an internal compiler error; `gokt run` and `gokt debug` return the exit code of the program.
 - `gokt build --debug` writes absolute `//line` paths and builds `build/gokt/debug/<name>` with `-gcflags=all=-N -l`; `gokt debug [--listen host:port] [--break File.kt:line]... [-- args]` starts headless Delve on it with those breakpoints set (S8-08, docs/debugging.md, ADR-0011).
 - Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174). An `object` of another package can be tested with `is` / `->` in a `when`: in a project with several Kotlin packages the Go type of a public object is exported as `<Name>Type` (`model.MissingType`; the value is `model.Missing`), single-package output is unchanged (ADR-0013).
-- `gokt init [dir] [--module <go module path>] [--name <app>] [--force] [--local-rt <checkout>/rt]` (S8-07) writes a minimal project: `go.mod`, `settings.gradle.kts` / `build.gradle.kts` applying the gokotlin Gradle plugin (S8-06, `docs/ide.md`), a Gradle wrapper, `src/main/kotlin/Main.kt` (one `go.strings` import), `.gitignore`, `.run/` (`goktRun`, `goktDebug`), a README. It refuses a non-empty directory without `--force`; a missing `--module` becomes `example.com/<directory name>` (said in the output). Default setup: the published artifacts (`docs/release.md`; `--gokt-version vX.Y.Z` picks the release, `--maven-local` adds `mavenLocal()` for the release dry run); `--local-rt` depends on a checkout and says so.
+- `gokt init [dir] [--module <go module path>] [--name <app>] [--force] [--local-rt <checkout>/rt]` (S8-07) writes a minimal project: `go.mod`, `settings.gradle.kts` / `build.gradle.kts` applying the gokotlin Gradle plugin (S8-06, `docs/ide.md`), a Gradle wrapper, `gokt.yaml` (the defaults, commented), `src/main/kotlin/Main.kt` (one `go.strings` import), `.gitignore`, `.run/` (`goktRun`, `goktDebug`), a README. It refuses a non-empty directory without `--force`; a missing `--module` becomes `example.com/<directory name>` (said in the output). Default setup: the published artifacts (`docs/release.md`; `--gokt-version vX.Y.Z` picks the release, `--maven-local` adds `mavenLocal()` for the release dry run); `--local-rt` depends on a checkout and says so.
 - The location of the `bind` module of the checkout is baked into the script (`-Dgokt.bindDir`); `GOKT_BIND_DIR` overrides it. `GOKT_BIND` names a built `gokt-bind` instead (the Gradle plugin sets it), which needs no `bind` sources. Go modules must be reachable (module cache, or the network): set `GOPROXY=off` to stay offline.
 
 ### Struct tags: `@GoTag`, `@GoTags` (S5-09, P-20)
@@ -1638,6 +1650,48 @@ User-visible behaviour of the tools around the dialect; details live in their ow
 - Generated files start with `// Code generated by gokotlin. DO NOT EDIT.` and are `gofmt`-clean and `go vet`-clean; the same input gives byte-identical output.
 - The IDE resolves `.kt` files that import Go packages after `./gradlew ideStubs` (S8-03, [ide.md](ide.md)).
 - Test cases: `tests/golden` (Kotlin to expected Go and output, `./gradlew goldenTest`), `tests/debug` (Delve), `tests/e2e` (whole projects via `gokt build`, `./gradlew e2eTest`; S5-10: `http_server`, `third_party`, `io_writer`, `json`).
+
+## Testing (P-45, ADR-0031)
+
+**Running tests.** Kotlin tests live in `src/test/kotlin` (`test:` in `gokt.yaml` moves them). `gokt test [options] [-- go test flags]` compiles the sources and the tests, then runs `GOWORK=off go test ./... <flags>` in the project and exits with the exit code of `go test` (1 also when the project does not compile). `gokt test -- -v -run TestCalcTest_addition -race` passes `-v -run -race` on; the hand-written `_test.go` files of the module run too. The Gradle task `goktTest` does the same (`--args="-run TestX -v"`); the build part runs in the warm compiler process like `goktBuild`. The tests are Kotlin sources of the Kotlin package they declare, so a test of package `app.util` is generated into `gen/app/util/<File>_test.go`, in the Go package of the code it tests; a test file is never the program (a `fun main` in it is not one). `gokt build` and `gokt run` do not compile the tests (a broken test does not stop `gokt run`): the build digest includes whether the tests are part of it, so a `gokt test` after a `gokt build` rebuilds once and the other way round. `gokt build --tests` compiles them without running.
+
+The generated file of a test source is `<File>_test.go` (`CalcTest.kt` is `CalcTest_test.go`; a name that already ends in `_test` is kept). The IDE model (`./gradlew` import) analyses the test directory together with the sources.
+
+**Names in a test file.** Go takes every top-level function of a `_test.go` file whose name is `Test`, `Benchmark`, `Example` or `Fuzz` followed by anything but a lower case letter (`TestParse`, `Test_x`, `ExampleInput`, `FuzzCorpus`, `TestMain`) for a test, benchmark, example or fuzz target of a fixed signature, and `go vet` / `go test` reject the package otherwise. The Kotlin names that read like this are common (`@Test fun testParse()` is the usual JUnit style, `fun testData()` a helper), so such a **top-level function of a test file is unexported in Go**: `testParse`, `testData`, `exampleInput`, `benchmarkNumbers` (a clash with another name is numbered as always, `testParse_2`). Only the generated `func Test<Name>(t *testing.T)` are tests: for `@Test fun testParse()` that is `TestTestParse`. Classes (`TestFixture`), methods (`TestInAClass()` of a class) and properties are no test functions to Go and keep their names. A function of a file that is not a test file is not renamed.
+
+
+`kotlin.test` is a gokotlin stdlib package, written in Kotlin (`stdlib/src/kotlin/test`):
+
+```kotlin
+import kotlin.test.*
+
+class CalcTest {
+    @BeforeTest fun setUp() { ... }
+    @AfterTest fun tearDown() { ... }
+
+    @Test fun addition() { assertEquals(3, add(1, 2)) }
+    @Ignore @Test fun later() { ... }
+}
+
+@Test fun topLevel() { assertTrue(add(2, 2) == 4) }
+```
+
+| Kotlin | Go |
+|---|---|
+| a file that has a `@Test` function (or a file given as a test source) | `<name>_test.go`: the whole file, so its code is in the Go package of the code under test and sees its `internal` and unexported names |
+| `@Test fun x()` (top-level) | `func TestX(t *testing.T)` |
+| `@Test fun x()` in `class FooTest` | `func TestFooTest_x(t *testing.T)`; a **fresh instance** per test (`subject := NewFooTest()`), so the state of one test is never seen by another; the class needs a constructor without parameters. An `object` is used as it is |
+| `@BeforeTest` / `@AfterTest` | calls in the generated function: before the test, and after it in a `defer` (so they also run when the test fails). The functions of the class (own members, not inherited ones) or, for a top-level test, the top-level hooks of its file |
+| `@Ignore` (function or class) | `t.Skip("ignored")` |
+| an assertion that fails | `panic` of an `AssertionError` (an `Error`, not an `Exception`: `catch (e: Exception)` does not swallow it); `defer rt.TestRecover(t)` turns it into `t.Fatalf`, an uncaught exception into `t.Fatalf` with its Kotlin frames |
+
+The name `Test<Name>` is made a Go identifier like any other (`` `counts up` `` is `Counts_up`); a clash is numbered (`TestX_2`) and reported as a warning. A `@Test` function takes no parameters and is not `suspend`: write `= runBlocking { ... }` (`runTest` is not provided, ADR-0029 has no virtual time). `go test -race` works on such tests.
+
+**Assertions** (all `inline`, so an assertion works in any function a test calls, and its failure is reported at the line of the assertion): `assertEquals(expected, actual[, message])` (also `assertEquals(Double, Double, absoluteTolerance[, message])`), `assertNotEquals`, `assertTrue`, `assertFalse`, `assertNull`, `assertNotNull` (returns the value, smart-cast), `assertFails { }`, `assertFailsWith<T> { }` (returns the exception; a different one is the failure, with the exception as its cause), `assertContentEquals` (for `Iterable`, `Array`, and the primitive arrays), `fail(message)`. The text of a failure is `[message. ]expected:<..> but was:<..>`. There is no `KClass` form of `assertFailsWith`, and no nullable array overloads of `assertContentEquals`.
+
+**Failure positions.** `go test` prints `check_test.kt:12: doubling. expected:<7> but was:<6>`: the position is the `//line` directive of the panic that the assertion is, which is the Kotlin line of the assertion.
+
+Not provided: parameterized tests, the JUnit 5 lifecycle annotations, `runTest`, mocking, coverage, `go test -bench`.
 
 ## Unsupported in 0.1.0
 

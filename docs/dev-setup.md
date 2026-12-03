@@ -40,6 +40,7 @@ mise exec -- ./gradlew build
 (cd rt && go vet ./... && go test ./...)
 (cd bind && go vet ./... && go test ./...)
 mise exec -- scripts/bench-build.sh   # build benchmark (P-04): gin_sqlite cold / warm / no-op / one edit, hello world; median of 3 (needs :cli:installDist)
+mise exec -- scripts/bench-gradle-worker.sh   # edit-build loop of the Gradle plugin (P-49): ./gradlew goktBuild with the warm compiler process and with a JVM per task (needs :cli:installDist)
 ```
 
 The `gokt` command (`./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt`; `gokt --help` prints the same table):
@@ -50,8 +51,10 @@ gokt build [--debug] [--no-cache] [--bind-transitive=<0|1>]   Kotlin to Go below
 gokt run [--no-cache] [--bind-transitive=<0|1>] [-- args...]  build, then go run
 gokt debug [--listen host:port] [--break File.kt:line]... [-- args...]   debug build and headless Delve
 gokt bind  [--sources <dir>... --work <dir>]    write the Go binding stubs (alias: stubs)
+gokt test [--no-cache] [--bind-transitive=<0|1>] [-- go test flags...]  build with src/test/kotlin (kotlin.test, _test.go), then go test ./...
 gokt clean [--all]                              remove gen/ and build/gokt (--all: also gokt-bind and the binding cache)
 gokt --version | --help | <command> --help
+settings: gokt.yaml next to go.mod (source, bind.transitive, bind.extra): the CLI and the Gradle tasks read the same file; flag > GOKT_BIND_TRANSITIVE > gokt.yaml > default
 exit codes: 0 ok, 1 project or compile error, 2 usage or internal error (run, debug: the program's exit code)
 ```
 

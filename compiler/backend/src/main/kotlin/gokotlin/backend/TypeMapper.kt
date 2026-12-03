@@ -329,7 +329,7 @@ object TypeMapper {
     val EXCEPTIONS: Set<String> = linkedSetOf(
         "Throwable", "Exception", "Error", "RuntimeException", "IllegalArgumentException", "NumberFormatException", "IllegalStateException", "NullPointerException",
         "IndexOutOfBoundsException", "ArithmeticException", "ClassCastException", "UnsupportedOperationException", "NoSuchElementException",
-        "NotImplementedError", "UninitializedPropertyAccessException", "GoError", "LinkageError", "ExceptionInInitializerError", "NoClassDefFoundError",
+        "NotImplementedError", "AssertionError", "UninitializedPropertyAccessException", "GoError", "LinkageError", "ExceptionInInitializerError", "NoClassDefFoundError",
     )
 
     private val COROUTINE_CONTEXTS: Set<String> = linkedSetOf("kotlinx.coroutines.CoroutineContext", "kotlinx.coroutines.CoroutineDispatcher", "kotlinx.coroutines.NonCancellable")

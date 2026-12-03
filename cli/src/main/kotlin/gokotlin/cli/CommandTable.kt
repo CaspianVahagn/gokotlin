@@ -25,7 +25,7 @@ class Command(
 
 object CommandTable {
     val noCache = Flag("--no-cache", null, "build even when no input changed since the last build (the digest in build/gokt/last-build)")
-    val bindTransitive = Flag("--bind-transitive", "<0|1>", "bind the packages that the API of the imported ones names (default 1; the environment variable GOKT_BIND_TRANSITIVE=0 switches it off, the flag wins)")
+    val bindTransitive = Flag("--bind-transitive", "<0|1>", "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
 
     val commands: List<Command> = listOf(
         Command(
@@ -42,11 +42,20 @@ object CommandTable {
         ),
         Command(
             "build", emptyList(), "[options]", "compile src/main/kotlin to Go below gen/; does nothing when no input changed",
-            listOf(Flag("--debug", null, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"), noCache, bindTransitive),
+            listOf(
+                Flag("--debug", null, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"),
+                Flag("--tests", null, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files, as gokt test does"),
+                noCache, bindTransitive,
+            ),
         ),
         Command(
             "run", emptyList(), "[options] [-- args...]", "build, then go run the program",
             listOf(noCache, bindTransitive), passthrough = true, exit = "the exit code of the program (1 when there is nothing to run, 127 when go is missing)",
+        ),
+        Command(
+            "test", emptyList(), "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin), then go test ./...",
+            listOf(noCache, bindTransitive), passthrough = true,
+            exit = "the exit code of go test (1 also when the project does not compile, 127 when go is missing)",
         ),
         Command(
             "debug", emptyList(), "[options] [-- args...]", "build with absolute //line paths and start headless Delve",

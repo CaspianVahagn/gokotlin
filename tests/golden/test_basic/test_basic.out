@@ -1,0 +1,14 @@
+=== RUN   TestAdditionWorks
+--- PASS: TestAdditionWorks
+=== RUN   TestInternalNamesOfThePackageAreVisible
+--- PASS: TestInternalNamesOfThePackageAreVisible
+=== RUN   TestCounterTest_startsAtZero
+--- PASS: TestCounterTest_startsAtZero
+=== RUN   TestCounterTest_alsoStartsAtZero
+--- PASS: TestCounterTest_alsoStartsAtZero
+=== RUN   TestCounterTest_counts_up
+--- PASS: TestCounterTest_counts_up
+=== RUN   TestCounterTest_failsOnAnException
+--- PASS: TestCounterTest_failsOnAnException
+PASS
+ok  	goldencase

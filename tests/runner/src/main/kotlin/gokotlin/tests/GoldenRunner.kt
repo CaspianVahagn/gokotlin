@@ -13,6 +13,7 @@ import java.util.concurrent.Executors
  * - [goldenRoot]: directory with the cases; a case is `<name>.kt` or a directory `<name>/` (S8-04: the repository keeps one directory per case); diagnostics and `//line` paths are rendered relative to the case directory (`name.kt:3:5: error: ...`).
  * - [workRoot]: per-case output module `<workRoot>/<case>/` (go.mod + generated `.go`), recreated on every run.
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
+ * - A case with `<name>.test` is a Kotlin test case (P-45): its `_test.go` output is run with `go test -v` instead of `go run`; see [testStage].
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`; null for a runner whose cases call no Go.
@@ -94,6 +95,9 @@ class GoldenRunner(
             }
         }
 
+        // `<case>.test`: the `_test.go` files of the case are run with `go test -v` (P-45); the normalised output is `.out`
+        c.text("test")?.let { return testStage(c, out, it.trim() == "fail") }
+
         // go run
         val run = GoTool.run(out, race = c.file("race") != null)
         val panicSpec = c.text("panic")
@@ -116,6 +120,27 @@ class GoldenRunner(
 
         return delve(c, out) ?: passed
     }
+
+    /**
+     * Test stage (P-45, spec 07): `go test -count=1 -v` (with `-race` for a case with a `<name>.race` marker). `<name>.test` holding `fail` says that the run must fail
+     * (exit 1, a failing assertion: its output has the `.kt:<line>` of the assertion, which proves that the `//line` directives reach `go test`); otherwise it must pass.
+     * The output, with the durations taken out, is compared with `<name>.out`.
+     */
+    private fun testStage(c: Case, out: Path, expectFail: Boolean): CaseResult {
+        val run = GoTool.test(out, race = c.file("race") != null)
+        if (run.timedOut) return fail(c, FailKind.RUNTIME, "test", "go test timed out\n${run.stdout}${run.stderr}")
+        if (expectFail && run.exit != 1) return fail(c, FailKind.TRACE, "test", "expected go test to fail (exit 1), exit ${run.exit}:\n${run.stdout}${run.stderr}")
+        if (!expectFail && run.exit != 0) return fail(c, FailKind.RUNTIME, "test", "go test exit ${run.exit}\n${run.stdout}${run.stderr}")
+        val got = normalizeTestOutput(run.stdout)
+        // the expected output of a test case is the one thing -PupdateGolden writes besides the `.go` files
+        if (updateGolden) Files.writeString(c.dir.resolve("${c.name}.out"), got)
+        val want = c.text("out") ?: return fail(c, FailKind.STDOUT_DIFF, "stdout", "case has no .out file; go test printed:\n$got")
+        return if (got == want) CaseResult(c.name, Status.PASS, null, "test") else fail(c, FailKind.STDOUT_DIFF, "stdout", diff(want, got))
+    }
+
+    /** `--- PASS: TestX (0.00s)` -> `--- PASS: TestX`, `ok  \tpkg\t0.012s` -> `ok  \tpkg`: what varies between runs is cut. */
+    private fun normalizeTestOutput(s: String): String =
+        s.lines().joinToString("\n") { it.replace(Regex(" \\(\\d+\\.\\d+s\\)$"), "").replace(Regex("\\t\\d+\\.\\d+s$"), "") }
 
     /** Debug stage (spec 07#debug-cases-testsdebug): null when the case has no Delve script or everything matched. */
     private fun delve(c: Case, out: Path): CaseResult? {

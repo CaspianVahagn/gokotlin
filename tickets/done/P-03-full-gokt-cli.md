@@ -26,12 +26,12 @@
 - `cli/src/main/kotlin/gokotlin/cli/` (`Main.kt` split into a command table), `Clean.kt`; config reader per decision 1; `ProjectLayout` reads settings; Gradle extension mapping; `docs/dialect.md`, `docs/ide.md`, `docs/dev-setup.md` (command list)
 
 ## Acceptance criteria
-- [ ] every command of plan S8.1 that exists after P-45 / P-43 is listed by `gokt --help` with its flags; unknown input exits 2 with the usage
+- [ ] every command of plan S8.1 that exists after P-45 / P-43 is listed by `gokt --help` with its flags; unknown input exits 2 with the usage (holds for the commands that exist today; `test` is added by P-45, `api-dump` by P-43: handed over, see the completion note)
 - [x] `gokt clean` then `gokt build` reproduces `gen/` byte-identically (DoD 6)
-- [ ] `bind.transitive` and `bind.extra` work from the chosen config home, and the environment variable still works; a golden or CliTest case binds a package at depth 2 by `bind.extra` (Q156)
-- [ ] the Gradle extension and the CLI agree on every setting (a test that sets it in `gokotlin {}` and sees the CLI receive it)
-- [ ] Q220 note updated (`bind.transitive: 0` is the per-project escape hatch)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `bind.transitive` and `bind.extra` work from the chosen config home, and the environment variable still works; a golden or CliTest case binds a package at depth 2 by `bind.extra` (Q156)
+- [x] the Gradle extension and the CLI agree on every setting (decision 1 = (c): the settings are in `gokt.yaml`, which both read; a TestKit test sets it there and compares `gokt build` with `goktBuild`; `sourceDir` of the extension must equal `source`)
+- [x] Q220 note updated (`bind.transitive: false` is the per-project escape hatch)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
 
@@ -51,3 +51,12 @@ The ticket stays open: owner decision 1 (config home) is not made. Done, with ow
 - `CliTest`: every command, exit codes 0/1/2, unknown flag, `clean` leaves sources and `go.mod` untouched, `clean` then `build` and `clean --all` then `build` reproduce `gen/` byte for byte.
 - Acceptance: the first criterion (every command listed by `--help`) holds for the commands that exist today (`test` waits for P-45, `api-dump` for P-43) and stays unticked; the second is ticked; the bind.transitive / bind.extra, Gradle-extension agreement and Q220-note criteria wait on decision 1.
 Waits on decision 1: `gokt.yaml` or the Gradle extension as the home of `bind.transitive`, `bind.extra`, the source dir and the output package path (and the Gradle test that the extension reaches the CLI), the Q220 note, `gokt init` writing a config file, the project-layout chapter of `docs/dialect.md`.
+
+## Completion note
+- Date: 2026-12-03
+- Summary: owner decision 1 (c) implemented. `gokt.yaml` next to `go.mod` is the one home of the project settings: `source` (Kotlin sources, default `src/main/kotlin`), `bind.transitive` (bool), `bind.extra` (list of Go import paths bound completely beyond the imported packages and their depth-1 packages; Q156/Q220). One parser, `compiler/driver/src/shared/kotlin/gokotlin/driver/ProjectConfig.kt` (a restricted YAML subset: scalars, nesting by spaces, `[a, b]` and `- item` lists, quotes, comments; every other construct and every unknown key is an error `gokt.yaml:<line>: ...`), compiled into the driver and as a source copy into the Gradle plugin (no YAML dependency anywhere). `ProjectLayout.load` reads it (a parse error is exit 1 `gokt: gokt.yaml:3: unknown key 'bind.xtra'`); `GoBindings` binds `bind.extra` (`GoBindings(extraPackages)`, a bad path fails with "bind.extra of gokt.yaml: ..."); `BuildDigest` (FORMAT 2) includes the file. Precedence of `bind.transitive`: `--bind-transitive`, `GOKT_BIND_TRANSITIVE` (`0` or `1`), `gokt.yaml`, on (`Gokt.resolveBindTransitive`). Gradle plugin: `sourceDir` of the extension defaults to `source` of the same file (read through a `fileContents` provider), `gokt.yaml` and `source` are inputs of `GoktCommandTask` (P-48), and a `sourceDir` that differs from `source` in a project with a `go.mod` fails the task with a message naming both (the file wins, a second opinion is an error); modules without a `go.mod` (the repository's IDE modules) still set `sourceDir` freely. `gokt init` writes a commented `gokt.yaml` (defaults) and the README mentions it. ADR-0026 amendment records the rule.
+- Deviations from ticket/spec (+ ADR link): the plan's "output package path" is not a key: the tree is always `gen/` (Q316; `output:` waits for the export layout of P-44, Q289). ADR-0026 amendment 2026-12-03 (config home). The `--help` criterion stays unticked: `test` (P-45) and `api-dump` (P-43) are added by their tickets, `gokt --help` lists every command that exists today; handed over to P-45 / P-43.
+- Findings / open questions added to docs/open-questions.md: Q316; Q156, Q220 and Q300 dispositions updated.
+- Tests: `ProjectConfigTest` (accepted forms, 22 error lines), `CliTest` (precedence, `source` moves the sources and a broken file is exit 1 with its line and for `build` and `bind`, `bind.extra` binds `crypto/x509` two levels below `net/http` so that `rootCAs.equal` resolves and fails without it, gokt.yaml is an input of the digest), `InitTest` (scaffold writes a parseable `gokt.yaml`), TestKit `gokt yaml is read by the plugin and by the CLI, and both generate the same gen` (same `gen/` byte for byte from `goktBuild` and `gokt build`; `source`, `bind.extra`, `bind.transitive: false` honoured by both; a typo reported with its line by both) and `a sourceDir ... that differs from gokt yaml fails with a message`.
+- Docs: `docs/dialect.md` (project layout chapter, `gokt.yaml` section), `docs/ide.md`, `docs/dev-setup.md`, ADR-0026.
+- Verification (2026-12-03): `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` BUILD SUCCESSFUL; `./gradlew :cli:installDist && ./gradlew -p gradle-plugin check` BUILD SUCCESSFUL; `./gradlew releaseDryRun` BUILD SUCCESSFUL (one run for P-03 and P-49).

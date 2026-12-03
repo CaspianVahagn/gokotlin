@@ -1,0 +1,16 @@
+=== RUN   TestPasses
+--- PASS: TestPasses
+=== RUN   TestFailsOnTheLineOfTheAssertion
+before
+    check_test.kt:12: doubling. expected:<7> but was:<6>
+--- FAIL: TestFailsOnTheLineOfTheAssertion
+=== RUN   TestFailsWithAnUncaughtException
+    check_test.kt:18: uncaught exception: IllegalStateException: boom
+        	at check_test.kt:18
+        	at check_test.kt:17
+--- FAIL: TestFailsWithAnUncaughtException
+=== RUN   TestAfterTheFailuresTheNextTestStillRuns
+--- PASS: TestAfterTheFailuresTheNextTestStillRuns
+FAIL
+FAIL	goldencase
+FAIL

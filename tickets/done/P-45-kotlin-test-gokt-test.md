@@ -27,11 +27,11 @@ A gokotlin project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` bec
 - `stdlib/src/kotlin/test/*.kt`; lowering `compiler/backend/.../` (test discovery + `_test.go` emission); `cli` `test` command + `ProjectLayout` test sources; `gradle-plugin` task `goktTest`; golden runner support for `_test.go`; ADR-0031 accepted; `docs/dialect.md` chapter "Testing"
 
 ## Acceptance criteria
-- [ ] ADR-0031 accepted (owner decisions below answered)
-- [ ] a failing `assertEquals` prints `file.kt:<line>` of the assertion (verified in an e2e test that expects a failing sub-run through a negative case)
-- [ ] `gokt test` runs `-race` clean on a coroutine test project (no `runTest`, uses `runBlocking`)
-- [ ] output deterministic; `gofmt -l` / `go vet` clean on `_test.go` files
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] ADR-0031 accepted (owner decisions below answered)
+- [x] a failing `assertEquals` prints `file.kt:<line>` of the assertion (verified in an e2e test that expects a failing sub-run through a negative case)
+- [x] `gokt test` runs `-race` clean on a coroutine test project (no `runTest`, uses `runBlocking`)
+- [x] output deterministic; `gofmt -l` / `go vet` clean on `_test.go` files
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
 
@@ -42,3 +42,12 @@ A gokotlin project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` bec
 | 2 | How does an assertion find `*testing.T` | (a) a hidden parameter on every `@Test` function and on assertion helpers that call it (explicit, no global; needs the lowering to thread `t` through test helper functions: a user helper that asserts must be `@Test`-scoped or take a scope receiver); (b) a goroutine-local current test in `rt` (`runtime/debug`-style goid map, or the `testing.T` stored in a context value) so any function can assert; (c) assertions `panic` with a `rt` `AssertionError` (`Throwable`) and the generated `TestX` wrapper `recover`s into `t.Fatalf` | (c): consistent with the exception model (D-series: Kotlin exceptions are panics), helpers can assert anywhere, `assertFailsWith` is the normal `try`/`catch`, no goroutine-local tricks; one recover per generated test function. The failure position comes from the stack of the `AssertionError` (`//line` aware). (a) rejected as it infects every helper signature |
 | 3 | Test sources location and package visibility | (a) `src/test/kotlin`, generated into the same Go package as `_test.go` (internal access); (b) a separate `_test` Go package (black-box only) | (a): matches Kotlin's `internal` and Go's in-package tests, and the generated packages are already one-per-Kotlin-package |
 | 4 | Test class instances | (a) fresh instance per test (JUnit/kotlin.test semantics); (b) one per class | (a): the semantic Kotlin users expect |
+
+## Completion note
+- Date: 2026-12-04
+- Summary: Kotlin tests run through `go test`. `stdlib/src/kotlin/test` (`@Test`, `@BeforeTest`, `@AfterTest`, `@Ignore`; `assertEquals` with and without message and with a tolerance, `assertNotEquals`, `assertTrue`, `assertFalse`, `assertNull`, `assertNotNull`, `assertFails`, `assertFailsWith<T>`, `assertContentEquals`, `fail`) throws `kotlin.AssertionError` (`rt.AssertionError`, an `Error`). `TestLowering` (backend) turns each `@Test` function into a `Test<Name>` function, `IrToGo` prints it as `func TestX(t *testing.T)` with `defer rt.TestRecover(t)` (a panic becomes `t.Fatalf`, the Kotlin line comes from the `//line` of the panic), a fresh instance per test, hooks in a `finally`, `@Ignore` as `t.Skip`. A file with a test is a `GoFile.test` and is written `<name>_test.go` (`Driver.compile(testSources)`, `IrToGo(testFiles)`). `ProjectLayout.load(tests = true)` adds `src/test/kotlin` (`test:` in `gokt.yaml`); `gokt test [-- go test flags]` (and `gokt build --tests`), `Gokt.test`; Gradle task `goktTest` (build in the warm process, `go test ./...` in the task, `--args`). The build digest records whether the tests are part of the build. In a `_test.go` file a top-level function that Go would read as a test (`Test*`, `Benchmark*`, `Example*`, `Fuzz*`) is unexported (`GoNameRules.readAsTestFunction`): `@Test fun testParse()` is `testParse` and its wrapper `TestTestParse`.
+- Deviations from ticket/spec (+ ADR link): none from ADR-0031. The unexport rule for test-like names is new (Q334, dialect.md "Testing"). The golden runner passes no `testFiles`, so golden test sources are named `*_test.kt` (Q333). Hooks are the own members of the class (Q331).
+- Findings / open questions added to docs/open-questions.md: Q330 (a null test of an inlined literal), Q331 (hooks and inheritance), Q332 (position from Go's prefix), Q333 (test-file marking), Q334 (test-like names), Q335 (build and test digest alternation), Q336 (`test` key and `--args`).
+- Tests: goldens `test_assertions`, `test_basic`, `test_failure` (go test fails and names `check_test.kt:12`), `test_hooks` (teardown on failure, `@Ignore`), `test_fresh_instance`, `test_coroutines` (`runBlocking`, `-race`), `test_go_names`; runner fixtures `pass_gotest`, `fail_gotest`; `rt/testing_test.go`; `CliTest` (`gokt test`, flags, failing test with the kt line, build vs test digest, `test:` in `gokt.yaml`, packages), `ProjectConfigTest`; TestKit `goktTest`; e2e projects `kotlin_tests` (two packages, `runBlocking`, `-race`) and `kotlin_tests_failing` (`expected.fail`: the output names `CalcTest.kt:15`).
+- Docs: `docs/dialect.md` (Testing), `docs/ide.md`, `docs/dev-setup.md`, `.gitignore` (`*.test` markers of the golden runner).
+- Verification (2026-12-04): `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` BUILD SUCCESSFUL (256 golden, 8 e2e); rt `gofmt`, `go vet`, `go test -race` clean; `./gradlew :cli:installDist && ./gradlew -p gradle-plugin check` BUILD SUCCESSFUL; `./gradlew releaseDryRun` BUILD SUCCESSFUL.

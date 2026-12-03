@@ -42,9 +42,9 @@ object Cli {
         return Parsed(flags, positional, if (dashes >= 0) args.drop(dashes + 1) else emptyList())
     }
 
-    /** `--bind-transitive=<0|1>`, else `GOKT_BIND_TRANSITIVE`, else on. */
-    private fun bindTransitive(p: Parsed): Boolean = when (val v = p.last("--bind-transitive")) {
-        null -> Gokt.defaultBindTransitive()
+    /** `--bind-transitive=<0|1>`; null when absent (then `GOKT_BIND_TRANSITIVE`, `gokt.yaml`, on: [Gokt.resolveBindTransitive]). */
+    private fun bindTransitive(p: Parsed): Boolean? = when (val v = p.last("--bind-transitive")) {
+        null -> null
         "1" -> true
         "0" -> false
         else -> throw UsageError("--bind-transitive needs 0 or 1, got '$v'")
@@ -54,7 +54,7 @@ object Cli {
      * Runs `gokt` with [args] in [cwd]: messages to [out], problems to [err]; the program of `run` writes to [programOut] (null: this process' stdout). Returns the exit code
      * (0 ok, 1 project or compile error, 2 usage or internal error; `run` and `debug` return the one of the program).
      */
-    fun execute(args: List<String>, cwd: Path = Path.of("").toAbsolutePath(), out: PrintStream = System.out, err: PrintStream = System.err, programOut: OutputStream? = null): Int {
+    fun execute(args: List<String>, cwd: Path = Path.of("").toAbsolutePath(), out: PrintStream = System.out, err: PrintStream = System.err, programOut: OutputStream? = null, env: Map<String, String> = System.getenv()): Int {
         val first = args.firstOrNull()
         if (first == null) { err.print(CommandTable.usage()); return 2 }
         if (first == "--help" || first == "-h" || first == "help") { out.print(CommandTable.usage()); return 0 }
@@ -71,8 +71,8 @@ object Cli {
                     try { Init.run(opts, out, err) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); 1 }
                 }
                 "clean" -> Clean.run(cwd, p!!.has("--all"), out, err)
-                "bind" -> bind(p!!, cwd, out, err)
-                else -> buildCommand(command.name, p!!, cwd, out, err, programOut)
+                "bind" -> bind(p!!, cwd, out, err, env)
+                else -> buildCommand(command.name, p!!, cwd, out, err, programOut, env)
             }
         } catch (e: UsageError) {
             err.println("gokt: ${e.message}")
@@ -84,25 +84,26 @@ object Cli {
         }
     }
 
-    private fun bind(p: Parsed, cwd: Path, out: PrintStream, err: PrintStream): Int {
+    private fun bind(p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, env: Map<String, String>): Int {
         val transitive = bindTransitive(p)
         val sources = p.all("--sources")
-        val dir = if (sources.isEmpty()) Gokt.stubs(cwd, err, bindTransitive = transitive) else {
+        val dir = if (sources.isEmpty()) Gokt.stubs(cwd, err, bindTransitive = transitive, env = env) else {
             val work = p.last("--work") ?: throw UsageError("gokt bind --sources needs --work <dir>")
-            Gokt.stubs(sources.map { cwd.resolve(it).toAbsolutePath() }, cwd.resolve(work).toAbsolutePath(), err, bindTransitive = transitive)
+            Gokt.stubs(sources.map { cwd.resolve(it).toAbsolutePath() }, cwd.resolve(work).toAbsolutePath(), err, bindTransitive = transitive, env = env)
         } ?: return 1
         out.println(dir)
         return 0
     }
 
-    private fun buildCommand(name: String, p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, programOut: OutputStream?): Int {
+    private fun buildCommand(name: String, p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, programOut: OutputStream?, env: Map<String, String>): Int {
         val transitive = bindTransitive(p)
         val debug = name == "debug" || p.has("--debug")
-        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive)
+        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive, env = env, tests = name == "test" || p.has("--tests"))
         if (outcome.exitCode != 0) return outcome.exitCode
         val layout = outcome.layout!!
         return when (name) {
             "run" -> Gokt.run(layout, p.program, err, programOut)
+            "test" -> Gokt.test(layout, p.program, err, programOut)
             "debug" -> debugCommand(layout, p.all("--listen"), p.all("--break"), p.program, out, err)
             else -> {
                 if (debug) {

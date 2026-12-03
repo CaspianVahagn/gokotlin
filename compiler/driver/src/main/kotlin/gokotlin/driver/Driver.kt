@@ -45,8 +45,11 @@ object Driver {
      * `StubGenerator` (S5-04): analysed with the program, no Go is generated for them. [packageName] is the Go package of every written file (`gokt build`, S8-01).
      * With [packages] (S8-02) every Kotlin package is a Go package of its own: [packages] tells where, files are written into `PackageTarget.dir` (created), [outDir] is unused,
      * and a dependency cycle between packages, or a use of the `main` package by another, is a diagnostic (Go has no import cycles and cannot import `main`).
+     * [env] is the environment of `gofmt` (null: the one of this process; a warm compiler passes the one of the request, P-49).
+     * [testSources] (P-45) are the Kotlin tests: they, and every file with a `@Test` function, are written as `<name>_test.go` (`GoFile.test`), which `go test` compiles with the
+     * package and `go build` leaves out; two sources that would produce the same file name are an error.
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet()): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
@@ -58,19 +61,26 @@ object Driver {
 
         fun targetOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): PackageTarget? = packages?.invoke(f.packageFqName.asString())
         fun dirOf(f: org.jetbrains.kotlin.ir.declarations.IrFile): Path = targetOf(f)?.dir ?: outDir
+        val testNames = testSources.map { it.toString() }.toSet()
         val names = HashSet<String>()
         for (f in fe.userFiles) {
-            val out = dirOf(f).resolve(goFileName(f.fileEntry.name)).toString()
-            if (!names.add(out)) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '${goFileName(f.fileEntry.name)}'", emptyList())
+            val file = goFileName(f.fileEntry.name, f.fileEntry.name in testNames)
+            if (!names.add(dirOf(f).resolve(file).toString())) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$file'", emptyList())
         }
 
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }).generate(fe.userFiles)
+        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames).generate(fe.userFiles)
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
         if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
+        // a file with a `@Test` function is a test file although nobody said so: its name is known only now
+        val outNames = HashSet<String>()
+        for ((f, g) in fe.userFiles.zip(goFiles)) {
+            val file = goFileName(f.fileEntry.name, g.test)
+            if (!outNames.add(dirOf(f).resolve(file).toString())) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$file'", emptyList())
+        }
         fun linePath(f: String): String {
             val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
             val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
@@ -78,9 +88,9 @@ object Driver {
         }
         val printer = Printer(LineDirectivePolicy.onChange(::linePath))
         val written = ArrayList<Path>()
-        val gofmt = Gofmt()
+        val gofmt = Gofmt(env = env)
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
-            val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name))
+            val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
             Files.createDirectories(target.parent)
             val raw = printer.print(goFile)
             val text = try {
@@ -125,6 +135,9 @@ object Driver {
         return null
     }
 
-    /** `dir/Hello.kt` -> `Hello.go` */
-    fun goFileName(ktPath: String): String = ktPath.substringAfterLast('/').substringBeforeLast('.') + ".go"
+    /** `dir/Hello.kt` -> `Hello.go`; a [test] file (P-45) is `Hello_test.go` (a name that already ends in `_test` is kept: `hello_test.kt` -> `hello_test.go`). */
+    fun goFileName(ktPath: String, test: Boolean = false): String {
+        val base = ktPath.substringAfterLast('/').substringBeforeLast('.')
+        return (if (test && !base.endsWith("_test")) base + "_test" else base) + ".go"
+    }
 }

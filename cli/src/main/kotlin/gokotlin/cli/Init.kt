@@ -1,5 +1,6 @@
 package gokotlin.cli
 
+import gokotlin.driver.ProjectConfig
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -75,6 +76,7 @@ object Init {
             text("build.gradle.kts", template("build.gradle.kts.published.tmpl", vars + ("MAVEN_LOCAL" to mavenLocalProject)))
         }
         text("go.mod", template("go.mod.tmpl", vars).replace("\n\n\n", "\n\n").trimEnd() + "\n")
+        text(ProjectConfig.FILE, template("gokt.yaml.tmpl", vars))
         text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
         text(".gitignore", template("gitignore.tmpl", vars))
         text("README.md", template("README.md.tmpl", vars))

@@ -41,10 +41,11 @@ class GoldenRunnerTest {
     @Test fun `non-zero exit is FAIL runtime`(@TempDir w: Path) = assertFail(w, "fail_runtime", FailKind.RUNTIME)
     @Test fun `panic without the expected kt line is FAIL trace`(@TempDir w: Path) = assertFail(w, "fail_trace", FailKind.TRACE)
     @Test fun `wrong stdout is FAIL stdout diff`(@TempDir w: Path) = assertFail(w, "fail_stdout", FailKind.STDOUT_DIFF)
+    @Test fun `a go test that passes although the case says fail is FAIL trace`(@TempDir w: Path) = assertFail(w, "fail_gotest", FailKind.TRACE)
 
     @Test
-    fun `passing cases pass, including negative, panic and multi-file ones`(@TempDir w: Path) {
-        for (name in listOf("pass_ok", "pass_err", "pass_panic", "pass_dir")) {
+    fun `passing cases pass, including negative, panic, multi-file and go test (P-45) ones`(@TempDir w: Path) {
+        for (name in listOf("pass_ok", "pass_err", "pass_panic", "pass_dir", "pass_gotest")) {
             val r = one(w, name)
             assertEquals(Status.PASS, r.status, "$name: ${r.detail}")
         }

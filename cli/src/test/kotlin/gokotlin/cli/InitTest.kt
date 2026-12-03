@@ -1,5 +1,6 @@
 package gokotlin.cli
 
+import gokotlin.driver.ProjectConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,12 +31,14 @@ class InitTest {
         val args = arrayOf("--module", "example.com/hello", "--name", "hello", "--local-rt", repo.resolve("rt").toString())
         val log = Captured()
         assertEquals(0, init(a, *args, log = log), log.toString())
-        for (f in listOf("go.mod", "settings.gradle.kts", "build.gradle.kts", "src/main/kotlin/Main.kt", ".gitignore", "README.md", ".run/goktRun.run.xml", ".run/goktDebug.run.xml",
+        for (f in listOf("go.mod", "settings.gradle.kts", "build.gradle.kts", "src/main/kotlin/Main.kt", "gokt.yaml", ".gitignore", "README.md", ".run/goktRun.run.xml", ".run/goktDebug.run.xml",
             "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "gradlew", "gradlew.bat")) assertTrue(Files.isRegularFile(a.resolve(f)), "missing $f")
         assertTrue(Files.isExecutable(a.resolve("gradlew")))
         assertTrue(log.toString().contains("LOCAL SETUP") && log.toString().contains("installDist"), "the local dependency is said out loud: $log")
         val goMod = Files.readString(a.resolve("go.mod"))
         assertEquals("module example.com/hello\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n", goMod)
+        val config = ProjectConfig.parse(Files.readString(a.resolve("gokt.yaml")))
+        assertEquals("src/main/kotlin", config.source); assertEquals(true, config.bindTransitive); assertEquals(emptyList<String>(), config.bindExtra)
         assertTrue(Files.readString(a.resolve(".gitignore")).lines().containsAll(listOf("gen/", "build/", ".gradle/")))
 
         // a second run in the same directory fails and changes nothing; --force overwrites

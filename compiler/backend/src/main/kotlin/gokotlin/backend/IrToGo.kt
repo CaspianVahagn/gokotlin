@@ -76,8 +76,11 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * Package: without [packages] all user files go into one Go package, [packageName] (`main` by default). With [packages] (`gokt build`, S8-02) each Kotlin
  * package is a Go package of its own: [GoNaming] names each package separately, a reference to a declaration of another package is `qualifier.Name` with the import
  * of that package added to the file, and `internal` is exported.
+ *
+ * Test files (P-45): a file with a `@Test` function (see [gokotlin.backend.lower.TestLowering]) is a test file, and so is every file whose `fileEntry.name` is in
+ * [testFiles] (the sources of `src/test/kotlin`): its [GoFile] has `test = true`, the driver names it `<name>_test.go`.
  */
-class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null) {
+class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null, private val testFiles: Set<String> = emptySet()) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
         for (r in names.renames) {
@@ -89,11 +92,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
     }
 
+    /** True for a test file: one of [testFiles] or one with a generated `TestX` function. */
+    private fun isTestFile(file: IrFile): Boolean =
+        file.fileEntry.name in testFiles || file.declarations.any { it.origin == GoktOrigins.TEST_ENTRY || it.origin == GoktOrigins.TEST_IGNORED }
+
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
         val keyClasses = MapKeys.scan(userFiles)
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses)
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet())
         val referenced = referencedInline(userFiles)
         reportRenames(names, users)
         // the mapping of a class type needs the Go name of the class
@@ -198,7 +205,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 .mapNotNull { a -> ((a.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String) ?: run { unsupported(a, "@GoBlankImport needs a string literal"); null } }
                 .distinct().filter { p -> named.none { it.path == p } }.map { GoImport(it, "_") }
             val all = (named + blank).sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
-            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1))
+            val isTest = isTestFile(file)
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1), test = isTest)
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -309,9 +317,29 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
+            if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
             val block = functionBody0(f, body)
             if (name == null) return null
             return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block) else block, pos = pos(f))
+        }
+
+        /**
+         * `func TestX(t *testing.T) { defer rt.TestRecover(t); ... }` (P-45, ADR-0031): the function that `TestLowering` made for a `@Test`. The recover turns the
+         * `AssertionError` of an assertion (or any exception) into `t.Fatalf`; an `@Ignore`d test is `t.Skip("ignored")`. The statements carry the `//line` of the test function.
+         */
+        private fun testFunction(f: IrSimpleFunction, name: String, body: IrBlockBody): FuncDecl? {
+            val at = pos(f)
+            val param = f.parameters.singleOrNull { it.kind == IrParameterKind.Regular } ?: run { unsupported(f, "malformed test function ${f.name}"); return null }
+            val t = local(param, param) ?: return null
+            val sig = Signature(listOf(Param(t, GoType.Pointer(GoType.Named(imports.use("testing"), "T")))))
+            val stmts = ArrayList<GoStmt>()
+            if (f.origin == GoktOrigins.TEST_IGNORED) {
+                stmts += ExprStmt(Call(Selector(Ident(t, at), "Skip", at), listOf(BasicLit.string("ignored", at)), pos = at), at)
+            } else {
+                stmts += Defer(Call(Selector(Ident(imports.use(Templates.RT)), "TestRecover"), listOf(Ident(t, at)), pos = at), at)
+                stmts += functionBody0(f, body).stmts
+            }
+            return FuncDecl(null, name, sig = sig, body = Block(stmts, at), pos = at)
         }
 
         /** The `main` of the program: the top-level function without parameters that [GoNaming] left called `main`. */
@@ -2788,6 +2816,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
                 val other = args[1 - maxOf(nullIndex, 0)]
                 if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
+                // `message == null` of an inlined parameter whose argument was a literal (`assertEquals(1, 2, "text")`): a value of a non-null type is never null, and it has no effect to drop
+                if (nullIndex >= 0 && (other is IrConst || other is IrGetValue) && !other.type.isMarkedNullable() && !TypeMapper.isNilable(other.type) && !TypeMapper.isCollection(other.type) && !TypeMapper.isTypeParam(other.type)) return Ident(if (kind.op == "==") "false" else "true", p)
                 if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, wholeRead(other) ?: return null, Ident("nil", p), p)
                 // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
                 if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {

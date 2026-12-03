@@ -68,7 +68,7 @@ object GoNameRules {
     val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
         "fmt", "math", "strconv", "strings", "errors", "os", "rt", "context",
         // standard packages that `@GoIntrinsic` templates of the stdlib name (S2-06, S2-03); a package added there is added here
-        "slices", "maps", "iter", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io",
+        "slices", "maps", "iter", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io", "testing",
         // the rt subpackage the String conversions of S2-07 name
         "strutil",
     )
@@ -90,6 +90,11 @@ object GoNameRules {
     fun withCase(name: String, exported: Boolean): String =
         if (exported) name.replaceFirstChar { it.uppercaseChar() } else name.replaceFirstChar { it.lowercaseChar() }
 
+    private val TEST_PREFIXES = listOf("Test", "Benchmark", "Example", "Fuzz")
+
+    /** True when `go test` / `go vet` would take a top-level function of this name in a `_test.go` file for a test, benchmark, example or fuzz target: the prefix, then not a lower case letter. */
+    fun readAsTestFunction(name: String): Boolean = TEST_PREFIXES.any { p -> name.startsWith(p) && (name.length == p.length || !name[p.length].isLowerCase()) }
+
     /** The Kotlin default visibility is `public` -> exported; everything else is unexported. */
     fun isExported(d: IrDeclaration): Boolean =
         (d as? IrDeclarationWithVisibility)?.visibility == DescriptorVisibilities.PUBLIC
@@ -109,7 +114,7 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet()) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet(), private val testFiles: Set<IrFile> = emptySet()) {
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
 
@@ -401,7 +406,11 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val base = GoNameRules.sanitize(Builtins.goFunctionName(f))
             // extension hook (S3-10): the receiver's class without its type arguments (`List_second`); a real clash is mangled by the parameter types (Q115, ADR-0021)
             val full = if (extension != null) typeName(extension.type, withArguments = false) + "_" + base else base
-            out += Entry(f, true, base, GoNameRules.withCase(full, exported(f)), f.parameters.map { typeName(it.type) })
+            // in a `_test.go` file Go reads `TestParse`, `BenchmarkX`, `ExampleY`, `FuzzZ` as test functions of a fixed signature (`go vet`, `go test` reject the package otherwise):
+            // such a function of a test file (`@Test fun testParse()`, a helper `fun testData()`) is unexported (`testParse`), P-45. The generated `TestX(t *testing.T)` wrappers are the exception.
+            val isWrapper = f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED
+            val cased = GoNameRules.withCase(full, exported(f)).let { n -> if (!isWrapper && f.fileOrNull in testFiles && GoNameRules.readAsTestFunction(n)) GoNameRules.withCase(n, false) else n }
+            out += Entry(f, true, base, cased, f.parameters.map { typeName(it.type) })
         }
         // a lifted nested class yields to every top-level class (their names never change because a nested class appears) and to earlier nested ones: `BoxItem_2` (ADR-0015)
         val classBases = HashSet<String>()

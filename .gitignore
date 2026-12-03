@@ -24,3 +24,7 @@ build/gokt/
 /intellij-plugin/.intellijPlatform/
 /intellij-plugin/.gradle/
 /intellij-plugin/.kotlin/
+
+# the golden runner's `<case>.test` markers (P-45) are not Go test binaries
+!/tests/golden/**/*.test
+!/tests/runner/src/test/resources/fixtures/**/*.test

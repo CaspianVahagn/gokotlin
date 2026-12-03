@@ -1,0 +1,8 @@
+=== RUN   TestTestParse
+--- PASS: TestTestParse
+=== RUN   TestTestHelpersKeepTheirMeaning
+--- PASS: TestTestHelpersKeepTheirMeaning
+=== RUN   TestTestSuite_testInAClass
+--- PASS: TestTestSuite_testInAClass
+PASS
+ok  	goldencase

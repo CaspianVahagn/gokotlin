@@ -37,6 +37,10 @@ object GoTool {
     /** `go run .`; with [race] `go run -race .` (a case with a `<name>.race` marker file, S5-06: a DATA RACE report fails the run). */
     fun run(dir: Path, race: Boolean = false): ProcResult = if (race) exec(dir, "go", "run", "-race", ".") else exec(dir, "go", "run", ".")
 
+    /** `go test -count=1 -v .`; with [race] `-race` (P-45: a case with a `<name>.test` marker runs its `_test.go` files instead of the program). */
+    fun test(dir: Path, race: Boolean = false): ProcResult =
+        if (race) exec(dir, "go", "test", "-count=1", "-v", "-race", ".") else exec(dir, "go", "test", "-count=1", "-v", ".")
+
     fun buildDebug(dir: Path, output: String): ProcResult = exec(dir, "go", "build", "-gcflags=all=-N -l", "-o", output, ".")
 
     /** `dlv` from PATH, else `$(go env GOPATH)/bin/dlv`; null when neither exists (the debug stage is then SKIPped, never passed). */

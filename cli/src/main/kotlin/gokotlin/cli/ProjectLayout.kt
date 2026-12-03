@@ -1,6 +1,8 @@
 package gokotlin.cli
 
+import gokotlin.driver.ConfigException
 import gokotlin.driver.PackageTarget
+import gokotlin.driver.ProjectConfig
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -9,7 +11,7 @@ class ProjectException(message: String) : RuntimeException(message)
 
 /**
  * The convention of spec 07#gokt-build--gokt-run-s8-01-lite: a Go module (`go.mod`, found from the working directory upwards) with the Kotlin
- * sources in `src/main/kotlin`; the generated Go goes to `gen/`.
+ * sources in `src/main/kotlin` (`source` of `gokt.yaml`, [ProjectConfig]); the generated Go goes to `gen/`.
  *
  * Packages (S8-02): every Kotlin package is a Go package, `a.b` in `gen/a/b` (import path `<module>/gen/a/b`, package name `b`). A project has at most one
  * program: the Kotlin package of the one file that declares `fun main` is `package main` in `gen/cmd/<name>` (`<name>` is the last segment of the Kotlin package, or of
@@ -19,7 +21,10 @@ class ProjectException(message: String) : RuntimeException(message)
 class ProjectLayout private constructor(
     val root: Path,
     val modulePath: String,
+    /** The Kotlin files that are compiled: `src/main/kotlin`, and with `tests` also the tests, which follow them. */
     val sources: List<Path>,
+    /** The part of [sources] that comes from the test directory (`test` of `gokt.yaml`, P-45): empty unless loaded with tests. Sorted. */
+    val testSources: List<Path> = emptyList(),
     /** Go package name of the generated files. */
     val goPackage: String,
     /** Directory of the generated files, relative to [root] (`gen/cmd/app`). */
@@ -28,6 +33,8 @@ class ProjectLayout private constructor(
     val mainFile: Path?,
     /** The Kotlin package of every source, sorted and distinct. */
     val kotlinPackages: List<String> = emptyList(),
+    /** `gokt.yaml` of the project (defaults when there is none). */
+    val config: ProjectConfig = ProjectConfig(),
 ) {
     val isProgram: Boolean get() = mainFile != null
     val outDir: Path get() = root.resolve(genDir)
@@ -58,17 +65,26 @@ class ProjectLayout private constructor(
             throw ProjectException("no go.mod found in $start or any parent directory: run gokt inside a Go module (go mod init <module>)")
         }
 
-        fun load(start: Path): ProjectLayout {
+        /**
+         * The project that contains [start]. With [tests] the Kotlin tests (`src/test/kotlin`, `test` of `gokt.yaml`; the directory may be absent) are compiled too: they are part of
+         * [ProjectLayout.sources] and listed in [ProjectLayout.testSources]; they are never the program (a `fun main` in a test is not one) and their packages are those of the code they test.
+         */
+        fun load(start: Path, tests: Boolean = false): ProjectLayout {
             val root = findRoot(start)
             val module = Files.readAllLines(root.resolve("go.mod")).map { it.trim() }.firstOrNull { it.startsWith("module ") }
                 ?.removePrefix("module ")?.trim()?.trim('"') ?: throw ProjectException("${root.resolve("go.mod")} has no module line")
-            val srcDir = root.resolve("src/main/kotlin")
-            if (!Files.isDirectory(srcDir)) throw ProjectException("no Kotlin sources: $srcDir does not exist")
-            val sources = Files.walk(srcDir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) }.sorted().toList() }
-            if (sources.isEmpty()) throw ProjectException("no .kt files below $srcDir")
+            val config = try { ProjectConfig.load(root) } catch (e: ConfigException) { throw ProjectException(e.message!!) }
+            val srcDir = root.resolve(config.source)
+            if (!Files.isDirectory(srcDir)) throw ProjectException("no Kotlin sources: $srcDir does not exist" + if (config.source != ProjectConfig.DEFAULT_SOURCE) " (source in gokt.yaml)" else "")
+            fun kotlinFiles(dir: Path) = Files.walk(dir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) }.sorted().toList() }
+            val mainSources = kotlinFiles(srcDir)
+            if (mainSources.isEmpty()) throw ProjectException("no .kt files below $srcDir")
+            val testDir = root.resolve(config.testSource)
+            val testSources = if (tests && Files.isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
+            val sources = mainSources + testSources
 
             val texts = sources.associateWith { Files.readString(it) }
-            val mains = sources.filter { MAIN.containsMatchIn(texts.getValue(it)) }
+            val mains = mainSources.filter { MAIN.containsMatchIn(texts.getValue(it)) }
             fun pkgOf(f: Path): String = PACKAGE.find(texts.getValue(f))?.groupValues?.get(1)?.replace("`", "").orEmpty()
             fun rel(f: Path) = root.relativize(f).toString()
             if (mains.size > 1) {
@@ -83,10 +99,10 @@ class ProjectLayout private constructor(
             }
             val layout = if (main != null) {
                 val name = mainPkg!!.substringAfterLast('.').ifEmpty { module.substringAfterLast('/') }.let(::goIdent)
-                ProjectLayout(root, module, sources, "main", "gen/cmd/$name", main, packages)
+                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config)
             } else {
-                val pkg = packages.first()
-                ProjectLayout(root, module, sources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages)
+                val pkg = mainSources.map { pkgOf(it) }.distinct().sorted().first() // a package that only has tests does not name the library
+                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config)
             }
             for (f in sources) layout.packageOf[f] = pkgOf(f)
             val dirs = packages.groupBy { layout.target(it).dir }

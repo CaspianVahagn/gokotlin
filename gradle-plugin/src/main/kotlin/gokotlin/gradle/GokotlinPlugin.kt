@@ -3,6 +3,8 @@ package gokotlin.gradle
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import gokotlin.driver.ConfigException
+import gokotlin.driver.ProjectConfig
 import org.gradle.api.file.SourceDirectorySet
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin
@@ -22,7 +24,7 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
  *
  * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
  *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe).
- * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
+ * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
  *
  * No Kotlin compiler internals: only the Kotlin Gradle plugin's public API.
  */
@@ -42,11 +44,15 @@ class GokotlinPlugin : Plugin<Project> {
         ext.version.convention(pluginVersion)
         ext.goktHome.convention(project.providers.gradleProperty("gokt.home").orElse(env("GOKT_HOME")).map { layout.projectDirectory.dir(it) })
         ext.bindDir.convention(project.providers.gradleProperty("gokt.bindDir").orElse(env("GOKT_BIND_DIR")).map { layout.projectDirectory.dir(it) })
-        ext.sourceDir.convention(layout.projectDirectory.dir("src/main/kotlin"))
+        // gokt.yaml is the one home of the project settings (P-03, ADR-0026 amendment): the CLI and these tasks read the same file; a changed file is an input of the configuration
+        val configText = project.providers.fileContents(layout.projectDirectory.file(ProjectConfig.FILE)).asText.orElse("")
+        val projectConfig = configText.map { text -> try { ProjectConfig.parse(text) } catch (e: ConfigException) { throw GradleException(e.message!!, e) } }
+        ext.sourceDir.convention(projectConfig.map { layout.projectDirectory.dir(it.source) })
         ext.stubsDir.convention(layout.buildDirectory.dir("gokt/bindings"))
         ext.addStubs.convention(true)
         ext.addStdlib.convention(true)
         ext.runTasks.convention(true)
+        ext.worker.convention(project.providers.gradleProperty("gokotlin.worker").map { it != "false" }.orElse(true))
 
         // ---- toolchain: the repository artifact by version, or an installed distribution (development in a checkout)
         val toolchainConfig = project.configurations.create("goktToolchain") { c ->
@@ -83,6 +89,8 @@ class GokotlinPlugin : Plugin<Project> {
         val main: SourceDirectorySet = kotlin.sourceSets.getByName("main").kotlin
         main.setSrcDirs(emptyList<Any>())
         main.srcDir(ext.sourceDir)
+        // the Kotlin tests (`test` of gokt.yaml, P-45) are analysed with the sources: they see the code they test and `kotlin.test`, which is part of the gokotlin stdlib sources
+        main.srcDir(projectConfig.map { layout.projectDirectory.dir(it.testSource).asFile }.map { if (it.isDirectory) listOf(it) else emptyList() })
         main.srcDir(project.provider { if (ext.addStubs.get()) listOf(ext.stubsDir.get().asFile) else emptyList() })
         main.srcDir(project.provider {
             if (!ext.addStdlib.get()) emptyList() else listOf(if (ext.stdlibDir.isPresent) ext.stdlibDir.get().asFile else stdlibTask.get().outputDir.get().asFile)
@@ -119,11 +127,17 @@ class GokotlinPlugin : Plugin<Project> {
             sources.from(project.provider { project.fileTree(ext.sourceDir) { it.include("**/*.kt") } })
             goMod.from(layout.projectDirectory.file("go.mod"))
             goSum.from(layout.projectDirectory.file("go.sum"))
+            config.from(layout.projectDirectory.file(ProjectConfig.FILE))
+            configSource.set(projectConfig.map { it.source })
             sourceRoot.set(project.provider { projectDir.toPath().relativize(ext.sourceDir.get().asFile.toPath()).toString().replace('\\', '/') })
             replaceDigest.set(project.provider { gokotlin.driver.LocalReplaces.digest(projectDir.toPath()) })
             goVersion.set(goVersionValue)
             goEnvironment.set(goEnvironmentValue)
             bindVersion.set(ext.version)
+            useWorker.set(ext.worker)
+            workerMaxHeap.set(project.providers.gradleProperty("gokotlin.worker.maxHeap").orElse(GoktCommandTask.DEFAULT_WORKER_HEAP))
+            workerIdleMinutes.set(project.providers.gradleProperty("gokotlin.worker.idleMinutes").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_IDLE_MINUTES))
+            workerRestartAfter.set(project.providers.gradleProperty("gokotlin.worker.restartAfter").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_RESTART_AFTER))
             bindSources.from(project.provider { ext.bindDir.orNull?.let { d -> project.fileTree(d) { it.include("**/*.go", "go.mod", "go.sum") } } ?: emptyList<Any>() })
             bindBinary.convention(bind.flatMap { it.binary })
             projectRoot.convention(layout.projectDirectory)
@@ -143,6 +157,12 @@ class GokotlinPlugin : Plugin<Project> {
             project.tasks.register("goktRun", GoktRunTask::class.java) { t ->
                 t.wire("run", "Builds and runs the program (gokt run); program arguments: --args=\"a b\"")
                 t.outputs.upToDateWhen { false } // runs a program: never up to date, never cached
+            }
+            project.tasks.register("goktTest", GoktTestTask::class.java) { t ->
+                t.wire("build", "Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
+                t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
+                t.configTest.set(projectConfig.map { it.testSource })
+                t.outputs.upToDateWhen { false }
             }
             project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
                 t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")

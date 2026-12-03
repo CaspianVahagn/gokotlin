@@ -1,0 +1,28 @@
+=== RUN   TestTopLevelTest
+file before
+top-level test
+file after
+--- PASS: TestTopLevelTest
+=== RUN   TestGreetTest_passes
+before
+test passes
+after
+--- PASS: TestGreetTest_passes
+=== RUN   TestGreetTest_fails
+before
+test fails
+after
+    hooks_test.kt:40: expected:<hello nobody> but was:<hello somebody>
+--- FAIL: TestGreetTest_fails
+=== RUN   TestGreetTest_skipped
+    hooks_test.kt:45: ignored
+--- SKIP: TestGreetTest_skipped
+=== RUN   TestIgnoredTest_one
+    hooks_test.kt:54: ignored
+--- SKIP: TestIgnoredTest_one
+=== RUN   TestIgnoredTest_two
+    hooks_test.kt:59: ignored
+--- SKIP: TestIgnoredTest_two
+FAIL
+FAIL	goldencase
+FAIL

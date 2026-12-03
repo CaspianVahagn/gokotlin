@@ -19,15 +19,19 @@ class GoBindings(
     private val workDir: Path,
     /** The Go module of a project (`gokt build`, S8-01): its `go.mod` decides the cache key and its required modules are bound too. Null: the offline module of a golden case. */
     private val moduleDir: Path? = null,
-    /** Bind the packages that the API of the imported ones names, one level deep (P-19, Q156, `bind.transitive: 0` of a later `gokt.yaml` switches it off). */
+    /** Bind the packages that the API of the imported ones names, one level deep (P-19, Q156, `bind.transitive: false` of `gokt.yaml` switches it off). */
     private val transitive: Boolean = System.getenv("GOKT_BIND_TRANSITIVE") != "0",
     private val log: (String) -> Unit = {},
+    /** `bind.extra` of `gokt.yaml` (P-03, Q220): Go packages bound completely beyond the imported ones and their depth-1 packages, e.g. a type that is two levels away. */
+    private val extraPackages: List<String> = emptyList(),
+    /** The environment of the Go tools and of `GOKT_BIND`: the one of the caller, not of this JVM (a warm compiler serves several projects, P-49). */
+    private val env: Map<String, String> = System.getenv(),
 ) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
 
     /** Runs a Go tool in [dir], module mode without a workspace. */
     private fun go(dir: Path, vararg cmd: String): Proc {
-        val pb = ProcessBuilder(*cmd).directory(dir.toFile())
+        val pb = gokotlin.goast.ToolEnv.apply(ProcessBuilder(*cmd).directory(dir.toFile()), env)
         pb.environment().putAll(mapOf("GOWORK" to "off", "GOFLAGS" to "-mod=mod", "GOTOOLCHAIN" to "local"))
         val p = try { pb.start() } catch (e: java.io.IOException) { return Proc(127, "", "cannot run '${cmd[0]}': ${e.message}. Is Go installed and on PATH?") }
         p.outputStream.close()
@@ -52,19 +56,25 @@ class GoBindings(
             Files.createDirectories(module)
             val goMod = module.resolve("go.mod")
             if (!Files.isRegularFile(goMod)) Files.writeString(goMod, "module goldencase\n\ngo 1.27\n")
-            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary()), BindingCache.Companion::goToolchainVersion, log = log)
+            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env), { BindingCache.goToolchainVersion(env) }, log = log, env = env)
             var json = cache.bind(module, packages)
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
             val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
             if (extra.isNotEmpty()) json = cache.bind(module, (packages + extra).sorted())
             // P-19 (Q156): the packages that the exported API of the bound packages names get full stubs too, one level deep (their own dependencies stay opaque), so a Go interface
             // of another package (`net.Conn`) is an interface that Kotlin can implement. Decided by the API alone, not by the members the program calls: the cache keys do not move.
+            var bound = (packages + extra).toSet()
             if (transitive) {
-                val bound = (packages + extra).toSet()
                 val deeper = referencedPackages(json).filter { it !in bound }
                 if (deeper.isNotEmpty()) {
-                    try { json = cache.bind(module, (packages + extra + deeper).sorted()) } catch (e: BindException) { log("transitive binding skipped: ${e.message?.lineSequence()?.firstOrNull()}") }
+                    try { json = cache.bind(module, (packages + extra + deeper).sorted()); bound = bound + deeper } catch (e: BindException) { log("transitive binding skipped: ${e.message?.lineSequence()?.firstOrNull()}") }
                 }
+            }
+            // bind.extra (P-03): named by the user, bound whether or not an API names them (they are standard packages or packages of go.mod modules, else the binding fails with their name)
+            val more = extraPackages.filter { it !in bound }
+            if (more.isNotEmpty()) {
+                val all = (bound + more).sorted()
+                json = try { cache.bind(module, all) } catch (e: BindException) { throw BindException("bind.extra of gokt.yaml: ${e.message}") }
             }
             return StubGenerator.generate(json, workDir.resolve("bindings").resolve(case))
         }
@@ -170,7 +180,7 @@ class GoBindings(
     }
 
     /** A `gokt-bind` that the caller built (`GOKT_BIND`, set by the Gradle plugin, S8-06): no `bind` checkout is needed then. */
-    private fun prebuilt(): Path? = System.getenv("GOKT_BIND")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { Files.isRegularFile(it) }?.also { binary = it }
+    private fun prebuilt(): Path? = env["GOKT_BIND"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { Files.isRegularFile(it) }?.also { binary = it }
 
     private companion object {
         val BLANK_IMPORT = Regex("""^\s*@file:GoBlankImport\(\s*"([^"]*)"\s*\)""")

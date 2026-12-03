@@ -1,0 +1,10 @@
+=== RUN   TestTallyTest_first
+--- PASS: TestTallyTest_first
+=== RUN   TestTallyTest_second
+--- PASS: TestTallyTest_second
+=== RUN   TestTallyTest_third
+--- PASS: TestTallyTest_third
+=== RUN   TestSharedStateTest_anObjectIsUsedAsItIs
+--- PASS: TestSharedStateTest_anObjectIsUsedAsItIs
+PASS
+ok  	goldencase

@@ -1,5 +1,6 @@
 package gokotlin.cli
 
+import gokotlin.driver.ProjectConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -522,8 +523,178 @@ class CliTest {
     }
 
     @Test
-    fun `GOKT_BIND_TRANSITIVE stays the default of --bind-transitive, the flag wins (P-03)`() {
-        // the environment of the test process is not touched: the default is read from it, the flag is parsed on top
-        assertEquals(System.getenv("GOKT_BIND_TRANSITIVE") != "0", Gokt.defaultBindTransitive())
+    fun `bind transitive is the flag, then GOKT_BIND_TRANSITIVE, then gokt yaml, then on (P-03)`() {
+        val off = ProjectConfig(bindTransitive = false)
+        val on = ProjectConfig(bindTransitive = true)
+        fun r(flag: Boolean?, config: ProjectConfig, env: String?) = Gokt.resolveBindTransitive(flag, config) { if (it == "GOKT_BIND_TRANSITIVE") env else null }
+        assertEquals(true, r(null, ProjectConfig(), null), "default")
+        assertEquals(false, r(null, off, null), "gokt.yaml")
+        assertEquals(true, r(null, off, "1"), "the variable wins over the file")
+        assertEquals(false, r(null, on, "0"))
+        assertEquals(false, r(null, ProjectConfig(), "0"))
+        assertEquals(false, r(null, off, "yes"), "an unrecognised value does not count: the file decides")
+        assertEquals(true, r(true, off, "0"), "the flag wins over both")
+        assertEquals(false, r(false, on, "1"))
+    }
+
+    @Test
+    fun `gokt yaml moves the sources, a broken file is an exit 1 with its line, and the file is an input of the build digest (P-03)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.createDirectories(project.resolve("kt"))
+        Files.move(project.resolve("src/main/kotlin/hello"), project.resolve("kt/hello"))
+        project.resolve("src").toFile().deleteRecursively()
+        val missing = gokt(project, "build")
+        assertEquals(1, missing.code, missing.err)
+        assertTrue(missing.err.contains("no Kotlin sources") && missing.err.contains("src/main/kotlin"), missing.err)
+
+        Files.writeString(project.resolve("gokt.yaml"), "source: kt\n")
+        val ok = gokt(project, "build")
+        assertEquals(0, ok.code, ok.err)
+        assertTrue(Files.isRegularFile(project.resolve("gen/cmd/hello/Main.go")))
+        assertTrue(gokt(project, "build").err.contains("up to date"))
+
+        // comments and blank lines are part of the file: the digest takes the file, not its meaning (simple and safe)
+        Files.writeString(project.resolve("gokt.yaml"), "# edited\nsource: kt\n")
+        assertFalse(Gokt.build(project, Captured().stream, bindDir).skipped, "gokt.yaml is an input")
+
+        Files.writeString(project.resolve("gokt.yaml"), "source: kt\nbind:\n  transitiv: 0\n")
+        for (cmd in listOf("build", "bind")) {
+            val bad = gokt(project, cmd)
+            assertEquals(1, bad.code, "$cmd: ${bad.err}")
+            assertTrue(bad.err.contains("gokt: gokt.yaml:3: unknown key 'bind.transitiv'"), bad.err)
+        }
+    }
+
+    @Test
+    fun `bind extra binds a package two levels away, so that its members resolve (P-03, Q156, Q220)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val main = project.resolve("src/main/kotlin/hello/Main.kt")
+        // imported: net/http; depth 1: crypto/tls (Transport.TLSClientConfig); depth 2: crypto/x509 (tls.Config.RootCAs), opaque unless bind.extra lists it
+        Files.writeString(main, """
+            package hello
+
+            import go.net.http.*
+
+            fun main() {
+                val pool = Transport().tlsClientConfig!!.rootCAs!!
+                println(pool.equal(pool))
+            }
+        """.trimIndent() + "\n")
+        val without = gokt(project, "build")
+        assertEquals(1, without.code, without.err)
+        assertTrue(without.err.contains("equal"), "the opaque type has no members: ${without.err}")
+
+        Files.writeString(project.resolve("gokt.yaml"), "bind:\n  extra: [crypto/x509]\n")
+        val with = gokt(project, "build")
+        assertEquals(0, with.code, with.err)
+        assertTrue(Files.readString(project.resolve("gen/cmd/hello/Main.go")).contains(".Equal("))
+        val stubs = project.resolve("build/gokt/bindings/go/crypto")
+        assertTrue(Files.walk(stubs).use { s -> s.anyMatch { it.toString().contains("x509") } }, "the x509 stubs exist")
+    }
+
+    // ---- gokt test (P-45, ADR-0031)
+
+    private class Tested(val code: Int, val program: String, val err: String)
+
+    private fun goktTest(cwd: Path, vararg args: String): Tested {
+        val out = Captured(); val err = Captured(); val program = ByteArrayOutputStream()
+        val code = Cli.execute(listOf("test") + args, cwd, out.stream, err.stream, program)
+        return Tested(code, program.toString(), err.toString())
+    }
+
+    private fun writeKotlinTest(project: Path, body: String, file: String = "src/test/kotlin/hello/MainTest.kt") {
+        val f = project.resolve(file)
+        Files.createDirectories(f.parent)
+        Files.writeString(f, "package hello\n\nimport kotlin.test.*\n\n" + body.trimIndent() + "\n")
+    }
+
+    @Test
+    fun `gokt test compiles the Kotlin tests next to the code, runs go test and passes its flags (P-45)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        writeKotlinTest(project, """
+            class MainTest {
+                @Test fun first() { assertEquals(2, 1 + 1) }
+                @Test fun second() { assertTrue(true) }
+            }
+        """)
+        val r = goktTest(project, "--", "-v", "-run", "MainTest_first")
+        assertEquals(0, r.code, r.err + r.program)
+        assertTrue(r.program.contains("--- PASS: TestMainTest_first") && !r.program.contains("TestMainTest_second"), r.program)
+        assertTrue(Files.isRegularFile(project.resolve("gen/cmd/hello/MainTest_test.go")), "the test file is a _test.go next to the program")
+        assertTrue(Files.readString(project.resolve("gen/cmd/hello/MainTest_test.go")).contains("func TestMainTest_first(t *testing.T)"))
+    }
+
+    @Test
+    fun `a failing Kotlin test exits 1 and names the kt line of the assertion, a build without tests leaves the test files out and the two builds do not serve each other (P-45)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        writeKotlinTest(project, """
+            class MainTest {
+                @Test fun fails() {
+                    assertEquals(1, 2, "numbers")
+                }
+            }
+        """)
+        val failed = goktTest(project)
+        assertEquals(1, failed.code, failed.err + failed.program)
+        assertTrue(failed.program.contains("MainTest.kt:7: numbers. expected:<1> but was:<2>"), failed.program)
+        val testFile = project.resolve("gen/cmd/hello/MainTest_test.go")
+        assertTrue(Files.isRegularFile(testFile))
+
+        // `gokt build` does not compile the tests: another build, so it is no skip, and gen/ has no test file afterwards
+        val log = Captured()
+        val plain = Gokt.build(project, log.stream, bindDir)
+        assertEquals(0, plain.exitCode, log.toString())
+        assertFalse(plain.skipped, log.toString())
+        assertFalse(Files.exists(testFile), "a build without tests has no _test.go")
+        assertTrue(Gokt.build(project, Captured().stream, bindDir).skipped, "the same build again is a skip")
+        // and `gokt test` after it compiles them again
+        val again = Gokt.build(project, Captured().stream, bindDir, tests = true)
+        assertEquals(0, again.exitCode)
+        assertFalse(again.skipped)
+        assertTrue(Files.isRegularFile(testFile))
+        assertTrue(Gokt.build(project, Captured().stream, bindDir, tests = true).skipped, "a test build of unchanged inputs is a skip")
+        // a test source is an input of the test build
+        writeKotlinTest(project, "@Test fun extra() { assertTrue(true) }", "src/test/kotlin/hello/Extra.kt")
+        assertFalse(Gokt.build(project, Captured().stream, bindDir, tests = true).skipped)
+    }
+
+    @Test
+    fun `gokt test of a project without Kotlin tests runs go test anyway, a compile error in a test is exit 1, test in gokt yaml moves the tests (P-45)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val none = goktTest(project)
+        assertEquals(0, none.code, none.err + none.program)
+        assertTrue(none.program.contains("no test files"), none.program)
+
+        writeKotlinTest(project, "@Test fun broken() { assertEquals(1, \"a\" + ) }")
+        val broken = goktTest(project)
+        assertEquals(1, broken.code, broken.err)
+        assertTrue(broken.err.contains("MainTest.kt:"), broken.err)
+        assertFalse(Files.exists(project.resolve("gen")), "a failed build leaves no generated code")
+        // a plain build does not read the tests
+        assertEquals(0, gokt(project, "build").code)
+
+        Files.move(project.resolve("src/test"), project.resolve("tests-kt"))
+        writeKotlinTest(project, "@Test fun moved() { assertTrue(true) }", "tests-kt/kotlin/hello/MainTest.kt")
+        Files.writeString(project.resolve("gokt.yaml"), "test: tests-kt/kotlin\n")
+        val moved = goktTest(project, "--", "-v")
+        assertEquals(0, moved.code, moved.err + moved.program)
+        assertTrue(moved.program.contains("--- PASS: TestMoved"), moved.program)
+    }
+
+    @Test
+    fun `a test in a Kotlin package of its own is in that Go package, and a test file never makes the program (P-45)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Util.kt"), "package hello.util\n\nfun twice(n: Int): Int = n * 2\n")
+        writeKotlinTest(project, """
+            fun main() { println("not the program") }
+
+            class UtilTest { @Test fun twice() { assertEquals(4, hello.util.twice(2)) } }
+        """)
+        Files.createDirectories(project.resolve("src/test/kotlin/hello/util"))
+        Files.writeString(project.resolve("src/test/kotlin/hello/util/UtilTest.kt"), "package hello.util\n\nimport kotlin.test.*\n\nclass InUtilTest { @Test fun twice() { assertEquals(6, twice(3)) } }\n")
+        val r = goktTest(project, "--", "-v")
+        assertEquals(0, r.code, r.err + r.program)
+        assertTrue(Files.isRegularFile(project.resolve("gen/hello/util/UtilTest_test.go")), "next to the code of package hello.util")
+        assertTrue(r.program.contains("--- PASS: TestInUtilTest_twice"), r.program)
     }
 }

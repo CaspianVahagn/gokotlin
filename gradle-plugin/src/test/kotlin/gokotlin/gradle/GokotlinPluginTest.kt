@@ -262,4 +262,233 @@ class GokotlinPluginTest {
         edit(b.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
         assertEquals(TaskOutcome.SUCCESS, outcome(runner(b, "goktBuild", "--build-cache").build(), ":goktBuild"))
     }
+
+    // ---- P-03: gokt.yaml is the one home of the project settings; the CLI and the plugin read the same file ----
+
+    /** The sample with a program that needs `bind.extra` (a type two levels away: net/http -> crypto/tls -> crypto/x509) and its sources moved to `kt/`. */
+    private fun depthTwoSample(dir: Path): File {
+        val project = sample(dir)
+        project.resolve("kt").mkdirs()
+        project.resolve("src").deleteRecursively()
+        project.resolve("kt/Main.kt").writeText("""
+            import go.net.http.*
+
+            fun main() {
+                val pool = Transport().tlsClientConfig!!.rootCAs!!
+                println(pool.equal(pool))
+            }
+        """.trimIndent() + "\n")
+        return project
+    }
+
+    /** `gokt build` of the installed distribution, as a user runs it from the shell (no Gradle involved). */
+    private fun gokt(project: File, vararg args: String): Pair<Int, String> {
+        val p = ProcessBuilder(goktHome.resolve("bin/gokt").path, *args).directory(project).redirectErrorStream(true).also {
+            it.environment().putAll(mapOf("GOKT_BIND_DIR" to repo.resolve("bind").path, "GOPROXY" to "off", "GOFLAGS" to "-mod=mod"))
+            it.environment().remove("GOKT_BIND"); it.environment().remove("GOKT_BIND_TRANSITIVE")
+        }.start()
+        val out = p.inputStream.bufferedReader().readText()
+        return p.waitFor() to out
+    }
+
+    @Test
+    fun `gokt yaml is read by the plugin and by the CLI, and both generate the same gen (P-03)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = depthTwoSample(dir)
+
+        // without the file: the default source directory does not exist, in both
+        val noFile = runner(project, "goktBuild").buildAndFail()
+        assertTrue(noFile.output.contains("no Kotlin sources"), noFile.output)
+        assertEquals(1, gokt(project, "build").first)
+
+        // source only: the type of depth 2 is opaque, in both
+        project.resolve("gokt.yaml").writeText("source: kt\n")
+        val opaque = runner(project, "goktBuild").buildAndFail()
+        assertTrue(opaque.output.contains("equal"), opaque.output)
+        val (code, log) = gokt(project, "build")
+        assertEquals(1, code, log)
+        assertTrue(log.contains("equal"), log)
+
+        project.resolve("gokt.yaml").writeText("source: kt\nbind:\n  extra: [crypto/x509]\n")
+        val r = runner(project, "goktBuild").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(r), r.output)
+        val byGradle = genFiles(project)
+        assertTrue(byGradle.isNotEmpty())
+        assertTrue(byGradle.values.any { it.contains(".Equal(") })
+
+        project.resolve("gen").deleteRecursively(); project.resolve("build/gokt").deleteRecursively()
+        val (cliCode, cliLog) = gokt(project, "build")
+        assertEquals(0, cliCode, cliLog)
+        assertEquals(byGradle, genFiles(project), "gokt build and goktBuild generate the same gen/ from the same gokt.yaml")
+
+        // bind.transitive is read too: off, crypto/tls (depth 1) is opaque and the program no longer compiles, in both; gokt.yaml is an input of the task
+        project.resolve("gokt.yaml").writeText("source: kt\nbind:\n  extra: [crypto/x509]\n  transitive: false\n")
+        val off = runner(project, "goktBuild").buildAndFail()
+        assertTrue(off.output.contains("rootCAs"), off.output)
+        val (offCode, offLog) = gokt(project, "build")
+        assertEquals(1, offCode, offLog)
+        assertTrue(offLog.contains("rootCAs"), offLog)
+        // an error in the file is reported with its line
+        project.resolve("gokt.yaml").writeText("source: kt\nbind:\n  xtra: []\n")
+        val bad = runner(project, "goktBuild").buildAndFail()
+        assertTrue(bad.output.contains("gokt.yaml:3: unknown key 'bind.xtra'"), bad.output)
+    }
+
+    @Test
+    fun `a sourceDir in the build script that differs from gokt yaml fails with a message, one that agrees is fine (P-03)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = depthTwoSample(dir)
+        project.resolve("gokt.yaml").writeText("source: kt\nbind:\n  extra: [crypto/x509]\n")
+        project.resolve("build.gradle.kts").appendText("\ngokotlin { sourceDir = file(\"other\") }\n")
+        project.resolve("other").mkdirs()
+        val clash = runner(project, "goktBuild").buildAndFail()
+        assertTrue(clash.output.contains("`gokotlin { sourceDir }` is 'other', but gokt.yaml says source: kt"), clash.output)
+
+        project.resolve("build.gradle.kts").appendText("\ngokotlin { sourceDir = file(\"kt\") }\n")
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktBuild").build()))
+    }
+
+    // ---- P-49: the warm compiler process ----
+
+    private val workerLine = Regex("""gokt warm compiler pid (\d+): request (\d+) \(gokt (\w+)\) exit code (\d+)""")
+
+    /** `(pid, request number)` of the worker lines in the `--info` output of [r], in output order. */
+    private fun workerRuns(r: BuildResult): List<Pair<Long, Int>> = workerLine.findAll(r.output).map { it.groupValues[1].toLong() to it.groupValues[2].toInt() }.toList()
+
+    @Test
+    fun `goktBuild and goktStubs run in one warm compiler process that later builds reuse, and gen is the same as without it (P-49)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val first = runner(project, "goktBuild", "goktStubs", "--info").build()
+        val a = workerRuns(first)
+        assertEquals(2, a.size, "goktStubs and goktBuild: ${first.output}")
+        assertEquals(1, a.map { it.first }.distinct().size, "one worker process")
+        val generated = genFiles(project)
+        assertTrue(generated.isNotEmpty())
+
+        // another Gradle build in the same Gradle daemon: the same worker process serves it (the counter goes on)
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+        val second = runner(project, "goktBuild", "--info").build()
+        val b = workerRuns(second)
+        assertEquals(1, b.size, second.output)
+        assertEquals(a.first().first, b.single().first, "the process of the first build serves the second")
+        assertTrue(b.single().second > a.maxOf { it.second }, "$a then $b")
+
+        // the fallback: one JVM per task, no worker, the same output
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited again\n" }
+        val plain = runner(project, "goktBuild", "-Pgokotlin.worker=false", "--info").build()
+        assertEquals(emptyList<Pair<Long, Int>>(), workerRuns(plain), plain.output)
+        assertEquals(TaskOutcome.SUCCESS, outcome(plain), plain.output)
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it.removeSuffix("\n// edited again\n") }
+        val again = runner(project, "goktBuild", "--info").build()
+        assertEquals(1, workerRuns(again).size, again.output)
+        // gen/ of the worker equals gen/ of a javaexec build of the same sources
+        val viaWorker = genFiles(project)
+        project.resolve("gen").deleteRecursively(); project.resolve("build/gokt").deleteRecursively()
+        runner(project, "goktBuild", "-Pgokotlin.worker=false").build()
+        assertEquals(viaWorker, genFiles(project), "the worker and a one-shot JVM generate the same gen/")
+    }
+
+    @Test
+    fun `two projects with different settings in one build get their own output from one warm process, and the environment of each build reaches it (P-49, Q27)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val root = sample(dir)
+        root.resolve("gokt.yaml").writeText("bind:\n  transitive: false\n")
+        // the second project: its sources elsewhere (gokt.yaml), a type two levels away (bind.extra)
+        val sub = root.resolve("sub").also { it.mkdirs() }
+        root.resolve("go.mod").copyTo(sub.resolve("go.mod"))
+        sub.resolve("go.mod").writeText(sub.resolve("go.mod").readText().replace("module example.com/sample", "module example.com/sub"))
+        root.resolve("build.gradle.kts").copyTo(sub.resolve("build.gradle.kts"))
+        sub.resolve("kt").mkdirs()
+        sub.resolve("kt/Main.kt").writeText("""
+            import go.net.http.*
+
+            fun main() {
+                val pool = Transport().tlsClientConfig!!.rootCAs!!
+                println(pool.equal(pool))
+            }
+        """.trimIndent() + "\n")
+        sub.resolve("gokt.yaml").writeText("source: kt\nbind:\n  extra: [crypto/x509]\n")
+        root.resolve("settings.gradle.kts").appendText("\ninclude(\"sub\")\n")
+
+        val r = runner(root, "goktBuild", ":sub:goktBuild", "--parallel", "--info").build()
+        val runs = workerRuns(r)
+        assertEquals(2, runs.size, r.output)
+        assertEquals(1, runs.map { it.first }.distinct().size, "both projects were built by one worker: $runs")
+        assertEquals(runs.minOf { it.second } + 1, runs.maxOf { it.second }, "one after the other, serialized: $runs")
+        val rootGen = genFiles(root).filterKeys { !it.startsWith("sub/") }
+        assertTrue(rootGen.keys.any { it == "gen/cmd/sample/Main.go" }, rootGen.keys.toString())
+        val subGen = sub.resolve("gen").walkTopDown().filter { it.isFile }.associate { it.relativeTo(sub).path to it.readText() }
+        assertTrue(subGen.values.any { it.contains(".Equal(") }, subGen.keys.toString())
+        assertTrue(rootGen.values.none { it.contains(".Equal(") } && subGen.values.none { it.contains("ToUpper") }, "no output of one project in the other")
+        // nothing of sub/ in root: `gen/` of the root holds only the sample
+        assertTrue(root.resolve("gen").walkTopDown().filter { it.isFile }.none { it.readText().contains("example.com/sub") })
+
+        // the environment of a build is the one the worker uses, not the one it started with: GOKT_BIND_TRANSITIVE=0 for this build only (sub needs depth 1)
+        sub.resolve("gen").deleteRecursively()
+        sub.resolve("build/gokt/last-build").delete()
+        val off = runner(root, ":sub:goktBuild", "--info", env = mapOf("GOKT_BIND_TRANSITIVE" to "0")).buildAndFail()
+        assertTrue(off.output.contains("rootCAs"), off.output)
+        val on = runner(root, ":sub:goktBuild", "--info").build()
+        assertEquals(runs.first().first, workerRuns(on).single().first, "the same worker, after a build with another environment: ${on.output}")
+        assertTrue(sub.resolve("gen/cmd/sub/Main.go").isFile)
+    }
+
+    @Test
+    fun `another toolchain class path is another warm process, the memory rule starts a fresh one (P-49)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val a = workerRuns(runner(project, "goktBuild", "--info").build()).single().first
+
+        val home = dir.resolve("gokt-copy").toFile()
+        copyTree(goktHome, home, emptySet())
+        edit(project.resolve("build.gradle.kts")) { it.replace(goktHome.path, home.path) }
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+        val moved = workerRuns(runner(project, "goktBuild", "--info").build()).single()
+        assertTrue(moved.first != a, "the toolchain is found at another path: another process")
+        assertEquals(1, moved.second)
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// again\n" }
+        assertEquals(moved.first, workerRuns(runner(project, "goktBuild", "--info").build()).single().first, "and then the same one")
+        java.util.zip.ZipOutputStream(home.resolve("lib/zz-extra.jar").outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("gokotlin/extra.txt")); z.write("x".toByteArray()); z.closeEntry() }
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited again\n" }
+        val c = workerRuns(runner(project, "goktBuild", "--info").build()).single()
+        assertTrue(c.first != a && c.first != moved.first, "another toolchain class path starts a fresh process")
+        assertEquals(1, c.second, "its first request")
+
+        // the memory rule: after restartAfter builds the next one is served by a fresh worker
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// third\n" }
+        val d = workerRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2").build()).single()
+        assertEquals(c.first to 2, d, "the second request is the last one of this process")
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// fourth\n" }
+        val e = workerRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2").build()).single()
+        assertTrue(e.first != c.first && e.second == 1, "a fresh process after restartAfter builds: $c $d $e")
+    }
+
+    @Test
+    fun `goktTest compiles the Kotlin tests and runs go test, a failing test fails the build with its kt line, and the IDE model sees the tests (P-45)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val test = project.resolve("src/test/kotlin/MainTest.kt")
+        test.parentFile.mkdirs()
+        test.writeText("import kotlin.test.*\n\nclass MainTest {\n    @Test\n    fun passes() {\n        assertEquals(2, 1 + 1)\n    }\n}\n")
+        val ok = runner(project, "goktTest", "--args=-v").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(ok, ":goktTest"), ok.output)
+        assertTrue(ok.output.contains("--- PASS: TestMainTest_passes"), ok.output)
+        assertTrue(project.resolve("gen/cmd/sample/MainTest_test.go").isFile, "the test file is generated next to the program")
+        // never up to date: it runs the tests
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktTest").build(), ":goktTest"))
+        // goktBuild does not compile the tests
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktBuild").build(), ":goktBuild"))
+        assertFalse(project.resolve("gen/cmd/sample/MainTest_test.go").exists(), "a build without tests leaves no _test.go")
+
+        // the IDE model analyses the tests with the sources, and reports an error in one
+        assertEquals(emptyList<String>(), probe(project))
+        test.appendText("\n@Test\nfun fails() {\n    assertEquals(1, 2, \"in the test\")\n}\n")
+        val failed = runner(project, "goktTest").buildAndFail()
+        assertTrue(failed.output.contains("MainTest.kt:12: in the test. expected:<1> but was:<2>"), failed.output)
+        assertTrue(failed.output.contains("go test failed with exit code 1"), failed.output)
+        test.appendText("\nval brokenProbe: Int = \"x\"\n")
+        val errors = probe(project)
+        assertTrue(errors.size == 1 && errors.single().contains("MainTest.kt:") && errors.single().contains("type mismatch"), errors.toString())
+    }
 }

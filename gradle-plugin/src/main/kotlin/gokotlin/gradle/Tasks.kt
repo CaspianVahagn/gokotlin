@@ -108,7 +108,7 @@ abstract class GoktStdlibTask : DefaultTask() {
 /**
  * Runs one `gokt` subcommand (`stubs`, `build`, `run`, `debug`) of the toolchain in a separate JVM, in the project directory.
  *
- * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, the files of the local `replace` targets of
+ * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, `gokt.yaml` (P-03), the files of the local `replace` targets of
  * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
  * `GOKT_BIND_TRANSITIVE`, and the version and sources of `gokt-bind`. Paths are relative or by name, so another checkout of the same project has the same inputs.
  * Only [GoktBuildTask] and [GoktStubsTask] are cacheable; `run` and `debug` never are.
@@ -119,6 +119,10 @@ abstract class GoktCommandTask : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goMod: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goSum: ConfigurableFileCollection
+    /** `gokt.yaml` (may be absent): the settings that the CLI reads, `bind.transitive` and `bind.extra` among them (P-03). */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val config: ConfigurableFileCollection
+    /** `source` of `gokt.yaml`, relative to the project: what `gokt` compiles. [sourceRoot] (the extension) must be the same directory. */
+    @get:Input abstract val configSource: Property<String>
     /** The sources root relative to the project, as the generated `//line` directives spell it. */
     @get:Input abstract val sourceRoot: Property<String>
     /** [gokotlin.driver.LocalReplaces.digest] of the project: an edit of a `replace`d local module does not change `go.mod`. */
@@ -133,19 +137,39 @@ abstract class GoktCommandTask : DefaultTask() {
     @get:Input abstract val subcommand: Property<String>
     @get:Internal protected open val needsDelve: Boolean get() = false
     @get:Inject abstract val exec: ExecOperations
+    /** Run `build` and `stubs` in the warm compiler process (P-49, default) instead of a fresh JVM per task; `-Pgokotlin.worker=false` or `gokotlin { worker = false }`. Not an input: the output is the same. */
+    @get:Internal abstract val useWorker: Property<Boolean>
+    /** Heap of the warm process (`-Pgokotlin.worker.maxHeap`, default `2g`), the number of builds after which a fresh one replaces it (`-Pgokotlin.worker.restartAfter`, default 200) and its idle time in minutes before it ends (`-Pgokotlin.worker.idleMinutes`, default 15). */
+    @get:Internal abstract val workerMaxHeap: Property<String>
+    @get:Internal abstract val workerRestartAfter: Property<Int>
+    @get:Internal abstract val workerIdleMinutes: Property<Int>
 
     /** Flags after the subcommand; the program arguments (after `--`) are [programArgs]. */
     protected open fun flags(): List<String> = emptyList()
     protected open fun programArgs(): List<String> = emptyList()
 
+    /** What a task does after its `gokt` command succeeded (`goktTest` runs `go test`). One action only: Gradle runs just the most derived `@TaskAction`. */
+    protected open fun afterCommand() {}
+
     @TaskAction
     fun execute() {
+        runGokt()
+        afterCommand()
+    }
+
+    private fun runGokt() {
         // the gokt classes are built for JDK 25 and run in the JVM of Gradle
         if (Runtime.version().feature() < 25) throw GradleException("gokotlin: gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
+        val declared = sourceRoot.get().trimEnd('/')
+        if (declared != configSource.get()) {
+            throw GradleException("gokotlin: `gokotlin { sourceDir }` is '$declared', but gokt.yaml says source: ${configSource.get()}. `gokt` compiles the directory of gokt.yaml, so both must agree: " +
+                "remove sourceDir from the build script and set `source:` in gokt.yaml (the one home of the project settings).")
+        }
         requireOnPath("go", GO_HINT)
         if (needsDelve) requireOnPath("dlv", DLV_HINT)
         val bind = bindBinary.get().asFile
         val args = listOf(subcommand.get()) + flags() + programArgs().let { if (it.isEmpty()) emptyList() else listOf("--") + it }
+        if (useWorker.getOrElse(true) && subcommand.get() in WORKER_COMMANDS && runWarm(args, bind)) return
         val result = exec.javaexec { spec ->
             spec.workingDir = projectRoot.get().asFile
             spec.classpath = toolchain
@@ -156,6 +180,32 @@ abstract class GoktCommandTask : DefaultTask() {
             spec.isIgnoreExitValue = true
         }
         if (result.exitValue != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code ${result.exitValue}")
+    }
+
+    /**
+     * P-49 (ADR-0032): the command runs in a warm compiler process that this Gradle daemon keeps between builds ([WarmCompilers]); another toolchain class path is another process.
+     * The request carries the environment of this build and the project directory; the process reads neither from its own. Returns false when no warm process could be used
+     * (it could not start, or died): the caller then runs the command in a JVM of its own, as before.
+     */
+    private fun runWarm(args: List<String>, bind: File): Boolean {
+        val env = HashMap(System.getenv())
+        env["GOKT_BIND"] = bind.absolutePath
+        val run = WarmCompilers.run(
+            toolchain.files.filter { it.exists() }, workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP), workerRestartAfter.getOrElse(DEFAULT_RESTART_AFTER), workerIdleMinutes.getOrElse(DEFAULT_IDLE_MINUTES),
+            gokotlin.driver.WorkerProtocol.Request(args, projectRoot.get().asFile.absolutePath, env),
+            { System.out.write(it); System.out.flush() }, { System.err.write(it); System.err.flush() },
+        ) { logger.warn("gokotlin: the warm compiler process is not usable ({}); this task runs gokt in a JVM of its own", it) } ?: return false
+        logger.info("gokt warm compiler pid {}: request {} (gokt {}) exit code {}", run.pid, run.request, args.first(), run.exitCode)
+        if (run.exitCode != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code ${run.exitCode}")
+        return true
+    }
+
+    internal companion object {
+        /** The subcommands that only compile (no program, no terminal): they may run in the warm process. `run` and `debug` start programs on the terminal and stay a process of their own. */
+        val WORKER_COMMANDS = setOf("build", "stubs")
+        const val DEFAULT_WORKER_HEAP = "2g"
+        const val DEFAULT_RESTART_AFTER = 200
+        const val DEFAULT_IDLE_MINUTES = 15
     }
 }
 
@@ -178,6 +228,33 @@ abstract class GoktBuildTask : GoktCommandTask() {
 abstract class GoktRunTask : GoktCommandTask() {
     @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated: --args=\"a b\"") abstract val args: Property<String>
     override fun programArgs(): List<String> = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+}
+
+/**
+ * `goktTest` (P-45, ADR-0031): compiles the Kotlin tests with the sources (`gokt build --tests`, in the warm compiler process like [GoktBuildTask]), then runs `go test ./...` in the project
+ * (`GOWORK=off`) in this task, as [GoktRunTask] runs the program. Flags for `go test`: `--args="-run TestX -v"`. Never up to date and never cached: it runs the tests.
+ */
+@DisableCachingByDefault(because = "runs the tests")
+abstract class GoktTestTask : GoktCommandTask() {
+    @get:Input @get:Optional @get:Option(option = "args", description = "Flags of go test, space separated: --args=\"-run TestX -v\"") abstract val args: Property<String>
+    /** The Kotlin tests: compiled by this task, so they are inputs of it (not of `goktBuild`, which leaves them out). */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val testSources: ConfigurableFileCollection
+    /** `test` of `gokt.yaml`, relative to the project. */
+    @get:Input abstract val configTest: Property<String>
+
+    override fun flags(): List<String> = listOf("--tests")
+
+    override fun afterCommand() {
+        val goArgs = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+        val result = exec.exec { spec ->
+            spec.workingDir = projectRoot.get().asFile
+            spec.commandLine(listOf("go", "test") + goArgs + "./...")
+            spec.environment("GOWORK", "off")
+            if (System.getenv("GOFLAGS") == null) spec.environment("GOFLAGS", "-mod=mod")
+            spec.isIgnoreExitValue = true
+        }
+        if (result.exitValue != 0) throw GradleException("gokotlin: go test failed with exit code ${result.exitValue}")
+    }
 }
 
 @DisableCachingByDefault(because = "a debug build holds absolute paths of this machine, and the task starts a debugger")

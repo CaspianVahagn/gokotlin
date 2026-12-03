@@ -1,0 +1,29 @@
+passed
+expected:<1> but was:<2>
+strings. expected:<a> but was:<b>
+expected:<Box(1)> but was:<Box(2)>
+passed
+expected:<1.0> (absolute tolerance <0.1>) but was:<1.5>
+illegal value:<3>
+passed
+expected:<true> but was:<false>
+ordering. expected:<true> but was:<false>
+expected:<false> but was:<true>
+expected:<null> but was:<x>
+passed
+4
+expected a non-null value, but was null
+always
+-
+passed
+contents differ: expected:<[1, 2]> but was:<[1, 3]>
+passed
+contents differ: expected:<[a]> but was:<[b]>
+boom
+sub
+nothing thrown
+Expected an exception of the given type to be thrown, but was completed successfully.
+typed. Expected an exception of the given type to be thrown, but was IllegalArgumentException: other
+failed
+Expected an exception to be thrown, but was completed successfully.
+error: AssertionError: expected:<1> but was:<2>

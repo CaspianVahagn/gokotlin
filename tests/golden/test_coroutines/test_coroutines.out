@@ -1,0 +1,10 @@
+=== RUN   TestWorkTest_sumsInParallel
+--- PASS: TestWorkTest_sumsInParallel
+=== RUN   TestWorkTest_manyChildrenShareACounter
+--- PASS: TestWorkTest_manyChildrenShareACounter
+=== RUN   TestWorkTest_anAssertionInAChildFailsTheTest
+--- PASS: TestWorkTest_anAssertionInAChildFailsTheTest
+=== RUN   TestTopLevelWithRunBlocking
+--- PASS: TestTopLevelWithRunBlocking
+PASS
+ok  	goldencase

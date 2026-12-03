@@ -85,4 +85,14 @@ object GoktOrigins {
      * variable that holds the `error` (the first, named `_t<n>`), the temporary that holds the call, and the component variables. Printed as `a, b := f()`.
      */
     val GO_MULTI = IrStatementOriginImpl("GOKT_GO_MULTI")
+
+    /**
+     * The `func TestX(t *testing.T)` that [gokotlin.backend.lower.TestLowering] makes for a `kotlin.test` `@Test` function (P-45, ADR-0031): a top-level function of the
+     * file with one parameter (`t`, its type is replaced by `*testing.T` when printed) whose body creates the instance of the test class, runs the `@BeforeTest`
+     * functions, the test and, in a `finally`, the `@AfterTest` functions. IrToGo adds `defer rt.TestRecover(t)` first.
+     */
+    val TEST_ENTRY = IrDeclarationOriginImpl("GOKT_TEST_ENTRY")
+
+    /** A [TEST_ENTRY] of an `@Ignore` test: the body is empty and IrToGo prints `t.Skip("ignored")`. */
+    val TEST_IGNORED = IrDeclarationOriginImpl("GOKT_TEST_IGNORED")
 }

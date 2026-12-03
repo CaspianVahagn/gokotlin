@@ -246,6 +246,21 @@ public open class NotImplementedError : Error {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+/** The failure of a `kotlin.test` assertion (P-45): an `Error`, so a `catch (e: Exception)` does not swallow it. */
+public open class AssertionError : Error {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewAssertionError(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewAssertionError(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewAssertionError(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewAssertionErrorCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 /**
  * A Go `error` seen as an exception (S4-03, S5); it is made by the runtime, not by Kotlin code. [err] is the Go error itself (a Go value of
  * type `error`, typed `Any` here); `cause` is null, the error is not a Throwable.

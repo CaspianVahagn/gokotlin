@@ -12,7 +12,7 @@ import java.security.MessageDigest
  * The next build with the same digest and an untouched `gen/` does nothing.
  *
  * Inputs ([parts], each is a sha256 of its own): the Kotlin sources (path and content), `go.mod`, `go.sum`, the files of the local `replace` targets ([LocalReplaces]),
- * the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
+ * `gokt.yaml`, whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
  * transitive binding) and the `go` environment that changes `go list` (`GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, Q36).
  */
 class BuildDigest private constructor(val parts: Map<String, String>) {
@@ -21,14 +21,14 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
 
     companion object {
         /** Bump when the set of inputs changes: an old `last-build` then never matches. */
-        private const val FORMAT = 1
+        private const val FORMAT = 3
 
         /** The file below the work directory (`build/gokt`) that holds the digest of the last successful build. */
         const val FILE = "last-build"
 
         fun compute(
             layout: ProjectLayout, debug: Boolean, bindTransitive: Boolean,
-            toolchain: String = toolchainFingerprint(), env: Map<String, String> = System.getenv(), goVersion: () -> String = ::goVersion,
+            toolchain: String = toolchainFingerprint(), env: Map<String, String> = System.getenv(), tests: Boolean = layout.testSources.isNotEmpty(), goVersion: () -> String = { goVersion(env) },
         ): BuildDigest {
             val root = layout.root
             fun fileHash(name: String): String = root.resolve(name).let { if (Files.isRegularFile(it)) sha256(Files.readAllBytes(it)) else "absent" }
@@ -37,16 +37,18 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
                 "format" to FORMAT.toString(),
                 "toolchain" to sha256(toolchain.toByteArray()),
                 "go" to sha256(goVersion().toByteArray()),
-                "flags" to "debug=$debug transitive=$bindTransitive",
+                // `tests`: a build with the Kotlin tests (`gokt test`) and one without are different outputs of the same sources, so each one rebuilds after the other (P-45)
+                "flags" to "debug=$debug transitive=$bindTransitive tests=$tests",
                 "env" to sha256(BindingCache.ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }.toByteArray()),
                 "sources" to sha256(sources.toByteArray()),
                 "go.mod" to fileHash("go.mod"),
                 "go.sum" to fileHash("go.sum"),
+                "gokt.yaml" to fileHash("gokt.yaml"),
                 "replaces" to LocalReplaces.digest(root),
             ))
         }
 
-        private fun goVersion(): String = try { BindingCache.goToolchainVersion() } catch (e: BindException) { "go unavailable" }
+        private fun goVersion(env: Map<String, String>): String = try { BindingCache.goToolchainVersion(env) } catch (e: BindException) { "go unavailable" }
 
         /**
          * The version of gokt and Kotlin and name, size and modification time of every jar (every file below a class directory) of the class path: a rebuilt compiler or stdlib
