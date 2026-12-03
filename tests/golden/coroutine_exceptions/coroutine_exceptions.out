@@ -1,0 +1,12 @@
+caught first, same object: true
+trace names the child: true
+caught from the block
+caught grandchild
+caught one suppressing 1 (two)
+caught index error
+await threw async
+block ends
+scope threw async too
+[-1, 42, 1]
+caught supervisor block
+still running

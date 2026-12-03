@@ -1287,7 +1287,7 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 
 ### Coroutines: `suspend` and `runBlocking` (P-27, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
 
-A `suspend` function is an ordinary blocking Go function that takes the context first (D18: no state machine, no `Continuation`; a coroutine is a goroutine). The builders (`launch`, `async`, `coroutineScope`), cancellation and channels follow in P-28 to P-33; this section is the representation only. The names are those of `kotlinx.coroutines` (`import kotlinx.coroutines.runBlocking`), written in our own stdlib.
+A `suspend` function is an ordinary blocking Go function that takes the context first (D18: no state machine, no `Continuation`; a coroutine is a goroutine). Scopes and `launch` / `async` follow in the next section, cancellation after it, channels and `Flow` in P-30 to P-33; this section is the representation only. The names are those of `kotlinx.coroutines` (`import kotlinx.coroutines.runBlocking`), written in our own stdlib.
 
 ```kotlin
 suspend fun fetch(id: Int): String = "item$id"
@@ -1320,6 +1320,64 @@ func main() {
 - Calling a suspend function from a function that is not suspend is an error of the Kotlin frontend (`Suspend function 'f' can only be called from a coroutine or another suspend function`); `runBlocking` is the bridge.
 - Not supported (a diagnostic at the position, golden `suspend_unsupported`): a callable reference to a suspend function (`::f`; write the lambda `{ f(it) }`), a `suspend operator fun` (`plus`, `invoke`, `iterator`, ...: the conventions call it without a context; the frontend already rejects the delegate operators `getValue` / `setValue` as suspend), and the SAM conversion of a lambda to a `fun interface` whose method is suspend (write an `object : I { override suspend fun ... }`).
 - A suspend member of a class that a `Box<*>` star projection reaches is not part of the erased interface (it needs a context), so it cannot be called through the star projection.
+
+### Coroutines: scopes, `launch`, `async`, exceptions (P-28, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
+
+The structured builders of `kotlinx.coroutines` (`import kotlinx.coroutines.*`). A coroutine is a goroutine; a scope waits for the coroutines that were launched in it, and the exceptions of the children come back to the code that made the scope.
+
+```kotlin
+suspend fun both(): Int = coroutineScope {
+    val a = async { work(1) }
+    val b = async { work(2) }
+    a.await() + b.await()
+}
+```
+```go
+func Both(ctx context.Context) int {
+	return rt.CoroutineScope(ctx, func(ctx context.Context, this *rt.Scope) int {
+		a := rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int { return Work(ctx, 1) })
+		b := rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int { return Work(ctx, 2) })
+		return a.Await(ctx) + b.Await(ctx)
+	})
+}
+```
+
+| Kotlin | Go |
+|---|---|
+| `runBlocking { }`, `coroutineScope { }`, `supervisorScope { }` | `rt.RunBlocking`, `rt.CoroutineScope(ctx, …)`, `rt.SupervisorScope(ctx, …)` (and `…Unit` for a block without a result): they return when the block and every coroutine launched in them have ended |
+| `scope.launch { }` | `scope.Launch(func(ctx context.Context, this *rt.Scope) { … })`, a `rt.Job` |
+| `scope.async { }`, `d.await()` | `rt.Async(scope, …)` (`rt.AsyncUnit` for `Deferred<Unit>`), a `*rt.Deferred[T]`; `d.Await(ctx)` |
+| `job.join()`, `cancel()`, `cancelAndJoin()`, `isActive`, `isCompleted`, `isCancelled` | `j.Join(ctx)`, `j.Cancel()`, `j.CancelAndJoin(ctx)`, `j.IsActive()`, `j.IsCompleted()`, `j.IsCancelled()` |
+| `awaitAll(a, b)`, `list.awaitAll()`, `joinAll(a, b)`, `list.joinAll()` | `rt.AwaitAll`, `rt.AwaitAllList`, `rt.JoinAll`, `rt.JoinAllList` |
+| `awaitCancellation()` | `rt.AwaitCancellation(ctx)`: suspends until the coroutine is cancelled, then throws |
+| `CancellationException`, `TimeoutCancellationException` | the exception classes `rt.CancellationException` (an `IllegalStateException`, as on the JVM) and its subclass |
+
+- **Structured only.** `GlobalScope`, `CoroutineScope(context)`, a free `Job()`, `CoroutineName`, `CoroutineExceptionHandler`, `CoroutineStart` and `+` on contexts are not declared (an unresolved reference). Unstructured work is a plain `go { }`.
+- **The first failure wins.** A coroutine that throws (an exception, or a Go panic, which is converted as a `catch` converts it) cancels its scope: its siblings stop at their next suspension point, the scope waits for them, and `coroutineScope` / `runBlocking` throw **the same exception object** in the calling goroutine. The stack of that exception is the child's (where it was made), so a trace shows the real origin. Later failures are in its `suppressed`; the exception of the scope's own block is a failure like any other. A failing `async` also fails the scope, even when its `await()` is caught.
+- **A `CancellationException` is not a failure.** A child that ends because it was cancelled does not cancel its parent, and the cancellation exception that it throws is never reported as the scope's exception. A coroutine that throws a `CancellationException` itself ends only itself. A coroutine that is launched into a scope that is cancelled already never runs.
+- **`supervisorScope`:** a failing child does not cancel the scope or its siblings. A failing `launch` is printed as an uncaught exception (`Exception in thread "main" …` and the trace, on the standard error) and everything else goes on; a failing `async` only throws at its `await()`. An exception of the supervisor's own block fails the scope normally.
+- **`await()` and `join()`** throw a `CancellationException` when the *caller* is cancelled while it waits; `join` does not throw the failure of the coroutine it waits for (the scope does), `await` does. When the caller is cancelled because the awaited coroutine itself failed, `await` throws that failure.
+- **`catch (e: Exception)` catches the cancellation.** As on the JVM, `CancellationException` is an `IllegalStateException`, so a `catch (e: Exception)` (or `catch (e: IllegalStateException)`, `RuntimeException`) around a suspension point swallows the cancellation of the coroutine; a `catch` that is not meant to end the coroutine must rethrow it (`catch (e: CancellationException) { throw e }` before the general one). Golden `cancellation_exception_catch` shows both.
+- A scope block whose last statement is `throw` has the result type `Nothing`, which has no Go form (Q257): write `coroutineScope<Unit> { … throw … }`.
+
+### Coroutines: cancellation, `delay`, timeouts (P-29, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
+
+Cancellation is **cooperative**: it is the `context.Context` that every suspend function passes on, and only a suspension point looks at it. `delay`, `yield`, `join`, `await`, `ensureActive()` and every other `rt` primitive that blocks throw a `CancellationException` when the context is cancelled; **Go cannot interrupt a CPU loop**, so a loop that never suspends must poll `isActive` (or call `ensureActive()`), or it never stops.
+
+| Kotlin | Go |
+|---|---|
+| `delay(ms)` | `rt.Delay(ctx, ms)`: a timer and a `select` on `ctx.Done()`; the timer is stopped on every way out (no leak). `delay(0)` only checks the cancellation |
+| `yield()` | `rt.Yield(ctx)` (`runtime.Gosched` after the cancellation check) |
+| `isActive` (in a scope block), `ensureActive()` | `this.IsActive()`, `this.EnsureActive()`; `currentCoroutineContext().isActive` / `.ensureActive()` are `rt.IsActive(rt.CurrentContext(ctx))`, `rt.EnsureActive(…)` |
+| `withTimeout(ms) { }` | `rt.WithTimeout(ctx, ms, …)`: a scope like `coroutineScope` that is cancelled after `ms` milliseconds and throws a `TimeoutCancellationException` (`Timed out waiting for 50 ms`) |
+| `withTimeoutOrNull(ms) { }` | the same, the result is `null` on a timeout (`rt.WithTimeoutPair`) |
+| `withContext(Dispatchers.IO) { }` | `rt.WithContext(ctx, rt.DispatchersIO, …)`: a scope; the dispatcher is ignored |
+| `withContext(NonCancellable) { }` | `rt.WithContext(ctx, rt.NonCancellable, …)`: the block gets `context.WithoutCancel(ctx)`, so a `finally` of a cancelled coroutine can still suspend |
+
+- A timeout of an inner `withTimeout` cancels only its own scope, never the outer one. An outer deadline reaches through the inner scopes: the exception that comes out is the outer one. A timeout is only noticed at a suspension point of the block; its children are cancelled and have finished when the exception arrives. `withTimeout(0)` throws at once, without running the block.
+- **Dispatchers:** `Dispatchers.Default`, `.IO` and `.Unconfined` exist and are **ignored** (`launch(Dispatchers.IO) { }`, `async(Dispatchers.Default) { }`, `withContext(Dispatchers.IO) { }` compile and run on the goroutine tree as usual); there is no `Dispatchers.Main` and no `newSingleThreadContext`. A `CoroutineContext` is the Go `context.Context` (`coroutineContext` of a scope, `currentCoroutineContext()`); it has no elements.
+- In a `finally` block of a cancelled coroutine every plain suspension point throws at once (the context is cancelled); wrap the cleanup in `withContext(NonCancellable) { … }`.
+- `delay` and the timeouts take milliseconds as `Long` (no `Duration`, Q263). There is no virtual time: tests synchronise with `join` / `await` / channels and use `delay` only for "much longer than the test".
 
 ### Go binding stubs (S5-04)
 

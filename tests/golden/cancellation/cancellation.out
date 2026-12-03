@@ -1,0 +1,16 @@
+sleeper cancelled: Job was cancelled
+sleeper cancelled=true completed=true
+poller left its loop
+polled at least once: true
+worker stopped by ensureActive
+timeout: Timed out waiting for 50 ms
+in time
+late=null early=early
+plain cleanup was cancelled
+careful cleanup finished
+42
+unconfined launch
+default
+true
+true
+done

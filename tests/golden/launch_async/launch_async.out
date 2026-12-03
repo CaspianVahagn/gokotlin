@@ -1,0 +1,10 @@
+first=9 second=16
+completed=true cancelled=false value=done
+w1:25
+producer active=false
+side effect
+[1, 4, 9]
+[1, 2]
+joined true
+out=29
+cancelled=true active=false

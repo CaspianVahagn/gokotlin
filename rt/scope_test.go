@@ -61,8 +61,10 @@ func TestRunBlockingPanicGoesOn(t *testing.T) {
 	for _, tc := range tests {
 		func() {
 			defer func() {
-				if r := recover(); r != "boom" {
-					t.Errorf("%s: recovered %v, want boom", tc.name, r)
+				// a panic that is not an exception is seen as one, as `catch` sees it
+				th, ok := recover().(Throwable)
+				if !ok || th.Message() == nil || *th.Message() != "boom" {
+					t.Errorf("%s: recovered %v, want an exception with the message boom", tc.name, th)
 				}
 			}()
 			tc.run()

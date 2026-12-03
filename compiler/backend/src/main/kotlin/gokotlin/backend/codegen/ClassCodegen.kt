@@ -442,6 +442,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (value == null) { host.unsupported(e, "companion object of ${(c.parent as? IrClass)?.name} used as a value (S3-03; only a companion that implements an interface is a value, P-21)"); return null }
             return QualifiedName.expr(value, host.pos(e))
         }
+        // `NonCancellable` (ADR-0029, P-29) is the value `rt.NonCancellable`
+        if (c.kotlinFqName.asString() == "kotlinx.coroutines.NonCancellable") return Selector(Ident(host.importPkg(Templates.RT)), "NonCancellable", host.pos(e))
         if (!isUserClass(c)) { host.unsupported(e, "object ${c.name} outside of the user's code or not generated"); return null }
         val p = host.pos(e)
         val global = names.objectGlobal(c) ?: run { host.unsupported(e, "object ${c.name} has no Go name"); return null }

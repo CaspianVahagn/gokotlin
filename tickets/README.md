@@ -172,8 +172,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |
 | [ ] | P-26 | Struct type arguments of Go generics, type-set constraints, `fResult` on interfaces, open classes implementing Go interfaces (split from P-19) | P-19 | research → scout |
 | [x] | P-27 | Coroutines 1: `suspend` as `func(ctx context.Context, …)`, suspend lambdas, `runBlocking`, `suspend fun main` (ADR-0029) | ADR-0029 accepted | scout |
-| [ ] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
-| [ ] | P-29 | Coroutines 3: `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
+| [x] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
+| [x] | P-29 | Coroutines 3: `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
 | [ ] | P-30 | Coroutines 4: `Channel<T>` over Go channels, `produce`, Q154 variance | P-28, P-31 | scout |
 | [x] | P-31 | Coroutines 0: inline `select` with non-local `return` / `break` / `continue` (Q153; independent, first) | S5-06 | scout |
 | [ ] | P-32 | Coroutines 5: `Mutex`, `withLock` | P-28 | drone |

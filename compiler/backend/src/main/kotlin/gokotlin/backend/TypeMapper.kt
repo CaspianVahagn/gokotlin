@@ -62,7 +62,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -324,8 +324,17 @@ object TypeMapper {
         "NotImplementedError", "UninitializedPropertyAccessException", "GoError", "LinkageError", "ExceptionInInitializerError", "NoClassDefFoundError",
     )
 
+    private val COROUTINE_CONTEXTS: Set<String> = linkedSetOf("kotlinx.coroutines.CoroutineContext", "kotlinx.coroutines.CoroutineDispatcher", "kotlinx.coroutines.NonCancellable")
+
+    /** The exception classes of `kotlinx.coroutines` (stdlib/src/kotlinx/coroutines/Coroutines.kt, ADR-0029), each the Go interface of the same name in `rt`. */
+    private val COROUTINE_EXCEPTIONS: Set<String> = linkedSetOf("kotlinx.coroutines.CancellationException", "kotlinx.coroutines.TimeoutCancellationException")
+
     /** The name of the `rt` type of a stdlib exception class, or null for any other class. */
-    fun exceptionName(c: IrClass): String? = c.kotlinFqName.asString().removePrefix("kotlin.").takeIf { c.kotlinFqName.asString().startsWith("kotlin.") && "." !in it && it in EXCEPTIONS }
+    fun exceptionName(c: IrClass): String? {
+        val fq = c.kotlinFqName.asString()
+        if (fq in COROUTINE_EXCEPTIONS) return fq.removePrefix("kotlinx.coroutines.")
+        return fq.removePrefix("kotlin.").takeIf { fq.startsWith("kotlin.") && "." !in it && it in EXCEPTIONS }
+    }
 
     /** The stdlib exception class a type is an instance of (nullable or not), or null. */
     fun exceptionClass(type: IrType): IrClass? = ((type as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner)?.takeIf { exceptionName(it) != null }
@@ -351,6 +360,18 @@ object TypeMapper {
 
     /** True for `kotlin.Chan`, `RecvChan` and `SendChan`, nullable or not. */
     fun isChan(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in CHANS
+
+    /** `Job` (P-28) is the Go interface `rt.Job` (a `Deferred` is one too): `nil` is null. */
+    private fun jobType(type: IrType): GoType? =
+        if ((type as? IrSimpleType)?.classFqName?.asString() == "kotlinx.coroutines.Job") GoType.Named("rt", "Job") else null
+
+    /** `Deferred<T>` (P-28) is the Go pointer to `rt.Deferred[T]`, the Job with a result of rt/job.go; `Deferred<Unit>` is `*rt.Deferred[struct{}]`. */
+    private fun deferredType(type: IrType): GoType? {
+        if ((type as? IrSimpleType)?.classFqName?.asString() != "kotlinx.coroutines.Deferred") return null
+        if (type !is IrSimpleType) return null
+        val arg = (type.arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Pointer(GoType.Named("rt", "Deferred", listOf(typeArgument(arg) ?: return null)))
+    }
 
     /** `Lazy<T>` (S3-16) is the Go pointer to `rt.Lazy[T]`, the box of rt/lazy.go; the reads of its value are `Get()` (stdlib/src/kotlin/Lazy.kt). */
     private fun lazyType(type: IrType): GoType? {
@@ -651,6 +672,8 @@ object TypeMapper {
         ?: if (fq == "gokotlin.sync.WaitGroup") GoType.Pointer(GoType.Named("sync", "WaitGroup")) else null
         // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)
         ?: if (fq == "kotlinx.coroutines.CoroutineScope") GoType.Pointer(GoType.Named("rt", "Scope")) else null
+        // P-29: a `CoroutineContext` (a dispatcher, `NonCancellable` too) is the Go `context.Context`
+        ?: if (fq in COROUTINE_CONTEXTS) contextType() else null
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }

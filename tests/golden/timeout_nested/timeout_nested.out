@@ -1,0 +1,12 @@
+inner result=null, outer active=true
+inner timeout caught: Timed out waiting for 50 ms
+outer still active=true
+outer result
+outer timeout: Timed out waiting for 50 ms
+child cancelled
+after the child: Timed out waiting for 50 ms
+inner=null
+outer null: null
+zero: Timed out waiting for 0 ms
+own failure: the block's own failure, timeout=false
+timed out 3 times

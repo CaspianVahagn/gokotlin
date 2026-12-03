@@ -1,0 +1,10 @@
+swallowed: Job was cancelled
+swallower continues
+swallower cancelled=true
+polite: cleaning up
+polite: finally
+polite cancelled=true
+is IllegalStateException=true is RuntimeException=true is Timeout=false
+sibling is not affected
+scope completed
+caught block stopped
