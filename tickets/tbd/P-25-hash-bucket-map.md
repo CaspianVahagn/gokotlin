@@ -21,3 +21,5 @@ Keys that a Go map cannot compare (lists, data classes with non-comparable field
 
 ## Notes
 Only start when a program needs it (owner decision 2026-12-03: option (a) of P-18 first).
+
+**Deferred (owner decision 2026-12-03): after the alpha phase, or with alpha.2 at the earliest.** Until then a non-comparable key (a `List`, a data class with a `List` / `Double` / nullable field, a class with its own `equals`) is a compile-time diagnostic (ADR-0024); workarounds: a data class of comparable fields, a `joinToString` string key, a value class.

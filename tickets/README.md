@@ -145,11 +145,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-01 | Export to Go (S6) | R-01 | scout |
+| [ ] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, research done (ADR-0030 proposed 2026-12-03, owner decisions pending) | R-01 | umbrella |
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
-| [ ] | P-03 | Full gokt CLI and gokt.yaml | R-01 | scout |
-| [ ] | P-04 | Incremental builds and compile performance | R-01 | scout |
-| [ ] | P-05 | CI (Woodpecker, arm64, ADR-0022) and Go version matrix | R-01 | drone |
+| [ ] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (owner decision: `gokt.yaml` vs Gradle extension); `test` split to P-45, `api-dump` is P-43 | R-01, owner decision | scout |
+| [ ] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
+| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01, owner decisions (runner capacity, secrets) | scout |
 | [x] | P-06 | Sequences | R-01 | scout |
 | [x] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |
@@ -170,7 +170,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |
 | [x] | P-24 | Everyday stdlib/operator gaps: string `<` / `compareTo`, `isNotEmpty`, `toSet`, set `filter`, map `entries` / `forEach`, descending sorts (Q205-Q207) | P-22 | scout |
 | [ ] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |
-| [ ] | P-26 | Struct type arguments of Go generics, type-set constraints, `fResult` on interfaces, open classes implementing Go interfaces (split from P-19) | P-19 | research → scout |
+| [ ] | P-26 | Struct type arguments and type-set constraints of Go generics, `fResult` on interfaces (split from P-19; open classes -> P-46, conversions -> P-47) | P-19 | scout |
 | [x] | P-27 | Coroutines 1: `suspend` as `func(ctx context.Context, …)`, suspend lambdas, `runBlocking`, `suspend fun main` (ADR-0029) | ADR-0029 accepted | scout |
 | [x] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
 | [x] | P-29 | Coroutines 3: `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
@@ -181,3 +181,17 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
 | [x] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33, P-36 | scout |
 | [x] | P-36 | Codegen papercuts from the coroutine work: trailing `return` (Q255), `Nothing` results (Q257), Unit branch as a value (Q258) | P-28 | scout |
+| [ ] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
+| [ ] | P-38 | Export 2: default parameters, `@GoOverloads` (S6.3) | P-37, ADR-0030 #9 | scout |
+| [ ] | P-39 | Export 3: `@Throws` -> `(T, error)` wrappers (S6.4) | P-37, ADR-0030 #5 #6 | scout |
+| [ ] | P-40 | Export 4: constructors, properties, interfaces, sealed, collections, nullables, `MutableList` (S6.5, Q64) | P-37, ADR-0030 #7 #12 #15 | scout |
+| [ ] | P-41 | Export 5: open classes and default-body interfaces across packages, the Go-subclass nil trap (Q174 Q283) | P-37, ADR-0030 #8 | scout |
+| [ ] | P-42 | Export 6: `suspend` functions seen from Go, cancellation (S6.6) | P-37, P-39, ADR-0030 #6 | scout |
+| [ ] | P-43 | Export 7: `gokt api-dump` / `api-check`, `api.txt` (S6.8) | P-37, ADR-0030 #13 | scout |
+| [ ] | P-44 | Export 8: `gokt export`, pure-Go `tests/interop/consumer` without JDK (S6.7, S6.9) | P-37, P-43, ADR-0030 #10 #11 #12 | scout |
+| [ ] | P-45 | `kotlin.test` and `gokt test`: `@Test` to `TestX(t *testing.T)` in `_test.go` (ADR-0031 Proposed; from P-03) | R-01, P-03, owner decision | research → scout |
+| [ ] | P-46 | Open classes and Kotlin interfaces implementing Go interfaces (Q164; from P-26) | P-19 | research → scout |
+| [ ] | P-47 | Remaining Go conversions (arrays, `func() error`, `*int32`, opaque by value, fResult of converted results) and `===` of Go errors (Q160 Q162; from P-26) | P-19 | scout |
+| [ ] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
+| [ ] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 Proposed; from P-04) | P-04, owner decision | research → scout |
+| [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05, owner decision | research → scout |
