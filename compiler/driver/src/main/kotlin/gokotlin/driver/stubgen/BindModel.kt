@@ -71,6 +71,37 @@ class BindPackage(
     }
 }
 
+/**
+ * The import paths of the Go packages that the exported API of [this] names in a type (a parameter, a result, a field, an embedded type, a constraint, the type
+ * arguments of those), other than the package itself and the predeclared ones; sorted. The rule of the transitive binding (P-19, Q156): it depends on the API of
+ * the package alone, never on which members a program uses, so the binding cache stays stable.
+ */
+fun BindPackage.referencedPackages(): List<String> {
+    val found = java.util.TreeSet<String>()
+    fun ref(t: TypeRef?) {
+        if (t == null) return
+        if (t.kind == "named" && t.pkg.isNotEmpty() && t.pkg != path) found += t.pkg
+        t.args.forEach(::ref); ref(t.elem); ref(t.key)
+        t.params.forEach { ref(it.type) }; t.results.forEach { ref(it.type) }
+        t.fields.forEach { ref(it.type) }
+        t.methods.forEach { m -> m.params.forEach { ref(it.type) }; m.results.forEach { ref(it.type) } }
+        t.embeds.forEach(::ref)
+        t.unions.forEach { u -> u.forEach { ref(it.type) } }
+    }
+    for (t in types) {
+        ref(t.underlying)
+        t.typeParams.forEach { ref(it.constraint) }
+        t.fields.forEach { ref(it.type) }
+        t.methods.forEach { m -> m.params.forEach { ref(it.type) }; m.results.forEach { ref(it.type) } }
+    }
+    for (f in funcs) {
+        f.typeParams.forEach { ref(it.constraint) }
+        f.params.forEach { ref(it.type) }; f.results.forEach { ref(it.type) }
+    }
+    values.forEach { ref(it.type) }
+    return found.toList()
+}
+
 class BindType(
     val name: String,
     /** struct|interface|named|alias */

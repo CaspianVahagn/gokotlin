@@ -61,7 +61,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun isAliasable(t: BindType): Boolean {
         val u = t.underlying?.takeIf { it.kind == "func" || it.kind == "map" || it.kind == "slice" } ?: return false
         if (t.kind != "named" || t.typeParams.isNotEmpty() || u.variadic || !t.methods.all { isHook(it.name) }) return false
-        return try { types.conv(u).isEmpty().also { types.map(u, Pos.PARAM) } } catch (e: Unmappable) { false }
+        return try { types.conv(u).isEmpty().also { types.map(u, Pos.ELEMENT) } } catch (e: Unmappable) { false }
     }
 
     /** A method that exists for Go's own machinery (encoders call it), not for the program. */
@@ -103,7 +103,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     private fun alias(t: BindType): String {
-        val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.PARAM)
+        val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.ELEMENT)
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
         sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${if (t.kind == "named") "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\") " else ""}${target.removeSuffix("?").ifEmpty { target }}")
@@ -253,7 +253,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             while (!used.add(name)) name += "_"
             if (c.variadic && i == c.params.lastIndex) {
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
-                "vararg $name: ${types.map(elem, pos)}"
+                "vararg $name: ${types.map(elem, if (received) Pos.RECEIVED else Pos.ELEMENT)}"
             } else "$name: ${types.map(p.type, pos)}"
         }.joinToString(", ")
         val error = c.results.lastOrNull()?.type?.isError == true
@@ -311,7 +311,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
 
     /** A constant of a basic type is a `const val`; one of a named Go type (`SameSite`) has no Kotlin literal and is an external property. */
     private fun constant(v: BindValue): String {
-        val type = types.map(v.type, Pos.PARAM)
+        val type = types.map(v.type, Pos.ELEMENT)
         val name = top.claim(v.name, v.name)
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
@@ -365,7 +365,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
                 c.pkg.isEmpty() -> null
                 decl != null && decl.underlying?.unions?.isNotEmpty() == true -> throw Unmappable("the type-set constraint ${c.pkg}.${c.name}")
                 decl == null -> null
-                else -> types.map(c, Pos.PARAM).removeSuffix("?")
+                else -> types.map(c, Pos.ELEMENT).removeSuffix("?")
             }
         }
         else -> throw Unmappable("constraint kind '${c.kind}'")

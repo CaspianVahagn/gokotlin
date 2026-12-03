@@ -1,13 +1,8 @@
 import go.bytes.*
-import go.math.bits.*
 import go.sync.atomic.*
 
 fun main() {
-    // Go generics, results that need a conversion each and types that no conversion handles are reported, not guessed
-    val p = Pointer<String>()
+    // a class as the type argument of a generic Go type: Kotlin holds the struct as a pointer, Go instantiates it by value (Q159), so it is reported, not guessed
+    val p = Pointer<Buffer>()
     println(p)
-    val (hi, lo) = mul32(3u, 4u)
-    println("$hi $lo")
-    val j = join(listOf(), listOf())
-    println(j.size)
 }

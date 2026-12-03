@@ -141,6 +141,30 @@ func Bytes(b []int8) []byte {
 	return unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
 }
 
+// BytesList is the Kotlin `List<List<Byte>>`, a `[][]int8`, as the Go `[][]byte` (the outer slice is a copy, the byte slices share their memory).
+func BytesList(b [][]int8) [][]byte {
+	if b == nil {
+		return nil
+	}
+	out := make([][]byte, len(b))
+	for i, x := range b {
+		out[i] = Bytes(x)
+	}
+	return out
+}
+
+// Int8sList is the Go `[][]byte` b as the Kotlin `List<List<Byte>>`, a `[][]int8`.
+func Int8sList(b [][]byte) [][]int8 {
+	if b == nil {
+		return nil
+	}
+	out := make([][]int8, len(b))
+	for i, x := range b {
+		out[i] = Int8s(x)
+	}
+	return out
+}
+
 // EncodeToByteArray is Kotlin's `String.encodeToByteArray()`: the UTF-8 bytes of s (a copy).
 func EncodeToByteArray(s string) []int8 { return Int8s([]byte(s)) }
 

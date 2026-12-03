@@ -5,8 +5,11 @@ class Unmappable(val reason: String) : Exception(reason, null, false, false)
 
 /** Where a Go type is written: decides nullability and the collection kind (`[]T` is `List<T>` in a parameter or result, `MutableList<T>` in a field or variable, ADR-0009). */
 enum class Pos {
-    /** A parameter of a function or method that Kotlin calls: a pointer is non-null, an interface may be `nil` (`http.ListenAndServe(addr, nil)`). */
+    /** A parameter of a function or method that Kotlin calls: a pointer is nullable (`T?`, P-19 Q158: Go may take `nil` there, a non-null argument needs no check), so is an interface (`http.ListenAndServe(addr, nil)`). */
     PARAM,
+
+    /** A type nested in another (an element, a key, a type argument, an alias target, a constraint, the type of a variable): a pointer is non-null, as `[]*T` holds non-nil pointers. */
+    ELEMENT,
 
     /** A value that Go hands to Kotlin code that implements or receives a call (a parameter of a Go callback or of an interface method): never `null` unless Go's type is `error` or `any`. */
     RECEIVED,
@@ -59,14 +62,14 @@ class TypeMapper(
         "typeparam" -> NameMapper.escape(t.name)
         "pointer" -> pointer(t, pos)
         "slice" -> slice(t, pos)
-        "array" -> "${std("Array")}<${map(t.elem!!, Pos.PARAM)}>"
+        "array" -> "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
         "map" -> {
             val kind = if (pos == Pos.FIELD) "MutableMap" else "Map"
-            "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.PARAM)}, ${map(t.elem!!, Pos.PARAM)}>"
+            "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.ELEMENT)}, ${map(t.elem!!, Pos.ELEMENT)}>"
         }
         "chan" -> {
             val name = when (t.dir) { "recv" -> "RecvChan"; "send" -> "SendChan"; else -> "Chan" }
-            nullable("${std(name)}<${map(t.elem!!, Pos.PARAM)}>", pos)
+            nullable("${std(name)}<${map(t.elem!!, Pos.ELEMENT)}>", pos)
         }
         "func" -> function(t, pos)
         "interface" -> if (t.methods.isEmpty() && t.embeds.isEmpty() && t.unions.isEmpty()) "${std("Any")}?" else throw Unmappable("an interface type written in place")
@@ -76,7 +79,10 @@ class TypeMapper(
     }
 
     /** `nil` is plausible in a result or a field, not in a parameter. */
-    private fun nullable(text: String, pos: Pos): String = if (pos == Pos.PARAM || pos == Pos.RECEIVED) text else "$text?"
+    private fun nullable(text: String, pos: Pos): String = if (pos == Pos.ELEMENT || pos == Pos.RECEIVED || pos == Pos.PARAM) text else "$text?"
+
+    /** A pointer is nullable in a parameter that Kotlin passes (Q158), a result and a field; not where Go hands one to Kotlin code (RECEIVED) or inside another type. */
+    private fun nullablePointer(text: String, pos: Pos): String = if (pos == Pos.ELEMENT || pos == Pos.RECEIVED) text else "$text?"
 
     private fun basic(name: String): String = when (name) {
         "bool", "untyped bool" -> std("Boolean")
@@ -107,7 +113,7 @@ class TypeMapper(
         }
         val decl = index.type(t.pkg, t.name)
         if (decl == null) opaque.add(t.pkg, t.name, t.args.size)
-        val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.PARAM) }
+        val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.ELEMENT) }
         val text = NameMapper.qualified(t.pkg, t.name, pkg) + args
         return if (decl != null && isNilable(decl) && pos != Pos.RECEIVED) "$text?" else text
     }
@@ -120,16 +126,16 @@ class TypeMapper(
         val e = t.elem!!
         return when (e.kind) {
             // a pointer to a value type is the nullable type in gokotlin (`Int?` is `*int`), to a slice it is the `MutableList` itself (ADR-0004)
-            "basic" -> map(e, Pos.PARAM) + "?"
-            "slice" -> nullable("${std("MutableList", "kotlin.collections")}<${map(e.elem!!, Pos.PARAM)}>", pos)
+            "basic" -> map(e, Pos.ELEMENT) + "?"
+            "slice" -> nullablePointer("${std("MutableList", "kotlin.collections")}<${map(e.elem!!, Pos.ELEMENT)}>", pos)
             "named" -> {
                 if (e.pkg.isEmpty()) throw Unmappable("pointer to the predeclared type '${e.name}'")
                 val decl = index.type(e.pkg, e.name)
                 if (decl != null && decl.kind == "interface") throw Unmappable("pointer to an interface")
                 if (decl != null && decl.kind == "alias") throw Unmappable("pointer to the alias ${e.name}")
-                nullable(map(e, Pos.PARAM).removeSuffix("?"), pos)
+                nullablePointer(map(e, Pos.ELEMENT).removeSuffix("?"), pos)
             }
-            "typeparam" -> nullable(map(e, Pos.PARAM), pos)
+            "typeparam" -> nullablePointer(map(e, Pos.ELEMENT), pos)
             else -> throw Unmappable("pointer to a ${e.kind} type")
         }
     }
@@ -137,7 +143,7 @@ class TypeMapper(
     private fun slice(t: TypeRef, pos: Pos): String {
         val kind = if (pos == Pos.FIELD) "MutableList" else "List"
         // a `[]byte` is `List<Byte>` (S5-07: the `[]int8` that `String.encodeToByteArray()` and `ByteArray.decodeToString()` work on), not `List<UByte>`
-        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.PARAM)
+        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.ELEMENT)
         return "${std(kind, "kotlin.collections")}<$elem>"
     }
 
@@ -148,7 +154,7 @@ class TypeMapper(
         val params = t.params.joinToString(", ") { map(it.type, Pos.RECEIVED) }
         val ret = tuple(t.results.map { map(it.type, Pos.RESULT) })
         val text = "($params) -> $ret"
-        return if (pos == Pos.PARAM || pos == Pos.RECEIVED) text else "($text)?"
+        return if (pos == Pos.PARAM || pos == Pos.ELEMENT || pos == Pos.RECEIVED) text else "($text)?"
     }
 
     /** The Kotlin return type for [values]: `Unit`, the type, a `Pair` or a `Triple`. */
@@ -178,6 +184,8 @@ class TypeMapper(
             when {
                 e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty() -> index.type(e.pkg, e.name).let { d -> if (d == null || d.kind == "struct") "" else "!" }
                 e.kind == "basic" || e.kind == "slice" -> if (conv(e).isEmpty()) "" else "!"
+                // `*T` of a generic type (`atomic.Pointer[T].Load`): the nullable `T?`, the same Go type for a `T` that is not a struct (a class argument is reported at the call, Q159)
+                e.kind == "typeparam" -> ""
                 else -> "!"
             }
         }
@@ -185,6 +193,8 @@ class TypeMapper(
             val e = t.elem!!
             when {
                 isByte(e) -> "bytes"
+                // `[][]byte` (`bytes.Join`): the list of byte lists, converted element by element
+                e.kind == "slice" && isByte(e.elem!!) -> "bytes2"
                 conv(e).isEmpty() -> ""
                 else -> "!"
             }

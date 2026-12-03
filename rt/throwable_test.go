@@ -225,3 +225,26 @@ func TestLateinitFailed(t *testing.T) {
 	}()
 	LateinitFailed("name")
 }
+
+func TestGoErrorEquals(t *testing.T) {
+	e1, e2 := errors.New("x"), errors.New("x")
+	for _, tc := range []struct {
+		name string
+		a, b GoError
+		want bool
+	}{
+		{"two wrappers of one error", NewGoError(e1), NewGoError(e1), true},
+		{"two errors with one text", NewGoError(e1), NewGoError(e2), false},
+		{"the same wrapper", WrapError(e1), WrapError(e1), true},
+	} {
+		if got := Equals(tc.a, tc.b); got != tc.want {
+			t.Errorf("%s: Equals = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	if NewGoError(e1).(Hasher).HashCode() != NewGoError(e1).(Hasher).HashCode() {
+		t.Errorf("equal errors must hash equally")
+	}
+	if NewGoError(e1).(*GoErrorBase).Equals(Ptr(1)) {
+		t.Errorf("a GoError is not equal to a number")
+	}
+}

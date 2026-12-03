@@ -684,6 +684,28 @@ func (b *GoErrorBase) Err() error { return b.err }
 // Unwrap is the wrapped error.
 func (b *GoErrorBase) Unwrap() error { return b.err }
 
+// Equals is Kotlin's `==` of two Go errors (P-19, Q162): the wrapper is made at every read of a Go `error` value, so two reads of `io.EOF` are two wrappers; they are equal
+// when they wrap the same error (Go's `==` of the two errors, false for an error type that is not comparable).
+func (b *GoErrorBase) Equals(other any) bool {
+	o, ok := other.(GoError)
+	if !ok || o == nil {
+		return false
+	}
+	if g, ok := other.(*GoErrorBase); ok && g == b {
+		return true
+	}
+	return sameError(b.err, o.Err())
+}
+
+// HashCode is the hash of the text of the error: equal errors have equal texts, so it is consistent with Equals.
+func (b *GoErrorBase) HashCode() int { return HashString(b.err.Error()) }
+
+// sameError is `a == b` of two errors, false when they are not comparable (Go would panic).
+func sameError(a, b error) bool {
+	defer func() { _ = recover() }()
+	return a == b
+}
+
 // NewGoError wraps err; its message is the text of err.
 func NewGoError(err error) GoError {
 	b := &GoErrorBase{err: err}

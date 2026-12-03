@@ -109,7 +109,7 @@ class StubGeneratorTest {
             "@gokotlin.GoName(name = \"Wide\", pkg = \"p\", results = 1, params = \"int32,,\", returns = \"uint32\")",
             "@gokotlin.GoName(name = \"ByValue\", pkg = \"p\", results = 1, params = \"val,\", returns = \"val\")",
             "@gokotlin.GoName(name = \"Vary\", pkg = \"p\", params = \",int32\")",
-            "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"!,!,\")",
+            "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"bytes2,!,\")",
         )
         // `error` is a GoError? in Kotlin: the parameter and a result that is not the last one are converted, the last one is the exception
         assertHas(text, "@gokotlin.GoName(name = \"Err\", pkg = \"p\", error = true, results = 1, params = \"error\", returns = \"error\")")
@@ -174,18 +174,26 @@ class StubGeneratorTest {
 
     // ------------------------------------------------------------ pointers, structs, embedding
 
-    @Test fun `a pointer parameter is the type, a pointer result and field are nullable`() {
+    @Test fun `a pointer parameter, result and field are nullable, a pointer inside another type is not`() {
         val req = named("Request", "p")
         val text = one(
             "p", types = struct("Request", fields = field("Next", ptr(req)) + "," + field("Method", string)),
-            funcs = fn("Do", params = p("r", ptr(req)), results = p("", ptr(req))),
+            funcs = fn("Do", params = p("r", ptr(req)) + "," + p("rs", slice(ptr(req))) + "," + p("cb", func(params = p("x", ptr(req)))), results = p("", ptr(req))),
         )
-        assertHas(text, "public var next: Request?", "public var method: String", "fun `do`(r: Request): Request?")
+        assertHas(text, "public var next: Request?", "public var method: String", "fun `do`(r: Request?, rs: List<Request>, cb: (Request) -> Unit): Request?")
+    }
+
+    @Test fun `a package names the packages of its exported API once, not itself`() {
+        val bound = BindPackage.parse(pkg(
+            "p", types = struct("T", fields = field("U", ptr(named("URL", "net/url"))) + "," + field("Self", ptr(named("T", "p")))),
+            funcs = fn("F", params = p("c", named("Conn", "net")) + "," + p("e", func(params = p("x", named("Time", "time")))), results = p("", slice(named("X", "a/b")))),
+        ))
+        assertEquals(listOf("a/b", "net", "net/url", "time"), bound.referencedPackages())
     }
 
     @Test fun `a pointer to a basic type is the nullable Kotlin type and a pointer to a slice a MutableList`() {
         val text = one("p", funcs = fn("F", params = p("a", ptr(int)) + "," + p("b", ptr(slice(string))), results = p("", ptr(string))))
-        assertHas(text, "fun f(a: Int?, b: MutableList<String>): String?")
+        assertHas(text, "fun f(a: Int?, b: MutableList<String>?): String?")
     }
 
     @Test fun `a struct is a class with a zero value constructor and copy`() {
@@ -458,7 +466,7 @@ class StubGeneratorTest {
 
     @Test fun `a package type with a standard name makes the standard type qualified`() {
         val text = one("math/big", types = struct("Int", methods = method("Cmp", params = p("y", ptr(named("Int", "math/big"))), results = p("", int))))
-        assertHas(text, "public fun cmp(y: Int): kotlin.Int")
+        assertHas(text, "public fun cmp(y: Int?): kotlin.Int")
     }
 
     // ------------------------------------------------------------ determinism, header, files

@@ -1354,7 +1354,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             // a Go interface of a binding stub (S5-08): a final class only (an open class would need the wrappers on its base struct and its `self`)
             c.kind == ClassKind.CLASS && (TypeMapper.isOpenClass(c) || c.typeParameters.isNotEmpty()) && GoImplements.interfaces(c).isNotEmpty() ->
                 no("${if (TypeMapper.isOpenClass(c)) "open" else "generic"} class ${c.name} that implements a Go interface (S5-08: only a final class that is not generic does)")
-            c.kind != ClassKind.CLASS && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class does)")
+            // an `object` is a final class with one instance (P-19, Q164): its pointer is the value that Go sees
+            c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class or an object does)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null && TypeMapper.goClass(it)?.let { g -> GoStub.isInterface(g) } != true } ->
                 no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true

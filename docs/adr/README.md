@@ -37,3 +37,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0022 | v02-tooling-scope-and-identifiers | Accepted | S8-05 |
 | 0023 | sequences | Accepted | P-06 |
 | 0024 | map-keys-data-classes | Accepted | P-18 |
+| 0025 | go-generics-transitive-binding | Accepted | P-19 |

@@ -1,3 +1,1 @@
-go_unsupported.kt:7:13: error: unsupported: the zero value of the generic Go type Pointer (Go type arguments: a follow-up of S5-07)
-go_unsupported.kt:9:20: error: unsupported: call of the Go Mul32 with several results that need a conversion (S5-07 follow-up)
-go_unsupported.kt:11:13: error: unsupported: call of the Go Join: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)
+go_unsupported.kt:6:13: error: unsupported: the type argument go.bytes.Buffer of the generic Go type Pointer: a class is a pointer in Kotlin and a struct by value in Go, so the instantiation would differ (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)

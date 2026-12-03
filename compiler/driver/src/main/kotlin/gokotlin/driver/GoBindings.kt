@@ -2,6 +2,7 @@ package gokotlin.driver
 
 import gokotlin.driver.stubgen.NameMapper
 import gokotlin.driver.stubgen.StubGenerator
+import gokotlin.driver.stubgen.referencedPackages
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -18,6 +19,8 @@ class GoBindings(
     private val workDir: Path,
     /** The Go module of a project (`gokt build`, S8-01): its `go.mod` decides the cache key and its required modules are bound too. Null: the offline module of a golden case. */
     private val moduleDir: Path? = null,
+    /** Bind the packages that the API of the imported ones names, one level deep (P-19, Q156, `bind.transitive: 0` of a later `gokt.yaml` switches it off). */
+    private val transitive: Boolean = System.getenv("GOKT_BIND_TRANSITIVE") != "0",
     private val log: (String) -> Unit = {},
 ) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
@@ -54,8 +57,28 @@ class GoBindings(
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
             val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
             if (extra.isNotEmpty()) json = cache.bind(module, (packages + extra).sorted())
+            // P-19 (Q156): the packages that the exported API of the bound packages names get full stubs too, one level deep (their own dependencies stay opaque), so a Go interface
+            // of another package (`net.Conn`) is an interface that Kotlin can implement. Decided by the API alone, not by the members the program calls: the cache keys do not move.
+            if (transitive) {
+                val bound = (packages + extra).toSet()
+                val deeper = referencedPackages(json).filter { it !in bound }
+                if (deeper.isNotEmpty()) {
+                    try { json = cache.bind(module, (packages + extra + deeper).sorted()) } catch (e: BindException) { log("transitive binding skipped: ${e.message?.lineSequence()?.firstOrNull()}") }
+                }
+            }
             return StubGenerator.generate(json, workDir.resolve("bindings").resolve(case))
         }
+    }
+
+    /**
+     * The packages named in the exported API of the packages of [json] ([referencedPackages]) that can be bound: standard packages and the packages of the modules of `go.mod`
+     * (a package of another module would have to be fetched; `unsafe` and `C` are no packages to bind), sorted.
+     */
+    private fun referencedPackages(json: List<Path>): List<String> {
+        val std = standardPackages()
+        val modules = moduleDir?.let { modules(it) }.orEmpty()
+        return json.flatMap { f -> gokotlin.driver.stubgen.BindPackage.parse(Files.readString(f)).referencedPackages() }.distinct().sorted()
+            .filter { it != "unsafe" && it != "C" && "/internal/" !in "/$it/" && !it.startsWith("vendor/") && (it in std || modules.any { m -> it == m || it.startsWith("$m/") }) }
     }
 
     /** The packages of the interfaces that the interface types of [json] implement (the interface-to-interface `implements` of `gokt-bind`), sorted. */

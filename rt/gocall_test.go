@@ -214,3 +214,29 @@ func TestTryConvertsRuntimeErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestBytesList(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		in   [][]byte
+	}{
+		{"two", [][]byte{[]byte("ab"), []byte("c")}},
+		{"empty", [][]byte{}},
+		{"with an empty element", [][]byte{{}, []byte("x")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			back := BytesList(Int8sList(tc.in))
+			if len(back) != len(tc.in) {
+				t.Fatalf("got %d elements, want %d", len(back), len(tc.in))
+			}
+			for i := range back {
+				if string(back[i]) != string(tc.in[i]) {
+					t.Errorf("element %d: got %q, want %q", i, back[i], tc.in[i])
+				}
+			}
+		})
+	}
+	if BytesList(nil) != nil || Int8sList(nil) != nil {
+		t.Errorf("nil must stay nil")
+	}
+}
