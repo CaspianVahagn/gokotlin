@@ -17,6 +17,7 @@ type Equaler interface {
 // pointer). A typed nil pointer is null too, so it never reaches the method of a nil receiver. Floats compare by their bits, as Kotlin's boxed
 // equals does: NaN equals NaN and -0.0 differs from 0.0 (Q105; the primitive `==` of statically typed Double operands stays IEEE).
 func Equals(a, b any) bool {
+	a, b = unOpt(a), unOpt(b)
 	if isNilValue(a) || isNilValue(b) {
 		return isNilValue(a) && isNilValue(b)
 	}
@@ -73,6 +74,7 @@ func EqualsRef[T comparable](a, b T) bool {
 // method of a value that has one, and the Kotlin text of the primitive types (a Double prints `5.0`, a Char its character). A class instance
 // without a toString prints `ClassName@hash` as Kotlin does, with the hex of HashCode (the identity hash, the address of the object, so it differs per run).
 func ToString(v any) string {
+	v = unOpt(v)
 	if isNilValue(v) {
 		return "null"
 	}
@@ -104,9 +106,18 @@ func ToString(v any) string {
 
 // isNilValue reports whether v is the nil interface or an interface holding a nil pointer, which both are Kotlin's null.
 func isNilValue(v any) bool {
+	v = unOpt(v)
 	if v == nil {
 		return true
 	}
 	rv := reflect.ValueOf(v)
 	return rv.Kind() == reflect.Pointer && rv.IsNil()
+}
+
+// unOpt is the value inside an Opt (nil when null), any other value as it is.
+func unOpt(v any) any {
+	if o, ok := v.(optValue); ok {
+		return o.optAny()
+	}
+	return v
 }

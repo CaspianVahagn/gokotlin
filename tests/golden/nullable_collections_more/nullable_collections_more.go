@@ -96,17 +96,17 @@ func (b *Box) Equals(other any) bool {
 
 //line nullable_collections_more.kt:3:1
 type Holder[T any] struct {
-	Value T
+	Value rt.Opt[T]
 }
 
 //line nullable_collections_more.kt:3:16
-func NewHolder[T any](value T) *Holder[T] {
+func NewHolder[T any](value rt.Opt[T]) *Holder[T] {
 //line nullable_collections_more.kt:3:16
 	return &Holder[T]{Value: value}
 }
 
 //line nullable_collections_more.kt:5:1
-func OrNull[T any](x T) T {
+func OrNull[T any](x rt.Opt[T]) rt.Opt[T] {
 //line nullable_collections_more.kt:5:30
 	return x
 }
@@ -195,10 +195,10 @@ func main() {
 	fmt.Println(rt.Equals(b, NewBox(nil, nil)))
 	fmt.Println(b.HashCode() == NewBox([]int{1}, nil).HashCode())
 	fmt.Println(b.Copy(nil, b.Index).String())
-	h := NewHolder[[]int](nil)
-	fmt.Println(rt.ToStringNull(h.Value))
-	fmt.Println(rt.ToStringNull(NewHolder([]int{2}).Value))
-	fmt.Println(rt.ToStringNull(OrNull[[]int](nil)))
+	h := NewHolder[[]int](rt.None[[]int]())
+	fmt.Println(rt.ToStringNull(h.Value.Value()))
+	fmt.Println(rt.ToStringNull(NewHolder[[]int](rt.Some([]int{2})).Value.Value()))
+	fmt.Println(rt.ToStringNull(OrNull[[]int](rt.None[[]int]()).Value()))
 	fmt.Println(Total([]int{1, 2, 3}))
 	fmt.Println(Total(nil))
 	fmt.Println(Describe(nil))
@@ -213,8 +213,7 @@ func main() {
 	fmt.Println(rt.ToStringNull(m["a"]))
 	_t1 := Xs
 //line nullable_collections_more.kt:43:9
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line nullable_collections_more.kt:43:9
 		_t2 := _t1
 //line nullable_collections_more.kt:43:15
@@ -229,8 +228,7 @@ var Xs []int = nil
 func Xs_2() {
 	_t1 := Xs
 //line nullable_collections_more.kt:47:9
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line nullable_collections_more.kt:47:9
 		_t2 := _t1
 //line nullable_collections_more.kt:47:15
@@ -240,8 +238,7 @@ func Xs_2() {
 	y := Xs
 	_t3 := Xs
 //line nullable_collections_more.kt:49:9
-	if _t3 == nil {
-	} else {
+	if _t3 != nil {
 //line nullable_collections_more.kt:49:9
 		_t4 := _t3
 //line nullable_collections_more.kt:49:9

@@ -44,8 +44,7 @@ func NewButton(onClick func()) *Button {
 func (b *Button) Press() {
 	_t1 := b.OnClick
 //line function_type_widening.kt:13:18
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line function_type_widening.kt:13:18
 		_t1()
 	}
@@ -117,8 +116,7 @@ func Orphan(f func() Shape) string {
 func Call(f func()) {
 	_t1 := f
 //line function_type_widening.kt:30:8
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line function_type_widening.kt:30:8
 		_t1()
 	}

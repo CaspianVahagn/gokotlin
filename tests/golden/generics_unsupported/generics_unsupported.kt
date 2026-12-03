@@ -14,7 +14,7 @@ class Box<T>(val v: T) {
     fun get(): T = v
 }
 
-class Opt<T>(val v: T?)
+class Opt<T>(val v: List<T?>)
 
 open class Holder<T>(val v: T) {
     fun <R> convert(x: R): R = x
@@ -28,12 +28,12 @@ fun <R> unit(f: () -> R): R = f()
 
 fun <K> keys(m: Map<K, Int>): Int = m.size
 
-fun peek(b: Box<out Fixed>): Any? = b.get()
+fun peek(b: Box<in Fixed>): Any? = b.get()
 
 fun main() {
     fun <T> local(x: T): T = x
     println(local(1))
-    val o = Opt<Int>(1)
+    val o = Opt<Int>(listOf(1))
     println(o.v)
     println(unit { println("x") })
 }

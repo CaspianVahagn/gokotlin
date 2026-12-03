@@ -318,8 +318,7 @@ func Report(l *Leaf) {
 func Greet(l *Leaf) {
 	_t1 := l
 //line nullability.kt:49:8
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line nullability.kt:49:8
 		_t1.Hello()
 	}

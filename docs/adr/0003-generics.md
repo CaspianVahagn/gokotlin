@@ -92,7 +92,7 @@ A type parameter is the same Go type whether it is written `T` or `T?`; an insta
 The consequence is a rule that Kotlin does not have: **a declaration that uses `T?` can only be instantiated with a type argument whose Go type has `nil`** (a class, an interface, `Any`, a type argument that is
 itself nullable, a type parameter). `Opt<Int>` where `class Opt<T>(val v: T?)` has no Go type (`*int` is not `int`) and is reported at the use with a hint to write `Opt<Int?>`. The check scans the
 declaration once for a `T?` and is applied to every type (`TypeMapper.genericProblem`), constructor call and call of a generic function (`TypeMapper.argumentProblem`). A `T?` of a bound `T : Any`
-has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold a `**Point` while Kotlin's `Point?` is `*Point`; it is Q112 (decided in [ADR-0021](0021-generics-representation-p17.md): `rt.Opt[T]`, not implemented yet).
+has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold a `**Point` while Kotlin's `Point?` is `*Point`; it is Q112 (implemented in [ADR-0021](0021-generics-representation-p17.md): `rt.Opt[T]` for a whole-type `T?`).
 
 ### `Unit`
 

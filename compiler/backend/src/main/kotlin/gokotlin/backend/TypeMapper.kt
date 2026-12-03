@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.typeWith
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.superTypes
 
@@ -65,7 +66,7 @@ object TypeMapper {
 
     private val typeParamNames = ThreadLocal<((IrTypeParameter) -> String)?>()
 
-    /** Per run: which type parameters of a declaration are used as `T?` (see [nullableUses]); a lookup table, never iterated. */
+    /** Per run: which type parameters of a declaration are used as `T?` inside another type (see [nullableUses]); a lookup table, never iterated. */
     private val nullableCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
 
     /** The type parameter that [type] is (`T`, `T?`, `T & Any`), or null. */
@@ -77,7 +78,27 @@ object TypeMapper {
     fun hasNoGoOrder(type: IrType): Boolean = isTypeParam(type) || userClass(type)?.let { it.kind != ClassKind.ENUM_CLASS } == true
 
     /** A type parameter is the Go type parameter of the same name, nullable or not: `T?` of a nullable instantiation is the same Go type (ADR-0003). */
-    private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp -> typeParamNames.get()?.let { GoType.Named(null, it(tp)) } }
+    private fun typeParameterType(type: IrType): GoType? = typeParameter(type)?.let { tp ->
+        typeParamNames.get()?.let { names ->
+            val self = GoType.Named(null, names(tp))
+            if (isOpt(type)) GoType.Named("rt", "Opt", listOf(self)) else self // `T?` of a generic declaration is `rt.Opt[T]` (Q112, ADR-0021)
+        }
+    }
+
+    /** True for `T?` where `T` is a type parameter: inside a generic declaration it is `rt.Opt[T]`, a value and a present flag (Q112, ADR-0021). */
+    fun isOpt(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && typeParameter(type)?.let { !legacyNullable(it) } == true
+
+    /**
+     * True for a type parameter whose declaration also uses it as `T?` inside another type (`List<T?>`, [nullableUses]): there a `T?` stays the Go type `T`, which has a nil
+     * only for a nullable type argument (the rule of ADR-0003). Mixing the two forms in one declaration would convert at every collection access, so the declaration chooses one.
+     */
+    fun legacyNullable(tp: IrTypeParameter): Boolean = (tp.parent as? IrTypeParametersContainer)?.let { owner -> owner.typeParameters.indexOf(tp) in nullableUses(owner) } == true
+
+    /** The type parameter `T` of a `T?` (not its `T & Any`, which would lose a nullable type argument when substituted). */
+    fun optBase(type: IrType): IrType = typeParameter(type)!!.symbol.typeWith()
+
+    /** True when the Go type of the non-null type [u] has a nil (a class, interface, `Any`, a nullable type, a collection): its `u?` is the same Go type; otherwise `u?` is the box `*T`. */
+    fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u)
 
     /** `Unit` as a type argument is `struct{}` (D9); anything else as the plain mapping. */
     fun typeArgument(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
@@ -97,12 +118,12 @@ object TypeMapper {
     /** The suffix of the erased interface of a generic class (`BoxAny`, Q113, ADR-0021). */
     const val ERASED_SUFFIX = "Any"
 
-    /** True for a generic final class: its star projection (`Box<*>`) is the generated non-generic interface `BoxAny`; any other generic class stays erased to `any` (Q113). */
-    fun isErasable(c: IrClass): Boolean = c.typeParameters.isNotEmpty() && c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner && !c.isValue
+    /** True for a generic final, open, abstract or sealed class: its star projection (`Box<*>`) is the generated non-generic interface `BoxAny`; any other generic class stays erased to `any` (Q113). */
+    fun isErasable(c: IrClass): Boolean = c.typeParameters.isNotEmpty() && c.kind == ClassKind.CLASS && (c.modality == Modality.FINAL || isOpenClass(c)) && !c.isInner && !c.isValue
 
-    /** True for a star projection of a generic final class, every argument a `*` (or `out Any?`, which Kotlin infers for a mix of instantiations): the Go type is its erased interface (Q113). `Box<out X>` stays `any`. */
+    /** True for a star projection of a generic final class, every argument a `*` or `out X` (Kotlin infers `out Any?` for a mix of instantiations): the Go type is its erased interface (Q113). `Box<out X>` stays `any`. */
     fun hasErasedInterface(type: IrType): Boolean =
-        isErased(type) && userClass(type)?.let(::isErasable) == true && (type as? IrSimpleType)?.arguments?.all { it is IrStarProjection || (it is IrTypeProjection && it.variance == Variance.OUT_VARIANCE && isAny(it.type) && it.type.isMarkedNullable()) } == true
+        isErased(type) && userClass(type)?.let(::isErasable) == true && (type as? IrSimpleType)?.arguments?.all { it is IrStarProjection || (it is IrTypeProjection && it.variance == Variance.OUT_VARIANCE) } == true
 
     /**
      * The indexes of the type parameters of [owner] that its declaration uses as `T?`. A nullable `T` is the Go type `T`, which holds `nil` only when
@@ -113,11 +134,12 @@ object TypeMapper {
         val cache = nullableCache.get()
         cache?.get(owner)?.let { return it }
         val found = LinkedHashSet<Int>()
-        fun scan(t: IrType?) {
+        // only a `T?` inside another type (`List<T?>`, `(T?) -> R`) counts: a plain `T?` is `rt.Opt[T]` and takes any argument (Q112)
+        fun scan(t: IrType?, nested: Boolean = false) {
             if (t !is IrSimpleType) return
             val tp = (t.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
-            if (tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
-            for (a in t.arguments) if (a is IrTypeProjection) scan(a.type)
+            if (nested && tp != null && t.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
+            for (a in t.arguments) if (a is IrTypeProjection) scan(a.type, true)
         }
         (owner as IrElement).acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -145,7 +167,7 @@ object TypeMapper {
         if (owner.typeParameters.indexOf(tp) !in nullableUses(owner)) return null
         if (nilableArgument(arg)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
-        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as ${tp.name}? (a nullable ${tp.name} is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0003)"
+        return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a nullable type argument such as List<${tp.name}?> (a `${tp.name}?` inside another type is a Go nil only for a nullable argument: write ${describe(arg)}?, ADR-0021)"
     }
 
     /** Why a use of a generic class, or a type with one as an argument, has no Go type, or null (the reason of [keyProblem] is tried by the caller first). */

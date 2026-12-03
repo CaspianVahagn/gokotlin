@@ -70,6 +70,7 @@ type Hasher interface {
 // String. A class instance without hashCode hashes its address, the Go form of Kotlin's identity hash (Q107: it differs per run, as in
 // Kotlin). Any other value panics, rather than returning a hash Kotlin would not.
 func HashCode(v any) int {
+	v = unOpt(v)
 	if isNilValue(v) {
 		return 0
 	}

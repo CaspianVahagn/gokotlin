@@ -226,6 +226,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (failed) return
         if (classKeys.isNotEmpty() && tagged == 0) host.warn(c, "@GoTags on class ${c.name} has no effect: it has no public property that is a field")
+        // the erased interface of a star-projected class (Q113): its methods are on the struct, and on the interface of an open class, which is what a value of it holds
+        val erasedDecls = ArrayList<GoDecl>()
+        if (c in erasedClasses) {
+            erasedInterface(c, typeName, recv, self, erasedDecls)
+            if (virtual) for (d in erasedDecls) if (d is TypeDecl) (d.type as? GoType.Interface)?.let { vmethods += it.methods }
+        }
         if (virtual) {
             val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t))?.let { host.goType(c, t) ?: return } }
             val marker = names.marker(c)
@@ -240,7 +246,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += members
         decls += wrappers.toList()
         wrappers.clear()
-        if (c in erasedClasses) erasedInterface(c, typeName, recv, self, decls)
+        decls += erasedDecls
         // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
         for (t in c.superTypes) if (TypeMapper.goClass(t)?.let { GoStub.isInterface(it) } == true) {
             decls += VarDecl("_", host.goType(c, t) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
@@ -1456,7 +1462,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // `Box<*>` is `any`: nothing of the class can be reached through it (ADR-0003)
         c.arguments.getOrNull(0)?.type?.takeIf { TypeMapper.isErased(it) }?.let { t ->
             if (TypeMapper.hasErasedInterface(t)) return erasedCall(c, callee, t, p)
-            host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: a use-site variant `Box<out X>` of a generic class is erased to `any`, cast it to a concrete instantiation first (ADR-0003, ADR-0021)"); return null
+            host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: a use-site variant `Box<in X>` of a generic class is erased to `any`, cast it to a concrete instantiation first (ADR-0003, ADR-0021)"); return null
         }
         if (callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null && !accessorMethods(property, c.arguments[0])) {
             if (property.setter === callee) { host.unsupported(c, "assignment to ${property.name} used as a value"); return null }
@@ -1554,9 +1560,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             val sig = Signature(params, listOfNotNull(result?.let { Param(null, it) }))
             methods += Method(m.name, sig)
             val target = names.method(m.function)
+            // an open class calls its members on `self`, so that an override runs (ADR-0002)
+            val self0: GoExpr = if (TypeMapper.isOpenClass(c)) Selector(Ident(recv, p), "self", p) else Ident(recv, p)
             val read: GoExpr = when {
                 m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) -> Selector(Ident(recv, p), names.field(m.property)!!, p)
-                target != null -> Call(Selector(Ident(recv, p), target, p), params.map { Ident(it.name!!, p) }, pos = p)
+                target != null -> Call(Selector(self0, target, p), params.map { Ident(it.name!!, p) }, pos = p)
                 else -> continue
             }
             val body = when {
@@ -1578,7 +1586,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             ?: run { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: only members whose parameters do not mention the type parameter can be reached through a star projection (ADR-0021)"); return null }
         val recvArg = c.arguments[0] ?: return null
         val args = host.callArgs(c, callee, p) ?: return null
-        return Call(Selector(host.expr(recvArg) ?: return null, member.name, p), args.args, args.ellipsis, pos = p)
+        val call = Call(Selector(host.expr(recvArg) ?: return null, member.name, p), args.args, args.ellipsis, pos = p)
+        // `Box<out Shape>`: the member returns `any`, Kotlin knows the type (the projection): `rt.Widen[Shape](x)` (nil stays nil)
+        if (!TypeMapper.isUnit(c.type) && isOwnParameter(callee.returnType, cls) && !TypeMapper.isAny(c.type)) {
+            if (TypeMapper.isBoxed(c.type)) { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)} returns a nullable value type (`Int?`); cast the box to a concrete instantiation first (ADR-0021)"); return null }
+            val goType = host.goType(c, c.type) ?: return null
+            return Call(Selector(Ident(host.importPkg(Templates.RT), p), "Widen", p), listOf(call), targs = listOf(goType), pos = p)
+        }
+        return call
     }
 
     /** `Box_map(b, f)`: the call of a generic member, which is a package function with the receiver first (see [liftedMember]). */

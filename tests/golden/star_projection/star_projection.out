@@ -11,3 +11,8 @@ words
 none
 hi
 put 1
+shelf plain / plain / true
+books 3 / books / 3
+star x x
+not a box
+cat cat

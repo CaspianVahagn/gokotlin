@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/gokotlin/gokotlin/rt"
 )
@@ -83,93 +84,347 @@ func NewCircle(r int) *Circle {
 
 //line star_projection.kt:12:1
 type Cell[T any] struct {
-	Cell T
+	Cell rt.Opt[T]
 }
 
 //line star_projection.kt:12:14
-func NewCell[T any](cell T) *Cell[T] {
+func NewCell[T any](cell rt.Opt[T]) *Cell[T] {
 //line star_projection.kt:12:14
 	return &Cell[T]{Cell: cell}
 }
 
 //line star_projection.kt:14:1
-func Peek(b BoxAny) any {
-//line star_projection.kt:14:36
-	return b.GetAny()
+type Shelf[T any] interface {
+	isShelf()
+	Item() T
+	Name() string
+	Title() string
+	Fetch() T
+	ItemAny() any
+	NameAny() string
+	TitleAny() string
+	FetchAny() any
 }
 
-//line star_projection.kt:16:1
-func Label(b BoxAny) string {
-//line star_projection.kt:16:60
-	return b.DescribeAny() + "/" + b.LabelAny()
+//line star_projection.kt:14:1
+type ShelfBase[T any] struct {
+	self  Shelf[T]
+	item_ T
+	name_ string
 }
 
-//line star_projection.kt:18:1
-func Erase(b *Box[int]) BoxAny {
-//line star_projection.kt:18:35
-	return b
+//line star_projection.kt:14:20
+func initShelf[T any](s *ShelfBase[T], item T, name string) {
+//line star_projection.kt:14:21
+	s.item_ = item
+//line star_projection.kt:14:34
+	s.name_ = name
+}
+
+//line star_projection.kt:14:20
+func NewShelf[T any](item T, name string) Shelf[T] {
+//line star_projection.kt:14:20
+	s := &ShelfBase[T]{}
+//line star_projection.kt:14:20
+	s.self = s
+//line star_projection.kt:14:20
+	initShelf(s, item, name)
+//line star_projection.kt:14:20
+	return s
+}
+
+//line star_projection.kt:14:1
+func (s *ShelfBase[T]) isShelf() {}
+
+//line star_projection.kt:14:21
+func (s *ShelfBase[T]) Item() T {
+//line star_projection.kt:14:21
+	return s.item_
+}
+
+//line star_projection.kt:14:34
+func (s *ShelfBase[T]) Name() string {
+//line star_projection.kt:14:34
+	return s.name_
+}
+
+//line star_projection.kt:15:10
+func (s *ShelfBase[T]) Title() string {
+//line star_projection.kt:15:47
+	return "shelf " + s.name_
+}
+
+//line star_projection.kt:17:5
+func (s *ShelfBase[T]) Fetch() T {
+//line star_projection.kt:17:26
+	return s.item_
+}
+
+//line star_projection.kt:14:1
+type ShelfAny interface {
+	ItemAny() any
+	NameAny() string
+	TitleAny() string
+	FetchAny() any
+}
+
+//line star_projection.kt:14:1
+func (s *ShelfBase[T]) ItemAny() any {
+//line star_projection.kt:14:1
+	return rt.Erase(s.self.Item())
+}
+
+//line star_projection.kt:14:1
+func (s *ShelfBase[T]) NameAny() string {
+//line star_projection.kt:14:1
+	return s.self.Name()
+}
+
+//line star_projection.kt:14:1
+func (s *ShelfBase[T]) TitleAny() string {
+//line star_projection.kt:14:1
+	return s.self.Title()
+}
+
+//line star_projection.kt:14:1
+func (s *ShelfBase[T]) FetchAny() any {
+//line star_projection.kt:14:1
+	return rt.Erase(s.self.Fetch())
 }
 
 //line star_projection.kt:20:1
+type Books struct {
+	ShelfBase[int]
+	N int
+}
+
+//line star_projection.kt:20:12
+func NewBooks(n int) *Books {
+//line star_projection.kt:20:12
+	b := &Books{}
+//line star_projection.kt:20:12
+	b.ShelfBase.self = b
+//line star_projection.kt:20:1
+	initShelf(&b.ShelfBase, n, "books")
+//line star_projection.kt:20:13
+	b.N = n
+//line star_projection.kt:20:12
+	return b
+}
+
+//line star_projection.kt:21:14
+func (b *Books) Title() string {
+//line star_projection.kt:21:48
+	return "books " + strconv.Itoa(b.N)
+}
+
+type Mark[T any] interface {
+	isMark()
+	Tag() T
+	Mark() string
+	TagAny() any
+	MarkAny() string
+}
+
+//line star_projection.kt:24:1
+type MarkBase[T any] struct {
+	self Mark[T]
+	tag_ T
+}
+
+//line star_projection.kt:24:23
+func initMark[T any](m *MarkBase[T], tag T) {
+//line star_projection.kt:24:24
+	m.tag_ = tag
+}
+
+//line star_projection.kt:24:1
+func (m *MarkBase[T]) isMark() {}
+
+//line star_projection.kt:24:24
+func (m *MarkBase[T]) Tag() T {
+//line star_projection.kt:24:24
+	return m.tag_
+}
+
+//line star_projection.kt:24:1
+type MarkAny interface {
+	TagAny() any
+	MarkAny() string
+}
+
+//line star_projection.kt:24:1
+func (m *MarkBase[T]) TagAny() any {
+//line star_projection.kt:24:1
+	return rt.Erase(m.self.Tag())
+}
+
+//line star_projection.kt:24:1
+func (m *MarkBase[T]) MarkAny() string {
+//line star_projection.kt:24:1
+	return m.self.Mark()
+}
+
+//line star_projection.kt:28:1
+type Star struct {
+	MarkBase[string]
+	S string
+}
+
+//line star_projection.kt:28:11
+func NewStar(s_ string) *Star {
+//line star_projection.kt:28:11
+	s := &Star{}
+//line star_projection.kt:28:11
+	s.MarkBase.self = s
+//line star_projection.kt:28:1
+	initMark(&s.MarkBase, s_)
+//line star_projection.kt:28:12
+	s.S = s_
+//line star_projection.kt:28:11
+	return s
+}
+
+//line star_projection.kt:29:14
+func (s *Star) Mark() string {
+//line star_projection.kt:29:46
+	return "star " + s.S
+}
+
+type Anim struct {
+	Label string
+}
+
+//line star_projection.kt:32:11
+func NewAnim(label string) *Anim {
+//line star_projection.kt:32:11
+	return &Anim{Label: label}
+}
+
+//line star_projection.kt:34:1
+func ShelfTitle(s ShelfAny) string {
+//line star_projection.kt:34:39
+	_t1 := s.TitleAny() + " / " + s.NameAny() + " / "
+//line star_projection.kt:34:78
+	_t2 := s.FetchAny()
+//line star_projection.kt:34:87
+	var _t3 *string
+//line star_projection.kt:34:87
+	if _t2 == nil {
+//line star_projection.kt:34:87
+		_t3 = nil
+	} else {
+//line star_projection.kt:34:87
+		_t3 = rt.Ptr(rt.ToString(_t2))
+	}
+//line star_projection.kt:34:97
+	return _t1 + rt.Str(_t3)
+}
+
+//line star_projection.kt:36:1
+func MarkOf(m MarkAny) string {
+//line star_projection.kt:36:34
+	_t1 := m.MarkAny() + " "
+//line star_projection.kt:36:53
+	_t2 := m.TagAny()
+//line star_projection.kt:36:58
+	var _t3 *string
+//line star_projection.kt:36:58
+	if _t2 == nil {
+//line star_projection.kt:36:58
+		_t3 = nil
+	} else {
+//line star_projection.kt:36:58
+		_t3 = rt.Ptr(rt.ToString(_t2))
+	}
+//line star_projection.kt:36:68
+	return _t1 + rt.Str(_t3)
+}
+
+//line star_projection.kt:38:1
+func PickLabel(b BoxAny) string {
+//line star_projection.kt:38:74
+	return rt.Widen[*Anim](b.GetAny()).Label + " " + rt.Widen[*Anim](b.VAny()).Label
+}
+
+//line star_projection.kt:40:1
+func Peek(b BoxAny) any {
+//line star_projection.kt:40:36
+	return b.GetAny()
+}
+
+//line star_projection.kt:42:1
+func Label(b BoxAny) string {
+//line star_projection.kt:42:60
+	return b.DescribeAny() + "/" + b.LabelAny()
+}
+
+//line star_projection.kt:44:1
+func Erase(b *Box[int]) BoxAny {
+//line star_projection.kt:44:35
+	return b
+}
+
+//line star_projection.kt:46:1
 func Count(items []BoxAny) int {
 	n := 0
 	for _, b := range items {
-//line star_projection.kt:22:26
+//line star_projection.kt:48:26
 		if b.GetAny() != nil {
-//line star_projection.kt:22:43
+//line star_projection.kt:48:43
 			n++
 		}
 	}
-//line star_projection.kt:23:5
+//line star_projection.kt:49:5
 	return n
 }
 
-//line star_projection.kt:26:1
+//line star_projection.kt:52:1
 func Test(x any) string {
 	var _t1 string
-//line star_projection.kt:27:9
+//line star_projection.kt:53:9
 	if _t2, _t3 := x.(BoxAny); _t3 {
-//line star_projection.kt:27:22
+//line star_projection.kt:53:22
 		_t1 = "box of " + _t2.DescribeAny()
 	} else {
-//line star_projection.kt:27:52
+//line star_projection.kt:53:52
 		_t1 = "not a box"
 	}
-//line star_projection.kt:27:63
+//line star_projection.kt:53:63
 	return _t1
 }
 
-//line star_projection.kt:29:1
+//line star_projection.kt:55:1
 func FirstLabel(b BoxAny) string {
-//line star_projection.kt:29:38
+//line star_projection.kt:55:38
 	_t1 := b
-//line star_projection.kt:29:41
+//line star_projection.kt:55:41
 	var _t2 *string
-//line star_projection.kt:29:41
+//line star_projection.kt:55:41
 	if _t1 == nil {
-//line star_projection.kt:29:41
+//line star_projection.kt:55:41
 		_t2 = nil
 	} else {
-//line star_projection.kt:29:41
+//line star_projection.kt:55:41
 		_t2 = rt.Ptr(_t1.LabelAny())
 	}
-//line star_projection.kt:29:38
+//line star_projection.kt:55:38
 	var _t4 string
-//line star_projection.kt:29:38
+//line star_projection.kt:55:38
 	if _t2 == nil {
-//line star_projection.kt:29:50
+//line star_projection.kt:55:50
 		_t4 = "none"
 	} else {
-//line star_projection.kt:29:38
+//line star_projection.kt:55:38
 		_t4 = *_t2
 	}
-//line star_projection.kt:29:56
+//line star_projection.kt:55:56
 	return _t4
 }
 
-//line star_projection.kt:31:1
+//line star_projection.kt:57:1
 func main() {
-//line star_projection.kt:31:1
+//line star_projection.kt:57:1
 	defer rt.Uncaught()
 	ints := NewBox(41, "ints")
 	words := NewBox("hi", "words")
@@ -178,7 +433,7 @@ func main() {
 	fmt.Println(Label(ints))
 	fmt.Println(Label(words))
 	fmt.Println(Erase(ints).DescribeAny())
-	fmt.Println(Count(rt.WidenList[BoxAny]([]any{ints, words, NewBox[*string](nil, "empty")})))
+	fmt.Println(Count([]BoxAny{ints, words, NewBox[*string](nil, "empty")}))
 	fmt.Println(Test(ints))
 	fmt.Println(Test("plain"))
 	fmt.Println(Test(NewCircle(1)))
@@ -188,4 +443,9 @@ func main() {
 	back := rt.As[*Box[string]](any_, "Box")
 	fmt.Println(back.Get())
 	fmt.Println(ints.Put(1))
+	fmt.Println(ShelfTitle(NewShelf(true, "plain")))
+	fmt.Println(ShelfTitle(NewBooks(3)))
+	fmt.Println(MarkOf(NewStar("x")))
+	fmt.Println(Test(NewBooks(1)))
+	fmt.Println(PickLabel(NewBox(NewAnim("cat"), "pets")))
 }

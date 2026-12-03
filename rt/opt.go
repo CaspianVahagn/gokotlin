@@ -1,0 +1,67 @@
+package rt
+
+// Opt is Kotlin's `T?` inside a generic declaration (Q112, ADR-0021): the value and whether there is one. The zero Opt is null, so `var last: T? = null`
+// needs no initialiser and `Cache<Int>` can hold a `T?` although `int` has no nil. Outside of the generic declaration a `T?` is the concrete Go type
+// (`*int`, `*Circle`); the generated code converts at the boundary (Some, OptNil, OptBox, Value, Ptr).
+type Opt[T any] struct {
+	v  T
+	ok bool
+}
+
+// optValue is what rt.ToString, rt.Equals, rt.HashCode and rt.IsNil see of an Opt: its value as an `Any?`.
+type optValue interface{ optAny() any }
+
+func (o Opt[T]) optAny() any {
+	if !o.ok {
+		return nil
+	}
+	return Erase(o.v)
+}
+
+// Some is a `T?` that holds v (v is not null).
+func Some[T any](v T) Opt[T] { return Opt[T]{v: v, ok: true} }
+
+// None is the null `T?`.
+func None[T any]() Opt[T] { return Opt[T]{} }
+
+// OptNil is the `T?` of v where T has a nil (a class, an interface, `Any`, a nullable type argument): null when v is nil, also a typed nil pointer.
+func OptNil[T any](v T) Opt[T] {
+	if isNilValue(any(v)) {
+		return Opt[T]{}
+	}
+	return Opt[T]{v: v, ok: true}
+}
+
+// OptBox is the `T?` of a box `*T` (the Go form of `Int?`): null for nil.
+func OptBox[T any](p *T) Opt[T] {
+	if p == nil {
+		return Opt[T]{}
+	}
+	return Opt[T]{v: *p, ok: true}
+}
+
+// Value is the value, the zero T when null: for a type with nil that is Kotlin's null itself (a `T?` read where T is a class or nullable).
+func (o Opt[T]) Value() T { return o.v }
+
+// Ptr is the box of the value, nil when null: a `T?` read where T is a value type (`Int?`).
+func (o Opt[T]) Ptr() *T {
+	if !o.ok {
+		return nil
+	}
+	v := o.v
+	return &v
+}
+
+// Get is `x!!`: the value, or NullPointerException when null.
+func (o Opt[T]) Get() T {
+	if !o.ok {
+		NPE()
+	}
+	return o.v
+}
+
+// IsNull is `x == null`.
+func (o Opt[T]) IsNull() bool { return !o.ok }
+
+// Any is the `T?` as an `Any?` (what a template, `println` or an `Any?` parameter takes): null, or the value (the box of an `Int?` unwrapped).
+func (o Opt[T]) Any() any { return o.optAny() }

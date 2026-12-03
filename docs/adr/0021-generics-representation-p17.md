@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner decisions of 2026-12-03). Implemented in part 1: Q47, Q88, Q113 (final classes, star projections), Q115, Q124, Q128. Decided, not yet implemented: Q112 (below).
+Accepted (owner decisions of 2026-12-03). Implemented in part 1: Q47, Q88, Q113 (final classes, star projections), Q115, Q124, Q128. Implemented in part 2: Q112, Q113 (open, abstract and sealed classes, `Box<out X>`).
 Extends [ADR-0003](0003-generics.md) and [ADR-0004](0004-mutablelist-representation.md); where they state the old limits, this ADR replaces the limit.
 
 ## Date
@@ -48,14 +48,15 @@ a value of that type. A `List` / `Collection` / `MutableList` given where an `It
 `rt.IterableOrNil` for a nullable list). `for (x in it)` over an `Iterable` value calls `Iterator()`, `HasNext()`, `Next()`. Everything typed `List` / `Collection` is unchanged
 (no wrapping when the static type is `List`). `List<Circle>` as `Iterable<Shape>` is widened first (Q88), then wrapped. A `Set` as `Iterable` stays reported.
 
-### Q113 · A non-generic erased interface per generic final class
+### Q113 · A non-generic erased interface per generic class
 
-`Box<*>` of a generic final class is the generated non-generic interface `BoxAny`, implemented by the generic struct, and generated only for a class whose star projection
+`Box<*>` of a generic final, open, abstract or sealed class is the generated non-generic interface `BoxAny`, implemented by the generic struct, and generated only for a class whose star projection
 the program uses (`codegen/ErasedClasses` reads every type of the user's files). Its members are the ones Kotlin lets through a star projection: no type parameter in a parameter,
 a result that is `T` or does not mention it. Each is the method `<Name>Any` (`GetAny() any`, `LabelAny() string`, a property is `VAny() any`); a `T` result is `rt.Erase(x)` (a nil pointer or
 interface is nil, the box of an `Int?` is its value). A member call through `Box<*>` is the call of that method, `x is Box<*>` is `x.(BoxAny)`, a `Box<Int>` is assignable to a `Box<*>` and
 `b as Box<Int>` is the checked assertion of ADR-0003. `Box<out Any?>`, which Kotlin infers for a mix of instantiations, is the same type. `is Box<Int>` is impossible (the frontend reports
-the erased type, as on the JVM), and so is `Box<out X>` with another `X`, an open or sealed generic class and a generic interface: they stay `any` with the diagnostics of ADR-0003.
+the erased type, as on the JVM). For an open, abstract or sealed class the `<Member>Any` methods are on the struct (`BoxBase[T]`, promoted to every subclass) and on its interface, and call the member on `self`, so an override runs.
+`Box<out X>` is the same interface: a member that returns `T` is read back as `X` at the call site (`rt.Widen[X](b.GetAny())`; a result that is a nullable value type is reported). `Box<in X>` and a generic interface stay `any` with the diagnostics of ADR-0003: an interface is implemented by arbitrary classes of the program, each of which would need the `<Member>Any` methods.
 
 ### Q115 · Names of generic extensions
 
@@ -68,14 +69,23 @@ Only when two extensions get the same Go name are the parameter types mangled in
 The overloads of a constructor (and of the `initX` function of an open class) are told apart by their parameter count: `NewMid_2` / `NewMid_1`, `initMid_2` (was `NewMid_Any_Any`).
 Only constructors of the same count are mangled by their types (`NewCell_Any_Int`, `NewCell_Any_String`); a count that is unique needs no type. Plain functions keep the type mangling of S1-10.
 
-### Q112 · `rt.Opt[T]` for `T?` inside generic declarations (open)
+### Q112 · `rt.Opt[T]` for `T?` inside generic declarations
 
-A field, parameter, result or local of type `T?` (`T` a type parameter) is `rt.Opt[T]` (value plus a present flag; the zero value is null) so that `Box<Int>` can hold a
-`T?` (today: reported, write `Box<Int?>`). Non-generic nullable types (`Int?` is `*int`, `Shape?` is `Shape`) are unchanged. Conversions happen at the boundary of the generic
-declaration (`Int?` to `Opt[int]` and back). `Opt` is visible to Go callers of a generic declaration.
+A `T?` (`T` a type parameter) is `rt.Opt[T]` (`rt/opt.go`: the value and a present flag, the zero value is null) wherever it is the whole type of a field, property, parameter, result, local
+or temporary of a generic declaration. `Cache<Int>` can hold a `var last: T? = null`; `Opt<Point>`, `Cache<String?>` and `fun <T> firstOr(xs: List<T>, d: T?): T?` work. Nothing else changes:
+`Int?` is `*int`, `Shape?` is `Shape`.
 
-Why it is open: the representation touches every place that handles a `T?` (`IsNil`, `Zero`, `NotNil`, elvis, safe call, smart cast, `rt.ToString` / `rt.Equals`, the inlined stdlib bodies of a generic
-user function) and both directions of every member access of a generic class from outside (`b.v`, `b.get()`, constructor arguments: `Int?` is `*int` there, `Opt[int]` inside). It is a ticket of its own (P-17 part 2).
+- **Inside the declaration:** `null` is `rt.None[T]()`, a `T` stored into a `T?` is `rt.Some`, `x == null` is `rt.IsNil(x)` (which sees through an Opt), `x!!` is `x.Get()`,
+  the smart cast of a `T?` to `T` (the else branch of an elvis, after a null check) is `x.Value()`, a template, `rt.ToString`, `rt.Equals` and `rt.HashCode` see the value or null,
+  an Opt given to an `Any?` is `x.Any()`.
+- **At the boundary:** the *declared* type of the callee decides. An argument for a declared `T?` (constructor, function, member, property write) is converted to `Opt[U]` for the instantiated
+  `U`: `OptNil` where `U` has a nil (a class, interface, `Any`, collection or nullable type), `OptBox` for the box of a value type (`Int?` for `U = Int`), `Some` for a plain value, `None` for `null`.
+  A result or field read declared `T?` is read back as the Kotlin type of the call: `Value()` where `U` has a nil, `Ptr()` for a value type. So `b.v` of a `Box<Int>` is `b.V.Ptr()` and a Go caller of the
+  generic declaration sees `rt.Opt`. Only functions and members of the user's code are converted; an intrinsic or library function keeps its own types.
+- **Inlined stdlib bodies need no Opt of their own:** the inliner substitutes `T` before codegen, so `xs.lastOrNull()` inside a generic function is code over the user's `T` and `T?` there is an Opt like any other
+  (the inliner's cast of a `T` to the `T?` result is `Some`). Golden `generics_stdlib` is unchanged apart from that.
+- **What stays old (the legacy form):** a type parameter that its declaration also uses as a `T?` *inside another type* (`List<T?>`, `Box<T?>`, `(T?) -> R`) keeps the Go type `T` for every `T?` of that declaration,
+  and the rule of ADR-0003: the instantiation needs a nullable type argument (`Nest<Int?>`), reported otherwise. Mixing an Opt with a collection element of the same declaration would need a conversion at every access, so the declaration chooses one form.
 
 ## Consequences
 
@@ -85,7 +95,8 @@ user function) and both directions of every member access of a generic class fro
 - `Iterable<T>` changes from `[]T` to an interface: a value of that static type is called through the interface; a `withIndex()` loop is still a Go `range`.
 - Names changed: extension functions of generic receivers (`ListAny_second` -> `List_second`), constructor overloads (`NewCounter_Int` -> `NewCounter_1`); five existing goldens were regenerated.
 - The erased interface adds one wrapper method per reachable member to the generic struct (`GetAny`), only for classes that are star-projected.
-- When Q112 lands, `rt.Opt[T]` is visible to Go callers of generic declarations that use `T?`.
+- `rt.Opt[T]` is visible to Go callers of generic declarations that use `T?` (`Cache[int].Last` is an `rt.Opt[int]`); a `T?` inside another type keeps the legacy form.
+- The existing goldens `generics_more` (`FirstNonNull` takes and returns `rt.Opt[T]`), `nullability` and `nullable_collections*` changed: the safe-call `if x == nil { } else { f() }` is now `if x != nil { f() }`.
 
 ## Alternatives rejected
 

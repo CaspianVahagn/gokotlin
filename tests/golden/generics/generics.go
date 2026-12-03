@@ -109,17 +109,17 @@ func (s *Stack[T]) Size() int {
 }
 
 type Holder[T any] struct {
-	Item T
+	Item rt.Opt[T]
 }
 
 //line generics.kt:22:16
-func NewHolder[T any](item T) *Holder[T] {
+func NewHolder[T any](item rt.Opt[T]) *Holder[T] {
 //line generics.kt:22:16
 	return &Holder[T]{Item: item}
 }
 
 //line generics.kt:23:5
-func (h *Holder[T]) Get() T {
+func (h *Holder[T]) Get() rt.Opt[T] {
 //line generics.kt:23:25
 	return h.Item
 }
@@ -142,7 +142,7 @@ func (h *Holder[T]) OrElse(other T) T {
 		_t2 = other
 	} else {
 //line generics.kt:25:31
-		_t2 = _t1
+		_t2 = _t1.Value()
 	}
 //line generics.kt:25:44
 	return _t2
@@ -418,13 +418,13 @@ func main() {
 	fmt.Println(st.Pop())
 	fmt.Println(st.IsEmpty())
 //line generics.kt:125:5
-	h := NewHolder[*int](nil)
+	h := NewHolder[*int](rt.None[*int]())
 	fmt.Println(h.IsEmpty())
-	fmt.Println(rt.Str(h.Get()))
-	h.Item = rt.Ptr(7)
-	fmt.Println(rt.Str(h.Get()))
+	fmt.Println(rt.Str(h.Get().Value()))
+	h.Item = rt.Some(rt.Ptr(7))
+	fmt.Println(rt.Str(h.Get().Value()))
 	fmt.Println(rt.Str(h.OrElse(rt.Ptr(0))))
-	h2 := NewHolder[Shape](nil)
+	h2 := NewHolder[Shape](rt.None[Shape]())
 	fmt.Println(rt.FormatDouble(h2.OrElse(NewCircle(1.0)).Area()))
 	eb := EmptyBox[*int]()
 	fmt.Println(rt.Str(eb.Get()))

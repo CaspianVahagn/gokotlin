@@ -11,6 +11,32 @@ class Circle(val r: Int)
 
 class Cell<T>(var cell: T?)
 
+open class Shelf<T>(val item: T, val name: String) {
+    open fun title(): String = "shelf " + name
+
+    fun fetch(): T = item
+}
+
+class Books(val n: Int) : Shelf<Int>(n, "books") {
+    override fun title(): String = "books " + n
+}
+
+abstract class Mark<T>(val tag: T) {
+    abstract fun mark(): String
+}
+
+class Star(val s: String) : Mark<String>(s) {
+    override fun mark(): String = "star " + s
+}
+
+class Anim(val label: String)
+
+fun shelfTitle(s: Shelf<*>): String = s.title() + " / " + s.name + " / " + s.fetch()?.toString()
+
+fun markOf(m: Mark<*>): String = m.mark() + " " + m.tag?.toString()
+
+fun pickLabel(b: Box<out Anim>): String = b.get().label + " " + b.v.label
+
 fun peek(b: Box<*>): Any? = b.get()
 
 fun label(b: Box<*>): String = b.describe() + "/" + b.label
@@ -46,4 +72,9 @@ fun main() {
     val back = any as Box<String>
     println(back.get())
     println(ints.put(1))
+    println(shelfTitle(Shelf(true, "plain")))
+    println(shelfTitle(Books(3)))
+    println(markOf(Star("x")))
+    println(test(Books(1)))
+    println(pickLabel(Box(Anim("cat"), "pets")))
 }

@@ -1028,24 +1028,25 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 | `fun <R> map(...)` as a member of a final class | package function `Box_map[T, R any](b *Box[T], ...)`; `b.map { }` is `Box_map(b, ...)` |
 | `T : Shape`, `where T : A, T : B` | `[T Shape]`, `[T interface{ A; B }]` (an interface or open class of the program) |
 | `T : Comparable<T>` | `[T any]`; `a > b` and `a.compareTo(b)` are `rt.Compare(a, b)`, which orders `Int`, `String`, `Char`, `Double`, enums and classes with `compareTo` |
-| `T`, `T?` | the Go type `T`; `null` is `rt.Zero[T]()`, `x == null` is `rt.IsNil(x)`, `x!!` is `rt.NotNil(x)` |
+| `T` | the Go type `T` |
+| `T?` as a whole type (field, parameter, result, local) of a generic declaration | `rt.Opt[T]`: `null` is `rt.None[T]()`, `x == null` is `rt.IsNil(x)`, `x!!` is `x.Get()`; a caller outside sees the Kotlin type (`Int?` is `b.V.Ptr()`), the conversion is at the boundary (Q112, ADR-0021) |
 | `Box<Int?>` | `*Box[*int]`; `Box<Shape?>` is `*Box[Shape]` |
 | `Unit` as a type argument | `struct{}` (`Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`) |
 | `a == b` of two `T` | `rt.Equals(a, b)`; `"$x"` of a `T` is `rt.ToString(x)` |
-| `Box<*>` of a generic final class | the generated interface `BoxAny` (members with `any` in the `T` positions: `b.get()` is `b.GetAny()`); `x is Box<*>` is `x.(BoxAny)`; a `Box<Int>` is assignable to it; `b as Box<Int>` is `rt.As[*Box[int]](b, ...)` (Q113, ADR-0021) |
-| `Box<out Shape>` (use-site projection of an invariant class), `Box<*>` of an open or sealed generic class | `any`; pass it around and cast it back; member access and `is` are reported |
+| `Box<*>`, `Box<out X>` of a generic final, open, abstract or sealed class | the generated interface `BoxAny` (members with `any` in the `T` positions: `b.get()` is `b.GetAny()`); `x is Box<*>` is `x.(BoxAny)`; a `Box<Int>` is assignable to it; `b as Box<Int>` is `rt.As[*Box[int]](b, ...)` (Q113, ADR-0021); `Box<out X>` reads a `T` result back as `X` |
+| `Box<in X>`, `Box<*>` of a generic interface | `any`; pass it around and cast it back; member access and `is` are reported |
 | `is Box<Int>` | impossible: the type argument is erased, as on the JVM (the frontend reports it) |
 | `List<out Shape>` | `[]Shape` (the projection repeats the `out` of `List`) |
 | `List<Circle>` given as `List<Shape>` | `rt.WidenList[Shape](cs)`: a copy into the target slice; a change of a source `MutableList` made later is not seen by the copy (Q88, ADR-0021) |
 
 - Go infers the type arguments of a call when it can; they are written when it cannot (`EmptyBox[*int]()`, `Show[int64](3)`, `Drain[int](counter, 3)`).
 - A type parameter is the Go type parameter of the same name; a `fun <T>` inside `class Box<T>` is `T_` in the lifted function.
-- A declaration that uses `T?` needs a type argument that has `nil` in Go: `class Opt<T>(val v: T?)` takes `Opt<Int?>`, `Opt<Shape>`, `Opt<Any>`, not `Opt<Int>` (reported with its position, Q112).
+- `class Cache<T> { var last: T? = null }` takes any type argument, `Cache<Int>` included (`rt.Opt[T]`, ADR-0021). Only a `T?` inside another type (`List<T?>`) keeps the old limit: such a declaration needs a type argument that has `nil` in Go (`Nest<Int?>`, `Nest<Shape>`, not `Nest<Int>`; reported with its position).
 - A generic `open`, `abstract` or `sealed` class follows the inheritance scheme with type parameters: `open class Wrapper<T>` is `Wrapper[T]` (interface) + `WrapperBase[T]` (struct) + `NewWrapper[T]`, and `class IntWrapper : Wrapper<Int>()` embeds `WrapperBase[int]`.
 - Not supported, each reported with its position: a generic member of an interface, of an open class, an
   `abstract` / `open` / `override` generic member (Go methods cannot be generic and the lifted function cannot dispatch virtually); a generic local function or lambda; a bound
   that is a final class of the program; `Map<K, V>` / `Set<K>` with a type-parameter key; `Unit` as the type argument of a parameter that a function type mentions;
-  a member access, `is` or `as` on a use-site variant `Box<out X>` (`Box<*>` of a generic final class works, ADR-0021); a member through `Box<*>` that has `T` in a parameter.
+  a member access, `is` or `as` on `Box<in X>` or on a generic interface's star projection (`Box<*>` and `Box<out X>` of a class work, ADR-0021); a member through `Box<*>` that has `T` in a parameter.
 - A generic user function can call the standard library's inline collection functions on its own type parameter (`xs.map(f)`, `xs.filter(p)`, `xs.lastOrNull()`, `xs.max()` and `xs.sorted()` of a `T : Comparable<T>`, `buildList { }`, S3-23): the inlined body keeps `T` (`result := []R{}`). A comparison of two `T : Comparable<T>` values is `rt.Compare`, `sorted()` of one is `rt.Sorted`.
 - `Source<Circle>` is not assignable to `Source<Shape>` in Go, whatever the declared `out` (a generic interface is not copied: the widening of ADR-0021 is for lists and function types).
 

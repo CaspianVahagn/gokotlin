@@ -101,20 +101,20 @@ func Keep[T any](xs []T, p func(T) bool) []T {
 }
 
 //line generics_stdlib.kt:12:1
-func LastOrNullOf[T any](xs []T) T {
+func LastOrNullOf[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:12:44
-	var _t1 T
+	var _t1 rt.Opt[T]
 //line generics_stdlib.kt:12:44
 	for {
 //line generics_stdlib.kt:12:44
 		if len(xs) == 0 {
 //line generics_stdlib.kt:12:44
-			_t1 = rt.Zero[T]()
+			_t1 = rt.None[T]()
 //line generics_stdlib.kt:12:44
 			break
 		}
 //line generics_stdlib.kt:12:44
-		_t1 = xs[len(xs)-1]
+		_t1 = rt.Some(xs[len(xs)-1])
 //line generics_stdlib.kt:12:44
 		break
 	}
@@ -157,15 +157,15 @@ func Biggest[T any](xs []T) T {
 }
 
 //line generics_stdlib.kt:18:1
-func SmallestOrNull[T any](xs []T) T {
+func SmallestOrNull[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:18:62
-	var _t1 T
+	var _t1 rt.Opt[T]
 //line generics_stdlib.kt:18:62
 	for {
 //line generics_stdlib.kt:18:62
 		if len(xs) == 0 {
 //line generics_stdlib.kt:18:62
-			_t1 = rt.Zero[T]()
+			_t1 = rt.None[T]()
 //line generics_stdlib.kt:18:62
 			break
 		}
@@ -180,7 +180,7 @@ func SmallestOrNull[T any](xs []T) T {
 			}
 		}
 //line generics_stdlib.kt:18:62
-		_t1 = best
+		_t1 = rt.Some(best)
 //line generics_stdlib.kt:18:62
 		break
 	}
@@ -277,9 +277,9 @@ func Total[T, R any](xs []T, init_ R, f func(R, T) R) R {
 }
 
 //line generics_stdlib.kt:24:1
-func FirstMatch[T any](xs []T, p func(T) bool) T {
+func FirstMatch[T any](xs []T, p func(T) bool) rt.Opt[T] {
 //line generics_stdlib.kt:24:61
-	var _t1 T
+	var _t1 rt.Opt[T]
 //line generics_stdlib.kt:24:61
 loop:
 //line generics_stdlib.kt:24:61
@@ -289,13 +289,13 @@ loop:
 //line generics_stdlib.kt:24:61
 			if p(element) {
 //line generics_stdlib.kt:24:61
-				_t1 = element
+				_t1 = rt.Some(element)
 //line generics_stdlib.kt:24:61
 				break loop
 			}
 		}
 //line generics_stdlib.kt:24:61
-		_t1 = rt.Zero[T]()
+		_t1 = rt.None[T]()
 //line generics_stdlib.kt:24:61
 		break
 	}
@@ -616,7 +616,7 @@ func main() {
 	}
 //line generics_stdlib.kt:57:5
 	fmt.Println(_t8)
-	_t10 := LastOrNullOf([]*Tag{NewTag("x"), NewTag("y")})
+	_t10 := LastOrNullOf([]*Tag{NewTag("x"), NewTag("y")}).Value()
 //line generics_stdlib.kt:58:55
 	var _t11 *string
 //line generics_stdlib.kt:58:55
@@ -629,7 +629,7 @@ func main() {
 	}
 //line generics_stdlib.kt:58:5
 	fmt.Println(rt.Str(_t11))
-	_t12 := LastOrNullOf([]*Tag{})
+	_t12 := LastOrNullOf([]*Tag{}).Value()
 //line generics_stdlib.kt:59:45
 	var _t13 *string
 //line generics_stdlib.kt:59:45
@@ -717,8 +717,8 @@ func main() {
 	fmt.Println(Biggest([]int{4, 9, 2}))
 	fmt.Println(Biggest([]string{"pear", "apple"}))
 	fmt.Println(Biggest([]*Version{NewVersion(1, 10), NewVersion(1, 2)}).String())
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{NewVersion(1, 10), NewVersion(1, 2)}))))
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{}))))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{NewVersion(1, 10), NewVersion(1, 2)}).Value())))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{}).Value())))
 	_t23 := SortKey([]string{"ccc", "a", "bb"}, func(it string) int {
 //line generics_stdlib.kt:68:58
 		return len(it)
@@ -797,7 +797,7 @@ func main() {
 	_t31 := FirstMatch([]*Tag{NewTag("p"), NewTag("q")}, func(it *Tag) bool {
 //line generics_stdlib.kt:71:68
 		return it.Name == "q"
-	})
+	}).Value()
 //line generics_stdlib.kt:71:72
 	var _t32 *string
 //line generics_stdlib.kt:71:72

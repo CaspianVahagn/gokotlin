@@ -206,13 +206,13 @@ func AsInt[T any](x T) *int {
 }
 
 //line generics_more.kt:55:1
-func FirstNonNull[T any](a T, b T) T {
+func FirstNonNull[T any](a rt.Opt[T], b rt.Opt[T]) rt.Opt[T] {
 //line generics_more.kt:55:42
-	var _t1 T
+	var _t1 rt.Opt[T]
 //line generics_more.kt:55:46
 	if !rt.IsNil(a) {
 //line generics_more.kt:55:57
-		_t1 = a
+		_t1 = rt.Some(a.Value())
 	} else {
 //line generics_more.kt:55:64
 		_t1 = b
@@ -297,8 +297,8 @@ func main() {
 	fmt.Println(Cast[string]("typed"))
 	fmt.Println(rt.Str(AsInt(5)))
 	fmt.Println(rt.Str(AsInt("s")))
-	fmt.Println(rt.Str(FirstNonNull[*string](nil, rt.Ptr("b"))))
-	fmt.Println(FirstNonNull[*Item](nil, nil) == nil)
+	fmt.Println(rt.Str(FirstNonNull[*string](rt.None[*string](), rt.Some(rt.Ptr("b"))).Value()))
+	fmt.Println(FirstNonNull[*Item](rt.None[*Item](), rt.None[*Item]()).Value() == nil)
 	fmt.Println(CountMatches([]int{1, 2, 3, 4}, func(it int) bool {
 //line generics_more.kt:100:59
 		return it%2 == 0

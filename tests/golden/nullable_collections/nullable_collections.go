@@ -125,8 +125,7 @@ func Labels(s map[string]struct{}) string {
 func AddOne(xs *[]int) {
 	_t1 := xs
 //line nullable_collections.kt:23:9
-	if _t1 == nil {
-	} else {
+	if _t1 != nil {
 //line nullable_collections.kt:23:5
 		_t2 := _t1
 //line nullable_collections.kt:23:9
@@ -299,8 +298,7 @@ func main() {
 	o.Notes = &[]string{"n"}
 	_t15 := o.Notes
 //line nullable_collections.kt:92:14
-	if _t15 == nil {
-	} else {
+	if _t15 != nil {
 //line nullable_collections.kt:92:5
 		_t16 := _t15
 //line nullable_collections.kt:92:14
