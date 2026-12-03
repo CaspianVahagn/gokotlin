@@ -45,3 +45,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0030 | export-to-go | Proposed (owner decisions pending) | P-01 |
 | 0031 | kotlin-test-and-gokt-test | Proposed | P-45 |
 | 0032 | warm-compiler-and-preanalysed-stdlib | Proposed | P-49 |
+| 0033 | native-gokt-launcher | Proposed (owner decisions pending) | P-51 |

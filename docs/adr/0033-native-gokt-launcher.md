@@ -1,0 +1,62 @@
+# 0033 · A native `gokt` launcher written in gokotlin
+
+## Status
+
+Proposed (P-51; owner decisions open, see below)
+
+## Date
+
+2026-12-03
+
+## Context
+
+`gokt` today is a JVM application (`cli/`, `gokotlin.cli.MainKt`, `applicationName = "gokt"`). A user needs JDK 25 and Go 1.27 on `PATH`, plus either the GitHub Release zip or a checkout (docs/release.md). The Gradle plugin calls the same main class through `javaexec` (`gradle-plugin/.../Tasks.kt`, ADR-0026).
+
+The compiler can never run as Go: it is the embedded Kotlin compiler (FIR, Fir2Ir, `kotlin-compiler-embeddable`, about 60 MB of JVM classes; ADR-0001). A GraalVM native image of it is not practical: it relies on reflection, service loading and the IntelliJ core environment (Q27).
+
+The commands that do not compile anything (`init`, `clean`, `--version`, a toolchain check) need no JVM. They could be a Go binary written in gokotlin itself. That binary would be:
+
+- easy to install: Go is the one prerequisite a gokotlin user already has;
+- able to provision the JVM side (JDK 25, the compiler jars of the project's version) the way the Gradle wrapper or rustup do;
+- a dogfooding proof: a real program on `os`, `os/exec`, `net/http`, `archive/zip`, `crypto/sha256` and `path/filepath`, not a demo.
+
+## Proposal
+
+```mermaid
+flowchart LR
+  user --> gokt["gokt (Go binary, written in gokotlin)"]
+  gokt -->|init, doctor, clean, version, setup| local["files, go, network"]
+  gokt -->|download, verify, cache| home["~/.gokt: JDK 25, compiler jars per version"]
+  gokt -->|build, run, bind, debug| jvm["java -cp ... gokotlin.cli.MainKt (today's CLI, unchanged)"]
+  plugin["Gradle plugin"] -->|javaexec, as today| jvm
+  gokt -->|JAVA_HOME for| gradlew["./gradlew (IDE model, goktRun)"]
+```
+
+- **Front end (Go):** owns the command table of P-03. It runs `init`, `doctor`, `clean`, `--version` and `setup` itself. It delegates `build`, `run`, `bind` / `stubs` and `debug` to the JVM CLI with the same arguments and exit code.
+- **Back end (JVM):** today's `cli/` main class, unchanged and still the plugin's entry point. The front end resolves it as Maven artifacts (`com.github.CaspianVahagn.gokotlin:cli:<v>` and its runtime classpath from the POMs) from JitPack, or from a local `--maven-local` / checkout install for development.
+- **Bootstrapping:** the front end is compiled by the JVM compiler at release time, like any gokotlin program. At runtime nothing compiles the front end, so there is no cycle. A broken front end never blocks the compiler: `java -cp … gokotlin.cli.MainKt` and the Gradle plugin keep working.
+- **Version selection:** inside a project, use the gokotlin version the project pins (decision 2). Outside one, use the front end's own version. Lockstep (T24) holds: front end `vX.Y.Z` and back end `vX.Y.Z` are one release.
+
+## Open decisions (owner)
+
+| # | Question | Options | Recommendation + reason |
+|---|---|---|---|
+| 1 | Installation | (a) `go install github.com/CaspianVahagn/gokotlin/gokt@vX.Y.Z`: a new subdirectory module `gokt/` with the **generated Go committed** and tag `gokt/vX.Y.Z`; (b) prebuilt binaries per OS and architecture on the GitHub Release only; (c) both | (c): `go install` is the "anyone can install it" path and the Go proxy already serves `rt` and `bind`; release binaries serve users without a Go toolchain set up for installs. (a) is a deliberate exception to "never commit generated code" (CLAUDE.md), limited to this one module and guarded by a gate check that regenerating gives byte-identical files (DoD 6) |
+| 2 | Where the project's gokotlin version is read from | (a) the plugin version in `build.gradle.kts` (text match on `id("io.github.caspianvahagn.gokotlin") version "…"`); (b) the config home of P-03 decision 1; (c) a small `.gokt-version` file written by `gokt init` | (b) if P-03 picks a file, else (a) with (c) as override; tied to P-03 decision 1 |
+| 3 | JDK 25 | (a) require it on `PATH` / `JAVA_HOME`; (b) use a found JDK 25, else download Temurin 25 (Adoptium API, checksum verified) into `~/.gokt/jdk`; (c) always use its own download | (b) with `--no-download` (CI, offline) and `GOKT_JAVA_HOME` as override |
+| 4 | How `build` reaches the compiler | (a) directly `java -cp <cached jars> gokotlin.cli.MainKt`; (b) always through `./gradlew` | (a): fast, no Gradle start. Gradle stays the IDE model and the `goktRun` path (ADR-0026). The warm compiler of ADR-0032 / P-49 would later sit behind the front end |
+| 5 | Name clash: the JVM distribution's script is also called `gokt` | (a) rename the JVM start script to `gokt-jvm` (the main class stays); (b) keep both named `gokt`, the GitHub Release ships only the native one | (a): one name, one meaning; the Gradle plugin and the IntelliJ plugin call the main class, not the script |
+| 6 | Where the front-end sources live | (a) `launcher/` as a gokotlin project in the repository (its own `build.gradle.kts` using the plugin by included build), generated output in `gokt/`; (b) a separate repository | (a): lockstep and one gate |
+
+## Consequences (if accepted)
+
+- A new Go module `gokt/` and tag `gokt/vX.Y.Z` in the release order (docs/release.md), after `rt/` and `bind/` and before `vX.Y.Z`, because the front end requires `rt` at the same version.
+- The gate gains: build the front end, check that the committed `gokt/` is up to date, and run an e2e test of the front end (`gokt init` + `gokt build` against `--maven-local`, the same mechanism as `scripts/release-dry-run.sh`).
+- `gokt init` no longer needs a JVM. `build`, `run`, `bind` and `debug` still need one, but the user no longer installs it.
+- Gaps in the dialect found while writing the front end become their own tickets. The front end does not wait for them: it uses a Go library through the bindings where Kotlin cannot yet express something.
+
+## Alternatives rejected
+
+- **GraalVM native image of the whole CLI:** the Kotlin compiler does not support it (reflection, `ServiceLoader`, IntelliJ core); a huge binary and a fragile build per Kotlin upgrade.
+- **Front end in hand-written Go:** works, but loses the dogfooding and puts a second language into the user-facing tool; gokotlin compiles to readable Go anyway.
+- **Shell script wrapper (like `gradlew`):** no Windows story, no checksum verification without extra tools, no dogfooding.

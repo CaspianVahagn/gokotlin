@@ -195,3 +195,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
 | [ ] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 Proposed; from P-04) | P-04, owner decision | research → scout |
 | [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05, owner decision | research → scout |
+| [ ] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 Proposed) | P-03, S8-10, owner decisions | research → scout |
