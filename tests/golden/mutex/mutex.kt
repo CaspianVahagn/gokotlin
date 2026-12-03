@@ -5,7 +5,7 @@ import kotlinx.coroutines.sync.*
 // an exception inside the block: the lock is released, the exception goes on
 suspend fun failing(m: Mutex) {
     try {
-        m.withLock<Unit> { throw IllegalStateException("inside") }
+        m.withLock { throw IllegalStateException("inside") }
     } catch (e: IllegalStateException) {
         println("caught " + e.message)
     }

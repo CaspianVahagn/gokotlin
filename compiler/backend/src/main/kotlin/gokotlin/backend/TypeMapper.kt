@@ -63,6 +63,12 @@ object TypeMapper {
 
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
+    /** `Nothing` (not nullable): the function never returns, so it has no Go result either (Q257). */
+    fun isNothing(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Nothing"
+
+    /** The result types that are no Go result at all: `Unit` (D9) and `Nothing`. */
+    fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
+
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
     fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 

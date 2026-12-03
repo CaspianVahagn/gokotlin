@@ -88,11 +88,7 @@ func main() {
 	defer rt.Uncaught()
 //line sequences_basic.kt:8:5
 	fmt.Println(rt.ToString(rt.SeqToList(slices.Values([]int{1, 2, 3}))))
-	fmt.Println(rt.ToString(rt.SeqToList(func(_ func(int) bool) {
-//line sequences_basic.kt:9:13
-		return
-	})))
-//line sequences_basic.kt:10:5
+	fmt.Println(rt.ToString(rt.SeqToList(func(_ func(int) bool) {})))
 	fmt.Println(rt.ToString(rt.SeqToList(slices.Values([]string{"b", "a"}))))
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqOfSet(map[int]struct{}{7: {}}))))
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(rt.SeqOfMap(map[string]int{"k": 1}), func(it rt.Entry[string, int]) string {

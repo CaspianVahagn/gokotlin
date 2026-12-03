@@ -320,10 +320,7 @@ loop4:
 	}
 //line sequences_terminal.kt:22:5
 	fmt.Println(rt.Str(_t16))
-	_t17 := func(_ func(string) bool) {
-//line sequences_terminal.kt:23:13
-		return
-	}
+	_t17 := func(_ func(string) bool) {}
 //line sequences_terminal.kt:23:37
 	var _t18 *string
 //line sequences_terminal.kt:23:37
@@ -535,10 +532,7 @@ loop12:
 	}
 //line sequences_terminal.kt:32:5
 	fmt.Println(_t27)
-	_t28 := func(_ func(int) bool) {
-//line sequences_terminal.kt:33:13
-		return
-	}
+	_t28 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:33:34
 	var _t29 bool
 //line sequences_terminal.kt:33:34
@@ -682,10 +676,7 @@ loop15:
 	}
 //line sequences_terminal.kt:38:5
 	fmt.Println(rt.Str(_t37))
-	_t38 := func(_ func(int) bool) {
-//line sequences_terminal.kt:39:13
-		return
-	}
+	_t38 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:39:34
 	_t39 := rt.SeqToList(_t38)
 //line sequences_terminal.kt:39:34
@@ -1027,10 +1018,7 @@ loop17:
 			}
 //line sequences_terminal.kt:63:5
 		}()
-		_t64 := func(_ func(int) bool) {
-//line sequences_terminal.kt:64:9
-			return
-		}
+		_t64 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:64:30
 	loop18:
 //line sequences_terminal.kt:64:30
@@ -1101,10 +1089,7 @@ loop17:
 			}
 //line sequences_terminal.kt:73:5
 		}()
-		_t65 := func(_ func(int) bool) {
-//line sequences_terminal.kt:74:9
-			return
-		}
+		_t65 := func(_ func(int) bool) {}
 //line sequences_terminal.kt:74:30
 		all := rt.SeqToList(_t65)
 //line sequences_terminal.kt:74:30

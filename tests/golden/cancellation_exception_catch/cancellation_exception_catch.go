@@ -168,12 +168,10 @@ func main() {
 //line cancellation_exception_catch.kt:64:5
 			}()
 			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
-//line cancellation_exception_catch.kt:65:32
+//line cancellation_exception_catch.kt:65:26
 				panic(NewStopWork("block stopped"))
 			})
 //line cancellation_exception_catch.kt:64:5
 		}()
 	})
-//line cancellation_exception_catch.kt:69:2
-	return
 }

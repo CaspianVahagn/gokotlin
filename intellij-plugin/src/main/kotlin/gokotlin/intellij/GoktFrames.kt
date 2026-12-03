@@ -17,6 +17,17 @@ object GoktFrames {
 
     fun isClosure(goFunction: String): Boolean = goFunction.startsWith(PROGRAM) && CLOSURE_SUFFIX.containsMatchIn(goFunction)
 
+    /** The `rt` functions that start a coroutine body or a flow: `rt.RunBlocking`, `(*rt.Scope).Launch`, `rt.Async`, `rt.CoroutineScope`, `rt.WithTimeout`, `rt.NewFlow`, `rt.Produce` ... */
+    private val COROUTINE_BUILDER = Regex("""^rt\.(\(\*Scope\)\.Launch|RunBlocking\w*|RunMain|Async\w*|CoroutineScope\w*|SupervisorScope\w*|WithTimeout\w*|WithContext\w*|NewFlow|Produce\w*)$""")
+    private val TYPE_ARGUMENTS = Regex("""\[[^\]]*]""")
+
+    /**
+     * Is [goFunction] (a Delve name such as `github.com/x/gokotlin/rt.(*Scope).Launch` or `.../rt.Async[go.shape.int]`) an rt builder that only runs the user's coroutine
+     * body (ADR-0029 section 10)? Stepping into it is stepping into the body, so the builder is glue.
+     */
+    fun isCoroutineBuilder(goFunction: String): Boolean =
+        COROUTINE_BUILDER.matches(CLOSURE_SUFFIX.replace(TYPE_ARGUMENTS.replace(goFunction.substringAfterLast('/'), ""), ""))
+
     /** A frame of the program: a `.kt` source file (the `//line` directives of a debug build hold absolute paths). */
     fun isUserFile(file: String): Boolean = file.endsWith(".kt")
 
@@ -116,6 +127,8 @@ class StepFilter(private val lineKind: (file: String, line: Int) -> LineKind) {
 
         // 1. not the program's code (rt, the Go library, the runtime): into it is over it, out of main into the runtime is the end of the program
         if (!GoktFrames.isUserFile(top.file)) {
+            // a Step Into on `launch { }` / `runBlocking { }` lands in the rt builder: it is glue, go on in it until the body of the coroutine is entered (or the builder returns)
+            if (intent == "step" && GoktFrames.isCoroutineBuilder(top.function)) return StepVerdict.Issue("step")
             return when {
                 users.isEmpty() -> StepVerdict.Issue("continue")
                 else -> StepVerdict.Issue("stepOut")

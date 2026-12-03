@@ -1267,7 +1267,7 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 
 ### Channels and `select` (S5-06)
 
-`Chan<T>`, `RecvChan<T>` and `SendChan<T>` are in the `kotlin` package (no import). They are the Go `chan T`, `<-chan T` and `chan<- T`; `Chan<T>` is a subtype of the other two, as a Go channel is assignable to either direction (no variance: `Chan<Dog>` is not a `RecvChan<Animal>`, Q154 decided: invariant). The raw `Chan` blocks without looking at a context; the cancellable, exception-throwing channel of coroutines is `Channel` (see [Coroutines: `Channel`](#coroutines-channel-produce-p-30-adr-0029-section-6)) and is the same Go value.
+`Chan<T>`, `RecvChan<T>` and `SendChan<T>` are in the `kotlin` package (no import). They are the Go `chan T`, `<-chan T` and `chan<- T`; `Chan<T>` is a subtype of the other two, as a Go channel is assignable to either direction (no variance: `Chan<Dog>` is not a `RecvChan<Animal>`, Q154 decided: invariant). The raw `Chan` blocks without looking at a context; the cancellable, exception-throwing channel of coroutines is `Channel` (see [Coroutines: `Channel`](#coroutines-channel-produce-p-30-adr-0029-section-6), and the comparison in the [overview](#coroutines-overview-s7-adr-0029)) and is the same Go value.
 
 | Kotlin | Go |
 |---|---|
@@ -1284,6 +1284,38 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 - The `select` block holds only the calls `onReceive`, `onReceiveOk`, `onSend` and `default` (at most one), each with a lambda literal; anything else in the block is a diagnostic. The lambda parameters are the variables of the Go case (one that is not read is dropped from the `case`).
 - The `select` functions are `inline`, so a case block may leave through the usual jumps (P-31, golden `select_jumps`): `return` returns from the function around the `select`, `break` / `continue` / `break@label` act on the loops around it, and `return@onReceive` ends just that case. Go's `break` inside a `select` would leave only the `select`, so the generated loop gets a label (`break loop`) exactly when a case breaks it, and `return@onReceive` is `break _sel1` of a labelled `select`; an unlabelled `break` is never written directly inside a case. Inside a `try` of a case the same jumps work (S4-02).
 - A `select` in a `while (true)` loop is the usual way to wait for several channels; end it with `break` in the case that sees the channel close (`onReceiveOk(ch) { v, ok -> if (!ok) break … }`).
+
+### Coroutines: overview (S7, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
+
+Coroutines are **goroutines with structured scopes**: a `suspend` function is a blocking Go function that takes the `context.Context` first, `launch` / `async` start a goroutine in a scope, cancellation is the cancellation of the context, and the blocking operations (`delay`, `join`, `await`, `Channel.send` / `receive`, `Mutex.lock`'s waiting excepted) wake up when it is cancelled. There is no state machine, no dispatcher and no `Continuation`. The API is the `kotlinx.coroutines` names, written in our own stdlib (`import kotlinx.coroutines.*`, `kotlinx.coroutines.channels.*`, `kotlinx.coroutines.flow.*`, `kotlinx.coroutines.sync.*`).
+
+```kotlin
+suspend fun fetch(url: String): String { … goContext() … }
+
+fun main() = runBlocking {
+    val answers = listOf("/a", "/b").map { async { fetch(it) } }.awaitAll()  // one goroutine per request
+    val slow = withTimeoutOrNull(200) { fetch("/slow") }                      // cancelled with the context: the Go call returns
+    println("$answers $slow")
+}
+```
+
+| You want | Use | Details |
+|---|---|---|
+| a function that waits | `suspend fun`, `runBlocking` as the bridge from `main` | [`suspend` and `runBlocking`](#coroutines-suspend-and-runblocking-p-27-adr-0029) |
+| concurrent work, a result | `coroutineScope { async { … } }`, `awaitAll`; `launch` for no result; `supervisorScope` when a failure must not cancel the siblings | [scopes](#coroutines-scopes-launch-async-exceptions-p-28-adr-0029) |
+| give up, wait | `delay`, `withTimeout` / `withTimeoutOrNull`, `job.cancel()`, `isActive` / `ensureActive()` in a loop | [cancellation](#coroutines-cancellation-delay-timeouts-p-29-adr-0029) |
+| mutual exclusion | `Mutex().withLock { }` | [`Mutex`](#coroutines-mutex-and-withlock-p-32-adr-0029-section-8) |
+| talk between coroutines | `Channel<E>`, `produce`, `for (x in ch)`; the Go `Chan<T>` + `select` when no cancellation is wanted | [`Channel`](#coroutines-channel-produce-p-30-adr-0029-section-6), [`Chan` and `select`](#channels-and-select-s5-06) |
+| a stream | `flow { emit(x) }` with `map` / `filter` / `take` / `collect` | [`Flow`](#coroutines-minimal-cold-flow-p-33-adr-0029-section-9) |
+| a Go call that blocks | `goContext()` passed to the Go function | [the context in Go calls](#coroutines-the-context-in-go-library-calls-p-34-adr-0029-section-4-open-decision-4a) |
+
+**`Chan` or `Channel`.** Both are the same Go `chan T`. `Chan<T>` (S5-06) is the raw channel: `send` / `receive` block without looking at a context, a closed channel gives the zero value, `select` is the Go `select`. `Channel<E>` (P-30) is what coroutine code wants: `send` / `receive` are suspend functions that end with the cancellation, a closed channel throws `ClosedReceiveChannelException` / `ClosedSendChannelException`, `produce` closes it. `ch.asGo()` and `chan.asChannel()` convert for free, so a program mixes both and hands the channel to Go libraries.
+
+**Gate and diagnostics (P-35).**
+- Every coroutine golden case runs under `go run -race` (the `.race` marker), the `rt` tests under `go test -race`, and the e2e project `coroutine_fanout` (an HTTP fan-out against an `httptest` server: `async` / `awaitAll`, `withTimeoutOrNull`, a failing shard cancelling its sibling's request) under `go test -race`. A program that races is a bug in the program or in `rt`; there is no virtual time, so a test synchronises with `join` / `await` / channels and never asserts the order of two timers that are close to each other.
+- **Traces.** An exception is stamped where it is made, so a failure of a child that is rethrown in the parent shows the child's frames (`at Step (x.kt:9)`, `at Worker (x.kt:13)`, `at main (x.kt:20)`): the goroutine boundary and the `rt` scope frames are not in the trace (golden `coroutine_trace`). The traces of parent and child are not stitched.
+- **Debugger.** The frames view hides the synthetic `ctx` parameter of suspend frames, shows the scope of a coroutine lambda as `this`, and lists every goroutine that is in Kotlin code as a thread. Step Into on `launch { }` / `runBlocking { }` goes into the body (the `rt` builder is glue). See [debugging](debugging.md).
+- **Not provided:** `GlobalScope`, `CoroutineScope(...)`, free `Job()`, dispatchers other than ignored markers, `SharedFlow` / `StateFlow`, virtual time. Unstructured work is a plain `go { }`.
 
 ### Coroutines: `suspend` and `runBlocking` (P-27, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
 
@@ -1358,7 +1390,7 @@ func Both(ctx context.Context) int {
 - **`supervisorScope`:** a failing child does not cancel the scope or its siblings. A failing `launch` is printed as an uncaught exception (`Exception in thread "main" …` and the trace, on the standard error) and everything else goes on; a failing `async` only throws at its `await()`. An exception of the supervisor's own block fails the scope normally.
 - **`await()` and `join()`** throw a `CancellationException` when the *caller* is cancelled while it waits; `join` does not throw the failure of the coroutine it waits for (the scope does), `await` does. When the caller is cancelled because the awaited coroutine itself failed, `await` throws that failure.
 - **`catch (e: Exception)` catches the cancellation.** As on the JVM, `CancellationException` is an `IllegalStateException`, so a `catch (e: Exception)` (or `catch (e: IllegalStateException)`, `RuntimeException`) around a suspension point swallows the cancellation of the coroutine; a `catch` that is not meant to end the coroutine must rethrow it (`catch (e: CancellationException) { throw e }` before the general one). Golden `cancellation_exception_catch` shows both.
-- A scope block whose last statement is `throw` has the result type `Nothing`, which has no Go form (Q257): write `coroutineScope<Unit> { … throw … }`.
+- A scope block whose last statement is `throw` (`coroutineScope { …; throw e }`, `withTimeout(1) { throw e }`) has the result type `Nothing`, which is no Go result, like `Unit`: no type argument is needed. A function that returns `Nothing` is a Go function without a result; a body that ends in a call of one gets `panic(rt.Unreachable())`.
 
 ### Coroutines: cancellation, `delay`, timeouts (P-29, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
 

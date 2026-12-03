@@ -34,7 +34,7 @@ fun main() = runBlocking {
 
     // a failure of the scope's own block cancels its children as well
     try {
-        coroutineScope<Unit> {
+        coroutineScope {
             launch { awaitCancellation() }
             throw Boom("from the block")
         }
@@ -121,7 +121,7 @@ fun main() = runBlocking {
 
     // the exception of the supervisor's own block is a failure
     try {
-        supervisorScope<Unit> {
+        supervisorScope {
             launch { awaitCancellation() }
             throw Boom("supervisor block")
         }

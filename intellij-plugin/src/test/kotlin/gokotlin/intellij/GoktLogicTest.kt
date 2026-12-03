@@ -68,6 +68,41 @@ class GoktLogicTest {
     }
 
     @Test
+    fun `step filter - the rt builders of a coroutine are glue, a step into one goes on to the body`() {
+        val rt = GoktExceptions.RT_PACKAGE
+        val start = frame("main.main", line = 12)
+        val caller = frame("main.main.func1", line = 12, index = 1)
+        // runBlocking, launch, async, coroutineScope, withTimeout, flow and produce: Step Into continues inside the builder instead of stepping out of it
+        for (builder in listOf("$rt.RunBlockingUnit", "$rt.RunBlocking[go.shape.int]", "$rt.(*Scope).Launch", "$rt.Async[go.shape.string]", "$rt.CoroutineScope", "$rt.WithTimeoutUnit", "$rt.NewFlow[go.shape.int]", "$rt.Produce[go.shape.int]", "$rt.RunBlockingUnit.func1")) {
+            assertTrue(builder, GoktFrames.isCoroutineBuilder(builder))
+            assertEquals(builder, "step", verdict("step", start, frame(builder, "/rt/scope.go", 40), caller))
+        }
+        // the body of the launched coroutine is user code: a stop there is accepted
+        assertEquals("accept", verdict("step", start, frame("main.main.func1.1", line = 13), frame("$rt.(*Scope).Launch.func1", "/rt/scope.go", 50, 1), frame("runtime.goexit", "/go/asm.s", 1, 2)))
+        // Step Over and Out are not changed, and the other rt functions stay library code
+        assertEquals("stepOut", verdict("next", start, frame("$rt.RunBlockingUnit", "/rt/scope.go", 40), caller))
+        assertEquals("stepOut", verdict("step", start, frame("$rt.JoinAll", "/rt/scope.go", 90), caller))
+        assertFalse(GoktFrames.isCoroutineBuilder("$rt.JoinAll"))
+        assertFalse(GoktFrames.isCoroutineBuilder("main.Launch"))
+    }
+
+    @Test
+    fun `the synthetic ctx of a suspend frame is hidden and the scope of a coroutine lambda is this`() {
+        val ctx = v("ctx", "context.Context", "", v("data", "*context.cancelCtx"))
+        // a suspend function: ctx is not a variable of the Kotlin code
+        assertEquals(listOf("n", "total"), GoktValues.frameVariables("main.Fetch", listOf(ctx, v("n", "int", "3")), listOf(v("total", "int", "5"))).map { it.first })
+        // a suspend method: the receiver is still `this`, ctx is the second argument
+        assertEquals(listOf("this", "n"), GoktValues.frameVariables("main.(*Worker).Run", listOf(v("w", "*main.Worker", "1"), ctx, v("n", "int", "3")), emptyList()).map { it.first })
+        // a coroutine lambda: ctx and the scope receiver `_this1` (the receiver of `launch { }`)
+        val scope = v("_this1", "*${GoktExceptions.RT_PACKAGE}.Scope", "824")
+        assertEquals(listOf("this", "x"), GoktValues.frameVariables("main.main.func1", listOf(ctx, scope), listOf(v("x", "int", "1"))).map { it.first })
+        // the rule is the name and the type: a user's variable called ctx of another type stays
+        assertEquals(listOf("ctx"), GoktValues.frameVariables("main.Use", listOf(v("ctx", "int", "1")), emptyList()).map { it.first })
+        // the package path of the type may be a vendored or module path
+        assertTrue(GoktValues.isCoroutineContext(v("ctx", "context.Context")))
+    }
+
+    @Test
     fun `step filter - the wrapper stops of a try are skipped, the body is not`() {
         val start = frame("main.main", line = 68)
         val main = frame("main.main", line = 68, index = 2)

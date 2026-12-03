@@ -211,8 +211,6 @@ func BlockedReceiver(ctx context.Context) {
 		job.CancelAndJoin(ctx)
 		fmt.Println("receiver cancelled: " + strconv.FormatBool(job.IsCancelled()))
 	})
-//line channels.kt:68:2
-	return
 }
 
 //line channels.kt:71:9
@@ -240,8 +238,6 @@ func BlockedSender(ctx context.Context) {
 		job.CancelAndJoin(ctx)
 		fmt.Println("sender cancelled: " + strconv.FormatBool(job.IsCancelled()))
 	})
-//line channels.kt:86:2
-	return
 }
 
 //line channels.kt:89:9
@@ -347,8 +343,6 @@ func ProducerScope(ctx context.Context) {
 			fmt.Println("producer scope " + strconv.Itoa(x))
 		}
 	})
-//line channels.kt:139:2
-	return
 }
 
 //line channels.kt:141:1
@@ -409,6 +403,4 @@ func main() {
 //line channels.kt:172:5
 		fmt.Println("no leak: " + strconv.FormatBool(NoLeak(ctx, before)))
 	})
-//line channels.kt:173:2
-	return
 }

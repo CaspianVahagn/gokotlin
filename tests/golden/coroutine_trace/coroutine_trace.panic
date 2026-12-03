@@ -1,0 +1,7 @@
+Exception in thread "main" WorkFailed: step 3 failed
+at main.Step (
+coroutine_trace.kt:9)
+at main.Worker (
+coroutine_trace.kt:13)
+at main.main (
+coroutine_trace.kt:20)

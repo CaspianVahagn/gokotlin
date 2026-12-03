@@ -26,6 +26,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.*
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -774,6 +775,11 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             target == null || e.type.isNothing() || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
             e is IrWhen && !isLogical(e) -> whenStmt(e, target, out)
             e is IrTry -> tryStmt(e, target, out)
+            // a Unit-valued branch (`println(..)`) is a statement, then the value is `Unit`: Go has no value to store (Q258, ADR-0003)
+            e.type.isUnit() && e !is IrGetObjectValue -> {
+                statement(e, out)
+                out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, unitValue(e), null)
+            }
             else -> {
                 val v = value(e, out)
                 out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, v, null)

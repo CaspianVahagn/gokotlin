@@ -67,7 +67,7 @@ fun main() = runBlocking {
         println("zero: ${e.message}")
     }
     try {
-        withTimeout<Unit>(60_000) { throw IllegalStateException("the block's own failure") }
+        withTimeout(60_000) { throw IllegalStateException("the block's own failure") }
     } catch (e: IllegalStateException) {
         println("own failure: ${e.message}, timeout=${e is TimeoutCancellationException}")
     }

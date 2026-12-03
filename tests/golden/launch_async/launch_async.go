@@ -20,10 +20,7 @@ func SlowSquare(ctx context.Context, n int) int {
 func YieldPoint(ctx context.Context) {
 	rt.CoroutineScope(ctx, func(ctx context.Context, this *rt.Scope) rt.Job {
 //line launch_async.kt:11:32
-		return this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-//line launch_async.kt:11:32
-			return
-		})
+		return this.Launch(func(ctx context.Context, _this1 *rt.Scope) {})
 	})
 }
 
@@ -119,16 +116,8 @@ func main() {
 			return 2
 		}))))
 //line launch_async.kt:50:5
-		a := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-//line launch_async.kt:50:23
-			return
-		})
-//line launch_async.kt:51:5
-		b := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-//line launch_async.kt:51:23
-			return
-		})
-//line launch_async.kt:52:5
+		a := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {})
+		b := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {})
 		rt.JoinAll(ctx, a, b)
 		fmt.Println("joined " + strconv.FormatBool(a.IsCompleted() && b.IsCompleted()))
 //line launch_async.kt:56:5
@@ -156,6 +145,4 @@ func main() {
 		waiting.Join(ctx)
 		fmt.Println("cancelled=" + strconv.FormatBool(waiting.IsCancelled()) + " active=" + strconv.FormatBool(waiting.IsActive()))
 	})
-//line launch_async.kt:72:2
-	return
 }

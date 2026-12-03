@@ -258,6 +258,4 @@ func main() {
 		rt.Yield(ctx)
 		fmt.Println("done")
 	})
-//line cancellation.kt:113:2
-	return
 }

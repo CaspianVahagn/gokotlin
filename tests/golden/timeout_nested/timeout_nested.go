@@ -277,7 +277,7 @@ func main() {
 //line timeout_nested.kt:69:5
 			}()
 			rt.WithTimeoutUnit(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) {
-//line timeout_nested.kt:70:37
+//line timeout_nested.kt:70:31
 				panic(rt.NewIllegalStateException(rt.Ptr("the block's own failure"), nil))
 			})
 //line timeout_nested.kt:69:5
@@ -317,6 +317,4 @@ func main() {
 //line timeout_nested.kt:80:5
 		fmt.Println("timed out " + strconv.Itoa(timedOut) + " times")
 	})
-//line timeout_nested.kt:81:2
-	return
 }

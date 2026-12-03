@@ -415,6 +415,4 @@ func main() {
 			}).Await(ctx)
 		}))
 	})
-//line coroutine_exceptions.kt:134:2
-	return
 }

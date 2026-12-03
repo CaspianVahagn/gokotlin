@@ -60,8 +60,8 @@ func main() {
 //line labeled_return.kt:20:5
 	RunIt(func() {
 		fmt.Println("before")
-		return
 	})
+//line labeled_return.kt:24:5
 	stop := true
 	RunIt(func() {
 		fmt.Println("one")

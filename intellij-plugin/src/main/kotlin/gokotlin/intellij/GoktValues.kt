@@ -63,11 +63,20 @@ object GoktValues {
 
     fun isNilPointer(v: DelveVariable): Boolean = v.type.startsWith("*") && (v.value == "0" || v.value == "0x0")
 
-    /** The names the frame's variables are shown with: the receiver (the first argument of a method) is `this`. */
+    /** The synthetic `ctx context.Context` that every suspend function and coroutine lambda takes first (ADR-0029, P-27): the user never wrote it. */
+    fun isCoroutineContext(v: DelveVariable): Boolean = v.name == "ctx" && v.type.substringAfterLast('/') == "context.Context"
+
+    /** The receiver of a coroutine lambda, `launch { }` / `runBlocking { }`: a parameter `this`, `_this1`, `_this2` ... of type `*rt.Scope` (or `*rt.ProducerScope`) is the Kotlin `this`. */
+    private fun isScopeReceiver(v: DelveVariable): Boolean = Regex("_?this\\d*").matches(v.name) && (isRt(v.type.removePrefix("*"), "Scope") || isRt(v.type.removePrefix("*"), "ProducerScope"))
+
+    /** The names the frame's variables are shown with: the receiver (the first argument of a method) is `this`; `ctx` of a suspend frame is hidden, the scope of a coroutine lambda is `this`. */
     fun frameVariables(goFunction: String, args: List<DelveVariable>, locals: List<DelveVariable>): List<Pair<String, DelveVariable>> {
         val isMethod = GoktFrames.kotlinFunction(goFunction)?.removePrefix("main.")?.startsWith("(") == true
         val result = ArrayList<Pair<String, DelveVariable>>()
-        args.forEachIndexed { i, a -> if (!isHidden(a.name)) result += (if (i == 0 && isMethod) "this" else kotlinName(a.name)) to a }
+        args.forEachIndexed { i, a ->
+            if (isHidden(a.name) || isCoroutineContext(a)) return@forEachIndexed
+            result += (if ((i == 0 && isMethod) || isScopeReceiver(a)) "this" else kotlinName(a.name)) to a
+        }
         locals.forEach { if (!isHidden(it.name)) result += kotlinName(it.name) to it }
         return result
     }

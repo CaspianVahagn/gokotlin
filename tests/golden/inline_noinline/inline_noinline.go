@@ -9,10 +9,7 @@ import (
 )
 
 //line inline_noinline.kt:1:1
-var Stored = func() {
-//line inline_noinline.kt:1:29
-	return
-}
+var Stored = func() {}
 
 //line inline_noinline.kt:3:1
 func Store(f func()) {

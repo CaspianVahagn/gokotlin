@@ -146,7 +146,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
 | [ ] | P-01 | Export to Go (S6) | R-01 | scout |
-| [ ] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-35, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
+| [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
 | [ ] | P-03 | Full gokt CLI and gokt.yaml | R-01 | scout |
 | [ ] | P-04 | Incremental builds and compile performance | R-01 | scout |
 | [ ] | P-05 | CI (Woodpecker, arm64, ADR-0022) and Go version matrix | R-01 | drone |
@@ -179,4 +179,5 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-32 | Coroutines 5: `Mutex`, `withLock` | P-28 | drone |
 | [x] | P-33 | Coroutines 6: minimal cold `Flow` | P-28 | scout |
 | [x] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
-| [ ] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33 | scout |
+| [x] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33, P-36 | scout |
+| [x] | P-36 | Codegen papercuts from the coroutine work: trailing `return` (Q255), `Nothing` results (Q257), Unit branch as a value (Q258) | P-28 | scout |

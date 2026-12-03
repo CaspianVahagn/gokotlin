@@ -62,7 +62,7 @@ fun main() = runBlocking {
 
     // 5. thrown by the block of a scope it is an exception like any other
     try {
-        coroutineScope<Unit> { throw StopWork("block stopped") }
+        coroutineScope { throw StopWork("block stopped") }
     } catch (e: CancellationException) {
         println("caught ${e.message}")
     }

@@ -344,7 +344,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val elem = p.varargElementType
                 Param(n, goType(p, if (elem != null && p === regular.last()) elem else p.type) ?: GoType.Any())
             }
-            val out = results ?: if (TypeMapper.isUnit(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
+            val out = results ?: if (TypeMapper.isNoResult(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
             // a suspend function, method or lambda has the context first (ADR-0029, P-27); it is the `ctx` that calls inside the body pass on
             if (f is IrSimpleFunction && f.isSuspend) {
                 if (f.isOperator) unsupported(f, "suspend operator function ${f.name} (a suspend `operator` has no Go form: the `for`, `in`, indexing and delegate conventions call it without a context; make it a plain `suspend fun`, P-27)")
@@ -365,7 +365,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 stmts += Defer(Call(Selector(Ident(imports.use(Templates.RT)), "RunDeferred"), listOf(Unary("&", Ident(list, p), p)), pos = p), p)
             }
             body.statements.forEach { statement(it, stmts) }
-            if (!TypeMapper.isUnit(f.returnType)) terminate(stmts)
+            if (!TypeMapper.isNoResult(f.returnType)) {
+                // the body ends in a call of a function that returns `Nothing`: Go does not know that it never comes back
+                val endsInNothingCall = (body.statements.lastOrNull() as? IrCall)?.type?.let { TypeMapper.isNothing(it) } == true && stmts.lastOrNull() is ExprStmt
+                if (endsInNothingCall) {
+                    val at = (stmts.last() as ExprStmt).pos
+                    stmts += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at), at)
+                }
+                terminate(stmts)
+            } else dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
             Block(stmts, pos(f))
         }
 
@@ -929,8 +937,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 return
             }
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
-            if (TypeMapper.isUnit(target.returnType) && !v.isUnitValue()) statement(v, out)
-            val value = if (TypeMapper.isUnit(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
+            if (TypeMapper.isNoResult(target.returnType) && !v.isUnitValue()) statement(v, out)
+            // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
+            if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
+            val value = if (TypeMapper.isNoResult(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
             returnValue(r, value, out)
         }
 
@@ -1601,7 +1611,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 flag = freshTemp()
                 out += VarStmt(flag, GoType.Named(null, if (keys.size == 1) "bool" else "int"), null, p)
             }
-            if (EscapeKey.RETURN in keys && fn != null && fn !is IrConstructor && !TypeMapper.isUnit(fn.returnType)) {
+            if (EscapeKey.RETURN in keys && fn != null && fn !is IrConstructor && !TypeMapper.isNoResult(fn.returnType)) {
                 result = freshTemp()
                 out += VarStmt(result, goType(fn, fn.returnType) ?: return, null, p)
             }
@@ -2032,7 +2042,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
-            val spec = if (spec2.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isUnit(it) } == true) spec2.forUnit() else spec2
+            val spec = if (spec2.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec2.forUnit() else spec2
             val reported = diagnostics.all.size
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
             val keyed = (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
@@ -2205,8 +2215,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val f: GoExpr = if (simple) x else Ident("f", p)
             val names = (0 until from.size - 1).map { "p$it" }
             val call = Call(f, names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], e) }, pos = p)
-            val stmt: GoStmt = if (TypeMapper.isUnit(to.last())) ExprStmt(call, p) else Return(listOf(convertGo(call, from.last(), to.last(), e)), p)
-            val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> Param(names[i], prm.type) }, sig.results), Block(listOf(stmt), p), p)
+            // a `() -> Unit` seen as `() -> Any`: the call is a statement (it has no Go result), then the value is `Unit` (Q258, ADR-0003)
+            val stmts: List<GoStmt> = if (TypeMapper.isNoResult(to.last())) listOf(ExprStmt(call, p))
+                else if (TypeMapper.isUnit(from.last())) listOf(ExprStmt(call, p), Return(listOf(convertGo(CompositeLit(GoType.Struct(), emptyList(), p), to.last(), to.last(), e)), p))
+                else listOf(Return(listOf(convertGo(call, from.last(), to.last(), e)), p))
+            val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> Param(names[i], prm.type) }, sig.results), Block(stmts, p), p)
             if (simple) return lit
             val body = if (e.type.isMarkedNullable()) listOf(If(null, Binary("==", f, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
             else listOf(Return(listOf(lit), p))

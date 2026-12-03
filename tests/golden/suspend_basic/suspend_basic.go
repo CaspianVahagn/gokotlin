@@ -402,6 +402,4 @@ func main() {
 //line suspend_basic.kt:156:5
 		fmt.Println(scoped)
 	})
-//line suspend_basic.kt:157:2
-	return
 }

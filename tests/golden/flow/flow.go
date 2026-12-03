@@ -307,8 +307,6 @@ func Cancelled(ctx context.Context) {
 		job.CancelAndJoin(ctx)
 		fmt.Println("collector cancelled: " + strconv.FormatBool(job.IsCancelled()))
 	})
-//line flow.kt:102:2
-	return
 }
 
 //line flow.kt:104:9
@@ -335,8 +333,6 @@ func Launched(ctx context.Context) {
 		job.Join(ctx)
 		fmt.Println("launchIn done")
 	})
-//line flow.kt:108:2
-	return
 }
 
 //line flow.kt:110:1
@@ -406,13 +402,8 @@ func main() {
 				}
 //line flow.kt:125:5
 			}()
-			rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
-//line flow.kt:126:22
-				return
-			}))
+			rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {}))
 //line flow.kt:125:5
 		}()
 	})
-//line flow.kt:130:2
-	return
 }

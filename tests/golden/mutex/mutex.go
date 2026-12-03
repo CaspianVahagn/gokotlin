@@ -41,7 +41,7 @@ func Failing(ctx context.Context, m *sync.Mutex) {
 					m.Unlock()
 //line mutex.kt:8:11
 				}()
-//line mutex.kt:8:28
+//line mutex.kt:8:22
 				panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
 //line mutex.kt:8:11
 			}()
@@ -138,6 +138,4 @@ func main() {
 		m.Unlock()
 		fmt.Println("unlocked=" + strconv.FormatBool(rt.MutexIsLocked(m)))
 	})
-//line mutex.kt:42:2
-	return
 }

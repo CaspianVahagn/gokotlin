@@ -166,6 +166,4 @@ func main() {
 //line structured.kt:49:5
 		fmt.Println(rt.ToString(_t2))
 	})
-//line structured.kt:50:2
-	return
 }
