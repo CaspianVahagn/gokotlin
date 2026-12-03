@@ -152,3 +152,28 @@ func TestLookup(t *testing.T) {
 		})
 	}
 }
+
+func TestErase(t *testing.T) {
+	n := 7
+	var nilPtr *int
+	var nilShape *struct{}
+	cases := []struct {
+		name string
+		got  any
+		want any
+	}{
+		{"int", Erase(3), 3},
+		{"string", Erase("a"), "a"},
+		{"box", Erase(&n), 7},
+		{"nil box", Erase(nilPtr), nil},
+		{"typed nil", Erase(nilShape), nil},
+		{"nil any", Erase[any](nil), nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %#v, want %#v", tc.got, tc.want)
+			}
+		})
+	}
+}

@@ -20,9 +20,12 @@ object FuncTypes {
     /** True for `kotlin.FunctionN` / `kotlin.reflect.KFunctionN`, the owners of the `invoke` that a call `f(x)` resolves to. */
     fun isFunctionClass(fq: String?): Boolean = fq != null && FUNCTION.matches(fq)
 
-    /** Null when [type] is not a (non-null) function type or one of its parts has no Go mapping ([mapper] decides). */
+    /** True for a function type, nullable or not: `(() -> Unit)?` is the same nilable Go `func` (Q47, ADR-0021). */
+    fun isFunctionType(type: IrType): Boolean = type is IrSimpleType && FUNCTION.matches(type.classFqName?.asString() ?: "")
+
+    /** Null when [type] is not a function type (nullable ones are the same nilable Go `func`) or one of its parts has no Go mapping ([mapper] decides). */
     fun map(type: IrType, mapper: (IrType) -> GoType?): GoType? {
-        if (type !is IrSimpleType || type.isMarkedNullable()) return null
+        if (type !is IrSimpleType) return null
         val fq = type.classFqName?.asString() ?: return null
         val m = FUNCTION.matchEntire(fq) ?: return null
         val n = m.groupValues[2].toInt()

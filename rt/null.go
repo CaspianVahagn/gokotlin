@@ -1,6 +1,9 @@
 package rt
 
-import "fmt"
+import (
+	"fmt"
+	"reflect"
+)
 
 // A nullable value type of Kotlin (`Int?`, `String?`, an enum?) is a Go pointer to a box that nobody writes after it was made, so copying the
 // pointer copies the value. A nullable class reference or interface is the Go value itself with nil as null (nothing here).
@@ -90,3 +93,16 @@ func Zero[T any]() T {
 // IsNil is `x == null` of a value whose type is a type parameter (ADR-0003): true for the nil interface and for a nil pointer, which both are
 // Kotlin's null. A type argument that is not nilable (`Int`) never makes a `T?`, so the answer is false there.
 func IsNil[T any](x T) bool { return isNilValue(any(x)) }
+
+// Erase is a value of the type parameter T as an `Any?` (Q113, ADR-0021): what a member of a star-projected `Box<*>` returns for its `T`. A nil
+// pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`) is its value.
+func Erase[T any](x T) any {
+	v := any(x)
+	if isNilValue(v) {
+		return nil
+	}
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && isScalarKind(rv.Elem().Kind()) {
+		return rv.Elem().Interface()
+	}
+	return v
+}

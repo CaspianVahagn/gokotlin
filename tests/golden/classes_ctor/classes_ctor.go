@@ -17,7 +17,7 @@ type Rect struct {
 }
 
 //line classes_ctor.kt:1:11
-func NewRect_Int_Int(w int, h int) *Rect {
+func NewRect_2(w int, h int) *Rect {
 //line classes_ctor.kt:1:11
 	return &Rect{W: w, H: h, Name: "rect"}
 }
@@ -25,7 +25,7 @@ func NewRect_Int_Int(w int, h int) *Rect {
 //line classes_ctor.kt:4:5
 func NewRect_Int(side int) *Rect {
 //line classes_ctor.kt:4:30
-	r := NewRect_Int_Int(side, side)
+	r := NewRect_2(side, side)
 	r.Name = "square"
 	fmt.Println("square ctor " + strconv.Itoa(side))
 //line classes_ctor.kt:4:5
@@ -33,9 +33,9 @@ func NewRect_Int(side int) *Rect {
 }
 
 //line classes_ctor.kt:9:5
-func NewRect_Int_Int_String(w int, h int, name string) *Rect {
+func NewRect_3(w int, h int, name string) *Rect {
 //line classes_ctor.kt:9:49
-	r := NewRect_Int_Int(w, h)
+	r := NewRect_2(w, h)
 	r.Name = name
 //line classes_ctor.kt:9:5
 	return r
@@ -44,7 +44,7 @@ func NewRect_Int_Int_String(w int, h int, name string) *Rect {
 //line classes_ctor.kt:13:5
 func NewRect_String(label string) *Rect {
 //line classes_ctor.kt:13:34
-	r := NewRect_Int_Int_String(1, 1, label)
+	r := NewRect_3(1, 1, label)
 //line classes_ctor.kt:13:5
 	return r
 }
@@ -153,12 +153,12 @@ func Make() *Account {
 func main() {
 //line classes_ctor.kt:42:1
 	defer rt.Uncaught()
-	r := NewRect_Int_Int(3, 4)
+	r := NewRect_2(3, 4)
 	fmt.Println(r.Describe())
 	fmt.Println(r.Area())
 	s := NewRect_Int(5)
 	fmt.Println(s.Describe())
-	t := NewRect_Int_Int_String(2, 6, "wide")
+	t := NewRect_3(2, 6, "wide")
 	fmt.Println(t.Describe())
 	u := NewRect_String("unit")
 	fmt.Println(u.Describe())

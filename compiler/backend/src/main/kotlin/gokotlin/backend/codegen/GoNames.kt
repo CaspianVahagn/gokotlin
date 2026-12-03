@@ -376,6 +376,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         var escaped = false
         /** A name that is the library's own (an override of `message`, `toString`): the reserved names of an exception class do not rename it. */
         var keep = false
+        /** A constructor: overloads of a different parameter count are told apart by the count (`NewMid_2`), by the types only on a tie (Q128). */
+        var arityFirst = false
         lateinit var goName: String
     }
 
@@ -384,7 +386,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         fun function(f: IrSimpleFunction) {
             val extension = f.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }
             val base = GoNameRules.sanitize(Builtins.goFunctionName(f))
-            val full = if (extension != null) typeName(extension.type) + "_" + base else base // extension hook (S3-10)
+            // extension hook (S3-10): the receiver's class without its type arguments (`List_second`); a real clash is mangled by the parameter types (Q115, ADR-0021)
+            val full = if (extension != null) typeName(extension.type, withArguments = false) + "_" + base else base
             out += Entry(f, true, base, GoNameRules.withCase(full, exported(f)), f.parameters.map { typeName(it.type) })
         }
         // a lifted nested class yields to every top-level class (their names never change because a nested class appears) and to earlier nested ones: `BoxItem_2` (ADR-0015)
@@ -412,7 +415,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     for (comp in d.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) companionEntries(comp, base, exported, out)
                     // one constructor function per constructor, `NewPoint` / `newPoint`, overloads mangled like functions
                     for (c in d.declarations.filterIsInstance<IrConstructor>()) {
-                        out += Entry(c, true, "New$base", GoNameRules.withCase("New$base", exported && exported(c)), c.parameters.map { typeName(it.type) })
+                        out += Entry(c, true, "New$base", GoNameRules.withCase("New$base", exported && exported(c)), c.parameters.map { typeName(it.type) }).also { it.arityFirst = true }
                     }
                     // a `fun interface` has the func type that a lambda is converted to (SAM conversion, P-09): `type checkFunc func(int) bool`
                     if (d.kind == ClassKind.INTERFACE && d.isFun) out += Entry(ObjectPart(d, "samfunc"), false, base + "Func", GoNameRules.withCase(base + "Func", exportInternal && exported), emptyList())
@@ -420,7 +423,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     if (TypeMapper.isOpenClass(d)) {
                         out += Entry(ObjectPart(d, "base"), false, base + "Base", GoNameRules.withCase(base + "Base", exported), emptyList())
                         val init = "init" + base.replaceFirstChar { it.uppercaseChar() }
-                        for (c in d.declarations.filterIsInstance<IrConstructor>()) out += Entry(InitKey(c), true, init, init, c.parameters.map { typeName(it.type) })
+                        for (c in d.declarations.filterIsInstance<IrConstructor>()) out += Entry(InitKey(c), true, init, init, c.parameters.map { typeName(it.type) }).also { it.arityFirst = true }
                     }
                     if (d.kind == ClassKind.ENUM_CLASS) enumEntriesOf(d, base, exported, out)
                     // a generic member of a class has no Go method: it is the package function `Box_map(b *Box[T], ...)` (S3-13, ADR-0003)
@@ -640,7 +643,10 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         // overloads: every function of a shared name is mangled by its parameter types
         for ((_, group) in byCased) {
             if (group.size < 2) continue
-            for (e in group.filter { !it.isMain }) e.desired = e.cased + "_" + (e.params.joinToString("_").ifEmpty { "None" })
+            for (e in group.filter { !it.isMain }) {
+                val tie = e.arityFirst && group.count { it.arityFirst && it.params.size == e.params.size } > 1
+                e.desired = e.cased + "_" + if (e.arityFirst && !tie) e.params.size.toString() else e.params.joinToString("_").ifEmpty { "None" }
+            }
         }
         for (e in entries) {
             e.escaped = !e.isMain && (GoNameRules.needsEscape(e.desired) || (packageLevel && e.desired == "main") || (!e.keep && e.desired in reserved))
@@ -684,10 +690,10 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /** Short, identifier-safe name of a parameter type for overload mangling: `String`, `IntArray`, `ListInt`, `StringOrNull`. */
-    private fun typeName(t: IrType): String {
+    private fun typeName(t: IrType, withArguments: Boolean = true): String {
         if (t !is IrSimpleType) return "Any"
         val base = t.classFqName?.shortName()?.asString() ?: "Any"
-        val args = t.arguments.joinToString("") { (it as? IrTypeProjection)?.type?.let(::typeName) ?: "Any" }
+        val args = if (!withArguments) "" else t.arguments.joinToString("") { (it as? IrTypeProjection)?.type?.let(::typeName) ?: "Any" }
         return GoNameRules.sanitize(base + args + if (t.isMarkedNullable()) "OrNull" else "")
     }
 

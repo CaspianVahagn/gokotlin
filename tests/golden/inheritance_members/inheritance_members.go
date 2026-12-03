@@ -188,13 +188,13 @@ type MidBase struct {
 }
 
 //line inheritance_members.kt:27:15
-func initMid_Int(m *MidBase, id int) {
+func initMid_1(m *MidBase, id int) {
 //line inheritance_members.kt:27:1
 	initNode(&m.NodeBase, id)
 }
 
 //line inheritance_members.kt:27:15
-func NewMid_Int(id int) Mid {
+func NewMid_1(id int) Mid {
 //line inheritance_members.kt:27:15
 	m := &MidBase{}
 //line inheritance_members.kt:27:15
@@ -202,19 +202,19 @@ func NewMid_Int(id int) Mid {
 //line inheritance_members.kt:27:15
 	m.NodeBase.self = m
 //line inheritance_members.kt:27:15
-	initMid_Int(m, id)
+	initMid_1(m, id)
 //line inheritance_members.kt:27:15
 	return m
 }
 
 //line inheritance_members.kt:28:5
-func initMid_None(m *MidBase) {
+func initMid_0(m *MidBase) {
 //line inheritance_members.kt:28:21
-	initMid_Int(m, 99)
+	initMid_1(m, 99)
 }
 
 //line inheritance_members.kt:28:5
-func NewMid_None() Mid {
+func NewMid_0() Mid {
 //line inheritance_members.kt:28:5
 	m := &MidBase{}
 //line inheritance_members.kt:28:5
@@ -222,7 +222,7 @@ func NewMid_None() Mid {
 //line inheritance_members.kt:28:5
 	m.NodeBase.self = m
 //line inheritance_members.kt:28:5
-	initMid_None(m)
+	initMid_0(m)
 //line inheritance_members.kt:28:5
 	return m
 }
@@ -241,7 +241,7 @@ type Top struct {
 }
 
 //line inheritance_members.kt:33:5
-func NewTop_None() *Top {
+func NewTop_0() *Top {
 //line inheritance_members.kt:33:5
 	t := &Top{}
 //line inheritance_members.kt:33:5
@@ -249,13 +249,13 @@ func NewTop_None() *Top {
 //line inheritance_members.kt:33:5
 	t.NodeBase.self = t
 //line inheritance_members.kt:33:21
-	initMid_Int(&t.MidBase, 7)
+	initMid_1(&t.MidBase, 7)
 //line inheritance_members.kt:33:5
 	return t
 }
 
 //line inheritance_members.kt:34:5
-func NewTop_Int(k int) *Top {
+func NewTop_1(k int) *Top {
 //line inheritance_members.kt:34:5
 	t := &Top{}
 //line inheritance_members.kt:34:5
@@ -263,7 +263,7 @@ func NewTop_Int(k int) *Top {
 //line inheritance_members.kt:34:5
 	t.NodeBase.self = t
 //line inheritance_members.kt:34:27
-	initMid_Int(&t.MidBase, k)
+	initMid_1(&t.MidBase, k)
 //line inheritance_members.kt:34:38
 	fmt.Println("top " + strconv.Itoa(k))
 //line inheritance_members.kt:34:5
@@ -275,7 +275,7 @@ func main() {
 //line inheritance_members.kt:37:1
 	defer rt.Uncaught()
 	l := NewLeaf(1, "leaf")
-	var m Node = NewMid_None()
+	var m Node = NewMid_0()
 	l.Attach(m)
 	fmt.Println(l.Path())
 	fmt.Println(l.Total())
@@ -289,12 +289,12 @@ func main() {
 	fmt.Println(l.Other(m))
 	fmt.Println(rt.FormatDouble(l.Count(1.5)))
 	fmt.Println(l.Count_String("s"))
-	fmt.Println(NewTop_None().Label())
-	fmt.Println(NewTop_Int(4).Label())
+	fmt.Println(NewTop_0().Label())
+	fmt.Println(NewTop_1(4).Label())
 	var n Node = nil
 	n = l
 	fmt.Println(n == nil)
-	var t Node = NewTop_None()
+	var t Node = NewTop_0()
 	fmt.Println(rt.Is[Mid](t))
 	fmt.Println(rt.Is[*Leaf](t))
 }

@@ -39,6 +39,32 @@ func (b *Box[T]) Describe() string {
 	return "Box(" + rt.ToString(b.V) + ")"
 }
 
+//line generics.kt:1:1
+type BoxAny interface {
+	VAny() any
+	GetAny() any
+	DescribeAny() string
+}
+
+//line generics.kt:1:1
+func (b *Box[T]) VAny() any {
+//line generics.kt:1:1
+	return rt.Erase(b.V)
+}
+
+//line generics.kt:1:1
+func (b *Box[T]) GetAny() any {
+//line generics.kt:1:1
+	return rt.Erase(b.Get())
+}
+
+//line generics.kt:1:1
+func (b *Box[T]) DescribeAny() string {
+//line generics.kt:1:1
+	return b.Describe()
+}
+
+//line generics.kt:7:1
 type Stack[T any] struct {
 	items *[]T
 }
@@ -352,13 +378,13 @@ func Total(shapes []Shape) float64 {
 }
 
 //line generics.kt:100:1
-func Unwrap(b any) int {
+func Unwrap(b BoxAny) int {
 	typed := rt.As[*Box[int]](b, "Box")
 	return typed.Get()
 }
 
 //line generics.kt:105:1
-func Erase(b *Box[int]) any {
+func Erase(b *Box[int]) BoxAny {
 //line generics.kt:105:35
 	return b
 }

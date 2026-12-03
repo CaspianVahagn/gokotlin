@@ -37,7 +37,7 @@ Kotlin's in ways that decide the mapping:
 A type parameter is the Go type parameter of the same name, escaped like a local (`GoNaming.typeParam`): a keyword, a predeclared name or a package-level name gets
 a `_`; a type parameter that repeats the name of one around it (a `fun <T>` in `class Box<T>`) gets a `_` too, because a lifted member has both in one list.
 `List<out Shape>` is `[]Shape`: the projection repeats the declared `out`, so it is no use-site variance. Declaration-site `out` / `in` is checked by
-Kotlin only; `Source<Circle>` is not assignable to `Source<Shape>` in Go (the same Go limit as Q88).
+Kotlin only; `Source<Circle>` is not assignable to `Source<Shape>` in Go (the same Go limit as Q88). *Update (ADR-0021): a `List<Circle>` given as `List<Shape>` is copied (`rt.WidenList`), a function value is wrapped in an adapter closure; a user generic interface such as `Source<out T>` still is not.*
 
 A generic class that is `open`, `abstract` or `sealed` is not supported (ticket S3-22): the scheme of ADR-0002 (struct `XBase` plus interface `X`) would need
 the type parameters on both and on the `init` functions. A generic *sealed interface* works, since it is a plain Go interface (golden `generics_sealed`). A generic
@@ -69,7 +69,7 @@ Go methods cannot be generic, so a generic member of a final class is a package 
 func Box_map[T, R any](b *Box[T], f func(T) R) *Box[R] { return NewBox(f(b.V)) }
 ```
 
-The name is `<Class>_<member>` (`Box_map`), the extension rule of S3-10; it is exported when the class and the member are public, and gets the usual `_2` suffix on a clash. A call `b.map { }` is `Box_map(b, f)`.
+The name is `<Class>_<member>` (`Box_map`), the extension rule of S3-10 (since P-17 the receiver's type arguments are no part of an extension's name, ADR-0021); it is exported when the class and the member are public, and gets the usual `_2` suffix on a clash. A call `b.map { }` is `Box_map(b, f)`.
 Non-generic members stay methods and are called as before. A generic member cannot dispatch virtually, so these are reported (golden `generics_unsupported`):
 
 - a generic member of an interface (a Go interface method cannot be generic), of an open or abstract class, an `abstract` / `open` / `override` generic member;
@@ -92,7 +92,7 @@ A type parameter is the same Go type whether it is written `T` or `T?`; an insta
 The consequence is a rule that Kotlin does not have: **a declaration that uses `T?` can only be instantiated with a type argument whose Go type has `nil`** (a class, an interface, `Any`, a type argument that is
 itself nullable, a type parameter). `Opt<Int>` where `class Opt<T>(val v: T?)` has no Go type (`*int` is not `int`) and is reported at the use with a hint to write `Opt<Int?>`. The check scans the
 declaration once for a `T?` and is applied to every type (`TypeMapper.genericProblem`), constructor call and call of a generic function (`TypeMapper.argumentProblem`). A `T?` of a bound `T : Any`
-has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold a `**Point` while Kotlin's `Point?` is `*Point`; it is Q112.
+has the same limit. The alternative (`*T` for `T?`) would make `Box<Point>` hold a `**Point` while Kotlin's `Point?` is `*Point`; it is Q112 (decided in [ADR-0021](0021-generics-representation-p17.md): `rt.Opt[T]`, not implemented yet).
 
 ### `Unit`
 
@@ -108,7 +108,7 @@ a function type mentions (`fun <R> run(f: () -> R)` with `run { println() }`) is
   more strictly than on the JVM: `*Box[string]` is not a `*Box[int]` and the assertion fails with the ClassCastException message.
 
 What does not work is reported at the position: a member access on an erased value (`b.get()`), `is Box<*>` and `as Box<*>`: Go cannot test for "any instantiation of Box". A real star projection needs
-a non-generic interface per class, which is not worth its cost for the POC (Q113).
+a non-generic interface per class, which is not worth its cost for the POC (Q113). *Update (P-17, [ADR-0021](0021-generics-representation-p17.md)): `Box<*>` of a generic final class is the generated interface `BoxAny`; member access and `is Box<*>` work. `Box<out X>` and open or sealed classes stay as written here.*
 
 ### Other types
 

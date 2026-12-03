@@ -59,7 +59,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -93,6 +93,16 @@ object TypeMapper {
             a is IrStarProjection || (a is IrTypeProjection && a.variance != Variance.INVARIANT && a.variance != c.typeParameters.getOrNull(i)?.variance)
         }
     }
+
+    /** The suffix of the erased interface of a generic class (`BoxAny`, Q113, ADR-0021). */
+    const val ERASED_SUFFIX = "Any"
+
+    /** True for a generic final class: its star projection (`Box<*>`) is the generated non-generic interface `BoxAny`; any other generic class stays erased to `any` (Q113). */
+    fun isErasable(c: IrClass): Boolean = c.typeParameters.isNotEmpty() && c.kind == ClassKind.CLASS && c.modality == Modality.FINAL && !c.isInner && !c.isValue
+
+    /** True for a star projection of a generic final class, every argument a `*` (or `out Any?`, which Kotlin infers for a mix of instantiations): the Go type is its erased interface (Q113). `Box<out X>` stays `any`. */
+    fun hasErasedInterface(type: IrType): Boolean =
+        isErased(type) && userClass(type)?.let(::isErasable) == true && (type as? IrSimpleType)?.arguments?.all { it is IrStarProjection || (it is IrTypeProjection && it.variance == Variance.OUT_VARIANCE && isAny(it.type) && it.type.isMarkedNullable()) } == true
 
     /**
      * The indexes of the type parameters of [owner] that its declaration uses as `T?`. A nullable `T` is the Go type `T`, which holds `nil` only when
@@ -223,7 +233,7 @@ object TypeMapper {
         val c = userClass(type) ?: return null
         val name = classNames.get()!!.invoke(c)!!
         // a generic class is the Go generic type of the same name instantiated by the mapped arguments; `Box<*>` is erased (ADR-0003)
-        if (isErased(type)) return GoType.Named(null, "any")
+        if (isErased(type)) return if (hasErasedInterface(type)) GoType.Named(null, name + ERASED_SUFFIX) else GoType.Named(null, "any")
         val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
         if (c.typeParameters.isNotEmpty() && genericProblem(type) != null) return null
         return when {
@@ -327,6 +337,19 @@ object TypeMapper {
         return GoType.Named("rt", "Iterator", listOf(typeArgument(arg) ?: return null))
     }
 
+    /**
+     * `Iterable<T>` of the stdlib is the Go interface `rt.Iterable[T]` (rt/iterator.go, Q124, ADR-0021): a class of the user's code that implements it has the
+     * method `Iterator()`, a list given to an Iterable is wrapped in `rt.SliceIterable`, and nil is null.
+     */
+    private fun iterableType(type: IrType): GoType? {
+        if (!isIterable(type)) return null
+        val arg = ((type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Named("rt", "Iterable", listOf(typeArgument(arg) ?: return null))
+    }
+
+    /** True for `kotlin.collections.Iterable`, nullable or not: the Go interface `rt.Iterable` (Q124). */
+    fun isIterable(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterable"
+
     /** `AutoCloseable` / `Closeable` of the stdlib (S4-04) are the Go interfaces `rt.AutoCloseable` / `rt.Closeable` (rt/closeable.go); nil is null. */
     private fun closeableType(type: IrType): GoType? = when ((type as? IrSimpleType)?.classFqName?.asString()) {
         "kotlin.AutoCloseable" -> GoType.Named("rt", "AutoCloseable")
@@ -423,17 +446,17 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
-    fun isInterface(type: IrType): Boolean = isException(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
+    fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
 
     /** The class of a type for the question "is it the same class": a class of the user's code or a stub class. */
     fun classOf(type: IrType): IrClass? = userClass(type) ?: goClass(type)
 
     private const val COLLECTIONS = "kotlin.collections."
     private const val ENUM_ENTRIES = "kotlin.enums.EnumEntries"
-    private val SLICE_TYPES = setOf("List", "Collection", "Iterable")
+    private val SLICE_TYPES = setOf("List", "Collection")
     private val MAP_TYPES = setOf("Map", "MutableMap")
     private val SET_TYPES = setOf("Set", "MutableSet")
 

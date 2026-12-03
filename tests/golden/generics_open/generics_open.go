@@ -143,7 +143,7 @@ type MidBase[A, B any] struct {
 }
 
 //line generics_open.kt:17:21
-func initMid_Any_Any[A, B any](m *MidBase[A, B], a A, b B) {
+func initMid_2[A, B any](m *MidBase[A, B], a A, b B) {
 //line generics_open.kt:17:1
 	initWrapper(&m.WrapperBase, a)
 //line generics_open.kt:17:28
@@ -151,7 +151,7 @@ func initMid_Any_Any[A, B any](m *MidBase[A, B], a A, b B) {
 }
 
 //line generics_open.kt:17:21
-func NewMid_Any_Any[A, B any](a A, b B) Mid[A, B] {
+func NewMid_2[A, B any](a A, b B) Mid[A, B] {
 //line generics_open.kt:17:21
 	m := &MidBase[A, B]{}
 //line generics_open.kt:17:21
@@ -159,19 +159,19 @@ func NewMid_Any_Any[A, B any](a A, b B) Mid[A, B] {
 //line generics_open.kt:17:21
 	m.WrapperBase.self = m
 //line generics_open.kt:17:21
-	initMid_Any_Any(m, a, b)
+	initMid_2(m, a, b)
 //line generics_open.kt:17:21
 	return m
 }
 
 //line generics_open.kt:18:5
-func initMid_Any[A, B any](m *MidBase[A, B], a A) {
+func initMid_1[A, B any](m *MidBase[A, B], a A) {
 //line generics_open.kt:18:25
-	initMid_Any_Any(m, a, rt.As[B](any(a), "B"))
+	initMid_2(m, a, rt.As[B](any(a), "B"))
 }
 
 //line generics_open.kt:18:5
-func NewMid_Any[A, B any](a A) Mid[A, B] {
+func NewMid_1[A, B any](a A) Mid[A, B] {
 //line generics_open.kt:18:5
 	m := &MidBase[A, B]{}
 //line generics_open.kt:18:5
@@ -179,7 +179,7 @@ func NewMid_Any[A, B any](a A) Mid[A, B] {
 //line generics_open.kt:18:5
 	m.WrapperBase.self = m
 //line generics_open.kt:18:5
-	initMid_Any(m, a)
+	initMid_1(m, a)
 //line generics_open.kt:18:5
 	return m
 }
@@ -212,7 +212,7 @@ func NewLeaf(s string) *Leaf {
 //line generics_open.kt:22:11
 	l.WrapperBase.self = l
 //line generics_open.kt:22:1
-	initMid_Any_Any(&l.MidBase, s, 3)
+	initMid_2(&l.MidBase, s, 3)
 //line generics_open.kt:22:11
 	return l
 }
@@ -236,7 +236,7 @@ func NewSwap[A, B any](a A, b B) *Swap[A, B] {
 //line generics_open.kt:26:17
 	s.WrapperBase.self = s
 //line generics_open.kt:26:1
-	initMid_Any_Any(&s.MidBase, b, a)
+	initMid_2(&s.MidBase, b, a)
 //line generics_open.kt:26:17
 	return s
 }

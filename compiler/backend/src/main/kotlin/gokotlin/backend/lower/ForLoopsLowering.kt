@@ -50,7 +50,7 @@ class ForLoopsLowering : GoktLowering {
     private companion object {
         val MAPS = setOf("Map", "MutableMap")
         val SETS = setOf("Set", "MutableSet")
-        val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection", "Iterable", "MutableIterable")
+        val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
         val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
@@ -288,6 +288,8 @@ class ForLoopsLowering : GoktLowering {
         /** True for a source of a class of the user's code: its iterator is a method of that class (S3-11, S3-19). */
         private fun isIteratorLoop(source: IrExpression): Boolean {
             val fq = (source.type.classOrNull?.owner ?: return false).kotlinFqName.asString()
+            // an `Iterable` value is the rt interface (Q124): the loop calls its iterator(); `withIndex()` is read apart (its result is a pair walk)
+            if (fq == "kotlin.collections.Iterable" || fq == "kotlin.collections.MutableIterable") return !(source is IrCall && source.symbol.owner.name.asString() == "withIndex")
             return !fq.startsWith("kotlin.")
         }
 

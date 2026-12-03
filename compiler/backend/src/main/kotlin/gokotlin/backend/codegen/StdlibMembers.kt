@@ -46,9 +46,13 @@ object StdlibMembers {
 
     /**
      * The Go method of a call of `kotlin.collections.Iterator.hasNext` / `next` on a receiver of the library type (S3-19): `it.hasNext()` is
-     * `it.HasNext()`, on the Go interface `rt.Iterator`. Null for any other function (an `Iterable` receiver is a slice, ADR-0004).
+     * `it.HasNext()`, on the Go interface `rt.Iterator`. Null for any other function.
      */
-    fun libraryIteratorName(f: IrSimpleFunction): String? = if (ownerIs(f.parent, "kotlin.collections.Iterator")) ITERATOR_NAMES[f.name.asString()] else null
+    fun libraryIteratorName(f: IrSimpleFunction): String? = when {
+        ownerIs(f.parent, "kotlin.collections.Iterator") -> ITERATOR_NAMES[f.name.asString()]
+        ownerIs(f.parent, "kotlin.collections.Iterable") && f.name.asString() == "iterator" -> "Iterator" // an Iterable value is the rt interface (Q124)
+        else -> null
+    }
 
     /** True for an override of the getter of `kotlin.Throwable.message` or `cause` (S4-01): the Go method `Message()` / `Cause()` of `rt.Throwable`. */
     fun overridesThrowable(f: IrSimpleFunction): Boolean =

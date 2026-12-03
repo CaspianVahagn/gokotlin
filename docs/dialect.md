@@ -127,13 +127,16 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 | `f(x)`, `f.invoke(x)` | `f(x)` |
 | `{ _, b -> b }` | `func(_ int, b int) int` |
 | `::top`, `::local` | the function value `top`, `local`; a reference that needs adapting (`::f` where `(Int) -> Unit` is expected) is a func literal that calls `f` |
+| `val s: () -> Shape = makeCircle()` with `makeCircle: () -> Circle` (a widened function type) | an adapter closure at the boundary: `func() Shape { return f() }` (a parameter is converted the other way); Go `func` types are invariant (Q47, ADR-0021) |
+| `(() -> Unit)?`, `f?.invoke()`, `f == null`, `f ?: g`, `f!!()` | a nilable `func()`; `nil` is null |
 | `return@label v`, `return@label`, `return` in an anonymous `fun` | `return v`, `return` of the func literal the label belongs to |
 
+- Reflection on functions (`KFunction.name`, `::f.parameters`) is not a goal: a function value is a plain Go `func` without a name; the frontend reports it with its position (ADR-0021).
 - **Closures capture by reference**, exactly like Kotlin: `var c = 0; val inc = { c++ }; inc(); inc()` leaves `c == 2`, two lambdas see the same variable, nothing is boxed (no `Ref` objects).
 - A `for (i in 1..n)` loop variable is new in every iteration in Kotlin and in Go 1.22+, so lambdas created in a loop capture that iteration's `i`.
 - **Evaluation order:** Kotlin reads `c` in `g(c, bump())` before the call; Go would read it after. When a `var` is assigned by some lambda or local function, its read is copied to a temporary (`_t1 := c`) before a later argument that calls something.
 - A local function that is never used is followed by `_ = name` (Go refuses unused locals, S1-11). Temporaries `_t<n>` restart at 1 in every func literal.
-- Not supported yet (reported with a position): generic lambdas and local functions (a Go function literal cannot have type parameters; declare a top-level function, [Generics](#generics-s3-13-adr-0003)), lambdas with receiver (S3-15), bound and member references (S3), nullable function types, and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
+- Not supported yet (reported with a position): generic lambdas and local functions (a Go function literal cannot have type parameters; declare a top-level function, [Generics](#generics-s3-13-adr-0003)), lambdas with receiver (S3-15), bound and member references (S3), and `return` out of an enclosing function from a lambda passed to an `inline` function (S2-01).
 
 ### String templates (S1-05)
 
@@ -242,7 +245,8 @@ function. Guarantees and limits:
 
 | Kotlin | Go |
 |---|---|
-| `List<T>`, `Collection<T>`, `Iterable<T>` | `[]T` |
+| `List<T>`, `Collection<T>` | `[]T` |
+| `Iterable<T>` | the interface `rt.Iterable[T]`; a list given to it is `rt.SliceIterable[T](xs)` (Q124, [ADR-0021](adr/0021-generics-representation-p17.md)) |
 | `MutableList<T>` | `*[]T`; a bare `[]T` for a local that is not shared (below) |
 | `Map<K, V>`, `MutableMap<K, V>` | `map[K]V` |
 | `Set<T>`, `MutableSet<T>` | `map[T]struct{}` |
@@ -504,7 +508,7 @@ func (c *Circle) Describe() string { return shape_describe(c) } // forwarding me
 
 - Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
 - Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is the package function of that default, `a_f(c)` (S3-06).
-- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06); a `List<Circle>` given where `List<Shape>` is expected does not compile in Go (Q88).
+- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06); a `List<Circle>` given where `List<Shape>` is expected is a copy (`rt.WidenList`, Q88, [ADR-0021](adr/0021-generics-representation-p17.md)).
 
 ### Inheritance and its cost (S3-06, [ADR-0002](adr/0002-inheritance-lowering.md))
 
@@ -582,7 +586,7 @@ interface or open class is the interface value. `(x as Any) is Int` is true for 
 ### Extensions (S3-10)
 
 An extension function is a package-level Go function with the receiver as its first parameter, named `<Receiver>_<name>` (D22: exported when the
-declaration is public; the receiver's type is part of the name, so same-named extensions on different receivers do not clash). The receiver's Go
+declaration is public; the receiver's class is part of the name, so same-named extensions on different receivers do not clash; its type arguments are not (`fun <T> List<T>.second()` is `List_second`), unless two extensions would get the same Go name: `List<Int>.pick()` and `List<String>.pick()` are `List_pick_ListInt` and `List_pick_ListString`, Q115, ADR-0021). The receiver's Go
 parameter is named after its type (`s` for a `String`) and gets a `_` suffix when the body has a local of that name.
 
 | Kotlin | Go |
@@ -993,8 +997,8 @@ An operator of a class of the user's code is a method call. The names are the op
   `Iterable<T>` (S3-19) has the Go methods of the rt interfaces (`rt.Iterator[T]`, rt/iterator.go): `next()` is `Next()`, `hasNext()` is
   `HasNext()`, `iterator()` is `Iterator()`. The loops over them are the ones above: `for (x in it)` over an iterator is `it.HasNext()` / `it.Next()`
   (the stdlib's `Iterator<T>.iterator()` is the `@GoIntrinsic("$0")` identity: the iterator itself, no copy), and `for (x in obj)` over an `Iterable` class calls its `Iterator()`.
-- `Iterable<T>` as a type stays the slice view of ADR-0004: a class of the user's code that implements it is used through its class type, and
-  `val xs: Iterable<Int> = Bag()` is reported (Q124). A call of `iterator()` on a library collection (`list.iterator()`) has no Go mapping yet.
+- `Iterable<T>` as a type is the Go interface `rt.Iterable[T]` (Q124, ADR-0021): a class of the user's code that implements it is a value of that type (`val xs: Iterable<Int> = Bag()`),
+  a `List`, `Collection` or `MutableList` given where an `Iterable` is expected is wrapped (`rt.SliceIterable[int](xs)`, a view, no copy; a `Set` is reported), and `for (x in xs)` over an `Iterable` value calls `Iterator()`, `HasNext()`, `Next()`. A value typed `List` is never wrapped. A call of `iterator()` on a library collection (`list.iterator()`) has no Go mapping yet.
 - The operators of the standard library types are the mappings of S1-01 and S2-03; the `==` of references is in the section above.
 
 ### Generics (S3-13, ADR-0003)
@@ -1028,8 +1032,11 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 | `Box<Int?>` | `*Box[*int]`; `Box<Shape?>` is `*Box[Shape]` |
 | `Unit` as a type argument | `struct{}` (`Box<Unit>` is `*Box[struct{}]`, the value `Unit` is `struct{}{}`) |
 | `a == b` of two `T` | `rt.Equals(a, b)`; `"$x"` of a `T` is `rt.ToString(x)` |
-| `Box<*>`, `Box<out Shape>` (use-site projection of an invariant class) | `any`; pass it around and cast it back (`b as Box<Int>` is `rt.As[*Box[int]](b, ...)`) |
+| `Box<*>` of a generic final class | the generated interface `BoxAny` (members with `any` in the `T` positions: `b.get()` is `b.GetAny()`); `x is Box<*>` is `x.(BoxAny)`; a `Box<Int>` is assignable to it; `b as Box<Int>` is `rt.As[*Box[int]](b, ...)` (Q113, ADR-0021) |
+| `Box<out Shape>` (use-site projection of an invariant class), `Box<*>` of an open or sealed generic class | `any`; pass it around and cast it back; member access and `is` are reported |
+| `is Box<Int>` | impossible: the type argument is erased, as on the JVM (the frontend reports it) |
 | `List<out Shape>` | `[]Shape` (the projection repeats the `out` of `List`) |
+| `List<Circle>` given as `List<Shape>` | `rt.WidenList[Shape](cs)`: a copy into the target slice; a change of a source `MutableList` made later is not seen by the copy (Q88, ADR-0021) |
 
 - Go infers the type arguments of a call when it can; they are written when it cannot (`EmptyBox[*int]()`, `Show[int64](3)`, `Drain[int](counter, 3)`).
 - A type parameter is the Go type parameter of the same name; a `fun <T>` inside `class Box<T>` is `T_` in the lifted function.
@@ -1038,9 +1045,9 @@ func Max[T any](a T, b T) T { if rt.Compare(a, b) > 0 { return a }; return b }
 - Not supported, each reported with its position: a generic member of an interface, of an open class, an
   `abstract` / `open` / `override` generic member (Go methods cannot be generic and the lifted function cannot dispatch virtually); a generic local function or lambda; a bound
   that is a final class of the program; `Map<K, V>` / `Set<K>` with a type-parameter key; `Unit` as the type argument of a parameter that a function type mentions;
-  a member access, `is` or `as` on a star-projected `Box<*>`.
+  a member access, `is` or `as` on a use-site variant `Box<out X>` (`Box<*>` of a generic final class works, ADR-0021); a member through `Box<*>` that has `T` in a parameter.
 - A generic user function can call the standard library's inline collection functions on its own type parameter (`xs.map(f)`, `xs.filter(p)`, `xs.lastOrNull()`, `xs.max()` and `xs.sorted()` of a `T : Comparable<T>`, `buildList { }`, S3-23): the inlined body keeps `T` (`result := []R{}`). A comparison of two `T : Comparable<T>` values is `rt.Compare`, `sorted()` of one is `rt.Sorted`.
-- `Source<Circle>` is not assignable to `Source<Shape>` in Go, whatever the declared `out` (Q88).
+- `Source<Circle>` is not assignable to `Source<Shape>` in Go, whatever the declared `out` (a generic interface is not copied: the widening of ADR-0021 is for lists and function types).
 
 ## Stage S4 · Exceptions
 

@@ -96,13 +96,13 @@ func WrapOf[U any](x U) *Wrap[U] {
 }
 
 //line generics_more.kt:30:1
-func WrapAny_dup[T any](w *Wrap[T]) []T {
+func Wrap_dup[T any](w *Wrap[T]) []T {
 //line generics_more.kt:30:46
 	return []T{w.V, w.V}
 }
 
 //line generics_more.kt:32:1
-func ListAny_second[T any](l []T) T {
+func List_second[T any](l []T) T {
 //line generics_more.kt:32:38
 	return l[1]
 }
@@ -278,8 +278,8 @@ func main() {
 //line generics_more.kt:83:5
 	fmt.Println(len(Wrap_twice(w, "a")))
 	fmt.Println(WrapOf("x").V)
-	fmt.Println(len(WrapAny_dup(w)))
-	fmt.Println(ListAny_second([]string{"a", "b", "c"}))
+	fmt.Println(len(Wrap_dup(w)))
+	fmt.Println(List_second([]string{"a", "b", "c"}))
 //line generics_more.kt:88:5
 	len_ := NewLen()
 	fmt.Println(len_.Apply("four"))

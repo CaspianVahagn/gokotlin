@@ -25,14 +25,20 @@ Guiding principle: **convert at the boundary**; Go types stay concrete and idiom
 - Q128: constructor overloads mangle by arity first (`NewMid_2`), by type only on a tie.
 
 ## Acceptance criteria
-- [ ] ADR with the chosen representations (research first; list the rejected options)
-- [ ] golden case per Q, or a diagnostic case where the ADR keeps a limit
-- [ ] the Q rows dispositioned; Definition of Done (CLAUDE.md) satisfied
+- [x] ADR with the chosen representations (research first; list the rejected options): docs/adr/0021-generics-representation-p17.md
+- [ ] golden case per Q, or a diagnostic case where the ADR keeps a limit (done for Q47 Q88 Q113 Q115 Q124 Q128; Q112 open)
+- [ ] the Q rows dispositioned; Definition of Done (CLAUDE.md) satisfied (all but Q112; see part 2)
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
-## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+## Completion note (part 1: Q47 Q88 Q113 Q115 Q124 Q128; Q112 remains, the ticket stays in tbd/)
+- Date: 2026-12-03
+- Summary:
+  - Q88: `IrToGo.exprAs` copies a list into the target slice type (`rt.WidenList`, rt/collections.go) where the Go slice types differ.
+  - Q47: a widened function type is an adapter closure (`funcWiden`); `(() -> Unit)?` is a nilable `func` (`FuncTypes`, `TypeMapper.isNilable`).
+  - Q124: `Iterable<T>` is `rt.Iterable[T]` (rt/iterator.go, `SliceIterable`, `IterableOrNil`); `for` over an Iterable value is an iterator loop (`ForLoopsLowering`).
+  - Q113: `Box<*>` of a generic final class is the generated interface `BoxAny` with `<Member>Any` methods on the struct (`codegen/ErasedClasses`, `ClassCodegen.erasedInterface`, `rt.Erase`).
+  - Q115 / Q128: `GoNames` names an extension after the receiver's class only, and constructor overloads by arity (`NewMid_2`), by type only on a tie.
+  - ADR-0021, ADR-0003 / ADR-0004 pointers, docs/dialect.md, open-questions dispositions.
+- Deviations from ticket/spec (+ ADR link): Q112 (`rt.Opt[T]`) is not implemented; it is decided in ADR-0021 and scoped in Q212 for part 2. `Box<out X>` (X other than `Any?`) and open / sealed generic classes stay erased to `any` (ADR-0021).
+- Findings / open questions added to docs/open-questions.md: Q212
+- Verification: `./gradlew check :cli:test e2eTest` and `(cd rt && gofmt -l . && go vet ./... && go test ./...)`: see the scout report of the session.

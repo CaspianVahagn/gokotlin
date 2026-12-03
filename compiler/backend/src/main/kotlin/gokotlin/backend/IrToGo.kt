@@ -1,5 +1,7 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.ErasedClasses
+import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
 import gokotlin.backend.codegen.Expansion
@@ -93,7 +95,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam) {
             val lists = MutableLists(userFiles)
-            userFiles.map { FileGen(it, users, names, referenced, lists).generate() }
+            val erased = ErasedClasses.scan(userFiles)
+            userFiles.map { FileGen(it, users, names, referenced, lists, erased).generate() }
         }
     }
 
@@ -147,9 +150,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>) : ClassHost {
         private val imports = ImportRegistry(names.packageLevelNames)
-        private val classes = ClassCodegen(this, names)
+        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
@@ -1225,8 +1228,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Pointer && from.elem == target && TypeMapper.isBoxed(arg.type)) return Star(expr(arg) ?: return null, p)
             // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) return expr(arg)
-            if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand)) {
-                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a star-projected or use-site variant generic class is erased to `any`, Go cannot test for it (cast to a concrete instantiation, ADR-0003)"); return null
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && TypeMapper.isErased(e.typeOperand) && !TypeMapper.hasErasedInterface(e.typeOperand)) {
+                unsupported(e, "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a use-site variant generic class (`Box<out X>`) is erased to `any`, Go cannot test for it (cast to a concrete instantiation or use `Box<*>`, ADR-0021)"); return null
             }
             // `x is Pair<*, *>` (S3-27): Kotlin erases the type arguments of a tuple too, so the test is the class: the marker method of rt (rt/tuples.go)
             if ((e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && TypeMapper.isTuple(e.typeOperand)) {
@@ -1860,15 +1863,118 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 expr(e)?.let { v -> (TypeMapper.map(e.type) as? GoType.Named)?.let { Call(it.pkg?.let { q -> Selector(Ident(q, pos(e)), it.name, pos(e)) } ?: Ident(it.name, pos(e)), listOf(v), pos = pos(e)) } ?: v }
             // a Pair / Triple of other type arguments (`Pair<Int, Dog>` as `Pair<Any, Animal>`): Go generics are invariant, so a copy (S3-27, Q125)
             else if (expected != null && TypeMapper.isTuple(expected) && TypeMapper.isTuple(e.type) && TypeMapper.map(expected) != TypeMapper.map(e.type)) tupleWiden(e, expected)
+            // a `() -> Circle` where a `() -> Shape` is expected: Go func types are invariant, so an adapter closure (Q47, ADR-0021)
+            else if (expected != null && funcWidens(e.type, expected)) funcWiden(e, expected)
+            // a `List<Circle>` where a `List<Shape>` is expected: Go slices are invariant, so a copy into the target element type (Q88, ADR-0021)
+            else if (expected != null && listWidens(e.type, expected)) listWiden(e, expected)
+            // a list where an `Iterable<T>` value is expected: the slice wrapped in `rt.SliceIterable` (Q124, ADR-0021)
+            else if (expected != null && TypeMapper.isIterable(expected) && (TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type))) iterableOf(e, expected)
             else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
             // a `MutableList<T>?` (a `*[]T`, nil for null) where a `List<T>?` is expected: the slice, nil for nil (ADR-0019)
             // (the value of a branch that Kotlin knows is not null, such as `m ?: listOf(0)`, is read through the pointer)
             else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableListOrNullable(e.type) && e.type.isMarkedNullable())
                 expr(e)?.let { if (expected.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(it), pos = pos(e)) else Star(it, pos(e)) }
-            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
+            else if (expected != null && (TypeMapper.isSliceView(expected) || TypeMapper.isIterable(expected)) && TypeMapper.isSet(e.type)) { unsupported(e, "a Set passed as ${TypeMapper.describe(expected)} (a set is a Go map, not a slice)"); null }
             // a class of the user's code that implements Iterable is no slice: it is used through its class type (S3-19, ADR-0004)
-            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: S3-19 follow-up, use the class type)"); null }
+            else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: use the class type or an Iterable)"); null }
             else expr(e)
+
+        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+
+        /** True when the function type [from] is used as [to] and their Go `func` types differ (`func() *Circle` and `func() Shape`). */
+        private fun funcWidens(from: IrType, to: IrType): Boolean {
+            if (funcParts(from)?.size != funcParts(to)?.size || funcParts(from) == null) return false
+            val a = TypeMapper.map(from) ?: return false
+            val b = TypeMapper.map(to) ?: return false
+            return a != b
+        }
+
+        /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
+        private fun convertGo(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr {
+            val p = pos(at)
+            val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
+            return when {
+                TypeMapper.isBoxed(from) && TypeMapper.isAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
+                TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
+                (TypeMapper.isInterface(to) || TypeMapper.isAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
+                    Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)
+                listWidens(from, to) && !TypeMapper.isMutableListOrNullable(from) -> Call(rtq("WidenList"), listOf(g), targs = listOfNotNull(listElem(to)?.let { TypeMapper.map(it) }), pos = p)
+                else -> g
+            }
+        }
+
+        /**
+         * The function [e] as the function type [expected], whose Go type differs: the adapter closure `func() Shape { return f() }` that converts the arguments (a
+         * contravariant parameter) and the result (covariant) at the boundary. A function that is not a plain variable is evaluated once, as the argument of the
+         * closure that returns the adapter. (Q47, ADR-0021)
+         */
+        private fun funcWiden(e: IrExpression, expected: IrType): GoExpr? {
+            val from = funcParts(e.type)!!
+            val to = funcParts(expected)!!
+            val sig = (goType(e, expected.makeNotNull()) as? GoType.Func)?.sig ?: return null
+            val src = (goType(e, e.type.makeNotNull()) as? GoType.Func) ?: return null
+            val x = expr(e) ?: return null
+            val p = pos(e)
+            val simple = e is IrGetValue && !e.type.isMarkedNullable()
+            val f: GoExpr = if (simple) x else Ident("f", p)
+            val names = (0 until from.size - 1).map { "p$it" }
+            val call = Call(f, names.mapIndexed { i, n -> convertGo(Ident(n, p), to[i], from[i], e) }, pos = p)
+            val stmt: GoStmt = if (TypeMapper.isUnit(to.last())) ExprStmt(call, p) else Return(listOf(convertGo(call, from.last(), to.last(), e)), p)
+            val lit = FuncLit(Signature(sig.params.mapIndexed { i, prm -> Param(names[i], prm.type) }, sig.results), Block(listOf(stmt), p), p)
+            if (simple) return lit
+            val body = if (e.type.isMarkedNullable()) listOf(If(null, Binary("==", f, Ident("nil", p), p), Block(listOf(Return(listOf(Ident("nil", p)), p)), p), null, p), Return(listOf(lit), p))
+            else listOf(Return(listOf(lit), p))
+            return Call(FuncLit(Signature(listOf(Param("f", src)), listOf(Param(null, sig.let { GoType.Func(it) }))), Block(body, p), p), listOf(x), pos = p)
+        }
+
+        /** `rt.SliceIterable[T](xs)`: the list [e] (widened to the element type of [expected] when that differs) as an `Iterable` value; `rt.IterableOrNil` for a nullable list. */
+        private fun iterableOf(e: IrExpression, expected: IrType): GoExpr? {
+            val to = listElem(expected) ?: return null
+            val elem = goType(e, to) ?: return null
+            val widened = listElem(e.type)?.let { TypeMapper.map(it) } != TypeMapper.map(to)
+            val slice: GoExpr = when {
+                widened -> listWiden(e, expected) ?: return null
+                TypeMapper.isMutableList(e.type) -> listValue(e) ?: return null
+                TypeMapper.isMutableListOrNullable(e.type) -> Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(expr(e) ?: return null), pos = pos(e))
+                else -> expr(e) ?: return null
+            }
+            val nullable = e.type.isMarkedNullable()
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "IterableOrNil" else "SliceIterable"), listOf(slice), targs = if (nullable) emptyList() else listOf(elem), pos = pos(e))
+        }
+
+        /** The element type of a `List` / `Collection` / `Iterable` / `MutableList` (nullable or not), or null. */
+        private fun listElem(t: IrType): IrType? =
+            if (TypeMapper.isSliceViewOrNullable(t) || TypeMapper.isMutableListOrNullable(t) || TypeMapper.isIterable(t)) ((t as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type else null
+
+        private fun mentionsTypeParam(t: IrType): Boolean = TypeMapper.isTypeParam(t) || (t as? IrSimpleType)?.arguments?.any { (it as? IrTypeProjection)?.type?.let(::mentionsTypeParam) == true } == true
+
+        /** True when the list [from] is used as the list type [to] and their Go slices differ in the element type (`[]*Circle` and `[]Shape`). */
+        private fun listWidens(from: IrType, to: IrType): Boolean {
+            if (!TypeMapper.isSliceViewOrNullable(to)) return false
+            val a = listElem(from) ?: return false
+            val b = listElem(to) ?: return false
+            if (a == b || mentionsTypeParam(a) || mentionsTypeParam(b)) return false // a type parameter of a library function is not a Go type that differs
+            val ga = TypeMapper.map(a) ?: return false
+            val gb = TypeMapper.map(b) ?: return false
+            return ga != gb
+        }
+
+        /**
+         * `rt.WidenList[Shape](cs)`: the list [e] as a slice of the wider element type of [expected] (Q88, ADR-0021). Kotlin's `List<out E>` is covariant, a Go slice is not,
+         * so this is a copy; a later change of a `MutableList` that [e] was taken from is not seen by it.
+         */
+        private fun listWiden(e: IrExpression, expected: IrType): GoExpr? {
+            val from = listElem(e.type)!!
+            val to = listElem(expected)!!
+            if (TypeMapper.isBoxed(from) || TypeMapper.isTuple(from)) { unsupported(e, "a list of ${TypeMapper.describe(from)} as ${TypeMapper.describe(expected)} (copy it with map { })"); return null }
+            val target = goType(e, to) ?: return null
+            val src: GoExpr = when {
+                TypeMapper.isMutableList(e.type) -> listValue(e)
+                TypeMapper.isMutableListOrNullable(e.type) -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(it), pos = pos(e)) }
+                else -> expr(e)
+            } ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "WidenList"), listOf(src), targs = listOf(target), pos = pos(e))
+        }
 
         /**
          * `rt.WidenPair[A2, B2](p)` (`WidenTriple`): the tuple [e] as the tuple of the wider type arguments of [expected]. Kotlin's `Pair<out A, out B>` is covariant,

@@ -425,37 +425,37 @@ type CounterBase struct {
 }
 
 //line inheritance.kt:58:19
-func initCounter_Int(c *CounterBase, count int) {
+func initCounter_1(c *CounterBase, count int) {
 //line inheritance.kt:58:20
 	c.count_ = count
 }
 
 //line inheritance.kt:58:19
-func NewCounter_Int(count int) Counter {
+func NewCounter_1(count int) Counter {
 //line inheritance.kt:58:19
 	c := &CounterBase{}
 //line inheritance.kt:58:19
 	c.self = c
 //line inheritance.kt:58:19
-	initCounter_Int(c, count)
+	initCounter_1(c, count)
 //line inheritance.kt:58:19
 	return c
 }
 
 //line inheritance.kt:59:5
-func initCounter_None(c *CounterBase) {
+func initCounter_0(c *CounterBase) {
 //line inheritance.kt:59:21
-	initCounter_Int(c, 10)
+	initCounter_1(c, 10)
 }
 
 //line inheritance.kt:59:5
-func NewCounter_None() Counter {
+func NewCounter_0() Counter {
 //line inheritance.kt:59:5
 	c := &CounterBase{}
 //line inheritance.kt:59:5
 	c.self = c
 //line inheritance.kt:59:5
-	initCounter_None(c)
+	initCounter_0(c)
 //line inheritance.kt:59:5
 	return c
 }
@@ -494,7 +494,7 @@ func NewStep(by int) *Step {
 //line inheritance.kt:66:11
 	s.CounterBase.self = s
 //line inheritance.kt:66:1
-	initCounter_None(&s.CounterBase)
+	initCounter_0(&s.CounterBase)
 //line inheritance.kt:66:20
 	s.by = by
 //line inheritance.kt:66:11
@@ -651,7 +651,7 @@ func main() {
 	fmt.Println(NewDog().Intro())
 	fmt.Println(NewAnimal(2).Intro())
 	fmt.Println(NewStep(5).Bump())
-	fmt.Println(NewCounter_None().Bump())
+	fmt.Println(NewCounter_0().Bump())
 	fmt.Println(NewFancy().Label())
 	fmt.Println(NewBoth().Hi())
 	x := CubeAsShape()

@@ -1,0 +1,1 @@
+function_type_unsupported.kt:6:15: error: Unresolved reference 'name' on receiver of type 'KFunction1<Int, Int>'.

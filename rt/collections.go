@@ -191,3 +191,16 @@ func ListOrNil[T any](p *[]T) []T {
 	}
 	return *p
 }
+
+// WidenList is the list xs as a list of the element type S, a supertype of T (Q88, ADR-0021): Kotlin's List<out E> is covariant, a Go slice is not, so
+// the read-only view is a copy. A nil list stays nil; a nil element (also a typed nil pointer) is the zero S, which is nil for an interface.
+func WidenList[S, T any](xs []T) []S {
+	if xs == nil {
+		return nil
+	}
+	out := make([]S, len(xs))
+	for i, x := range xs {
+		out[i] = Widen[S](x)
+	}
+	return out
+}

@@ -122,6 +122,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     /** The methods that Go calls on the class being declared, for the members that implement a Go interface (S5-08): after the members, before the assertions. */
     private val wrappers = ArrayList<GoDecl>()
 
+    /** The generic final classes whose star projection the program uses (Q113): each gets the erased interface `BoxAny` and the methods that implement it. */
+    var erasedClasses: Set<IrClass> = emptySet()
+
     /** The anonymous object whose declaration is being generated (S3-17): its members read its captured values through its fields. */
     private var frame: IrClass? = null
 
@@ -237,6 +240,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += members
         decls += wrappers.toList()
         wrappers.clear()
+        if (c in erasedClasses) erasedInterface(c, typeName, recv, self, decls)
         // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
         for (t in c.superTypes) if (TypeMapper.goClass(t)?.let { GoStub.isInterface(it) } == true) {
             decls += VarDecl("_", host.goType(c, t) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
@@ -1451,7 +1455,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val property = callee.correspondingPropertySymbol?.owner
         // `Box<*>` is `any`: nothing of the class can be reached through it (ADR-0003)
         c.arguments.getOrNull(0)?.type?.takeIf { TypeMapper.isErased(it) }?.let { t ->
-            host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: a star-projected or use-site variant generic class is erased to `any`, cast it to a concrete instantiation first (ADR-0003)"); return null
+            if (TypeMapper.hasErasedInterface(t)) return erasedCall(c, callee, t, p)
+            host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: a use-site variant `Box<out X>` of a generic class is erased to `any`, cast it to a concrete instantiation first (ADR-0003, ADR-0021)"); return null
         }
         if (callee.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && property != null && !accessorMethods(property, c.arguments[0])) {
             if (property.setter === callee) { host.unsupported(c, "assignment to ${property.name} used as a value"); return null }
@@ -1490,6 +1495,90 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val ownThis = thisClassOf(recvArg)
         val receiver = if (ownThis != null && TypeMapper.isOpenClass(ownThis) && callee.modality != Modality.FINAL) host.expr(recvArg) else receiverExpr(recvArg)
         return Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
+    }
+
+    // ------------------------------------------------------------ star projection (Q113, ADR-0021)
+
+    /** True when [t] mentions a type parameter of [c] (`T`, `List<T>`, `(T) -> R`). */
+    private fun mentions(t: IrType, c: IrClass): Boolean =
+        TypeMapper.typeParameter(t)?.let { it in c.typeParameters } == true || (t as? IrSimpleType)?.arguments?.any { (it as? IrTypeProjection)?.type?.let { a -> mentions(a, c) } == true } == true
+
+    private fun isOwnParameter(t: IrType, c: IrClass): Boolean = TypeMapper.typeParameter(t)?.let { it in c.typeParameters } == true
+
+    /** The result type that [c] shows through its erased interface: `any` for its own `T` / `T?`, the type itself when it does not mention a type parameter, else null (not reachable through `Box<*>`). */
+    private fun erasedResult(c: IrClass, t: IrType): GoType? = when {
+        isOwnParameter(t, c) -> GoType.Named(null, "any")
+        !mentions(t, c) -> host.goType(c, t)
+        else -> null
+    }
+
+    /** One member of the erased interface of [c]: the declaration it stands for, its method name (`GetAny`) and the Go expression pieces to call it. */
+    private class ErasedMember(val decl: IrDeclaration, val name: String, val function: IrSimpleFunction, val property: IrProperty?)
+
+    private fun erasedMembers(c: IrClass): List<ErasedMember> {
+        val out = ArrayList<ErasedMember>()
+        for (d in c.declarations) when (d) {
+            is IrProperty -> {
+                val getter = d.getter ?: continue
+                if (d.isFakeOverride || d.visibility == DescriptorVisibilities.PRIVATE || d.isDelegated || d.backingField == null && d.getter?.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) continue
+                if (erasedResult(c, getter.returnType) == null) continue
+                val base = if (getter.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !names.hasAccessorMethods(d)) names.field(d) else names.method(getter)
+                if (base != null) out += ErasedMember(d, base + TypeMapper.ERASED_SUFFIX, getter, d)
+            }
+            is IrSimpleFunction -> {
+                if (d.isFakeOverride || d.visibility == DescriptorVisibilities.PRIVATE || d.typeParameters.isNotEmpty() || d.correspondingPropertySymbol != null) continue
+                if (StdlibMembers.overridesKnown(d) || d.parameters.any { it.kind == IrParameterKind.ExtensionReceiver || it.varargElementType != null }) continue
+                if (d.parameters.any { it.kind == IrParameterKind.Regular && mentions(it.type, c) }) continue
+                if (!TypeMapper.isUnit(d.returnType) && erasedResult(c, d.returnType) == null) continue
+                val base = names.method(d) ?: continue
+                out += ErasedMember(d, base + TypeMapper.ERASED_SUFFIX, d, null)
+            }
+            else -> {}
+        }
+        return out
+    }
+
+    /**
+     * The non-generic interface of a generic final class that the program star-projects, and the methods of the struct that implement it:
+     * `type BoxAny interface { GetAny() any }`, `func (b *Box[T]) GetAny() any { return rt.Erase(b.Get()) }`. A member that Kotlin lets
+     * through `Box<*>` is in it: no type parameter in a parameter, a result that is `T` (as `any`) or does not mention it. (Q113, ADR-0021)
+     */
+    private fun erasedInterface(c: IrClass, typeName: String, recv: String, self: GoType, decls: MutableList<GoDecl>) {
+        val p = host.pos(c)
+        val methods = ArrayList<Method>()
+        val impls = ArrayList<GoDecl>()
+        for (m in erasedMembers(c)) {
+            val ret = m.function.returnType
+            val result = if (TypeMapper.isUnit(ret)) null else erasedResult(c, ret) ?: continue
+            val params = m.function.parameters.filter { it.kind == IrParameterKind.Regular }.mapIndexed { i, prm -> Param("p$i", host.goType(prm, prm.type) ?: return) }
+            val sig = Signature(params, listOfNotNull(result?.let { Param(null, it) }))
+            methods += Method(m.name, sig)
+            val target = names.method(m.function)
+            val read: GoExpr = when {
+                m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) -> Selector(Ident(recv, p), names.field(m.property)!!, p)
+                target != null -> Call(Selector(Ident(recv, p), target, p), params.map { Ident(it.name!!, p) }, pos = p)
+                else -> continue
+            }
+            val body = when {
+                result == null -> ExprStmt(read, p)
+                isOwnParameter(ret, c) -> Return(listOf(Call(Selector(Ident(host.importPkg(Templates.RT), p), "Erase", p), listOf(read), pos = p)), p)
+                else -> Return(listOf(read), p)
+            }
+            impls += FuncDecl(Receiver(recv, self), m.name, sig = sig, body = Block(listOf(body), p), pos = p)
+        }
+        decls += TypeDecl(typeName + TypeMapper.ERASED_SUFFIX, type = GoType.Interface(methods), pos = p)
+        decls += impls
+    }
+
+    /** `b.GetAny()`: a call of a member through `Box<*>`; what the interface does not have is reported (Kotlin does not let an `in` position through either). */
+    private fun erasedCall(c: IrCall, callee: IrSimpleFunction, t: IrType, p: SourcePos?): GoExpr? {
+        val cls = TypeMapper.userClass(t)!!
+        if (StdlibMembers.isAnyMember(callee) || StdlibMembers.overridesAny(callee)) return anyMemberCall(c, callee)
+        val member = erasedMembers(cls).firstOrNull { it.function === callee || it.function.overriddenSymbols.any { o -> o.owner === callee } }
+            ?: run { host.unsupported(c, "member ${callee.name} of ${TypeMapper.describe(t)}: only members whose parameters do not mention the type parameter can be reached through a star projection (ADR-0021)"); return null }
+        val recvArg = c.arguments[0] ?: return null
+        val args = host.callArgs(c, callee, p) ?: return null
+        return Call(Selector(host.expr(recvArg) ?: return null, member.name, p), args.args, args.ellipsis, pos = p)
     }
 
     /** `Box_map(b, f)`: the call of a generic member, which is a package function with the receiver first (see [liftedMember]). */

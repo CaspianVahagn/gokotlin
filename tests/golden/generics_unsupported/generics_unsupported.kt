@@ -28,9 +28,7 @@ fun <R> unit(f: () -> R): R = f()
 
 fun <K> keys(m: Map<K, Int>): Int = m.size
 
-fun peek(b: Box<*>): Any? = b.get()
-
-fun test(b: Any): Boolean = b is Box<*>
+fun peek(b: Box<out Fixed>): Any? = b.get()
 
 fun main() {
     fun <T> local(x: T): T = x
