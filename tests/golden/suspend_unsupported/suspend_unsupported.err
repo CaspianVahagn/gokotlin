@@ -1,0 +1,4 @@
+suspend_unsupported.kt:8:22: error: unsupported: suspend operator function plus (a suspend `operator` has no Go form: the `for`, `in`, indexing and delegate conventions call it without a context; make it a plain `suspend fun`, P-27)
+suspend_unsupported.kt:16:5: error: unsupported: callable reference to a suspend function (a suspend function value is `func(ctx, ...)`; call it in a suspend lambda instead: `{ f(it) }`, P-27)
+suspend_unsupported.kt:17:13: error: unsupported: call of a reference to a suspend function (P-27)
+suspend_unsupported.kt:25:16: error: unsupported: SAM conversion of a lambda to the `fun interface` `Task` with a suspend method (a SAM is a Go func type, which the suspend lambda's context would change; write an object: `object : Task { override suspend fun ... }`, P-27)

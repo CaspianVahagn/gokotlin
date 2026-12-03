@@ -49,21 +49,22 @@ public operator fun <T> RecvChan<T>.iterator(): Iterator<T>
 /** The scope of the block of [select]: its calls are the cases of the Go `select` and nothing else may be written in the block. */
 public class SelectScope {
     /** `case v := <-ch:`: runs [block] with the received value. */
-    public fun <T> onReceive(ch: RecvChan<T>, block: (T) -> Unit): Unit
+    public inline fun <T> onReceive(ch: RecvChan<T>, block: (T) -> Unit): Unit
 
     /** `case v, ok := <-ch:`: [block] gets `ok` too, false when the channel is closed and drained. */
-    public fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> Unit): Unit
+    public inline fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> Unit): Unit
 
     /** `case ch <- value:`: runs [block] after the send. */
-    public fun <T> onSend(ch: SendChan<T>, value: T, block: () -> Unit): Unit
+    public inline fun <T> onSend(ch: SendChan<T>, value: T, block: () -> Unit): Unit
 
     /** `default:`: runs [block] when no other case is ready. At most one. */
-    public fun default(block: () -> Unit): Unit
+    public inline fun default(block: () -> Unit): Unit
 }
 
 /**
  * `select { onReceive(ch) { v -> … }; onSend(ch, v) { … }; default { … } }` is the Go `select`: it waits until one case can proceed and runs that case
  * (a random one among several ready ones, Go's rule). Only the calls of [SelectScope] may appear in the block. A statement, like `go`.
- * The case blocks are lambdas in Kotlin, so `return` and `break` cannot leave the `select` from inside one.
+ * The functions are `inline`, so a case block may `return` from the function, `break` / `continue` a loop around the `select` (IrToGo labels what Go's
+ * `break`-leaves-the-select rule needs) and `return@onReceive` to end the case (P-31).
  */
-public fun select(block: SelectScope.() -> Unit): Unit
+public inline fun select(block: SelectScope.() -> Unit): Unit

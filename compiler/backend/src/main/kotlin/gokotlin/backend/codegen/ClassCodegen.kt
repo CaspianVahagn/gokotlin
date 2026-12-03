@@ -736,6 +736,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (c == null || name == null || samMethod(c) == null) {
             host.unsupported(e, "SAM conversion of a lambda to `${TypeMapper.describe(e.typeOperand)}` (only a `fun interface` of the user's code with one non-generic abstract method, which may have default members and superinterfaces of the user's code; P-09, Q87, P-21)"); return null
         }
+        if (samMethod(c)?.isSuspend == true) {
+            host.unsupported(e, "SAM conversion of a lambda to the `fun interface` `${c.name}` with a suspend method (a SAM is a Go func type, which the suspend lambda's context would change; write an object: `object : ${c.name} { override suspend fun ... }`, P-27)"); return null
+        }
         val targs = (host.goType(e, e.typeOperand) as? GoType.Named)?.targs.orEmpty()
         return Conversion(QualifiedName.type(name, targs), value, host.pos(e))
     }
@@ -1397,7 +1400,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         for ((i, p) in owner.typeParameters.withIndex()) map[p.symbol] = (sup.arguments.getOrNull(i) as? IrTypeProjection)?.type ?: return null
         val params = o.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { Param(null, TypeMapper.map(it.type.substitute(map)) ?: return null) }
         val results = if (TypeMapper.isUnit(o.returnType)) emptyList() else listOf(Param(null, TypeMapper.map(o.returnType.substitute(map)) ?: return null))
-        return Signature(params, results)
+        return Signature(if (o.isSuspend) listOf(Param(null, TypeMapper.contextType())) + params else params, results)
     }
 
     /**
@@ -1791,7 +1794,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (base != null) out += ErasedMember(d, base + TypeMapper.ERASED_SUFFIX, getter, d)
             }
             is IrSimpleFunction -> {
-                if (d.isFakeOverride || d.visibility == DescriptorVisibilities.PRIVATE || d.typeParameters.isNotEmpty() || d.correspondingPropertySymbol != null) continue
+                if (d.isFakeOverride || d.visibility == DescriptorVisibilities.PRIVATE || d.typeParameters.isNotEmpty() || d.correspondingPropertySymbol != null || d.isSuspend) continue
                 if (StdlibMembers.overridesKnown(d) || d.parameters.any { it.kind == IrParameterKind.ExtensionReceiver || it.varargElementType != null }) continue
                 if (d.parameters.any { it.kind == IrParameterKind.Regular && mentions(it.type, c) }) continue
                 if (!TypeMapper.isUnit(d.returnType) && erasedResult(c, d.returnType) == null) continue

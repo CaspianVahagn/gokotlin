@@ -1,5 +1,4 @@
 chan_unsupported.kt:4:9: error: unsupported: Call in a `select` block (only onReceive, onReceiveOk, onSend and default are allowed, S5-06)
 chan_unsupported.kt:12:9: error: unsupported: `onReceive` with something other than a lambda literal as its block (S5-06)
 chan_unsupported.kt:19:9: error: unsupported: more than one `default` in a `select`
-chan_unsupported.kt:26:24: error: unsupported: return from an enclosing function inside a lambda (an inline lambda is inlined; this one is not)
-chan_unsupported.kt:34:16: error: unsupported: `send` used as a value (it is a statement, S5-05)
+chan_unsupported.kt:24:16: error: unsupported: `send` used as a value (it is a statement, S5-05)

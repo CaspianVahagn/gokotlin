@@ -15,6 +15,8 @@ package gokotlin.internal
  * itself, while `Int?` / `String?` is a pointer to a box and uses [target] (`m[k]` is `rt.Lookup(m, k)` for the box, `m[k]` for a reference).
  * [unorderedTarget] is the template for a call whose first type argument is a type parameter or a class of the program, which is not a Go `cmp.Ordered` type
  * (`sorted()`: `slices.Sorted` for `Int`, `rt.Sorted` for a `T : Comparable<T>`, which orders with `rt.Compare`; S3-23).
+ * [unitTarget] is the template for a call whose first type argument is `Unit`: a function type with a `Unit` result has no Go result, so a generic Go function
+ * `F[T any](f func() T)` cannot take it and rt has a second, non-generic one (`runBlocking { println() }` is `rt.RunBlockingUnit`; P-27).
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.CONSTRUCTOR)
-public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "")
+public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "", val unitTarget: String = "")

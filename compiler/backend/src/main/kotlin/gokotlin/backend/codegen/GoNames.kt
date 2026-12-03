@@ -54,6 +54,9 @@ import gokotlin.goast.SourcePos
  * - `main` of package `main` stays `main`.
  */
 object GoNameRules {
+    /** The context parameter of every suspend function, method and lambda (ADR-0029, P-27): a user name `ctx` in a function that has one is renamed (`ctx_`). */
+    const val CTX = "ctx"
+
     /** The predeclared identifiers that generated code refers to (types of the primitive mapping, `len`, `append`, `nil`, ...): a Kotlin name must not shadow them. */
     val PREDECLARED: Set<String> = linkedSetOf(
         "bool", "byte", "rune", "string", "error", "any",
@@ -63,7 +66,7 @@ object GoNameRules {
 
     /** Qualifiers of the packages generated code imports; a local of that name would shadow the import. */
     val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
-        "fmt", "math", "strconv", "strings", "errors", "os", "rt",
+        "fmt", "math", "strconv", "strings", "errors", "os", "rt", "context",
         // standard packages that `@GoIntrinsic` templates of the stdlib name (S2-06, S2-03); a package added there is added here
         "slices", "maps", "iter", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io",
         // the rt subpackage the String conversions of S2-07 name
@@ -829,7 +832,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (r in roots) r.accept(visitor, null)
         if (found.isEmpty()) return
         val shown = found.filter { isNamed(it) }
-        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && !isQualifier(n) && n !in packageQualifiers && n !in packageLevelNames && n !in reserved
+        // a suspend function (or lambda) has the parameter `ctx`: no local of the code around it may be called so (P-27)
+        val suspending = roots.any { it is IrSimpleFunction && it.isSuspend } || found.any { it is IrSimpleFunction && it.isSuspend }
+        fun fine(n: String) = GoSyntax.isValidIdentifier(n) && !GoNameRules.needsEscape(n) && !isQualifier(n) && n !in packageQualifiers && n !in packageLevelNames && n !in reserved && !(suspending && n == GoNameRules.CTX)
         val claimed = LinkedHashSet<String>() // temporaries and special names occupy their names too
         for (d in found) rawName(d)?.let { claimed += it }
         val mapping = LinkedHashMap<String, String>()

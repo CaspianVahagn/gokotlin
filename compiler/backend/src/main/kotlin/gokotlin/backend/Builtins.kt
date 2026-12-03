@@ -92,6 +92,7 @@ object Builtins {
             if (owner == "kotlin.String" && name == "plus") return CalleeKind.StringPlus
             if (owner == "kotlin.Boolean" && name == "not") return CalleeKind.Operator("!", unary = true)
             if (owner in Operators.OWNERS || (owner == "kotlin.String" && (name == "hashCode" || name == "compareTo"))) return CalleeKind.Primitive(owner, name) // hashCode of String: S3-02
+            if (owner.startsWith("kotlin.reflect.KSuspendFunction")) return CalleeKind.Unsupported("call of a reference to a suspend function (P-27)")
             return CalleeKind.Unsupported("call to ${parent.kotlinFqName}.$name has no Go mapping")
         }
         if (parent is IrFile && parent.packageFqName.asString() == "kotlin" && name in ARRAY_FACTORIES) return CalleeKind.ArrayFactory
@@ -140,7 +141,8 @@ object Builtins {
             val into = ((ann.arguments.getOrNull(1) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
             val ref = ((ann.arguments.getOrNull(3) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
             val unordered = ((ann.arguments.getOrNull(4) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
-            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref, unordered)
+            val unit = ((ann.arguments.getOrNull(5) as? IrConst)?.value as? String)?.takeIf { it.isNotEmpty() }
+            return IntrinsicSpec(target, into, (ann.arguments.getOrNull(2) as? IrConst)?.value == true, ref, unordered, unit)
         }
         if (f is IrSimpleFunction && f.isFakeOverride) {
             for (o in f.overriddenSymbols) intrinsic(o.owner)?.let { return it }

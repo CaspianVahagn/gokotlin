@@ -1,5 +1,6 @@
 package gokotlin.backend.codegen
 
+import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.expressions.IrLoop
 import java.util.IdentityHashMap
 
@@ -36,6 +37,13 @@ class Labels {
     }
 
     fun continueUsed(loop: IrLoop): Boolean = continues.containsKey(loop)
+
+    private val selects = IdentityHashMap<IrElement, String>() // lookup only, never iterated
+
+    /** The label of a `select` that a `return@case` leaves (P-31): `_sel1`, `_sel2`, ... in the order of first use. */
+    fun selectFor(select: IrElement): String = selects.getOrPut(select) { "_sel" + (selects.size + 1) }
+
+    fun selectUsed(select: IrElement): Boolean = selects.containsKey(select)
 
     fun isUsed(loop: IrLoop): Boolean = names.containsKey(loop)
 

@@ -176,6 +176,11 @@ flowchart LR
   P33 --> P35
 ```
 
+## Amendments (implementation notes)
+
+- **P-31 (section 7):** the label of a loop that a `break` in a `select` case leaves is the existing S1-04 name (the Kotlin label if there is one, else `loop`, `loop2`, ...), not `_l<n>`: the one machinery names every labelled loop. `return@onReceive` is `break _sel<n>`, numbered by first use. A `return@case` inside a `try` closure of a case leaves the closure first (a flag, as `break` of a loop outside the closure).
+- **P-27 (section 1):** `runBlocking` and every later builder with a result `T` exist twice in `rt`, generic and `...Unit` (a Go function type without a result cannot instantiate `func(...) T`); the stdlib declares both through `@GoIntrinsic(target, unitTarget = ...)` (Q253). `rt.Scope` has only the root scope and `Context()` so far. Not supported, with a diagnostic: callable references to suspend functions, `suspend operator` (the frontend rejects the delegate operators itself), SAM conversion to a `fun interface` with a suspend method; suspend members are not part of the erased interface of a star-projected generic class.
+
 ## Open decisions (owner) — decided 2026-12-03
 
 | # | Question | Options | Recommended = Decision (owner 2026-12-03: all recommendations accepted) |

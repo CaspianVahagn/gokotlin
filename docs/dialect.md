@@ -1281,8 +1281,45 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 
 - Go's channel rules apply unchanged: a send on a closed channel panics, `receive()` of a closed, drained channel returns the zero value of `T` (`receiveOk()` tells it apart), a nil channel blocks forever, and `select` picks a random case when several are ready. Closing a `RecvChan` does not compile (Go's rule too).
 - `send` and `select` are statements, like `go`; `println(ch.send(1))` is a diagnostic.
-- The `select` block holds only the calls `onReceive`, `onReceiveOk`, `onSend` and `default` (at most one), each with a lambda literal; anything else in the block is a diagnostic. The lambda parameters are the variables of the Go case (one that is not read is dropped from the `case`). The case blocks are lambdas in Kotlin, so a `return` or `break` cannot leave the `select` from inside one; use a flag (`running = false`) as the golden `chan_select` does.
-- A `select` in a `while` loop is the usual way to wait for several channels; a Go `break` inside a `select` would leave only the `select`, which is why the block cannot contain one.
+- The `select` block holds only the calls `onReceive`, `onReceiveOk`, `onSend` and `default` (at most one), each with a lambda literal; anything else in the block is a diagnostic. The lambda parameters are the variables of the Go case (one that is not read is dropped from the `case`).
+- The `select` functions are `inline`, so a case block may leave through the usual jumps (P-31, golden `select_jumps`): `return` returns from the function around the `select`, `break` / `continue` / `break@label` act on the loops around it, and `return@onReceive` ends just that case. Go's `break` inside a `select` would leave only the `select`, so the generated loop gets a label (`break loop`) exactly when a case breaks it, and `return@onReceive` is `break _sel1` of a labelled `select`; an unlabelled `break` is never written directly inside a case. Inside a `try` of a case the same jumps work (S4-02).
+- A `select` in a `while (true)` loop is the usual way to wait for several channels; end it with `break` in the case that sees the channel close (`onReceiveOk(ch) { v, ok -> if (!ok) break … }`).
+
+### Coroutines: `suspend` and `runBlocking` (P-27, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
+
+A `suspend` function is an ordinary blocking Go function that takes the context first (D18: no state machine, no `Continuation`; a coroutine is a goroutine). The builders (`launch`, `async`, `coroutineScope`), cancellation and channels follow in P-28 to P-33; this section is the representation only. The names are those of `kotlinx.coroutines` (`import kotlinx.coroutines.runBlocking`), written in our own stdlib.
+
+```kotlin
+suspend fun fetch(id: Int): String = "item$id"
+suspend fun load(ids: List<Int>, each: suspend (String) -> Unit) { for (id in ids) each(fetch(id)) }
+fun main() = runBlocking { load(listOf(1, 2)) { println(it) } }
+```
+```go
+func Fetch(ctx context.Context, id int) string { return "item" + strconv.Itoa(id) }
+func Load(ctx context.Context, ids []int, each func(context.Context, string)) { ... each(ctx, Fetch(ctx, id)) ... }
+func main() {
+	defer rt.Uncaught()
+	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
+		Load(ctx, []int{1, 2}, func(ctx context.Context, it string) { fmt.Println(it) })
+	})
+}
+```
+
+| Kotlin | Go |
+|---|---|
+| `suspend fun f(a: Int): R`, a suspend method, an interface or abstract `suspend fun`, an override | `func F(ctx context.Context, a int) R`, a method with the same first parameter; Go interfaces and overrides follow the same rule |
+| a call of a suspend function in a suspend body | the same call with the innermost `ctx` first: `F(ctx, 1)` |
+| `suspend (A) -> R` (a parameter, a variable, a lambda) | `func(context.Context, A) R`; a suspend lambda has a `ctx` parameter of its own, which shadows the outer one |
+| `suspend CoroutineScope.() -> R` | `func(context.Context, *rt.Scope) R`: the receiver follows the context. `CoroutineScope` is the Go `*rt.Scope` |
+| `suspend inline fun` and a suspend lambda given to an inline function | inlined into the suspend caller, which keeps its `ctx` |
+| `runBlocking { }` | `rt.RunBlocking(func(ctx, this *rt.Scope) T)` (`rt.RunBlockingUnit` when the block has no result): runs the block on the calling goroutine in a new root scope and returns its result; an exception of the block is thrown by the call |
+| `suspend fun main()` | `func main() { defer rt.Uncaught(); rt.RunMain(func(ctx context.Context) { ... }) }`: an uncaught exception still ends the program with the trace and exit status 2 |
+
+- A suspend function that never uses its context has the parameter anyway (a Go parameter may be unused, so `go vet` is quiet).
+- The name `ctx` (and `context`, the Go package) is reserved: a parameter, local or lambda parameter of that name in a suspend function is renamed (`ctx_`, `context_`).
+- Calling a suspend function from a function that is not suspend is an error of the Kotlin frontend (`Suspend function 'f' can only be called from a coroutine or another suspend function`); `runBlocking` is the bridge.
+- Not supported (a diagnostic at the position, golden `suspend_unsupported`): a callable reference to a suspend function (`::f`; write the lambda `{ f(it) }`), a `suspend operator fun` (`plus`, `invoke`, `iterator`, ...: the conventions call it without a context; the frontend already rejects the delegate operators `getValue` / `setValue` as suspend), and the SAM conversion of a lambda to a `fun interface` whose method is suspend (write an `object : I { override suspend fun ... }`).
+- A suspend member of a class that a `Box<*>` star projection reaches is not part of the erased interface (it needs a context), so it cannot be called through the star projection.
 
 ### Go binding stubs (S5-04)
 
@@ -1443,7 +1480,7 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - Reflection beyond `::class.simpleName` and `is` checks (D19).
 - JVM APIs (`java.*`, `javax.*`, JVM-only standard library parts).
 - `kotlinx.*` libraries.
-- Coroutines and `suspend` functions (S7; see D18 for the intended model).
+- Coroutine builders, cancellation, channels and `Flow` (S7; P-28 to P-33, [ADR-0029](adr/0029-coroutines-on-goroutines.md)): only `suspend` functions, suspend lambdas, `runBlocking` and `suspend fun main` work so far.
 - Exporting Kotlin code as Go packages (S6).
 - Calling generic Go functions and types (P-11).
 

@@ -163,6 +163,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** Innermost last: the loops and Go `switch`es a plain `break` could mean (a plain `continue` means the innermost loop). */
         private var breakables = ArrayList<IrElement>()
         private var labels = Labels()
+        /** The `select` (its call) that a `return@onReceive` of the case lambda being generated leaves, P-31; a lookup only. */
+        private val caseTargets = java.util.IdentityHashMap<IrFunction, IrElement>()
         /** The `try` closures that the code being generated is inside of, innermost last (S4-02); empty in the body of a function or lambda itself. */
         private var tryFrames = ArrayList<TryFrame>()
         /** The Go variable that holds the deferred blocks of the function being generated, when one of its `defer`s is in a try block (Q151). */
@@ -235,7 +237,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         override fun goType(e: IrElement, t: IrType): GoType? =
             TypeMapper.map(t)?.also { if (TypeMapper.usesRt(it)) imports.use(Templates.RT) } // `rt.Exception`, `rt.Lazy`, `rt.Pair` ... need the import of rt
-                ?: run { unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}"); null }
+                ?: run {
+                    if (FuncTypes.isSuspendReference(t)) unsuspendedReference(e, "")
+                    else unsupported(e, TypeMapper.keyProblem(t) ?: TypeMapper.genericProblem(t) ?: "type ${TypeMapper.describe(t)}")
+                    null
+                }
 
         // ------------------------------------------------------------ declarations
 
@@ -298,7 +304,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 unsupported(f, "function shape of ${f.name} (a member function outside of a class of the user's code)"); return null
             }
             val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return null
-            val sig = signature(f)
+            // `suspend fun main()` is the plain `func main()` whose body runs in `rt.RunMain` (ADR-0029, P-27)
+            val sig = if (f.isSuspend && name != null && isProgramEntry(f, name)) Signature() else signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
@@ -317,7 +324,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun withUncaughtHandler(f: IrSimpleFunction, body: Block): Block {
             val rt = Ident(imports.use(Templates.RT))
             val at = pos(f)
-            return body.copy(stmts = listOf<GoStmt>(Defer(Call(Selector(rt, "Uncaught"), pos = at), at)) + body.stmts)
+            val uncaught = Defer(Call(Selector(rt, "Uncaught"), pos = at), at)
+            if (!f.isSuspend) return body.copy(stmts = listOf<GoStmt>(uncaught) + body.stmts)
+            // `suspend fun main`: the body is the root coroutine, called with the context of the root scope
+            val root = FuncLit(Signature(listOf(Param(GoNameRules.CTX, TypeMapper.contextType()))), body, at)
+            return Block(listOf(uncaught, ExprStmt(Call(Selector(rt, "RunMain"), listOf(root), pos = at), at)), at)
         }
 
         /** The Go signature of [f] without its receiver; [results] replaces the result list (a constructor returns the new object). */
@@ -334,6 +345,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 Param(n, goType(p, if (elem != null && p === regular.last()) elem else p.type) ?: GoType.Any())
             }
             val out = results ?: if (TypeMapper.isUnit(f.returnType)) emptyList() else listOf(Param(null, goType(f, f.returnType) ?: GoType.Any()))
+            // a suspend function, method or lambda has the context first (ADR-0029, P-27); it is the `ctx` that calls inside the body pass on
+            if (f is IrSimpleFunction && f.isSuspend) {
+                if (f.isOperator) unsupported(f, "suspend operator function ${f.name} (a suspend `operator` has no Go form: the `for`, `in`, indexing and delegate conventions call it without a context; make it a plain `suspend fun`, P-27)")
+                return Signature(listOf(Param(GoNameRules.CTX, TypeMapper.contextType())) + params, out, variadic)
+            }
             return Signature(params, out, variadic)
         }
 
@@ -559,12 +575,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun adaptedReference(b: IrBlock): GoExpr? {
             val adapter = b.statements.firstOrNull() as? IrSimpleFunction
             if (adapter == null || b.statements.size != 2) { unsupported(b, describe(b)); return null }
+            if (adapter.isSuspend) { unsuspendedReference(b, ""); return null }
             return funcLit(adapter)
         }
+
+        private fun unsuspendedReference(at: IrElement, name: String) =
+            unsupported(at, "callable reference to a suspend function${if (name.isEmpty()) "" else " ($name)"} (a suspend function value is `func(ctx, ...)`; call it in a suspend lambda instead: `{ f(it) }`, P-27)")
 
         /** `::f` of a top-level or local function is the Go function value itself; bound and member references are S3. */
         private fun functionReference(e: IrFunctionReference): GoExpr? {
             val target = e.symbol.owner as? IrSimpleFunction
+            if (target?.isSuspend == true || FuncTypes.isSuspendReference(e.type)) { unsuspendedReference(e, target?.name?.asString() ?: "a suspend function"); return null }
             val ok = target != null && e.arguments.all { it == null } && when (Builtins.classify(target, 0)) {
                 CalleeKind.UserFunction -> target.fileOrNull in userFiles
                 CalleeKind.LocalFunction -> true
@@ -896,6 +917,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun ret(r: IrReturn, out: MutableList<GoStmt>) {
             val v = r.value
             val target = r.returnTargetSymbol.owner as? IrFunction
+            // `return@onReceive`: ends the case, which is `break` of the (labelled) Go `select` (P-31)
+            caseTargets[target]?.let { select -> selectExit(r, select, out); return }
             if (target == null || target !== currentFn) {
                 unsupported(r, "return from an enclosing function inside a lambda (an inline lambda is inlined; this one is not)")
                 out += Return(emptyList(), pos(r))
@@ -926,6 +949,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val result = frame.result
             if (value != null && result != null) out += Assign(listOf(Ident(result, p)), "=", listOf(value), p)
             leaveTry(frame, EscapeKey.RETURN, at, out)
+        }
+
+        /** `break _sel<n>` for a `return@case` at [at] that leaves [select] (a closure of a `try` between them is left first, S4-02). */
+        private fun selectExit(at: IrElement, select: IrElement, out: MutableList<GoStmt>) {
+            val index = breakables.indexOfFirst { it === select }
+            val frame = tryFrames.lastOrNull()
+            if (frame != null && index in 0 until frame.base) { leaveTry(frame, EscapeKey(EscapeKey.SELECT, select), at, out); return }
+            out += Break(labels.selectFor(select), pos(at))
         }
 
         private fun IrExpression.isUnitValue(): Boolean =
@@ -1586,6 +1617,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 when (key.kind) {
                     EscapeKey.BREAK -> jump(jump as IrBreakContinue, isBreak = true, action)
                     EscapeKey.CONTINUE -> jump(jump as IrBreakContinue, isBreak = false, action)
+                    EscapeKey.SELECT -> selectExit(jump, key.loop!!, action)
                     else -> if (fn is IrConstructor) constructorReturn(jump, action) else returnValue(jump, result?.let { Ident(it, pos(jump)) }, action)
                 }
                 val jp = pos(jump)
@@ -1674,6 +1706,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun escapesOf(parts: List<IrElement>): LinkedHashMap<EscapeKey, IrExpression> {
             val found = LinkedHashMap<EscapeKey, IrExpression>()
             val loops = HashSet<IrLoop>()
+            val innerCases = HashSet<IrFunction>() // the case lambdas of a `select` inside [parts]: their `return@case` stays inside
             val fn = currentFn
             val visitor = object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -1681,8 +1714,19 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 override fun visitBreak(jump: IrBreak) { if (jump.loop !in loops) found.putIfAbsent(EscapeKey(EscapeKey.BREAK, jump.loop), jump) }
                 override fun visitContinue(jump: IrContinue) { if (jump.loop !in loops) found.putIfAbsent(EscapeKey(EscapeKey.CONTINUE, jump.loop), jump) }
                 override fun visitReturn(expression: IrReturn) {
-                    if (expression.returnTargetSymbol.owner === fn) found.putIfAbsent(EscapeKey.RETURN, expression)
+                    val target = expression.returnTargetSymbol.owner
+                    if (target === fn) found.putIfAbsent(EscapeKey.RETURN, expression)
+                    else if (target is IrFunction && target !in innerCases) caseTargets[target]?.let { found.putIfAbsent(EscapeKey(EscapeKey.SELECT, it), expression) }
                     super.visitReturn(expression)
+                }
+                // the lambdas of a `select` are its cases (P-31): their jumps are jumps of the code around
+                override fun visitCall(expression: IrCall) {
+                    if (isSelectPart(expression)) {
+                        for (a in expression.arguments) {
+                            val lambda = a as? IrFunctionExpression
+                            if (lambda == null) a?.accept(this, null) else { innerCases += lambda.function; lambda.function.body?.accept(this, null) }
+                        }
+                    } else super.visitCall(expression)
                 }
                 override fun visitFunction(declaration: IrFunction) {}
                 override fun visitFunctionExpression(expression: IrFunctionExpression) {}
@@ -1793,6 +1837,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val lambda = c.arguments.singleOrNull() as? IrFunctionExpression
                 ?: run { unsupported(c, "`select` with something other than a lambda literal: the Go `select` is written in place (S5-06)"); return null }
             val body = lambda.function.body as? IrBlockBody ?: run { unsupported(lambda, "`select` without a block body"); return null }
+            // a Go `break` in a case leaves the select: a jump to a loop around it is labelled (P-31)
+            val select = within(c) { selectClauses(c, lambda, body, p) } ?: return null
+            return if (labels.selectUsed(c)) Labeled(labels.selectFor(c), select, p) else select
+        }
+
+        /** `select { }` or one of the case calls of [SelectScope]: the calls whose lambdas are read in place (P-31). */
+        private fun isSelectPart(c: IrCall): Boolean =
+            kotlinFunction(c) == "select" || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope"
+
+        private fun selectClauses(c: IrCall, lambda: IrFunctionExpression, body: IrBlockBody, p: SourcePos?): GoStmt? {
             val scope = lambda.function.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.symbol
             val clauses = ArrayList<CommClause>()
             var failed = false
@@ -1806,6 +1860,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val block = call.arguments.last() as? IrFunctionExpression
                 if (block == null) { unsupported(call, "`$name` with something other than a lambda literal as its block (S5-06)"); failed = true; continue }
                 val fn = block.function
+                caseTargets[fn] = c
                 if (name == "default") {
                     if (seenDefault) { unsupported(call, "more than one `default` in a `select`"); failed = true; continue }
                     seenDefault = true
@@ -1830,7 +1885,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return if (failed) null else Select(clauses, p)
         }
 
-        /** The statements of a case's lambda in the function around it; null (reported) when it holds a `return@case`, which Go would turn into a return of the function. */
+        /** The statements of a case's lambda in the function around it; null when something in it was reported. */
         private fun caseBody(f: IrSimpleFunction): List<GoStmt>? {
             val body = f.body as? IrBlockBody ?: run { unsupported(f, "`select` case without a block body"); return null }
             val out = ArrayList<GoStmt>()
@@ -1930,7 +1985,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 is CalleeKind.Invoke -> {
                     val fn = expr(args[0] ?: return null) ?: return null
-                    Call(fn, goArgs(c, args.drop(1)) ?: return null, pos = p)
+                    Call(fn, (if (callee.isSuspend) listOf(suspendContext(c)) else emptyList()) + (goArgs(c, args.drop(1)) ?: return null), pos = p)
                 }
                 is CalleeKind.StringPlus -> stringConcat(c, p)
                 is CalleeKind.ArrayFactory -> {
@@ -1969,7 +2024,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // a nullable class reference needs no box: some intrinsics have a second template for it (`Map.get`)
             val spec1 = if (spec0.refTarget != null && (at as? IrExpression)?.type?.let { TypeMapper.isNilable(it) && !TypeMapper.isBoxed(it) } == true) spec0.forReference() else spec0
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
-            val spec = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
+            val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
+            // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
+            val spec = if (spec2.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isUnit(it) } == true) spec2.forUnit() else spec2
             val reported = diagnostics.all.size
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
             val keyed = (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
@@ -2099,7 +2156,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             else if (expected != null && TypeMapper.isSliceView(expected) && TypeMapper.userClass(e.type) != null) { unsupported(e, "a class of the user's code as ${TypeMapper.describe(expected)} (a slice view, ADR-0004: use the class type or an Iterable)"); null }
             else expr(e)
 
-        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
+        private fun funcParts(t: IrType): List<IrType>? = (t as? IrSimpleType)?.takeIf { FuncTypes.isPlainFunctionType(it) }?.arguments?.map { (it as? IrTypeProjection)?.type ?: return null }
 
         /** True when the function type [from] is used as [to] and their Go `func` types differ (`func() *Circle` and `func() Shape`). */
         private fun funcWidens(from: IrType, to: IrType): Boolean {
@@ -2353,6 +2410,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         override fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs? {
             val args = ArrayList<GoExpr>()
+            if (callee is IrSimpleFunction && callee.isSuspend) args += suspendContext(c)
             var ellipsis = false
             val subst = substitution(c, callee)
             fun inst(t: IrType): IrType = if (subst.isEmpty()) t else t.substitute(subst)
@@ -2520,6 +2578,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         /** Arguments of a call to a closure; an omitted argument (a default value) cannot happen there (function types have none). */
+        /** The `ctx` that a call of a suspend function passes: the innermost one, a suspend lambda's own parameter shadows the outer one (ADR-0029, P-27). */
+        private fun suspendContext(at: IrElement): GoExpr = Ident(GoNameRules.CTX, pos(at))
+
         private fun goArgs(c: IrCall, args: List<IrExpression?>): List<GoExpr>? = args.map { a ->
             if (a == null) { unsupported(c, "call with an omitted argument of a function value"); return null }
             expr(a) ?: return null
@@ -2883,10 +2944,11 @@ private class VarargPart(val expr: IrExpression, val spread: Boolean)
 private class Narrowing(val name: String, val type: GoType) { var used = false }
 
 /** A way out of a `try` closure (S4-02): a `return` of the function, or a `break` / `continue` of a loop that is outside of the closure. */
-private data class EscapeKey(val kind: Int, val loop: IrLoop?) {
+private data class EscapeKey(val kind: Int, val loop: IrElement?) {
     companion object {
         const val BREAK = 1
         const val CONTINUE = 2
+        const val SELECT = 3 // `return@case` of a `select` case: [loop] is the select call (P-31)
         val RETURN = EscapeKey(0, null)
     }
 }

@@ -282,6 +282,9 @@ object TypeMapper {
 
     // ------------------------------------------------------------ the classes of the Go binding stubs (S5-07, ADR-0009)
 
+    /** `context.Context`, the first parameter of every suspend function and function value (ADR-0029, P-27). */
+    fun contextType(): GoType = GoType.Named(goQualifier.get()?.invoke("context") ?: "context", "Context")
+
     /** The local qualifier of a Go package (its import is added to the file being generated), set by the generator of a file; null outside of one. */
     private val goQualifier = ThreadLocal<((String) -> String)?>()
 
@@ -646,6 +649,8 @@ object TypeMapper {
         ?: if (fq == "kotlin.text.StringBuilder") GoType.Pointer(GoType.Named("strings", "Builder")) else null
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
         ?: if (fq == "gokotlin.sync.WaitGroup") GoType.Pointer(GoType.Named("sync", "WaitGroup")) else null
+        // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)
+        ?: if (fq == "kotlinx.coroutines.CoroutineScope") GoType.Pointer(GoType.Named("rt", "Scope")) else null
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }
