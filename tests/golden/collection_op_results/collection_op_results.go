@@ -77,12 +77,12 @@ func main() {
 	set[3] = struct{}{}
 //line collection_op_results.kt:33:5
 	fmt.Println(_t4)
-	_t5 := rt.HasKey(set, 1)
+	_, _t5 := set[1]
 //line collection_op_results.kt:34:17
 	delete(set, 1)
 //line collection_op_results.kt:34:5
 	fmt.Println(_t5)
-	_t6 := rt.HasKey(set, 1)
+	_, _t6 := set[1]
 //line collection_op_results.kt:35:17
 	delete(set, 1)
 //line collection_op_results.kt:35:5

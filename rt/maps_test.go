@@ -113,3 +113,29 @@ func TestEntries(t *testing.T) {
 		})
 	}
 }
+
+func TestEntriesBy(t *testing.T) {
+	type pointKey struct{ X, Y int }
+	text := func(k pointKey) string { return string(rune('a'+k.X)) + string(rune('a'+k.Y)) }
+	cases := []struct {
+		name string
+		in   map[pointKey]int
+		want []Entry[string, int]
+	}{
+		{"two", map[pointKey]int{{1, 0}: 2, {0, 1}: 1}, []Entry[string, int]{{"ab", 1}, {"ba", 2}}},
+		{"empty", map[pointKey]int{}, []Entry[string, int]{}},
+		{"nil map", nil, []Entry[string, int]{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := EntriesBy(c.in, text)
+			if got == nil {
+				t.Fatalf("EntriesBy is nil, want a non-nil list (ADR-0019)")
+			}
+			slices.SortFunc(got, func(a, b Entry[string, int]) int { return cmp.Compare(a.Key, b.Key) })
+			if !slices.Equal(got, c.want) {
+				t.Errorf("EntriesBy(%v) = %v, want %v", c.in, got, c.want)
+			}
+		})
+	}
+}

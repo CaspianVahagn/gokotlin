@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -62,9 +61,7 @@ func MapIt[T, R any](xs []T, f func(T) R) []R {
 //line generics_stdlib.kt:8:58
 	{
 //line generics_stdlib.kt:8:58
-		result := []R{}
-//line generics_stdlib.kt:8:58
-		result = slices.Grow(result, len(xs))
+		result := make([]R, 0, len(xs))
 //line generics_stdlib.kt:8:58
 		for _, element := range xs {
 //line generics_stdlib.kt:8:58
@@ -195,9 +192,7 @@ func SortKey[T, K any](xs []T, f func(T) K) []T {
 //line generics_stdlib.kt:20:76
 	{
 //line generics_stdlib.kt:20:76
-		keys := []K{}
-//line generics_stdlib.kt:20:76
-		keys = slices.Grow(keys, len(xs))
+		keys := make([]K, 0, len(xs))
 //line generics_stdlib.kt:20:76
 		for _, element := range xs {
 //line generics_stdlib.kt:20:76
@@ -239,9 +234,7 @@ func SortKey[T, K any](xs []T, f func(T) K) []T {
 			order[j] = i
 		}
 //line generics_stdlib.kt:20:76
-		result := []T{}
-//line generics_stdlib.kt:20:76
-		result = slices.Grow(result, len(xs))
+		result := make([]T, 0, len(xs))
 //line generics_stdlib.kt:20:76
 		_t5 := len(xs)
 //line generics_stdlib.kt:20:76
@@ -347,9 +340,7 @@ func Zipped[A, B any](a []A, b []B) []*rt.Pair[A, B] {
 //line generics_stdlib.kt:28:65
 		n := _t2
 //line generics_stdlib.kt:28:65
-		result := []*rt.Pair[A, B]{}
-//line generics_stdlib.kt:28:65
-		result = slices.Grow(result, n)
+		result := make([]*rt.Pair[A, B], 0, n)
 //line generics_stdlib.kt:28:65
 		for i := 0; i < n; i++ {
 //line generics_stdlib.kt:28:65
@@ -384,9 +375,7 @@ func Tail[T any](xs []T) []T {
 //line generics_stdlib.kt:30:41
 		start := _t2
 //line generics_stdlib.kt:30:41
-		result := []T{}
-//line generics_stdlib.kt:30:41
-		result = slices.Grow(result, len(xs)-start)
+		result := make([]T, 0, len(xs)-start)
 //line generics_stdlib.kt:30:41
 		_t3 := len(xs)
 //line generics_stdlib.kt:30:41
@@ -454,9 +443,7 @@ func Backwards[T any](xs []T) []T {
 //line generics_stdlib.kt:36:46
 	{
 //line generics_stdlib.kt:36:46
-		result := []T{}
-//line generics_stdlib.kt:36:46
-		result = slices.Grow(result, len(xs))
+		result := make([]T, 0, len(xs))
 //line generics_stdlib.kt:36:46
 		_t2 := len(xs)
 //line generics_stdlib.kt:36:46
@@ -478,9 +465,7 @@ func SizeAfter[T any](xs []T, x T) int {
 //line generics_stdlib.kt:38:46
 	{
 //line generics_stdlib.kt:38:46
-		result := []T{}
-//line generics_stdlib.kt:38:46
-		result = slices.Grow(result, len(xs)+1)
+		result := make([]T, 0, len(xs)+1)
 //line generics_stdlib.kt:38:46
 		for _, x_1 := range xs {
 //line generics_stdlib.kt:38:46
@@ -755,9 +740,7 @@ func main() {
 //line generics_stdlib.kt:69:61
 	{
 //line generics_stdlib.kt:69:61
-		result := []string{}
-//line generics_stdlib.kt:69:61
-		result = slices.Grow(result, len(_t26))
+		result := make([]string, 0, len(_t26))
 //line generics_stdlib.kt:69:61
 		for _, it := range _t26 {
 //line generics_stdlib.kt:69:61
@@ -818,9 +801,7 @@ func main() {
 //line generics_stdlib.kt:74:52
 	{
 //line generics_stdlib.kt:74:52
-		result := []string{}
-//line generics_stdlib.kt:74:52
-		result = slices.Grow(result, len(_t33))
+		result := make([]string, 0, len(_t33))
 //line generics_stdlib.kt:74:52
 		for _, it := range _t33 {
 //line generics_stdlib.kt:74:52

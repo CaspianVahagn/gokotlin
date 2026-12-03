@@ -357,9 +357,7 @@ func main() {
 //line enums.kt:75:27
 	{
 //line enums.kt:75:27
-		result := []string{}
-//line enums.kt:75:27
-		result = slices.Grow(result, len(_t1))
+		result := make([]string, 0, len(_t1))
 //line enums.kt:75:27
 		for _, it := range _t1 {
 //line enums.kt:75:27

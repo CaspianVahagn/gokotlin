@@ -317,9 +317,7 @@ func statEvensApply(s Stat, xs []int) string {
 //line enum_entry_bodies.kt:57:24
 	{
 //line enum_entry_bodies.kt:57:24
-		result := []int{}
-//line enum_entry_bodies.kt:57:24
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line enum_entry_bodies.kt:57:24
 		for _, it := range xs {
 //line enum_entry_bodies.kt:57:24

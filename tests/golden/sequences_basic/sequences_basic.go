@@ -278,7 +278,7 @@ func main() {
 //line sequences_basic.kt:35:39
 		for element := range _t3 {
 //line sequences_basic.kt:35:39
-			if !rt.HasKey(seen, element) {
+			if _, ok := seen[element]; !ok {
 //line sequences_basic.kt:35:39
 				seen[element] = struct{}{}
 //line sequences_basic.kt:35:39
@@ -298,7 +298,7 @@ func main() {
 //line sequences_basic.kt:36:39
 		for element := range _t4 {
 //line sequences_basic.kt:36:39
-			if !rt.HasKey(seen, element) {
+			if _, ok := seen[element]; !ok {
 //line sequences_basic.kt:36:39
 				seen[element] = struct{}{}
 //line sequences_basic.kt:36:39

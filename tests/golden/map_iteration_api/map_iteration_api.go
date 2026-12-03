@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -21,9 +20,7 @@ func main() {
 //line map_iteration_api.kt:4:38
 	{
 //line map_iteration_api.kt:4:38
-		keys := []string{}
-//line map_iteration_api.kt:4:38
-		keys = slices.Grow(keys, len(_t1))
+		keys := make([]string, 0, len(_t1))
 //line map_iteration_api.kt:4:38
 		for _, it := range _t1 {
 //line map_iteration_api.kt:4:38
@@ -65,9 +62,7 @@ func main() {
 			order[j] = i
 		}
 //line map_iteration_api.kt:4:38
-		result := []rt.Entry[string, int]{}
-//line map_iteration_api.kt:4:38
-		result = slices.Grow(result, len(_t1))
+		result := make([]rt.Entry[string, int], 0, len(_t1))
 //line map_iteration_api.kt:4:38
 		_t6 := len(_t1)
 //line map_iteration_api.kt:4:38
@@ -93,9 +88,7 @@ func main() {
 //line map_iteration_api.kt:8:26
 	{
 //line map_iteration_api.kt:8:26
-		result := []int{}
-//line map_iteration_api.kt:8:26
-		result = slices.Grow(result, len(_t9))
+		result := make([]int, 0, len(_t9))
 //line map_iteration_api.kt:8:26
 		for _, it := range _t9 {
 //line map_iteration_api.kt:8:26
@@ -129,9 +122,7 @@ func main() {
 //line map_iteration_api.kt:9:51
 	{
 //line map_iteration_api.kt:9:51
-		result := []string{}
-//line map_iteration_api.kt:9:51
-		result = slices.Grow(result, len(_t12))
+		result := make([]string, 0, len(_t12))
 //line map_iteration_api.kt:9:51
 		for _, it := range _t12 {
 //line map_iteration_api.kt:9:51
@@ -175,9 +166,7 @@ func main() {
 //line map_iteration_api.kt:21:25
 	{
 //line map_iteration_api.kt:21:25
-		result := []int{}
-//line map_iteration_api.kt:21:25
-		result = slices.Grow(result, len(_t17))
+		result := make([]int, 0, len(_t17))
 //line map_iteration_api.kt:21:25
 		for _, element := range _t17 {
 //line map_iteration_api.kt:21:25
@@ -193,9 +182,7 @@ func main() {
 //line map_iteration_api.kt:21:43
 	{
 //line map_iteration_api.kt:21:43
-		result := []int{}
-//line map_iteration_api.kt:21:43
-		result = slices.Grow(result, len(_t19))
+		result := make([]int, 0, len(_t19))
 //line map_iteration_api.kt:21:43
 		_t21 := len(_t19)
 //line map_iteration_api.kt:21:43

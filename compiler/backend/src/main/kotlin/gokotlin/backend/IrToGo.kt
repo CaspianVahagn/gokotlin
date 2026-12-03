@@ -16,6 +16,8 @@ import gokotlin.backend.codegen.IntrinsicCodegen
 import gokotlin.backend.codegen.IntrinsicException
 import gokotlin.backend.codegen.IntrinsicHoles
 import gokotlin.backend.codegen.IntrinsicSpec
+import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.codegen.GoTyping
@@ -90,14 +92,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles))
+        val keyClasses = MapKeys.scan(userFiles)
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses)
         val referenced = referencedInline(userFiles)
         reportRenames(names, users)
         // the mapping of a class type needs the Go name of the class
-        return TypeMapper.withClassNames(names::type, names::typeParam) {
+        return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val lists = MutableLists(userFiles)
             val erased = ErasedClasses.scan(userFiles)
-            userFiles.map { FileGen(it, users, names, referenced, lists, erased).generate() }
+            userFiles.map { FileGen(it, users, names, referenced, lists, erased, keyClasses).generate() }
         }
     }
 
@@ -151,9 +154,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         )
     }
 
-    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>) : ClassHost {
+    private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>) : ClassHost {
         private val imports = ImportRegistry(names.packageLevelNames)
-        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased }
+        private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys }
         private val goCalls = GoCalls(this)
         private val generics = Generics(this, names)
         private var currentFn: IrFunction? = null // the function whose Go body is being generated (a lambda inside a function: the lambda)
@@ -281,6 +284,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun initFunc(b: IrBlock): GoExpr? {
             val f = b.statements.singleOrNull() as? IrSimpleFunction ?: run { unsupported(b, "malformed property initializer"); return null }
             reads = readsOf(f.body ?: return null)
+            localNames = localNamesOf(f, f.body!!)
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
         }
 
@@ -297,6 +301,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val sig = signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
+            localNames = localNamesOf(f, body)
             val block = functionBody0(f, body)
             if (name == null) return null
             return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block) else block, pos = pos(f))
@@ -430,8 +435,61 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         override fun <T> inFunction(f: IrFunction, body: IrBlockBody, block: () -> T): T {
             reads = readsOf(body)
+            localNames = localNamesOf(f, body)
             return enter(f, block)
         }
+
+        /** The Go names of the locals and parameters of the current top-level function (lambdas included): a name that the generator makes up must not be one of them. */
+        private var localNames: Set<String> = emptySet()
+
+        private fun localNamesOf(f: IrFunction, body: IrElement): Set<String> {
+            val found = HashSet<String>()
+            f.parameters.forEach { found += names.local(it) }
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { found += names.local(declaration); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { found += names.local(declaration); super.visitValueParameter(declaration) }
+            }, null)
+            return found
+        }
+
+        /** [base] unless the function has a local of that name or the package a declaration of it (`ok`, then `ok_1`): for the presence flag of `v, ok := m[k]`. */
+        private fun freeName(base: String): String {
+            var n = base
+            var i = 0
+            while (n in localNames || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = base + "_" + ++i
+            return n
+        }
+
+        // ------------------------------------------------------------ rt-free lookups (P-18, Q67)
+
+        /** True for the Go-map collections whose `containsKey` / `contains` / `getOrDefault` is an index expression: `Map`, `MutableMap`, `Set`, `MutableSet` (not nullable). */
+        private fun isMapOrSet(t: IrType): Boolean = TypeMapper.fqName(t)?.let { fq -> fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in setOf("Map", "MutableMap", "Set", "MutableSet") } == true
+
+        /** The call [e] when it is `m.containsKey(k)` or `s.contains(k)` (`k in s`) of a Go map or set, else null. */
+        private fun presenceCall(e: IrExpression): IrCall? {
+            val c = e as? IrCall ?: return null
+            val name = c.symbol.owner.name.asString()
+            if ((name != "containsKey" && name != "contains") || c.arguments.size != 2) return null
+            if ((c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return null
+            return c.takeIf { isMapOrSet(it.arguments[0]?.type ?: return null) && it.arguments[1] != null }
+        }
+
+        /** `m[k]` of a presence call, the key converted to its key struct for a map of data class keys (P-18). */
+        private fun presenceIndex(c: IrCall): GoExpr? {
+            val m = expr(c.arguments[0]!!) ?: return null
+            val k = expr(c.arguments[1]!!)?.let { k -> keyedCollection(c.arguments[0]!!.type)?.let { asKey(k, pos(c), it) } ?: k } ?: return null
+            return Index(m, listOf(k), pos(c))
+        }
+
+        /** `!x` of Kotlin's Boolean: its operand, or null. */
+        private fun negatedOperand(e: IrExpression): IrExpression? {
+            val c = e as? IrCall ?: return null
+            return c.arguments.singleOrNull()?.takeIf { c.symbol.owner.name.asString() == "not" && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.Boolean" }
+        }
+
+        /** True when [e] is a constant or a read of a variable: evaluating it later (or not at all) changes nothing. */
+        private fun stableOperand(e: IrExpression): Boolean = e is IrConst || (e is IrGetValue && e.symbol.owner.let { it is IrVariable || it is IrValueParameter })
 
 
         private fun readsOf(body: IrElement): Set<IrSymbol> {
@@ -535,9 +593,31 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val outer = dropped
             dropped = false
             statement0(e, out)
+            val produced = out.size != emitted
+            presized(out)
             val left = dropped
             dropped = outer
-            if (out.size == emitted && diagnostics.all.size == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
+            if (!produced && diagnostics.all.size == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
+        }
+
+        /**
+         * `result := []T{}` followed by `result = slices.Grow(result, n)` (the stdlib's `ensureCapacity` right after a fresh private list, Q73) is the
+         * preallocation `result := make([]T, 0, n)`: one statement, the result never grows while it is filled.
+         */
+        private fun presized(out: MutableList<GoStmt>) {
+            if (out.size < 2) return
+            val grow = out[out.size - 1] as? Assign ?: return
+            val decl = out[out.size - 2] as? Assign ?: return
+            val name = (decl.lhs.singleOrNull() as? Ident)?.name ?: return
+            val lit = decl.rhs.singleOrNull() as? CompositeLit ?: return
+            val sliceType = lit.type as? GoType.Slice ?: return
+            if (decl.op != ":=" || lit.elts.isNotEmpty()) return
+            val call = grow.rhs.singleOrNull() as? Call ?: return
+            val fn = call.fn as? Selector ?: return
+            if (grow.op != "=" || (grow.lhs.singleOrNull() as? Ident)?.name != name || fn.sel != "Grow" || (fn.x as? Ident)?.name != imports.use("slices")) return
+            if (call.args.size != 2 || (call.args[0] as? Ident)?.name != name) return
+            out.removeLast()
+            out[out.size - 1] = Assign(listOf(Ident(name, decl.lhs[0].pos)), ":=", listOf(Call(Ident("make"), listOf(TypeExpr(sliceType), BasicLit.int(0), call.args[1]), pos = decl.pos)), decl.pos)
         }
 
         private fun isNoOp(e: IrElement): Boolean = when (e) {
@@ -759,6 +839,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
                 return
             }
+            // `val has = m.containsKey(k)`: `_, has := m[k]`; `val x = m.getOrDefault(k, d)` of a stable `d`: `x, ok := m[k]` and `if !ok { x = d }`, no `rt` (Q67)
+            if (lookupVariable(v, name, out)) return
             val private = lists.isPrivate(v.symbol)
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
             val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
@@ -777,6 +859,32 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // Go rejects a local that is never read (Kotlin only warns): `_ = x` right after the declaration counts as a use (S1-11).
             // Compiler temporaries are always read, so a missing read there would be a bug that Go should report.
             if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+        }
+
+        /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
+        private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {
+            val init = v.initializer ?: return false
+            val p = pos(v)
+            // the variable keeps the type of the lookup: Boolean for a test, the type of the value for getOrDefault (a wider declared type needs the general form)
+            if (TypeMapper.map(v.type) != TypeMapper.map(init.type)) return false
+            presenceCall(init)?.let { test ->
+                val index = presenceIndex(test) ?: return true
+                out += Assign(listOf(Ident("_", p), Ident(name, p)), ":=", listOf(index), p)
+                if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+                return true
+            }
+            val c = init as? IrCall ?: return false
+            if (c.symbol.owner.name.asString() != "getOrDefault" || c.arguments.size != 3 || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString()?.startsWith("kotlin.collections.") != true) return false
+            val (m, key, default) = Triple(c.arguments[0] ?: return false, c.arguments[1] ?: return false, c.arguments[2] ?: return false)
+            if (!isMapOrSet(m.type) || !stableOperand(default) || TypeMapper.isOpt(init.type) || TypeMapper.isBoxed(init.type) || TypeMapper.isMutableList(init.type)) return false
+            val mapExpr = expr(m) ?: return true
+            val k = expr(key)?.let { k -> keyedCollection(m.type)?.let { asKey(k, p, it) } ?: k } ?: return true
+            val d = exprAs(default, init.type) ?: return true
+            val flag = Ident(freeName("ok"), p)
+            out += Assign(listOf(Ident(name, p), flag), ":=", listOf(Index(mapExpr, listOf(k), p)), p)
+            out += If(cond = Unary("!", flag, p), then = Block(listOf(Assign(listOf(Ident(name, p)), "=", listOf(d), p)), p), pos = p)
+            if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+            return true
         }
 
         /**
@@ -956,6 +1064,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (value.isBlank()) value = null
             if (value == null && key.isBlank()) key = null // nothing used: `for range xs`
             val out = ArrayList<GoStmt>()
+            // the keys of a Set / Map of data class keys are key structs: the variable of the loop is the instance again (P-18, ADR-0024)
+            if (w.origin != GoktOrigins.RANGE_VALUE && keyedCollection(w.condition.type) != null && key is Ident && !key.isBlank())
+                out += Assign(listOf(key), ":=", listOf(Call(Selector(key, MapKeys.FROM_KEY, key.pos), pos = key.pos)), key.pos)
             within(w) { body.statements.drop(count).forEach { statement(it, out) } }
             val loop = ForRange(key = key, value = value, x = coll, body = Block(out, pos(w.body ?: w)), pos = pos(w))
             return labeled(w, loop)
@@ -1023,6 +1134,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (parts.any { narrowingTest(it) != null }) {
                     if (parts.size == 1) return guarded(parts, 0, b.result, pos(b)) { chain(i + 1) }
                     if (i == w.branches.lastIndex) return guarded(parts, 0, b.result, pos(b)) { null }
+                }
+                // `if (k in m)` / `if (!m.containsKey(k))`: `if _, ok := m[k]; ok {`, no `rt` (Q67)
+                val negatedTest = negatedOperand(b.condition)
+                presenceCall(negatedTest ?: b.condition)?.let { test ->
+                    val index = presenceIndex(test) ?: return null
+                    val flag = Ident(freeName("ok"), pos(b))
+                    val init = Assign(listOf(Ident("_", pos(b)), flag), ":=", listOf(index), pos(b))
+                    val then = block(b.result)
+                    val els = chain(i + 1)
+                    return If(init = init, cond = if (negatedTest != null) Unary("!", flag, pos(b)) else flag, then = then, els = els as? Block ?: els as? If, pos = pos(b))
                 }
                 val cond = expr(b.condition)
                 val then = block(b.result)
@@ -1761,6 +1882,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val bounds = listOf(range.first, range.last).map { b -> (expr(b) ?: return null).let { g -> if (TypeMapper.fqName(b.type) == "kotlin.Long" && !GoTyping.isTyped(g)) Conversion(GoType.Named(null, "int64"), g, p) else g } }
                 return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SeqRangeUntil" else "SeqRange"), bounds, pos = p)
             }
+            // `m.entries` of a map of data class keys: the entries hold the instances, not the key structs (P-18)
+            if (callee.name.asString() == "<get-entries>" && args.size == 1 && (args[0]?.type?.let { keyedCollection(it) }) != null) {
+                val key = keyedCollection(args[0]!!.type)!!
+                val keyType = TypeMapper.map(args[0]!!.type)?.let { (it as? GoType.Map)?.key as? GoType.Named } ?: run { unsupported(c, "key struct of ${TypeMapper.describe(key)} has no Go name"); return null }
+                val m = expr(args[0] ?: return null) ?: return null
+                // `PointKey.AsValue`, `rt.PairKey[int, int].AsValue`: the method expression of the key struct
+                val owner: GoExpr = if (keyType.targs.isEmpty()) QualifiedName.expr(if (keyType.pkg != null) keyType.pkg + "." + keyType.name else keyType.name, p)
+                    else Index(Selector(Ident(keyType.pkg!!, p), keyType.name, p), keyType.targs.map { TypeExpr(it, p) }, p)
+                return Call(Selector(Ident(imports.use(Templates.RT)), "EntriesBy"), listOf(m, Selector(owner, MapKeys.FROM_KEY, p)), pos = p)
+            }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
             classes.isInitializedCall(c)?.let { return it }
@@ -1840,6 +1971,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
             val reported = diagnostics.all.size
+            // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
+            val keyed = (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
+            if (keyed && callee.name.asString() !in MapKeys.KNOWN_OPERATIONS) {
+                unsupported(at, "${callee.name} on a Set or Map whose keys are data classes (they are stored as key structs, P-18: supported are `m[k]`, `m[k] = v`, `k in s`, add, remove, put, containsKey, getOrDefault, getValue, size, keys, values, entries, for loops, toSet, distinct, groupBy, associateBy; use a List or a key of Int / String for this operation)")
+                return null
+            }
+            val keyOperation = keyed && callee.name.asString() in MapKeys.KEY_OPERATIONS && args0.firstOrNull()?.type?.let { keyedCollection(it) } != null
             val holes = object : IntrinsicHoles {
                 private val cache = HashMap<Int, List<GoExpr>>()
                 override val argCount: Int get() = args.size
@@ -1849,7 +1987,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     val a = args[n]
                     if (param?.varargElementType != null) return@getOrPut if (a == null) emptyList() else varargHole(at, a, param.varargElementType?.classFqName?.asString() == "kotlin.Pair") // no element: an empty vararg
                     if (a == null) throw IntrinsicException("call of ${callee.name} without an argument for parameter '${param?.name}' (no default value could be filled in)")
-                    listOf(intrinsicArg(a, param, at, callee) ?: throw Reported)
+                    val g = intrinsicArg(a, param, at, callee) ?: throw Reported
+                    listOf(if (keyOperation && n == 1) asKey(g, p, keyedCollection(args0[0]!!.type)!!) else g)
                 }
 
                 override fun resultType(): GoType {
@@ -1872,16 +2011,26 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
         }
 
+        /** The data class that is the key of the `Set` / `Map` type [t] (nullable or not), when it is stored as its key struct (P-18, ADR-0024); null for any other type. */
+        private fun keyedCollection(t: IrType): IrType? = MapKeys.keyedType(t)
+
+        /** The key struct of the instance [g] of the key type [key]: `p.AsKey()` of a data class, `rt.KeyOfPair(p)` of a `Pair` (`KeyOfTriple`). */
+        private fun asKey(g: GoExpr, p: SourcePos?, key: IrType): GoExpr {
+            val tuple = MapKeys.tupleKey(key) ?: return Call(Selector(g, MapKeys.TO_KEY, p), pos = p)
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (tuple.classFqName?.asString() == "kotlin.Pair") "KeyOfPair" else "KeyOfTriple"), listOf(g), pos = p)
+        }
+
         /** The elements of a `vararg` argument as Go expressions; a `Pair` element of a map literal written `k to v` is the map entry `k: v` (S2-03); [entries] says that the vararg is one of Pairs. */
         private fun varargHole(at: IrElement, a: IrExpression, entries: Boolean): List<GoExpr> {
             val v = a as? IrVararg ?: throw IntrinsicException("vararg argument ${describe(a)}")
+            val keyed = (at as? IrExpression)?.type?.let { keyedCollection(it) }
             return v.elements.map { el ->
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
                 val pair = (e as? IrCall)?.takeIf { entries && it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
-                if (pair != null) KeyValue(expr(pair.arguments[0]!!) ?: throw Reported, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
+                if (pair != null) KeyValue((expr(pair.arguments[0]!!) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
-                else exprAs(e, v.varargElementType) ?: throw Reported
+                else (exprAs(e, v.varargElementType) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }
             }
         }
 

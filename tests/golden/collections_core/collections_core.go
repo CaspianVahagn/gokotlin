@@ -27,7 +27,7 @@ func Kind(x int, xs []int, s map[int]struct{}) string {
 	if slices.Contains(xs, _t1) {
 //line collections_core.kt:11:18
 		_t2 = "list"
-	} else if !rt.HasKey(s, _t1) {
+	} else if _, ok := s[_t1]; !ok {
 //line collections_core.kt:12:18
 		_t2 = "not in set"
 	} else if _t1 == 0 {

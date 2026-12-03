@@ -57,6 +57,16 @@ func Entries[K comparable, V any](m map[K]V) []Entry[K, V] {
 	return out
 }
 
+// EntriesBy is Entries for a map whose keys are stored in another form than Kotlin's, the key struct of a data class (P-18, ADR-0024): key makes the Kotlin value
+// of each stored key (`PKey.AsValue`).
+func EntriesBy[K comparable, V, E any](m map[K]V, key func(K) E) []Entry[E, V] {
+	out := make([]Entry[E, V], 0, len(m))
+	for k, v := range m {
+		out = append(out, Entry[E, V]{Key: key(k), Value: v})
+	}
+	return out
+}
+
 // SortedKeys is `set.sorted()` (and `map.keys.sorted()`) of keys of a Go ordered type: the keys in order, never a nil slice (ADR-0019).
 func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
 	out := make([]K, 0, len(m))

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -36,9 +35,7 @@ func main() {
 //line collection_chain.kt:4:35
 	{
 //line collection_chain.kt:4:35
-		result := []int{}
-//line collection_chain.kt:4:35
-		result = slices.Grow(result, len(_t1))
+		result := make([]int, 0, len(_t1))
 //line collection_chain.kt:4:35
 		for _, it := range _t1 {
 //line collection_chain.kt:4:35

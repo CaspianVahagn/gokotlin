@@ -1,0 +1,53 @@
+a
+null
+3
+true
+false
+none
+c
+2
+Point(x=1, y=2)=again
+Point(x=5, y=6)=c
+[Point(x=1, y=2), Point(x=5, y=6)]
+[again, c]
+68
+82
+1
+true
+false
+true
+false
+true
+true
+false
+2
+true
+[Point(x=2, y=2)]
+2
+2
+[Point(x=1, y=1), Point(x=2, y=2)]
+2
+2
+[c]
+3
+true
+false
+b
+[RED, RED, GREEN]
+2
+2
+3
+2
+false
+3
+b
+?
+true
+false
+0,0=z
+0,1=c
+1,0=b
+2
+2
+true
+2

@@ -357,9 +357,7 @@ loop3:
 //line everyday_calls.kt:30:16
 	{
 //line everyday_calls.kt:30:16
-		result := []int{}
-//line everyday_calls.kt:30:16
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line everyday_calls.kt:30:16
 		for _, element := range xs {
 //line everyday_calls.kt:30:16

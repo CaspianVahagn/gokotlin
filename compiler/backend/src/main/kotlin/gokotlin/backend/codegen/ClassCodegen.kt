@@ -46,6 +46,7 @@ import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.parentAsClass
+import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.ir.util.superTypes
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
@@ -124,6 +125,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The generic final classes whose star projection the program uses (Q113): each gets the erased interface `BoxAny` and the methods that implement it. */
     var erasedClasses: Set<IrClass> = emptySet()
+
+    /** The data classes that are the key of a `Map` / `Set` somewhere in the program: each gets its key struct (P-18, ADR-0024). */
+    var keyClasses: Set<IrClass> = emptySet()
 
     /** The anonymous object whose declaration is being generated (S3-17): its members read its captured values through its fields. */
     private var frame: IrClass? = null
@@ -247,6 +251,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += wrappers.toList()
         wrappers.clear()
         decls += erasedDecls
+        if (c in keyClasses) keyStruct(c, recv, self, decls)
         registerClassName(c, structName, decls)
         // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
         for (t in c.superTypes) if (TypeMapper.goClass(t)?.let { GoStub.isInterface(it) } == true) {
@@ -257,6 +262,56 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += sealedMarkers(c, recv, self)
         if (c.kind == ClassKind.OBJECT) objectInstance(c, typeName, decls)
         for (comp in c.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) declareCompanion(c, comp, decls)
+    }
+
+    /**
+     * The key struct of a data class that is a key of a `Map` / `Set` (P-18, ADR-0024): the fields of its primary constructor as a Go value struct, which
+     * Go compares by value like the generated `equals`; `AsKey` and `AsValue` convert, and `String` / `HashCode` let `rt.ToString` and `rt.HashCode` print
+     * and hash a key as the data class. A field that is a data class is its key struct in turn.
+     *
+     * ```go
+     * type PKey struct { X int; Y int }
+     * func (p *P) AsKey() PKey { return PKey{X: p.X, Y: p.Y} }
+     * func (k PKey) AsValue() *P { return NewP(k.X, k.Y) }
+     * func (k PKey) String() string { return k.AsValue().String() }
+     * func (k PKey) HashCode() int { return k.AsValue().HashCode() }
+     * ```
+     */
+    private fun keyStruct(c: IrClass, recv: String, self: GoType, decls: MutableList<GoDecl>) {
+        val keyName = names.keyType(c) ?: return
+        val at = host.pos(c)
+        val ctor = c.primaryConstructor ?: return
+        val newFn = names.constructor(ctor) ?: return
+        val props = ctor.parameters.map { param -> c.declarations.filterIsInstance<IrProperty>().firstOrNull { it.name == param.name && it.backingField != null } ?: return }
+        val keyType = GoType.Named(null, keyName)
+        val fields = ArrayList<Field>()
+        val toKey = ArrayList<GoExpr>()
+        val fromKey = ArrayList<GoExpr>()
+        val p = Ident(recv, at)
+        val k = Ident(if (recv == "k") "k_" else "k", at)
+        for (prop in props) {
+            val name = names.field(prop) ?: return
+            val nested = MapKeys.dataKey(prop.backingField!!.type)
+            if (nested != null) {
+                fields += Field(name, QualifiedName.type(names.keyType(nested) ?: return))
+                toKey += Call(Selector(Selector(p, name, at), MapKeys.TO_KEY, at), pos = at)
+                fromKey += Call(Selector(Selector(k, name, at), MapKeys.FROM_KEY, at), pos = at)
+            } else {
+                fields += Field(name, host.goType(prop, prop.backingField!!.type) ?: return)
+                toKey += Selector(p, name, at)
+                fromKey += Selector(k, name, at)
+            }
+        }
+        val string = GoType.Named(null, "string")
+        val int = GoType.Named(null, "int")
+        fun method(name: String, result: GoType, value: GoExpr) =
+            FuncDecl(Receiver(k.name, keyType), name, sig = Signature(emptyList(), listOf(Param(null, result))), body = Block(listOf(Return(listOf(value), at)), at), pos = at)
+        decls += TypeDecl(keyName, type = GoType.Struct(fields), pos = at)
+        decls += FuncDecl(Receiver(recv, self), MapKeys.TO_KEY, sig = Signature(emptyList(), listOf(Param(null, keyType))),
+            body = Block(listOf(Return(listOf(CompositeLit(keyType, props.indices.map { KeyValue(Ident(fields[it].name!!, at), toKey[it], at) }, at)), at)), at), pos = at)
+        decls += method(MapKeys.FROM_KEY, self, Call(QualifiedName.expr(newFn, at), fromKey, pos = at))
+        decls += method("String", string, Call(Selector(Call(Selector(k, MapKeys.FROM_KEY, at), pos = at), "String", at), pos = at))
+        decls += method("HashCode", int, Call(Selector(Call(Selector(k, MapKeys.FROM_KEY, at), pos = at), "HashCode", at), pos = at))
     }
 
     /**

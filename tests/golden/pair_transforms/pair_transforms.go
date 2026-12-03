@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -33,9 +32,7 @@ func main() {
 //line pair_transforms.kt:4:24
 		n_1 := _t2
 //line pair_transforms.kt:4:24
-		result := []*rt.Pair[string, int]{}
-//line pair_transforms.kt:4:24
-		result = slices.Grow(result, n_1)
+		result := make([]*rt.Pair[string, int], 0, n_1)
 //line pair_transforms.kt:4:24
 		for i := 0; i < n_1; i++ {
 //line pair_transforms.kt:4:24
@@ -72,9 +69,7 @@ func main() {
 //line pair_transforms.kt:9:19
 		n_2 := _t6
 //line pair_transforms.kt:9:19
-		result := []*rt.Pair[string, int]{}
-//line pair_transforms.kt:9:19
-		result = slices.Grow(result, n_2)
+		result := make([]*rt.Pair[string, int], 0, n_2)
 //line pair_transforms.kt:9:19
 		for i := 0; i < n_2; i++ {
 //line pair_transforms.kt:9:19
@@ -101,9 +96,7 @@ func main() {
 //line pair_transforms.kt:10:24
 		n_3 := _t8
 //line pair_transforms.kt:10:24
-		result := []string{}
-//line pair_transforms.kt:10:24
-		result = slices.Grow(result, n_3)
+		result := make([]string, 0, n_3)
 //line pair_transforms.kt:10:24
 		for i := 0; i < n_3; i++ {
 //line pair_transforms.kt:10:24

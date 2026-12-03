@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -160,9 +159,7 @@ func main() {
 //line destructuring.kt:42:22
 	{
 //line destructuring.kt:42:22
-		result := []string{}
-//line destructuring.kt:42:22
-		result = slices.Grow(result, len(pairs))
+		result := make([]string, 0, len(pairs))
 //line destructuring.kt:42:22
 		for _, _t9 := range pairs {
 //line destructuring.kt:42:22

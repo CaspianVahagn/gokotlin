@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -39,9 +38,7 @@ func main() {
 //line set_operations.kt:9:17
 	{
 //line set_operations.kt:9:17
-		result := []string{}
-//line set_operations.kt:9:17
-		result = slices.Grow(result, len(set))
+		result := make([]string, 0, len(set))
 //line set_operations.kt:9:17
 		for element := range set {
 //line set_operations.kt:9:17
@@ -74,9 +71,7 @@ func main() {
 //line set_operations.kt:11:17
 	{
 //line set_operations.kt:11:17
-		result := []int{}
-//line set_operations.kt:11:17
-		result = slices.Grow(result, len(set))
+		result := make([]int, 0, len(set))
 //line set_operations.kt:11:17
 		for it := range set {
 //line set_operations.kt:11:17
@@ -184,9 +179,7 @@ loop3:
 //line set_operations.kt:21:18
 	{
 //line set_operations.kt:21:18
-		result := []int{}
-//line set_operations.kt:21:18
-		result = slices.Grow(result, len(none))
+		result := make([]int, 0, len(none))
 //line set_operations.kt:21:18
 		for element := range none {
 //line set_operations.kt:21:18

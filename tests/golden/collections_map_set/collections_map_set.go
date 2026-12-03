@@ -34,13 +34,13 @@ func main() {
 	fmt.Println(rt.GetOrDefault(counts, "a", 0) + rt.GetOrDefault(counts, "b", 0))
 	delete(counts, "b")
 	fmt.Println(len(counts))
-	if !rt.HasKey(counts, "c") {
+	if _, ok := counts["c"]; !ok {
 //line collections_map_set.kt:27:20
 		counts["c"] = 3
 	}
 //line collections_map_set.kt:27:5
 	fmt.Println(counts["c"])
-	if !rt.HasKey(counts, "c") {
+	if _, ok := counts["c"]; !ok {
 //line collections_map_set.kt:28:20
 		counts["c"] = 99
 	}
@@ -63,7 +63,7 @@ func main() {
 		}
 //line collections_map_set.kt:36:9
 		key := _t1
-		if !rt.HasKey(groups, key) {
+		if _, ok := groups[key]; !ok {
 //line collections_map_set.kt:37:16
 			groups[key] = &[]string{}
 		}

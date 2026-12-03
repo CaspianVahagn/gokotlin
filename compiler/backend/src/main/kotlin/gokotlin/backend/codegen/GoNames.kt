@@ -106,7 +106,7 @@ object GoNameRules {
  * calls); then it is escaped with a `_` suffix. The mapping is per top-level declaration, so the same Kotlin name always
  * gets the same Go name inside it.
  */
-class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet()) {
+class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null, private val goQualifiers: Set<String> = emptySet(), private val keyClasses: Set<IrClass> = emptySet()) {
     /** True when the project has several Go packages: `internal` (visible in the whole module) is then exported, a Go package boundary being all that Go knows (S8-02). */
     private val exportInternal: Boolean = packages != null && userFiles.map { it.packageFqName.asString() }.distinct().size > 1
 
@@ -241,6 +241,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** The Go name of a class (struct, interface or enum type). */
     fun type(c: IrClass): String? = q(c, types[c])
+
+    /** The Go name of the key struct of a data class that is a map or set key (`PKey`, P-18, ADR-0024), null for any other class. */
+    fun keyType(c: IrClass): String? = q(c, objectParts[ObjectPart(c, "key")])
 
     /** The analysis of an anonymous object (S3-17): its captured values and what makes it unsupported; null for any other class. */
     fun anonymousObject(c: IrClass): AnonymousAnalysis? = anonymous[c]
@@ -417,6 +420,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                     // (`MissingType`), as another package names it in a type switch (`case *model.MissingType`, P-14)
                     val typeCased = if (d.kind == ClassKind.OBJECT) (if (exportInternal && exported) GoNameRules.withCase(base + "Type", true) else GoNameRules.withCase(base, false)) else GoNameRules.withCase(base, exported)
                     out += Entry(d, false, base, typeCased, emptyList())
+                    // a data class that is a key of a map or set has the key struct `PKey` (P-18, ADR-0024)
+                    if (d in keyClasses) out += Entry(ObjectPart(d, "key"), false, base + "Key", GoNameRules.withCase(base + "Key", exported), emptyList())
                     // an object is an unexported type (`counter`), its value the exported name `Counter` (S3-03)
                     if (d.kind == ClassKind.OBJECT) objectEntries(d, base, exported, out)
                     for (comp in d.declarations.filterIsInstance<IrClass>()) if (comp.isCompanion) companionEntries(comp, base, exported, out)

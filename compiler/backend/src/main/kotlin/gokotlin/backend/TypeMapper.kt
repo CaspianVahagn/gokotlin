@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.QualifiedName
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.GoStub
@@ -10,6 +11,7 @@ import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
@@ -231,15 +233,20 @@ object TypeMapper {
      * Runs [body] with [names] telling the Go type name of every user class. The mapping of a class type needs the final Go name (`GoNaming`),
      * which no `IrType` carries; this keeps the many `TypeMapper.map` callers free of a naming parameter.
      */
-    fun <T> withClassNames(names: (IrClass) -> String?, typeParams: (IrTypeParameter) -> String = { it.name.asString() }, body: () -> T): T {
+    fun <T> withClassNames(names: (IrClass) -> String?, typeParams: (IrTypeParameter) -> String = { it.name.asString() }, keys: (IrClass) -> String? = { null }, body: () -> T): T {
         val saved = classNames.get()
         val savedParams = typeParamNames.get()
         val savedCache = nullableCache.get()
+        val savedKeys = keyNames.get()
         classNames.set(names)
         typeParamNames.set(typeParams)
+        keyNames.set(keys)
         nullableCache.set(HashMap())
-        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache) }
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyNames.set(savedKeys) }
     }
+
+    /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */
+    private val keyNames = ThreadLocal<((IrClass) -> String?)?>()
 
     /** The user class a type is an instance of (nullable or not), or null. */
     fun userClass(type: IrType): IrClass? {
@@ -545,9 +552,9 @@ object TypeMapper {
         return when {
             name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Slice(it) }
             name == "MutableList" && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Slice(it)) }
-            name in SET_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Map(it, GoType.Struct()) }
+            name in SET_TYPES && args.size == 1 -> args[0]?.let(::keyGoType)?.let { GoType.Map(it, GoType.Struct()) }
             name in MAP_TYPES && args.size == 2 -> {
-                val k = args[0]?.let(::map) ?: return null
+                val k = args[0]?.let(::keyGoType) ?: return null
                 val v = args[1]?.let(::map) ?: return null
                 GoType.Map(k, v)
             }
@@ -555,7 +562,43 @@ object TypeMapper {
         }
     }
 
-    /** Why a `Map` / `Set` type, or a type that has one as an argument, has no Go type because of its key (Q11), or null. */
+    /** True for a non-null primitive that keeps Kotlin's `equals` as a Go map key (see [KEY_TYPES]). */
+    fun isKeyPrimitive(type: IrType): Boolean = fqName(type)?.let { it in KEY_TYPES } == true
+
+    /**
+     * The Go type of the key (or set element) [key]: the key struct of a data class (P-18, ADR-0024), else the type of the key itself. A data class that
+     * can be a key but has no key struct name has no type (the scan before the naming missed it).
+     */
+    private fun keyGoType(key: IrType): GoType? {
+        MapKeys.tupleKey(key)?.let { t ->
+            val targs = t.arguments.map { a -> map((a as IrTypeProjection).type) ?: return null }
+            return GoType.Named("rt", if (t.classFqName?.asString() == "kotlin.Pair") "PairKey" else "TripleKey", targs)
+        }
+        if (MapKeys.dataKey(key) == null) return map(key)
+        val c = (key as IrSimpleType).classOrNull!!.owner
+        return keyNames.get()?.invoke(c)?.let { QualifiedName.type(it) }
+    }
+
+    /** True when [key] is a data class that is stored as its key struct in a `Map` / `Set` (P-18). */
+    fun isDataKey(key: IrType): Boolean = MapKeys.dataKey(key) != null
+
+    /**
+     * True for a plain class of the user's code whose `equals` is Kotlin's default, identity (P-18): a final class or object that is no data class, no value
+     * class, and has no `equals` / `hashCode` of its own or inherited. Its Go type is a pointer, which Go compares by identity as well.
+     */
+    private fun identityKey(key: IrType): Boolean {
+        if (key.isMarkedNullable()) return false
+        val c = userClass(key) ?: return false
+        if (c.isData || c.isValue || c.isInner || c.modality != Modality.FINAL || (c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT)) return false
+        var cur: IrClass? = c
+        while (cur != null) {
+            if (cur.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && (it.name.asString() == "equals" || it.name.asString() == "hashCode") }) return false
+            cur = superclass(cur)
+        }
+        return classType(key) is GoType.Pointer
+    }
+
+    /** Why a `Map` / `Set` type, or a type that has one as an argument, has no Go type because of its key (Q11, P-18), or null. */
     fun keyProblem(type: IrType): String? {
         if (isNullableCollection(type)) return keyProblem(type.makeNotNull())
         for (a in (type as? IrSimpleType)?.arguments.orEmpty()) (a as? IrTypeProjection)?.type?.let { t -> keyProblem(t)?.let { return it } }
@@ -569,8 +612,24 @@ object TypeMapper {
         if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
         // a value class over a key type is that Go type named (S3-14): its Go equality is Kotlin's
         userClass(key)?.takeIf { it.isValue }?.let { c -> if (c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { fqName(it) in KEY_TYPES } == true }) return null }
+        // a data class of comparable fields is stored as its key struct (P-18, ADR-0024)
+        if (MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null) return null
+        if (identityKey(key)) return null
         val what = if (name in SET_TYPES) "set element" else "map key"
-        return "$what type ${describe(key)} (only primitive integers, Char, Boolean and String keep Kotlin's equals as a Go map key; class-typed keys are Q11)"
+        val alternatives = "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)"
+        val c = (key as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
+        val why = when {
+            key.isMarkedNullable() -> "a nullable key is a Go pointer, which Go compares by address"
+            c != null && c.isData -> "the data class ${c.name} cannot be a key: ${MapKeys.problem(c) ?: "it is not a user class"}"
+            c != null && userClass(key) != null && c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && (it.name.asString() == "equals" || it.name.asString() == "hashCode") } -> "the class ${c.name} declares its own equals / hashCode, which a Go map cannot call"
+            c != null && userClass(key) != null -> "the class ${c.name} is open, abstract, sealed or an interface, so a subclass may define equals"
+            isTypeParam(key) -> "a type parameter is no key: a data class or Pair key is a key struct in a Set / Map but `*Point` as a plain ${describe(key)}, so one Go type could not serve both; write the declaration for the concrete key type"
+            isTuple(key) -> "a Pair or Triple key needs components that are Int, String, Char, Boolean, enums or value classes (no Float / Double, nullable or class component)"
+            kfq == "kotlin.Float" || kfq == "kotlin.Double" -> "Go's == and Kotlin's equals differ for NaN and -0.0"
+            isMutableList(key) || isSliceView(key) || isSet(key) || isCollection(key) -> "a collection compares by structure in Kotlin, by identity or not at all in Go"
+            else -> "only primitive integers, Char, Boolean, String, enums, value classes, data classes of such fields and plain classes (identity) keep Kotlin's equals as a Go map key"
+        }
+        return "$what type ${describe(key)}: $why; $alternatives"
     }
 
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */

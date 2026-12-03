@@ -34,9 +34,7 @@ func main() {
 //line collection_transforms.kt:16:23
 	{
 //line collection_transforms.kt:16:23
-		result := []int{}
-//line collection_transforms.kt:16:23
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line collection_transforms.kt:16:23
 		for _, it := range xs {
 //line collection_transforms.kt:16:23
@@ -87,9 +85,7 @@ func main() {
 //line collection_transforms.kt:19:23
 	{
 //line collection_transforms.kt:19:23
-		result := []int{}
-//line collection_transforms.kt:19:23
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line collection_transforms.kt:19:23
 		_t5 := len(xs)
 //line collection_transforms.kt:19:23
@@ -185,7 +181,7 @@ func main() {
 //line collection_transforms.kt:35:42
 		for _, element := range _t14 {
 //line collection_transforms.kt:35:42
-			if !rt.HasKey(seen, element) {
+			if _, ok := seen[element]; !ok {
 //line collection_transforms.kt:35:42
 				seen[element] = struct{}{}
 //line collection_transforms.kt:35:42
@@ -201,9 +197,7 @@ func main() {
 //line collection_transforms.kt:36:23
 	{
 //line collection_transforms.kt:36:23
-		result := []int{}
-//line collection_transforms.kt:36:23
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line collection_transforms.kt:36:23
 		_t17 := len(xs)
 //line collection_transforms.kt:36:23
@@ -235,9 +229,7 @@ func main() {
 //line collection_transforms.kt:37:23
 		end := _t19
 //line collection_transforms.kt:37:23
-		result := []int{}
-//line collection_transforms.kt:37:23
-		result = slices.Grow(result, end)
+		result := make([]int, 0, end)
 //line collection_transforms.kt:37:23
 		for i_2 := 0; i_2 < end; i_2++ {
 //line collection_transforms.kt:37:23
@@ -267,9 +259,7 @@ func main() {
 //line collection_transforms.kt:38:23
 		start := _t21
 //line collection_transforms.kt:38:23
-		result := []int{}
-//line collection_transforms.kt:38:23
-		result = slices.Grow(result, len(xs)-start)
+		result := make([]int, 0, len(xs)-start)
 //line collection_transforms.kt:38:23
 		_t22 := len(xs)
 //line collection_transforms.kt:38:23
@@ -301,9 +291,7 @@ func main() {
 //line collection_transforms.kt:39:23
 		end := _t24
 //line collection_transforms.kt:39:23
-		result := []int{}
-//line collection_transforms.kt:39:23
-		result = slices.Grow(result, end)
+		result := make([]int, 0, end)
 //line collection_transforms.kt:39:23
 		for i_4 := 0; i_4 < end; i_4++ {
 //line collection_transforms.kt:39:23
@@ -333,9 +321,7 @@ func main() {
 //line collection_transforms.kt:40:23
 		start := _t26
 //line collection_transforms.kt:40:23
-		result := []int{}
-//line collection_transforms.kt:40:23
-		result = slices.Grow(result, len(xs)-start)
+		result := make([]int, 0, len(xs)-start)
 //line collection_transforms.kt:40:23
 		_t27 := len(xs)
 //line collection_transforms.kt:40:23
@@ -352,9 +338,7 @@ func main() {
 //line collection_transforms.kt:41:20
 	{
 //line collection_transforms.kt:41:20
-		result := []int{}
-//line collection_transforms.kt:41:20
-		result = slices.Grow(result, len(xs)+1)
+		result := make([]int, 0, len(xs)+1)
 //line collection_transforms.kt:41:20
 		for _, x_1 := range xs {
 //line collection_transforms.kt:41:20
@@ -375,9 +359,7 @@ func main() {
 //line collection_transforms.kt:42:20
 		index := slices.Index(_t29, 1)
 //line collection_transforms.kt:42:20
-		result := []int{}
-//line collection_transforms.kt:42:20
-		result = slices.Grow(result, len(_t29))
+		result := make([]int, 0, len(_t29))
 //line collection_transforms.kt:42:20
 		_t31 := len(_t29)
 //line collection_transforms.kt:42:20
@@ -399,9 +381,7 @@ func main() {
 //line collection_transforms.kt:46:23
 	{
 //line collection_transforms.kt:46:23
-		keys := []int{}
-//line collection_transforms.kt:46:23
-		keys = slices.Grow(keys, len(xs))
+		keys := make([]int, 0, len(xs))
 //line collection_transforms.kt:46:23
 		for _, it := range xs {
 //line collection_transforms.kt:46:23
@@ -443,9 +423,7 @@ func main() {
 			order[j] = i_7
 		}
 //line collection_transforms.kt:46:23
-		result := []int{}
-//line collection_transforms.kt:46:23
-		result = slices.Grow(result, len(xs))
+		result := make([]int, 0, len(xs))
 //line collection_transforms.kt:46:23
 		_t36 := len(xs)
 //line collection_transforms.kt:46:23
@@ -464,9 +442,7 @@ func main() {
 //line collection_transforms.kt:47:46
 	{
 //line collection_transforms.kt:47:46
-		keys := []int{}
-//line collection_transforms.kt:47:46
-		keys = slices.Grow(keys, len(_t37))
+		keys := make([]int, 0, len(_t37))
 //line collection_transforms.kt:47:46
 		for _, it := range _t37 {
 //line collection_transforms.kt:47:46
@@ -508,9 +484,7 @@ func main() {
 			order[j] = i_9
 		}
 //line collection_transforms.kt:47:46
-		result := []int{}
-//line collection_transforms.kt:47:46
-		result = slices.Grow(result, len(_t37))
+		result := make([]int, 0, len(_t37))
 //line collection_transforms.kt:47:46
 		_t42 := len(_t37)
 //line collection_transforms.kt:47:46
@@ -529,9 +503,7 @@ func main() {
 //line collection_transforms.kt:48:46
 	{
 //line collection_transforms.kt:48:46
-		keys := []int{}
-//line collection_transforms.kt:48:46
-		keys = slices.Grow(keys, len(_t43))
+		keys := make([]int, 0, len(_t43))
 //line collection_transforms.kt:48:46
 		for _, it := range _t43 {
 //line collection_transforms.kt:48:46
@@ -573,9 +545,7 @@ func main() {
 			order[j] = i_11
 		}
 //line collection_transforms.kt:48:46
-		result := []int{}
-//line collection_transforms.kt:48:46
-		result = slices.Grow(result, len(_t43))
+		result := make([]int, 0, len(_t43))
 //line collection_transforms.kt:48:46
 		_t48 := len(_t43)
 //line collection_transforms.kt:48:46
@@ -736,9 +706,7 @@ func main() {
 //line collection_transforms.kt:69:37
 	{
 //line collection_transforms.kt:69:37
-		result := []int{}
-//line collection_transforms.kt:69:37
-		result = slices.Grow(result, len(_t64))
+		result := make([]int, 0, len(_t64))
 //line collection_transforms.kt:69:37
 		for _, it := range _t64 {
 //line collection_transforms.kt:69:37
