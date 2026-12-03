@@ -14,6 +14,11 @@
 - in: Q11 class-typed keys (a representation decided in an ADR: comparable value keys for data classes of comparable fields, a hash-bucket map otherwise); Q67 statement-level `_, ok := m[k]`; Q73 `make`-based preallocation
 - out: everything else of P-10
 
+## Owner decisions (2026-12-03)
+- Q11: **option (a) only.** A data class whose fields are all comparable (recursively: nested data classes through generated key structs) is a Go value key (`map[PointKey]V`); every other class-typed key (custom `equals`, non-comparable fields such as a `List`, lists as keys) keeps a clear diagnostic that names the alternatives (an `Int`/`String`/data-class key).
+- The hash-bucket map (`rt.HashMap`, keys by `hashCode`/`equals`) is **not** part of P-18; it is ticket P-25, for concrete code only, if a program needs `Set<List<Int>>` or custom-equals keys.
+- Q67 (`v, ok := m[k]` without `rt`) and Q73 (`make` preallocation) as in the scope.
+
 ## Acceptance criteria
 - [ ] ADR; golden cases `map_data_class_keys`, `set_custom_equals`, `map_lookup_no_rt`
 - [ ] Q11 Q67 Q73 dispositioned; Definition of Done (CLAUDE.md) satisfied

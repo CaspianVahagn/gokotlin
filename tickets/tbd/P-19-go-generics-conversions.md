@@ -13,6 +13,10 @@ Generic Go functions and types are callable, conversions cover multiple results 
 ## Scope
 - in: Q159 generic Go functions / types (`f[T](...)`, `atomic.Pointer[T]`), Q157 generic interfaces and constraints, `fResult` twins on interfaces; Q160 multi-result and nested conversions; Q156 transitive packages (depth 1); Q158 nilability annotations; Q162 stable `GoError` wrapper per value; Q164 open classes / objects implementing Go interfaces
 
+## Owner decisions (2026-12-03)
+- Q156: **bind transitive packages one level deep by default**: the packages named in the exported signatures of the imported packages get full stubs; their own dependencies stay opaque. The rule depends on the imported packages' public API, not on which members the program uses (stable cache). Later `gokt.yaml` knobs (P-03): `bind.transitive: 0` to switch off, `bind.extra: [...]` for deeper packages; P-19 does not wait for P-03.
+- Q158: **pointer parameters of Go functions and methods that Kotlin calls are nullable (`T?`)**; this reverses the ADR-0009 §4 rejection "nullable pointer parameters everywhere" for called functions (a non-null argument needs no check; `f(g())` with a `T?` result no longer needs `!!`; a nil Go dereference is a run-time panic converted to a Kotlin exception, P-11). Parameters of interface methods and callbacks that Kotlin implements stay non-null; results and fields unchanged. Overrides that tighten a parameter are optional (P-03), nothing depends on them.
+
 ## Acceptance criteria
 - [ ] ADR for the generics instantiation and the transitive-binding rule
 - [ ] interop / e2e cases per Q (e.g. `atomic.Pointer[T]`, `slices.SortFunc`, `net.Conn` implemented in Kotlin)

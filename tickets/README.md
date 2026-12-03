@@ -168,3 +168,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-23 | `println(xs)` / `"$xs"` of a local `MutableList` (Q203; internal message today) | P-10 | scout |
 | [x] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |
 | [x] | P-24 | Everyday stdlib/operator gaps: string `<` / `compareTo`, `isNotEmpty`, `toSet`, set `filter`, map `entries` / `forEach`, descending sorts (Q205-Q207) | P-22 | scout |
+| [ ] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |

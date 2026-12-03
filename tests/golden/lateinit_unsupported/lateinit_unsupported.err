@@ -1,1 +1,0 @@
-lateinit_unsupported.kt:1:10: error: unsupported: top-level lateinit property config (P-09: a lateinit property must be a member of a class, where its read is checked)
