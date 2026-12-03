@@ -27,16 +27,27 @@
 
 ## Acceptance criteria
 - [ ] every command of plan S8.1 that exists after P-45 / P-43 is listed by `gokt --help` with its flags; unknown input exits 2 with the usage
-- [ ] `gokt clean` then `gokt build` reproduces `gen/` byte-identically (DoD 6)
+- [x] `gokt clean` then `gokt build` reproduces `gen/` byte-identically (DoD 6)
 - [ ] `bind.transitive` and `bind.extra` work from the chosen config home, and the environment variable still works; a golden or CliTest case binds a package at depth 2 by `bind.extra` (Q156)
 - [ ] the Gradle extension and the CLI agree on every setting (a test that sets it in `gokotlin {}` and sees the CLI receive it)
 - [ ] Q220 note updated (`bind.transitive: 0` is the per-project escape hatch)
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #2 = (a) `gokt bind`, `stubs` stays an alias. #4 = (a) `clean` keeps the `gokt-bind` binary and binding cache, `clean --all` removes them. #1 (config home) and #3 (P-45) still open.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Where do project settings live | (a) `gokt.yaml` only (the plan); (b) the Gradle `gokotlin {}` extension only (the CLI keeps flags and environment variables and the plugin passes them); (c) both, `gokt.yaml` is the source and the extension is a typed view that writes the same flags; (d) CLI flags + `GOKT_*` environment only, no file | (b) for projects that use Gradle (all `gokt init` projects) with the CLI flags as the single interface the plugin calls, and no `gokt.yaml` until a CLI-only user asks: two file formats for the same few knobs (`bind.transitive`, `bind.extra`, source dir) drift, `gokt.yaml` needs a YAML dependency in the CLI and a schema, and ADR-0026 already made Gradle the home of the IDE model. If the owner wants CLI-only projects to be first class, pick (c) and make the plugin read `gokt.yaml`, never the reverse |
 | 2 | Name of the binding command | (a) `gokt bind` (plan), `stubs` kept as alias; (b) keep `stubs` only | (a): the plan and the Gradle task `goktStubs` can keep their names; a rename of the CLI word is cheap if the alias stays |
 | 3 | `gokt test` meaning (decided in P-45, listed here because it shapes the CLI) | see P-45 | see P-45 |
 | 4 | `gokt clean --all` deletes the shared `gokt-bind` binary and the binding cache | (a) `clean` keeps them, `--all` removes them; (b) always remove everything below `build/gokt` | (a): the bind binary build costs seconds and `go install` may be offline |
+
+## Progress note (2026-12-03, scout)
+The ticket stays open: owner decision 1 (config home) is not made. Done, with owner decisions 2 (`bind`, `stubs` stays an alias) and 4 (`clean` keeps the `gokt-bind` binary and the binding cache, `--all` removes them):
+- `cli/.../CommandTable.kt`: one plain table of commands, flags and exit codes (data only, P-51 reuses it); `Cli.kt` parses against it and returns exit codes (`Cli.execute`, `main` only exits); `--help` / `-h` / `help`, `gokt <command> --help`, `--version` (`gokt vX.Y.Z (Kotlin 2.4.21)`, from `gokt-build.properties`, `BuildInfo.kt`); unknown command, unknown option, missing value, stray argument: exit 2 with the usage.
+- `gokt clean [--all]` (`Clean.kt`), `gokt bind` with `stubs` as alias, `--bind-transitive=<0|1>` on `build`, `run`, `debug`, `bind` (`GOKT_BIND_TRANSITIVE` stays the default source), `--no-cache` (P-04).
+- Exit codes documented in the table, `docs/dialect.md`, `docs/dev-setup.md` (command list) and `docs/ide.md`.
+- `CliTest`: every command, exit codes 0/1/2, unknown flag, `clean` leaves sources and `go.mod` untouched, `clean` then `build` and `clean --all` then `build` reproduce `gen/` byte for byte.
+- Acceptance: the first criterion (every command listed by `--help`) holds for the commands that exist today (`test` waits for P-45, `api-dump` for P-43) and stays unticked; the second is ticked; the bind.transitive / bind.extra, Gradle-extension agreement and Q220-note criteria wait on decision 1.
+Waits on decision 1: `gokt.yaml` or the Gradle extension as the home of `bind.transitive`, `bind.extra`, the source dir and the output package path (and the Gradle test that the extension reaches the CLI), the Q220 note, `gokt init` writing a config file, the project-layout chapter of `docs/dialect.md`.

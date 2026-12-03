@@ -148,7 +148,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, research done (ADR-0030 proposed 2026-12-03, owner decisions pending) | R-01 | umbrella |
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
 | [ ] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (owner decision: `gokt.yaml` vs Gradle extension); `test` split to P-45, `api-dump` is P-43 | R-01, owner decision | scout |
-| [ ] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
+| [x] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
 | [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01, owner decisions (runner capacity, secrets) | scout |
 | [x] | P-06 | Sequences | R-01 | scout |
 | [x] | P-07 | Unsigned integer types | R-01 | scout |
@@ -192,7 +192,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-45 | `kotlin.test` and `gokt test`: `@Test` to `TestX(t *testing.T)` in `_test.go` (ADR-0031 Proposed; from P-03) | R-01, P-03, owner decision | research → scout |
 | [ ] | P-46 | Open classes and Kotlin interfaces implementing Go interfaces (Q164; from P-26) | P-19 | research → scout |
 | [ ] | P-47 | Remaining Go conversions (arrays, `func() error`, `*int32`, opaque by value, fResult of converted results) and `===` of Go errors (Q160 Q162; from P-26) | P-19 | scout |
-| [ ] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
+| [x] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
 | [ ] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 Proposed; from P-04) | P-04, owner decision | research → scout |
 | [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05, owner decision | research → scout |
 | [ ] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 Proposed) | P-03, S8-10, owner decisions | research → scout |

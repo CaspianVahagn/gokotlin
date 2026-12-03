@@ -7,10 +7,8 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokt build [--debug] | gokt run [-- args...] | gokt debug [--listen host:port] [--break File.kt:line]... [-- args...] | gokt stubs [--sources <dir>... --work <dir>] | gokt init [dir] [--module <go module path>] [--name <app>] [--force] [--local-rt <gokotlin checkout>/rt]"
-
 /** Result of [Gokt.build]: exit code 0 ok, 1 project or compile errors (already printed to the err stream). */
-class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?)
+class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?, /** True when no input changed since the last build and `gen/` is intact: nothing was compiled (P-04). */ val skipped: Boolean = false)
 
 /** The build API of `gokt`; the CLI and the e2e runner (S5-10) call it in process. */
 object Gokt {
@@ -18,11 +16,24 @@ object Gokt {
      * Compiles the Kotlin project that contains [cwd] into its `gen/` directory: binds the Go packages that the sources import (cached below
      * `build/gokt`), generates the stubs, compiles, writes the Go files. Diagnostics and the `bind cache hit|miss` lines go to [err]. With [debug] (S8-08) the `//line`
      * directives hold absolute paths (Delve and an IDE open the `.kt` from there); such files are machine specific and never committed.
+     *
+     * P-04: a successful build records a [BuildDigest] of its inputs; when the next build finds the same digest and an untouched `gen/` it does nothing (exit 0, [BuildOutcome.skipped],
+     * no go build or vet either). [noCache] builds regardless. [bindTransitive] is `bind.transitive` (P-19); the default reads `GOKT_BIND_TRANSITIVE`.
      */
-    fun build(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), debug: Boolean = false): BuildOutcome {
+    fun build(
+        cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), debug: Boolean = false,
+        noCache: Boolean = false, bindTransitive: Boolean = defaultBindTransitive(),
+    ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         val work = layout.root.resolve("build/gokt")
-        val bindings = GoBindings(bindDir, work, layout.root) { err.println("gokt: $it") }
+        val gen = layout.root.resolve("gen")
+        val before = try { BuildDigest.compute(layout, debug, bindTransitive) } catch (e: java.io.IOException) { null }
+        if (!noCache && before != null && BuildDigest.upToDate(work, before, gen)) {
+            err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
+            return BuildOutcome(0, layout, skipped = true)
+        }
+        BuildDigest.forget(work)
+        val bindings = GoBindings(bindDir, work, layout.root, bindTransitive) { err.println("gokt: $it") }
         val stubs = try {
             val blank = bindings.blankImportProblems(layout.sources, layout.root)
             if (blank.isNotEmpty()) { blank.forEach(err::println); return BuildOutcome(1, layout) }
@@ -38,6 +49,11 @@ object Gokt {
             layout.root.resolve("gen").toFile().deleteRecursively()
             return BuildOutcome(if (result.exitCode == 1) 1 else 2, layout)
         }
+        // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
+        runCatching {
+            val after = BuildDigest.compute(layout, debug, bindTransitive)
+            if (before != null && after.parts["sources"] == before.parts["sources"]) BuildDigest.store(work, after, gen)
+        }
         return BuildOutcome(0, layout)
     }
 
@@ -45,19 +61,19 @@ object Gokt {
      * `gokt stubs` (S8-03): writes the Go binding stubs of the project that contains [cwd] (the same files `build` hands to the frontend) without compiling,
      * so that an IDE sees the `go.*` packages. Returns the directory that holds `go/` (a source root), `build/gokt/bindings` of the project, or null on failure.
      */
-    fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir()): Path? {
+    fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), bindTransitive: Boolean = defaultBindTransitive()): Path? {
         val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
-        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir)
+        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir, bindTransitive)
     }
 
     /** The stubs of loose sources (the repository's golden cases, which have no go.mod): the offline standard-library module below [work]. */
-    fun stubs(sourceDirs: List<Path>, work: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir()): Path? {
+    fun stubs(sourceDirs: List<Path>, work: Path, err: PrintStream = System.err, bindDir: Path = defaultBindDir(), bindTransitive: Boolean = defaultBindTransitive()): Path? {
         val sources = sourceDirs.flatMap { d -> java.nio.file.Files.walk(d).use { s -> s.filter { it.toString().endsWith(".kt") && java.nio.file.Files.isRegularFile(it) }.sorted().toList() } }
-        return stubsOf(sources, work, null, err, bindDir)
+        return stubsOf(sources, work, null, err, bindDir, bindTransitive)
     }
 
-    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path): Path? = try {
-        GoBindings(bindDir, work, moduleDir) { err.println("gokt: $it") }.stubsFor("", sources)
+    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path, bindTransitive: Boolean): Path? = try {
+        GoBindings(bindDir, work, moduleDir, bindTransitive) { err.println("gokt: $it") }.stubsFor("", sources)
         work.resolve("bindings").also { java.nio.file.Files.createDirectories(it) }
     } catch (e: Exception) {
         err.println("gokt: cannot bind the Go packages: ${e.message}"); null
@@ -77,6 +93,9 @@ object Gokt {
         } catch (e: java.io.IOException) { err.println("gokt: cannot run go: ${e.message}. Is Go installed and on PATH?"); 127 }
     }
 
+    /** `bind.transitive` unless the command line says otherwise: on, except `GOKT_BIND_TRANSITIVE=0` (P-19, Q220). */
+    fun defaultBindTransitive(): Boolean = System.getenv("GOKT_BIND_TRANSITIVE") != "0"
+
     fun defaultBindDir(): Path {
         val p = System.getenv("GOKT_BIND_DIR") ?: System.getProperty("gokt.bindDir")
         // a prebuilt gokt-bind (GOKT_BIND, set by the Gradle plugin) needs no bind sources; the path is then never read
@@ -87,57 +106,5 @@ object Gokt {
 }
 
 fun main(args: Array<String>) {
-    val cmd = args.firstOrNull()
-    if (cmd == "stubs") {
-        val rest = args.drop(1)
-        fun values(flag: String) = rest.indices.filter { rest[it] == flag }.mapNotNull { rest.getOrNull(it + 1) }
-        val sources = values("--sources")
-        val dir = if (sources.isEmpty()) Gokt.stubs(Path.of("").toAbsolutePath()) else {
-            val work = values("--work").singleOrNull() ?: run { System.err.println("gokt: stubs --sources needs --work <dir>"); exitProcess(2) }
-            Gokt.stubs(sources.map { Path.of(it).toAbsolutePath() }, Path.of(work).toAbsolutePath())
-        }
-        if (dir == null) exitProcess(1)
-        println(dir)
-        exitProcess(0)
-    }
-    if (cmd == "init") {
-        val opts = Init.parse(args.drop(1)) ?: run { System.err.println(USAGE); exitProcess(2) }
-        exitProcess(try { Init.run(opts) } catch (e: ProjectException) { System.err.println("gokt: ${e.message}"); 1 })
-    }
-    if (cmd != "build" && cmd != "run" && cmd != "debug") { System.err.println(USAGE); exitProcess(2) }
-    val rest = args.drop(1)
-    val dashes = rest.indexOf("--")
-    val passthrough = if (dashes >= 0) rest.drop(dashes + 1) else emptyList()
-    val flags = if (dashes >= 0) rest.take(dashes) else rest
-    val allowed = when (cmd) { "build" -> setOf("--debug"); "debug" -> setOf("--listen", "--break"); else -> emptySet() }
-    flags.firstOrNull { it.startsWith("--") && it !in allowed }?.let { System.err.println("gokt: unknown option '$it'\n$USAGE"); exitProcess(2) }
-    val debug = cmd == "debug" || "--debug" in flags
-    val outcome = try { Gokt.build(Path.of("").toAbsolutePath(), debug = debug) } catch (e: ProjectException) { System.err.println("gokt: ${e.message}"); exitProcess(1) }
-    if (outcome.exitCode != 0) exitProcess(outcome.exitCode)
-    val layout = outcome.layout!!
-    when (cmd) {
-        "run" -> exitProcess(Gokt.run(layout, passthrough))
-        "debug" -> exitProcess(debugCommand(layout, flags, passthrough))
-        else -> if (debug) {
-            if (!layout.isProgram) { println("gokt: a library has no binary; the generated Go carries absolute //line paths"); exitProcess(0) }
-            println(Debugger.compile(layout) ?: exitProcess(1))
-        }
-    }
-    exitProcess(0)
-}
-
-/** `gokt debug` (S8-08): the debug-path build is done; compile with `-N -l`, start headless Delve, print how to attach, stay until it ends. Returns the exit code. */
-private fun debugCommand(layout: ProjectLayout, flags: List<String>, args: List<String>): Int {
-    val listens = ArrayList<String>()
-    val breaks = ArrayList<String>()
-    var i = 0
-    while (i < flags.size) {
-        val target = when (flags[i]) { "--listen" -> listens; "--break" -> breaks; else -> { System.err.println("gokt: unexpected argument '${flags[i]}'\n$USAGE"); return 2 } }
-        target += flags.getOrNull(i + 1) ?: run { System.err.println("gokt: ${flags[i]} needs a value"); return 2 }
-        i += 2
-    }
-    val bin = Debugger.compile(layout) ?: return 1
-    val session = Debugger.start(layout, bin, DebugOptions(listens.lastOrNull() ?: DebugOptions().listen, breaks, args)) ?: return 1
-    System.err.println(Debugger.attachInstructions(session))
-    return session.awaitExit()
+    exitProcess(Cli.execute(args.toList()))
 }

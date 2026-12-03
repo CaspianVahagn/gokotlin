@@ -10,7 +10,7 @@ Proposed (P-49; the owner decision of P-04 is open)
 
 ## Context
 
-Measured on 2026-12-03 (commands and table in `tickets/tbd/P-04-incremental-builds.md`): a hello-world `gokt build` is 4.5 s to 5.0 s, `tests/e2e/gin_sqlite` 8.3 s with a warm binding cache and nothing changed. About 80 % of a build is the Kotlin frontend (FIR resolve 39 %, checkers 25 %, Fir2Ir 14 %) over the stdlib (53 files, 5.7 k lines) and the Go binding stubs (gin_sqlite: 31 files, 35 k lines); the backend is 4 %. The golden runner compiles 249 cases serially in one JVM in 1 min 43 s total, every case re-analysing the stdlib, so a **warm** JVM analyses the stdlib in well under 0.4 s: most of the cost is the cold JVM (class loading, JIT), not the stdlib size.
+Measured on 2026-12-03 (commands and table in `tickets/done/P-04-incremental-builds.md`): a hello-world `gokt build` is 4.5 s to 5.0 s, `tests/e2e/gin_sqlite` 8.3 s with a warm binding cache and nothing changed. About 80 % of a build is the Kotlin frontend (FIR resolve 39 %, checkers 25 %, Fir2Ir 14 %) over the stdlib (53 files, 5.7 k lines) and the Go binding stubs (gin_sqlite: 31 files, 35 k lines); the backend is 4 %. The golden runner compiles 249 cases serially in one JVM in 1 min 43 s total, every case re-analysing the stdlib, so a **warm** JVM analyses the stdlib in well under 0.4 s: most of the cost is the cold JVM (class loading, JIT), not the stdlib size.
 
 ADR-0001 decided to compile the stdlib from source into the same FIR module (`-Xstdlib-compilation`) and keep a klib for later; Q23 and Q27 record the cost and the process-global environment.
 

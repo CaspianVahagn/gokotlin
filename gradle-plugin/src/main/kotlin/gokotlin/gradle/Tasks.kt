@@ -10,9 +10,11 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.file.RelativePath
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
@@ -103,10 +105,29 @@ abstract class GoktStdlibTask : DefaultTask() {
     }
 }
 
-/** Runs one `gokt` subcommand (`stubs`, `build`, `run`, `debug`) of the toolchain in a separate JVM, in the project directory. */
+/**
+ * Runs one `gokt` subcommand (`stubs`, `build`, `run`, `debug`) of the toolchain in a separate JVM, in the project directory.
+ *
+ * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, the files of the local `replace` targets of
+ * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
+ * `GOKT_BIND_TRANSITIVE`, and the version and sources of `gokt-bind`. Paths are relative or by name, so another checkout of the same project has the same inputs.
+ * Only [GoktBuildTask] and [GoktStubsTask] are cacheable; `run` and `debug` never are.
+ */
 @DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
 abstract class GoktCommandTask : DefaultTask() {
     @get:Classpath abstract val toolchain: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goMod: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goSum: ConfigurableFileCollection
+    /** The sources root relative to the project, as the generated `//line` directives spell it. */
+    @get:Input abstract val sourceRoot: Property<String>
+    /** [gokotlin.driver.LocalReplaces.digest] of the project: an edit of a `replace`d local module does not change `go.mod`. */
+    @get:Input abstract val replaceDigest: Property<String>
+    @get:Input abstract val goVersion: Property<String>
+    /** `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, `GOKT_BIND_TRANSITIVE` as `NAME=value` lines (the environment that changes `go list` and the bindings, Q36). */
+    @get:Input abstract val goEnvironment: Property<String>
+    @get:Input abstract val bindVersion: Property<String>
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val bindSources: ConfigurableFileCollection
     @get:Internal abstract val bindBinary: RegularFileProperty
     @get:Internal abstract val projectRoot: DirectoryProperty
     @get:Input abstract val subcommand: Property<String>
@@ -138,23 +159,28 @@ abstract class GoktCommandTask : DefaultTask() {
     }
 }
 
-@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+/** `build/gokt/bindings` is a function of the inputs of [GoktCommandTask]: cacheable (P-48). */
+@CacheableTask
 abstract class GoktStubsTask : GoktCommandTask() {
     @get:OutputDirectory abstract val stubs: DirectoryProperty
 }
 
-@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+/**
+ * `gen/` is a function of the inputs of [GoktCommandTask] (relative `//line` paths, no absolute path, deterministic output): cacheable (P-48). The stubs that the build also
+ * writes below `build/gokt/bindings` are the output of [GoktStubsTask], not declared here. A debug build (absolute paths) is [GoktDebugTask], never cached.
+ */
+@CacheableTask
 abstract class GoktBuildTask : GoktCommandTask() {
     @get:OutputDirectory abstract val genDir: DirectoryProperty
 }
 
-@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+@DisableCachingByDefault(because = "runs the program")
 abstract class GoktRunTask : GoktCommandTask() {
     @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated: --args=\"a b\"") abstract val args: Property<String>
     override fun programArgs(): List<String> = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
 }
 
-@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+@DisableCachingByDefault(because = "a debug build holds absolute paths of this machine, and the task starts a debugger")
 abstract class GoktDebugTask : GoktCommandTask() {
     @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated") abstract val args: Property<String>
     @get:Input @get:Optional @get:Option(option = "break", description = "Breakpoint File.kt:line (repeatable)") abstract val breakpoints: ListProperty<String>
@@ -163,3 +189,10 @@ abstract class GoktDebugTask : GoktCommandTask() {
     override fun flags(): List<String> = (if (listen.isPresent) listOf("--listen", listen.get()) else emptyList()) + breakpoints.getOrElse(emptyList()).flatMap { listOf("--break", it) }
     override fun programArgs(): List<String> = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
 }
+
+/** `go env GOVERSION` of the Go on PATH, `unavailable` when there is none (the task then says so with an install hint); an input of the tasks that bind (P-48). */
+internal fun goVersionOf(): String = try {
+    val p = ProcessBuilder("go", "env", "GOVERSION").redirectErrorStream(true).start()
+    val text = p.inputStream.bufferedReader().use { it.readText() }.trim()
+    if (p.waitFor() == 0) text else "unavailable"
+} catch (e: java.io.IOException) { "unavailable" }

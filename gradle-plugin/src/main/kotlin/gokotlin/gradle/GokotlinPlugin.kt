@@ -105,11 +105,26 @@ class GokotlinPlugin : Plugin<Project> {
             t.bindDir.convention(ext.bindDir)
             t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-bind"))
         }
+        // the environment that changes what `go list` finds (Q36): inputs of the tasks that bind (P-48)
+        val goEnvironmentValue = project.provider {
+            listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY", "GOKT_BIND_TRANSITIVE").joinToString("\n") { "$it=${System.getenv(it).orEmpty()}" }
+        }
+        val goVersionValue = project.provider { goVersionOf() }
+        val projectDir = layout.projectDirectory.asFile
         fun <T : GoktCommandTask> T.wire(command: String, text: String) {
             group = "gokotlin"
             description = text
             subcommand.set(command)
             this.toolchain.from(toolchain)
+            sources.from(project.provider { project.fileTree(ext.sourceDir) { it.include("**/*.kt") } })
+            goMod.from(layout.projectDirectory.file("go.mod"))
+            goSum.from(layout.projectDirectory.file("go.sum"))
+            sourceRoot.set(project.provider { projectDir.toPath().relativize(ext.sourceDir.get().asFile.toPath()).toString().replace('\\', '/') })
+            replaceDigest.set(project.provider { gokotlin.driver.LocalReplaces.digest(projectDir.toPath()) })
+            goVersion.set(goVersionValue)
+            goEnvironment.set(goEnvironmentValue)
+            bindVersion.set(ext.version)
+            bindSources.from(project.provider { ext.bindDir.orNull?.let { d -> project.fileTree(d) { it.include("**/*.go", "go.mod", "go.sum") } } ?: emptyList<Any>() })
             bindBinary.convention(bind.flatMap { it.binary })
             projectRoot.convention(layout.projectDirectory)
             dependsOn(bind)
@@ -124,11 +139,10 @@ class GokotlinPlugin : Plugin<Project> {
             project.tasks.register("goktBuild", GoktBuildTask::class.java) { t ->
                 t.wire("build", "Compiles the Kotlin sources to Go below gen/ (gokt build)")
                 t.genDir.convention(layout.projectDirectory.dir("gen"))
-                t.outputs.upToDateWhen { false } // Go modules and `replace` targets are inputs too
             }
             project.tasks.register("goktRun", GoktRunTask::class.java) { t ->
                 t.wire("run", "Builds and runs the program (gokt run); program arguments: --args=\"a b\"")
-                t.outputs.upToDateWhen { false }
+                t.outputs.upToDateWhen { false } // runs a program: never up to date, never cached
             }
             project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
                 t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")

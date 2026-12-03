@@ -78,6 +78,9 @@ project(":compiler:backend") {
     }
 }
 project(":compiler:driver") {
+    // LocalReplaces.kt (P-04) is shared with gradle-plugin/, which cannot depend on the driver: that plugin build compiles the same directory
+    extensions.configure<KotlinJvmProjectExtension> { sourceSets.getByName("main").kotlin.srcDir("src/shared/kotlin") }
+
     // The tests read the golden and debug case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
     tasks.named<Test>("test") {
         inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })

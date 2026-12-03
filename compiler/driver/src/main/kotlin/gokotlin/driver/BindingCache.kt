@@ -8,7 +8,9 @@ import java.security.MessageDigest
 
 /**
  * Per-package cache of `gokt-bind` JSON (spec 06-go-interop.md#flow). Entry `cacheRoot/<key>/<pkg>.json`, where the key is
- * sha256 over schema version, Go version, import path, sha256(go.mod) and sha256(go.sum, empty if absent).
+ * sha256 over schema version, Go version, import path, sha256(go.mod), sha256(go.sum, empty if absent), the digest of the files of the local `replace` targets of
+ * go.mod ([LocalReplaces], P-04: an edit of a replaced module does not touch go.mod) and the values of the `go` environment that change what `go list` finds
+ * ([ENV_KEYS], Q36).
  * Misses are bound into a temp dir under [cacheRoot] and moved into place only after every expected file exists,
  * so a failed bind leaves no entry behind.
  */
@@ -18,6 +20,8 @@ class BindingCache(
     private val goVersion: () -> String,
     private val schemaVersion: Int = SCHEMA_VERSION,
     private val log: (String) -> Unit = { System.err.println(it) },
+    /** The process environment that the key reads [ENV_KEYS] from. */
+    private val env: Map<String, String> = System.getenv(),
 ) {
     companion object {
         /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
@@ -25,6 +29,9 @@ class BindingCache(
 
         /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168; 3: the stub set of a binding includes the transitive packages, P-19). */
         const val DATA_REVISION = 3
+
+        /** The environment variables that change the resolution of `go list` (Q36); `GOWORK` is forced off by the callers. */
+        val ENV_KEYS = listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY")
 
         /** `go env GOVERSION` of the `go` on PATH, e.g. `go1.27.2`. */
         fun goToolchainVersion(): String {
@@ -58,8 +65,10 @@ class BindingCache(
         val goSum = moduleDir.resolve("go.sum")
         val sumHash = sha256(if (Files.isRegularFile(goSum)) Files.readAllBytes(goSum) else ByteArray(0))
 
+        val environment = ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }
+        val replaces = LocalReplaces.digest(moduleDir)
         val entries = packages.distinct().map { pkg ->
-            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, sumHash)))
+            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, sumHash, replaces, environment)))
         }
         val misses = entries.filter { e ->
             val hit = Files.isRegularFile(e.file)
@@ -88,8 +97,8 @@ class BindingCache(
         }
     }
 
-    private fun key(goVer: String, pkg: String, modHash: String, sumHash: String): String =
-        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\n".toByteArray(StandardCharsets.UTF_8))
+    private fun key(goVer: String, pkg: String, modHash: String, sumHash: String, replaces: String, environment: String): String =
+        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\nreplaces=$replaces\n$environment\n".toByteArray(StandardCharsets.UTF_8))
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

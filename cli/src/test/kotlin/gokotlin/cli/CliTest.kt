@@ -2,6 +2,7 @@ package gokotlin.cli
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -32,7 +33,7 @@ class CliTest {
         assertEquals("HELLO GOKT\nababab\n", out.toString())
 
         val log2 = Captured()
-        assertEquals(0, Gokt.build(hello, log2.stream, bindDir).exitCode, log2.toString())
+        assertEquals(0, Gokt.build(hello, log2.stream, bindDir, noCache = true).exitCode, log2.toString()) // a build of unchanged inputs would be skipped (P-04)
         assertTrue(log2.toString().contains("bind cache hit strings"), log2.toString())
         assertTrue(Files.isRegularFile(hello.resolve("gen/cmd/hello/Main.go")))
         // gofmt -l gen prints nothing
@@ -67,7 +68,7 @@ class CliTest {
         // the output does not depend on the run: building again gives the same bytes
         fun snapshot() = Files.walk(dir.resolve("gen")).use { s -> s.filter { Files.isRegularFile(it) }.sorted().map { it.toString() + "\n" + Files.readString(it) }.toList() }
         val first = snapshot()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir, noCache = true).exitCode)
         assertEquals(first, snapshot())
     }
 
@@ -184,5 +185,345 @@ class CliTest {
         val root = Gokt.stubs(listOf(srcs), dir.resolve("work"), log.stream, bindDir)
         assertEquals(dir.resolve("work/bindings"), root, log.toString())
         assertTrue(Files.isRegularFile(root!!.resolve("go/strings.kt")))
+    }
+
+    // ---- P-04: the no-op skip ----
+
+    /** A copy of the `hello` fixture and of `rt` (the go.mod `replace` target) below [dir], so that a test may edit both. */
+    private fun helloProject(dir: Path): Path {
+        copyTree(repo.resolve("rt"), dir.resolve("rt"))
+        val project = dir.resolve("hello")
+        copyTree(fixture("hello"), project)
+        Files.writeString(project.resolve("go.mod"), Files.readString(project.resolve("go.mod")).replace("../../../rt", "../rt"))
+        return project
+    }
+
+    private fun copyTree(from: Path, to: Path) {
+        Files.walk(from).use { s ->
+            s.filter { Files.isRegularFile(it) && it.none { n -> n.toString() == "gen" || n.toString() == "build" } }.forEach { f ->
+                val target = to.resolve(from.relativize(f).toString())
+                Files.createDirectories(target.parent)
+                Files.copy(f, target)
+            }
+        }
+    }
+
+    private fun genSnapshot(project: Path): List<String> =
+        Files.walk(project.resolve("gen")).use { s -> s.filter { Files.isRegularFile(it) }.sorted().map { project.relativize(it).toString() + "\n" + Files.readString(it) }.toList() }
+
+    @Test
+    fun `a second build with unchanged inputs does nothing, and nothing but an input rebuilds (P-04)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val main = project.resolve("src/main/kotlin/hello/Main.kt")
+        val gen = project.resolve("gen/cmd/hello/Main.go")
+        fun build(): Pair<BuildOutcome, String> { val log = Captured(); return Gokt.build(project, log.stream, bindDir).also { assertEquals(0, it.exitCode, log.toString()) } to log.toString() }
+
+        val (first, log1) = build()
+        assertFalse(first.skipped, log1)
+        val full = genSnapshot(project)
+        val stamp = Files.getLastModifiedTime(gen)
+        Thread.sleep(20)
+
+        val (second, log2) = build()
+        assertTrue(second.skipped, log2)
+        assertTrue(log2.contains("up to date") && !log2.contains("bind cache"), log2)
+        assertEquals(stamp, Files.getLastModifiedTime(gen), "a skipped build must not rewrite gen/")
+        assertEquals(full, genSnapshot(project))
+
+        // what is not an input: the mtime of a source, files that are not sources, the build directory
+        Files.setLastModifiedTime(main, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5000))
+        Files.writeString(project.resolve("README.md"), "notes\n")
+        Files.writeString(project.resolve("src/main/kotlin/hello/notes.txt"), "not Kotlin\n")
+        assertTrue(build().first.skipped)
+
+        // what is: each of these rebuilds once and gives a skip again afterwards
+        val rtFile = project.resolve("../rt/go.mod")
+        val edits = linkedMapOf<String, () -> Unit>(
+            "a .kt file" to { Files.writeString(main, Files.readString(main) + "\n// edited\n") },
+            "a new .kt file" to { Files.writeString(project.resolve("src/main/kotlin/hello/Extra.kt"), "package hello\n\nfun extra() = 1\n") },
+            "go.mod" to { Files.writeString(project.resolve("go.mod"), Files.readString(project.resolve("go.mod")) + "\n// edited\n") },
+            "go.sum" to { Files.writeString(project.resolve("go.sum"), "example.com/x v1.0.0 h1:abc\n") },
+            "a replaced module" to { Files.writeString(project.resolve("../rt/zz_edited.go"), "package rt\n\nconst Edited = 1\n") },
+            "a replaced module, an existing file" to { Files.writeString(rtFile, Files.readString(rtFile) + "\n// edited\n") },
+        )
+        for ((what, edit) in edits) {
+            edit()
+            val (rebuilt, log) = build()
+            assertFalse(rebuilt.skipped, "$what must rebuild:\n$log")
+            assertTrue(log.contains("bind cache"), "$what: the full pipeline ran:\n$log")
+            assertTrue(build().first.skipped, "$what: the build after it is a skip")
+        }
+        Files.delete(project.resolve("src/main/kotlin/hello/Extra.kt"))
+        assertFalse(build().first.skipped, "a deleted .kt file")
+    }
+
+    @Test
+    fun `a missing or edited gen file, no-cache and the options that change the output rebuild, byte-identically (P-04, DoD 6)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        fun build(debug: Boolean = false, noCache: Boolean = false, transitive: Boolean = true): BuildOutcome {
+            val log = Captured()
+            return Gokt.build(project, log.stream, bindDir, debug = debug, noCache = noCache, bindTransitive = transitive).also { assertEquals(0, it.exitCode, log.toString()) }
+        }
+        build()
+        val full = genSnapshot(project)
+        val gen = project.resolve("gen/cmd/hello/Main.go")
+
+        Files.writeString(gen, Files.readString(gen) + "// hand edit\n")
+        assertFalse(build().skipped, "an edited generated file")
+        assertEquals(full, genSnapshot(project), "the rebuild restores the generated output")
+
+        Files.delete(gen)
+        assertFalse(build().skipped, "a deleted generated file")
+        assertEquals(full, genSnapshot(project))
+
+        project.resolve("gen").toFile().deleteRecursively()
+        assertFalse(build().skipped, "no gen/")
+        assertEquals(full, genSnapshot(project))
+
+        assertTrue(build().skipped)
+        assertFalse(build(noCache = true).skipped, "--no-cache")
+        assertEquals(full, genSnapshot(project), "skipped and full build give the same bytes")
+
+        assertFalse(build(debug = true).skipped, "the debug paths are an input")
+        assertTrue(Files.readString(gen).contains("//line " + project.toAbsolutePath()), "absolute //line paths")
+        assertFalse(build(transitive = false).skipped, "bind.transitive is an input")
+        assertTrue(build(transitive = false).skipped)
+        assertFalse(build().skipped)
+        assertEquals(full, genSnapshot(project))
+    }
+
+    @Test
+    fun `the digest follows the toolchain, the Go version, GOFLAGS, GOTOOLCHAIN and GOPROXY and nothing else of the environment (P-04, Q36)`(@TempDir dir: Path) {
+        val layout = ProjectLayout.load(helloProject(dir))
+        fun digest(toolchain: String = "tc", env: Map<String, String> = emptyMap(), go: String = "go1.27.2", debug: Boolean = false, transitive: Boolean = true) =
+            BuildDigest.compute(layout, debug, transitive, toolchain, env) { go }.value
+        val base = digest()
+        assertEquals(base, digest())
+        assertEquals(base, digest(env = mapOf("HOME" to "/x", "GOWORK" to "off", "PATH" to "/bin")), "other variables are not inputs")
+        for ((what, changed) in listOf(
+            "the compiler version / jars" to digest(toolchain = "tc2"),
+            "the Go version" to digest(go = "go1.28.0"),
+            "GOFLAGS" to digest(env = mapOf("GOFLAGS" to "-mod=vendor")),
+            "GOTOOLCHAIN" to digest(env = mapOf("GOTOOLCHAIN" to "go1.26.0")),
+            "GOPROXY" to digest(env = mapOf("GOPROXY" to "off")),
+            "debug" to digest(debug = true),
+            "bind.transitive" to digest(transitive = false),
+        )) assertNotEquals(base, changed, what)
+    }
+
+    @Test
+    fun `the toolchain fingerprint follows the jars it runs from`(@TempDir dir: Path) {
+        val jar = dir.resolve("a.jar")
+        Files.writeString(jar, "one")
+        val before = BuildDigest.toolchainFingerprint(jar.toString())
+        assertEquals(before, BuildDigest.toolchainFingerprint(jar.toString()))
+        Files.writeString(jar, "three")
+        assertNotEquals(before, BuildDigest.toolchainFingerprint(jar.toString()))
+        assertTrue(before.startsWith(BuildInfo.version + " " + BuildInfo.kotlin), before)
+    }
+
+    @Test
+    fun `a failed build forgets the last build, so that fixing the file builds again`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val main = project.resolve("src/main/kotlin/hello/Main.kt")
+        val good = Files.readString(main)
+        val log = Captured()
+        assertEquals(0, Gokt.build(project, log.stream, bindDir).exitCode, log.toString())
+        Files.writeString(main, good + "\nval bad: Int = \"x\"\n")
+        assertEquals(1, Gokt.build(project, log.stream, bindDir).exitCode)
+        assertFalse(Files.exists(project.resolve("gen")))
+        Files.writeString(main, good)
+        val again = Gokt.build(project, log.stream, bindDir)
+        assertEquals(0, again.exitCode, log.toString())
+        assertFalse(again.skipped)
+        assertTrue(Files.isRegularFile(project.resolve("gen/cmd/hello/Main.go")))
+    }
+
+    // ---- P-03: the command line ----
+
+    private class Result(val code: Int, val out: String, val err: String)
+
+    private fun gokt(cwd: Path, vararg args: String): Result {
+        val out = Captured(); val err = Captured()
+        val code = Cli.execute(args.toList(), cwd, out.stream, err.stream)
+        return Result(code, out.toString(), err.toString())
+    }
+
+    @Test
+    fun `--version prints the gokt version and the pinned Kotlin version, --help lists every command with its options and the exit codes (P-03)`(@TempDir dir: Path) {
+        val v = gokt(dir, "--version")
+        assertEquals(0, v.code)
+        assertEquals("gokt ${BuildInfo.version} (Kotlin ${BuildInfo.kotlin})\n", v.out)
+        assertTrue(BuildInfo.version.startsWith("v") && BuildInfo.kotlin.matches(Regex("""\d+\.\d+\.\d+""")), v.out)
+
+        for (flag in listOf("--help", "-h", "help")) {
+            val h = gokt(dir, flag)
+            assertEquals(0, h.code, flag)
+            for (c in CommandTable.commands) assertTrue(h.out.contains("gokt ${c.name}"), "${c.name} in:\n${h.out}")
+            for ((code, _) in CommandTable.exitCodes) assertTrue(h.out.contains("  $code  "), h.out)
+            assertEquals("", h.err)
+        }
+        // every command has its own help with every option of the table, also under the alias
+        for (c in CommandTable.commands) for (name in listOf(c.name) + c.aliases) {
+            val h = gokt(dir, name, "--help")
+            assertEquals(0, h.code, name)
+            assertTrue(h.out.startsWith("usage: gokt ${c.name}"), h.out)
+            for (f in c.flags) assertTrue(h.out.contains(f.name), "${f.name} in help of $name:\n${h.out}")
+            assertTrue(h.out.contains("exit code:"), h.out)
+            assertEquals(0, gokt(dir, name, "-h").code)
+        }
+        assertTrue(CommandTable.find("stubs") === CommandTable.find("bind"))
+        // a help request wins over a missing project
+        assertEquals(0, gokt(dir, "build", "--help").code)
+    }
+
+    @Test
+    fun `usage errors exit 2 with the usage for no command, an unknown command, an unknown option, a missing value, a stray argument (P-03)`(@TempDir dir: Path) {
+        val none = gokt(dir)
+        assertEquals(2, none.code)
+        assertTrue(none.err.startsWith("usage: gokt <command>"), none.err)
+        assertEquals("", none.out)
+
+        val unknown = gokt(dir, "frobnicate")
+        assertEquals(2, unknown.code)
+        assertTrue(unknown.err.contains("unknown command 'frobnicate'") && unknown.err.contains("usage: gokt <command>"), unknown.err)
+
+        for (args in listOf(
+            listOf("build", "--nope"), listOf("run", "--debug"), listOf("clean", "--debug"), listOf("bind", "--all"), listOf("init", "--nope"),
+            listOf("debug", "--listen"), listOf("debug", "--break"), listOf("bind", "--sources"), listOf("bind", "--sources", "x"),
+            listOf("build", "stray"), listOf("build", "--debug=1"), listOf("clean", "--", "x"), listOf("build", "--bind-transitive=2"), listOf("build", "--bind-transitive"),
+        )) {
+            val r = gokt(dir, *args.toTypedArray())
+            assertEquals(2, r.code, "$args: ${r.err}")
+            assertTrue(r.err.contains("gokt"), r.err)
+            assertEquals("", r.out, "$args")
+        }
+        val flag = gokt(dir, "build", "--nope")
+        assertTrue(flag.err.contains("unknown option '--nope' for gokt build") && flag.err.contains("usage: gokt build"), flag.err)
+    }
+
+    @Test
+    fun `build, run and bind of a project through the command line, exit 1 outside a project and for compile errors (P-03)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val sub = project.resolve("src/main/kotlin/hello")
+
+        val outsideDir = Files.createDirectories(dir.resolve("outside"))
+        for (cmd in listOf("build", "run", "bind", "stubs", "clean")) {
+            val r = gokt(outsideDir, cmd)
+            assertEquals(1, r.code, "$cmd: ${r.err}")
+            assertTrue(r.err.contains("no go.mod found"), r.err)
+        }
+        assertEquals(0, gokt(dir, "init", "--help").code)
+
+        val build = Captured().let { err -> Cli.execute(listOf("build"), sub, Captured().stream, err.stream).also { assertEquals(0, it, err.toString()) } }
+        assertEquals(0, build)
+        assertTrue(Files.isRegularFile(project.resolve("gen/cmd/hello/Main.go")))
+        val again = gokt(project, "build")
+        assertEquals(0, again.code)
+        assertTrue(again.err.contains("up to date"), again.err)
+        val forced = gokt(project, "build", "--no-cache", "--bind-transitive=0")
+        assertEquals(0, forced.code, forced.err)
+        assertTrue(forced.err.contains("bind cache"), forced.err)
+
+        val program = ByteArrayOutputStream()
+        assertEquals(0, Cli.execute(listOf("run", "--no-cache", "--", "a", "b"), project, Captured().stream, Captured().stream, program))
+        assertEquals("HELLO GOKT\nababab\n", program.toString())
+
+        for (name in listOf("bind", "stubs")) {
+            val bound = gokt(project, name, "--bind-transitive=1")
+            assertEquals(0, bound.code, bound.err)
+            assertEquals(project.resolve("build/gokt/bindings").toRealPath(), Path.of(bound.out.trim()).toRealPath())
+            assertTrue(Files.isRegularFile(project.resolve("build/gokt/bindings/go/strings.kt")))
+        }
+        val loose = Files.createDirectories(dir.resolve("loose"))
+        Files.writeString(loose.resolve("a.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
+        val viaSources = gokt(dir, "bind", "--sources", "loose", "--work=work")
+        assertEquals(0, viaSources.code, viaSources.err)
+        assertTrue(Files.isRegularFile(dir.resolve("work/bindings/go/strings.kt")))
+
+        // a compile error: exit 1, the diagnostics on stderr, no gen/
+        Files.writeString(sub.resolve("Main.kt"), Files.readString(sub.resolve("Main.kt")) + "\nval bad: Int = \"x\"\n")
+        val broken = gokt(project, "build")
+        assertEquals(1, broken.code)
+        assertTrue(broken.err.contains("Main.kt:") && broken.err.contains("error"), broken.err)
+        assertEquals(1, gokt(project, "run").code)
+        assertFalse(Files.exists(project.resolve("gen")))
+        // debug without a value or a project problem is a usage or project error, not a start of Delve
+        assertEquals(1, gokt(project, "debug").code)
+    }
+
+    @Test
+    fun `run reports that there is nothing to run for a library (exit 1)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/lib\n\ngo 1.27\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Lib.kt"), "package lib\n\nfun answer(): Int = 42\n")
+        val r = gokt(dir, "run")
+        assertEquals(1, r.code, r.err)
+        assertTrue(r.err.contains("nothing to run"), r.err)
+    }
+
+    @Test
+    fun `init writes a project and refuses a bad command line with exit 2 (P-03)`(@TempDir dir: Path) {
+        val target = dir.resolve("app")
+        val ok = gokt(dir, "init", target.toString(), "--module", "example.com/app")
+        assertEquals(0, ok.code, ok.err)
+        assertTrue(Files.isRegularFile(target.resolve("go.mod")))
+        assertEquals(1, gokt(dir, "init", target.toString()).code, "not empty without --force")
+        assertEquals(2, gokt(dir, "init", "a", "b").code)
+        assertEquals(2, gokt(dir, "init", "--module").code)
+    }
+
+    @Test
+    fun `clean removes gen and the work directory but keeps sources, go_mod, gokt-bind and the binding cache, --all removes those too (P-03)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val log = Captured()
+        assertEquals(0, Gokt.build(project, log.stream, bindDir).exitCode, log.toString())
+        val work = project.resolve("build/gokt")
+        // what a build leaves, and what the Gradle plugin and the CLI keep as the gokt-bind binary
+        assertTrue(Files.isRegularFile(work.resolve("gokt-bind")), "the CLI built gokt-bind here")
+        val binary = Files.readAllBytes(work.resolve("gokt-bind"))
+        Files.createDirectories(work.resolve("bin")); Files.writeString(work.resolve("bin/gokt-bind"), "binary")
+        assertTrue(Files.isDirectory(work.resolve("cache")) && Files.isDirectory(work.resolve("bindings")) && Files.isRegularFile(work.resolve("last-build")))
+        Files.writeString(project.resolve("build/other.txt"), "not ours")
+        fun tree(root: Path, vararg skip: String) = Files.walk(root).use { s -> s.filter { Files.isRegularFile(it) && skip.none { k -> root.relativize(it).toString().startsWith(k) } }.sorted().map { root.relativize(it).toString() + "\n" + Files.readString(it) }.toList() }
+        val sources = tree(project, "gen", "build")
+        val full = genSnapshot(project)
+        val cacheFiles = tree(work.resolve("cache"))
+
+        val r = gokt(project.resolve("src"), "clean") // from a subdirectory
+        assertEquals(0, r.code, r.err)
+        assertTrue(r.out.contains("removed gen"), r.out)
+        assertFalse(Files.exists(project.resolve("gen")))
+        assertFalse(Files.exists(work.resolve("bindings")) || Files.exists(work.resolve("last-build")))
+        assertTrue(binary.contentEquals(Files.readAllBytes(work.resolve("gokt-bind"))))
+        assertEquals("binary", Files.readString(work.resolve("bin/gokt-bind")))
+        assertEquals(cacheFiles, tree(work.resolve("cache")))
+        assertEquals("not ours", Files.readString(project.resolve("build/other.txt")))
+        assertEquals(sources, tree(project, "gen", "build"), "sources, go.mod and the replace target are untouched")
+        assertTrue(gokt(project, "clean").out.contains("removed") || gokt(project, "clean").out.contains("nothing to clean"))
+
+        // clean, then build: the same gen/, bytes and all, from a bind cache hit
+        val rebuilt = Captured()
+        val outcome = Gokt.build(project, rebuilt.stream, bindDir)
+        assertEquals(0, outcome.exitCode, rebuilt.toString())
+        assertFalse(outcome.skipped)
+        assertTrue(rebuilt.toString().contains("bind cache hit strings"), rebuilt.toString())
+        assertEquals(full, genSnapshot(project))
+
+        val all = gokt(project, "clean", "--all")
+        assertEquals(0, all.code, all.err)
+        assertFalse(Files.exists(work), "clean --all removes the work directory with the binary and the cache")
+        assertEquals("not ours", Files.readString(project.resolve("build/other.txt")))
+        assertEquals(sources, tree(project, "gen", "build"))
+        val fresh = Captured()
+        assertEquals(0, Gokt.build(project, fresh.stream, bindDir).exitCode, fresh.toString())
+        assertTrue(fresh.toString().contains("bind cache miss strings"), fresh.toString())
+        assertEquals(full, genSnapshot(project))
+    }
+
+    @Test
+    fun `GOKT_BIND_TRANSITIVE stays the default of --bind-transitive, the flag wins (P-03)`() {
+        // the environment of the test process is not touched: the default is read from it, the flag is parsed on top
+        assertEquals(System.getenv("GOKT_BIND_TRANSITIVE") != "0", Gokt.defaultBindTransitive())
     }
 }

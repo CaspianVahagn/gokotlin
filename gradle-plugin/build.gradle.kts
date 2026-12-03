@@ -19,6 +19,10 @@ version = goktVersion
 kotlin { jvmToolchain(libs.versions.jdk.get().toInt()); compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 
+// LocalReplaces.kt: the digest of the local `replace` targets of go.mod is one function for the CLI (build digest, binding cache) and for the task inputs of this plugin (P-04, P-48);
+// the plugin cannot depend on the driver (the toolchain is only a run-time classpath), so the one source directory is compiled into both
+sourceSets.main { kotlin.srcDir("../compiler/driver/src/shared/kotlin") }
+
 dependencies {
     // the plugin applies the Kotlin Gradle plugin itself, at the pinned version (it fails when another one is loaded); no compiler internals
     implementation(libs.kotlin.gradle.plugin)

@@ -35,6 +35,18 @@ class DriverTest {
     }
 
     @Test
+    fun `no diagnostic of a stdlib file is printed, whatever the program uses of the stdlib (Q28)`(@TempDir dir: Path) {
+        val raw = gokotlin.frontend.FrontendBridge.analyze(listOf(dir.resolve("src").also { Files.createDirectories(it) }.resolve("w.kt").also {
+            Files.writeString(it, "fun main() {\n    val a = arrayOf(1, 2, 3)\n    val l = mutableListOf(\"a\")\n    val m = mutableMapOf(1 to \"x\")\n    println(a.size + l.size + m.size)\n    val s: Int = \"no\"\n}\n")
+        }), gokotlin.frontend.FrontendOptions(root = dir)).diagnostics
+        val (r, _) = compileText(dir, "w.kt", Files.readString(dir.resolve("src/w.kt")))
+        assertEquals(1, r.exitCode)
+        assertTrue(r.diagnostics.none { it.contains("<stdlib>") }, r.diagnostics.toString())
+        assertTrue(r.diagnostics.any { it.startsWith("src/w.kt:6:") }, "the user's own error is still reported: ${r.diagnostics}")
+        assertTrue(raw.any { it.file?.startsWith("<stdlib>/") != true }, "sanity: the frontend ran")
+    }
+
+    @Test
     fun `frontend errors give exit code 1`(@TempDir dir: Path) {
         val (r, _) = compileText(dir, "e.kt", "fun main() { val x: Int = \"s\" }\n")
         assertEquals(1, r.exitCode)

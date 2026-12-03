@@ -39,6 +39,20 @@ mise exec -- ./gradlew build
 ./gradlew :compiler:driver:irDump -Pfiles=path/to/x.kt   # IR dump for debugging
 (cd rt && go vet ./... && go test ./...)
 (cd bind && go vet ./... && go test ./...)
+mise exec -- scripts/bench-build.sh   # build benchmark (P-04): gin_sqlite cold / warm / no-op / one edit, hello world; median of 3 (needs :cli:installDist)
+```
+
+The `gokt` command (`./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt`; `gokt --help` prints the same table):
+
+```
+gokt init [dir] [--module <path>] [--name <app>] [--force] [--local-rt <checkout>/rt]   create a project
+gokt build [--debug] [--no-cache] [--bind-transitive=<0|1>]   Kotlin to Go below gen/; nothing happens when no input changed
+gokt run [--no-cache] [--bind-transitive=<0|1>] [-- args...]  build, then go run
+gokt debug [--listen host:port] [--break File.kt:line]... [-- args...]   debug build and headless Delve
+gokt bind  [--sources <dir>... --work <dir>]    write the Go binding stubs (alias: stubs)
+gokt clean [--all]                              remove gen/ and build/gokt (--all: also gokt-bind and the binding cache)
+gokt --version | --help | <command> --help
+exit codes: 0 ok, 1 project or compile error, 2 usage or internal error (run, debug: the program's exit code)
 ```
 
 Commands that are not implemented yet (`goldenTest`, `e2eTest`, `irDump`) are introduced by later tickets in `tickets/README.md`.

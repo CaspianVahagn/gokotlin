@@ -54,8 +54,8 @@ repositories { mavenCentral() /* + JitPack for the toolchain, see docs/release.m
 
 | Task | Does |
 |---|---|
-| `goktStubs` | `gokt stubs`: writes the `go.*` stubs to `build/gokt/bindings`, a source root of the analysis. Run it once, sync Gradle, and after changing an `import go.*` (a sync does not run tasks, Q223) |
-| `goktBuild` | `gokt build`: Kotlin to Go below `gen/` |
+| `goktStubs` | `gokt bind` (alias `gokt stubs`, which the task calls): writes the `go.*` stubs to `build/gokt/bindings`, a source root of the analysis. Run it once, sync Gradle, and after changing an `import go.*` (a sync does not run tasks, Q223) |
+| `goktBuild` | `gokt build`: Kotlin to Go below `gen/`. Up to date when no input changed (P-48), and a cacheable task of the Gradle build cache; `goktStubs` too. `goktRun` and `goktDebug` never are |
 | `goktRun` | `gokt run`; program arguments `--args="a b"` |
 | `goktDebug` | `gokt debug`: headless Delve; `--break=Main.kt:5 --listen=127.0.0.1:2345`; needs `dlv` on PATH |
 | `goktBind`, `goktStdlib` | build `gokt-bind` (`go install ...bind@<version>`, or `go build` in `gokotlin { bindDir }`), extract the gokotlin stdlib sources to `build/gokt/stdlib` |

@@ -162,4 +162,36 @@ class BindingCacheTest {
         assertEquals(onPath, BindRunner(null, mapOf("PATH" to pathDir.toString())).resolveBinary())
         assertThrows(BindException::class.java) { BindRunner(null, mapOf("PATH" to dir.toString())).resolveBinary() }
     }
+
+    @Test
+    fun `editing a file of a local replace target, or GOFLAGS, GOTOOLCHAIN or GOPROXY, is a miss, a remote replace is not read (P-04, Q36)`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val runner = BindRunner(fakeBind(dir, counter))
+        val local = Files.createDirectories(dir.resolve("local"))
+        Files.writeString(local.resolve("a.go"), "package local\n")
+        val mod = module(dir, goMod = "module example.com/app\n\ngo 1.27\n\nreplace example.com/local => ../local\n\nreplace example.com/other v1.0.0 => example.org/fork v1.0.1\n")
+        val logs = ArrayList<String>()
+        fun cache(env: Map<String, String> = emptyMap()) = BindingCache(dir.resolve("cache"), runner, { "go1.27.2" }, log = logs::add, env = env)
+
+        cache().bind(mod, listOf("example.com/local"))
+        assertEquals(1, calls(counter))
+        cache().bind(mod, listOf("example.com/local"))
+        assertEquals(1, calls(counter), "nothing changed: a hit")
+
+        Files.writeString(local.resolve("a.go"), "package local\n\nfunc F() {}\n")
+        cache().bind(mod, listOf("example.com/local"))
+        assertEquals(2, calls(counter), "a replaced module edit must miss")
+        Files.writeString(local.resolve("b.go"), "package local\n")
+        cache().bind(mod, listOf("example.com/local"))
+        assertEquals(3, calls(counter), "a new file in a replaced module must miss")
+
+        for ((i, env) in listOf(mapOf("GOFLAGS" to "-mod=vendor"), mapOf("GOTOOLCHAIN" to "go1.26.0"), mapOf("GOPROXY" to "off")).withIndex()) {
+            cache(env).bind(mod, listOf("example.com/local"))
+            assertEquals(4 + i, calls(counter), "$env must miss")
+            cache(env).bind(mod, listOf("example.com/local"))
+            assertEquals(4 + i, calls(counter), "$env again is a hit")
+        }
+        cache(mapOf("HOME" to "/x", "GOWORK" to "off")).bind(mod, listOf("example.com/local"))
+        assertEquals(6, calls(counter), "variables that are not in the key do not miss")
+    }
 }

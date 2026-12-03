@@ -68,15 +68,42 @@ Kotlin's Build Tools API (BTA) does the JVM-backend incremental caching and a co
 - `docs/dialect.md` unchanged (no user-visible language change; `gokt clean` is P-03)
 
 ## Acceptance criteria
-- [ ] gin_sqlite no-op rebuild is at most 1.5 s (measured, recorded; today 8.3 s)
-- [ ] an edit of one `.kt` file, `go.mod`, `go.sum`, a `replace`d local module, `GOFLAGS`, or the compiler version rebuilds; nothing else does (unit tests per input)
-- [ ] `gen/` is byte-identical between a skipped and a full build (DoD 6)
-- [ ] Q23 Q27 Q28 Q36 dispositioned (Q28 already done in `Driver.kt`; Q23 and Q27 pointed at P-49)
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] gin_sqlite no-op rebuild is at most 1.5 s (measured, recorded; today 8.3 s)
+- [x] an edit of one `.kt` file, `go.mod`, `go.sum`, a `replace`d local module, `GOFLAGS`, or the compiler version rebuilds; nothing else does (unit tests per input)
+- [x] `gen/` is byte-identical between a skipped and a full build (DoD 6)
+- [x] Q23 Q27 Q28 Q36 dispositioned (Q28 already done in `Driver.kt`; Q23 and Q27 pointed at P-49)
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #2 = (a) hash the files of local `replace` targets (build digest and binding cache). #3: (a) by default (no change to today's contract; owner may override). #1 still open (P-49).
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | How far to go for compile speed in the alpha | (a) stop at A + B (no-op fast, first build 4.5 s to 12 s as today); (b) A + B + D (warm JVM: a daemon, or a persistent Gradle worker for the plugin tasks); (c) A + B + C (klib-like pre-analysed stdlib and stubs, removes the work, build floor about 1.5 s cold); (d) all | (b) as P-49 after A/B: the golden numbers (conclusion 5) say warm analysis is already about 10x faster, D touches no Kotlin internals, and the plugin already runs a separate JVM per task (ADR-0026), so a persistent worker is natural there (Q27 asks for a request queue, the bridge stays one-at-a-time). C only when cold CLI starts (CI, `gokt run` from a shell) still hurt after D: it is L and lives on internals that change per release. A and B first either way: small, no risk, they cover the edit-nothing case |
 | 2 | Is `replace`d local module content part of the cache digest | (a) yes, hash the files of every local `replace` target (also for the binding cache); (b) no, document "after editing a replaced module run `gokt clean`" | (a): wrong cache hits that need `clean` are the worst kind of bug, and the cost is hashing a few directories; do (b) only if hashing a big module tree is slow (measure) |
 | 3 | Should a skipped build still run `go build`/`vet` checks | (a) no, `gokt build` only produces `gen/`; (b) yes | (a): same contract as today |
+
+## Completion note
+- Date: 2026-12-03
+- Summary: option A. `Gokt.build` computes a `BuildDigest` (`cli/.../BuildDigest.kt`): sha256 parts for the Kotlin sources (path + content), `go.mod`, `go.sum`, the files of every local `replace` target (`gokotlin.driver.LocalReplaces`, owner decision 2 = a), the toolchain (gokt + Kotlin version and name/size/mtime of every class-path jar, Q312), the Go version, the flags (`--debug`, `--bind-transitive`) and `GOFLAGS`/`GOTOOLCHAIN`/`GOPROXY`. After a successful build it stores the digest and a digest of `gen/` in `build/gokt/last-build`; the next build with an equal digest and an untouched `gen/` prints `gokt: gen/ is up to date` and exits 0 without binding, compiling, deleting or rewriting anything and without `go build`/`vet` (owner decision 3 = a). A missing or edited file in `gen/` rebuilds (the stored `gen/` digest), a failed build forgets the digest, `--no-cache` forces a build, the digest is stored from the inputs after the build (go list may complete `go.mod`/`go.sum`) unless the sources changed during it. `BindingCache.key` got the same replace digest and the three environment values (Q36); the layout of the key changed, old entries are simply never hit, so `DATA_REVISION` stays 3. `LocalReplaces` parses single-line and block `replace`, local = `./`, `../`, absolute, names targets as written in `go.mod` (relocatable), skips `.git` and the project's own `gen/`/`build/`. `gokt` also got `clean`, `--version`, help etc. (P-03 progress note).
+- Benchmark (`scripts/bench-build.sh`, written as the ticket describes: the table of the measurements, `RUNS=3`, median; setup in the script header):
+
+| Scenario (this machine, `mise exec -- scripts/bench-build.sh`, median of 3) | Before (2026-12-03 refinement) | After |
+|---|---|---|
+| gin_sqlite, empty `build/` (cold binding cache) | 11.7 s, 12.4 s | 11.02 s |
+| gin_sqlite, warm binding cache, full build (`--no-cache`) | 8.3 s, 8.4 s (was the "no-op") | 8.07 s |
+| gin_sqlite, nothing changed (the no-op skip) | 8.3 s | **0.17 s** |
+| gin_sqlite, all `.kt` touched (mtime only) | 8.2 s | 0.18 s (skipped: content, not mtime, is the input) |
+| gin_sqlite, one `.kt` edited (full build) | not measured | 8.05 s |
+| gin_sqlite, `GOKT_BIND_TRANSITIVE=0` (full build) | 6.3 s | 6.45 s |
+| gin_sqlite, `gokt bind` (bind cache hit) | 0.8 s to 1.0 s | 0.77 s |
+| hello world, stdlib only (full build) | 4.5 s to 5.0 s | 4.33 s |
+| hello world, nothing changed (the no-op skip) | 4.5 s | 0.18 s |
+| `java -version` | 0.02 s | 0.02 s |
+| `go build ./...` of the generated gin_sqlite | 0.9 s to 1.1 s | 0.85 s |
+
+  The no-op is 0.17 s (JVM start, hashing 8 sources, `go env GOVERSION`, hashing `rt`, `gen/`): the 1.5 s criterion is met by a factor of nine. The first build after any change is as slow as before (conclusion 1 of the measurements: P-49).
+- Deviations from ticket/spec (+ ADR link): none. A stray positional argument of `build`/`run` is now a usage error (Q315, P-03 part).
+- Findings / open questions added to docs/open-questions.md: Q310 (forced `GOFLAGS`/`GOTOOLCHAIN` of `GoBindings` vs the key), Q311 (hashing a big `replace` tree), Q312 (jar mtime in the toolchain fingerprint), Q314 (`LocalReplaces` source shared with the plugin build). Dispositions: Q28 resolved (`Driver.kt` filter, new `DriverTest` case), Q36 resolved (key + digest), Q23 and Q27 pointed at P-49; Q303 is this ticket's refinement note.
+- Tests: `CliTest` (skip proven by the `skipped` flag, an unchanged `gen/` mtime and the missing bind log lines; per input: a `.kt` edit, a new and a deleted `.kt`, `go.mod`, `go.sum`, a file of a replaced module, an edited and a deleted `gen/` file, no `gen/`, `--no-cache`, `--debug`, `--bind-transitive`; not inputs: mtime, `README.md`, a non-Kotlin file; the env, toolchain jars and Go version through `BuildDigest.compute` parameters; a failed build forgets the digest; skipped and full builds give identical `gen/` bytes), `BindingCacheTest` (replace target edit, new file, `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY` miss; other variables do not), `LocalReplacesTest`, `DriverTest` (Q28).
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` BUILD SUCCESSFUL; `./gradlew :cli:installDist` + `./gradlew -p gradle-plugin check` BUILD SUCCESSFUL (10 tests); `./gradlew releaseDryRun` OK (`HELLO, GOKOTLIN`); `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` clean.
