@@ -43,6 +43,13 @@ func (n *OuterNested) Twice() int {
 	return n.M * 2
 }
 
+//line nested_class.kt:2:5
+func init() {
+//line nested_class.kt:2:5
+	rt.RegisterClassName(new(OuterNested), "Nested")
+}
+
+//line nested_class.kt:6:5
 type OuterPair2 struct {
 	A int
 	B string
@@ -160,6 +167,12 @@ func (r *outerRegistry) Size() int {
 }
 
 //line nested_class.kt:14:5
+func init() {
+//line nested_class.kt:14:5
+	rt.RegisterClassName(new(outerRegistry), "Registry")
+}
+
+//line nested_class.kt:14:5
 var OuterRegistry = newOuterRegistry()
 
 //line nested_class.kt:18:5
@@ -171,6 +184,12 @@ func NewOuterDeep() *OuterDeep {
 	return &OuterDeep{}
 }
 
+//line nested_class.kt:18:5
+func init() {
+//line nested_class.kt:18:5
+	rt.RegisterClassName(new(OuterDeep), "Deep")
+}
+
 //line nested_class.kt:19:9
 type OuterDeepDeeper struct {
 	Tag string
@@ -180,6 +199,12 @@ type OuterDeepDeeper struct {
 func NewOuterDeepDeeper(tag string) *OuterDeepDeeper {
 //line nested_class.kt:19:21
 	return &OuterDeepDeeper{Tag: tag}
+}
+
+//line nested_class.kt:19:9
+func init() {
+//line nested_class.kt:19:9
+	rt.RegisterClassName(new(OuterDeepDeeper), "Deeper")
 }
 
 //line nested_class.kt:25:1
@@ -206,6 +231,12 @@ func NewOtherNested(s string) *OtherNested {
 func (n *OtherNested) Shout() string {
 //line nested_class.kt:27:38
 	return n.S + "!"
+}
+
+//line nested_class.kt:26:5
+func init() {
+//line nested_class.kt:26:5
+	rt.RegisterClassName(new(OtherNested), "Nested")
 }
 
 //line nested_class.kt:31:1

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"sync"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -44,6 +43,13 @@ func (g *GreeterBase) Greet() string {
 	return g.greeting_ + ", " + g.self.Name()
 }
 
+//line object_extends_class.kt:1:1
+func init() {
+//line object_extends_class.kt:1:1
+	rt.RegisterClassName(new(GreeterBase), "Greeter")
+}
+
+//line object_extends_class.kt:6:1
 type world struct {
 	GreeterBase
 }
@@ -54,6 +60,8 @@ func newWorld() *world {
 	w := &world{}
 //line object_extends_class.kt:6:1
 	w.GreeterBase.self = w
+//line object_extends_class.kt:6:1
+	worldValue = w
 //line object_extends_class.kt:6:1
 	initGreeter(&w.GreeterBase, "Hello")
 //line object_extends_class.kt:6:1
@@ -73,17 +81,23 @@ func (w *world) Greet() string {
 }
 
 //line object_extends_class.kt:6:1
+func init() {
+//line object_extends_class.kt:6:1
+	rt.RegisterClassName(new(world), "World")
+}
+
+//line object_extends_class.kt:6:1
 var worldValue *world
 
 //line object_extends_class.kt:6:1
-var worldOnce sync.Once
+var worldClassInit = rt.ClassInit{Name: "World"}
 
 //line object_extends_class.kt:6:1
 func World() *world {
 //line object_extends_class.kt:6:1
-	worldOnce.Do(func() {
+	worldClassInit.Run(func() {
 //line object_extends_class.kt:6:1
-		worldValue = newWorld()
+		newWorld()
 	})
 //line object_extends_class.kt:6:1
 	return worldValue
@@ -151,6 +165,12 @@ func (c *CounterBase) Next() int {
 	return c.count_
 }
 
+//line object_extends_class.kt:11:1
+func init() {
+//line object_extends_class.kt:11:1
+	rt.RegisterClassName(new(CounterBase), "Counter")
+}
+
 //line object_extends_class.kt:19:1
 type ticks struct {
 	CounterBase
@@ -162,6 +182,8 @@ func newTicks() *ticks {
 	t := &ticks{}
 //line object_extends_class.kt:19:1
 	t.CounterBase.self = t
+//line object_extends_class.kt:19:1
+	ticksValue = t
 //line object_extends_class.kt:19:1
 	initCounter(&t.CounterBase, 10)
 //line object_extends_class.kt:19:1
@@ -175,17 +197,23 @@ func (t *ticks) Next() int {
 }
 
 //line object_extends_class.kt:19:1
+func init() {
+//line object_extends_class.kt:19:1
+	rt.RegisterClassName(new(ticks), "Ticks")
+}
+
+//line object_extends_class.kt:19:1
 var ticksValue *ticks
 
 //line object_extends_class.kt:19:1
-var ticksOnce sync.Once
+var ticksClassInit = rt.ClassInit{Name: "Ticks"}
 
 //line object_extends_class.kt:19:1
 func Ticks() *ticks {
 //line object_extends_class.kt:19:1
-	ticksOnce.Do(func() {
+	ticksClassInit.Run(func() {
 //line object_extends_class.kt:19:1
-		ticksValue = newTicks()
+		newTicks()
 	})
 //line object_extends_class.kt:19:1
 	return ticksValue

@@ -65,6 +65,13 @@ func (s *ShapeBase) Tagged() string {
 	return s.tag() + s.self.Describe()
 }
 
+//line inheritance.kt:1:1
+func init() {
+//line inheritance.kt:1:1
+	rt.RegisterClassName(new(ShapeBase), "Shape")
+}
+
+//line inheritance.kt:9:1
 type Circle struct {
 	ShapeBase
 	R float64
@@ -147,6 +154,13 @@ func (s *SquareBase) Area() float64 {
 	return s.side_ * s.side_
 }
 
+//line inheritance.kt:14:1
+func init() {
+//line inheritance.kt:14:1
+	rt.RegisterClassName(new(SquareBase), "Square")
+}
+
+//line inheritance.kt:18:1
 type Cube struct {
 	SquareBase
 }
@@ -212,6 +226,13 @@ func (a *ABase) G() string {
 	return a.self.F()
 }
 
+//line inheritance.kt:22:1
+func init() {
+//line inheritance.kt:22:1
+	rt.RegisterClassName(new(ABase), "A")
+}
+
+//line inheritance.kt:27:1
 type B struct {
 	ABase
 }
@@ -296,6 +317,13 @@ func (b *BaseBase) Who() string {
 	return "base"
 }
 
+//line inheritance.kt:31:1
+func init() {
+//line inheritance.kt:31:1
+	rt.RegisterClassName(new(BaseBase), "Base")
+}
+
+//line inheritance.kt:40:1
 type Derived struct {
 	BaseBase
 	M int
@@ -381,6 +409,13 @@ func (a *AnimalBase) Intro() string {
 	return a.self.Kind() + " says " + a.self.Sound() + " on " + strconv.Itoa(a.legs_) + " legs"
 }
 
+//line inheritance.kt:45:1
+func init() {
+//line inheritance.kt:45:1
+	rt.RegisterClassName(new(AnimalBase), "Animal")
+}
+
+//line inheritance.kt:52:1
 type Dog struct {
 	AnimalBase
 	sound_2 string
@@ -481,6 +516,12 @@ func (c *CounterBase) Bump() int {
 	return c.count_
 }
 
+//line inheritance.kt:58:1
+func init() {
+//line inheritance.kt:58:1
+	rt.RegisterClassName(new(CounterBase), "Counter")
+}
+
 //line inheritance.kt:66:1
 type Step struct {
 	CounterBase
@@ -554,6 +595,13 @@ func (t *TaggedBase) Label() string {
 	return "tagged " + named_label(t.self)
 }
 
+//line inheritance.kt:78:1
+func init() {
+//line inheritance.kt:78:1
+	rt.RegisterClassName(new(TaggedBase), "Tagged")
+}
+
+//line inheritance.kt:82:1
 type Fancy struct {
 	TaggedBase
 }

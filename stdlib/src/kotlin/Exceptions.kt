@@ -189,6 +189,48 @@ public open class UninitializedPropertyAccessException : RuntimeException {
     public constructor(cause: Throwable?) : super(cause)
 }
 
+/** The JVM's base of the errors about a class that cannot be used (P-21, Q192). */
+public open class LinkageError : Error {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLinkageError(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLinkageError(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLinkageError(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewLinkageErrorCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
+/** What the first use of a class sees when its initialiser (a companion's or an object's) threw an exception: the exception is the cause (P-21, Q192). */
+public open class ExceptionInInitializerError : LinkageError {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewExceptionInInitializerError(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewExceptionInInitializerError(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewExceptionInInitializerErrorCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
+/** What a use of a class sees after its initialiser failed: the class is not initialised again (P-21, Q192). */
+public open class NoClassDefFoundError : LinkageError {
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoClassDefFoundError(nil, nil)")
+    public constructor() : super()
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoClassDefFoundError(\$0, nil)")
+    public constructor(message: String?) : super(message)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoClassDefFoundError(\$0, \$1)")
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNoClassDefFoundErrorCause(\$0)")
+    public constructor(cause: Throwable?) : super(cause)
+}
+
 /** `TODO()` (S2-09): a placeholder that is not implemented yet. */
 public open class NotImplementedError : Error {
     @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.NewNotImplementedErrorDefault()")

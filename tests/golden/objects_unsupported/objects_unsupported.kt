@@ -1,20 +1,14 @@
-interface Shape {
-    fun area(): Int
-}
+open class Base
 
 class P {
-    companion object : Shape {
-        override fun area() = 1
-    }
+    companion object : Base()
 }
 
 fun P.Companion.ext(): Int = 2
 
 class Q {
     companion object {
-        init {
-            println("q")
-        }
+        class Inner
     }
 }
 

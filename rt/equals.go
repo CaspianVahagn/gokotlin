@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strings"
+	"sync"
 )
 
 // Equaler is a class of the program that overrides Kotlin's equals(): the generated method Equals (S3-12, D20).
@@ -96,12 +98,35 @@ func ToString(v any) string {
 	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
 		switch {
 		case rv.Elem().Kind() == reflect.Struct:
-			return fmt.Sprintf("%s@%x", rv.Elem().Type().Name(), uint32(HashCode(v)))
+			return fmt.Sprintf("%s@%x", className(rv.Elem().Type()), uint32(HashCode(v)))
 		case isScalarKind(rv.Elem().Kind()):
 			return ToString(rv.Elem().Interface()) // the box of `Int?` prints its value (a generic `T` instantiated by `Int?`, ADR-0003)
 		}
 	}
 	return fmt.Sprint(v)
+}
+
+// classNames maps the Go struct of a class whose Go name is not its Kotlin name (an open class `AnimalBase`, an object `counter`, a nested class `BoxItem`)
+// to the Kotlin name that `ClassName@hash` prints (Q194). It is filled by the generated `init` functions and only read where ToString prints a class
+// without a toString, never on a hot path.
+var classNames sync.Map // reflect.Type -> string
+
+// RegisterClassName tells ToString that the struct that p points to (`new(AnimalBase)`) is the Kotlin class [name]. The generated code calls it at program start,
+// only for a class whose Go name differs from its Kotlin name.
+func RegisterClassName(p any, name string) {
+	classNames.Store(reflect.TypeOf(p).Elem(), name)
+}
+
+// className is the Kotlin simple name of the class whose struct is t: the registered name, else the name of the Go type without its type arguments.
+func className(t reflect.Type) string {
+	if n, ok := classNames.Load(t); ok {
+		return n.(string)
+	}
+	n := t.Name()
+	if i := strings.IndexByte(n, '['); i >= 0 {
+		n = n[:i]
+	}
+	return n
 }
 
 // isNilValue reports whether v is the nil interface or an interface holding a nil pointer, which both are Kotlin's null.

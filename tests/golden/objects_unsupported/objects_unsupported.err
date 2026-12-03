@@ -1,4 +1,3 @@
-objects_unsupported.kt:6:5: error: unsupported: companion object of P that implements a supertype (S3-03 follow-up)
-objects_unsupported.kt:11:1: error: unsupported: extension function ext on a companion object (S3-03 follow-up)
-objects_unsupported.kt:15:9: error: unsupported: init block in the companion object of Q (S3-03 follow-up)
-
+objects_unsupported.kt:4:5: error: unsupported: companion object of P that extends a class or implements a supertype that is not an interface of the user's code (P-21: only interfaces of the program)
+objects_unsupported.kt:7:1: error: unsupported: extension function ext on a companion object (S3-03 follow-up)
+objects_unsupported.kt:11:9: error: unsupported: nested class in the companion object of Q (S3-03 follow-up)

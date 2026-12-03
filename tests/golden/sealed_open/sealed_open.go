@@ -54,6 +54,12 @@ func (l *LeafBase) N() int {
 }
 
 //line sealed_open.kt:2:1
+func init() {
+//line sealed_open.kt:2:1
+	rt.RegisterClassName(new(LeafBase), "Leaf")
+}
+
+//line sealed_open.kt:2:1
 func (l *LeafBase) isNode() {}
 
 //line sealed_open.kt:3:1
@@ -117,6 +123,12 @@ func (b *BoxBase) isBox() {}
 func (b *BoxBase) Label() string {
 //line sealed_open.kt:5:18
 	return b.label_
+}
+
+//line sealed_open.kt:5:1
+func init() {
+//line sealed_open.kt:5:1
+	rt.RegisterClassName(new(BoxBase), "Box")
 }
 
 //line sealed_open.kt:5:1

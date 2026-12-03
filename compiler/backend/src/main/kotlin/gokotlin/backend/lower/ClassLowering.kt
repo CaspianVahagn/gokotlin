@@ -2,6 +2,11 @@ package gokotlin.backend.lower
 
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.GoktOrigins
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
+import org.jetbrains.kotlin.ir.builders.declarations.buildFun
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.expressions.IrBody
@@ -91,8 +96,10 @@ class ClassLowering : GoktLowering {
     }
 
     private fun lowerClass(c: IrClass, ctx: GoktContext, anyClass: org.jetbrains.kotlin.ir.symbols.IrClassSymbol) {
-        // a companion object's initialisers are package variables (S3-03), not statements of a constructor nobody calls
-        if (c.isCompanion) return
+        // an enum entry body keeps its initialisers too (P-21): the class is generated with the enum
+        for (e in c.declarations.filterIsInstance<IrEnumEntry>()) e.correspondingClass?.let { initBlocksToFunctions(it, ctx) }
+        // a companion object's initialisers are package variables (S3-03), not statements of a constructor nobody calls; its `init` blocks are functions in place (P-21)
+        if (c.isCompanion) { initBlocksToFunctions(c, ctx); return }
         c.declarations.filterIsInstance<IrClass>().forEach { lowerClass(it, ctx, anyClass) }
         val items = ArrayList<Item>()
         for (d in c.declarations) when (d) {
@@ -120,6 +127,27 @@ class ClassLowering : GoktLowering {
         for (item in items) if (item is Item.FieldInit) item.field.initializer = null
         for (item in items) if (item is Item.DelegateInit) item.field.initializer = null
         c.declarations.removeAll { it is IrAnonymousInitializer }
+    }
+
+    /**
+     * The `init { }` blocks of [c], a companion object or an enum entry body, become functions of origin [GoktOrigins.INIT_BLOCK] at the same place (P-21): the
+     * later passes lower function bodies, and the code generator prints the statements of each where the block was, in order with the property initialisers.
+     */
+    private fun initBlocksToFunctions(c: IrClass, ctx: GoktContext) {
+        for ((i, d) in c.declarations.withIndex().toList()) {
+            if (d !is IrAnonymousInitializer) continue
+            val fn = ctx.irBuiltIns.irFactory.buildFun {
+                name = Name.identifier("<init-block>")
+                origin = GoktOrigins.INIT_BLOCK
+                visibility = DescriptorVisibilities.PRIVATE
+                returnType = ctx.irBuiltIns.unitType
+                startOffset = d.startOffset
+                endOffset = d.endOffset
+            }
+            fn.parent = c
+            fn.body = d.body
+            c.declarations[i] = fn
+        }
     }
 
     private fun expand(item: Item, c: IrClass, ctor: IrConstructor, ctx: GoktContext): List<IrStatement> = when (item) {

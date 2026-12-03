@@ -28,6 +28,12 @@ func NewBoxItem_2(id int) *BoxItem_2 {
 	return &BoxItem_2{Id: id}
 }
 
+//line nested_collision.kt:2:5
+func init() {
+//line nested_collision.kt:2:5
+	rt.RegisterClassName(new(BoxItem_2), "Item")
+}
+
 type BoxItem struct {
 	Label string
 }
@@ -52,6 +58,12 @@ type SourceConfig struct {
 func NewSourceConfig(path string) *SourceConfig {
 //line nested_collision.kt:8:17
 	return &SourceConfig{Path: path}
+}
+
+//line nested_collision.kt:8:5
+func init() {
+//line nested_collision.kt:8:5
+	rt.RegisterClassName(new(SourceConfig), "Config")
 }
 
 //line nested_collision.kt:12:1

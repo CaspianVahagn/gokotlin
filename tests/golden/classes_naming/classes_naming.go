@@ -104,6 +104,12 @@ func (h *hidden) Twice() int {
 	return h.V * 2
 }
 
+//line classes_naming.kt:21:1
+func init() {
+//line classes_naming.kt:21:1
+	rt.RegisterClassName(new(hidden), "Hidden")
+}
+
 //line classes_naming.kt:25:1
 func UseHidden() int {
 //line classes_naming.kt:25:42

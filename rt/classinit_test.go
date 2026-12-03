@@ -53,17 +53,93 @@ func TestClassInitConcurrentUsesWait(t *testing.T) {
 	}
 }
 
-func TestClassInitPanicRetries(t *testing.T) {
-	var ci ClassInit
+func TestClassInitPanicIsExceptionInInitializerError(t *testing.T) {
+	ci := ClassInit{Name: "Config"}
 	n := 0
-	func() {
-		defer func() { _ = recover() }()
-		ci.Run(func() { n++; panic("boom") })
-	}()
-	ci.Run(func() { n++ })
-	ci.Run(func() { n++ })
-	if n != 2 {
-		t.Errorf("ran %d times, want 2 (the panic left the class uninitialised, the retry finished it)", n)
+	boom := NewIllegalStateException(Ptr("boom"), nil)
+	// the first use: ExceptionInInitializerError, the exception is its cause and there is no message
+	first, ok := recovered(func() { ci.Run(func() { n++; panic(boom) }) }).(ExceptionInInitializerError)
+	if !ok {
+		t.Fatalf("the first use did not panic with ExceptionInInitializerError")
+	}
+	if first.Cause() != Throwable(boom) || first.Message() != nil {
+		t.Errorf("cause = %v, message = %v; want the thrown exception and no message", first.Cause(), first.Message())
+	}
+	// every later use: NoClassDefFoundError, and the initialiser is not run again
+	for range 2 {
+		second, ok := recovered(func() { ci.Run(func() { n++ }) }).(NoClassDefFoundError)
+		if !ok {
+			t.Fatalf("a later use did not panic with NoClassDefFoundError")
+		}
+		if got, want := second.Error(), "NoClassDefFoundError: Could not initialize class Config"; got != want {
+			t.Errorf("message = %q, want %q", got, want)
+		}
+	}
+	if n != 1 {
+		t.Errorf("the initialiser ran %d times, want 1", n)
+	}
+}
+
+func TestClassInitErrorIsNotWrapped(t *testing.T) {
+	var ci ClassInit
+	e := NewNotImplementedErrorDefault()
+	if got := recovered(func() { ci.Run(func() { panic(e) }) }); got != any(e) {
+		t.Errorf("an Error of the initialiser was thrown as %v, want itself", got)
+	}
+	// a Go runtime error is the Kotlin exception of its kind, wrapped
+	var ci2 ClassInit
+	if _, ok := recovered(func() { ci2.Run(func() { var p *int; _ = *p }) }).(ExceptionInInitializerError); !ok {
+		t.Errorf("a nil dereference in the initialiser is not an ExceptionInInitializerError")
+	}
+}
+
+func TestClassInitConcurrentUseAfterFailure(t *testing.T) {
+	// the goroutines that wait for a failing initialiser see NoClassDefFoundError, not a second run
+	ci := ClassInit{Name: "C"}
+	var runs atomic32
+	var wg sync.WaitGroup
+	results := make([]any, 6)
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i] = recovered(func() { ci.Run(func() { runs.add(); panic(NewIllegalStateException(nil, nil)) }) })
+		}()
+	}
+	wg.Wait()
+	first := 0
+	for _, r := range results {
+		switch r.(type) {
+		case ExceptionInInitializerError:
+			first++
+		case NoClassDefFoundError:
+		default:
+			t.Errorf("a use panicked with %T", r)
+		}
+	}
+	if first != 1 || runs.get() != 1 {
+		t.Errorf("%d uses saw ExceptionInInitializerError and the initialiser ran %d times, want 1 and 1", first, runs.get())
+	}
+}
+
+func TestClassInitSelfUseDuringFailingInitialiser(t *testing.T) {
+	// the initialising goroutine that uses the class again is not blocked, and its failure is still the one of the initialiser
+	var ci ClassInit
+	var init func()
+	init = func() {
+		ci.Run(init)
+		panic(NewIllegalStateException(nil, nil))
+	}
+	if _, ok := recovered(func() { ci.Run(init) }).(ExceptionInInitializerError); !ok {
+		t.Errorf("the failing initialiser that used its own class did not give ExceptionInInitializerError")
+	}
+}
+
+func BenchmarkClassInitInitialised(b *testing.B) {
+	var ci ClassInit
+	ci.Run(func() {})
+	for range b.N {
+		ci.Run(func() {})
 	}
 }
 

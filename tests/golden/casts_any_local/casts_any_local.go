@@ -47,6 +47,12 @@ func (a *ABase) V() int {
 	return a.v_
 }
 
+//line casts_any_local.kt:1:1
+func init() {
+//line casts_any_local.kt:1:1
+	rt.RegisterClassName(new(ABase), "A")
+}
+
 //line casts_any_local.kt:3:1
 type B struct {
 	ABase

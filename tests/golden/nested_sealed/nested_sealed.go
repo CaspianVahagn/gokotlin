@@ -25,6 +25,12 @@ func initLookup(l *LookupBase) {}
 //line nested_sealed.kt:1:1
 func (l *LookupBase) isLookup() {}
 
+//line nested_sealed.kt:1:1
+func init() {
+//line nested_sealed.kt:1:1
+	rt.RegisterClassName(new(LookupBase), "Lookup")
+}
+
 //line nested_sealed.kt:2:5
 type LookupFound struct {
 	LookupBase
@@ -43,6 +49,12 @@ func NewLookupFound(value int) *LookupFound {
 	f.Value = value
 //line nested_sealed.kt:2:16
 	return f
+}
+
+//line nested_sealed.kt:2:5
+func init() {
+//line nested_sealed.kt:2:5
+	rt.RegisterClassName(new(LookupFound), "Found")
 }
 
 //line nested_sealed.kt:3:5
@@ -123,6 +135,12 @@ func NewLookupMissing() *LookupMissing {
 	return m
 }
 
+//line nested_sealed.kt:4:5
+func init() {
+//line nested_sealed.kt:4:5
+	rt.RegisterClassName(new(LookupMissing), "Missing")
+}
+
 type Shape interface {
 	isShape()
 }
@@ -139,6 +157,12 @@ func NewShapeCircle(r int) *ShapeCircle {
 }
 
 //line nested_sealed.kt:8:5
+func init() {
+//line nested_sealed.kt:8:5
+	rt.RegisterClassName(new(ShapeCircle), "Circle")
+}
+
+//line nested_sealed.kt:8:5
 func (c *ShapeCircle) isShape() {}
 
 //line nested_sealed.kt:9:5
@@ -148,6 +172,12 @@ type shapeUnit struct{}
 func newShapeUnit() *shapeUnit {
 //line nested_sealed.kt:9:5
 	return &shapeUnit{}
+}
+
+//line nested_sealed.kt:9:5
+func init() {
+//line nested_sealed.kt:9:5
+	rt.RegisterClassName(new(shapeUnit), "Unit")
 }
 
 //line nested_sealed.kt:9:5

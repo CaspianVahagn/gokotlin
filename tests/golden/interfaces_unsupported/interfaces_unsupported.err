@@ -1,1 +1,1 @@
-interfaces_unsupported.kt:7:16: error: unsupported: SAM conversion of a lambda to `Check` (only a `fun interface` of the user's code with one non-generic abstract method and nothing else; P-09, Q87)
+interfaces_unsupported.kt:3:5: error: unsupported: generic member tag of Check: a Go method and a Go interface method cannot have type parameters, and a lifted package function cannot dispatch virtually, so a generic member must be a final member of a final class (ADR-0003)

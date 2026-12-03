@@ -59,6 +59,12 @@ func NewAnimal() Animal {
 //line default_tostring.kt:7:1
 func (a *AnimalBase) isAnimal() {}
 
+//line default_tostring.kt:7:1
+func init() {
+//line default_tostring.kt:7:1
+	rt.RegisterClassName(new(AnimalBase), "Animal")
+}
+
 //line default_tostring.kt:8:1
 type Dog struct {
 	AnimalBase

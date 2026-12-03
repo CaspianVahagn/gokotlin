@@ -1,0 +1,13 @@
+false
+false
+caught: lateinit property config has not been initialized
+true
+config=prod
+r2
+prod!
+caught: lateinit property local has not been initialized
+xn
+xy
+counter=late
+counter=later
+lateinit property never has not been initialized

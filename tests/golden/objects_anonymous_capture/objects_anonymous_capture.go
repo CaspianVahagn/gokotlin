@@ -63,6 +63,13 @@ func (b *BaseBase) Describe() string {
 	return "base " + strconv.Itoa(b.start_)
 }
 
+//line objects_anonymous_capture.kt:9:1
+func init() {
+//line objects_anonymous_capture.kt:9:1
+	rt.RegisterClassName(new(BaseBase), "Base")
+}
+
+//line objects_anonymous_capture.kt:13:1
 type Owner struct {
 	Name  string
 	Calls int
@@ -165,6 +172,13 @@ func (s *ShapeBase) Named() Named {
 	return newNamedObj1(s)
 }
 
+//line objects_anonymous_capture.kt:57:1
+func init() {
+//line objects_anonymous_capture.kt:57:1
+	rt.RegisterClassName(new(ShapeBase), "Shape")
+}
+
+//line objects_anonymous_capture.kt:65:1
 type Square struct {
 	ShapeBase
 }

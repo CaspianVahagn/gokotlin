@@ -1,2 +1,2 @@
-enums_unsupported.kt:3:9: error: unsupported: enum entry ADD declares its own property extra (P-09: an entry body can override or add functions and override properties)
-enums_unsupported.kt:7:9: error: unsupported: enum entry SUB has an init block (P-09: an entry body can override or add functions and override properties)
+enums_unsupported.kt:3:9: error: unsupported: enum entry ADD has the delegated property extra (P-09, P-21: an entry body can override or add functions and properties; an inner class, a delegated or lateinit property is not supported)
+enums_unsupported.kt:7:18: error: unsupported: enum entry SUB has the lateinit property note (P-09, P-21: an entry body can override or add functions and properties; an inner class, a delegated or lateinit property is not supported)

@@ -136,6 +136,13 @@ func (n *NodeBase) Count_String(x string) string {
 	return x
 }
 
+//line inheritance_members.kt:1:1
+func init() {
+//line inheritance_members.kt:1:1
+	rt.RegisterClassName(new(NodeBase), "Node")
+}
+
+//line inheritance_members.kt:22:1
 type Leaf struct {
 	NodeBase
 	label_   string
@@ -236,6 +243,13 @@ func (m *MidBase) Label() string {
 	return "mid" + strconv.Itoa(m.Id())
 }
 
+//line inheritance_members.kt:27:1
+func init() {
+//line inheritance_members.kt:27:1
+	rt.RegisterClassName(new(MidBase), "Mid")
+}
+
+//line inheritance_members.kt:32:1
 type Top struct {
 	MidBase
 }

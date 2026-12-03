@@ -256,7 +256,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun backingVariable(p: IrProperty, field: org.jetbrains.kotlin.ir.declarations.IrField, decls: MutableList<GoDecl>) {
             val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = goType(p, field.type) ?: return
-            val initExpr = field.initializer?.expression ?: run { unsupported(p, if (p.isLateinit) "top-level lateinit property ${p.name} (P-09: a lateinit property must be a member of a class, where its read is checked)" else "property ${p.name} without an initializer"); return }
+            // a top-level `lateinit var` is the holder `rt.Lateinit[T]`: its reads and writes check and mark it (P-21, Q193)
+            if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p)); return }
+            val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
             val natural = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init)
@@ -264,6 +266,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p))
             else VarDecl(name, goType, init, pos(p))
         }
+
+        /** `rt.Lateinit[T]`: the Go type of a top-level or local `lateinit var` of the Go type [t] (P-21, Q193). */
+        private fun lateinitType(t: GoType): GoType = GoType.Named(imports.use(Templates.RT), "Lateinit", listOf(t))
+
+        /** `x.Get("x")` / `x.Set(v)` / `x.IsSet()`: a method of the holder [holder] of a `lateinit var` that is not a class member. */
+        private fun lateinitCall(holder: GoExpr, method: String, args: List<GoExpr>, p: SourcePos?): GoExpr =
+            Call(Selector(if (holder is Star) Paren(holder, p) else holder, method, p), args, pos = p)
+
+        /** The `lateinit var` of a package (top-level), whose holder is a package variable. */
+        private fun isTopLevelLateinit(p: IrProperty): Boolean = p.isLateinit && p.parent is IrFile
 
         /** `func() T { statements; return v }()`: the initializer of a property that needs statements (see [GoktOrigins.INIT_FUNC]). */
         private fun initFunc(b: IrBlock): GoExpr? {
@@ -615,6 +627,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun setValue(e: IrSetValue): GoStmt? {
             val v = (if (lists.isPrivate(e.symbol)) listValue(e.value) else exprAs(e.value, e.symbol.owner.type)) ?: return null
             val target = classes.capturedRead(e, e.symbol.owner) ?: Ident(local(e, e.symbol.owner) ?: return null)
+            if ((e.symbol.owner as? IrVariable)?.isLateinit == true) return ExprStmt(lateinitCall(target, "Set", listOf(v), pos(e)), pos(e))
             return assignment(target, e.origin, e.value, v, pos(e)) { (it as? IrGetValue)?.symbol == e.symbol }
         }
 
@@ -665,6 +678,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     val v = expr(value) ?: return null
                     classes.lazyCompanionWrite(kind.property, v, c)?.let { return it }
                     val n = propertyName(c, kind.property) ?: return null
+                    if (isTopLevelLateinit(kind.property)) return ExprStmt(lateinitCall(QualifiedName.expr(n), "Set", listOf(v), p), p)
                     return assignment(QualifiedName.expr(n), c.origin, value, v, p) { a -> (a as? IrCall)?.let { Builtins.classify(it.symbol.owner, it.arguments.size) } == CalleeKind.PropertyRead(kind.property) }
                 }
                 is CalleeKind.GoIntrinsic -> if (kind.spec.isStatement) return intrinsicStatement(c, c.symbol.owner, kind.spec, p)
@@ -721,6 +735,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun packageVariable(e: IrElement, f: org.jetbrains.kotlin.ir.declarations.IrField): String? {
             if (f.parent !is IrFile && (f.parent as? IrClass)?.isCompanion != true) { unsupported(e, "field access of ${f.name} outside of its class"); return null }
             val property = f.correspondingPropertySymbol?.owner ?: run { unsupported(e, "field ${f.name} without a property"); return null }
+            // the field of a lazy companion's property is its unexported variable, the exported name is the accessor (P-09, Q92)
+            (f.parent as? IrClass)?.takeIf { it.isCompanion && names.lazyCompanion(it) && !property.isConst }?.let { return names.companionValue(property)?.let { v -> ident(e, v) } ?: run { unsupported(e, "property ${property.name} has no Go variable"); null } }
             return propertyName(e, property)
         }
 
@@ -737,6 +753,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 return
             }
             val name = local(v, v) ?: return
+            // a local `lateinit var` is the holder `rt.Lateinit[T]` (P-21, Q193)
+            if (v.isLateinit) {
+                out += VarStmt(name, lateinitType(goType(v, v.type) ?: return), null, pos(v))
+                if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
+                return
+            }
             val private = lists.isPrivate(v.symbol)
             val type = (if (private) (TypeMapper.map(v.type) as? GoType.Pointer)?.elem else null) ?: goType(v, v.type) ?: return
             val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
@@ -1198,7 +1220,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrGetField -> if (isInstanceField(e.symbol.owner)) classes.fieldTarget(e) else packageVariable(e, e.symbol.owner)?.let { QualifiedName.expr(it, p) }
                 is IrGetObjectValue -> if (TypeMapper.isUnit(e.type)) CompositeLit(GoType.Struct(), emptyList(), p) else classes.objectValue(e) // `Unit` as a value is `struct{}{}` (D9)
                 is IrVararg -> { unsupported(e, "vararg outside of a call"); null }
-                is IrGetValue -> classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
+                is IrGetValue -> if ((e.symbol.owner as? IrVariable)?.isLateinit == true) {
+                    (classes.capturedRead(e, e.symbol.owner) ?: local(e, e.symbol.owner)?.let { Ident(it, p) })?.let { lateinitCall(it, "Get", listOf(BasicLit.string(e.symbol.owner.let { d -> (d as IrVariable).name.asString() }, p)), p) }
+                } else classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
                 } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
                 is IrCall -> call(e)?.let { optResult(e, it) }
@@ -1740,6 +1764,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
             classes.isInitializedCall(c)?.let { return it }
+            classes.companionMemberCall(c)?.let { return it }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
             if (classes.isMember(callee) && !(callee.isFakeOverride && Builtins.intrinsic(callee) != null)) return classes.call(c)
             if (callee.name.asString() == "CHECK_NOT_NULL" && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.internal.ir") return notNull(c)
@@ -1782,7 +1807,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     sliceOf(args.singleOrNull() as? IrVararg, type, p)
                 }
                 is CalleeKind.ArrayOp -> arrayOp(c, kind, p)
-                is CalleeKind.PropertyRead -> classes.lazyCompanionRead(kind.property, c) ?: propertyName(c, kind.property)?.let { QualifiedName.expr(it, p) }
+                is CalleeKind.PropertyRead -> classes.lazyCompanionRead(kind.property, c) ?: propertyName(c, kind.property)?.let { n ->
+                    if (isTopLevelLateinit(kind.property)) lateinitCall(QualifiedName.expr(n, p), "Get", listOf(BasicLit.string(kind.property.name.asString(), p)), p) else QualifiedName.expr(n, p)
+                }
                 is CalleeKind.PropertyWrite -> { unsupported(c, "assignment to ${kind.property.name} used as a value"); null }
                 is CalleeKind.Unsupported -> { unsupported(c, kind.what); null }
             }

@@ -1,13 +1,10 @@
 enum class Op {
     ADD {
-        val extra = 1
+        val extra by lazy { 1 }
         override fun apply(a: Int, b: Int) = a + b + extra
     },
     SUB {
-        init {
-            println("sub")
-        }
-
+        lateinit var note: String
         override fun apply(a: Int, b: Int) = a - b
     };
 

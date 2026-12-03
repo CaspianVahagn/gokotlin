@@ -76,6 +76,13 @@ func (b *BaseBase) LabelOf() string {
 	return b.self.Label(4)
 }
 
+//line extensions_members.kt:1:1
+func init() {
+//line extensions_members.kt:1:1
+	rt.RegisterClassName(new(BaseBase), "Base")
+}
+
+//line extensions_members.kt:11:1
 type Derived struct {
 	BaseBase
 }

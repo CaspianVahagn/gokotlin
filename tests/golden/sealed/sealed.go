@@ -94,6 +94,12 @@ func newNil() *nil_ {
 }
 
 //line sealed.kt:7:1
+func init() {
+//line sealed.kt:7:1
+	rt.RegisterClassName(new(nil_), "Nil")
+}
+
+//line sealed.kt:7:1
 func (n *nil_) isExpr() {}
 
 //line sealed.kt:7:1
@@ -213,6 +219,13 @@ func (t *TokenBase) Where() string {
 	return "at " + strconv.Itoa(t.pos_)
 }
 
+//line sealed.kt:37:1
+func init() {
+//line sealed.kt:37:1
+	rt.RegisterClassName(new(TokenBase), "Token")
+}
+
+//line sealed.kt:41:1
 type Word struct {
 	TokenBase
 	Text string

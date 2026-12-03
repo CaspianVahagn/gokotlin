@@ -36,6 +36,12 @@ func NewBox() Box {
 //line nested_marker_clash.kt:1:1
 func (b *BoxBase) isBox() {}
 
+//line nested_marker_clash.kt:1:1
+func init() {
+//line nested_marker_clash.kt:1:1
+	rt.RegisterClassName(new(BoxBase), "Box")
+}
+
 //line nested_marker_clash.kt:2:5
 type BoxItem_2 interface {
 	isBoxItem_2()
@@ -75,6 +81,12 @@ func (i *BoxItem_2Base) Id() int {
 	return i.id_
 }
 
+//line nested_marker_clash.kt:2:5
+func init() {
+//line nested_marker_clash.kt:2:5
+	rt.RegisterClassName(new(BoxItem_2Base), "Item")
+}
+
 type BoxItem interface {
 	isBoxItem()
 	Label() string
@@ -111,6 +123,12 @@ func (b *BoxItemBase) isBoxItem() {}
 func (b *BoxItemBase) Label() string {
 //line nested_marker_clash.kt:5:20
 	return b.label_
+}
+
+//line nested_marker_clash.kt:5:1
+func init() {
+//line nested_marker_clash.kt:5:1
+	rt.RegisterClassName(new(BoxItemBase), "BoxItem")
 }
 
 //line nested_marker_clash.kt:7:1

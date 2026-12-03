@@ -113,6 +113,12 @@ func (h *hidden) Iterator() rt.Iterator[string] {
 	return NewWordIt([]string{"a", "b"})
 }
 
+//line iterable_values.kt:29:1
+func init() {
+//line iterable_values.kt:29:1
+	rt.RegisterClassName(new(hidden), "Hidden")
+}
+
 //line iterable_values.kt:33:1
 func Total(xs rt.Iterable[int]) int {
 	sum := 0

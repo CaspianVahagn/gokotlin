@@ -45,7 +45,7 @@ var configDefaultValue string
 var configCountValue int
 
 //line companion_lazy_init.kt:7:5
-var configClassInit rt.ClassInit
+var configClassInit = rt.ClassInit{Name: "Config"}
 
 //line companion_lazy_init.kt:7:5
 func initConfigCompanion() {
@@ -112,7 +112,7 @@ func SecondHello() string {
 var secondTagValue string
 
 //line companion_lazy_init.kt:22:5
-var secondClassInit rt.ClassInit
+var secondClassInit = rt.ClassInit{Name: "Second"}
 
 //line companion_lazy_init.kt:22:5
 func initSecondCompanion() {
@@ -144,7 +144,7 @@ func NewThird(id int) *Third {
 var thirdBootValue string
 
 //line companion_lazy_init.kt:29:5
-var thirdClassInit rt.ClassInit
+var thirdClassInit = rt.ClassInit{Name: "Third"}
 
 //line companion_lazy_init.kt:29:5
 func initThirdCompanion() {
@@ -174,7 +174,7 @@ func newRegistry() *Registry {
 var registryInstanceValue *Registry
 
 //line companion_lazy_init.kt:35:5
-var registryClassInit rt.ClassInit
+var registryClassInit = rt.ClassInit{Name: "Registry"}
 
 //line companion_lazy_init.kt:35:5
 func initRegistryCompanion() {

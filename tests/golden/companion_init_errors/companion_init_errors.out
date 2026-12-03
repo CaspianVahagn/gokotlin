@@ -1,0 +1,18 @@
+start
+config init
+make tag
+make label
+second init 5
+tag:6:10
+6
+a
+risky
+first: boom true null
+second: Could not initialize class Broken
+third: true true
+guarded init
+guarded: true bad init
+again: Could not initialize class Guarded
+risky
+object: boom
+object again: Could not initialize class Cfg

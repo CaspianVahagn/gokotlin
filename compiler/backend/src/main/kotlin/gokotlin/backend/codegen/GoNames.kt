@@ -1,6 +1,7 @@
 package gokotlin.backend.codegen
 
 import gokotlin.backend.Builtins
+import gokotlin.backend.GoktOrigins
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
@@ -263,6 +264,12 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The setter function of the `var` [p] of a lazy companion. */
     fun companionSetter(p: IrProperty): String? = q(p, propParts[PropPart(p, "setter")])
 
+    /** The struct type that makes the companion [comp] a value of the interfaces it implements (`pCompanionType`); null for a companion without supertypes (P-21, Q193). */
+    fun companionType(comp: IrClass): String? = q(comp, objectParts[ObjectPart(comp, "wtype")])
+
+    /** The package variable that holds that value (`PCompanion`); null for a companion without supertypes. */
+    fun companionObject(comp: IrClass): String? = q(comp, objectParts[ObjectPart(comp, "wvalue")])
+
     /** The `rt.ClassInit` variable of the lazy companion [comp]. */
     fun companionInitVar(comp: IrClass): String? = objectParts[ObjectPart(comp, "clinit")]
 
@@ -278,8 +285,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** The unexported variable that holds the value of a lazy object (`counterValue`); null for a constant object. */
     fun objectInstance(c: IrClass): String? = objectParts[ObjectPart(c, "instance")]
 
-    /** The `sync.Once` that runs the constructor of a lazy object (`counterOnce`); null for a constant object. */
-    fun objectOnce(c: IrClass): String? = objectParts[ObjectPart(c, "once")]
+    /** The `rt.ClassInit` that runs the constructor of a lazy object once, on its first use (`counterClassInit`); null for a constant object. */
+    fun objectClassInit(c: IrClass): String? = objectParts[ObjectPart(c, "clinit")]
 
     /** The Go name of the constructor function of [c] (`NewPoint`; `newPoint` when the class or the constructor is not public). */
     fun constructor(c: IrConstructor): String? = q(c, constructors[c])
@@ -454,13 +461,13 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /**
      * The package names of an object: its value (`Counter`, the variable of a constant object or the accessor of a lazy one) and, for a lazy
-     * object, `counterValue` and `counterOnce`. Decided by [objectHasConstInit] on the constructors after the lowerings.
+     * object, `counterValue` and `counterClassInit`. Decided by [objectHasConstInit] on the constructors after the lowerings.
      */
     private fun objectEntries(c: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
         out += Entry(ObjectPart(c, "global"), false, base, GoNameRules.withCase(base, exported), emptyList())
         if (objectHasConstInit(c)) return
         out += Entry(ObjectPart(c, "instance"), false, base + "Value", GoNameRules.withCase(base + "Value", false), emptyList())
-        out += Entry(ObjectPart(c, "once"), false, base + "Once", GoNameRules.withCase(base + "Once", false), emptyList())
+        out += Entry(ObjectPart(c, "clinit"), false, base + "ClassInit", GoNameRules.withCase(base + "ClassInit", false), emptyList())
     }
 
     /**
@@ -469,13 +476,18 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
      */
     private fun companionEntries(comp: IrClass, base: String, exported: Boolean, out: MutableList<Entry>) {
         val lazy = isLazyCompanion(comp)
+        // a companion that implements an interface is a value of it: the struct `pCompanionType` and the variable `PCompanion` (P-21, Q193)
+        if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" }) {
+            out += Entry(ObjectPart(comp, "wtype"), false, base + "CompanionType", GoNameRules.withCase(base + "CompanionType", false), emptyList())
+            out += Entry(ObjectPart(comp, "wvalue"), false, base + "Companion", GoNameRules.withCase(base + "Companion", exported), emptyList())
+        }
         if (lazy) {
             lazyCompanions += comp
             out += Entry(ObjectPart(comp, "clinit"), false, base + "ClassInit", GoNameRules.withCase(base + "ClassInit", false), emptyList())
             out += Entry(ObjectPart(comp, "clinitfn"), true, "init" + base.replaceFirstChar { it.uppercaseChar() } + "Companion", "init" + base.replaceFirstChar { it.uppercaseChar() } + "Companion", emptyList())
         }
         for (d in comp.declarations) when (d) {
-            is IrSimpleFunction -> if (!d.isFakeOverride) {
+            is IrSimpleFunction -> if (!d.isFakeOverride && d.origin != GoktOrigins.INIT_BLOCK) {
                 val n = base + pascal(d.name.asString())
                 val params = d.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) }
                 out += Entry(d, true, n, GoNameRules.withCase(n, exported && exported(d)), params)
@@ -513,6 +525,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             }
         }
         for (d in comp.declarations) if (d is IrProperty && !d.isFakeOverride && !d.isConst) d.backingField?.initializer?.acceptChildren(visitor, null)
+        // an `init { }` block is code that runs with the class (P-21, Q192)
+        if (comp.declarations.any { it is IrSimpleFunction && it.origin == GoktOrigins.INIT_BLOCK }) impure = true
         return impure
     }
 
@@ -540,7 +554,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** Key of the struct field of a captured value of an anonymous object (S3-17). */
     private data class CaptureKey(val cls: IrClass, val decl: IrDeclaration)
 
-    /** Keys of the package-level names of an object: `global`, `instance`, `once` (see [objectGlobal]). */
+    /** Keys of the package-level names of an object: `global`, `instance`, `clinit` (see [objectGlobal]). */
     private data class ObjectPart(val obj: IrClass, val part: String)
 
     /**
@@ -571,8 +585,15 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
                 out += Entry(f, true, n, n, f.parameters.filter { it.kind == IrParameterKind.Regular }.map { typeName(it.type) })
             }
             for (d in ec.declarations) when (d) {
-                is IrSimpleFunction -> if (!d.isFakeOverride) member(d, GoNameRules.sanitize(d.name.asString()))
-                is IrProperty -> if (!d.isFakeOverride) for (a in listOfNotNull(d.getter, d.setter)) if (a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) member(a, GoNameRules.sanitize(d.name.asString()))
+                is IrSimpleFunction -> if (!d.isFakeOverride && d.origin != GoktOrigins.INIT_BLOCK) member(d, GoNameRules.sanitize(d.name.asString()))
+                is IrProperty -> if (!d.isFakeOverride) {
+                    for (a in listOfNotNull(d.getter, d.setter)) if (a.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) member(a, GoNameRules.sanitize(d.name.asString()))
+                    // the state of an entry body is a package variable of the entry: `opAddExtra` (P-21, Q193)
+                    if (isEntryVariable(d)) {
+                        val n = lower + pascal(e.name.asString()) + GoNameRules.sanitize(d.name.asString()).replaceFirstChar { it.uppercaseChar() }
+                        out += Entry(d, false, n, n, emptyList())
+                    }
+                }
                 else -> {}
             }
         }
@@ -890,3 +911,10 @@ object QualifiedName {
 
 /** The Go methods of `rt.ThrowableBase` and the `Kind()` of every exception class (ADR-0006): a member of an exception subclass cannot have these names (Q116). */
 private val EXCEPTION_METHODS = setOf("Kind", "Message", "Cause", "Stack", "Unwrap", "Error", "String", "AddSuppressed", "Suppressed")
+
+/**
+ * True when the property [p] of an enum entry body is a package variable of that entry (P-21, Q193): it has a backing field and is either the entry's own
+ * property or an override of a `var` (a `val` that overrides a member keeps the value of its initialiser in the dispatching method, P-09).
+ */
+fun isEntryVariable(p: IrProperty): Boolean = p.backingField != null && !p.isFakeOverride && !p.isDelegated && !p.isLateinit && (p.getter?.overriddenSymbols.isNullOrEmpty() || p.setter != null) &&
+    (p.parent as? IrClass)?.kind == ClassKind.ENUM_ENTRY

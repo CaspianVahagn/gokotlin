@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"sync"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -129,6 +128,8 @@ type config struct {
 func newConfig() *config {
 //line delegation.kt:25:1
 	c := &config{}
+//line delegation.kt:25:1
+	configValue = c
 	c.level_ = rt.NewLazy(func() int {
 		fmt.Println("config")
 		return 3
@@ -144,17 +145,23 @@ func (c *config) Level() int {
 }
 
 //line delegation.kt:25:1
+func init() {
+//line delegation.kt:25:1
+	rt.RegisterClassName(new(config), "Config")
+}
+
+//line delegation.kt:25:1
 var configValue *config
 
 //line delegation.kt:25:1
-var configOnce sync.Once
+var configClassInit = rt.ClassInit{Name: "Config"}
 
 //line delegation.kt:25:1
 func Config() *config {
 //line delegation.kt:25:1
-	configOnce.Do(func() {
+	configClassInit.Run(func() {
 //line delegation.kt:25:1
-		configValue = newConfig()
+		newConfig()
 	})
 //line delegation.kt:25:1
 	return configValue

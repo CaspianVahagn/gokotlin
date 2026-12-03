@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"strconv"
-	"sync"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -25,6 +24,12 @@ func initResult(r *ResultBase) {}
 
 //line data_object_sealed.kt:1:1
 func (r *ResultBase) isResult() {}
+
+//line data_object_sealed.kt:1:1
+func init() {
+//line data_object_sealed.kt:1:1
+	rt.RegisterClassName(new(ResultBase), "Result")
+}
 
 //line data_object_sealed.kt:2:5
 type ResultOk struct {
@@ -99,6 +104,8 @@ func newResultNone() *resultNone {
 //line data_object_sealed.kt:3:5
 	n.ResultBase.self = n
 //line data_object_sealed.kt:3:5
+	resultNoneValue = n
+//line data_object_sealed.kt:3:5
 	initResult(&n.ResultBase)
 //line data_object_sealed.kt:3:5
 	return n
@@ -120,14 +127,14 @@ func (n *resultNone) HashCode() int {
 var resultNoneValue *resultNone
 
 //line data_object_sealed.kt:3:5
-var resultNoneOnce sync.Once
+var resultNoneClassInit = rt.ClassInit{Name: "None"}
 
 //line data_object_sealed.kt:3:5
 func ResultNone() *resultNone {
 //line data_object_sealed.kt:3:5
-	resultNoneOnce.Do(func() {
+	resultNoneClassInit.Run(func() {
 //line data_object_sealed.kt:3:5
-		resultNoneValue = newResultNone()
+		newResultNone()
 	})
 //line data_object_sealed.kt:3:5
 	return resultNoneValue
@@ -145,23 +152,31 @@ func newResultPlain() *resultPlain {
 //line data_object_sealed.kt:4:5
 	p.ResultBase.self = p
 //line data_object_sealed.kt:4:5
+	resultPlainValue = p
+//line data_object_sealed.kt:4:5
 	initResult(&p.ResultBase)
 //line data_object_sealed.kt:4:5
 	return p
 }
 
 //line data_object_sealed.kt:4:5
+func init() {
+//line data_object_sealed.kt:4:5
+	rt.RegisterClassName(new(resultPlain), "Plain")
+}
+
+//line data_object_sealed.kt:4:5
 var resultPlainValue *resultPlain
 
 //line data_object_sealed.kt:4:5
-var resultPlainOnce sync.Once
+var resultPlainClassInit = rt.ClassInit{Name: "Plain"}
 
 //line data_object_sealed.kt:4:5
 func ResultPlain() *resultPlain {
 //line data_object_sealed.kt:4:5
-	resultPlainOnce.Do(func() {
+	resultPlainClassInit.Run(func() {
 //line data_object_sealed.kt:4:5
-		resultPlainValue = newResultPlain()
+		newResultPlain()
 	})
 //line data_object_sealed.kt:4:5
 	return resultPlainValue

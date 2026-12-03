@@ -192,6 +192,13 @@ func (b *BaseBase) Show() string {
 	return "id=" + b.Id()
 }
 
+//line lateinit_check.kt:17:1
+func init() {
+//line lateinit_check.kt:17:1
+	rt.RegisterClassName(new(BaseBase), "Base")
+}
+
+//line lateinit_check.kt:22:1
 type Derived struct {
 	BaseBase
 }

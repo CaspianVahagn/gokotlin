@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"strconv"
-	"sync"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -33,6 +32,12 @@ func (c *counter) Inc() int {
 }
 
 //line objects.kt:6:1
+func init() {
+//line objects.kt:6:1
+	rt.RegisterClassName(new(counter), "Counter")
+}
+
+//line objects.kt:6:1
 var Counter = newCounter()
 
 //line objects.kt:14:1
@@ -44,6 +49,8 @@ type lazy struct {
 func newLazy() *lazy {
 //line objects.kt:14:1
 	l := &lazy{}
+//line objects.kt:14:1
+	lazyValue = l
 	l.Seven = Announce("Lazy")
 //line objects.kt:14:1
 	return l
@@ -56,17 +63,23 @@ func (l *lazy) Value() int {
 }
 
 //line objects.kt:14:1
+func init() {
+//line objects.kt:14:1
+	rt.RegisterClassName(new(lazy), "Lazy")
+}
+
+//line objects.kt:14:1
 var lazyValue *lazy
 
 //line objects.kt:14:1
-var lazyOnce sync.Once
+var lazyClassInit = rt.ClassInit{Name: "Lazy"}
 
 //line objects.kt:14:1
 func Lazy() *lazy {
 //line objects.kt:14:1
-	lazyOnce.Do(func() {
+	lazyClassInit.Run(func() {
 //line objects.kt:14:1
-		lazyValue = newLazy()
+		newLazy()
 	})
 //line objects.kt:14:1
 	return lazyValue
@@ -81,23 +94,31 @@ type derived struct {
 func newDerived() *derived {
 //line objects.kt:20:1
 	d := &derived{}
+//line objects.kt:20:1
+	derivedValue = d
 	d.Total = Lazy().Value() + 1
 //line objects.kt:20:1
 	return d
 }
 
 //line objects.kt:20:1
+func init() {
+//line objects.kt:20:1
+	rt.RegisterClassName(new(derived), "Derived")
+}
+
+//line objects.kt:20:1
 var derivedValue *derived
 
 //line objects.kt:20:1
-var derivedOnce sync.Once
+var derivedClassInit = rt.ClassInit{Name: "Derived"}
 
 //line objects.kt:20:1
 func Derived() *derived {
 //line objects.kt:20:1
-	derivedOnce.Do(func() {
+	derivedClassInit.Run(func() {
 //line objects.kt:20:1
-		derivedValue = newDerived()
+		newDerived()
 	})
 //line objects.kt:20:1
 	return derivedValue

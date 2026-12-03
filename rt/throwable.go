@@ -387,6 +387,87 @@ func NewNotImplementedErrorDefault() NotImplementedError {
 	return NewNotImplementedError(Ptr("An operation is not implemented."), nil)
 }
 
+// LinkageError is `LinkageError`, the JVM's base of the errors about a class that cannot be used (P-21, Q192): an Error, not an Exception.
+type LinkageError interface {
+	Error
+	isLinkageError()
+}
+
+// LinkageErrorBase is the struct of `LinkageError`; a subclass embeds it.
+type LinkageErrorBase struct{ ErrorBase }
+
+func (*LinkageErrorBase) isLinkageError() {}
+
+// Kind is the name of the Kotlin class.
+func (*LinkageErrorBase) Kind() string { return "LinkageError" }
+
+// NewLinkageError is `LinkageError(message, cause)`.
+func NewLinkageError(message *string, cause Throwable) LinkageError {
+	b := &LinkageErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewLinkageErrorCause is `LinkageError(cause)`: the message is the text of the cause.
+func NewLinkageErrorCause(cause Throwable) LinkageError {
+	return NewLinkageError(CauseMessage(cause), cause)
+}
+
+// ExceptionInInitializerError is what the first use of a class sees when its static initialiser (the initialisers and `init` blocks of a companion
+// object, or an object) threw an exception (P-21, Q192): the exception is its cause, the message is null. An Error that the initialiser threw is not wrapped.
+type ExceptionInInitializerError interface {
+	LinkageError
+	isExceptionInInitializerError()
+}
+
+// ExceptionInInitializerErrorBase is the struct of `ExceptionInInitializerError`; a subclass embeds it.
+type ExceptionInInitializerErrorBase struct{ LinkageErrorBase }
+
+func (*ExceptionInInitializerErrorBase) isExceptionInInitializerError() {}
+
+// Kind is the name of the Kotlin class.
+func (*ExceptionInInitializerErrorBase) Kind() string { return "ExceptionInInitializerError" }
+
+// NewExceptionInInitializerError is `ExceptionInInitializerError(message, cause)`.
+func NewExceptionInInitializerError(message *string, cause Throwable) ExceptionInInitializerError {
+	b := &ExceptionInInitializerErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewExceptionInInitializerErrorCause is `ExceptionInInitializerError(thrown)`: the exception is the cause and there is no message (unlike the other
+// `(cause)` constructors, which take the text of the cause).
+func NewExceptionInInitializerErrorCause(cause Throwable) ExceptionInInitializerError {
+	return NewExceptionInInitializerError(nil, cause)
+}
+
+// NoClassDefFoundError is what every use of a class sees after the first one, when the initialiser of the class has failed (P-21, Q192): the class
+// is not initialised again.
+type NoClassDefFoundError interface {
+	LinkageError
+	isNoClassDefFoundError()
+}
+
+// NoClassDefFoundErrorBase is the struct of `NoClassDefFoundError`; a subclass embeds it.
+type NoClassDefFoundErrorBase struct{ LinkageErrorBase }
+
+func (*NoClassDefFoundErrorBase) isNoClassDefFoundError() {}
+
+// Kind is the name of the Kotlin class.
+func (*NoClassDefFoundErrorBase) Kind() string { return "NoClassDefFoundError" }
+
+// NewNoClassDefFoundError is `NoClassDefFoundError(message, cause)`.
+func NewNoClassDefFoundError(message *string, cause Throwable) NoClassDefFoundError {
+	b := &NoClassDefFoundErrorBase{}
+	InitThrowable(&b.ThrowableBase, b, message, cause)
+	return b
+}
+
+// NewNoClassDefFoundErrorCause is `NoClassDefFoundError(cause)`: the message is the text of the cause.
+func NewNoClassDefFoundErrorCause(cause Throwable) NoClassDefFoundError {
+	return NewNoClassDefFoundError(CauseMessage(cause), cause)
+}
+
 // NullPointerException is `kotlin.NullPointerException`.
 type NullPointerException interface {
 	RuntimeException

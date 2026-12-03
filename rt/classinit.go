@@ -8,22 +8,39 @@ import (
 	"sync/atomic"
 )
 
-// ClassInit runs the static initialiser of a class once, on its first use (Kotlin's class initialisation, P-09, Q92): the initialisers of the properties of
-// a companion object whose effects the program can see. It differs from sync.Once in what Kotlin and the JVM do: the goroutine that is running the
-// initialiser and uses the class again (a property that reads another one, a companion function that the initialiser calls) is not blocked; it goes on
-// and sees the half-initialised state. Another goroutine waits until the initialiser is done.
+// ClassInit runs the static initialiser of a class once, on its first use (Kotlin's class initialisation, P-09, Q92; P-21): the initialisers and `init`
+// blocks of a companion object whose effects the program can see, and the constructor of an object. It differs from sync.Once in what Kotlin and the
+// JVM do:
 //
-// The zero value is ready to use. An initialiser that panics leaves the class uninitialised, so the next use runs it again.
+//   - the goroutine that is running the initialiser and uses the class again (a property that reads another one, a companion function that the
+//     initialiser calls, an object that reads itself) is not blocked; it goes on and sees the half-initialised state. Another goroutine waits until the
+//     initialiser is done;
+//   - an initialiser that panics with an Exception makes the first use throw `ExceptionInInitializerError` (the exception is its cause); an Error is
+//     thrown as it is. The class is then unusable: every later use throws `NoClassDefFoundError` ("Could not initialize class Name"), the initialiser is
+//     not run again.
+//
+// The zero value is ready to use; Name is the Kotlin name of the class, for the message of NoClassDefFoundError. After the initialisation Run costs one
+// atomic load.
 type ClassInit struct {
-	done  atomic.Bool
+	Name  string
+	state atomic.Uint32 // initPending, initDone or initFailed
 	mu    sync.Mutex
 	owner atomic.Uint64 // the goroutine that runs the initialiser, 0 when none does
 }
 
+const (
+	initPending uint32 = iota
+	initDone
+	initFailed
+)
+
 // Run runs f unless the class is initialised, or this goroutine is the one that is initialising it.
 func (c *ClassInit) Run(f func()) {
-	if c.done.Load() {
+	switch c.state.Load() {
+	case initDone:
 		return
+	case initFailed:
+		c.noClassDef()
 	}
 	id := goroutineID()
 	if c.owner.Load() == id {
@@ -31,13 +48,36 @@ func (c *ClassInit) Run(f func()) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.done.Load() {
+	switch c.state.Load() {
+	case initDone:
 		return
+	case initFailed:
+		c.noClassDef()
 	}
 	c.owner.Store(id)
 	defer c.owner.Store(0)
+	c.run(f)
+}
+
+// run runs the initialiser; what it panics with is the Kotlin exception of the panic, wrapped as the JVM does.
+func (c *ClassInit) run(f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			c.state.Store(initFailed)
+			t := ToThrowable(r)
+			if _, isError := t.(Error); isError {
+				panic(t)
+			}
+			panic(NewExceptionInInitializerErrorCause(t))
+		}
+	}()
 	f()
-	c.done.Store(true)
+	c.state.Store(initDone)
+}
+
+// noClassDef is the use of a class whose initialiser failed.
+func (c *ClassInit) noClassDef() {
+	panic(NewNoClassDefFoundError(Ptr("Could not initialize class "+c.Name), nil))
 }
 
 // goroutineID is the number of the calling goroutine, read from the header of its stack ("goroutine 18 [running]:"). It is only asked while a class is

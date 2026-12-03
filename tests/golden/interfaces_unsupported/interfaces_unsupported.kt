@@ -1,6 +1,6 @@
 fun interface Check {
     fun ok(x: Int): Boolean
-    fun not(x: Int): Boolean = !ok(x)
+    fun <T> tag(v: T): String = "check:" + v
 }
 
 fun main() {

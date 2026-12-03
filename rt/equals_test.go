@@ -138,3 +138,18 @@ func TestToString(t *testing.T) {
 		t.Errorf("HashCode of one instance is not stable")
 	}
 }
+
+type animalBase struct{ v int }
+
+type boxBase[T any] struct{ v T }
+
+// a class whose Go struct is not named like the Kotlin class prints the registered name (Q194); a generic struct prints its name without the type arguments
+func TestToStringClassName(t *testing.T) {
+	RegisterClassName(new(animalBase), "Animal")
+	if got := ToString(&animalBase{1}); !strings.HasPrefix(got, "Animal@") {
+		t.Errorf("ToString(registered class) = %q, want the Animal@ shape", got)
+	}
+	if got := ToString(&boxBase[int]{1}); !strings.HasPrefix(got, "boxBase@") {
+		t.Errorf("ToString(generic class) = %q, want the boxBase@ shape", got)
+	}
+}
