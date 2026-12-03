@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
-group = "gokotlin"
+group = "io.github.caspian"
 version = providers.gradleProperty("pluginVersion").get()
 
 repositories {

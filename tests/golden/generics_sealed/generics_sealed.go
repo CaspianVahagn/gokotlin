@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line generics_sealed.kt:1:1

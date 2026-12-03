@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line pairs_variance.kt:1:1

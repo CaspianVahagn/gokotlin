@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line labeled_return.kt:1:1

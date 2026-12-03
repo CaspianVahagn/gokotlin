@@ -152,7 +152,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 | `Double` / `Float` | `rt.FormatDouble(x)` / `rt.FormatFloat(x)` |
 | `Any` | `fmt.Sprint(x)` |
 
-- **Floating point prints like Kotlin, not like Go:** `1.0` is `1.0` (Go's `fmt` prints `1`), `1e10` is `1.0E10`, `0.00001` is `1.0E-5`, plain notation from `0.001` up to (excluding) `10^7`, always one digit after the point, `NaN`, `Infinity`, `-Infinity`. The helper lives in the `rt` module (`rt.FormatDouble`, shortest digits as the JVM prints them). `println(x)` of a `Double`, `Float` or `Char` passes the same string (`println(5.0)` prints `5.0`, `println('c')` prints `c`). Generated code that formats a floating point value therefore imports `github.com/gokotlin/gokotlin/rt`.
+- **Floating point prints like Kotlin, not like Go:** `1.0` is `1.0` (Go's `fmt` prints `1`), `1e10` is `1.0E10`, `0.00001` is `1.0E-5`, plain notation from `0.001` up to (excluding) `10^7`, always one digit after the point, `NaN`, `Infinity`, `-Infinity`. The helper lives in the `rt` module (`rt.FormatDouble`, shortest digits as the JVM prints them). `println(x)` of a `Double`, `Float` or `Char` passes the same string (`println(5.0)` prints `5.0`, `println('c')` prints `c`). Generated code that formats a floating point value therefore imports `github.com/caspian/gokotlin/rt`.
 - `String + x` (`String.plus(Any?)`) is converted the same way. The parts are evaluated left to right; a read of a `var` that a later part changes (`"$c ${bump()}"`) is copied to a temporary first (as for call arguments).
 - A nullable value type in a template prints its value or `null` (`rt.Str(s)`, S3-09). Not supported yet: `toString()` of user classes and a nullable class reference in a template (S3-12). A `Float`, `Double` or `Char` boxed into `Any` (a variable of type `Any`, a `List<Any>`, a template of it) prints through `rt.ToString` like the direct value: `2.5`, `5.0`, `1.0E10`, the character (Q39, `tests/golden/numeric_edges`).
 
@@ -1339,7 +1339,7 @@ class Upper(private val out: StringBuilder) : Writer {
 
 ```
 myapp/
-  go.mod                  module example.com/myapp; require github.com/gokotlin/gokotlin/rt (+ replace to a local rt), third-party modules
+  go.mod                  module example.com/myapp; require github.com/caspian/gokotlin/rt (+ replace to a local rt), third-party modules
   src/main/kotlin/…       the sources
   gen/                    generated Go (gitignore it; `gokt build` rewrites the whole directory)
   build/gokt/             binding cache and stubs

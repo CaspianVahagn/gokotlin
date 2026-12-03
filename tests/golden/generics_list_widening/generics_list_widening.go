@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line generics_list_widening.kt:2:1

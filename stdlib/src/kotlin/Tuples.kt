@@ -8,7 +8,7 @@ import gokotlin.internal.GoIntrinsic
 // declared here as plain classes (not `data`, whose synthesised members would have no Go form) with the members of a data class as intrinsics.
 // `copy` is an extension below; `toString` / `equals` / `hashCode` are the methods of the Go structs (`rt.ToString`, `rt.Equals`).
 
-public class Pair<out A, out B> @GoIntrinsic("&`github.com/gokotlin/gokotlin/rt`.Pair[\$T0, \$T1]{First: \$0, Second: \$1}") public constructor(first: A, second: B) {
+public class Pair<out A, out B> @GoIntrinsic("&`github.com/caspian/gokotlin/rt`.Pair[\$T0, \$T1]{First: \$0, Second: \$1}") public constructor(first: A, second: B) {
     @get:GoIntrinsic("\$0.First")
     public val first: A
 
@@ -25,7 +25,7 @@ public class Pair<out A, out B> @GoIntrinsic("&`github.com/gokotlin/gokotlin/rt`
     public override fun toString(): String
 }
 
-public class Triple<out A, out B, out C> @GoIntrinsic("&`github.com/gokotlin/gokotlin/rt`.Triple[\$T0, \$T1, \$T2]{First: \$0, Second: \$1, Third: \$2}") public constructor(first: A, second: B, third: C) {
+public class Triple<out A, out B, out C> @GoIntrinsic("&`github.com/caspian/gokotlin/rt`.Triple[\$T0, \$T1, \$T2]{First: \$0, Second: \$1, Third: \$2}") public constructor(first: A, second: B, third: C) {
     @get:GoIntrinsic("\$0.First")
     public val first: A
 
@@ -49,7 +49,7 @@ public class Triple<out A, out B, out C> @GoIntrinsic("&`github.com/gokotlin/gok
 }
 
 /** `a to b`: the Pair `(a, b)`. Inside `mapOf(...)` it is read as the entry `a: b` without a Pair (S2-03). */
-@GoIntrinsic("&`github.com/gokotlin/gokotlin/rt`.Pair[\$T0, \$T1]{First: \$0, Second: \$1}")
+@GoIntrinsic("&`github.com/caspian/gokotlin/rt`.Pair[\$T0, \$T1]{First: \$0, Second: \$1}")
 public infix fun <A, B> A.to(that: B): Pair<A, B>
 
 public inline fun <A, B> Pair<A, B>.copy(first: A = this.first, second: B = this.second): Pair<A, B> = Pair(first, second)

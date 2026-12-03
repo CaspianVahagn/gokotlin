@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line chunked_lists.kt:2:1

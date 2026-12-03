@@ -5,8 +5,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/gokotlin/gokotlin/rt"
-	"github.com/gokotlin/gokotlin/rt/strutil"
+	"github.com/caspian/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt/strutil"
 )
 
 //line string_whitespace.kt:2:1

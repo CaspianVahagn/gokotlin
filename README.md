@@ -38,7 +38,7 @@ export JAVA_HOME=$(mise -C /path/to/gokotlin where java)
 
 ## Hello with `gokt run`
 
-A project is a Go module with the Kotlin sources under `src/main/kotlin`. The generated code imports the runtime module `github.com/gokotlin/gokotlin/rt`. It is not published yet, so `go.mod` points a `replace` at the `rt/` directory of your checkout.
+A project is a Go module with the Kotlin sources under `src/main/kotlin`. The generated code imports the runtime module `github.com/caspian/gokotlin/rt`. It is not published yet, so `go.mod` points a `replace` at the `rt/` directory of your checkout.
 
 ```bash
 mkdir -p ~/hello/src/main/kotlin && cd ~/hello
@@ -47,9 +47,9 @@ module example.com/hello
 
 go 1.27
 
-require github.com/gokotlin/gokotlin/rt v0.0.0
+require github.com/caspian/gokotlin/rt v0.0.0
 
-replace github.com/gokotlin/gokotlin/rt => /path/to/gokotlin/rt
+replace github.com/caspian/gokotlin/rt => /path/to/gokotlin/rt
 EOF
 cat > src/main/kotlin/Main.kt <<'EOF'
 fun main() {

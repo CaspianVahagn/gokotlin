@@ -36,7 +36,7 @@ public fun <T> SendChan<T>.send(value: T): Unit
 public fun <T> RecvChan<T>.receive(): T
 
 /** `ch.receiveOk()` is `v, ok := <-ch` as a pair: `ok` is false when the channel is closed and drained. Destructure it: `val (v, ok) = ch.receiveOk()`. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.RecvOk(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.RecvOk(\$0)")
 public fun <T> RecvChan<T>.receiveOk(): Pair<T, Boolean>
 
 /** `ch.close()` is `close(ch)`: a receiver sees the rest of the buffer, then zero values; sending to it, or closing it again, panics. */

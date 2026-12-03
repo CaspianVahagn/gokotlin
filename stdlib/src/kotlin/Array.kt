@@ -151,11 +151,11 @@ public inline fun <T> Array<T>.fill(element: T, fromIndex: Int = 0, toIndex: Int
 }
 
 /** Equal sizes and equal elements (`rt.Equals`, so a class with an `equals` is compared by it). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Equals(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Equals(\$0, \$1)")
 public infix fun <T> Array<T>.contentEquals(other: Array<T>): Boolean
 
 /** `[a, b]`, the text of a list. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun <T> Array<T>.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -171,7 +171,7 @@ public inline fun BooleanArray(size: Int, init: (Int) -> Boolean): BooleanArray 
 public fun BooleanArray.copyOf(): BooleanArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun BooleanArray.copyOf(newSize: Int): BooleanArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -184,7 +184,7 @@ public inline fun BooleanArray.fill(element: Boolean, fromIndex: Int = 0, toInde
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun BooleanArray.contentEquals(other: BooleanArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun BooleanArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -200,7 +200,7 @@ public inline fun CharArray(size: Int, init: (Int) -> Char): CharArray {
 public fun CharArray.copyOf(): CharArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun CharArray.copyOf(newSize: Int): CharArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -213,7 +213,7 @@ public inline fun CharArray.fill(element: Char, fromIndex: Int = 0, toIndex: Int
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun CharArray.contentEquals(other: CharArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun CharArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -229,7 +229,7 @@ public inline fun ByteArray(size: Int, init: (Int) -> Byte): ByteArray {
 public fun ByteArray.copyOf(): ByteArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun ByteArray.copyOf(newSize: Int): ByteArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -242,7 +242,7 @@ public inline fun ByteArray.fill(element: Byte, fromIndex: Int = 0, toIndex: Int
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun ByteArray.contentEquals(other: ByteArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun ByteArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -258,7 +258,7 @@ public inline fun ShortArray(size: Int, init: (Int) -> Short): ShortArray {
 public fun ShortArray.copyOf(): ShortArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun ShortArray.copyOf(newSize: Int): ShortArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -271,7 +271,7 @@ public inline fun ShortArray.fill(element: Short, fromIndex: Int = 0, toIndex: I
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun ShortArray.contentEquals(other: ShortArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun ShortArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -287,7 +287,7 @@ public inline fun IntArray(size: Int, init: (Int) -> Int): IntArray {
 public fun IntArray.copyOf(): IntArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun IntArray.copyOf(newSize: Int): IntArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -300,7 +300,7 @@ public inline fun IntArray.fill(element: Int, fromIndex: Int = 0, toIndex: Int =
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun IntArray.contentEquals(other: IntArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun IntArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -316,7 +316,7 @@ public inline fun LongArray(size: Int, init: (Int) -> Long): LongArray {
 public fun LongArray.copyOf(): LongArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun LongArray.copyOf(newSize: Int): LongArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -329,7 +329,7 @@ public inline fun LongArray.fill(element: Long, fromIndex: Int = 0, toIndex: Int
 @GoIntrinsic("slices.Equal(\$0, \$1)")
 public infix fun LongArray.contentEquals(other: LongArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun LongArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -345,7 +345,7 @@ public inline fun FloatArray(size: Int, init: (Int) -> Float): FloatArray {
 public fun FloatArray.copyOf(): FloatArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun FloatArray.copyOf(newSize: Int): FloatArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -355,10 +355,10 @@ public inline fun FloatArray.fill(element: Float, fromIndex: Int = 0, toIndex: I
     for (i in fromIndex until toIndex) this[i] = element
 }
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Equals(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Equals(\$0, \$1)")
 public infix fun FloatArray.contentEquals(other: FloatArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun FloatArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -374,7 +374,7 @@ public inline fun DoubleArray(size: Int, init: (Int) -> Double): DoubleArray {
 public fun DoubleArray.copyOf(): DoubleArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Resize(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Resize(\$0, \$1)")
 public fun DoubleArray.copyOf(newSize: Int): DoubleArray
 
 @GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
@@ -384,10 +384,10 @@ public inline fun DoubleArray.fill(element: Double, fromIndex: Int = 0, toIndex:
     for (i in fromIndex until toIndex) this[i] = element
 }
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Equals(\$0, \$1)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Equals(\$0, \$1)")
 public infix fun DoubleArray.contentEquals(other: DoubleArray): Boolean
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.ToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ToString(\$0)")
 public fun DoubleArray.contentToString(): String
 
 @GoIntrinsic("slices.Clone(\$0)")
@@ -396,11 +396,11 @@ public fun DoubleArray.toList(): List<Double>
 // Bytes and strings (S5-07): a Go `[]byte` of a binding stub is a `List<Byte>`, which is the same Go slice as a `ByteArray` (a `[]int8`, D3).
 
 /** The UTF-8 bytes of the string (a copy). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.EncodeToByteArray(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.EncodeToByteArray(\$0)")
 public fun String.encodeToByteArray(): ByteArray
 
 /** The string that the UTF-8 bytes spell (a copy). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.DecodeToString(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.DecodeToString(\$0)")
 public fun ByteArray.decodeToString(): String
 
 /** The bytes of the list as an array (a copy). */
@@ -420,11 +420,11 @@ public inline fun <T> Array<T>.copyOf(newSize: Int): Array<T?> {
 }
 
 /** Sorts the array in place (stable; the order of `compareTo`). */
-@GoIntrinsic("slices.Sort(\$0)", statement = true, unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)")
+@GoIntrinsic("slices.Sort(\$0)", statement = true, unorderedTarget = "`github.com/caspian/gokotlin/rt`.SortInPlace(\$0)")
 public fun <T : Comparable<T>> Array<T>.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> Array<T>.sorted(): List<T>
 
 /** The array as a list over the same memory. */
@@ -483,7 +483,7 @@ public fun List<Char>.toCharArray(): CharArray
 public fun CharArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)")
 public fun CharArray.sorted(): List<Char>
 
 public inline fun ByteArray.copyInto(destination: ByteArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): ByteArray =
@@ -498,7 +498,7 @@ public fun ByteArray.asList(): List<Byte>
 public fun ByteArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)")
 public fun ByteArray.sorted(): List<Byte>
 
 public inline fun ByteArray.sum(): Int {
@@ -523,7 +523,7 @@ public fun List<Short>.toShortArray(): ShortArray
 public fun ShortArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)")
 public fun ShortArray.sorted(): List<Short>
 
 public inline fun ShortArray.sum(): Int {
@@ -548,7 +548,7 @@ public fun List<Int>.toIntArray(): IntArray
 public fun IntArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)")
 public fun IntArray.sorted(): List<Int>
 
 public inline fun IntArray.sum(): Int {
@@ -573,7 +573,7 @@ public fun List<Long>.toLongArray(): LongArray
 public fun LongArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)")
 public fun LongArray.sorted(): List<Long>
 
 public inline fun LongArray.sum(): Long {
@@ -594,11 +594,11 @@ public fun FloatArray.asList(): List<Float>
 public fun List<Float>.toFloatArray(): FloatArray
 
 /** Sorts the array in place. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortInPlace(\$0)", statement = true)
 public fun FloatArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun FloatArray.sorted(): List<Float>
 
 public inline fun FloatArray.sum(): Float {
@@ -619,11 +619,11 @@ public fun DoubleArray.asList(): List<Double>
 public fun List<Double>.toDoubleArray(): DoubleArray
 
 /** Sorts the array in place. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortInPlace(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortInPlace(\$0)", statement = true)
 public fun DoubleArray.sort()
 
 /** A sorted copy as a list; the array is not changed. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun DoubleArray.sorted(): List<Double>
 
 public inline fun DoubleArray.sum(): Double {
@@ -672,35 +672,35 @@ public fun FloatArray.reverse()
 public fun DoubleArray.reverse()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true, unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true, unorderedTarget = "`github.com/caspian/gokotlin/rt`.SortDescendingFunc(\$0)")
 public fun <T : Comparable<T>> Array<T>.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
 public fun CharArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
 public fun ByteArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
 public fun ShortArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
 public fun IntArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingOrdered(\$0)", statement = true)
 public fun LongArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
 public fun FloatArray.sortDescending()
 
 /** Sorts the array in place, the greatest first. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortDescendingFunc(\$0)", statement = true)
 public fun DoubleArray.sortDescending()
 
 /** The smallest element; fails on an empty array (Kotlin: NoSuchElementException). */

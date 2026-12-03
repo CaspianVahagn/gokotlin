@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line when_basic.kt:1:1

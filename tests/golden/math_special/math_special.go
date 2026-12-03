@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line math_special.kt:8:1

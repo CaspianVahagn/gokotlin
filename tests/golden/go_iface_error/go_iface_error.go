@@ -7,7 +7,7 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line go_iface_error.kt:7:1

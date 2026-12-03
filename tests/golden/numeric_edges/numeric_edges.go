@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line numeric_edges.kt:3:1

@@ -20,7 +20,7 @@ public interface Lazy<out T> {
 public enum class LazyThreadSafetyMode { SYNCHRONIZED, PUBLICATION, NONE }
 
 /** `lazy(initializer)`: a Lazy whose value is the result of [initializer], computed by the first read. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewLazy(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.NewLazy(\$0)")
 public fun <T> lazy(initializer: () -> T): Lazy<T>
 
 /** `lazy(NONE, init)` makes the unlocked Lazy (rt.NewLazyUnsynchronized); the other modes make the locked one, as `lazy(init)` does (PUBLICATION is stronger). */
@@ -28,7 +28,7 @@ public inline fun <T> lazy(mode: LazyThreadSafetyMode, noinline initializer: () 
     if (mode == LazyThreadSafetyMode.NONE) lazyUnsynchronized(initializer) else lazy(initializer)
 
 /** The unlocked Lazy of `lazy(NONE, init)`: the one call of the inline `lazy` above (rt.NewLazyUnsynchronized, S3-24). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.NewLazyUnsynchronized(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.NewLazyUnsynchronized(\$0)")
 public fun <T> lazyUnsynchronized(initializer: () -> T): Lazy<T>
 
 /**

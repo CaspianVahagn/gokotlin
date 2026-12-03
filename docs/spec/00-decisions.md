@@ -40,7 +40,7 @@ flowchart LR
 | T5 | JDK | 25 (toolchain) | DECIDED |
 | T6 | CI | none for POC; `./gradlew check` + `./gradlew goldenTest` locally is the gate. From v0.2: **Woodpecker CI on the owner's Raspberry Pis** (self-hosted, linux/arm64) as the release gate, no GitHub Actions (ADR-0022) | DECIDED |
 | T7 | Go toolchain | Go 1.27 (`go 1.27` in go.mod); x/tools v0.53.0; Delve v1.27.x | ASSUMED (local go1.27.2, latest 1.27.4) |
-| T8 | Module path | `github.com/caspian/gokotlin/{rt,bind}` (ADR-0022; the placeholder `github.com/gokotlin/gokotlin` is replaced by S8-14) | DECIDED |
+| T8 | Module path | `github.com/caspian/gokotlin/{rt,bind}` (ADR-0022; the placeholder `github.com/caspian/gokotlin` is replaced by S8-14) | DECIDED |
 | T9 | Repo | single git repo on GitHub `caspian/gokotlin`, `go.work` for `rt` + `bind` | DECIDED |
 | T10 | Compiler language | Kotlin/JVM, JUnit 5 for unit tests | PLAN |
 | T11 | Kotlin internals isolation | FIR/CLI/pipeline APIs only in `:compiler:frontend-bridge`; IR API allowed in `:compiler:backend` | ASSUMED |

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/gokotlin/gokotlin/rt"
-	"github.com/gokotlin/gokotlin/rt/strutil"
+	"github.com/caspian/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt/strutil"
 )
 
 //line strings_utf8.kt:1:1

@@ -8,7 +8,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/gokotlin/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt"
 )
 
 //line string_compare.kt:2:1

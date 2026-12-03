@@ -132,7 +132,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
 | [x] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
-| [ ] | S8-14 | Rename the Go module path to `github.com/caspian/gokotlin` (and plugin/group IDs) everywhere (ADR-0022) | S8-05 | drone |
+| [x] | S8-14 | Rename the Go module path to `github.com/caspian/gokotlin` (and plugin/group IDs) everywhere (ADR-0022) | S8-05 | drone |
 | [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
 | [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |

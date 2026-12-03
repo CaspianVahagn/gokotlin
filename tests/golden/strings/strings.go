@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gokotlin/gokotlin/rt"
-	"github.com/gokotlin/gokotlin/rt/strutil"
+	"github.com/caspian/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt/strutil"
 )
 
 //line strings.kt:1:1

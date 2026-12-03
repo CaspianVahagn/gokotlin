@@ -10,5 +10,5 @@ package gokotlin.internal
 public fun <K, V> Map<K, V>.getOrZero(key: K): V
 
 /** `rt.CopyInto`: the elements [startIndex, endIndex) of the array [source] go to [destination] from [destinationOffset]; the result is [destination] (`copyInto` of every array type). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.CopyInto(\$0, \$1, \$2, \$3, \$4)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.CopyInto(\$0, \$1, \$2, \$3, \$4)")
 public fun <A> arrayCopyInto(source: A, destination: A, destinationOffset: Int, startIndex: Int, endIndex: Int): A

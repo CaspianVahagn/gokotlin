@@ -9,7 +9,7 @@ import gokotlin.internal.GoIntrinsic
 // The order of the entries of a Go map is random (D14).
 
 /** The `Map.Entry` of a key and a value: a Go struct value, made by the loops below only. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
 public fun <K, V> mapEntry(key: K, value: V): Map.Entry<K, V>
 
 public inline fun <K, V> Map<K, V>.filter(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {

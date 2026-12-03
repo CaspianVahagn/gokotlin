@@ -118,7 +118,7 @@ class CliTest {
 
     @Test
     fun `an object of another package can be tested in a when, its Go type is exported in a multi-package project (P-14)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n\nrequire github.com/gokotlin/gokotlin/rt v0.0.0\n\nreplace github.com/gokotlin/gokotlin/rt => ${repo.resolve("rt")}\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n\nrequire github.com/caspian/gokotlin/rt v0.0.0\n\nreplace github.com/caspian/gokotlin/rt => ${repo.resolve("rt")}\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n\nobject Other : R\n")
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n    Other -> \"other\"\n}\n\nfun main() { println(show(None) + show(Ok(1)) + show(Other)) }\n")

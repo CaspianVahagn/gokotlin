@@ -1,3 +1,3 @@
-module github.com/gokotlin/gokotlin/rt
+module github.com/caspian/gokotlin/rt
 
 go 1.27

@@ -5,8 +5,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/gokotlin/gokotlin/rt"
-	"github.com/gokotlin/gokotlin/rt/strutil"
+	"github.com/caspian/gokotlin/rt"
+	"github.com/caspian/gokotlin/rt/strutil"
 )
 
 //line nullability.kt:1:1

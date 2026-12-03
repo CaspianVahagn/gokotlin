@@ -198,12 +198,12 @@ public inline fun <T> Collection<T>.toList(): List<T> {
 }
 
 /** Sorted copy; the receiver is not changed (`m.values.sorted()`). */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> Collection<T>.sorted(): List<T>
 
 /** NaN last, as Kotlin. */
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun Collection<Double>.sorted(): List<Double>
 
-@GoIntrinsic("`github.com/gokotlin/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
 public fun Collection<Float>.sorted(): List<Float>

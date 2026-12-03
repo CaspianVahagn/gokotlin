@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gokotlin/gokotlin/bind/internal/load"
-	"github.com/gokotlin/gokotlin/bind/internal/walk"
+	"github.com/caspian/gokotlin/bind/internal/load"
+	"github.com/caspian/gokotlin/bind/internal/walk"
 )
 
 // Exit codes.
