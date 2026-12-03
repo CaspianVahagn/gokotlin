@@ -33,15 +33,15 @@ flowchart LR
 
 | # | Topic | Decision | Status |
 |---|---|---|---|
-| T1 | POC scope | M0–M3 (S0–S5 + minimal CLI) | DECIDED |
+| T1 | POC scope | M0–M3 (S0–S5 + minimal CLI); **v0.2 adds tooling** (Gradle plugin, `gokt init`, debug/IntelliJ, publishing), still out: S6, S7, S9 ([ADR-0022](../adr/0022-v02-tooling-scope-and-identifiers.md)) | DECIDED |
 | T2 | Kotlin compiler | 2.4.21 (latest stable 2026-10-08), `kotlin-compiler-embeddable`, pinned in `gradle/libs.versions.toml` | DECIDED |
 | T3 | Frontend feeding | klib vs in-process decided by spike S0-01 → ADR-0001 | DECIDED |
 | T4 | Build | Gradle Kotlin DSL, version catalog, wrapper committed | DECIDED |
 | T5 | JDK | 25 (toolchain) | DECIDED |
-| T6 | CI | none for POC; `./gradlew check` + `./gradlew goldenTest` locally is the gate | DECIDED |
+| T6 | CI | none for POC; `./gradlew check` + `./gradlew goldenTest` locally is the gate. From v0.2: **Woodpecker CI on the owner's Raspberry Pis** (self-hosted, linux/arm64) as the release gate, no GitHub Actions (ADR-0022) | DECIDED |
 | T7 | Go toolchain | Go 1.27 (`go 1.27` in go.mod); x/tools v0.53.0; Delve v1.27.x | ASSUMED (local go1.27.2, latest 1.27.4) |
-| T8 | Module path | `github.com/gokotlin/gokotlin/{rt,bind}` placeholder | ASSUMED |
-| T9 | Repo | single git repo, `go.work` for `rt` + `bind` | ASSUMED |
+| T8 | Module path | `github.com/caspian/gokotlin/{rt,bind}` (ADR-0022; the placeholder `github.com/gokotlin/gokotlin` is replaced by S8-14) | DECIDED |
+| T9 | Repo | single git repo on GitHub `caspian/gokotlin`, `go.work` for `rt` + `bind` | DECIDED |
 | T10 | Compiler language | Kotlin/JVM, JUnit 5 for unit tests | PLAN |
 | T11 | Kotlin internals isolation | FIR/CLI/pipeline APIs only in `:compiler:frontend-bridge`; IR API allowed in `:compiler:backend` | ASSUMED |
 | T12 | Go formatting | emit via own printer, then `gofmt` binary (`go/format` not callable from JVM) | ASSUMED |
@@ -54,6 +54,9 @@ flowchart LR
 | T19 | CLI | `gokt build` / `gokt run` only; no `gokt.yaml`, convention dirs | ASSUMED |
 | T20 | Ticket workflow | `tickets/tbd` → `tickets/done` with completion note | DECIDED |
 | T21 | Top-level property init order | Go dependency order, not Kotlin textual order (documented in dialect.md, S1-09) | DECIDED |
+| T22 | Maven group ID | `io.github.caspian` (ADR-0022) | DECIDED |
+| T23 | Plugin IDs | Gradle plugin `io.github.caspian.gokotlin`, IntelliJ plugin `io.github.caspian.gokotlin` (ADR-0022) | DECIDED |
+| T24 | Version model | lockstep: one version for compiler, stdlib, rt, bind, Gradle and IntelliJ plugin; Go tags `rt/vX.Y.Z`, `bind/vX.Y.Z`; pinned Kotlin version as release metadata (ADR-0022) | DECIDED |
 
 ## Rejected alternatives
 
@@ -61,7 +64,7 @@ flowchart LR
 |---|---|
 | Full v0.1 (M0–M6) as POC | export, coroutines, tooling double the scope before the core is proven |
 | M0–M2 only | user wants Go-library consumption proven in the POC |
-| CI (GitHub Actions) now | deferred; local runner is the single source of truth for the POC |
+| CI (GitHub Actions) | POC: local runner only; v0.2: the owner runs Woodpecker CI on own hardware (ADR-0022) |
 | JDK 21 | user chose JDK 25 |
 | Maven / Amper | Gradle has first-class Kotlin compiler embedding precedent |
 | Calling `go/format` through a Go helper process | `gofmt` binary is always present with the Go toolchain |

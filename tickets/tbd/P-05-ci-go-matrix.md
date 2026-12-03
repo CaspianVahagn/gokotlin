@@ -8,4 +8,4 @@
 | Spec | docs/open-questions.md (Q2 Q17) |
 
 ## Goal
-Add CI running the local gate and a Go minor-version matrix with the binding goldens regenerated per version.
+Add a **Woodpecker CI** pipeline (`.woodpecker/*.yaml`, the owner's self-hosted Raspberry Pis, linux/arm64; no GitHub Actions, ADR-0022) running the local gate, and a Go minor-version matrix with the binding goldens regenerated per version.

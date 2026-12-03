@@ -131,7 +131,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## v0.2 tooling (after the 0.1.0 POC; scope set by S8-05)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
+| [x] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
+| [ ] | S8-14 | Rename the Go module path to `github.com/caspian/gokotlin` (and plugin/group IDs) everywhere (ADR-0022) | S8-05 | drone |
 | [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
 | [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
@@ -146,7 +147,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-02 | Coroutines and concurrency (S7) | R-01 | research |
 | [ ] | P-03 | Full gokt CLI and gokt.yaml | R-01 | scout |
 | [ ] | P-04 | Incremental builds and compile performance | R-01 | scout |
-| [ ] | P-05 | CI and Go version matrix | R-01 | drone |
+| [ ] | P-05 | CI (Woodpecker, arm64, ADR-0022) and Go version matrix | R-01 | drone |
 | [ ] | P-06 | Sequences | R-01 | scout |
 | [ ] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |

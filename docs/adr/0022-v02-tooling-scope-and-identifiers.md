@@ -1,0 +1,45 @@
+# 0022 · v0.2 tooling scope, identifiers and release model
+
+## Status
+
+Accepted
+
+## Date
+
+2026-12-03
+
+## Context
+
+S8-05 opens the v0.2 tooling work. Decision T1 limited 0.1.0 to the POC (M0–M3). The identifiers T8 and T9 were placeholders (`github.com/gokotlin/gokotlin`). T6 said "no CI". S8-06 (Gradle plugin), S8-07 (`gokt init`) and S8-10 (publishing) need these identifiers before they can start. The owner answered on 2026-12-03.
+
+## Decision
+
+| Topic | Decision |
+|---|---|
+| Scope (amends T1) | v0.2 adds tooling: Gradle plugin (S8-06), `gokt init` (S8-07), `gokt debug` and the IntelliJ plugin (S8-08, S8-09, S8-11; partly done), publishing (S8-10). Still out: S6 export, S7 coroutines, S9 hardening. The post-POC language tickets (P-xx) continue alongside. |
+| Hosting | GitHub, account `caspian`, repository `gokotlin` |
+| Go module path (T8) | `github.com/caspian/gokotlin`. The modules are `github.com/caspian/gokotlin/rt` and `github.com/caspian/gokotlin/bind`. |
+| Maven group ID | `io.github.caspian` (artifacts: `gokotlin-compiler`, `gokotlin-stdlib`, ... as S8-10 defines them) |
+| Gradle plugin ID | `io.github.caspian.gokotlin` |
+| IntelliJ plugin ID | `io.github.caspian.gokotlin` |
+| Version model | **Lockstep.** One version for the compiler, stdlib, rt, bind, Gradle plugin and IntelliJ plugin. Each release records its pinned Kotlin version (T2) as metadata, not in the version string. The Go modules are tagged `rt/vX.Y.Z` and `bind/vX.Y.Z` with the same version. |
+| CI (amends T6) | **Woodpecker CI on the owner's Raspberry Pis** (self-hosted, linux/arm64). No GitHub Actions. The pipeline runs the local gate (`./gradlew check :cli:test e2eTest` plus the `rt`/`bind` Go checks). From v0.2 on it is the release gate, and the local gate stays the developer gate. |
+
+## Consequences
+
+- Every generated `.go` file imports `github.com/caspian/gokotlin/rt`. The placeholder must be replaced everywhere (generated code, goldens, e2e `go.mod`, `bind`, tests, docs) **before the first published tag**. Go module paths are download URLs, so a later rename breaks every user project until it is regenerated. Ticket S8-14 does the rename.
+- `io.github.caspian` needs no domain verification on Maven Central (the GitHub account proves ownership).
+- Lockstep keeps users on one number. The cost is a release of every artifact even for an rt-only fix.
+- Woodpecker on arm64:
+  - The CI toolchain must exist for linux/arm64. Temurin 25, Go 1.27 and Delve all ship arm64 builds, and mise resolves them.
+  - The pipeline lives in `.woodpecker/*.yaml`.
+  - Debug goldens (Delve) on arm64 are a new platform for `//line` stepping. Expect platform differences there and record them as findings.
+  - The Go version matrix (P-05) runs in Woodpecker.
+- S8-10 (publishing) runs from Woodpecker. Its secrets (Maven Central, Plugin Portal and JetBrains Marketplace tokens) live in Woodpecker secrets, never in the repo.
+
+## Alternatives rejected
+
+- **GitHub Actions:** the owner runs CI on their own hardware (Woodpecker).
+- **Separate versions per artifact:** would need a compatibility matrix between the compiler, rt and the plugins. Lockstep is simpler for users.
+- **Kotlin version in the version string** (e.g. `0.2.0-2.4.21`): noisy. The pinned Kotlin version is release metadata instead.
+- **Keeping `github.com/gokotlin/gokotlin`:** that GitHub org is not the owner's.

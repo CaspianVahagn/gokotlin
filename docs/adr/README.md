@@ -33,3 +33,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0018 | go-named-type-aliases-and-interface-supertypes | Accepted | P-11 |
 | 0019 | nullable-collections | Accepted | P-22 |
 | 0020 | string-index-char | Accepted | P-12 |
+| 0022 | v02-tooling-scope-and-identifiers | Accepted | S8-05 |

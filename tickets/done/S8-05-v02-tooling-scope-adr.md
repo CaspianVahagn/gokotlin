@@ -31,10 +31,13 @@ Open the v0.2 tooling work with a recorded decision: what is in scope beyond the
 ## Notes
 Ask the owner for the org and the plugin ID; do not guess them.
 
-<!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-03
+- Summary: owner decisions recorded in `docs/adr/0022-v02-tooling-scope-and-identifiers.md` and `docs/spec/00-decisions.md`:
+  - T1 amended (v0.2 tooling in scope);
+  - T6 changed to Woodpecker CI on the owner's Raspberry Pis (linux/arm64), no GitHub Actions;
+  - T8 module path `github.com/caspian/gokotlin`; T9 repo GitHub `caspian/gokotlin`;
+  - new rows: T22 Maven group `io.github.caspian`, T23 plugin IDs `io.github.caspian.gokotlin`, T24 lockstep versions.
+- Deviations from ticket/spec: none; every decision is DECIDED by the owner (2026-12-03).
+- New work: S8-14 (rename the module path everywhere, before any tag). P-05 is retargeted to Woodpecker.
+- Verification: docs only.
