@@ -32,8 +32,8 @@ A user without this repository can create, build and run a gokotlin project from
   - The IntelliJ compatibility table (gokotlin version -> tested IDE build) from `docs/ide.md`.
   - The JitPack coordinates and the `settings.gradle.kts` snippet for users.
 - in: **A dry-run mode** usable without credentials and tested locally: `publishToMavenLocal`, a temp Go proxy dir, and a scaffold resolving from `mavenLocal()` the same coordinates JitPack will serve. Optionally a real JitPack build of a test tag on a branch.
-- out: Maven Central and Sonatype signing (owner decision 2026-12-03: JitPack instead).
-- out: Gradle Plugin Portal. Revisit only if JitPack plugin resolution proves too awkward; the Portal may require dependencies hosted on Central, so verify that before choosing it.
+- out: Maven Central and Sonatype signing. Owner decision 2026-12-03: JitPack only for the alpha phase; the move to Maven Central and the Gradle Plugin Portal after alpha is **S8-16**.
+- out: Gradle Plugin Portal; it comes with Maven Central in S8-16.
 - out: native image of gokt (later), Homebrew/SDKMAN, JetBrains Marketplace publishing (own ticket).
 
 ## Deliverables

@@ -45,7 +45,7 @@ The owner first named the account `caspian`, then created the repository at http
 
 ## Amendment (2026-12-03): JVM artifacts on JitPack, not Maven Central
 
-The owner decided that the JVM artifacts (compiler/driver, stdlib, Gradle plugin) are published through **JitPack** (https://jitpack.io), which builds them from the git tag `vX.Y.Z`. Maven Central is not used.
+The owner decided that **during the alpha phase** the JVM artifacts (compiler/driver, stdlib, Gradle plugin) are published through **JitPack** (https://jitpack.io), which builds them from the git tag `vX.Y.Z`. Maven Central is not used during alpha. When the owner declares alpha finished, the artifacts move to Maven Central (`io.github.caspianvahagn`) and the plugin to the Gradle Plugin Portal: ticket S8-16. That switch changes the Maven coordinates once for users.
 - **Maven coordinates** are JitPack's: `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The group `io.github.caspianvahagn` (T22) applies only to the local build (`publishToMavenLocal`). JitPack serves a custom group only for a domain with a DNS TXT record, and `github.io` offers none.
 - **Plugin IDs are unchanged** (`io.github.caspianvahagn.gokotlin`, T23). If JitPack does not serve the plugin marker, users resolve the plugin through a `pluginManagement` `resolutionStrategy`, which `gokt init` writes.
 - **Go modules are unchanged:** tags `rt/vX.Y.Z` and `bind/vX.Y.Z`, the public Go proxy.
