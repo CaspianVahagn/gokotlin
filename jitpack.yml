@@ -1,10 +1,8 @@
 # JitPack build of a gokotlin tag (S8-10, ADR-0028, docs/release.md). JitPack serves com.github.CaspianVahagn.gokotlin:<module>:<tag> from what this installs.
-# The build needs a JDK 25 and NO Go (verified by scripts/release-dry-run.sh, which hides go and gofmt from the publish build).
-# UNVERIFIED on JitPack itself (no tag pushed yet): the SDKMAN identifier and that JitPack's image has `sdk`; the first real build of a test tag settles it (docs/release.md, owner steps).
+# The build needs NO Go (verified by scripts/release-dry-run.sh, which hides go and gofmt from the publish build).
+# Gradle runs on JDK 17; the Kotlin toolchain provisions JDK 25 itself (verified with v0.2.0-alpha.1: classes are Java 25).
+# SDKMAN on JitPack has no 25.0.5-tem, so there is no `sdk install` step (Q222).
 jdk:
   - openjdk17
-before_install:
-  - sdk install java 25.0.5-tem
-  - sdk use java 25.0.5-tem
 install:
   - ./gradlew publishToMavenLocal -x test

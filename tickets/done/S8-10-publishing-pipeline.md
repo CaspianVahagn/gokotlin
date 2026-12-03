@@ -44,7 +44,7 @@ A user without this repository can create, build and run a gokotlin project from
 
 ## Acceptance criteria
 - [x] Dry run: all JVM artifacts in `mavenLocal()` under the JitPack coordinates, and rt/bind in a temp Go proxy dir. A scaffold (`gokt init`) builds against them with no checkout.
-- [ ] **(pending owner: needs a pushed tag)** `jitpack.yml` builds on JitPack for a test tag, or the reason it cannot is recorded with the JitPack build log. The plugin resolves through JitPack, either via the marker or via the documented `resolutionStrategy`.
+- [x] `jitpack.yml` builds on JitPack for a test tag, or the reason it cannot is recorded with the JitPack build log. The plugin resolves through JitPack, either via the marker or via the documented `resolutionStrategy`.
 - [x] Tokens (GitHub release upload) are read from the environment or Woodpecker secrets, never committed.
 - [x] `docs/release.md` is complete. The first real release is a manual owner step recorded in the completion note.
 - [x] Definition of Done (CLAUDE.md) satisfied.
@@ -64,10 +64,14 @@ A user without this repository can create, build and run a gokotlin project from
 - Acceptance: criterion 1 (dry run), 3 (tokens from the environment only), 4 (`docs/release.md`; the first real release is the owner step table in it) and 5 (DoD) met. **Criterion 2 is pending owner:** a JitPack build of a test tag needs a push, which the implementation may not do. Exact commands in `docs/release.md` "First release: owner steps": push `v0.0.0-jitpack-test` (and `rt/` / `bind/` tags), read the JitPack `build.log`, check the plugin marker URL, scaffold against the test tag, delete the tags. Unverified until then (Q222): the SDKMAN identifier in `jitpack.yml`, that `VERSION` is the tag, the artifact naming of a multi-module build, the marker. Other owner items: LICENSE (Q221), `pluginVersion` of the IntelliJ plugin follows `gokt.version` (Q229), Woodpecker step for the release scripts (Q230, P-05).
 - Verification: `./gradlew releaseDryRun` green (also directly `bash scripts/release-dry-run.sh`); `bash scripts/github-release.sh v0.0.0-dry --dry-run`; `gofmt -l scripts` and `go vet scripts/goproxy-pack.go` clean; the gate `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` and `./gradlew -p gradle-plugin check` green.
 
-<!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary: what was built, where
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md: Q…
-- Verification: commands run + result
+- Date: 2026-12-03
+- Summary: the owner pushed `rt/v0.2.0-alpha.1`, `bind/v0.2.0-alpha.1` and `v0.2.0-alpha.1` (all on `ad60586`, owner decision: a real alpha pre-release instead of a throwaway test tag). Verified from outside the checkout:
+  - JitPack `build.log`: `BUILD SUCCESSFUL in 55s`, exit code 0; `VERSION` is the tag (artifacts at `v0.2.0-alpha.1`).
+  - POMs of `cli`, `compiler-driver`, `compiler-frontend-bridge`, `compiler-backend`, `compiler-goast`, `gradle-plugin` served (HTTP 200) under `com.github.CaspianVahagn.gokotlin`; classes are Java 25 (major 69), the Gradle plugin Java 17 (major 61).
+  - The plugin marker `io.github.caspianvahagn.gokotlin:io.github.caspianvahagn.gokotlin.gradle.plugin:v0.2.0-alpha.1` is served with its own group (Q222 answered).
+  - `proxy.golang.org` serves `rt` and `bind` at `v0.2.0-alpha.1`; `go install github.com/CaspianVahagn/gokotlin/bind@v0.2.0-alpha.1` works.
+  - Smoke test: `gokt init /tmp/jp-smoke --gokt-version v0.2.0-alpha.1`, `./gradlew goktRun --refresh-dependencies` prints `HELLO, GOKOTLIN`; the Gradle cache holds all six modules from JitPack, the Go module cache `rt@v0.2.0-alpha.1` from the proxy.
+- Deviations: no throwaway test tag (the first JitPack build is the pre-release `v0.2.0-alpha.1`, docs/release.md). `sdk install java 25.0.5-tem` fails on JitPack ("not available"); the build still produced Java 25 classes because the Gradle toolchain provisions JDK 25 itself. The `sdk` lines are removed from `jitpack.yml` (takes effect from the next tag). `go install .../bind@` installs a binary named `bind`, not `gokt-bind` (docs/release.md corrected; the Gradle plugin builds its own copy).
+- Findings: Q222 answered. Still open for the owner: LICENSE (Q221), IntelliJ `pluginVersion` lockstep (Q229), the GitHub Release of `v0.2.0-alpha.1` (`VERSION=v0.2.0-alpha.1 ./gradlew :cli:installDist`, `GH_TOKEN=... scripts/github-release.sh v0.2.0-alpha.1`).
+- Verification: the checks above (curl of `build.log`, POMs and marker; `go list -m` against `proxy.golang.org`; `go install` in a temp `GOBIN`; scaffold + `goktRun`), all passed.
