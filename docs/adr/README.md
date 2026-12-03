@@ -35,3 +35,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0020 | string-index-char | Accepted | P-12 |
 | 0021 | generics-representation-p17 | Accepted | P-17 |
 | 0022 | v02-tooling-scope-and-identifiers | Accepted | S8-05 |
+| 0023 | sequences | Accepted | P-06 |

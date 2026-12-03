@@ -365,6 +365,22 @@ loop), so the scan stops at the deciding element; the test `collection_search` p
 - **Not yet:** `joinToString` builds by concatenation (quadratic; `buildString` with `strings.Builder` is S2-07); the element
   type of `min()` / `max()` must be a Go ordered type (`Int`, `Long`, `Double`, `String`, `Char`).
 
+### Sequences (P-06, [ADR-0023](adr/0023-sequences.md))
+
+`Sequence<T>` is Go's `iter.Seq[T]` (`func(yield func(T) bool)`), so a chain of operators is a chain of function values and `for (x in seq)` is `for x := range seq`. It is lazy as in Kotlin: building a chain runs nothing, each terminal operation pulls the elements through the whole chain one at a time (a side effect in `map` / `onEach` interleaves with the next stage and runs again for the next terminal operation), and `take(n)` ends an infinite source without asking it for an element more. Golden cases: `sequences_basic`, `sequences_lazy`, `sequences_terminal`, `sequences_types`.
+
+```kotlin
+val powers = generateSequence(1) { it * 2 }               // an infinite sequence
+println(powers.filter { it > 10 }.map { it - 1 }.take(3).toList())   // [15, 31, 63]
+for ((i, name) in sequenceOf("a", "b").withIndex()) println("$i $name")   // for i, name := range rt.SeqIndexed(...)
+```
+
+- **Sources:** `sequenceOf`, `emptySequence`, `generateSequence(seed) { }`, `generateSequence { }` (consumed once, `IllegalStateException` the second time, as in Kotlin), `generateSequence(seedFunction) { }`, and `asSequence()` of a `List` (a snapshot of the slice), `MutableList` (a view: elements added later are seen), `Array`, `Set` and `Map` (its entries; both in Go's map order, D14), an `Iterable` class, and `(a..b)` / `(a until b)` of `Int` and `Long` (a range is no value: write the range in the call).
+- **Operators (lazy):** `map`, `mapIndexed`, `mapNotNull`, `filter`, `filterNot`, `filterNotNull`, `onEach`, `take`, `drop`, `takeWhile`, `dropWhile`, `flatMap` (with a `Sequence` result), `flatten`, `distinct`, `zip` (also with a transform), `chunked`, `sorted`, `sortedDescending`, `sortedBy`. A negative `take` / `drop` count and a `chunked` size below 1 throw `IllegalArgumentException` when the operator is called, not when the sequence is iterated. `sorted` collects its source when the sorted sequence is iterated.
+- **Terminal operations:** `toList`, `toMutableList`, `toSet`, `forEach`, `forEachIndexed`, `fold`, `reduce`, `count`, `sum` (`Int`, `Long`, `Double`), `average`, `sumOf`, `any`, `all`, `none`, `contains` / `in`, `first`, `firstOrNull`, `find`, `last`, `lastOrNull`, `elementAt`, `elementAtOrNull`, `max`, `min`, `maxOrNull`, `minOrNull`, `joinToString`. `first`, `any`, `all`, `none`, `contains`, `find` and `elementAt` stop reading at the answer; `last`, `max`, `min` and `reduce` read the whole sequence.
+- **Where the code is:** `map`, `filter`, `take` ... are one call of a generic function of `rt/seq.go` (`rt.SeqTake(rt.SeqMap(xs, func(it int) int {...}), 3)`); `distinct`, `mapNotNull`, `generateSequence`, `sorted` and the terminal operations are inline Kotlin, so they are Go loops and function literals written at the call, like the collection operators.
+- **Not provided:** the builders `sequence { yield(x) }` and `iterator { }` (they need suspend lambdas: an error at the call that names P-02), implementing `Sequence` in a class, calling `seq.iterator()` by hand, `Sequence<Int>` where a `Sequence<Any>` is wanted (a function value does not widen), and the operators listed in Q214 (`windowed`, `plus`, `groupBy`, `associate`, `ifEmpty`, `asIterable` ...).
+
 ### String API (S2-07)
 
 `String` is a Go `string`, UTF-8 (D7). **`length`, `s[i]`, `substring` and `indexOf` count bytes**; `runeCount()`, `runes()` and `for (c in s)`
@@ -1418,7 +1434,6 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - Reflection beyond `::class.simpleName` and `is` checks (D19).
 - JVM APIs (`java.*`, `javax.*`, JVM-only standard library parts).
 - `kotlinx.*` libraries.
-- Sequences.
 - Coroutines and `suspend` functions (S7; see D18 for the intended model).
 - Exporting Kotlin code as Go packages (S6).
 - Calling generic Go functions and types (P-11).

@@ -49,7 +49,7 @@ flowchart LR
 | T14 | Bind ↔ compiler transport | JSON files on disk, cached under `build/gokt/bind/` | PLAN |
 | T15 | Generated stubs | real `.kt` files under `build/gokt/bindings/` | PLAN |
 | T16 | Debugger | Delve via `//line` directives | PLAN |
-| T17 | Sequences (S2.8) | out of POC | ASSUMED |
+| T17 | Sequences (S2.8) | out of POC; in scope since P-06 (ADR-0023: `Sequence<T>` is `iter.Seq[T]`) | DECIDED |
 | T18 | Channels / `select` (S5.4) | in POC (needed for interop acceptance), goroutine `go {}` only, no structured concurrency | ASSUMED |
 | T19 | CLI | `gokt build` / `gokt run` only; no `gokt.yaml`, convention dirs | ASSUMED |
 | T20 | Ticket workflow | `tickets/tbd` → `tickets/done` with completion note | DECIDED |

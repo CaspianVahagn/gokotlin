@@ -60,7 +60,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -369,6 +369,20 @@ object TypeMapper {
         return GoType.Named("rt", "Iterable", listOf(typeArgument(arg) ?: return null))
     }
 
+    /**
+     * `Sequence<T>` (P-06, ADR-0023) is Go's `iter.Seq[T]` (`func(yield func(T) bool)`, range-over-func): `for x in seq` is `for x := range seq`, an operator is a function
+     * that returns a new iterator, and nothing runs until a terminal operation (or the loop) calls it. `nil` is a null sequence.
+     */
+    private fun sequenceType(type: IrType): GoType? {
+        if (!isSequence(type)) return null
+        val arg = ((type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return null
+        val qualifier = goQualifier.get() ?: return null
+        return GoType.Named(qualifier("iter"), "Seq", listOf(typeArgument(arg) ?: return null))
+    }
+
+    /** True for `kotlin.sequences.Sequence`, nullable or not: Go's `iter.Seq`. */
+    fun isSequence(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.sequences.Sequence"
+
     /** True for `kotlin.collections.Iterable`, nullable or not: the Go interface `rt.Iterable` (Q124). */
     fun isIterable(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterable"
 
@@ -468,7 +482,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true

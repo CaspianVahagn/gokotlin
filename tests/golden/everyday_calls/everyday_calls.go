@@ -389,4 +389,27 @@ loop3:
 	fmt.Println(len(s))
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))
 	fmt.Println(len([]rune("h\u00e9llo")))
+//line everyday_calls.kt:37:35
+	_t33 := []string{"a", "b", "c"}
+//line everyday_calls.kt:37:35
+	var _t34 string
+//line everyday_calls.kt:37:35
+	{
+//line everyday_calls.kt:37:35
+		result := ""
+//line everyday_calls.kt:37:35
+		_t35 := len(_t33)
+//line everyday_calls.kt:37:35
+		for i_5 := 0; i_5 < _t35; i_5++ {
+//line everyday_calls.kt:37:35
+			result += _t33[i_5]
+		}
+//line everyday_calls.kt:37:35
+		_t34 = result
+	}
+//line everyday_calls.kt:37:5
+	fmt.Println(_t34)
+	text := "x"
+//line everyday_calls.kt:41:5
+	fmt.Println(text)
 }

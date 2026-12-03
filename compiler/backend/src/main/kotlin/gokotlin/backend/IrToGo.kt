@@ -1,5 +1,6 @@
 package gokotlin.backend
 
+import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.ClassCodegen
@@ -618,7 +619,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         /** [isSelf]: tells whether an IR expression reads the assigned variable or field (the `x` of `x = x + 1`). */
-        private fun assignment(target: GoExpr, origin: IrStatementOrigin?, rhs: IrExpression, v: GoExpr, p: SourcePos?, isSelf: (IrExpression?) -> Boolean): GoStmt {
+        private fun assignment(target: GoExpr, origin: IrStatementOrigin?, rhs: IrExpression, v: GoExpr, p: SourcePos?, isSelf: (IrExpression?) -> Boolean): GoStmt? {
+            // `s += ""` and `s = s + ""` (a constant empty operand of a string concatenation is dropped, so the value is `s` itself): `s = s` has no effect and `go vet` rejects it
+            if (sameTarget(v, target)) { dropped = true; return null }
             if (origin in INCDEC && rhs is IrCall && isSelf(rhs.arguments[0]) && v is Binary && sameTarget(v.l, target) && v.r is BasicLit) {
                 return IncDec(target, inc = v.op == "+", pos = p)
             }
@@ -1004,6 +1007,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val els = chain(i + 1)
                 // `if x == nil { } else { f() }` (the safe call of a Unit member): the branch without a statement is dropped, `if x != nil { f() }`
                 if (cond != null && then.stmts.isEmpty() && els is Block && els.stmts.isNotEmpty()) negated(cond)?.let { return If(cond = it, then = els, pos = pos(b)) }
+                // `if i > 0 { }` with nothing in it and no else (the separator of `joinToString("")` was an empty string): the test has no effect, nothing to emit
+                if (cond != null && then.stmts.isEmpty() && els == null && pure(cond)) { if (i == 0) dropped = true; return null }
                 return cond?.let { If(cond = it, then = then, els = els as? Block ?: els as? If, pos = pos(b)) }
             }
             return chain(0)
@@ -1723,6 +1728,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                         return Unary("&", addressable, p)
                     }
                 }
+            }
+            // P-06: `(a..b).asSequence()` / `(a until b).asSequence()` read the range expression (a range is no value): `rt.SeqRange(a, b)`
+            if (callee.name.asString() == "asSequence" && args.size == 1 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" &&
+                TypeMapper.fqName(args[0]?.type ?: return null).let { it == "kotlin.ranges.IntRange" || it == "kotlin.ranges.LongRange" }) {
+                val range = args[0]?.let { simpleRange(it) } ?: run { unsupported(c, "asSequence() of a range that is not written `a..b`, `a until b` or `a..<b` (a range is not a value; for `step` and `downTo` use a loop)"); return null }
+                // an untyped constant bound of a `Long` range is typed, so that the Go function is instantiated with int64
+                val bounds = listOf(range.first, range.last).map { b -> (expr(b) ?: return null).let { g -> if (TypeMapper.fqName(b.type) == "kotlin.Long" && !GoTyping.isTyped(g)) Conversion(GoType.Named(null, "int64"), g, p) else g } }
+                return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SeqRangeUntil" else "SeqRange"), bounds, pos = p)
             }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)

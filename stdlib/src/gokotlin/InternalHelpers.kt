@@ -12,3 +12,11 @@ public fun <K, V> Map<K, V>.getOrZero(key: K): V
 /** `rt.CopyInto`: the elements [startIndex, endIndex) of the array [source] go to [destination] from [destinationOffset]; the result is [destination] (`copyInto` of every array type). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.CopyInto(\$0, \$1, \$2, \$3, \$4)")
 public fun <A> arrayCopyInto(source: A, destination: A, destinationOffset: Int, startIndex: Int, endIndex: Int): A
+
+/**
+ * P-06: the one primitive of the stdlib's sequences. [producer] is the body of a Go `iter.Seq`: it is handed `yield` and calls it for each element,
+ * stopping as soon as `yield` returns false. The Go function literal `func(yield func(T) bool) { ... }` is the sequence itself (the types are
+ * assignable), so this is the identity. The producer runs on each iteration of the sequence, not when it is built.
+ */
+@GoIntrinsic("\$0")
+public fun <T> seq(producer: ((T) -> Boolean) -> Unit): kotlin.sequences.Sequence<T>

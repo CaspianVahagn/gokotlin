@@ -256,6 +256,12 @@ class ForLoopsLowering : GoktLowering {
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
                 }
+                // P-06: `for ((i, x) in seq.withIndex())` ranges over the Go iter.Seq2 of `rt.SeqIndexed(seq)`, the call stays as the loop's source
+                call != null && call.symbol.owner.name.asString() == "withIndex" && call.arguments.size == 1 && (call.symbol.owner.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" -> {
+                    if (!destructured) { report(block, "for loop over withIndex() without destructuring (an IndexedValue object does not exist; write `for ((i, x) in seq.withIndex())`)"); return null }
+                    origin = GoktOrigins.RANGE_PAIR
+                    loopVars = listOf(blank(0), blank(1))
+                }
                 call != null && isMapPart(call, "<get-keys>") -> {
                     if (destructured) return notSupported(block, source)
                     coll = call.arguments[0]!!
@@ -272,6 +278,12 @@ class ForLoopsLowering : GoktLowering {
                     if (!destructured) { report(block, "for loop over a map entry object (an Entry does not exist at run time; write `for ((k, v) in map)`, S2-08)"); return null }
                     origin = GoktOrigins.RANGE_PAIR
                     loopVars = listOf(blank(0), blank(1))
+                }
+                // `for (x in seq)` over a Sequence (P-06): `for x := range seq`, the loop variable is the key of the Go range
+                srcType == "kotlin.sequences.Sequence" -> {
+                    origin = GoktOrigins.RANGE_KEY
+                    loopVars = listOf(first)
+                    if (destructured) { rest = body.statements.drop(1); elementTemp = true }
                 }
                 // `for (x in ch)` over a channel (S5-06): `for x := range ch`, the loop variable is the key of the Go range
                 srcType in CHANS -> {

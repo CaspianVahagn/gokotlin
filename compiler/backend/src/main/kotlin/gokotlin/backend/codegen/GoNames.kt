@@ -64,7 +64,7 @@ object GoNameRules {
     val IMPORT_QUALIFIERS: Set<String> = linkedSetOf(
         "fmt", "math", "strconv", "strings", "errors", "os", "rt",
         // standard packages that `@GoIntrinsic` templates of the stdlib name (S2-06, S2-03); a package added there is added here
-        "slices", "maps", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io",
+        "slices", "maps", "iter", "sort", "cmp", "utf8", "unicode", "bytes", "rand", "time", "sync", "bufio", "io",
         // the rt subpackage the String conversions of S2-07 name
         "strutil",
     )

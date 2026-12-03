@@ -1,0 +1,67 @@
+chain built
+src produced 1
+  map 1
+  filter 10
+src produced 2
+  map 2
+  filter 20
+src produced 3
+  map 3
+  filter 30
+src produced 4
+  map 4
+  filter 40
+[20, 40]
+src produced 1
+  map 1
+  filter 10
+src produced 2
+  map 2
+  filter 20
+20
+src produced 1
+  map 1
+  filter 10
+src produced 2
+  map 2
+  filter 20
+20
+any produced 1
+any produced 2
+true
+find produced 1
+find produced 2
+find produced 3
+9
+first produced 1
+first produced 2
+2
+tw produced 1
+tw produced 2
+tw produced 3
+[1, 2]
+dr produced 1
+dr produced 2
+dr produced 3
+[3]
+[]
+loop produced 1
+body 1
+loop produced 2
+body 2
+[2, 4, 6]
+a produced 1
+b produced 1
+a produced 2
+b produced 2
+[(1, 100), (2, 200)]
+chunk produced 1
+chunk produced 2
+[[1, 2]]
+sorted built
+collect 3
+collect 1
+collect 2
+1
+[1, 2]
+This sequence can be consumed only once.

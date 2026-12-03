@@ -33,4 +33,10 @@ fun main() {
     println(s.size)
     println(ms.sorted())
     println("héllo".toCharArray().size)
+    // a constant empty string operand is dropped: `joinToString("")` has no separator to append, `s += ""` and `s + ""` are `s`
+    println(listOf("a", "b", "c").joinToString(""))
+    var text = "x"
+    text += ""
+    text = text + ""
+    println("" + text + "")
 }

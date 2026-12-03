@@ -1,0 +1,52 @@
+[4, 8, 15, 16, 23, 42]
+6
+[4, 8, 15, 16, 23, 42, 0]
+6
+4
+108
+18.0
+216
+54.0
+3
+0.75
+4
+16
+null
+4
+null
+15
+42
+42
+15
+null
+true
+true
+true
+false
+true
+true
+true
+42
+4
+42
+null
+528
+4815162342
+-100
+4, 8, 15, 16, 23, 42
+<4-8-15>
+#4, #8, #15, #16, #23, #42
+[4][8]
+0:4 1:8 2:15 
+[pen, book, lamp]
+[BOOK, LAMP]
+45
+Item(name=book, price=12)
+null
+[lamp, book, pen]
+abc
+[xx, yy]
+Sequence is empty.
+Sequence doesn't contain element at index 9.
+Empty sequence can't be reduced.
+Requested element count -1 is less than zero.

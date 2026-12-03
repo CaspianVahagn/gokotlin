@@ -1,0 +1,300 @@
+package rt
+
+import (
+	"fmt"
+	"iter"
+	"maps"
+	"slices"
+)
+
+// The lazy operators of Kotlin's Sequence<T> (P-06, ADR-0023). A Sequence<T> is Go's iter.Seq[T]: a function that is handed `yield` and calls it
+// for each element until it returns false. Each operator below returns such a function and runs nothing; the elements are pulled through the
+// whole chain one at a time by whoever ranges over the result, so side effects of the lambdas interleave as they do in Kotlin and `Take` stops the
+// source after the element it needs (it never asks for one more). Operators whose result depends on what an element is (`distinct`, `mapNotNull`) are
+// not here: the stdlib writes them in Kotlin (stdlib/src/kotlin/sequences/Sequences.kt).
+
+// SeqEmpty is `emptySequence<T>()`.
+func SeqEmpty[T any]() iter.Seq[T] { return func(yield func(T) bool) {} }
+
+// SeqOfIterable is `Iterable<T>.asSequence()` of an Iterable value (a class of the program that implements iterator()).
+func SeqOfIterable[T any](xs Iterable[T]) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for it := xs.Iterator(); it.HasNext(); {
+			if !yield(it.Next()) {
+				return
+			}
+		}
+	}
+}
+
+// SeqOfMap is `Map<K, V>.asSequence()`: the entries, in Go's map order.
+func SeqOfMap[K comparable, V any](m map[K]V) iter.Seq[Entry[K, V]] {
+	return func(yield func(Entry[K, V]) bool) {
+		for k, v := range m {
+			if !yield(Entry[K, V]{Key: k, Value: v}) {
+				return
+			}
+		}
+	}
+}
+
+// SeqOfSet is `Set<T>.asSequence()`: the elements, in Go's map order.
+func SeqOfSet[T comparable](m map[T]struct{}) iter.Seq[T] { return maps.Keys(m) }
+
+// SeqRange is `(from..to).asSequence()` and SeqRangeUntil `(from until to).asSequence()`.
+func SeqRange[T ~int | ~int64](from, to T) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for i := from; i <= to; i++ {
+			if !yield(i) {
+				return
+			}
+			if i == to { // no wrap past the largest value
+				return
+			}
+		}
+	}
+}
+
+// SeqRangeUntil is `(from until to).asSequence()`.
+func SeqRangeUntil[T ~int | ~int64](from, to T) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for i := from; i < to; i++ {
+			if !yield(i) {
+				return
+			}
+		}
+	}
+}
+
+// SeqMap is `map`.
+func SeqMap[T, R any](s iter.Seq[T], f func(T) R) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		for x := range s {
+			if !yield(f(x)) {
+				return
+			}
+		}
+	}
+}
+
+// SeqMapIndexed is `mapIndexed`.
+func SeqMapIndexed[T, R any](s iter.Seq[T], f func(int, T) R) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		i := 0
+		for x := range s {
+			if !yield(f(i, x)) {
+				return
+			}
+			i++
+		}
+	}
+}
+
+// SeqFilter is `filter`.
+func SeqFilter[T any](s iter.Seq[T], pred func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			if pred(x) && !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqFilterNot is `filterNot`.
+func SeqFilterNot[T any](s iter.Seq[T], pred func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			if !pred(x) && !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqOnEach is `onEach`: the action runs for each element as it passes, before the element goes on.
+func SeqOnEach[T any](s iter.Seq[T], action func(T)) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			action(x)
+			if !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+func requireCount(n int) {
+	if n < 0 {
+		msg := fmt.Sprintf("Requested element count %d is less than zero.", n)
+		panic(NewIllegalArgumentException(&msg, nil))
+	}
+}
+
+// SeqTake is `take(n)`: after the n-th element the source is not asked again. A negative n throws IllegalArgumentException, now and not on iteration.
+func SeqTake[T any](s iter.Seq[T], n int) iter.Seq[T] {
+	requireCount(n)
+	return func(yield func(T) bool) {
+		if n == 0 {
+			return
+		}
+		count := 0
+		for x := range s {
+			if !yield(x) {
+				return
+			}
+			count++
+			if count == n {
+				return
+			}
+		}
+	}
+}
+
+// SeqDrop is `drop(n)`.
+func SeqDrop[T any](s iter.Seq[T], n int) iter.Seq[T] {
+	requireCount(n)
+	return func(yield func(T) bool) {
+		count := 0
+		for x := range s {
+			if count < n {
+				count++
+				continue
+			}
+			if !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqTakeWhile is `takeWhile`: the first element that fails the predicate ends the sequence (and is not passed on).
+func SeqTakeWhile[T any](s iter.Seq[T], pred func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for x := range s {
+			if !pred(x) || !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqDropWhile is `dropWhile`.
+func SeqDropWhile[T any](s iter.Seq[T], pred func(T) bool) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		dropping := true
+		for x := range s {
+			if dropping && pred(x) {
+				continue
+			}
+			dropping = false
+			if !yield(x) {
+				return
+			}
+		}
+	}
+}
+
+// SeqFlatMap is `flatMap` with a Sequence result.
+func SeqFlatMap[T, R any](s iter.Seq[T], f func(T) iter.Seq[R]) iter.Seq[R] {
+	return func(yield func(R) bool) {
+		for x := range s {
+			for y := range f(x) {
+				if !yield(y) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// SeqFlatten is `flatten` of a Sequence of Sequences.
+func SeqFlatten[T any](s iter.Seq[iter.Seq[T]]) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for inner := range s {
+			for y := range inner {
+				if !yield(y) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// SeqZip is `zip`: pairs until either sequence ends. The first is asked for its element before the second, as Kotlin does.
+func SeqZip[T, R any](a iter.Seq[T], b iter.Seq[R]) iter.Seq[*Pair[T, R]] {
+	return SeqZipWith(a, b, func(x T, y R) *Pair[T, R] { return &Pair[T, R]{First: x, Second: y} })
+}
+
+// SeqZipWith is `zip(other) { a, b -> ... }`.
+func SeqZipWith[T, R, V any](a iter.Seq[T], b iter.Seq[R], f func(T, R) V) iter.Seq[V] {
+	return func(yield func(V) bool) {
+		next, stop := iter.Pull(b)
+		defer stop()
+		for x := range a {
+			y, ok := next()
+			if !ok || !yield(f(x, y)) {
+				return
+			}
+		}
+	}
+}
+
+// SeqChunked is `chunked(size)`: lists of `size` elements, the last one possibly shorter. A size below 1 throws IllegalArgumentException, now.
+func SeqChunked[T any](s iter.Seq[T], size int) iter.Seq[[]T] {
+	if size < 1 {
+		msg := fmt.Sprintf("size %d must be greater than zero.", size)
+		panic(NewIllegalArgumentException(&msg, nil))
+	}
+	return func(yield func([]T) bool) {
+		chunk := make([]T, 0, size)
+		for x := range s {
+			chunk = append(chunk, x)
+			if len(chunk) == size {
+				if !yield(chunk) {
+					return
+				}
+				chunk = make([]T, 0, size)
+			}
+		}
+		if len(chunk) > 0 {
+			yield(chunk)
+		}
+	}
+}
+
+// SeqIndexed is `withIndex()` as a Go iter.Seq2 of index and element: only a `for ((i, x) in seq.withIndex())` loop ranges over it.
+func SeqIndexed[T any](s iter.Seq[T]) iter.Seq2[int, T] {
+	return func(yield func(int, T) bool) {
+		i := 0
+		for x := range s {
+			if !yield(i, x) {
+				return
+			}
+			i++
+		}
+	}
+}
+
+// SeqToList is `toList()`: a new list (never nil, so an empty sequence is an empty list and not a null one, ADR-0019).
+func SeqToList[T any](s iter.Seq[T]) []T {
+	out := []T{}
+	for x := range s {
+		out = append(out, x)
+	}
+	return out
+}
+
+// SeqSortedBy is `sortedBy(selector)`: the source is collected and sorted (stable) when the sorted sequence is iterated, as Kotlin does. The order of
+// the keys is Kotlin's (Compare); the selector is called for each comparison.
+func SeqSortedBy[T, K any](s iter.Seq[T], selector func(T) K) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		out := SeqToList(s)
+		slices.SortStableFunc(out, func(a, b T) int { return Compare(selector(a), selector(b)) })
+		for _, x := range out {
+			if !yield(x) {
+				return
+			}
+		}
+	}
+}
