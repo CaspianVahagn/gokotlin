@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line stacktrace.kt:1:1

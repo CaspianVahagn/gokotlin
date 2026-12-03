@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line sealed.kt:1:1

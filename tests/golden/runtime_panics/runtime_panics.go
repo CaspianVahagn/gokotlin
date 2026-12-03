@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line runtime_panics.kt:1:1

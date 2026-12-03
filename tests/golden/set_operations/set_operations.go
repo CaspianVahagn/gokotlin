@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/caspian/gokotlin/rt"
-	"github.com/caspian/gokotlin/rt/strutil"
+	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 //line set_operations.kt:2:1

@@ -7,7 +7,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line data_class.kt:1:1

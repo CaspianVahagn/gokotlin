@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/caspian/gokotlin/rt"
-	"github.com/caspian/gokotlin/rt/strutil"
+	"github.com/CaspianVahagn/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
 //line exception_subclass_trace.kt:1:1

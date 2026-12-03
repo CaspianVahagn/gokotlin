@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line go_iface_writer.kt:7:1

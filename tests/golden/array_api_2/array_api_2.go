@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line array_api_2.kt:2:1

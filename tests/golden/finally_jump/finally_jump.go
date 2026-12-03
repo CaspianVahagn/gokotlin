@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line finally_jump.kt:4:1

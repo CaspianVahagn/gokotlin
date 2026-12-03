@@ -7,7 +7,7 @@ import (
 	"fmt"
 	_ "time/tzdata"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line blank_import.kt:6:1

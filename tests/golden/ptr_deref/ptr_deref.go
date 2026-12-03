@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line ptr_deref.kt:2:1

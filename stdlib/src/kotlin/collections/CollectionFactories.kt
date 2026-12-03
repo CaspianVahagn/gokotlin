@@ -35,7 +35,7 @@ public fun <K, V> emptyMap(): Map<K, V>
 public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
 
 /** The value of [key]; a missing key throws `NoSuchElementException` ("Key k is missing in the map.") as in Kotlin (P-10, Q63). */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.GetValue(\$0, \$1)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.GetValue(\$0, \$1)")
 public fun <K, V> Map<K, V>.getValue(key: K): V
 
 public inline fun <E> buildList(builderAction: MutableList<E>.() -> Unit): List<E> {

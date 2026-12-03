@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line range_overflow.kt:2:1

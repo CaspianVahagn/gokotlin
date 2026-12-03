@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"sort"
 
-	"github.com/caspian/gokotlin/bind/internal/model"
+	"github.com/CaspianVahagn/gokotlin/bind/internal/model"
 	"golang.org/x/tools/go/packages"
 )
 

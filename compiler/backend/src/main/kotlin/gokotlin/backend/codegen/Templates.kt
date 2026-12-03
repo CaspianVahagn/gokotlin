@@ -20,7 +20,7 @@ import gokotlin.goast.SourcePos
  * `5` for `5.0`, Q39), `Any`/`Any?` `fmt.Sprint(x)`. Constants are converted by the compiler and merged into the neighbouring literals.
  */
 object Templates {
-    const val RT = "github.com/caspian/gokotlin/rt"
+    const val RT = "github.com/CaspianVahagn/gokotlin/rt"
 
     /** One operand: a compile-time [text] or an already translated Go string expression. */
     sealed interface Part {

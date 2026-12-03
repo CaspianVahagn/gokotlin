@@ -120,7 +120,7 @@ class CallLoweringTest {
         val code = go(dir, "fun main() {\n    val i = 1\n    val l = 2L\n    val b = true\n    val c = 'c'\n    val d = 1.0\n    println(\"\$i \$l \$b \$c \$d\")\n}\n")
         assertTrue("strconv.Itoa(i)" in code && "strconv.FormatInt(l, 10)" in code && "strconv.FormatBool(b)" in code, code)
         assertTrue("string(c)" in code && "rt.FormatDouble(d)" in code, code)
-        assertTrue("\"github.com/caspian/gokotlin/rt\"" in code, code)
+        assertTrue("\"github.com/CaspianVahagn/gokotlin/rt\"" in code, code)
     }
 
     @Test

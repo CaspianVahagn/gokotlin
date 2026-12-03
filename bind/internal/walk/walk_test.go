@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/caspian/gokotlin/bind/internal/load"
-	"github.com/caspian/gokotlin/bind/internal/model"
-	"github.com/caspian/gokotlin/bind/internal/walk"
+	"github.com/CaspianVahagn/gokotlin/bind/internal/load"
+	"github.com/CaspianVahagn/gokotlin/bind/internal/model"
+	"github.com/CaspianVahagn/gokotlin/bind/internal/walk"
 )
 
 // Accepted so that `go test ./... -update` (golden rewrite in internal/app) does

@@ -52,7 +52,7 @@ flowchart LR
 
 1. **S8-04 GUI check** (`docs/ide.md`, "Manual verification of the golden / debug modules"): sync time of 157 modules (Q176),
    `go_iface_writer` and `args` side by side without red code, an error only in its own file. Then close S8-04.
-2. **S8-05 decisions**: the real GitHub org (Go module path, T8 is a placeholder `github.com/caspian/gokotlin`) and the Gradle plugin ID
+2. **S8-05 decisions**: the real GitHub org (Go module path, T8 is a placeholder `github.com/CaspianVahagn/gokotlin`) and the Gradle plugin ID
    (`io.github.<user>.gokotlin` or an own domain). S8-06, S8-07 and S8-10 are blocked on these.
 3. **S8-09 dependency**: confirm dropping S8-06 from it (see above).
 4. **POC tag** when satisfied.

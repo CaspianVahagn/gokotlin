@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line object_extends_class.kt:1:1

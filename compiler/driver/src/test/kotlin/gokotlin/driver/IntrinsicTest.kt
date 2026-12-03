@@ -112,7 +112,7 @@ class IntrinsicTest {
         val text = go(dir, "fun main() {\n    val x = 1 + 2\n    if (x > 2) { }\n}\n")
         // the only import is the runtime of the `defer rt.Uncaught()` that every main starts with (S4-02)
         val imports = Regex("(?m)^\\s*(?:import )?\"([^\"]+)\"$").findAll(text).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("github.com/caspian/gokotlin/rt"), imports, text)
+        assertEquals(listOf("github.com/CaspianVahagn/gokotlin/rt"), imports, text)
     }
 
     @Test

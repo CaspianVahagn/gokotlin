@@ -47,7 +47,7 @@ public interface List<out E> : Collection<E> {
 }
 
 public interface Set<out E> : Collection<E> {
-    @GoIntrinsic("`github.com/caspian/gokotlin/rt`.HasKey(\$0, \$1)")
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HasKey(\$0, \$1)")
     public override operator fun contains(element: @UnsafeVariance E): Boolean
 }
 
@@ -58,30 +58,30 @@ public interface Map<K, out V> {
     @GoIntrinsic("len(\$0) == 0")
     public fun isEmpty(): Boolean
 
-    @GoIntrinsic("`github.com/caspian/gokotlin/rt`.HasKey(\$0, \$1)")
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.HasKey(\$0, \$1)")
     public fun containsKey(key: K): Boolean
 
-    @GoIntrinsic("`github.com/caspian/gokotlin/rt`.GetOrDefault(\$0, \$1, \$2)")
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.GetOrDefault(\$0, \$1, \$2)")
     public fun getOrDefault(key: K, defaultValue: @UnsafeVariance V): V
 
     // `m[k]` is `V?` (S3-09): the box of the value (`*int`) or nil, for a class reference the map's own value (nil when missing).
     // The loop `for ((k, v) in m)` is compiled by the for-loop lowering.
-    @GoIntrinsic("`github.com/caspian/gokotlin/rt`.Lookup(\$0, \$1)", refTarget = "\$0[\$1]")
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Lookup(\$0, \$1)", refTarget = "\$0[\$1]")
     public operator fun get(key: K): V?
 
     /** The keys as a new set (a copy, not a view); iterating it is as unordered as iterating the map. `keys.sorted()` is the keys in order. */
-    @get:GoIntrinsic("`github.com/caspian/gokotlin/rt`.Keys(\$0)")
+    @get:GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Keys(\$0)")
     public val keys: Set<K>
 
     /** The values as a new list (a copy, not a view), in the unspecified order of the map. */
-    @get:GoIntrinsic("`github.com/caspian/gokotlin/rt`.Values(\$0)")
+    @get:GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Values(\$0)")
     public val values: Collection<V>
 
     /**
      * The entries as a new list (a copy, not a view), in the unspecified order of the map. Kotlin has a `Set` here: an entry is a Go struct that holds
      * a value of any type, so it cannot be a map key; `for ((k, v) in m.entries)`, `map`, `filter`, `sortedBy` work the same on the list.
      */
-    @get:GoIntrinsic("`github.com/caspian/gokotlin/rt`.Entries(\$0)")
+    @get:GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Entries(\$0)")
     public val entries: List<Entry<K, V>>
 
     // The Go struct value `rt.Entry[K, V]` (S2-08): only the lambdas of `Map.filter` / `mapValues` / `mapKeys` receive one; a `for` loop has none.

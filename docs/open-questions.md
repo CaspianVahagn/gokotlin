@@ -6,7 +6,7 @@ Every row has a Disposition (R-01, 2026-12-02): `resolved`, `drop` (documented b
 
 | # | Source | Question / finding | Default taken | Disposition |
 |---|---|---|---|---|
-| Q1 | 00-decisions T8 | real Go module path / GitHub org | `github.com/caspian/gokotlin` | v0.2 S8-05 (identifiers, module path) |
+| Q1 | 00-decisions T8 | real Go module path / GitHub org | `github.com/CaspianVahagn/gokotlin` | v0.2 S8-05 (identifiers, module path) |
 | Q2 | 00-decisions T6 | add CI after POC? | none | post-POC P-05 (CI and Go version matrix) |
 | Q3 | research | `//line` paths: relative vs absolute for Delve | **S0-07 measured (Delve 1.27.2, Go 1.27.2):** both work. `break fib.kt:3` resolves with `//line fib.kt:N` (Delve shows `./fib.kt:3`, no source listing because the file is not next to the `.go`) and with absolute `//line /abs/fib.kt:N` (full listing). Panic traces contain `fib.kt:<line>` either way (relative paths are resolved against the `.go` file's directory). Default **relative** (root = `tests/golden`, cwd for the CLI) so goldens are machine independent; `compile --line-paths=absolute` for IDE debugging. See docs/debugging.md | resolved (see Default taken) |
 | Q4 | 03-core-language | `MutableList` as `[]T` vs `*[]T` when passed to non-inline funcs / stored | decided in S2-03 ADR | resolved (default kept) |

@@ -160,7 +160,7 @@ class GoldenRunner(
 
     companion object {
         const val DEBUG_BINARY = "case.bin"
-        const val RT_MODULE = "github.com/caspian/gokotlin/rt"
+        const val RT_MODULE = "github.com/CaspianVahagn/gokotlin/rt"
 
         /** Summary table: case, stage, status; details of every FAIL below it. */
         fun summary(results: List<CaseResult>): String {

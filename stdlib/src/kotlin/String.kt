@@ -17,7 +17,7 @@ public class String : CharSequence, Comparable<String> {
     @GoIntrinsic("len(\$0) == 0")
     public fun isEmpty(): Boolean
 
-    @GoIntrinsic("`github.com/caspian/gokotlin/rt/strutil`.CharAt(\$0, \$1)")
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.CharAt(\$0, \$1)")
     public operator fun get(index: Int): Char
 }
 

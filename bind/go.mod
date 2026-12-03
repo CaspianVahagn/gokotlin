@@ -1,4 +1,4 @@
-module github.com/caspian/gokotlin/bind
+module github.com/CaspianVahagn/gokotlin/bind
 
 go 1.27
 

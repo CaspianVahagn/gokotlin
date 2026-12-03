@@ -1,5 +1,5 @@
 <idea-plugin>
-  <id>io.github.caspian.gokotlin</id>
+  <id>io.github.caspianvahagn.gokotlin</id>
   <name>gokotlin</name>
   <vendor>gokotlin</vendor>
   <description><![CDATA[

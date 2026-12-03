@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line data_object_sealed.kt:1:1

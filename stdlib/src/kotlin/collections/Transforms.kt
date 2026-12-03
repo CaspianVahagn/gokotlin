@@ -20,29 +20,29 @@ public fun <E> MutableList<E>.ensureCapacity(additional: Int)
 public fun <E> listWithAppended(list: List<E>, element: E): List<E>
 
 /** Sorted copy (`rt.SortedOrdered`: `slices.Sorted` would give a nil slice for an empty list, which is a `null`, ADR-0019); the receiver is not changed. Elements must be a Go ordered type (numbers, `String`). */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun <T : Comparable<T>> List<T>.sorted(): List<T>
 
 /** `Double` order is Kotlin's: NaN last (`rt.Sorted` compares with `rt.Compare`; `slices.Sort` would put NaN first, Q206). */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun List<Double>.sorted(): List<Double>
 
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.Sorted(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")
 public fun List<Float>.sorted(): List<Float>
 
 /** Copy sorted the greatest first (stable); the receiver is not changed. */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedDescendingOrdered(\$0)", unorderedTarget = "`github.com/caspian/gokotlin/rt`.SortedDescending(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedDescendingOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortedDescending(\$0)")
 public fun <T : Comparable<T>> List<T>.sortedDescending(): List<T>
 
 /** NaN comes first, as in Kotlin. */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedDescending(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedDescending(\$0)")
 public fun List<Double>.sortedDescending(): List<Double>
 
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedDescending(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedDescending(\$0)")
 public fun List<Float>.sortedDescending(): List<Float>
 
 /** The elements of a set in order, as a list (`m.keys.sorted()` is the keys of a map in order). Go's map order is random, this is the way to a stable one. */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/caspian/gokotlin/rt`.SortedKeysFunc(\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedKeys(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortedKeysFunc(\$0)")
 public fun <T : Comparable<T>> Set<T>.sorted(): List<T>
 
 public inline fun <T> List<T>.forEach(action: (T) -> Unit) {

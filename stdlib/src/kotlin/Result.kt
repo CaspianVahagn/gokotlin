@@ -28,21 +28,21 @@ public class Result<out T> private constructor() {
 
     public companion object {
         /** A success of [value]. */
-        @GoIntrinsic("`github.com/caspian/gokotlin/rt`.ResultSuccess[\$T0](\$0)")
+        @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ResultSuccess[\$T0](\$0)")
         public fun <T> success(value: T): Result<T>
 
         /** A failure of [exception]: the same exception object, `getOrThrow` throws it again. */
-        @GoIntrinsic("`github.com/caspian/gokotlin/rt`.ResultFailure[\$T0](\$0)")
+        @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ResultFailure[\$T0](\$0)")
         public fun <T> failure(exception: Throwable): Result<T>
     }
 }
 
 /** The success of [value] (what `Result.success` is; the inline functions below call it, a companion member is not inlined). Not in Kotlin's API. */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ResultSuccess[\$T0](\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ResultSuccess[\$T0](\$0)")
 public fun <T> resultSuccess(value: T): Result<T>
 
 /** The failure of [exception] (what `Result.failure` is; see [resultSuccess]). Not in Kotlin's API. */
-@GoIntrinsic("`github.com/caspian/gokotlin/rt`.ResultFailure[\$T0](\$0)")
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ResultFailure[\$T0](\$0)")
 public fun <T> resultFailure(exception: Throwable): Result<T>
 
 /** Calls [block] and wraps its value in a success, or the exception it throws in a failure: a `try` of the block. */

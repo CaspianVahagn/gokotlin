@@ -19,7 +19,7 @@ func TestKotlinFunction(t *testing.T) {
 		{"method", "main.(*Res).Close", "main.(*Res).Close", true},
 		{"constructor is a Kotlin frame", "main.NewBoom", "main.NewBoom", true},
 		{"runtime", "runtime.main", "", false},
-		{"rt", "github.com/caspian/gokotlin/rt.NewIllegalStateException", "", false},
+		{"rt", "github.com/CaspianVahagn/gokotlin/rt.NewIllegalStateException", "", false},
 		{"go library", "testing.tRunner", "", false},
 		{"empty", "", "", false},
 	}

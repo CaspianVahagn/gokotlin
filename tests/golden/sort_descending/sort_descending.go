@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/caspian/gokotlin/rt"
+	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
 //line sort_descending.kt:2:1
