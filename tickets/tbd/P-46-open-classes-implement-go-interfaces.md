@@ -25,6 +25,8 @@ Only a final, non-generic class (and an `object`) implements a Go interface: the
 - [ ] ADR-0033 (extends 0025) if decision 1 is not the default below; Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = (a) the Kotlin member is the Go method, a converting wrapper only where types differ. #2 = (a) the wrapper lives on `XBase`.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Go method name when a Kotlin member and a Go interface method coincide (`write` vs `Write`; D22: exported = capitalised) | (a) the Kotlin member is the Go method (`Write`) when it overrides the Go interface method, a wrapper only when types need converting (`error` result, `[]byte`); (b) always a separate wrapper `Write` and the Kotlin member is renamed (`write_`) | (a): readable output (DoD 3), one method; the converting wrapper is needed for `error` results anyway, so (b) would be the exception only where signatures match exactly |

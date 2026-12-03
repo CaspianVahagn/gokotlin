@@ -35,7 +35,7 @@
 
 ## Open decisions (owner)
 
-**Owner decisions 2026-12-03:** #2 = (a) `gokt bind`, `stubs` stays an alias. #4 = (a) `clean` keeps the `gokt-bind` binary and binding cache, `clean --all` removes them. #1 (config home) and #3 (P-45) still open.
+**Owner decisions 2026-12-03:** #1 = (c) `gokt.yaml` is the single source of project settings: the CLI reads it, the Gradle plugin reads the same file (never the reverse), the `gokotlin {}` extension keeps only Gradle-specific values (version, task wiring); reason: `gokt build` from the shell and the P-51 launcher (which calls the JVM CLI directly) must produce the same `gen/` as `goktBuild`. #2 = (a) `gokt bind`, `stubs` stays an alias. #3 = P-45 #1 (c). #4 = (a) `clean` keeps the `gokt-bind` binary and binding cache, `clean --all` removes them.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Where do project settings live | (a) `gokt.yaml` only (the plan); (b) the Gradle `gokotlin {}` extension only (the CLI keeps flags and environment variables and the plugin passes them); (c) both, `gokt.yaml` is the source and the extension is a typed view that writes the same flags; (d) CLI flags + `GOKT_*` environment only, no file | (b) for projects that use Gradle (all `gokt init` projects) with the CLI flags as the single interface the plugin calls, and no `gokt.yaml` until a CLI-only user asks: two file formats for the same few knobs (`bind.transitive`, `bind.extra`, source dir) drift, `gokt.yaml` needs a YAML dependency in the CLI and a schema, and ADR-0026 already made Gradle the home of the IDE model. If the owner wants CLI-only projects to be first class, pick (c) and make the plugin read `gokt.yaml`, never the reverse |

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (research and refinement 2026-12-03; the owner answers "Open decisions (owner)" before P-37 to P-44 start)
+Accepted (owner 2026-12-03: every recommendation below, except #3, which is "an error only when exporting")
 
 ## Date
 
@@ -179,9 +179,9 @@ flowchart TD
 
 `suspend fun` is `F(ctx context.Context, ...)` already (ADR-0029 section 1). Export adds only tests and the cancellation rule of decision #6: the ticket P-42 proves that a Go caller can pass any `context.Context` (timeouts, cancel), that a `suspend` interface method can be implemented by a Go type (`Fetch(ctx, n)`), and that an exported function-typed parameter reads `func(ctx context.Context, ...)`.
 
-## Open decisions (owner)
+## Decisions (owner 2026-12-03)
 
-Nothing below is decided. "Recommendation" is the proposal that the sub-tickets assume if the owner takes every recommended option.
+Decided 2026-12-03: the **Recommendation** column is the decision for #1, #2 and #4 to #15. **#3 differs:** a public overload or a disambiguated exported name (`Show_Int`, `Counter_2`) is a compile error with `.kt:line:col` **only when exporting** (`gokt export`, `gokt api-dump` / `api-check`, P-43 / P-44); a normal `gokt build` of an app keeps today's mangling (no `@GoName` friction where no Go consumer sees the name). The "C" objection in the row (the same module behaving differently) is answered by keying on the export command, not on `fun main`.
 
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|

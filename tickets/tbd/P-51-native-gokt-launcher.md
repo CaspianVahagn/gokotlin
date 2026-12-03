@@ -40,6 +40,8 @@
 - [ ] Definition of Done (CLAUDE.md) satisfied.
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** ADR-0033 accepted, #1 to #6 as recommended: (c) `go install` + release binaries; (a) version from the plugin line of `build.gradle.kts`, own version outside a project; (b) find JDK 25 or download Temurin into `~/.gokt`; (a) `build` straight to the JVM CLI; (a) JVM start script renamed `gokt-jvm`; (a) sources in `launcher/`, generated Go in `gokt/`. Start after P-03.
 Decisions 1 to 6 are in `docs/adr/0033-native-gokt-launcher.md` ("Open decisions (owner)"), each with options and a recommendation:
 1. installation (`go install` with committed generated Go, release binaries, or both);
 2. where the project's gokotlin version is read from (tied to P-03 decision 1);

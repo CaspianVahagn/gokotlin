@@ -21,6 +21,8 @@ The shapes that are `!` (a diagnostic) today get a conversion each, or a deliber
 - [ ] Q160 Q162 dispositioned; Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = (a) `===` of two reads of one Go error stays false, documented (use `==`); Q162 closed by design. #2 = (a) `[N]byte` and primitive arrays copied (`ByteArray` / `List`), other arrays keep the diagnostic.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | `===` of two reads of one Go `error` (Q162) | (a) keep false and document ("use `==`", already true); (b) a registry keyed by the error value (`sync.Map`, keeps every error alive, non-comparable errors cannot be keys); (c) the wrapper type stores the error and a canonical wrapper per **comparable** error value via a weak map | (a): `==` already works (`GoErrorBase.Equals`); the cost of (b)/(c) is a leak or a weak-reference table for an identity nobody needs. Close Q162 as "by design" |

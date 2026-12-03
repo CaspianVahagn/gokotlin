@@ -34,6 +34,8 @@ A gokotlin project has Kotlin tests: `@Test fun x()` below `src/test/kotlin` bec
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = (c) `gokt test` = build + `go test ./...` in the first release, Kotlin `@Test` through `go test` when kotlin.test lands. #2 = (c) assertions panic with an `rt` `AssertionError`, the generated `TestX` recovers into `t.Fatalf`. #3 = (a) `src/test/kotlin` into the same Go package as `_test.go`. #4 = (a) a fresh instance per test.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | What does `gokt test` mean | (a) run Kotlin `@Test` functions through `go test` (plan S8.3); (b) only `go test ./...` after a build, tests stay hand-written Go (what `e2eTest` does today); (c) both: (b) in the first release, (a) when kotlin.test lands | (c): (b) is a few lines and unblocks users now; (a) is the real feature and is the L part of this ticket. The command word is the same, so (b) is not wasted |

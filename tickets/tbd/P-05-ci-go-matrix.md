@@ -46,6 +46,8 @@ Findings:
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #2 = (a) per push: build, goldens, e2e, Go checks; nightly: the standalone plugin builds and the release dry run. #3 = (a) IntelliJ plugin tests stay local. #4 = **(b) release stays manual from the owner's machine during the alpha** (no `GH_TOKEN` on the runner; revisit with S8-16). **#1 and #5 still open: owner facts (Pi model and RAM, second runner; Woodpecker webhook or polling, forge setup).**
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Runner capacity (RAM, cores, disk) for the gate | (a) one Pi 5 (8 GB): Gradle daemon + Kotlin daemon (Q176: the all-modules IDE probe needs 4 GB) + Go; (b) a Pi with 16 GB or two runners; (c) a runner only for Go checks, JVM stays local | (a) is enough for `build goldenTest e2eTest` if the Gradle daemon is capped (`org.gradle.jvmargs=-Xmx2g`, `kotlin.daemon.jvmargs=-Xmx2g`, `--max-workers=2`) and the pipeline runs one job at a time; please tell me the actual Pi model and whether a second runner exists. The IntelliJ plugin step (decision 3) does not fit 8 GB comfortably |

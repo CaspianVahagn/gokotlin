@@ -8,6 +8,8 @@
 | Spec | docs/adr/0030-export-to-go.md (sections 2, Research), gokotlin-implementation-plan.md S6, docs/open-questions.md (Q55 Q86 Q282 Q284 Q285 Q293) |
 
 ## Goal
+
+**ADR-0030 #3 decided 2026-12-03:** exported overloads / disambiguated names are a compile error **only when exporting** (`gokt export`, `api-dump`/`api-check`); `gokt build` keeps the mangling. The check lives in the naming pass and is switched on by the export commands (P-43, P-44).
 A Go consumer can rely on the exported names of a library: an exported name that the compiler would have to disambiguate is an error, `@GoName("X")` fixes it, and the first interop case with a Go test exists.
 
 ## Open decisions

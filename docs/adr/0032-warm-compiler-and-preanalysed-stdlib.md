@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (P-49; the owner decision of P-04 is open)
+Accepted (owner 2026-12-03: D first, as a persistent Gradle worker; C not now)
 
 ## Date
 
@@ -24,7 +24,7 @@ ADR-0001 decided to compile the stdlib from source into the same FIR module (`-X
 
 ## Decision
 
-Not decided. Recommendation to the owner: D first, scoped to the Gradle plugin (persistent worker); C only when a cold CLI start still hurts afterwards. Reasoning and the decision table are in P-04 (owner decision 1) and P-49 (owner decisions 1 and 2).
+Decided (owner 2026-12-03): D first, scoped to the Gradle plugin (persistent worker); C only when a cold CLI start still hurts afterwards. Reasoning and the decision table are in P-04 (owner decision 1) and P-49 (owner decisions 1 and 2).
 
 ## Consequences (if D)
 

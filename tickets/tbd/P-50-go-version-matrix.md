@@ -29,6 +29,8 @@ Know which Go versions gokotlin supports, test them in CI, and regenerate the bi
 - [ ] Q17 dispositioned; Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = (b) the two newest Go minors (fallback (a) if `rt` needs 1.27-only API). #2 = (a) no tip / RC. #3 = (a) one binding golden set per supported minor.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Supported Go range | (a) only the current minor (1.27), matrix = patch levels; (b) the two newest minors (Go's own support policy), requires lowering the `go` line if step 1 allows it; (c) a wider range | (b): matches what Go users have installed, and the lowering is the point of the matrix. Fall back to (a) when step 1 shows `rt` needs 1.27-only API |

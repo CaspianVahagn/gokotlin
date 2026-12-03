@@ -24,6 +24,8 @@ A first build of a hello-world project costs well under 2 s instead of 4.5 s (CL
 - [ ] Q23 and Q27 dispositioned; Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = D (warm compiler JVM) first, C (pre-analysed stdlib) not now. #2 = (c) a persistent worker inside the Gradle plugin first; revisit (a) a per-user daemon together with P-51.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | Route | D (daemon / persistent worker), C (klib), both | see P-04 decision 1: D first |

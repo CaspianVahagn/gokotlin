@@ -76,6 +76,8 @@ Kotlin's Build Tools API (BTA) does the JVM-backend incremental caching and a co
 
 ## Open decisions (owner)
 
+**Owner decision 2026-12-03 (#1):** (b) A + B + D: warm compiler JVM next (P-49), no pre-analysed stdlib for now.
+
 **Owner decisions 2026-12-03:** #2 = (a) hash the files of local `replace` targets (build digest and binding cache). #3: (a) by default (no change to today's contract; owner may override). #1 still open (P-49).
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|

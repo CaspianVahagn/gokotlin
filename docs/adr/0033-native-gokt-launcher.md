@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (P-51; owner decisions open, see below)
+Accepted (owner 2026-12-03: every recommendation below; scheduled after P-03)
 
 ## Date
 
@@ -37,7 +37,9 @@ flowchart LR
 - **Bootstrapping:** the front end is compiled by the JVM compiler at release time, like any gokotlin program. At runtime nothing compiles the front end, so there is no cycle. A broken front end never blocks the compiler: `java -cp … gokotlin.cli.MainKt` and the Gradle plugin keep working.
 - **Version selection:** inside a project, use the gokotlin version the project pins (decision 2). Outside one, use the front end's own version. Lockstep (T24) holds: front end `vX.Y.Z` and back end `vX.Y.Z` are one release.
 
-## Open decisions (owner)
+## Decisions (owner 2026-12-03)
+
+The **Recommendation** column is the decision for #1 to #6. For #2, P-03 decision 1 chose `gokt.yaml` for settings; the gokotlin version stays the plugin version in `build.gradle.kts` (a), so it is not written twice.
 
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
@@ -48,7 +50,7 @@ flowchart LR
 | 5 | Name clash: the JVM distribution's script is also called `gokt` | (a) rename the JVM start script to `gokt-jvm` (the main class stays); (b) keep both named `gokt`, the GitHub Release ships only the native one | (a): one name, one meaning; the Gradle plugin and the IntelliJ plugin call the main class, not the script |
 | 6 | Where the front-end sources live | (a) `launcher/` as a gokotlin project in the repository (its own `build.gradle.kts` using the plugin by included build), generated output in `gokt/`; (b) a separate repository | (a): lockstep and one gate |
 
-## Consequences (if accepted)
+## Consequences
 
 - A new Go module `gokt/` and tag `gokt/vX.Y.Z` in the release order (docs/release.md), after `rt/` and `bind/` and before `vX.Y.Z`, because the front end requires `rt` at the same version.
 - The gate gains: build the front end, check that the committed `gokt/` is up to date, and run an e2e test of the front end (`gokt init` + `gokt build` against `--maven-local`, the same mechanism as `scripts/release-dry-run.sh`).

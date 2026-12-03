@@ -145,11 +145,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, research done (ADR-0030 proposed 2026-12-03, owner decisions pending) | R-01 | umbrella |
+| [ ] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, ADR-0030 accepted 2026-12-03 | R-01 | umbrella |
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
-| [ ] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (owner decision: `gokt.yaml` vs Gradle extension); `test` split to P-45, `api-dump` is P-43 | R-01, owner decision | scout |
+| [ ] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (`gokt.yaml`, read by the CLI and the Gradle plugin; decided 2026-12-03); `test` split to P-45, `api-dump` is P-43 | R-01, owner decision | scout |
 | [x] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
-| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01, owner decisions (runner capacity, secrets) | scout |
+| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01, owner facts (runner, Woodpecker trigger) | scout |
 | [x] | P-06 | Sequences | R-01 | scout |
 | [x] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |
@@ -181,7 +181,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
 | [x] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33, P-36 | scout |
 | [x] | P-36 | Codegen papercuts from the coroutine work: trailing `return` (Q255), `Nothing` results (Q257), Unit branch as a value (Q258) | P-28 | scout |
-| [ ] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
+| [ ] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors when exporting (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
 | [ ] | P-38 | Export 2: default parameters, `@GoOverloads` (S6.3) | P-37, ADR-0030 #9 | scout |
 | [ ] | P-39 | Export 3: `@Throws` -> `(T, error)` wrappers (S6.4) | P-37, ADR-0030 #5 #6 | scout |
 | [ ] | P-40 | Export 4: constructors, properties, interfaces, sealed, collections, nullables, `MutableList` (S6.5, Q64) | P-37, ADR-0030 #7 #12 #15 | scout |
@@ -189,10 +189,10 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-42 | Export 6: `suspend` functions seen from Go, cancellation (S6.6) | P-37, P-39, ADR-0030 #6 | scout |
 | [ ] | P-43 | Export 7: `gokt api-dump` / `api-check`, `api.txt` (S6.8) | P-37, ADR-0030 #13 | scout |
 | [ ] | P-44 | Export 8: `gokt export`, pure-Go `tests/interop/consumer` without JDK (S6.7, S6.9) | P-37, P-43, ADR-0030 #10 #11 #12 | scout |
-| [ ] | P-45 | `kotlin.test` and `gokt test`: `@Test` to `TestX(t *testing.T)` in `_test.go` (ADR-0031 Proposed; from P-03) | R-01, P-03, owner decision | research → scout |
+| [ ] | P-45 | `kotlin.test` and `gokt test`: `@Test` to `TestX(t *testing.T)` in `_test.go` (ADR-0031 accepted; from P-03) | R-01, P-03 | research → scout |
 | [ ] | P-46 | Open classes and Kotlin interfaces implementing Go interfaces (Q164; from P-26) | P-19 | research → scout |
 | [ ] | P-47 | Remaining Go conversions (arrays, `func() error`, `*int32`, opaque by value, fResult of converted results) and `===` of Go errors (Q160 Q162; from P-26) | P-19 | scout |
 | [x] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
-| [ ] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 Proposed; from P-04) | P-04, owner decision | research → scout |
-| [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05, owner decision | research → scout |
-| [ ] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 Proposed) | P-03, S8-10, owner decisions | research → scout |
+| [ ] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 accepted: Gradle persistent worker first; from P-04) | P-04 | research → scout |
+| [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
+| [ ] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10, owner decisions | research → scout |

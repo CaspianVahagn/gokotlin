@@ -42,6 +42,8 @@ The stub generator sees the signature, so it can record the usage per type param
 - [ ] Definition of Done (CLAUDE.md) satisfied
 
 ## Open decisions (owner)
+
+**Owner decisions 2026-12-03:** #1 = (a) shape rule. #2 = (a) `fResult` on interfaces as an extension function in the stub. #3 = (a) `cmp.Ordered` as `Comparable<T>`, other type sets stay omitted with a diagnostic.
 | # | Question | Options | Recommendation + reason |
 |---|---|---|---|
 | 1 | How is a Kotlin class written as a Go type argument (Q159) | (a) shape rule: struct where the Go signature uses `*T`, pointer where it uses bare `T`, diagnostic when mixed; (b) always the struct by value with a conversion at every bare `T` (rejected in ADR-0025: copies, aliasing breaks, larger design); (c) always the pointer `*Config` (`atomic.Pointer[*Config]` would load a `**Config`, wrong for the main use); (d) keep the diagnostic and give `atomic.Pointer` etc. hand-written stdlib wrappers | (a): no conversions, no copies, the main use (`atomic.Pointer[Config]`) and `slices.SortFunc` both work, the stub generator already sees the signature. Needs the step-1 check on `bind` JSON; fall back to (d) if that data is missing |
