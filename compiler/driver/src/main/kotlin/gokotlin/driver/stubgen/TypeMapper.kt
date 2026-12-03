@@ -81,10 +81,15 @@ class TypeMapper(
     private fun basic(name: String): String = when (name) {
         "bool", "untyped bool" -> std("Boolean")
         "string", "untyped string" -> std("String")
-        "int", "uint", "uintptr", "int32", "uint32", "untyped int", "untyped rune" -> std("Int")
-        "int8", "uint8", "byte" -> std("Byte")
-        "int16", "uint16" -> std("Short")
-        "int64", "uint64" -> std("Long")
+        "int", "int32", "untyped int", "untyped rune" -> std("Int")
+        "int8" -> std("Byte")
+        "int16" -> std("Short")
+        "int64" -> std("Long")
+        // P-07 (Q155): the unsigned types are the unsigned Kotlin types of the same value range (D3: `uint` is `UInt`, 64 bit like `Int`); a `[]byte` stays `List<Byte>` (see [slice])
+        "uint", "uint32" -> std("UInt")
+        "uint8", "byte" -> std("UByte")
+        "uint16" -> std("UShort")
+        "uint64", "uintptr" -> std("ULong")
         "float32" -> std("Float")
         "float64", "untyped float" -> std("Double")
         "rune" -> std("Char")
@@ -131,8 +136,12 @@ class TypeMapper(
 
     private fun slice(t: TypeRef, pos: Pos): String {
         val kind = if (pos == Pos.FIELD) "MutableList" else "List"
-        return "${std(kind, "kotlin.collections")}<${map(t.elem!!, Pos.PARAM)}>"
+        // a `[]byte` is `List<Byte>` (S5-07: the `[]int8` that `String.encodeToByteArray()` and `ByteArray.decodeToString()` work on), not `List<UByte>`
+        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.PARAM)
+        return "${std(kind, "kotlin.collections")}<$elem>"
     }
+
+    private fun isByte(t: TypeRef): Boolean = t.kind == "basic" && (t.name == "uint8" || t.name == "byte")
 
     /** `func(A, B) R` is `(A, B) -> R`; a Go result list of 2 or 3 is a `Pair` / `Triple` (an `error` among them is a `GoError?` value, a function value cannot throw). */
     private fun function(t: TypeRef, pos: Pos): String {
@@ -155,12 +164,12 @@ class TypeMapper(
      * How the Kotlin form of the Go type [t] differs from the Go type (S5-07, the `params` / `returns` of `@GoName`): the empty string when the Go mapping of the
      * Kotlin type is the Go type itself, else the conversion that the call codegen applies: `val` (a struct passed or returned by value, which Kotlin holds as a
      * pointer), `bytes` (`[]byte`, which Kotlin holds as `[]int8`), `error` (an `error` value, which Kotlin holds as a `GoError`), the Go integer type that has
-     * no Kotlin counterpart of its own (`int32`, `uint8`, `uint64` ...), or `!` for a type that no conversion handles (the call is reported by the codegen).
+     * no Kotlin counterpart of its own (`int32`, `uint32`, `uintptr`: `int` and `uint` are `Int` and `UInt`, P-07), or `!` for a type that no conversion handles (the call is reported by the codegen).
      */
     fun conv(t: TypeRef): String = when (t.kind) {
         "basic" -> when (t.name) {
-            "int32", "uint", "uint32", "uintptr", "uint8", "byte", "uint16", "uint64" -> if (t.name == "byte") "uint8" else t.name
-            "int", "int8", "int16", "int64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool" -> ""
+            "int32", "uint32", "uintptr" -> t.name
+            "int", "int8", "int16", "int64", "uint", "uint8", "byte", "uint16", "uint64", "float32", "float64", "rune", "bool", "string", "untyped int", "untyped rune", "untyped float", "untyped string", "untyped bool" -> ""
             else -> "!"
         }
         "named" -> named(t)
@@ -174,9 +183,9 @@ class TypeMapper(
         }
         "slice" -> {
             val e = t.elem!!
-            when (val c = conv(e)) {
-                "uint8" -> "bytes"
-                "" -> ""
+            when {
+                isByte(e) -> "bytes"
+                conv(e).isEmpty() -> ""
                 else -> "!"
             }
         }

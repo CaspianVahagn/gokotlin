@@ -321,8 +321,11 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         } else {
             // the frontend rejects `const val x: Int = 4294967296` (the literal is a `Long`, found by the stub compile test): an integer constant beyond 32 bits is a `Long`
             val kt = type.substringAfterLast('.')
-            val wide = kt == "Int" && v.constValue.toLongOrNull()?.let { it !in Int.MIN_VALUE..Int.MAX_VALUE } == true
-            sb.append("public const val ${NameMapper.escape(name)}: ${if (wide) "Long" else type} = ${literal(v.constValue, if (wide) "Long" else kt)}")
+            // the same for an unsigned constant beyond 32 bits: `4294967296u` is a `ULong` literal
+            val wide = (kt == "Int" && v.constValue.toLongOrNull()?.let { it !in Int.MIN_VALUE..Int.MAX_VALUE } == true) ||
+                (kt == "UInt" && v.constValue.toULongOrNull()?.let { it > UInt.MAX_VALUE.toULong() } == true)
+            val wideKt = if (kt == "UInt") "ULong" else "Long"
+            sb.append("public const val ${NameMapper.escape(name)}: ${if (wide) wideKt else type} = ${literal(v.constValue, if (wide) wideKt else kt)}")
         }
         return sb.toString()
     }
@@ -333,6 +336,11 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         "String" -> kotlinString(goUnquote(go) ?: throw Unmappable("constant string $go"))
         // `-2147483648` is the negation of a literal that does not fit an `Int`, `-9223372036854775808` of one that does not fit a `Long`: the minimum is written as `(min + 1) - 1`
         "Int", "Long" -> go.toLongOrNull()?.let { v -> if ((kt == "Int" && v == Int.MIN_VALUE.toLong()) || v == Long.MIN_VALUE) "${v + 1} - 1" else v.toString() } ?: throw Unmappable("constant $go does not fit 64 bits")
+        // P-07: unsigned literals (`255u`, `18446744073709551615uL`); the type of the literal gives the range, so one that does not fit is an error here, not in the frontend
+        "UByte" -> go.toLongOrNull()?.takeIf { it in 0..255 }?.let { "${it}u" } ?: throw Unmappable("constant $go does not fit a UByte")
+        "UShort" -> go.toLongOrNull()?.takeIf { it in 0..65535 }?.let { "${it}u" } ?: throw Unmappable("constant $go does not fit a UShort")
+        "UInt" -> go.toULongOrNull()?.takeIf { it <= UInt.MAX_VALUE.toULong() }?.let { "${it}u" } ?: throw Unmappable("constant $go does not fit a UInt")
+        "ULong" -> go.toULongOrNull()?.let { "${it}uL" } ?: throw Unmappable("constant $go does not fit 64 bits")
         "Byte" -> go.toLongOrNull()?.takeIf { it in Byte.MIN_VALUE..Byte.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Byte")
         "Short" -> go.toLongOrNull()?.takeIf { it in Short.MIN_VALUE..Short.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Short")
         "Double" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.toString() ?: throw Unmappable("constant $go is not a plain floating point number")

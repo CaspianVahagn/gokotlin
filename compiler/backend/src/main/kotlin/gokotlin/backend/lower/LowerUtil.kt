@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
@@ -41,10 +42,26 @@ internal class IrKit(private val ctx: GoktContext) {
             Cmp.GT -> b.greaterFunByOperandType
             Cmp.GE -> b.greaterOrEqualFunByOperandType
         }
-        val fn: IrSimpleFunctionSymbol = table[ltype.classifier] ?: return null
+        val fn: IrSimpleFunctionSymbol = table[ltype.classifier] ?: return unsignedCmp(op, table, l, r, at)
         val call = IrCallImpl(at.startOffset, at.endOffset, b.booleanType, fn, 0, op.origin, null)
         call.arguments[0] = l
         call.arguments[1] = r
+        return call
+    }
+
+    /** P-07: the builtin comparison table has no unsigned types; `l < r` of two unsigned values is `less(l.compareTo(r), 0)`, the shape fir2ir gives it. */
+    private fun unsignedCmp(op: Cmp, table: Map<org.jetbrains.kotlin.ir.symbols.IrClassifierSymbol, IrSimpleFunctionSymbol>, l: IrExpression, r: IrExpression, at: IrElement): IrExpression? {
+        val cls = (l.type as? IrSimpleType)?.classifier?.owner as? org.jetbrains.kotlin.ir.declarations.IrClass ?: return null
+        if (cls.kotlinFqName.asString() !in UNSIGNED_TYPES) return null
+        val compareTo = cls.declarations.filterIsInstance<org.jetbrains.kotlin.ir.declarations.IrSimpleFunction>()
+            .firstOrNull { it.name.asString() == "compareTo" && it.parameters.size == 2 && (it.parameters[1].type as? IrSimpleType)?.classifier == cls.symbol } ?: return null
+        val fn = table[b.intType.classifierOrNull ?: return null] ?: return null
+        val compare = IrCallImpl(at.startOffset, at.endOffset, b.intType, compareTo.symbol, 0, null, null)
+        compare.arguments[0] = l
+        compare.arguments[1] = r
+        val call = IrCallImpl(at.startOffset, at.endOffset, b.booleanType, fn, 0, op.origin, null)
+        call.arguments[0] = compare
+        call.arguments[1] = IrConstImpl(at.startOffset, at.endOffset, b.intType, IrConstKind.Int, 0)
         return call
     }
 
@@ -123,7 +140,10 @@ internal fun simpleRange(e: IrExpression): SimpleRange? {
 }
 
 /** Element types of the ranges the backend knows (D1: `Int` and `Long` are Go `int` / `int64`). */
-internal val COUNTABLE: Set<String> = linkedSetOf("kotlin.Int", "kotlin.Long", "kotlin.Char")
+internal val COUNTABLE: Set<String> = linkedSetOf("kotlin.Int", "kotlin.Long", "kotlin.Char", "kotlin.UInt", "kotlin.ULong")
+
+/** P-07: the unsigned integers, whose comparison is not in the builtin tables and whose constants are the signed constants of the same width. */
+internal val UNSIGNED_TYPES: Set<String> = linkedSetOf("kotlin.UByte", "kotlin.UShort", "kotlin.UInt", "kotlin.ULong")
 
 /** True when [e] is a call of the top-level function [name] of package `kotlin.ranges`. */
 internal fun isRangesFunction(e: IrExpression, name: String): Boolean {

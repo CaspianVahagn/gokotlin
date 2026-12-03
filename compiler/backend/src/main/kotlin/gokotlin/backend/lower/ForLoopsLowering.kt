@@ -159,6 +159,7 @@ class ForLoopsLowering : GoktLowering {
          * Returns null for a plain loop.
          */
         private fun overflowGuard(prog: Prog, last: IrExpression, loopVar: IrVariable): Pair<Cmp, IrExpression>? {
+            if (loopVar.type.fq() in UNSIGNED_TYPES) return unsignedGuard(prog, last, loopVar)
             val c = last as? IrConst ?: return null
             val v: Long = when (val x = c.value) { is Long -> x; is Int -> x.toLong(); is Short -> x.toLong(); is Byte -> x.toLong(); else -> return null }
             val (min, max) = when (c.kind) {
@@ -183,6 +184,37 @@ class ForLoopsLowering : GoktLowering {
                 prog.exclusive -> Cmp.LT to like(v - s)
                 else -> if (s == 1L) Cmp.LT to like(v) else Cmp.LE to like(v - s)
             }.let { (op, e) -> e?.let { op to it } }
+        }
+
+        /**
+         * P-07: the same guard for an unsigned induction variable (`UInt` is 64 bit like `Int`, `ULong` 64 bit). Going down it matters for every bound:
+         * `i--` past 0 wraps to the maximum and `i >= 0` is always true, so `5u downTo 0u` is a guarded loop (`i > 0` is the test of the next element).
+         * A bound that is a constant at least as large as the step cannot be passed and stays a plain loop; a variable bound is guarded for step 1.
+         * Going up only a constant end within [step] of the maximum is guarded, like a signed one.
+         */
+        private fun unsignedGuard(prog: Prog, last: IrExpression, loopVar: IrVariable): Pair<Cmp, IrExpression>? {
+            val c = last as? IrConst
+            val max = java.math.BigInteger.TWO.pow(64) - java.math.BigInteger.ONE
+            val s = java.math.BigInteger.valueOf(prog.step)
+            val v: java.math.BigInteger? = (c?.value as? Number)?.let { java.math.BigInteger(gokotlin.backend.codegen.Operators.unsignedText(it)) }
+            fun like(n: java.math.BigInteger): IrExpression? = c?.let {
+                when (it.value) {
+                    is Int -> IrConstImpl(it.startOffset, it.endOffset, it.type, IrConstKind.Int, n.toInt())
+                    is Long -> IrConstImpl(it.startOffset, it.endOffset, it.type, IrConstKind.Long, n.toLong())
+                    else -> null
+                }
+            }
+            if (prog.down) {
+                if (v != null && v >= s) return null
+                if (v != null) return (if (prog.step == 1L) Cmp.GT to like(v) else Cmp.GE to like(v + s))?.let { (op, e) -> e?.let { op to it } }
+                if (prog.step == 1L) return Cmp.GT to last.deepCopyWithSymbols()
+                report(last, "unsigned downTo with a step and a bound that is not a constant (the loop could pass 0)")
+                return null
+            }
+            if (v == null) return null
+            val risky = if (prog.exclusive) prog.step > 1 && v > max - s + java.math.BigInteger.ONE else v > max - s
+            if (!risky) return null
+            return (if (prog.exclusive) Cmp.LT to like(v - s) else if (prog.step == 1L) Cmp.LT to like(v) else Cmp.LE to like(v - s))?.let { (op, e) -> e?.let { op to it } }
         }
 
         // ------------------------------------------------------------ collections (S2-03)
@@ -369,6 +401,16 @@ class ForLoopsLowering : GoktLowering {
         /** `e - 1` in the type of [e]: constants are folded, otherwise a call of the type's `minus`. */
         private fun minusOne(e: IrExpression): IrExpression? {
             val c = e as? IrConst
+            // P-07: an unsigned bound is folded when it is a constant above 0; `x - 1` of anything else could wrap
+            if (e.type.fq() in UNSIGNED_TYPES) {
+                val n = (c?.value as? Number)?.let { java.math.BigInteger(gokotlin.backend.codegen.Operators.unsignedText(it)) } ?: return null
+                if (n.signum() == 0) return null
+                return when (c.value) {
+                    is Int -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, (n - java.math.BigInteger.ONE).toInt())
+                    is Long -> IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, (n - java.math.BigInteger.ONE).toLong())
+                    else -> null
+                }
+            }
             when (val v = c?.value) {
                 is Int -> if (v != Int.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Int, v - 1)
                 is Long -> if (v != Long.MIN_VALUE) return IrConstImpl(e.startOffset, e.endOffset, e.type, IrConstKind.Long, v - 1)

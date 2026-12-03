@@ -80,6 +80,10 @@ public class Byte private constructor() : Number(), Comparable<Byte> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
 
     public companion object {
         public const val MIN_VALUE: Byte = -128
@@ -136,6 +140,10 @@ public class Short private constructor() : Number(), Comparable<Short> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
 
     public companion object {
         public const val MIN_VALUE: Short = -32768
@@ -201,6 +209,10 @@ public class Int private constructor() : Number(), Comparable<Int> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
     public fun toChar(): Char
 
     // D1: Int is a 64-bit Go int. These cannot be written as Int literals (> 2^31-1 is a Long literal), so they are Long constants
@@ -269,6 +281,10 @@ public class Long private constructor() : Number(), Comparable<Long> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
 
     public companion object {
         public const val MIN_VALUE: Long = -9223372036854775807L - 1L
@@ -325,6 +341,10 @@ public class Float private constructor() : Number(), Comparable<Float> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
 
     @GoIntrinsic("math.IsNaN(float64(\$0))")
     public fun isNaN(): Boolean
@@ -389,6 +409,10 @@ public class Double private constructor() : Number(), Comparable<Double> {
     public override fun toLong(): Long
     public override fun toFloat(): Float
     public override fun toDouble(): Double
+    public fun toUByte(): UByte
+    public fun toUShort(): UShort
+    public fun toUInt(): UInt
+    public fun toULong(): ULong
 
     @GoIntrinsic("math.IsNaN(\$0)")
     public fun isNaN(): Boolean

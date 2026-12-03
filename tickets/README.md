@@ -150,7 +150,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-04 | Incremental builds and compile performance | R-01 | scout |
 | [ ] | P-05 | CI (Woodpecker, arm64, ADR-0022) and Go version matrix | R-01 | drone |
 | [ ] | P-06 | Sequences | R-01 | scout |
-| [ ] | P-07 | Unsigned integer types | R-01 | scout |
+| [x] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |
 | [x] | P-09 | Class model gaps, phase 1: enum entry bodies, `fun interface` SAM, checked `lateinit`, lazy companions, default `toString` (refined) | R-01, P-16 | scout |
 | [x] | P-10 | Collections and stdlib gaps, phase 1: statement intrinsics as values, `append` chains, `sumOf`, `Array` API, data classes with collections (refined) | R-01 | scout |

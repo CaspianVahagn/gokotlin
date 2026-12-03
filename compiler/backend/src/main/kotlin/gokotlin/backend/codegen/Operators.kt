@@ -19,7 +19,15 @@ sealed interface OpResult {
  * IR constant (an untyped Go constant adapts by itself).
  */
 object Operators {
-    val NUMERIC: Set<String> = linkedSetOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")
+    /** P-07: the unsigned integers (D3), narrowest first. Their literals are the IR constants of the signed type of the same width. */
+    val UNSIGNED: Set<String> = linkedSetOf("kotlin.UByte", "kotlin.UShort", "kotlin.UInt", "kotlin.ULong")
+    val NUMERIC: Set<String> = linkedSetOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double") + UNSIGNED
+    /** The decimal text of the unsigned number that the IR constant [v] of a signed type holds (`200u` is the Byte -56). */
+    fun unsignedText(v: Number): String {
+        val bits = when (v) { is Byte -> v.toLong() and 0xFF; is Short -> v.toLong() and 0xFFFF; is Int -> v.toLong() and 0xFFFFFFFFL; else -> v.toLong() }
+        return java.lang.Long.toUnsignedString(bits)
+    }
+
     val OWNERS: Set<String> = NUMERIC + setOf("kotlin.Char", "kotlin.Boolean")
 
     private val ARITH: Map<String, String> = linkedMapOf("plus" to "+", "minus" to "-", "times" to "*", "div" to "/", "rem" to "%")
@@ -27,13 +35,15 @@ object Operators {
     private val CONVERSIONS: Map<String, String> = linkedMapOf(
         "toByte" to "kotlin.Byte", "toShort" to "kotlin.Short", "toInt" to "kotlin.Int", "toLong" to "kotlin.Long",
         "toFloat" to "kotlin.Float", "toDouble" to "kotlin.Double", "toChar" to "kotlin.Char",
+        "toUByte" to "kotlin.UByte", "toUShort" to "kotlin.UShort", "toUInt" to "kotlin.UInt", "toULong" to "kotlin.ULong",
     )
     private const val CHAR = "kotlin.Char"
 
     /** The rt helper of `hashCode()` of each primitive (rt/hash.go): Kotlin's hash of the value, not an identity (D21). */
     private val HASH: Map<String, String> = linkedMapOf(
         "kotlin.Int" to "HashInt", "kotlin.Long" to "HashLong", "kotlin.Short" to "HashInt", "kotlin.Byte" to "HashInt", "kotlin.Char" to "HashChar",
-        "kotlin.Boolean" to "HashBool", "kotlin.Double" to "HashDouble", "kotlin.Float" to "HashFloat", "kotlin.String" to "HashString",
+        "kotlin.Boolean" to "HashBool",
+        "kotlin.UInt" to "HashUInt", "kotlin.ULong" to "HashULong", "kotlin.UShort" to "HashUInt", "kotlin.UByte" to "HashUInt", "kotlin.Double" to "HashDouble", "kotlin.Float" to "HashFloat", "kotlin.String" to "HashString",
     )
 
     /**
@@ -57,6 +67,13 @@ object Operators {
                 val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr
                 return ok(Call(Selector(Ident(imports.use(Templates.RT)), if (target == "kotlin.Int") "DoubleToInt" else "DoubleToLong"), listOf(arg), pos = pos))
             }
+            // P-07: `Double.toUInt()` / `toULong()` saturate like `toInt()` (rt.DoubleToULong); `toUByte()` / `toUShort()` go through the Int
+            if ((owner == "kotlin.Double" || owner == "kotlin.Float") && target in UNSIGNED && !recv.isConst) {
+                val arg = if (owner == "kotlin.Float") Conversion(GoType.Named(null, "float64"), recv.expr, pos) else recv.expr
+                val unsignedWide = target == "kotlin.UInt" || target == "kotlin.ULong"
+                val helper = Call(Selector(Ident(imports.use(Templates.RT)), if (unsignedWide) "DoubleToULong" else "DoubleToInt"), listOf(arg), pos = pos)
+                return ok(if (target == "kotlin.ULong") helper else Conversion(go(target) ?: return fail(), helper, pos))
+            }
             val conv = conversion(target, recv, pos) ?: return fail()
             return ok(conv)
         }
@@ -64,7 +81,11 @@ object Operators {
         if (name == "hashCode" && other == null) {
             val helper = HASH[owner] ?: return fail()
             // a Short or Byte is a narrower Go integer: the helper takes the int it widens to (Kotlin hashes it as an Int)
-            val arg = if (owner == "kotlin.Short" || owner == "kotlin.Byte") Conversion(GoType.Named(null, "int"), recv.expr, pos) else recv.expr
+            val arg = when (owner) {
+                "kotlin.Short", "kotlin.Byte" -> Conversion(GoType.Named(null, "int"), recv.expr, pos)
+                "kotlin.UShort", "kotlin.UByte" -> Conversion(GoType.Named(null, "uint"), recv.expr, pos)
+                else -> recv.expr
+            }
             return ok(Call(Selector(Ident(imports.use(Templates.RT)), helper), listOf(arg), pos = pos))
         }
         // `x.toString()` of a primitive is the conversion of a string template (`"$x"`)
@@ -114,12 +135,12 @@ object Operators {
         when {
             name in BITWISE && other != null -> return ok(Binary(BITWISE.getValue(name), recv.expr, other.expr, pos))
             name == "inv" -> return ok(Unary("^", recv.expr, pos))
-            (name == "shl" || name == "shr") && other != null -> {
+            (name == "shl" || name == "shr") && other != null && owner != "kotlin.UByte" && owner != "kotlin.UShort" -> {
                 // `1L shl n` with a variable count: the constant would take its type from the context, so type it
-                val left = if (recv.isConst && owner != "kotlin.Int" && !other.isConst) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
+                val left = if (recv.isConst && owner != "kotlin.Int" && (!other.isConst || owner in UNSIGNED)) Conversion(go(owner) ?: return fail(), recv.expr, pos) else recv.expr
                 return ok(Binary(if (name == "shl") "<<" else ">>", left, shiftCount(other, pos), pos))
             }
-            name == "ushr" && other != null -> {
+            name == "ushr" && other != null && owner !in UNSIGNED -> {
                 val unsigned = GoType.Named(null, if (owner == "kotlin.Int") "uint" else "uint64")
                 return ok(Conversion(go(owner) ?: return fail(), Binary(">>", Conversion(unsigned, recv.expr, pos), shiftCount(other, pos), pos), pos))
             }
@@ -220,11 +241,7 @@ object Operators {
 
     private fun compareCall(owner: String, l: Operand, r: Operand, pos: SourcePos?, imports: ImportRegistry): GoExpr? {
         if (owner == "kotlin.String") return Call(Selector(Ident(imports.use(Templates.RT)), "CompareStrings"), listOf(l.expr, r.expr), pos = pos)
-        val wide = when {
-            l.fq == r.fq -> l.fq
-            l.fq in RANK && r.fq in RANK -> if (RANK.indexOf(l.fq) >= RANK.indexOf(r.fq)) l.fq else r.fq
-            else -> null
-        } ?: return null
+        val wide = wider(l, r) ?: return null
         val a = convTo(l, wide, pos) ?: return null
         val b = convTo(r, wide, pos) ?: return null
         // Byte, Short and Char of both sides compare as the JVM does (`Character.compare`): the difference, not -1/0/1
@@ -241,14 +258,19 @@ object Operators {
     }
 
     private val RANK = listOf("kotlin.Byte", "kotlin.Short", "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double")
+    private val UNSIGNED_RANK = UNSIGNED.toList()
+
+    /** The type that two operands meet in: their own when equal, else the wider of two signed (or two unsigned) numbers; a signed and an unsigned one never meet (a frontend error). */
+    private fun wider(l: Operand, r: Operand): String? = when {
+        l.fq == r.fq -> l.fq
+        l.fq in RANK && r.fq in RANK -> if (RANK.indexOf(l.fq) >= RANK.indexOf(r.fq)) l.fq else r.fq
+        l.fq in UNSIGNED_RANK && r.fq in UNSIGNED_RANK -> if (UNSIGNED_RANK.indexOf(l.fq) >= UNSIGNED_RANK.indexOf(r.fq)) l.fq else r.fq
+        else -> null
+    }
 
     /** `a.compareTo(b) <op> 0` as the Go comparison `a <op> b`; operands of different numeric types meet in the wider one. */
     fun compare(op: String, l: Operand, r: Operand, pos: SourcePos?): GoExpr? {
-        val wide = when {
-            l.fq == r.fq -> l.fq
-            l.fq in RANK && r.fq in RANK -> if (RANK.indexOf(l.fq) >= RANK.indexOf(r.fq)) l.fq else r.fq
-            else -> null
-        } ?: return null
+        val wide = wider(l, r) ?: return null
         return Binary(op, convTo(l, wide, pos) ?: return null, convTo(r, wide, pos) ?: return null, pos)
     }
 

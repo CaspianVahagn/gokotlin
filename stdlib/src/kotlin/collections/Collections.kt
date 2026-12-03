@@ -136,5 +136,13 @@ public abstract class LongIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): Long
 }
+public abstract class UIntIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): UInt
+}
+public abstract class ULongIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): ULong
+}
 public abstract class FloatIterator
 public abstract class DoubleIterator

@@ -10,7 +10,7 @@ Locked scope and decisions: [docs/spec/00-decisions.md](spec/00-decisions.md).
 |---|---|---|---|
 | D1 | `Int` | `int` | 64-bit on 64-bit targets. Deliberately differs from JVM; avoids conversions at every Go call. **Risk:** frontend constant folding assumes 32-bit (see §5). |
 | D2 | `Long` / `Short` / `Byte` | `int64` / `int16` / `int8` | |
-| D3 | `UByte` / `UInt` / `ULong` | `byte` / `uint` / `uint64` | |
+| D3 | `UByte` / `UShort` / `UInt` / `ULong` | `byte` / `uint16` / `uint` / `uint64` | `UShort` added in P-07; `UInt` is 64-bit like `Int` (D1) |
 | D4 | `Float` / `Double` | `float32` / `float64` | |
 | D5 | `Boolean` | `bool` | |
 | D6 | `Char` | `rune` | |
@@ -42,7 +42,7 @@ Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expr
 | `Byte` / `Short` / `Int` / `Long` | `int8` / `int16` / `int` / `int64` | `Int` is 64-bit (D1) |
 | `Float` / `Double` | `float32` / `float64` | |
 | `Char` | `rune` | `c.code` is `int(c)`, `'a' + 1` and `c - 'a'` are rune arithmetic, `n.toChar()` is `rune(n)` |
-| `UByte` .. `ULong` | `uint8` .. `uint64` | type mapping only; the unsigned classes are not in the stdlib yet |
+| `UByte` / `UShort` / `UInt` / `ULong` | `uint8` / `uint16` / `uint` / `uint64` | `UInt` is 64-bit like `Int` (D1, D3); see [Unsigned integers](#unsigned-integers-p-07) |
 
 - **`Int` arithmetic is 64-bit and wraps at 2^63**, not 2^31: `val big = 2147483647; big + 1` is `2147483648`, and `Long.toInt()` is lossless (`int(x)`). Code that relies on 32-bit overflow behaves differently from the JVM.
 - **`const val` is 64-bit too (S0-09a).** The Kotlin frontend folds `const val` initializers with 32-bit `Int`; the bridge re-evaluates them from the source expression with 64-bit semantics (`+ - * / % shl shr ushr and or xor inv`, unary minus, `toInt/toLong/toByte/toShort`, references to other consts, string templates, comparisons, `&&`/`||`/`!`): `const val K = 2147483647 + 1` is `2147483648`, `1 shl 40` is `1099511627776`, `"v=$K"` is `v=2147483648`. An expression the evaluator does not know (for example `1.5.toInt()`; `'a'.code` is not a `const` expression at all in the stdlib) and that contains an `Int`/`Short`/`Byte`-typed call is an **error** (`INT_CONST_64BIT`, S0-09b) instead of a silent 32-bit result: use a non-const `val`. Annotation arguments are still folded with 32 bits (annotations are not emitted, Q75). See `tests/golden/int64_semantics.kt`.
@@ -58,6 +58,29 @@ Implemented so far: primitives and operators (S1-01), `if`/`when`/blocks as expr
 - **Division by a constant zero (Q37):** `n / 0` and `n % 0` of an integer throw `ArithmeticException` (`/ by zero`) at run time as in Kotlin (printed `n / rt.ZeroDivisor()`, Go rejects a literal zero divisor). A floating point division of a constant by zero is an `Infinity` / `NaN` (`1.0 / 0.0` is `math.Inf(1)`, a `Float` keeps `float32(...)`); `x / 0.0` of a variable is plain Go.
 - **Floating point constants are IEEE (Q37):** Go evaluates a constant expression exactly (`0.1 + 0.2` is `0.3`), Kotlin in doubles (`0.30000000000000004`). Arithmetic on two literals where the two differ, or that overflows (`1e308 * 10`, a Go compile error), is folded by the compiler (`0.30000000000000004`, `math.Inf(1)`). A longer constant expression (`0.1 + 0.2 + 0.3`) is only folded step by step while its operands are literals; deeper nesting is left to Go.
 - **Differences from Kotlin:** `Float`/`Double` and `Char` are converted to a string first, see [String templates](#string-templates-s1-05).
+
+### Unsigned integers (P-07)
+
+`UByte`, `UShort`, `UInt` and `ULong` are the Go `uint8`, `uint16`, `uint` and `uint64` (D3). Their members are Go operators like those of the signed types (`codegen/Operators.kt`); the tests are `tests/golden/unsigned_basics`, `unsigned_more` and `go_unsigned`.
+
+```kotlin
+val big = 1uL shl 63                    // big := uint64(1) << 63
+println(big / 3uL)                      // 3074457345618258602, an unsigned division
+println(ULong.MAX_VALUE + 1uL)          // 0: wraps like Kotlin
+val b: UByte = 200u
+println((b + b).toUByte())              // 144: UByte + UByte is a UInt, toUByte() wraps
+for (i in 6u downTo 0u step 3) { }      // 6 3 0, the loop stops at 0 instead of wrapping around
+```
+
+- **`UInt` is 64-bit, like `Int` (D1).** It is Go's `uint`, so `UInt` arithmetic wraps at 2^64, not at 2^32: `UInt.MAX_VALUE` is `18446744073709551615` (a `val` that is not a `const`), `0u - 1u` is `UInt.MAX_VALUE`, `x.inv()` has 64 bits, `UInt.SIZE_BITS` is 64, and `Int.toUInt()` / `Long.toUInt()` keep all 64 bits (like `Long.toInt()` under D1). Code that relies on 32-bit wrap-around behaves differently from the JVM, exactly as it does for `Int`. `UByte`, `UShort` and `ULong` have their Kotlin width (8, 16, 64 bits).
+- **Literals** `1u`, `1uL`, `0xFFu` and `255u` for a `UByte` / `UShort` work as in Kotlin (a `u` literal beyond `UInt` range in Kotlin, 2^32-1, is a `ULong`); an unsigned `val` without a declared type keeps its Go type (`var a uint = 7`).
+- **Operators.** `+ - * / %`, `inc` / `dec`, `and` / `or` / `xor` / `inv`, `compareTo` and the comparison operators are the Go operators on the unsigned value (`/` and `%` are unsigned, `compareTo` is `cmp.Compare`, so `-1` / `0` / `1`). `shl` and `shr` exist on `UInt` and `ULong` (the shift count is masked to 64 bits like `Int`, `shr` is logical); there is no `ushr` and no unary minus, as in Kotlin. Operands of different unsigned widths promote like the signed ones (`UByte + UByte` and `UInt + UShort` are `UInt`, anything with a `ULong` is `ULong`); signed and unsigned operands never mix (a frontend error, as in Kotlin).
+- **Conversions** `toByte` .. `toLong`, `toUByte` .. `toULong`, `toFloat`, `toDouble` exist on all of them (a plain Go conversion, a narrowing one wraps). `Double.toUInt()` / `toULong()` saturate and map `NaN` and negative values to 0 (`rt.DoubleToULong`); constant conversions are computed by the compiler (`300.toUByte()` is `uint8(44)`).
+- **Printing.** `toString()`, string templates and `println` print the unsigned number (`strconv.FormatUint`). `UInt.MAX_VALUE`, `ULong.MAX_VALUE`, `UByte.MIN_VALUE` .. exist (`SIZE_BITS`, `SIZE_BYTES` too).
+- **Constants.** Arithmetic on unsigned constants that leaves the range (`ULong.MAX_VALUE + 1uL`, `0uL - 1uL`) is folded with wrap-around, like the signed case (Q37).
+- **Ranges.** `a..b`, `a until b`, `a downTo b` and `step n` over `UInt` and `ULong` are counting loops, and `x in a..b` is two comparisons (the same restrictions as for `Int`: no range as a value). A `downTo` loop that could pass 0 is guarded (`for i, more := 2, true; more; i, more = i-1, i > 0`); `downTo` with a `step` and a bound that is not a constant, and `reversed()` of an unsigned `until` that can end at 0, are a diagnostic. `UByte` and `UShort` have no ranges.
+- **Not provided:** the unsigned arrays (`UIntArray`, `UByteArray`, ... are experimental in Kotlin), `UInt.floorDiv` / `mod`, `toString(radix)`, `String.toUInt()` / `toULong()` and the `sum()` of an unsigned collection (Q213).
+- **Go libraries.** A Go `uint`, `uint32` is `UInt`, `uint8` / `byte` is `UByte`, `uint16` is `UShort`, `uint64` / `uintptr` is `ULong`, see [Go binding stubs](#go-binding-stubs-s5-04); a `[]byte` stays `List<Byte>`.
 
 ### `if`, `when` and blocks as expressions (S1-02)
 
@@ -1263,7 +1286,7 @@ The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/g
 - A named function, map or slice type that Kotlin sees as the plain Kotlin type is a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit` (`r.get("/x", { c -> … })`, `cancel()` work; a trailing lambda cannot be a `vararg`, write it in the parentheses), `gin.H` is `Map<String, Any?>` (`val h: H = mapOf("error" to msg)`). The rule (ADR-0013): not generic, the type maps without conversions and has no `error` result, and it has no methods, or only Go-side hooks (`Marshal*`, `Unmarshal*`, `GoString`), which the alias drops (the stub says `// omitted: methods of H ...`). A type with methods Kotlin could call (`http.HandlerFunc`, `http.Header`) is still a class that can be called. **The named type is kept where Go needs it (Q186, ADR-0018):** the alias carries the Go type (`typealias H = @GoNamedType(...) Map<String, Any?>`), and a value whose declared type is the alias (`val h: H = mapOf(...)`, a parameter `h: H`) that is passed to a Go parameter of another type (an `any`: `c.XML(200, h)`) is converted, `c.XML(200, gin.H(h))`, so the Go-side methods are found (`MarshalXML` of `gin.H`, a custom `MarshalJSON` / `MarshalText` of a named slice or map). A value from Go keeps its dynamic named type anyway. Limits: the conversion is made where the *declared* type is the alias, so a `mapOf(...)` passed directly (`c.xml(200, mapOf(...))`) or an `H` nested in another collection stays a plain `map[string]any`; write `val h: H = ...` first. A mixed `mapOf("a" to "x", "n" to 1)` or `listOf("a", 1)` (Kotlin infers `Comparable<*>`) is `map[string]any` / `[]any`.
 - Names: functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHTTP`, `URL` is `url`), types and constants keep their Go name; a Kotlin keyword is in backticks (`` `in` ``).
 - `any` / `interface{}` is `Any?`, `error` is `GoError?`; an interface parameter takes `null` for Go's `nil`.
-- Go integer types without a Kotlin counterpart take the signed type of their width (`uint8` and `byte` are `Byte`, `uint32` and `int32` are `Int`); Q155.
+- Go unsigned integers are the unsigned Kotlin types (P-07, Q155, [ADR-0009](adr/0009-go-binding-stubs.md) amendment): `uint` and `uint32` are `UInt`, `uint8` and `byte` are `UByte`, `uint16` is `UShort`, `uint64` and `uintptr` are `ULong`; `int32` is `Int` (converted at the call), `int8` / `int16` / `int64` are `Byte` / `Short` / `Long`. A `[]byte` is `List<Byte>` (the signed bytes of `ByteArray`), not `List<UByte>`. A constant of an unsigned type is an unsigned literal (`const val x: UByte = 255u`; beyond 32 bits a `UInt` constant is a `ULong`).
 - An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than three results, a struct written in place, a type-set constraint) is left out of the stub with a `// omitted: <reason>` comment, so reading the stub shows why a Go function is missing.
 - A Go type that is not part of a bound package but appears in a signature (`time.Time` of `net/http`) is an opaque class in its own package: it can be passed on, it has no members.
 
@@ -1288,7 +1311,7 @@ b.writeString("x")                         // rt.Must(b.WriteString("x"))
 - **Several results** are a `Pair` / `Triple`; `val (a, b) = f()` assigns the results to the variables directly, no tuple is made. Not for a call whose results need a conversion (below).
 - **Structs.** A Go struct is a class that Kotlin holds as a pointer. A Go function that takes or returns one by value gets a copy (`p.add(q)` is `p.Add(*q)`, a result is a pointer to a fresh copy); a struct that a field holds by value is the field itself (`r.min.x = 1` is `r.Min.X = 1`); `copy()` is a Go struct copy.
 - **Bytes.** `[]byte` is `List<Byte>`, which Kotlin's `ByteArray` shares in Go (both `[]int8`): `"text".encodeToByteArray()` and `bytes.decodeToString()` convert from and to `String` (UTF-8, a copy); `bytes.asList()` and `list.toByteArray()` change between the two (`asList` is the same memory). Go gets a `[]byte` over the same memory, so `read(buf.asList())` fills `buf`.
-- **Integers.** A Go integer type that Kotlin has no counterpart for is converted at the call (`uint32(x)`, `int8(f())`); the value keeps the width but not the sign (`uint64` above `Long.MAX_VALUE` is negative; Q155).
+- **Integers.** `uint32`, `uintptr` and `int32` have no Kotlin type of their own width and are converted at the call (`uint32(x)`, `int32(x)`; a `uint32` result is `uint(f())`); the others are the same Go type on both sides (`uint64` is `ULong`, no conversion), so a value above the signed range keeps its value (`crc32.ChecksumIEEE(b)` is a `UInt`, `bits.Add64(ULong.MAX_VALUE, 2uL, 0uL)` is `(1, 1)`).
 - **Not yet** (a diagnostic with `.kt:line:col`, never wrong Go): generic Go functions and types (`atomic.Pointer[T]`), a call with several results that need a conversion (`bits.Mul32`), a parameter or result type that no conversion handles (`[][]byte`, a function value that returns an `error`), writing a Go slice variable. Q159, Q160.
 - Imports: a Go package is imported where, and only where, the generated code names it; two packages of the same name (`math/rand`, `crypto/rand`) get distinct qualifiers (`rand`, `rand2`). A local of the program that is called like the qualifier of a Go package it uses (`val path = ...` next to `path.Base`) is renamed (`path_`), so it does not hide the import (Q161).
 - **Pointer receivers.** A method with a pointer receiver of a named non-struct Go type (`slog.Level.UnmarshalText`) called on a value that is not a variable or a field (`f().unmarshalText(b)`) goes through a temporary (`_t1 := f(); _t1.UnmarshalText(b)`), Go needs an addressable receiver (Q163).
@@ -1398,7 +1421,6 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - Sequences.
 - Coroutines and `suspend` functions (S7; see D18 for the intended model).
 - Exporting Kotlin code as Go packages (S6).
-- Unsigned integer types (`UInt`, `ULong`, ...): Go unsigned values map to signed Kotlin types (Q155, P-07).
 - Calling generic Go functions and types (P-11).
 
 Every known limit has a disposition in [open-questions.md](open-questions.md); post-POC work is listed in [tickets/README.md](../tickets/README.md).

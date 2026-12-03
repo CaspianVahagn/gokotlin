@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"math"
 	"reflect"
 	"testing"
 )
@@ -17,6 +18,9 @@ func TestHashPrimitives(t *testing.T) {
 		{"Long folds its high half", HashLong(1<<32 | 5), 4},
 		{"Long of a small value", HashLong(7), 7},
 		{"Long of a negative value", HashLong(-1), 0},
+		{"UInt is its value", HashUInt(42), 42},
+		{"UInt wraps to 32 bits", HashUInt(1<<32 | 9), 9},
+		{"ULong folds its high half", HashULong(1<<32 | 5), 4},
 		{"Char is its code", HashChar('A'), 65},
 		{"Boolean true", HashBool(true), 1231},
 		{"Boolean false", HashBool(false), 1237},
@@ -109,6 +113,12 @@ func TestHashCode(t *testing.T) {
 		{"Long folds its high half", int64(1<<32 | 5), 4},
 		{"Short", int16(-3), -3},
 		{"Byte", int8(7), 7},
+		{"UInt", uint(7), 7},
+		{"UInt wraps to 32 bits", uint(1<<32 | 3), 3},
+		{"ULong folds its high half", uint64(1<<32 | 5), 4},
+		{"ULong of all bits", uint64(math.MaxUint64), 0},
+		{"UShort", uint16(65535), 65535},
+		{"UByte", uint8(200), 200},
 		{"Char is its code", rune('A'), 65},
 		{"Boolean true", true, 1231},
 		{"Boolean false", false, 1237},

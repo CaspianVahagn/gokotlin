@@ -26,16 +26,16 @@ func main() {
 //line go_bytes_string.kt:15:5
 	buf := &bytes.Buffer{}
 	rt.Must(buf.Write([]byte("abc")))
-	rt.Check(buf.WriteByte(uint8(100)))
+	rt.Check(buf.WriteByte(100))
 	fmt.Println(buf.String() + " " + strconv.Itoa(buf.Len()))
 	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(buf.Bytes()))))
 //line go_bytes_string.kt:21:5
 	digits := rt.Int8s(strconv.AppendInt([]byte("n="), 255, 16))
 	fmt.Println(rt.DecodeToString(slices.Clone(digits)))
-	fmt.Println(strconv.FormatUint(uint64(255), 2))
+	fmt.Println(strconv.FormatUint(255, 2))
 //line go_bytes_string.kt:26:5
 	fmt.Println(bits.OnesCount32(uint32(255)))
-	fmt.Println(int8(bits.Reverse8(uint8(1))))
+	fmt.Println(bits.Reverse8(1))
 	fmt.Println(utf8.RuneLen('\u00e9'))
 	r, size := utf8.DecodeRuneInString("h\u00e9llo"[1:])
 	fmt.Println(string(r) + " " + strconv.Itoa(size))

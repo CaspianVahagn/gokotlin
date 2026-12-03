@@ -52,6 +52,9 @@ object Templates {
             "kotlin.Int" -> strconv("Itoa", e)
             "kotlin.Short", "kotlin.Byte" -> strconv("Itoa", Conversion(GoType.Named(null, "int"), e, pos))
             "kotlin.Long" -> strconv("FormatInt", e, BasicLit.int(10, pos))
+            // P-07: an unsigned value prints as its unsigned number
+            "kotlin.UByte", "kotlin.UShort", "kotlin.UInt" -> strconv("FormatUint", Conversion(GoType.Named(null, "uint64"), e, pos), BasicLit.int(10, pos))
+            "kotlin.ULong" -> strconv("FormatUint", e, BasicLit.int(10, pos))
             "kotlin.Boolean" -> strconv("FormatBool", e)
             "kotlin.Char" -> Conversion(GoType.Named(null, "string"), e, pos)
             "kotlin.Double" -> Call(Selector(Ident(imports.use(RT)), "FormatDouble"), listOf(e), pos = pos)

@@ -17,6 +17,12 @@ func HashInt(v int) int { return int(int32(v)) }
 // HashLong is `x.hashCode()` of a Long: `(x xor (x ushr 32)).toInt()`.
 func HashLong(v int64) int { return int(int32(v ^ int64(uint64(v)>>32))) }
 
+// HashUInt is `x.hashCode()` of a UByte, UShort or UInt (P-07): the value wrapped to 32 bits, as the Int of the same bits.
+func HashUInt(v uint) int { return int(int32(v)) }
+
+// HashULong is `x.hashCode()` of a ULong: the hash of the Long of the same bits.
+func HashULong(v uint64) int { return HashLong(int64(v)) }
+
 // HashChar is `c.hashCode()` of a Char: its code.
 func HashChar(c rune) int { return int(c) }
 
@@ -81,6 +87,14 @@ func HashCode(v any) int {
 		return HashInt(x)
 	case int64:
 		return HashLong(x)
+	case uint:
+		return HashUInt(x)
+	case uint64:
+		return HashULong(x)
+	case uint16:
+		return HashUInt(uint(x))
+	case uint8:
+		return HashUInt(uint(x))
 	case int16:
 		return HashInt(int(x))
 	case int8:

@@ -2,6 +2,9 @@
 
 package kotlin.ranges
 
+import kotlin.collections.UIntIterator
+import kotlin.collections.ULongIterator
+
 // Range and progression types exist only so the frontend can type-check `a..b`, `until`, `downTo`, `step`, `reversed`,
 // `x in a..b` and `for (i in ...)`. No Go type is generated for them: ForLoopsLowering turns every `for` over such an
 // expression into a counting Go loop and RangeContainsLowering turns `in` into comparisons. A range used as a value
@@ -55,3 +58,38 @@ public infix fun CharProgression.step(step: Int): CharProgression
 public fun IntProgression.reversed(): IntProgression
 public fun LongProgression.reversed(): LongProgression
 public fun CharProgression.reversed(): CharProgression
+
+// P-07: the unsigned ranges, the same shells (the lowering walks `a..b` / `until` / `downTo` / `step` of unsigned bounds).
+public open class UIntProgression protected constructor() : Iterable<UInt> {
+    public val first: UInt
+    public val last: UInt
+    public val step: Int
+    public operator fun iterator(): UIntIterator
+}
+
+public class UIntRange private constructor() : UIntProgression() {
+    public operator fun contains(value: UInt): Boolean
+}
+
+public open class ULongProgression protected constructor() : Iterable<ULong> {
+    public val first: ULong
+    public val last: ULong
+    public val step: Long
+    public operator fun iterator(): ULongIterator
+}
+
+public class ULongRange private constructor() : ULongProgression() {
+    public operator fun contains(value: ULong): Boolean
+}
+
+public infix fun UInt.until(to: UInt): UIntRange
+public infix fun ULong.until(to: ULong): ULongRange
+
+public infix fun UInt.downTo(to: UInt): UIntProgression
+public infix fun ULong.downTo(to: ULong): ULongProgression
+
+public infix fun UIntProgression.step(step: Int): UIntProgression
+public infix fun ULongProgression.step(step: Long): ULongProgression
+
+public fun UIntProgression.reversed(): UIntProgression
+public fun ULongProgression.reversed(): ULongProgression

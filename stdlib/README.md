@@ -38,6 +38,7 @@ unspecified; `:stdlib:checkStdlib` is the tripwire when a Kotlin upgrade changes
 | `Byte/Short/Int/Long/Float/Double` `plus minus times div rem` (all numeric operand types, Kotlin result promotion) | Go operators `+ - * / %` with explicit operand conversions; `Float/Double.rem` is `math.Mod` |
 | `unaryPlus unaryMinus inc dec` | `x`, `-x`, `x + 1`, `x - 1` (statement `i++` / `i--` when the result is unused) |
 | `Int/Long` `and or xor inv shl shr ushr` | `& \| ^ ^x << >>`; `ushr` is `int(uint(x) >> n)` / `int64(uint64(x) >> n)` |
+| `UByte/UShort/UInt/ULong` (`kotlin/Unsigned.kt`) `plus minus times div rem inc dec and or xor inv shl shr compareTo`, the `toX()` conversions (also on the signed types and `Float` / `Double`), `UIntRange` / `ULongRange` shells, `UInt.MAX_VALUE` (`@GoIntrinsic`) | the same Go operators on `uint8` / `uint16` / `uint` / `uint64` (P-07); `Double.toUInt()` / `toULong()` is `rt.DoubleToULong`; `shr` is logical, there is no `ushr` |
 | `Boolean` `not and or xor` | `!`, `&&`, `\|\|` (right operand must have no effect), `!=` |
 | `Char` `plus(Int) minus(Char) minus(Int) inc dec code` | rune arithmetic (`c + 1`), `int(a - b)`, `int(c)` |
 | `compareTo` on all primitives and `String` | Go comparison operators when used as `<`, `>`, `<=`, `>=` (also `Char`, mixed widths); otherwise unsupported until `cmp.Compare` |

@@ -1562,6 +1562,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun const(c: IrConst): GoExpr? {
             val p = pos(c)
             val v = c.value
+            // P-07: an unsigned literal is the constant of the signed type of its width (`200u` is the Byte -56): its bits as the unsigned number
+            if (v is Number && TypeMapper.fqName(c.type) in Operators.UNSIGNED) {
+                return BasicLit(LitKind.INT, Operators.unsignedText(v), p)
+            }
             return when (v) {
                 is String -> if (BasicLit.hasLoneSurrogate(v)) { unsupported(c, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); null } else BasicLit.string(v, p)
                 is Boolean -> Ident(v.toString(), p)
@@ -2271,7 +2275,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.StringPlus ->
                     return templateParts(e.arguments[0] ?: return false, out) && templateParts(e.arguments[1] ?: return false, out)
                 e is IrConst -> {
-                    val text = if (e.value == null) "null" else Templates.constantText(e.value)
+                    val unsigned = (e.value as? Number)?.takeIf { TypeMapper.fqName(e.type) in Operators.UNSIGNED }
+                    val text = if (e.value == null) "null" else if (unsigned != null) Operators.unsignedText(unsigned) else Templates.constantText(e.value)
                     if (text == null) { unsupported(e, "constant ${TypeMapper.describe(e.type)} in a string template"); return false }
                     if (BasicLit.hasLoneSurrogate(text)) { unsupported(e, "string constant with a lone surrogate (not valid UTF-8; Go strings are UTF-8)"); return false }
                     out += Templates.Part.Text(text)
@@ -2374,17 +2379,27 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val a0 = c.arguments.firstOrNull() as? IrConst ?: return null
             if (TypeMapper.fqName(a0.type) == TypeMapper.fqName(c.type)) return null
             val v = a0.value ?: return null
-            val n: Long = when (v) {
-                is Byte -> v.toLong(); is Short -> v.toLong(); is Int -> v.toLong(); is Long -> v
-                is Char -> v.code.toLong(); is Double -> v.toLong(); is Float -> v.toLong()
-                else -> return null
-            }
-            val folded: Long = when (name) {
-                "toByte" -> n.toByte().toLong(); "toShort" -> n.toShort().toLong(); "toInt", "toLong" -> n
+            val unsignedSource = TypeMapper.fqName(a0.type) in Operators.UNSIGNED
+            // the bits of the source as a 64 bit number: an unsigned constant is stored as the signed constant of its width, a Double saturates (P-07: toUInt of 3.9 is 3, of -2.5 is 0)
+            val n: Long = when {
+                unsignedSource && v is Number -> java.math.BigInteger(Operators.unsignedText(v)).toLong()
+                v is Byte -> v.toLong(); v is Short -> v.toLong(); v is Int -> v.toLong(); v is Long -> v
+                v is Char -> v.code.toLong()
+                v is Double || v is Float -> {
+                    val d = (v as Number).toDouble()
+                    if (name == "toUInt" || name == "toULong") (if (d.isNaN() || d <= 0) 0L else if (d >= 18446744073709551616.0) -1L else java.math.BigDecimal(d).toBigInteger().toLong())
+                    else d.toLong()
+                }
                 else -> return null
             }
             val type = TypeMapper.map(c.type) ?: return null
-            return Conversion(type, number(folded, p), p)
+            val unsignedResult = TypeMapper.fqName(c.type) in Operators.UNSIGNED
+            val folded: Long = when (name) {
+                "toByte" -> n.toByte().toLong(); "toShort" -> n.toShort().toLong(); "toInt", "toLong" -> n
+                "toUByte" -> n and 0xFF; "toUShort" -> n and 0xFFFF; "toUInt", "toULong" -> n
+                else -> return null
+            }
+            return Conversion(type, if (unsignedResult) BasicLit(LitKind.INT, java.lang.Long.toUnsignedString(folded), p) else number(folded, p), p)
         }
 
         /**
@@ -2427,7 +2442,43 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
         }
 
+        /**
+         * P-07: the same for `UInt` / `ULong` constants (both 64 bit): `0uL - 1uL`, `ULong.MAX_VALUE + 1uL` and `UInt.MAX_VALUE + 1u` are compile errors in Go
+         * and wrap in Kotlin. When the arithmetic on constants leaves 0..2^64-1 it is computed here and printed as one converted literal.
+         */
+        private fun wrappedConstUnsigned(e: IrCall): GoExpr? {
+            val two64 = java.math.BigInteger.TWO.pow(64)
+            val wrapped = BooleanArray(1)
+            fun eval(x: IrExpression?): java.math.BigInteger? {
+                if (x is IrConst) return (x.value as? Number)?.takeIf { TypeMapper.fqName(x.type) in Operators.UNSIGNED }?.let { java.math.BigInteger(Operators.unsignedText(it)) }
+                if (x !is IrCall) return null
+                if (x.symbol.owner.name.asString() == "<get-MAX_VALUE>" && TypeMapper.fqName(x.type) == "kotlin.UInt") return two64 - java.math.BigInteger.ONE
+                val k = Builtins.classify(x.symbol.owner, x.arguments.size) as? CalleeKind.Primitive ?: return null
+                if (k.owner !in Operators.UNSIGNED || TypeMapper.fqName(x.type) !in Operators.UNSIGNED) return null
+                val args = x.arguments.map { eval(it) ?: return null }
+                val a = args[0]
+                fun fit(r: java.math.BigInteger): java.math.BigInteger { if (r.signum() < 0 || r >= two64) wrapped[0] = true; return r.mod(two64) }
+                if (args.size == 1) return when (k.name) { "inv" -> two64 - java.math.BigInteger.ONE - a; else -> null }
+                if (args.size != 2) return null
+                val b = args[1]
+                return when (k.name) {
+                    "plus" -> fit(a + b); "minus" -> fit(a - b); "times" -> fit(a * b)
+                    "div" -> if (b.signum() == 0) null else a / b
+                    "rem" -> if (b.signum() == 0) null else a % b
+                    "and" -> a.and(b); "or" -> a.or(b); "xor" -> a.xor(b)
+                    "shl" -> fit(a.shiftLeft(b.toInt() and 63))
+                    "shr" -> a.shiftRight(b.toInt() and 63)
+                    else -> null
+                }
+            }
+            val v = eval(e) ?: return null
+            if (!wrapped[0]) return null
+            val type = TypeMapper.map(e.type) ?: return null
+            return Conversion(type, BasicLit(LitKind.INT, v.toString(), pos(e)), pos(e))
+        }
+
         private fun primitive(c: IrCall, kind: CalleeKind.Primitive, p: SourcePos?): GoExpr? {
+            if (kind.owner in Operators.UNSIGNED) wrappedConstUnsigned(c)?.let { return it }
             if (kind.name != "toInt" && kind.name != "toLong") wrappedConstInt(c)?.let { return number(it, p) }
             if (c.arguments.size == 1) foldedConversion(c, kind.name, p)?.let { return it }
             val operands = c.arguments.mapIndexed { i, a ->

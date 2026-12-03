@@ -106,7 +106,7 @@ class StubGeneratorTest {
         assertHas(
             text,
             "@gokotlin.GoName(name = \"Bytes\", pkg = \"p\", results = 1, params = \"bytes\", returns = \"bytes\")",
-            "@gokotlin.GoName(name = \"Wide\", pkg = \"p\", results = 1, params = \"int32,uint64,uint8\", returns = \"uint32\")",
+            "@gokotlin.GoName(name = \"Wide\", pkg = \"p\", results = 1, params = \"int32,,\", returns = \"uint32\")",
             "@gokotlin.GoName(name = \"ByValue\", pkg = \"p\", results = 1, params = \"val,\", returns = \"val\")",
             "@gokotlin.GoName(name = \"Vary\", pkg = \"p\", params = \",int32\")",
             "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"!,!,\")",
@@ -120,12 +120,12 @@ class StubGeneratorTest {
     }
 
     @Test fun `a field and a variable carry the conversion of their type`() {
-        val text = one("p", types = struct("T", fields = field("Data", slice(basic("byte"))) + "," + field("Inner", named("T", "p")) + "," + field("N", basic("uint16"))), values = variable("Buf", slice(basic("byte"))))
+        val text = one("p", types = struct("T", fields = field("Data", slice(basic("byte"))) + "," + field("Inner", named("T", "p")) + "," + field("N", basic("uint32"))), values = variable("Buf", slice(basic("byte"))))
         assertHas(
             text,
             "@gokotlin.GoName(name = \"Data\", returns = \"bytes\")\n    public var data",
             "@gokotlin.GoName(name = \"Inner\", returns = \"val\")\n    public var inner",
-            "@gokotlin.GoName(name = \"N\", returns = \"uint16\")\n    public var n",
+            "@gokotlin.GoName(name = \"N\", returns = \"uint32\")\n    public var n",
             "@gokotlin.GoName(name = \"Buf\", pkg = \"p\", returns = \"bytes\")\npublic external var buf",
         )
     }
@@ -347,12 +347,19 @@ class StubGeneratorTest {
 
     @Test fun `an array is an Array`() {
         val text = one("p", funcs = fn("F", params = p("a", """{"kind":"array","len":16,"elem":${basic("byte")}}""")))
-        assertHas(text, "fun f(a: Array<Byte>)")
+        assertHas(text, "fun f(a: Array<UByte>)")
     }
 
-    @Test fun `integer types without a Kotlin counterpart take the signed type of their width`() {
+    @Test fun `the unsigned Go integers are the unsigned Kotlin types, int32 and uint32 keep a conversion`() {
         val text = one("p", funcs = fn("F", params = p("a", basic("uint8")) + "," + p("b", basic("uint16")) + "," + p("c", basic("int32")) + "," + p("d", basic("uint64")) + "," + p("e", basic("rune")) + "," + p("f", basic("float32")) + "," + p("g", basic("uint"))))
-        assertHas(text, "fun f(a: Byte, b: Short, c: Int, d: Long, e: Char, f: Float, g: Int)")
+        assertHas(text, "fun f(a: UByte, b: UShort, c: Int, d: ULong, e: Char, f: Float, g: UInt)")
+        assertHas(text, "@gokotlin.GoName(name = \"F\", pkg = \"p\", params = \",,int32,,,,\")")
+    }
+
+    @Test fun `a uint32 and a uintptr are converted at the call, a byte slice stays a List of Byte`() {
+        val text = one("p", funcs = fn("G", params = p("a", basic("uint32")) + "," + p("b", basic("uintptr")) + "," + p("c", basic("byte")) + "," + p("d", slice(basic("uint8"))) + "," + p("e", slice(basic("uint16"))), results = p("", basic("uint32"))))
+        assertHas(text, "fun g(a: UInt, b: ULong, c: UByte, d: List<Byte>, e: List<UShort>): UInt")
+        assertHas(text, "params = \"uint32,uintptr,,bytes,\", returns = \"uint32\"")
     }
 
     // ------------------------------------------------------------ generics
@@ -393,7 +400,7 @@ class StubGeneratorTest {
         )
         assertHas(
             text, "public const val Max: Int = 1048576", "public const val Neg: Int = -5", "public const val Name: String = \"a\\\"b\\\\ \\\$x\\n\\u00e9\"", "public const val On: Boolean = true",
-            "public const val Pi: Double = 3.14159", "public const val Letter: Char = '\\u0061'", "// omitted: const Big: constant 18446744073709551615 does not fit 64 bits",
+            "public const val Pi: Double = 3.14159", "public const val Letter: Char = '\\u0061'", "public const val Big: ULong = 18446744073709551615uL",
             "public external var defaultClient: Client?", "public external var errClosed: GoError?",
         )
     }
@@ -401,6 +408,11 @@ class StubGeneratorTest {
     @Test fun `an integer constant beyond 32 bits is a Long`() {
         val text = one("p", values = const("Wide", basic("untyped int"), "4294967296") + "," + const("Typed", basic("int64"), "5"))
         assertHas(text, "public const val Wide: Long = 4294967296", "public const val Typed: Long = 5")
+    }
+
+    @Test fun `an unsigned constant is an unsigned literal, one beyond 32 bits of a UInt is a ULong`() {
+        val text = one("p", values = const("B", basic("uint8"), "255") + "," + const("S", basic("uint16"), "65535") + "," + const("U", basic("uint32"), "4294967295") + "," + const("W", basic("uint"), "4294967296"))
+        assertHas(text, "public const val B: UByte = 255u", "public const val S: UShort = 65535u", "public const val U: UInt = 4294967295u", "public const val W: ULong = 4294967296uL")
     }
 
     @Test fun `a constant of a named Go type is an external property`() {

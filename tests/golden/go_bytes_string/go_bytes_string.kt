@@ -14,17 +14,17 @@ fun main() {
     // a struct with a []byte parameter and result, and an int that Go has as another width
     val buf = Buffer()
     buf.write("abc".encodeToByteArray().asList())
-    buf.writeByte(100)
+    buf.writeByte(100u)
     println(buf.string() + " " + buf.len())
     println(buf.bytes().toByteArray().decodeToString())
 
     val digits = appendInt("n=".encodeToByteArray().asList(), 255, 16)
     println(digits.toByteArray().decodeToString())
-    println(formatUint(255, 2))
+    println(formatUint(255uL, 2))
 
     // uint32, uint8 and rune
-    println(onesCount32(255))
-    println(reverse8(1))
+    println(onesCount32(255u))
+    println(reverse8(1u))
     println(runeLen('é'))
     val (r, size) = decodeRuneInString("héllo".substring(1))
     println("$r $size")
