@@ -674,6 +674,8 @@ object TypeMapper {
         ?: if (fq == "kotlinx.coroutines.CoroutineScope") GoType.Pointer(GoType.Named("rt", "Scope")) else null
         // P-29: a `CoroutineContext` (a dispatcher, `NonCancellable` too) is the Go `context.Context`
         ?: if (fq in COROUTINE_CONTEXTS) contextType() else null
+        // P-32: a `Mutex` is the Go `*sync.Mutex` (stdlib/src/kotlinx/coroutines/sync/Mutex.kt)
+        ?: if (fq == "kotlinx.coroutines.sync.Mutex") GoType.Pointer(GoType.Named("sync", "Mutex")) else null
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }

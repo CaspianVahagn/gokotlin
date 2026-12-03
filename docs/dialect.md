@@ -1379,6 +1379,23 @@ Cancellation is **cooperative**: it is the `context.Context` that every suspend 
 - In a `finally` block of a cancelled coroutine every plain suspension point throws at once (the context is cancelled); wrap the cleanup in `withContext(NonCancellable) { … }`.
 - `delay` and the timeouts take milliseconds as `Long` (no `Duration`, Q263). There is no virtual time: tests synchronise with `join` / `await` / channels and use `delay` only for "much longer than the test".
 
+### Coroutines: `Mutex` and `withLock` (P-32, [ADR-0029](adr/0029-coroutines-on-goroutines.md) section 8)
+
+`import kotlinx.coroutines.sync.*`. A `Mutex` is the Go `*sync.Mutex`; `withLock` is inline, so the lock and the unlock are written around the block (as `use`) and the output has no call to `withLock`.
+
+| Kotlin | Go |
+|---|---|
+| `Mutex()` | `new(sync.Mutex)` |
+| `m.lock()` (suspend) | `m.Lock()`: waits; not cancellable |
+| `m.unlock()` | `m.Unlock()` |
+| `m.tryLock()` | `m.TryLock()` |
+| `m.isLocked` | `rt.MutexIsLocked(m)`: a snapshot, the lock is tried |
+| `m.withLock { … }` | `m.Lock()`, the block, `m.Unlock()` in a `defer`: a `return`, `break` or an exception out of the block releases the lock |
+
+- **Not cancellable.** `lock()` does not wake when its coroutine is cancelled, it waits until the lock is free (ADR-0029 Open decision 7, owner: `sync.Mutex`). A `Semaphore` is not declared.
+- **Not reentrant**, as in Kotlin: a coroutine that calls `withLock` on a `Mutex` it holds waits forever. `unlock()` is not a suspend function (as in kotlinx, where it is not); the `owner` parameters are not declared.
+- Golden `mutex` shows the counter of many coroutines (exact), a `return` and an exception out of the block, and `isLocked`.
+
 ### Go binding stubs (S5-04)
 
 The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/gokt/bindings/go/<import path>.kt`, one file per package, never edited by hand ([ADR-0009](adr/0009-go-binding-stubs.md)). The Go package `net/http` is the Kotlin package `go.net.http` (`import go.net.http.*`), `github.com/google/uuid` is `go.github.com.google.uuid`; a character that is not valid in a Kotlin name becomes `_`: `github.com/gin-gonic/gin` is `import go.github.com.gin_gonic.gin.*`. A program calls them like Kotlin functions ([Calling Go](#calling-go-s5-07)).
