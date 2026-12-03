@@ -1,0 +1,10 @@
+# case: debugger_tour
+break debugger_tour.kt:64
+condition 1 i == 3
+break runtime.(*_panic).start
+condition 2 p.arg != nil
+continue
+locals
+continue
+stack 4
+exit

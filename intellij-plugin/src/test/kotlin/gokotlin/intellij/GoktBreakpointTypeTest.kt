@@ -23,9 +23,15 @@ class GoktBreakpointTypeTest : BasePlatformTestCase() {
         val kt = file("proj/src/main/kotlin/Main.kt")
         assertFalse("import", type.canPutAt(kt, 0, project))
         assertFalse("blank", type.canPutAt(kt, 1, project))
-        assertFalse("comment", type.canPutAt(kt, 4, project))
         assertFalse("closing brace", type.canPutAt(kt, 6, project))
         assertFalse("beyond the end", type.canPutAt(kt, 40, project))
+    }
+
+    /** S8-11: a comment line takes a breakpoint, which is then marked invalid with a reason (BreakpointValidation). */
+    fun testCommentLineIsAccepted() {
+        file("proj/go.mod", "module example.com/proj\n")
+        val kt = file("proj/src/main/kotlin/Main.kt")
+        assertTrue("comment", type.canPutAt(kt, 4, project))
     }
 
     fun testPlainKotlinModuleIsNotGokotlin() {

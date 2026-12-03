@@ -60,10 +60,26 @@ The checklist with the expected output is in `docs/ide.md`, "Manual verification
 find (also: which breakpoint type the gutter picked, a second Run icon from the Kotlin plugin, the "Configure Kotlin" banner) into the S8-09
 ticket or tell the agent, so S8-09 can close.
 
+## Try the debugger (S8-11, pending user verification)
+
+The program of the checks is `tests/debug/debugger_tour/debugger_tour.kt` (a single golden/debug case, no `go.mod`), so make a project of it first:
+
+```bash
+REPO=$(pwd)                                   # the repository root
+mkdir -p /tmp/tour/src/main/kotlin && cp tests/debug/debugger_tour/debugger_tour.kt /tmp/tour/src/main/kotlin/
+printf 'module example.com/tour\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$REPO" > /tmp/tour/go.mod
+mise exec -- ./gradlew :cli:installDist
+mise exec -- ./gradlew -p intellij-plugin runIde      # the sandbox IDE: open /tmp/tour
+```
+
+The line numbers in the checks are those of that file. The steps and what to see are in the completion note of
+`tickets/done/S8-11-intellij-debugger-full.md`.
+
 ## Known limits
 
-- Only line breakpoints. Conditions, logpoints, method and exception breakpoints, step filters, value renderers and expression evaluation
-  come with S8-11.
+- Conditions, log expressions and expression evaluation are Go syntax over the generated names, not Kotlin (ADR-0027, Q244). Log points stop and
+  continue at each hit (Q241). "Caught only" exception breakpoints are "thrown" (Q240). Method breakpoints match by name (Q245). All of
+  this is listed in `docs/debugging.md`, "IntelliJ debugger".
 - A gokotlin module is a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (Q178).
 - gokotlin files show a "Project JDK is not defined" banner: their module has no SDK on purpose (S8-13); ignore it (Q189).
 - The "Configure Kotlin in project" banner cannot be hidden by the plugin, and the Kotlin plugin's own Run icon may show next to ours (Q177).

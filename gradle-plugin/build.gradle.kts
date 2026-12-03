@@ -1,0 +1,68 @@
+import java.util.Properties
+
+plugins {
+    `java-gradle-plugin`
+    `maven-publish`
+    alias(libs.plugins.kotlin.jvm)
+}
+
+// The release version (docs/release.md): VERSION (JitPack: the tag) > -Pgokt.version > gokt.version of the repository's gradle.properties; always `vX.Y.Z`
+// (the Maven version JitPack serves is the tag, and the Go tags are `rt/vX.Y.Z`).
+val goktVersion: String = (System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").orNull
+    ?: Properties().also { p -> file("../gradle.properties").inputStream().use(p::load) }.getProperty("gokt.version")).let { if (it.startsWith("v")) it else "v$it" }
+
+// the JitPack coordinates (T22, ADR-0022 amendment): com.github.CaspianVahagn.gokotlin:gradle-plugin:vX.Y.Z
+group = "com.github.CaspianVahagn.gokotlin"
+version = goktVersion
+
+// built with the repository's JDK, but loadable by a Gradle that runs on JDK 17+: the plugin then says that gokt needs JDK 25 (GoktCommandTask) instead of failing to resolve
+kotlin { jvmToolchain(libs.versions.jdk.get().toInt()); compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+
+dependencies {
+    // the plugin applies the Kotlin Gradle plugin itself, at the pinned version (it fails when another one is loaded); no compiler internals
+    implementation(libs.kotlin.gradle.plugin)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+gradlePlugin {
+    plugins {
+        create("gokotlin") {
+            id = "io.github.caspianvahagn.gokotlin"
+            implementationClass = "gokotlin.gradle.GokotlinPlugin"
+            displayName = "gokotlin"
+            description = "Kotlin dialect compiled to Go: IDE analysis model and the goktStubs, goktBuild, goktRun tasks"
+        }
+    }
+}
+
+tasks.processResources {
+    val pinned = libs.versions.kotlin.get()
+    val v = goktVersion
+    inputs.property("version", v)
+    inputs.property("kotlin", pinned)
+    filesMatching("gokotlin-plugin.properties") { expand("version" to v, "kotlin" to pinned) }
+}
+
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name = "gokotlin Gradle plugin"
+            description = "Kotlin dialect compiled to Go: IDE analysis model and the goktStubs, goktBuild, goktRun tasks"
+            url = "https://github.com/CaspianVahagn/gokotlin"
+            // no <licenses>: the repository has no LICENSE yet (owner decision, Q221)
+            scm { url = "https://github.com/CaspianVahagn/gokotlin"; connection = "scm:git:https://github.com/CaspianVahagn/gokotlin.git" }
+        }
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // TestKit starts nested builds: they need the installed gokt (`./gradlew :cli:installDist` at the repository root) and the Go toolchain
+    systemProperty("gokt.repoRoot", rootDir.parentFile.absolutePath)
+    systemProperty("gokt.pluginDir", rootDir.absolutePath)
+    inputs.dir(file("src/main"))
+    testLogging { events("passed", "skipped", "failed"); showStandardStreams = false }
+}

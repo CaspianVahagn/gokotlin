@@ -7,6 +7,7 @@ import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.columns
 import com.intellij.ui.dsl.builder.COLUMNS_LARGE
@@ -18,7 +19,11 @@ import java.nio.file.Path
 @Service(Service.Level.APP)
 @State(name = "GoktSettings", storages = [Storage("gokotlin.xml")])
 class GoktSettings : PersistentStateComponent<GoktSettings.State> {
-    class State { var goktPath: String = "" }
+    class State {
+        var goktPath: String = ""
+        /** S8-11: show the Go runtime, rt and library frames and stop in them while stepping (off: step filters and collapsed frames, ADR-0027) */
+        var showLibraryFrames: Boolean = false
+    }
 
     private var state = State()
     override fun getState(): State = state
@@ -27,6 +32,10 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
     var goktPath: String
         get() = state.goktPath
         set(value) { state.goktPath = value.trim() }
+
+    var showLibraryFrames: Boolean
+        get() = state.showLibraryFrames
+        set(value) { state.showLibraryFrames = value }
 
     companion object {
         fun getInstance(): GoktSettings = ApplicationManager.getApplication().getService(GoktSettings::class.java)
@@ -52,6 +61,10 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
             row("gokt executable:") {
                 textField().columns(COLUMNS_LARGE).bindText(settings::goktPath)
                     .comment("Empty: cli/build/install/gokt/bin/gokt of the checkout above the project, else gokt on PATH. gokt needs java (JAVA_HOME or PATH; the IDE's runtime is used if neither exists), go and dlv on PATH.")
+            }
+            row {
+                checkBox("Show library frames and step into them (Go runtime, rt, standard library)").bindSelected(settings::showLibraryFrames)
+                    .comment("Off (default): the frames view lists the Kotlin frames only, and Step Into / Over / Out never stop in generated glue or library code (S8-11).")
             }
         }
     }

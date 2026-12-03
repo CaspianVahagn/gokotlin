@@ -40,9 +40,42 @@ Shared run configurations in `.run/` (Run widget, top right):
 
 `gokt run` needs `go` on `PATH` for the IDE process (start the IDE from a shell with the mise environment, or set the PATH in the run configuration).
 
-## Your own project
+## Your own project: the Gradle plugin (S8-06, ADR-0026)
 
-A user project is a Go module (`go.mod`) with sources in `src/main/kotlin` (spec 07, `gokt build`). To get IDE support for a project outside the repository, add it to the build: the IDE modules are the directories listed in `settings.gradle.kts` (`tests/e2e`, `tests/cli`); put or link the project below `tests/cli/<name>`, run `ideStubs`, sync, and use `-Pproject=tests/cli/<name>` in the run configuration. In a checkout the CLI is `cli/build/install/gokt/bin/gokt` (`./gradlew :cli:installDist`); `gokt stubs` writes the stubs of the current project without compiling it.
+A user project is a Go module (`go.mod`) with sources in `src/main/kotlin` (spec 07, `gokt build`). One plugin gives it the model of this document and the tasks:
+
+```kotlin
+// build.gradle.kts
+plugins { id("io.github.caspianvahagn.gokotlin") version "vX.Y.Z" }
+repositories { mavenCentral() /* + JitPack for the toolchain, see docs/release.md */ }
+```
+
+`gokt init <dir>` writes this (and `settings.gradle.kts`, `go.mod`, a Gradle wrapper, `Main.kt`, `.run/` configurations). Before the first release the scaffold depends on a checkout: `gokt init <dir> --local-rt <checkout>/rt` (plugin as an included build, compiler from `<checkout>/cli/build/install/gokt`, so run `./gradlew :cli:installDist` there first).
+
+| Task | Does |
+|---|---|
+| `goktStubs` | `gokt stubs`: writes the `go.*` stubs to `build/gokt/bindings`, a source root of the analysis. Run it once, sync Gradle, and after changing an `import go.*` (a sync does not run tasks, Q223) |
+| `goktBuild` | `gokt build`: Kotlin to Go below `gen/` |
+| `goktRun` | `gokt run`; program arguments `--args="a b"` |
+| `goktDebug` | `gokt debug`: headless Delve; `--break=Main.kt:5 --listen=127.0.0.1:2345`; needs `dlv` on PATH |
+| `goktBind`, `goktStdlib` | build `gokt-bind` (`go install ...bind@<version>`, or `go build` in `gokotlin { bindDir }`), extract the gokotlin stdlib sources to `build/gokt/stdlib` |
+
+What it needs: Gradle on **JDK 25** (the compiler runs in it, Q225); `go` (and `dlv` for `goktDebug`) on the `PATH` of the Gradle process (the plugin names the missing tool and what to install); the Kotlin Gradle plugin 2.4.21 (the gokotlin plugin applies it; any other version is refused with a message). Compile tasks are disabled as in the repository modules; `./gradlew -PideProbe compileKotlin` is the probe below. `gokotlin { }` has `version`, `goktHome`, `bindDir`, `sourceDir`, `stubsDir`, `stdlibDir`, `addStubs`, `addStdlib`, `runTasks` (all with defaults). The analysis reads the stdlib from the extracted copy `build/gokt/stdlib` (Go-to-declaration opens it, Q227).
+
+Known limit (Q224): the IntelliJ plugin clears the module SDK only of this repository's `ide-*` modules. In a user project set Project Structure > Modules > `<project>.main` > Module SDK to `<No SDK>` after each sync, or `String` / collections get the members of `java.*` (false red).
+
+Without the Gradle plugin the old way still works inside this repository: modules for `tests/e2e`, `tests/cli` are listed in `settings.gradle.kts` (the repository applies the plugin to them); put or link a project below `tests/cli/<name>`, run `ideStubs`, sync, and use `-Pproject=tests/cli/<name>` in the run configuration. `gokt stubs` writes the stubs of the current project without compiling it.
+
+### Manual verification of the sample in IntelliJ (pending user verification, S8-06)
+
+The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note of S8-06) cannot show the IDE. Reproduce with a scaffold from this checkout:
+
+1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
+2. IntelliJ: File | Open `/tmp/gk-sample`, import as a Gradle project with the Gradle JVM = Temurin 25. Do not click "Configure Kotlin in project".
+3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. Run **goktStubs** once and sync Gradle.
+4. Set the module SDK of `gk-sample.main` to `<No SDK>` (Q224).
+5. Open `src/main/kotlin/Main.kt`: no red code; Ctrl+click `toUpper` opens `build/gokt/bindings/go/strings.kt`; Ctrl+click `println` opens a file below `build/gokt/stdlib/kotlin/`. Put `val x: Int = "x"` at the end: the error shows. Undo.
+6. Record the result (and whether step 4 was needed) in the S8-06 ticket and Q224.
 
 ## Checking the setup without the IDE
 
@@ -101,7 +134,7 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 ./gradlew -p intellij-plugin runIde              # sandbox IDE (needs a display)
 ```
 
-Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; no expression evaluation (S8-11). The plugin also clears the module SDK of the `ide-*` / `stdlib` modules after each sync (S8-13, above).
+Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; conditions, log points, method / exception breakpoints, step filters, renderers and Go-syntax evaluation are S8-11 (docs/debugging.md, "IntelliJ debugger", ADR-0027). The plugin also clears the module SDK of the `ide-*` / `stdlib` modules after each sync (S8-13, above).
 
 ### Manual verification (S8-09, verified by the user 2026-12-02 in IntelliJ IDEA 2026.2: all steps pass)
 

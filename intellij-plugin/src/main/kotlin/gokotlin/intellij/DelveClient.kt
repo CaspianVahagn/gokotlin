@@ -113,9 +113,20 @@ class DelveStop(
     }
 }
 
-class DelveFrame(val index: Int, val file: String, val line: Int, val function: String)
+/** A frame of a stack. [depth] is only set on the start frame of a stepping command: the number of frames of the stack there (0: unknown). */
+class DelveFrame(val index: Int, val file: String, val line: Int, val function: String, val depth: Int = 0)
 
-class DelveVariable(val name: String, val type: String, val value: String, val unreadable: String, val children: List<DelveVariable>) {
+class DelveVariable(
+    val name: String,
+    val type: String,
+    val value: String,
+    val unreadable: String,
+    val children: List<DelveVariable>,
+    /** the address of the value in the target (0 when Delve gives none) */
+    val address: Long = 0,
+    /** the length of a slice, array, map or string; -1 when it has none */
+    val length: Long = -1,
+) {
     /** What the debugger shows as the value: Delve's text, or a one-line summary for structures. */
     val display: String
         get() = when {
@@ -132,6 +143,8 @@ class DelveVariable(val name: String, val type: String, val value: String, val u
             value = v["value"]?.asString ?: "",
             unreadable = v["unreadable"]?.asString ?: "",
             children = v["children"]?.takeIf { it.isJsonArray }?.asJsonArray?.map { of(it.asJsonObject) } ?: emptyList(),
+            address = v["addr"]?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asLong }.getOrDefault(0L) } ?: 0L,
+            length = v["len"]?.takeIf { it.isJsonPrimitive }?.asLong ?: -1L,
         )
     }
 }

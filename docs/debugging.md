@@ -42,10 +42,35 @@ gokt debug --break Main.kt:20 [--break Other.kt:7] [--listen 127.0.0.1:2345] [--
 
 - terminal: `dlv connect 127.0.0.1:2345` then `continue`; the stop is `main.main() ./src/main/kotlin/Main.kt:20` with the Kotlin source listing, `locals` / `args` / `stack` show Kotlin names and `.kt` frames;
 - GoLand, IntelliJ + Go plugin: a "Go Remote" configuration (host, port); shared `.run/attach io_writer (Go Remote).run.xml`, started after `./gradlew goktDebug -Pproject=tests/e2e/io_writer -Pbreak=Main.kt:20` (`.run/gokt debug io_writer.run.xml`). **Status (ADR-0011, pending user verification):** a stop at a `--break` breakpoint is expected to open the `.kt` line; clicking in a `.kt` file does **not** create a Delve breakpoint (the Go plugin's breakpoint type accepts Go files only) and a breakpoint in the generated `.go` is rejected by Delve (the line table maps to `.kt`), so use `--break` there, or the IntelliJ plugin of S8-09 (next bullet);
-- IntelliJ with the gokotlin plugin (`intellij-plugin/`, ADR-0012, docs/ide.md "IntelliJ plugin"): gutter breakpoints in `.kt` files and Debug on `fun main` need no `--break`, no Go plugin and no manual attach. The plugin runs `gokt debug --listen 127.0.0.1:0`, reads the port, attaches its own Delve client (JSON-RPC) and sends each breakpoint as `CreateBreakpoint {file: <abs .kt>, line}`, also while the program runs (halt, set, continue). Step over / into / out, frames and locals work; conditions, log points, renderers and step filters are S8-11 (GUI checks pending user verification);
+- IntelliJ with the gokotlin plugin (`intellij-plugin/`, ADR-0012, docs/ide.md "IntelliJ plugin"): gutter breakpoints in `.kt` files and Debug on `fun main` need no `--break`, no Go plugin and no manual attach. The plugin runs `gokt debug --listen 127.0.0.1:0`, reads the port, attaches its own Delve client (JSON-RPC) and sends each breakpoint as `CreateBreakpoint {file: <abs .kt>, line}`, also while the program runs (halt, set, continue). Step over / into / out, frames and locals work; S8-11 completes it (section "IntelliJ debugger" below; GUI checks pending user verification);
 - VS Code: see below.
 
 `dlv` is looked up on `PATH`, then `$(go env GOPATH)/bin/dlv`; without it `gokt debug` says so and the scripted test is skipped. Inlined code maps to its call site (above): you cannot step into an inline function. Debug builds write `gen/` with absolute paths: do not commit it; `gokt run` / `gokt build` rewrite it with relative paths.
+
+## IntelliJ debugger (S8-11, ADR-0027)
+
+The gokotlin plugin (`intellij-plugin/`, tested with IntelliJ IDEA 2026.2.3 Ultimate, build range 262.*) debugs a gokotlin program like a Kotlin/JVM one: Run / Debug on `fun main`, every breakpoint kind in the `.kt` file, stepping that stays in Kotlin code. No GoLand, no Go plugin, no `--break`, no manual attach. Check it on `tests/debug/debugger_tour/debugger_tour.kt` (a program with a target for each feature) and `tests/e2e/io_writer`.
+
+| Feature | How | Limit |
+|---|---|---|
+| line breakpoint | gutter click, also while the program runs | a line without Go code (a comment, a declaration, code the compiler removed) is marked invalid with the reason and the next line that has code |
+| line vs lambda | on a line with code before a lambda, the gutter offers "Line" and "Lambda" | the plugin lets the hits of the other scope through (a stop and a continue) |
+| conditional | the condition field, **Go syntax** over the generated names: `i == 3`, `c.Total > 4`, `len(xs) > 2`; `this` is the receiver, `null` is `nil`, a keyword local is `type_` | Kotlin syntax (`?.`, `!!`, string templates, `.size`) is not translated: the error carries a hint |
+| hit count | the "Hit count" field: `3` the third hit, `>= 3` from the third on, `% 2` every second | Delve's hit conditions |
+| log point | "Evaluate and log" and "Suspend: none"; the expression is Go syntax | each hit stops and continues (Q241) |
+| method breakpoint | on a `fun` line choose "Method f": the Go function, and for a member of an open class every override in its subclasses | name based class list (Q245); no interface members, extensions, constructors |
+| exception breakpoint | View Breakpoints (Ctrl+Shift+F8), "+", gokotlin Exception: class (subclasses match), caught / uncaught | "uncaught only" stops in `rt.Uncaught` and shows the `throw` line; "caught only" is the same as thrown (Q240) |
+| Run to Cursor, temporary breakpoint | as in any IDE | |
+| Step Into / Over / Out | stay on `.kt` lines: into `rt`, the Go library, the `try` closure wrappers, the function header and `try {` lines, the constructor chain (`initBase`, ADR-0002) is a step over; Step Over / Into go by lines | the setting Tools \| gokotlin "Show library frames" turns the filter off |
+| Smart Step Into | the calls of the line | |
+| frames | Kotlin names (`Counter.add`, `guarded`, `Square.<init>`); `rt`, Go library and runtime frames are collapsed; a `try` closure is its function; other goroutines that are in Kotlin code are listed | names are the Go names reversed (Q243) |
+| variables | `this`, Kotlin field names, no `_t<n>`, a nil box is `null`, a lazy property is its value or "not initialized", `Pair` / `Triple` `(a, b)`, lists and maps with elements, enums `Color.GREEN`, data classes `Point(x=1, y=2)`, an open class shows the subclass fields, an exception `IllegalStateException: message` | |
+| evaluate, watches | Go syntax over the generated names | no Kotlin syntax; the hint says so |
+| inlined code | a breakpoint inside an `inline fun` body is invalid: "inlined, set it at the call site" | the body has no Go code of its own (Inlined code, above) |
+
+Scripted tests (no GUI): `./gradlew -p intellij-plugin test` runs each breakpoint kind, the step filter, the frame names and the renderers against a real Delve on `tests/debug/debugger_tour/` (`DebuggerTourTest`, needs `./gradlew :cli:installDist`, `dlv` and `go`; skipped without), plus the pure logic (`GoktLogicTest`) and the PSI rules (`GoktPsiTest`). `tests/debug/debugger_tour/break.dlv` is the same program under the Delve CLI (a conditional breakpoint and the exception stop on `runtime.(*_panic).start`).
+
+Remote debugging of a deployed binary stays `gokt build --debug` and `dlv exec --headless`; `go test` debugging and Kotlin-syntax evaluation are not part of the plugin.
 
 ## VS Code
 

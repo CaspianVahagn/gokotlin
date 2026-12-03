@@ -1,8 +1,16 @@
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
+    id("io.github.caspianvahagn.gokotlin") apply false // the IDE modules below (S8-06)
 }
+
+// The release version of every artifact (lockstep, T24, docs/release.md): VERSION (JitPack sets it to the tag) > -Pgokt.version > gokt.version of gradle.properties; always `vX.Y.Z`
+// (the Maven version JitPack serves is the tag, and the Go tags are `rt/vX.Y.Z`). gradle-plugin/ computes the same.
+val goktVersion: String = (System.getenv("VERSION")?.takeIf { it.isNotBlank() } ?: providers.gradleProperty("gokt.version").get()).let { if (it.startsWith("v")) it else "v$it" }
+allprojects { version = goktVersion }
 
 subprojects {
     if (name == "stdlib") return@subprojects // compiled by our own driver, see stdlib/build.gradle.kts (S0-03)
@@ -99,7 +107,63 @@ project(":compiler:driver") {
 }
 project(":cli") {
     dependencies { "implementation"(project(":compiler:driver")) }
+
+    // S8-07 `gokt init`: the scaffold carries this repository's Gradle wrapper (one copy, not committed twice) and the versions of this build
+    val initResources = layout.buildDirectory.dir("generated/init-resources")
+    val syncInit = tasks.register<Sync>("syncInitResources") {
+        into(initResources)
+        from(rootProject.file("gradle/wrapper")) { include("gradle-wrapper.jar", "gradle-wrapper.properties"); into("init/gradle/wrapper") }
+        from(rootProject.projectDir) { include("gradlew", "gradlew.bat"); into("init") }
+        val props = "version=$goktVersion\nkotlin=${rootProject.libs.versions.kotlin.get()}\ngo=1.27\n"
+        inputs.property("buildProperties", props)
+        doLast { initResources.get().asFile.resolve("gokt-build.properties").writeText(props) }
+    }
+    extensions.configure<org.gradle.api.tasks.SourceSetContainer> { named("main") { resources.srcDir(syncInit.map { initResources }) } }
 }
+// ---- Publishing (S8-10, ADR-0028, docs/release.md) ----
+// JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The Gradle plugin is its own build (gradle-plugin/, same coordinates).
+// `./gradlew publishToMavenLocal -x test` is the whole JitPack build (jitpack.yml); it needs a JDK 25 and no Go. The dry run is scripts/release-dry-run.sh (`./gradlew releaseDryRun`).
+val publishedModules = mapOf(
+    ":compiler:goast" to "Go AST model and printer of the gokotlin compiler",
+    ":compiler:frontend-bridge" to "The only module that touches the Kotlin compiler (FIR) internals; also carries the gokotlin stdlib sources",
+    ":compiler:backend" to "gokotlin IR lowerings and the IR to Go AST translation",
+    ":compiler:driver" to "Compiler driver: wires frontend and backend, binds Go packages, writes the .go files",
+    ":cli" to "The gokt command (build, run, stubs, init, debug); its runtime classpath is the toolchain of the gokotlin Gradle plugin",
+)
+publishedModules.forEach { (path, text) ->
+    project(path) {
+        apply(plugin = "maven-publish")
+        extensions.configure<PublishingExtension> {
+            publications.create<MavenPublication>("maven") {
+                from(components["java"])
+                groupId = "com.github.CaspianVahagn.gokotlin"
+                artifactId = path.removePrefix(":").replace(':', '-')
+                pom {
+                    name = "gokotlin ${artifactId}"
+                    description = text
+                    url = "https://github.com/CaspianVahagn/gokotlin"
+                    // no <licenses>: the repository has no LICENSE yet (owner decision, Q221)
+                    scm { url = "https://github.com/CaspianVahagn/gokotlin"; connection = "scm:git:https://github.com/CaspianVahagn/gokotlin.git" }
+                }
+            }
+        }
+    }
+}
+tasks.register("publishToMavenLocal") {
+    group = "publishing"
+    description = "Publishes every JVM artifact (compiler modules, cli, and the included gradle-plugin build) to mavenLocal under the JitPack coordinates"
+    dependsOn(publishedModules.keys.map { "$it:publishToMavenLocal" })
+    dependsOn(gradle.includedBuild("gradle-plugin").task(":publishToMavenLocal"))
+}
+tasks.register<Exec>("releaseDryRun") {
+    group = "publishing"
+    description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -Pversion=v0.0.0-dry)"
+    dependsOn(":cli:installDist")
+    workingDir = rootProject.projectDir
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("v0.0.0-dry").get())
+}
+
 project(":tests:runner") {
     dependencies {
         "implementation"(project(":compiler:driver"))
@@ -153,6 +217,7 @@ tasks.register("e2eTest") {
 // ---- IDE analysis modules (S8-03, ADR-0010, docs/ide.md) ----
 // IntelliJ imports these as Kotlin modules whose ONLY stdlib is stdlib/src (package kotlin) and whose `go.*` packages are the generated binding stubs.
 // They are analysis-only: their compile/jar/process tasks are disabled unless `-PideProbe` is given, so `build` / `check` do no work for them.
+// The model itself is the gokotlin Gradle plugin (S8-06, gradle-plugin/, ADR-0026); this section only points it at the repository's own toolchain.
 //
 //   ./gradlew ideStubs                                   writes the binding stubs of every module (re-run after changing `import go.*` lines, then sync)
 //   ./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin    probe: the Kotlin Gradle plugin analyses the module with the same arguments as the IDE; only the
@@ -160,53 +225,28 @@ tasks.register("e2eTest") {
 //   ./gradlew goktRun [-Pproject=tests/e2e/io_writer] [-Pargs="a b"]   `gokt run` for a project directory (the IDE run configuration of docs/ide.md)
 @Suppress("UNCHECKED_CAST")
 val ideModules = gradle.extra["gokt.ideModules"] as List<String>
-val ideProbe = providers.gradleProperty("ideProbe").isPresent
 val ideStdlibSrc = rootProject.file("stdlib/src")
 val ideGokt = rootProject.file("cli/build/install/gokt/bin/gokt") // :cli:installDist
 
 /** The cases of `tests/golden` / `tests/debug` (one module each, S8-04) share one stubs directory per kind: the `go.*` stubs of every case together. */
 fun Project.ideCaseKind(): String? = listOf("golden", "debug").firstOrNull { name.startsWith("ide-$it-") }
 
-fun Project.ideStubsDir(): java.io.File = ideCaseKind()?.let { rootProject.file("build/gokt/ide/ide-$it/bindings") } ?: projectDir.resolve("build/gokt/bindings")
-
 configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
-    apply(plugin = "org.jetbrains.kotlin.jvm")
-    extensions.configure<KotlinJvmProjectExtension> {
-        jvmToolchain(rootProject.libs.versions.jdk.get().toInt())
-        compilerOptions {
-            // mirrors compiler/frontend-bridge Session.kt (ADR-0001): builtins come from the module itself, `package kotlin` is allowed, no JDK
-            freeCompilerArgs.addAll("-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk",
-                // `value class` without `@JvmInline` (the dialect: a named Go type of its property, S3-14) is a JVM-platform error otherwise
-                "-XXLanguage:+FullValueClasses")
+    apply(plugin = "io.github.caspianvahagn.gokotlin")
+    extensions.configure<KotlinJvmProjectExtension> { jvmToolchain(rootProject.libs.versions.jdk.get().toInt()) }
+    extensions.configure<gokotlin.gradle.GokotlinExtension> {
+        goktHome = rootProject.file("cli/build/install/gokt")
+        bindDir = rootProject.file("bind")
+        stdlibDir = ideStdlibSrc // the repository's own stdlib sources, not the copy inside the toolchain jar
+        runTasks = false // the root goktRun / goktDebug (-Pproject=...) run a project; a task per module would make `./gradlew goktRun` run them all
+        when {
+            path == ":stdlib" -> { sourceDir = ideStdlibSrc; addStubs = false; addStdlib = false }
+            // the cases all live in one directory per case and share the stubs of their kind; they are loose sources (no go.mod), so the plugin adds no run tasks
+            ideCaseKind() != null -> { sourceDir = projectDir; stubsDir = rootProject.file("build/gokt/ide/ide-${ideCaseKind()}/bindings") }
         }
     }
-    // no kotlin-stdlib dependency: stdlib/src is the only one (the compiler's own classpaths keep theirs)
-    configurations.matching { it.name.endsWith("Classpath", ignoreCase = true) && !it.name.startsWith("kotlin") }
-        .configureEach { exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib") }
-    val sets = extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
-    val kotlinMain = extensions.getByType<KotlinJvmProjectExtension>().sourceSets.getByName("main").kotlin
-    if (path == ":stdlib") {
-        kotlinMain.setSrcDirs(listOf(ideStdlibSrc))
-    } else {
-        val isProject = projectDir.resolve("src/main/kotlin").isDirectory
-        kotlinMain.setSrcDirs(listOf(if (isProject) projectDir.resolve("src/main/kotlin") else projectDir, ideStubsDir(), ideStdlibSrc))
-    }
-    sets.getByName("main").apply { java.setSrcDirs(emptyList<Any>()); resources.setSrcDirs(emptyList<Any>()) }
-    sets.getByName("test").apply { java.setSrcDirs(emptyList<Any>()); resources.setSrcDirs(emptyList<Any>()) }
-    tasks.configureEach {
-        if (!ideProbe && (name.startsWith("compile") || name == "jar" || name == "test" || name.startsWith("process"))) enabled = false
-    }
-    if (path != ":stdlib" && ideCaseKind() == null) {
-        tasks.register<Exec>("ideStubs") {
-            group = "ide"
-            description = "Writes the Go binding stubs (`gokt stubs`) that the IDE module reads from ${ideStubsDir().relativeTo(rootProject.projectDir)}"
-            dependsOn(":cli:installDist")
-            environment("JAVA_HOME", System.getProperty("java.home"))
-            workingDir = projectDir
-            commandLine(ideGokt, "stubs")
-            standardOutput = java.io.ByteArrayOutputStream() // the stubs directory, not interesting
-        }
-    }
+    // the plugin runs the installed gokt
+    tasks.withType<gokotlin.gradle.GoktCommandTask>().configureEach { dependsOn(":cli:installDist") }
 }
 // the golden and debug cases share one stubs directory per kind (every case module reads it): one `gokt stubs --sources` run each
 listOf("golden", "debug").forEach { kind ->
@@ -223,7 +263,7 @@ listOf("golden", "debug").forEach { kind ->
 tasks.register("ideStubs") {
     group = "ide"
     description = "Writes the Go binding stubs of all IDE modules (docs/ide.md); sync Gradle afterwards"
-    dependsOn(ideModules.filter { n -> listOf("golden", "debug").none { n.startsWith("ide-$it-") } }.map { ":$it:ideStubs" } + listOf("ideStubsGolden", "ideStubsDebug"))
+    dependsOn(ideModules.filter { n -> listOf("golden", "debug").none { n.startsWith("ide-$it-") } }.map { ":$it:goktStubs" } + listOf("ideStubsGolden", "ideStubsDebug"))
 }
 
 tasks.register<Exec>("goktRun") {

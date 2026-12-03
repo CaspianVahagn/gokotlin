@@ -1,0 +1,139 @@
+package gokotlin.gradle
+
+import org.gradle.api.GradleException
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.file.SourceDirectorySet
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin
+import java.util.Properties
+
+/** The Kotlin Gradle plugin must be the version of the compiler that `gokt` embeds (ADR-0001); anything else analyses with a different frontend than the build uses. */
+internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion: String, projectPath: String) {
+    if (applied == pinned) return
+    throw GradleException(
+        "gokotlin $pluginVersion needs the Kotlin Gradle plugin $pinned (the version of the compiler that gokt embeds), but $projectPath has ${applied ?: "none"}. " +
+            "Remove `kotlin(\"jvm\") version ...` from the plugins block (the gokotlin plugin applies Kotlin itself) or change it to $pinned.",
+    )
+}
+
+/**
+ * `id("io.github.caspianvahagn.gokotlin")` (S8-06, ADR-0010, ADR-0026).
+ *
+ * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
+ *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe).
+ * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
+ *
+ * No Kotlin compiler internals: only the Kotlin Gradle plugin's public API.
+ */
+class GokotlinPlugin : Plugin<Project> {
+    override fun apply(project: Project) {
+        val meta = Properties().also { p -> GokotlinPlugin::class.java.getResourceAsStream("/gokotlin-plugin.properties")!!.use(p::load) }
+        val pluginVersion = meta.getProperty("version")
+        val pinnedKotlin = meta.getProperty("kotlin")
+
+        project.pluginManager.apply("org.jetbrains.kotlin.jvm")
+        val kgp = project.plugins.withType(KotlinBasePlugin::class.java).firstOrNull()
+        checkKotlinVersion(kgp?.pluginVersion, pinnedKotlin, pluginVersion, project.path)
+
+        val ext = project.extensions.create("gokotlin", GokotlinExtension::class.java)
+        val layout = project.layout
+        fun env(name: String) = project.providers.environmentVariable(name)
+        ext.version.convention(pluginVersion)
+        ext.goktHome.convention(project.providers.gradleProperty("gokt.home").orElse(env("GOKT_HOME")).map { layout.projectDirectory.dir(it) })
+        ext.bindDir.convention(project.providers.gradleProperty("gokt.bindDir").orElse(env("GOKT_BIND_DIR")).map { layout.projectDirectory.dir(it) })
+        ext.sourceDir.convention(layout.projectDirectory.dir("src/main/kotlin"))
+        ext.stubsDir.convention(layout.buildDirectory.dir("gokt/bindings"))
+        ext.addStubs.convention(true)
+        ext.addStdlib.convention(true)
+        ext.runTasks.convention(true)
+
+        // ---- toolchain: the repository artifact by version, or an installed distribution (development in a checkout)
+        val toolchainConfig = project.configurations.create("goktToolchain") { c ->
+            c.description = "The gokt compiler (com.github.CaspianVahagn.gokotlin:cli) that the gokt* tasks and the stdlib extraction use"
+            c.isCanBeConsumed = false
+            c.isCanBeResolved = true
+            c.defaultDependencies { deps ->
+                if (!ext.goktHome.isPresent) deps.add(project.dependencies.create("com.github.CaspianVahagn.gokotlin:cli:${ext.version.get()}"))
+            }
+        }
+        val toolchain = project.files(toolchainConfig, project.provider {
+            // an installed distribution, when there is one; the jars are listed when the task runs (the distribution may be built by an earlier task)
+            ext.goktHome.orNull?.let { home -> project.fileTree(home.dir("lib")).matching { it.include("*.jar") }.files.sortedBy { it.name } }.orEmpty()
+        })
+
+        val stdlibTask = project.tasks.register("goktStdlib", GoktStdlibTask::class.java) { t ->
+            t.group = "gokotlin"
+            t.description = "Extracts the gokotlin stdlib sources (package kotlin) from the toolchain: the analysis' only stdlib"
+            t.toolchain.from(toolchain)
+            t.outputDir.convention(layout.buildDirectory.dir("gokt/stdlib"))
+            t.onlyIf { ext.addStdlib.get() && !ext.stdlibDir.isPresent }
+        }
+
+        // ---- the analysis model (ADR-0010): arguments of compiler/frontend-bridge Session.kt
+        val kotlin = project.extensions.getByType(KotlinJvmProjectExtension::class.java)
+        kotlin.compilerOptions.freeCompilerArgs.addAll(
+            "-Xstdlib-compilation", "-Xallow-kotlin-package", "-Xdont-warn-on-error-suppression", "-no-stdlib", "-no-reflect", "-no-jdk",
+            // `value class` without `@JvmInline` (the dialect: a named Go type of its property, S3-14) is a JVM-platform error otherwise
+            "-XXLanguage:+FullValueClasses",
+        )
+        // no kotlin-stdlib dependency: the gokotlin stdlib sources are the only one (the Kotlin compiler's own classpaths keep theirs)
+        project.configurations.matching { it.name.endsWith("Classpath", ignoreCase = true) && !it.name.startsWith("kotlin") }
+            .configureEach { it.exclude(mapOf("group" to "org.jetbrains.kotlin", "module" to "kotlin-stdlib")) }
+        val main: SourceDirectorySet = kotlin.sourceSets.getByName("main").kotlin
+        main.setSrcDirs(emptyList<Any>())
+        main.srcDir(ext.sourceDir)
+        main.srcDir(project.provider { if (ext.addStubs.get()) listOf(ext.stubsDir.get().asFile) else emptyList() })
+        main.srcDir(project.provider {
+            if (!ext.addStdlib.get()) emptyList() else listOf(if (ext.stdlibDir.isPresent) ext.stdlibDir.get().asFile else stdlibTask.get().outputDir.get().asFile)
+        })
+        project.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).forEach { set -> set.java.setSrcDirs(emptyList<Any>()); set.resources.setSrcDirs(emptyList<Any>()) }
+        val probe = project.providers.gradleProperty("ideProbe").isPresent
+        project.tasks.configureEach { t ->
+            if (!probe && (t.name.startsWith("compile") || t.name == "jar" || t.name == "test" || t.name.startsWith("process"))) t.enabled = false
+        }
+        // the extracted stdlib is a generated source root: a probe needs it. Without -PideProbe the compile task is disabled and must not pull tasks into `build` / `check`
+        if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stdlibTask) }
+
+        // ---- tasks of a gokotlin project (a Go module: go.mod next to the sources)
+        if (!layout.projectDirectory.file("go.mod").asFile.isFile) return
+
+        val bind = project.tasks.register("goktBind", GoktBindTask::class.java) { t ->
+            t.group = "gokotlin"
+            t.description = "Builds gokt-bind (go build from bindDir, else go install github.com/CaspianVahagn/gokotlin/bind@version); needs Go on PATH"
+            t.version.convention(ext.version)
+            t.bindDir.convention(ext.bindDir)
+            t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-bind"))
+        }
+        fun <T : GoktCommandTask> T.wire(command: String, text: String) {
+            group = "gokotlin"
+            description = text
+            subcommand.set(command)
+            this.toolchain.from(toolchain)
+            bindBinary.convention(bind.flatMap { it.binary })
+            projectRoot.convention(layout.projectDirectory)
+            dependsOn(bind)
+        }
+        val stubs = project.tasks.register("goktStubs", GoktStubsTask::class.java) { t ->
+            t.wire("stubs", "Writes the Go binding stubs (gokt stubs) that the IDE analysis reads from build/gokt/bindings; run before a Gradle sync and after changing an `import go.*`")
+            t.stubs.convention(layout.buildDirectory.dir("gokt/bindings"))
+        }
+        if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stubs) }
+        project.afterEvaluate {
+            if (!ext.runTasks.get()) return@afterEvaluate
+            project.tasks.register("goktBuild", GoktBuildTask::class.java) { t ->
+                t.wire("build", "Compiles the Kotlin sources to Go below gen/ (gokt build)")
+                t.genDir.convention(layout.projectDirectory.dir("gen"))
+                t.outputs.upToDateWhen { false } // Go modules and `replace` targets are inputs too
+            }
+            project.tasks.register("goktRun", GoktRunTask::class.java) { t ->
+                t.wire("run", "Builds and runs the program (gokt run); program arguments: --args=\"a b\"")
+                t.outputs.upToDateWhen { false }
+            }
+            project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
+                t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")
+                t.outputs.upToDateWhen { false }
+            }
+        }
+    }
+}

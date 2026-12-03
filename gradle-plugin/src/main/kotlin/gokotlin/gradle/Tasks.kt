@@ -1,0 +1,165 @@
+package gokotlin.gradle
+
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.ArchiveOperations
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.file.RelativePath
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.options.Option
+import org.gradle.work.DisableCachingByDefault
+import org.gradle.process.ExecOperations
+import java.io.File
+import javax.inject.Inject
+
+/** A tool that a task needs is missing: the message says what to install (Go and Delve are looked up on PATH, never downloaded). */
+internal fun requireOnPath(tool: String, hint: String): File {
+    val path = System.getenv("PATH").orEmpty().split(File.pathSeparator).filter { it.isNotBlank() }
+    path.map { File(it, tool) }.firstOrNull { it.isFile && it.canExecute() }?.let { return it }
+    throw GradleException("gokotlin: '$tool' was not found on PATH. $hint")
+}
+
+internal const val GO_HINT = "Install Go 1.27 (https://go.dev/dl/ or `mise use go@1.27`) and make sure the Gradle process sees it (start Gradle or the IDE from a shell that has it on PATH)."
+internal const val DLV_HINT = "Install Delve (`go install github.com/go-delve/delve/cmd/dlv@latest` or `mise use dlv`) and make sure the Gradle process sees it."
+
+/**
+ * `gokt-bind`: built from a checkout of `bind/` with `go build`, else installed from the Go module `github.com/CaspianVahagn/gokotlin/bind` at the plugin version
+ * (the Go proxy, tags `bind/vX.Y.Z`). The binary is kept in `build/gokt/bin`; the task is up to date while the version / the bind sources are unchanged.
+ */
+@DisableCachingByDefault(because = "runs the Go toolchain; the result depends on the machine")
+abstract class GoktBindTask : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:Optional @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val bindDir: DirectoryProperty
+    @get:OutputFile abstract val binary: RegularFileProperty
+    @get:Inject abstract val exec: ExecOperations
+
+    @TaskAction
+    fun build() {
+        requireOnPath("go", GO_HINT)
+        val out = binary.get().asFile
+        out.parentFile.mkdirs()
+        if (bindDir.isPresent) {
+            run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-o", out.absolutePath, "."), "cannot build gokt-bind in ${bindDir.get().asFile}")
+        } else {
+            val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
+            run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind@${version.get()}"),
+                "cannot install gokt-bind ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${version.get()} and reachable through GOPROXY?)")
+            val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokotlin: go install produced no binary in $tmp")
+            installed.copyTo(out, overwrite = true)
+            out.setExecutable(true)
+        }
+    }
+
+    private fun run(dir: File, env: Map<String, String>, cmd: List<String>, failure: String) {
+        val log = java.io.ByteArrayOutputStream()
+        val r = exec.exec { spec ->
+            spec.workingDir = dir
+            spec.commandLine(cmd)
+            spec.environment("GOWORK", "off")
+            spec.environment("GOTOOLCHAIN", "local")
+            env.forEach { (k, v) -> spec.environment(k, v) }
+            spec.standardOutput = log; spec.errorOutput = log; spec.isIgnoreExitValue = true
+        }
+        if (r.exitValue != 0) throw GradleException("gokotlin: $failure:\n$log")
+    }
+}
+
+/** Extracts the gokotlin stdlib sources (`package kotlin`) that the toolchain jars carry (ADR-0001) into a directory: the analysis' only stdlib. */
+@DisableCachingByDefault(because = "a copy of files out of a jar")
+abstract class GoktStdlibTask : DefaultTask() {
+    @get:Classpath abstract val toolchain: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+    @get:Inject abstract val fs: FileSystemOperations
+    @get:Inject abstract val archives: ArchiveOperations
+
+    @TaskAction
+    fun extract() {
+        val jars = toolchain.files.filter { it.isFile && it.extension == "jar" }
+        val carriers = jars.filter { jar -> java.util.zip.ZipFile(jar).use { z -> z.getEntry("gokotlin-stdlib/index.txt") != null } }
+        if (carriers.isEmpty()) throw GradleException("gokotlin: no toolchain jar carries the stdlib sources (gokotlin-stdlib/index.txt): the toolchain is ${jars.map { it.name }}")
+        fs.sync { sync ->
+            sync.from(carriers.map { archives.zipTree(it) }) { copy ->
+                copy.include("gokotlin-stdlib/**")
+                copy.exclude("gokotlin-stdlib/index.txt")
+                copy.eachFile { f -> f.relativePath = RelativePath(true, *f.relativePath.segments.drop(1).toTypedArray()) }
+                copy.includeEmptyDirs = false
+            }
+            sync.into(outputDir)
+        }
+    }
+}
+
+/** Runs one `gokt` subcommand (`stubs`, `build`, `run`, `debug`) of the toolchain in a separate JVM, in the project directory. */
+@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+abstract class GoktCommandTask : DefaultTask() {
+    @get:Classpath abstract val toolchain: ConfigurableFileCollection
+    @get:Internal abstract val bindBinary: RegularFileProperty
+    @get:Internal abstract val projectRoot: DirectoryProperty
+    @get:Input abstract val subcommand: Property<String>
+    @get:Internal protected open val needsDelve: Boolean get() = false
+    @get:Inject abstract val exec: ExecOperations
+
+    /** Flags after the subcommand; the program arguments (after `--`) are [programArgs]. */
+    protected open fun flags(): List<String> = emptyList()
+    protected open fun programArgs(): List<String> = emptyList()
+
+    @TaskAction
+    fun execute() {
+        // the gokt classes are built for JDK 25 and run in the JVM of Gradle
+        if (Runtime.version().feature() < 25) throw GradleException("gokotlin: gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
+        requireOnPath("go", GO_HINT)
+        if (needsDelve) requireOnPath("dlv", DLV_HINT)
+        val bind = bindBinary.get().asFile
+        val args = listOf(subcommand.get()) + flags() + programArgs().let { if (it.isEmpty()) emptyList() else listOf("--") + it }
+        val result = exec.javaexec { spec ->
+            spec.workingDir = projectRoot.get().asFile
+            spec.classpath = toolchain
+            spec.mainClass.set("gokotlin.cli.MainKt")
+            spec.args = args
+            spec.environment("GOKT_BIND", bind.absolutePath)
+            spec.standardInput = System.`in`
+            spec.isIgnoreExitValue = true
+        }
+        if (result.exitValue != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code ${result.exitValue}")
+    }
+}
+
+@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+abstract class GoktStubsTask : GoktCommandTask() {
+    @get:OutputDirectory abstract val stubs: DirectoryProperty
+}
+
+@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+abstract class GoktBuildTask : GoktCommandTask() {
+    @get:OutputDirectory abstract val genDir: DirectoryProperty
+}
+
+@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+abstract class GoktRunTask : GoktCommandTask() {
+    @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated: --args=\"a b\"") abstract val args: Property<String>
+    override fun programArgs(): List<String> = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+}
+
+@DisableCachingByDefault(because = "runs gokt, which runs the Go toolchain")
+abstract class GoktDebugTask : GoktCommandTask() {
+    @get:Input @get:Optional @get:Option(option = "args", description = "Program arguments, space separated") abstract val args: Property<String>
+    @get:Input @get:Optional @get:Option(option = "break", description = "Breakpoint File.kt:line (repeatable)") abstract val breakpoints: ListProperty<String>
+    @get:Input @get:Optional @get:Option(option = "listen", description = "Delve address, default 127.0.0.1:2345") abstract val listen: Property<String>
+    override val needsDelve: Boolean get() = true
+    override fun flags(): List<String> = (if (listen.isPresent) listOf("--listen", listen.get()) else emptyList()) + breakpoints.getOrElse(emptyList()).flatMap { listOf("--break", it) }
+    override fun programArgs(): List<String> = args.orNull?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+}

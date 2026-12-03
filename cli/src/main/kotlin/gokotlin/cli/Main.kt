@@ -7,7 +7,7 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-private const val USAGE = "usage: gokt build [--debug] | gokt run [-- args...] | gokt debug [--listen host:port] [--break File.kt:line]... [-- args...] | gokt stubs [--sources <dir>... --work <dir>]"
+private const val USAGE = "usage: gokt build [--debug] | gokt run [-- args...] | gokt debug [--listen host:port] [--break File.kt:line]... [-- args...] | gokt stubs [--sources <dir>... --work <dir>] | gokt init [dir] [--module <go module path>] [--name <app>] [--force] [--local-rt <gokotlin checkout>/rt]"
 
 /** Result of [Gokt.build]: exit code 0 ok, 1 project or compile errors (already printed to the err stream). */
 class BuildOutcome(val exitCode: Int, val layout: ProjectLayout?)
@@ -79,6 +79,8 @@ object Gokt {
 
     fun defaultBindDir(): Path {
         val p = System.getenv("GOKT_BIND_DIR") ?: System.getProperty("gokt.bindDir")
+        // a prebuilt gokt-bind (GOKT_BIND, set by the Gradle plugin) needs no bind sources; the path is then never read
+        ?: System.getenv("GOKT_BIND")?.takeIf { it.isNotBlank() && java.io.File(it).isFile }?.let { return Path.of("") }
         ?: throw ProjectException("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout")
         return Path.of(p)
     }
@@ -97,6 +99,10 @@ fun main(args: Array<String>) {
         if (dir == null) exitProcess(1)
         println(dir)
         exitProcess(0)
+    }
+    if (cmd == "init") {
+        val opts = Init.parse(args.drop(1)) ?: run { System.err.println(USAGE); exitProcess(2) }
+        exitProcess(try { Init.run(opts) } catch (e: ProjectException) { System.err.println("gokt: ${e.message}"); 1 })
     }
     if (cmd != "build" && cmd != "run" && cmd != "debug") { System.err.println(USAGE); exitProcess(2) }
     val rest = args.drop(1)

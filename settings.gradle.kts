@@ -1,6 +1,8 @@
 rootProject.name = "gokotlin"
 
 pluginManagement {
+    // the gokotlin Gradle plugin (S8-06), a standalone build: the repository's IDE modules apply it (build.gradle.kts, IDE section)
+    includeBuild("gradle-plugin")
     repositories {
         gradlePluginPortal()
         mavenCentral()

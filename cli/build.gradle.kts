@@ -11,6 +11,8 @@ application {
 }
 
 tasks.withType<Test>().configureEach {
+    // the `gokt init` test (S8-07) builds a scaffold whose Gradle plugin runs this distribution
+    dependsOn(tasks.installDist)
     systemProperty("gokt.repoRoot", rootProject.projectDir.absolutePath)
     workingDir = rootProject.projectDir
 }

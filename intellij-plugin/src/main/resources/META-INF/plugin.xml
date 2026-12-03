@@ -3,8 +3,8 @@
   <name>gokotlin</name>
   <vendor>gokotlin</vendor>
   <description><![CDATA[
-    Debug and run gokotlin programs (Kotlin compiled to Go): line breakpoints in .kt files are sent to Delve, and fun main gets Run / Debug gutter icons
-    (gokt run / gokt debug). Gokotlin modules are detected from the repository's IDE setup (docs/ide.md, ADR-0010).
+    Debug and run gokotlin programs (Kotlin compiled to Go): breakpoints in .kt files (line, lambda, conditional, log, method, exception) are sent to Delve,
+    stepping stays in Kotlin code, frames and variables show Kotlin names and values, and fun main gets Run / Debug gutter icons (gokt run / gokt debug). Gokotlin modules are detected from the repository's IDE setup (docs/ide.md, ADR-0010).
   ]]></description>
 
   <depends>com.intellij.modules.platform</depends>
@@ -22,6 +22,7 @@
   <extensions defaultExtensionNs="com.intellij">
     <postStartupActivity implementation="gokotlin.intellij.GoktSdkStartupActivity"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>
+    <xdebugger.breakpointType implementation="gokotlin.intellij.GoktExceptionBreakpointType"/>
     <configurationType implementation="gokotlin.intellij.GoktConfigurationType"/>
     <runConfigurationProducer implementation="gokotlin.intellij.GoktRunConfigurationProducer"/>
     <programRunner implementation="gokotlin.intellij.GoktProgramRunner"/>

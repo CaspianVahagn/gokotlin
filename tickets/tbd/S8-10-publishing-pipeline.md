@@ -43,11 +43,11 @@ A user without this repository can create, build and run a gokotlin project from
 - `gokt init` defaults switched from `--local-rt` to published versions, with the JitPack repository and the plugin resolution
 
 ## Acceptance criteria
-- [ ] Dry run: all JVM artifacts in `mavenLocal()` under the JitPack coordinates, and rt/bind in a temp Go proxy dir. A scaffold (`gokt init`) builds against them with no checkout.
-- [ ] `jitpack.yml` builds on JitPack for a test tag, or the reason it cannot is recorded with the JitPack build log. The plugin resolves through JitPack, either via the marker or via the documented `resolutionStrategy`.
-- [ ] Tokens (GitHub release upload) are read from the environment or Woodpecker secrets, never committed.
-- [ ] `docs/release.md` is complete. The first real release is a manual owner step recorded in the completion note.
-- [ ] Definition of Done (CLAUDE.md) satisfied.
+- [x] Dry run: all JVM artifacts in `mavenLocal()` under the JitPack coordinates, and rt/bind in a temp Go proxy dir. A scaffold (`gokt init`) builds against them with no checkout.
+- [ ] **(pending owner: needs a pushed tag)** `jitpack.yml` builds on JitPack for a test tag, or the reason it cannot is recorded with the JitPack build log. The plugin resolves through JitPack, either via the marker or via the documented `resolutionStrategy`.
+- [x] Tokens (GitHub release upload) are read from the environment or Woodpecker secrets, never committed.
+- [x] `docs/release.md` is complete. The first real release is a manual owner step recorded in the completion note.
+- [x] Definition of Done (CLAUDE.md) satisfied.
 
 ## Notes
 - **JitPack trade-offs** (accepted by the owner 2026-12-03):
@@ -58,6 +58,11 @@ A user without this repository can create, build and run a gokotlin project from
   - the Maven group is `com.github.CaspianVahagn.gokotlin`. A custom group needs a DNS TXT record on a domain the owner controls, which `github.io` does not offer.
 - The Gradle and IntelliJ plugin IDs stay `io.github.caspianvahagn.gokotlin` (T23). A plugin ID is independent of the Maven group.
 - GitHub Packages stays rejected: reading packages needs authentication.
+
+## Progress note (2026-12-03, scout; ticket stays in tbd/: the JitPack criterion needs a pushed tag, an owner step)
+- Built: `maven-publish` on `compiler-goast`, `compiler-frontend-bridge`, `compiler-backend`, `compiler-driver`, `cli` (root `build.gradle.kts`) and on `gradle-plugin/`, coordinates `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z` (module names from `publishToMavenLocal`: `compiler-goast`, `compiler-frontend-bridge`, `compiler-backend`, `compiler-driver`, `cli`, `gradle-plugin`; no `stdlib` artifact, its sources are a resource of `compiler-frontend-bridge`), POM name / description / url / scm (no `<licenses>`: no LICENSE file, Q221); version = env `VERSION` > `-Pgokt.version` > `gokt.version` of `gradle.properties` (`0.2.0`), always `vX.Y.Z`; root `publishToMavenLocal` also runs the included plugin build's. `jitpack.yml` (JDK 25 via SDKMAN, `./gradlew publishToMavenLocal -x test`). **The publish build needs no Go and no gofmt** (the dry run shadows both with failing stubs). Dry run `scripts/release-dry-run.sh [vX.Y.Z-dry]` / `./gradlew releaseDryRun`: mavenLocal in a temp dir (`-Dmaven.repo.local`), a temp Go proxy built by `scripts/goproxy-pack.go` (rt and bind zips from the working tree; the machine's module cache as second proxy for third-party modules), `go install .../bind@<version>`, `gokt init --gokt-version <v> --maven-local`, and `./gradlew goktRun` in the scaffold with no checkout reference (fails if the scaffold mentions the checkout): prints `HELLO, GOKOTLIN`. `gokt init` defaults to the published setup with the JitPack repository restricted to `com.github.CaspianVahagn*` and the `resolutionStrategy` `useModule` fallback (works with or without the marker). `scripts/jitpack-prewarm.sh` (polls the POM URLs, prints the build log on timeout), `scripts/github-release.sh` (gokt zip + `SHA256SUMS` + IntelliJ zip if built, `gh release create`, token only from `GH_TOKEN`, `--dry-run` tested), `docs/release.md` (order, lockstep, Kotlin-upgrade checklist, IntelliJ table, coordinates and the user snippet, owner steps), ADR-0028.
+- Acceptance: criterion 1 (dry run), 3 (tokens from the environment only), 4 (`docs/release.md`; the first real release is the owner step table in it) and 5 (DoD) met. **Criterion 2 is pending owner:** a JitPack build of a test tag needs a push, which the implementation may not do. Exact commands in `docs/release.md` "First release: owner steps": push `v0.0.0-jitpack-test` (and `rt/` / `bind/` tags), read the JitPack `build.log`, check the plugin marker URL, scaffold against the test tag, delete the tags. Unverified until then (Q222): the SDKMAN identifier in `jitpack.yml`, that `VERSION` is the tag, the artifact naming of a multi-module build, the marker. Other owner items: LICENSE (Q221), `pluginVersion` of the IntelliJ plugin follows `gokt.version` (Q229), Woodpecker step for the release scripts (Q230, P-05).
+- Verification: `./gradlew releaseDryRun` green (also directly `bash scripts/release-dry-run.sh`); `bash scripts/github-release.sh v0.0.0-dry --dry-run`; `gofmt -l scripts` and `go vet scripts/goproxy-pack.go` clean; the gate `./gradlew check :stdlib:checkStdlib :cli:test e2eTest` and `./gradlew -p gradle-plugin check` green.
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note

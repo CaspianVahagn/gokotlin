@@ -67,7 +67,14 @@ hello, go
 hello, kotlin
 ```
 
-`gokt build` only writes `gen/` (add it to `.gitignore`); `gokt run` builds and runs `go run ./gen/cmd/<name>`. Reference: [`gokt build` / `gokt run`](docs/dialect.md#gokt-build--gokt-run-s8-01). Ready-made projects: `tests/cli/hello`, `tests/cli/multi_package`.
+`gokt build` only writes `gen/` (add it to `.gitignore`); `gokt run` builds and runs `go run ./gen/cmd/<name>`. A project with Gradle and IntelliJ support in one step:
+
+```bash
+gokt init ~/hello2 --local-rt /path/to/gokotlin/rt     # until the first release: depends on the checkout; without --local-rt: published artifacts (docs/release.md)
+cd ~/hello2 && ./gradlew goktRun                      # HELLO, GOKOTLIN
+```
+
+The scaffold applies the gokotlin Gradle plugin ([docs/ide.md](docs/ide.md#your-own-project-the-gradle-plugin-s8-06-adr-0026)); releasing: [docs/release.md](docs/release.md). Reference: [`gokt build` / `gokt run`](docs/dialect.md#gokt-build--gokt-run-s8-01). Ready-made projects: `tests/cli/hello`, `tests/cli/multi_package`.
 
 ## Calling a Go library
 

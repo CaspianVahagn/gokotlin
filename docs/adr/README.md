@@ -38,3 +38,6 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0023 | sequences | Accepted | P-06 |
 | 0024 | map-keys-data-classes | Accepted | P-18 |
 | 0025 | go-generics-transitive-binding | Accepted | P-19 |
+| 0026 | gradle-plugin | Accepted | S8-06 |
+| 0027 | debugger-integration | Accepted (GUI checks pending user verification) | S8-11 |
+| 0028 | publishing-via-jitpack | Accepted | S8-10 |

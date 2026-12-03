@@ -12,7 +12,7 @@ import java.nio.file.Path
  * library is bound: the cases are offline and need no `go.mod` of their own beyond an empty module. With a [moduleDir] the packages of the modules that its
  * `go.mod` requires are bound as well (`import go.github.com.google.uuid.*`).
  *
- * [workDir] holds the built `gokt-bind`, the cache and the generated stubs (`<workDir>/bindings/<case>`); [bindDir] is the `bind` module of the repository.
+ * [workDir] holds the built `gokt-bind`, the cache and the generated stubs (`<workDir>/bindings/<case>`); [bindDir] is the `bind` module of the repository (unused when `GOKT_BIND` names a built `gokt-bind`).
  */
 class GoBindings(
     private val bindDir: Path,
@@ -161,13 +161,16 @@ class GoBindings(
         }
     }
 
-    private fun bindBinary(): Path = binary ?: run {
+    private fun bindBinary(): Path = binary ?: prebuilt() ?: run {
         Files.createDirectories(workDir)
         val out = workDir.resolve("gokt-bind").toAbsolutePath()
         val r = go(bindDir, "go", "build", "-o", out.toString(), ".")
         check(r.exit == 0) { "cannot build gokt-bind in $bindDir:\n${r.stderr}${r.stdout}" }
         out.also { binary = it }
     }
+
+    /** A `gokt-bind` that the caller built (`GOKT_BIND`, set by the Gradle plugin, S8-06): no `bind` checkout is needed then. */
+    private fun prebuilt(): Path? = System.getenv("GOKT_BIND")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { Files.isRegularFile(it) }?.also { binary = it }
 
     private companion object {
         val BLANK_IMPORT = Regex("""^\s*@file:GoBlankImport\(\s*"([^"]*)"\s*\)""")

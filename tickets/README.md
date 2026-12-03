@@ -134,13 +134,13 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | S8-05 | v0.2 tooling scope, identifiers (Go module path, plugin/group ID) and release model (ADR) | R-01 | research |
 | [x] | S8-14 | Rename the Go module path to `github.com/CaspianVahagn/gokotlin` (and plugin/group IDs) everywhere (ADR-0022) | S8-05 | drone |
 | [x] | S8-15 | Correct the identifiers to the real account: `github.com/CaspianVahagn/gokotlin`, `io.github.caspianvahagn` (ADR-0022 amendment) | S8-14 | drone |
-| [ ] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
-| [ ] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
+| [x] | S8-06 | Gradle plugin `gokotlin`: IDE analysis model, `goktStubs`/`goktBuild`/`goktRun`, toolchain resolution (local via includeBuild) | S8-05, S8-02, S8-03 | scout |
+| [x] | S8-07 | `gokt init`: scaffold a minimal project (go.mod, Gradle + plugin, Main.kt, .gitignore, run configs) | S8-06 | drone |
 | [x] | S8-08 | `gokt debug` (headless Delve, absolute `//line`) + spike: GoLand / IntelliJ+Go attach with `.kt` breakpoints | S8-01 | research → drone |
 | [x] | S8-09 | IntelliJ plugin: `.kt` breakpoints to Delve, Run/Debug on `fun main` | S8-08 (S8-06 dropped by the owner 2026-12-02) | scout |
 | [ ] | S8-10 | Publishing: rt/bind tags, JitPack artifacts (not Maven Central; plugin via JitPack), gokt binaries, docs/release.md | S8-05, S8-06, R-01 | scout |
 | [ ] | S8-16 | After alpha: migrate JVM artifacts from JitPack to Maven Central (`io.github.caspianvahagn`) and the plugin to the Gradle Plugin Portal; owner accounts and signing key first | S8-10, owner ends alpha | scout |
-| [ ] | S8-11 | IntelliJ debugger complete: all breakpoint kinds in `.kt` (line/lambda, conditional, logpoint, method, exception), step filters, Kotlin frames and variable renderers | S8-09 | research → scout |
+| [x] | S8-11 | IntelliJ debugger complete: all breakpoint kinds in `.kt` (line/lambda, conditional, logpoint, method, exception), step filters, Kotlin frames and variable renderers | S8-09 | research → scout |
 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
 | ✓ | ID | Title | Depends on | Route |
