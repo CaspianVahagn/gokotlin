@@ -43,9 +43,18 @@ The owner first named the account `caspian`, then created the repository at http
 - **Go module path: the repository's exact casing, `github.com/CaspianVahagn/gokotlin`.** Users copy the import path from the GitHub URL. A module path that differs only in case fails with "module declares its path as ... but was required as ...". The Go proxy stores mixed case escaped (`!caspian!vahagn`), which works the same way as for `github.com/BurntSushi/toml`.
 - **Maven group and plugin IDs: lowercase, `io.github.caspianvahagn`.** Maven Central's `io.github.<account>` namespaces are lowercase and verified through the GitHub account. Gradle and IntelliJ plugin IDs follow the group.
 
+## Amendment (2026-12-03): JVM artifacts on JitPack, not Maven Central
+
+The owner decided that the JVM artifacts (compiler/driver, stdlib, Gradle plugin) are published through **JitPack** (https://jitpack.io), which builds them from the git tag `vX.Y.Z`. Maven Central is not used.
+- **Maven coordinates** are JitPack's: `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The group `io.github.caspianvahagn` (T22) applies only to the local build (`publishToMavenLocal`). JitPack serves a custom group only for a domain with a DNS TXT record, and `github.io` offers none.
+- **Plugin IDs are unchanged** (`io.github.caspianvahagn.gokotlin`, T23). If JitPack does not serve the plugin marker, users resolve the plugin through a `pluginManagement` `resolutionStrategy`, which `gokt init` writes.
+- **Go modules are unchanged:** tags `rt/vX.Y.Z` and `bind/vX.Y.Z`, the public Go proxy.
+- **Trade-offs:** no account or signing; builds run on JitPack's servers (JDK 25 through `jitpack.yml`); the first request is slow, so a release pre-warms the build (S8-10); availability depends on JitPack.
+
 ## Alternatives rejected
 
 - **GitHub Actions:** the owner runs CI on their own hardware (Woodpecker).
+- **Maven Central (Sonatype Central Portal):** replaced by JitPack (owner, 2026-12-03); Central needs an account, namespace verification and GPG signing.
 - **Separate versions per artifact:** would need a compatibility matrix between the compiler, rt and the plugins. Lockstep is simpler for users.
 - **Kotlin version in the version string** (e.g. `0.2.0-2.4.21`): noisy. The pinned Kotlin version is release metadata instead.
 - **Keeping `github.com/gokotlin/gokotlin`:** that GitHub org is not the owner's.

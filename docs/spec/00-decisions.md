@@ -54,7 +54,7 @@ flowchart LR
 | T19 | CLI | `gokt build` / `gokt run` only; no `gokt.yaml`, convention dirs | ASSUMED |
 | T20 | Ticket workflow | `tickets/tbd` → `tickets/done` with completion note | DECIDED |
 | T21 | Top-level property init order | Go dependency order, not Kotlin textual order (documented in dialect.md, S1-09) | DECIDED |
-| T22 | Maven group ID | `io.github.caspianvahagn` (ADR-0022) | DECIDED |
+| T22 | Maven group ID / repository | JVM artifacts on **JitPack** (not Maven Central): `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`, built from the git tag; `io.github.caspianvahagn` is the group of the local build only (ADR-0022, JitPack amendment) | DECIDED |
 | T23 | Plugin IDs | Gradle plugin `io.github.caspianvahagn.gokotlin`, IntelliJ plugin `io.github.caspianvahagn.gokotlin` (ADR-0022) | DECIDED |
 | T24 | Version model | lockstep: one version for compiler, stdlib, rt, bind, Gradle and IntelliJ plugin; Go tags `rt/vX.Y.Z`, `bind/vX.Y.Z`; pinned Kotlin version as release metadata (ADR-0022) | DECIDED |
 
