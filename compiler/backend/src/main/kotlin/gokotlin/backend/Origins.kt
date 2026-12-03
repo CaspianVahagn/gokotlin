@@ -32,8 +32,22 @@ object GoktOrigins {
     val RANGE_NEXT = IrStatementOriginImpl("GOKT_RANGE_NEXT")
     val RANGE_STEP = IrStatementOriginImpl("GOKT_RANGE_STEP")
 
-    /** `IrDoWhileLoop` whose test was moved into the body as `if (!cond) break` (a `continue` in it would skip that test). */
+    /** `IrDoWhileLoop` whose test was moved into the body as `if (!cond) break`; no `continue` leaves it (that would skip the test, Q42). */
     val DO_WHILE = IrStatementOriginImpl("GOKT_DO_WHILE")
+
+    /**
+     * `IrDoWhileLoop` with a `continue` whose test reads no variable of the body and needs no statements: the loop keeps its condition and is
+     * printed as `for _t1 := true; _t1; _t1 = cond { body }`, where `continue` reaches the test (Q42).
+     */
+    val DO_WHILE_FOR = IrStatementOriginImpl("GOKT_DO_WHILE_FOR")
+
+    /**
+     * `IrDoWhileLoop` with a `continue` whose test needs the variables of the body or statements: the body is `[IrBlock(origin DO_WHILE_BODY)
+     * with the statements of the Kotlin body, the statements of the test, if (!cond) break]`. A `continue` is `goto next` to a label before the
+     * test (Q42); the statements that follow the first `continue` are a Go block, so that no variable comes into scope between the `goto` and its label.
+     */
+    val DO_WHILE_GOTO = IrStatementOriginImpl("GOKT_DO_WHILE_GOTO")
+    val DO_WHILE_BODY = IrStatementOriginImpl("GOKT_DO_WHILE_BODY")
 
     /**
      * Initializer of a top-level property that needs statements (S1-09): `IrBlock` whose only statement is a local-function-shaped

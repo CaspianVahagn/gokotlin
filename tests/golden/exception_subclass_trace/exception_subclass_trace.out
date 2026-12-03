@@ -1,0 +1,10 @@
+DbError: db down
+true
+true
+false
+false
+TimeoutError: slow
+true
+true
+false
+false

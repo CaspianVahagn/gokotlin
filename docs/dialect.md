@@ -112,7 +112,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - **Overflow (Q44):** `Int` is 64 bit (D1), so `a..Int.MAX_VALUE` is far from the limit. A `Long` (or `Short`, `Byte`) range whose end is a constant within one `step` of the limit of its type (`Long.MAX_VALUE - 2..Long.MAX_VALUE`, `0L..Long.MAX_VALUE step 4`, `downTo Long.MIN_VALUE`) is printed in a guarded form that tests the *next* element before stepping and so terminates: `for i, _t1 := a, a <= b; _t1; i, _t1 = i+1, i < b {` (`continue` still steps). Every other loop stays `for i := a; i <= b; i++`; a loop whose end is a *variable* that happens to hold the limit of a 64 bit type is not guarded.
 - **Differences:** ranges are never objects, so `val r = 1..5`, `for (i in r)` and `r.first` are reported as unsupported.
 - Go labels are only written for loops that a `break` / `continue` really has to name (an unused label is a Go error); Kotlin labels that repeat in one function are numbered (`a`, `a2`).
-- `continue` inside `do { } while` is not supported yet (it would skip the condition). `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration are in [Collections](#collections-s2-03).
+- `continue` inside `do { } while (c)` must still reach the test (Q42). When `c` reads no variable of the body and needs no statements the loop is `for _t1 := true; _t1; _t1 = c { ... continue ... }`; otherwise the body ends with a label before the test, `continue` is `goto cont`, and the statements from the first `continue` on are a Go block when they declare something (Go rejects a `goto` over a declaration). Without a `continue` the loop stays `for { ...; if !c { break } }`. `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration are in [Collections](#collections-s2-03).
 
 ### Local functions, lambdas, closures (S1-07, S1-08)
 
@@ -1136,7 +1136,9 @@ func() {
   always throws is followed by `panic(rt.Unreachable())`.
 - An uncaught exception ends the program as Kotlin does: the generated `main` starts with `defer rt.Uncaught()`, which prints `Exception in thread "main" <Kind>: <message>` and the frames (`at function (file:line)`, the `.kt` lines through `//line`, see [Stack traces](#stack-traces-s4-06)) on the standard error and exits with status 2.
   The `NullPointerException` of `!!`, the `ClassCastException` of a failed `as` and the `IllegalArgumentException` of `valueOf` are ordinary exceptions and are handled the same way (Q90, Q97, Q100).
-- Not supported, reported with their position: a `return`, `break` or `continue` that leaves a `finally` block (in Kotlin it would cancel the exception in flight), a `return` inside a `try` in a constructor. Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
+- A `return`, `break` or `continue` that leaves a `finally` block cancels the exception in flight (Q134): that deferred func starts with `recover()` and, unless the block jumped, panics again with the recovered value (`_t2 := recover() ... if _t2 != nil { panic(_t2) }`; a block that always jumps just calls `recover()`). The jump is made like any other way out of the closure. A `return` inside a `try` of a (secondary) constructor leaves the closure the same way and the code after it returns the new object.
+- `defer { }` in a `try` block (Q151): the function declares `var _t1 []func()` and `defer rt.RunDeferred(&_t1)` and every `defer { }` of that function (in or out of a `try`) is `_t1 = append(_t1, func() { ... })`, so they all run at the end of the function in reverse order, and one that panics does not stop the others. Functions without a `defer` in a `try` keep the plain Go `defer`.
+- Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
 - A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03; the stdlib's empty-collection and number failures are the Kotlin exceptions since S4-08.
 
 ### `use` and `Closeable` (S4-04)
@@ -1183,7 +1185,7 @@ Exception in thread "main" Boom: too deep 3
 	at main.main (stacktrace.kt:47)
 ```
 
-- Only the frames of the program are printed: a function `f` is `main.F`, a method `(*C).m` is `main.(*C).m`. The runtime and `rt` frames are dropped, and so are the constructor frames of the exception itself (`main.NewBoom` of `Boom`).
+- Only the frames of the program are printed: a function `f` is `main.F`, a method `(*C).m` is `main.(*C).m`. The runtime and `rt` frames are dropped, and so are the constructor frames of the exception itself and of its superclasses (`main.NewDbError` of `DbError`, `main.initAppError` of its superclass `AppError`; Q148).
 - The body of a `try` (and of a lambda that Go makes a closure) is shown as its enclosing function: `main.Rethrowing.func1` is `main.Rethrowing`.
 - A cause is printed after the exception as `Caused by: <its text>` with its own frames.
 - The file is the one of the `//line` directive (relative to the generated file, Q3). The line of a `try`'s caller frame can be the line after the `try` (Q147, S4-10).
@@ -1204,7 +1206,7 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 | `WaitGroup()`, `add(n)`, `done()`, `wait()` (package `gokotlin.sync`) | `new(sync.WaitGroup)`, `wg.Add(n)`, `wg.Done()`, `wg.Wait()` |
 
 - `defer` and `go` take a lambda literal written in place; the body becomes a Go func literal called at once. Any other argument is a diagnostic.
-- **`defer` runs at the end of the function that contains it, in LIFO order** (Go's rule). A variable that the body reads is read when the deferred block runs, not when `defer` is reached (the lambda captures it); the arguments of a call in the body are evaluated then too. A `defer` in a `try` block is a diagnostic: the try body is a closure in Go, so the deferred block would run when the try ends.
+- **`defer` runs at the end of the function that contains it, in LIFO order** (Go's rule). A variable that the body reads is read when the deferred block runs, not when `defer` is reached (the lambda captures it); the arguments of a call in the body are evaluated then too. A `defer` in a `try` block is collected in a per-function list so that it too runs at the end of the function, not when the try closure ends (see [`throw`, `try`](#throw-try--catch--finally-s4-02-adr-0008), Q151).
 - `defer` and `go` are statements: `println(defer { … })` is a diagnostic.
 - `ptr(x)` takes an addressable operand: a variable (a local or a parameter), a field of a class of the program with a default getter (`ptr(p.count)`, `&p.Count`) or an element of a list or an array (`ptr(xs[i])`, `&xs[i]`); `ptr(f())`, `ptr(1 + 2)`, an element of a `Map` and a computed property are a diagnostic (Q152). The pointer keeps the variable alive and visible: a write through `p.set(v)` is seen by `x`, and `x = 9` is seen by `deref(p)`.
 - `deref` of a nil pointer panics with Go's nil-dereference error (not a Kotlin exception yet, S4-03).
@@ -1390,6 +1392,5 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - Exporting Kotlin code as Go packages (S6).
 - Unsigned integer types (`UInt`, `ULong`, ...): Go unsigned values map to signed Kotlin types (Q155, P-07).
 - Calling generic Go functions and types (P-11).
-- Jumps (`return`, `break`, `continue`) out of a `finally` block, and `defer` inside `try` (P-08).
 
 Every known limit has a disposition in [open-questions.md](open-questions.md); post-POC work is listed in [tickets/README.md](../tickets/README.md).

@@ -23,3 +23,17 @@ func Uncaught() {
 func uncaughtText(r any) string {
 	return `Exception in thread "main" ` + StackTraceToString(ToThrowable(r))
 }
+
+// RunDeferred runs the blocks of a `defer { }` that the generated function collected in a list (a `defer` inside a `try` block is registered there,
+// because Go would run it when the try's closure ends, Q151), last registered first. It is deferred by the function itself. A block that panics
+// does not stop the others: they run before the panic goes on, as with Go's own `defer`.
+func RunDeferred(list *[]func()) {
+	n := len(*list)
+	if n == 0 {
+		return
+	}
+	f := (*list)[n-1]
+	*list = (*list)[:n-1]
+	defer RunDeferred(list)
+	f()
+}

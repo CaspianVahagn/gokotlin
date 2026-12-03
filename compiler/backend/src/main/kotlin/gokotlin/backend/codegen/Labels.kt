@@ -25,6 +25,18 @@ class Labels {
         name
     }
 
+    private val continues = IdentityHashMap<IrLoop, String>() // lookup only, never iterated
+
+    /** The label that a `continue` of a do-while loop jumps to (Q42): `cont`, `cont2`, ... in the order of first use. */
+    fun continueFor(loop: IrLoop): String = continues.getOrPut(loop) {
+        var name = "cont"
+        var n = 1
+        while (!taken.add(name)) name = "cont" + ++n
+        name
+    }
+
+    fun continueUsed(loop: IrLoop): Boolean = continues.containsKey(loop)
+
     fun isUsed(loop: IrLoop): Boolean = names.containsKey(loop)
 
     private fun isKeyword(s: String) = s in gokotlin.goast.GoNames.KEYWORDS

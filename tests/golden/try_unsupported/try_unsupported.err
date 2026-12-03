@@ -1,2 +1,0 @@
-try_unsupported.kt:7:24: error: unsupported: return inside a try block of a constructor
-try_unsupported.kt:18:20: error: unsupported: return, break or continue that leaves a finally block (it would cancel the exception in flight)

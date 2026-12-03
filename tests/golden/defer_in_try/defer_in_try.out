@@ -1,0 +1,26 @@
+work: in try
+work: finally
+work: end of body
+work: last deferred
+work: deferred in try
+work: first deferred
+done
+work: in try
+work: caught failed
+work: finally
+work: end of body
+work: last deferred
+work: deferred in catch
+work: deferred in try
+work: first deferred
+done
+loop body 1
+loop finally 1
+loop body 2
+loop finally 2
+loop body 3
+loop finally 3
+loop end
+loop deferred 3
+loop deferred 2
+loop deferred 1

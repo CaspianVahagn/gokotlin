@@ -203,8 +203,14 @@ class ExpressionLoweringTest {
         assertTrue(zero.any { "step must be positive" in it }, zero.toString())
         val range = diagnostics(dir, "private fun f(r: IntRange) {\n    for (i in r) println(i)\n}\n")
         assertTrue(range.any { "for loop over kotlin.ranges.IntRange" in it }, range.toString())
-        val cont = diagnostics(dir, "private fun f() {\n    var i = 0\n    do {\n        i++\n        if (i < 3) continue\n    } while (i < 5)\n}\n")
-        assertTrue(cont.any { "continue in a do-while" in it }, cont.toString())
+    }
+
+    @Test
+    fun `continue in a do-while keeps the test (Q42)`(@TempDir dir: Path) {
+        val header = body(go(dir, "private fun f() {\n    var i = 0\n    do {\n        i++\n        if (i < 3) continue\n    } while (i < 5)\n}\n"), "f")
+        assertTrue("for _t1 := true; _t1; _t1 = i < 5 {" in header && "continue" in header, header)
+        val label = body(go(dir, "private fun f() {\n    var i = 0\n    do {\n        val k = i++\n        if (k < 3) continue\n    } while (k < 5)\n}\n"), "f")
+        assertTrue("goto cont" in label && "cont:\n" in label, label)
     }
 
     // ---------------------------------------------------------------- S1-11 unused locals

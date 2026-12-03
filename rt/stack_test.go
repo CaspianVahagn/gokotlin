@@ -34,7 +34,7 @@ func TestKotlinFunction(t *testing.T) {
 }
 
 func TestConstructorFramesOfNoStack(t *testing.T) {
-	if n := constructorFrames(nil, "Boom"); n != 0 {
+	if n := constructorFrames(nil, []string{"Boom"}); n != 0 {
 		t.Fatalf("constructorFrames(nil) = %d, want 0", n)
 	}
 }
@@ -65,3 +65,31 @@ func TestStackTraceHasNoRuntimeFrames(t *testing.T) {
 type errTest struct{}
 
 func (errTest) Error() string { return "test error" }
+
+type AppErrBase struct{ ExceptionBase }
+
+type DbErr struct{ AppErrBase }
+
+func (*DbErr) Kind() string { return "DbErr" }
+
+func TestConstructorKinds(t *testing.T) {
+	tests := []struct {
+		name string
+		e    Throwable
+		want []string
+	}{
+		// the test package is the one of rt too, so the classes of rt count as well; in a program they are of another package and do not
+		{"user subclass of a user class", &DbErr{}, []string{"DbErr", "AppErr", "Exception", "Throwable"}},
+		{"stdlib class", NewIllegalStateException(nil, nil), []string{"IllegalStateException", "RuntimeException", "Exception", "Throwable"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for round := 0; round < 2; round++ { // the second one is served from the cache
+				got := constructorKinds(tt.e)
+				if strings.Join(got, ",") != strings.Join(tt.want, ",") {
+					t.Fatalf("constructorKinds() = %v, want %v", got, tt.want)
+				}
+			}
+		})
+	}
+}

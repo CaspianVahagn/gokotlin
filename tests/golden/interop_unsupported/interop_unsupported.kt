@@ -10,15 +10,6 @@ fun notVariable(): Int {
     return deref(p)
 }
 
-// a deferred block in a try would run when the try closure exits
-fun inTry() {
-    try {
-        defer { println("in try") }
-    } catch (e: Exception) {
-        println("caught")
-    }
-}
-
 // defer is a statement, not a value
 fun asValue() {
     println(defer { println("value") })
@@ -27,7 +18,6 @@ fun asValue() {
 fun main() {
     notLambda()
     println(notVariable())
-    inTry()
     asValue()
 }
 

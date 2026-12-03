@@ -3,10 +3,12 @@ package rt
 import (
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // The exception classes of the standard library (S4-01, ADR-0006). Each Kotlin class `X` is, as ADR-0002 prescribes for an open class, a Go
@@ -115,18 +117,18 @@ func InitThrowable(b *ThrowableBase, self Throwable, message *string, cause Thro
 	b.cause = cause
 	pcs := make([]uintptr, 32)
 	pcs = pcs[:runtime.Callers(2, pcs)]
-	b.stack = pcs[constructorFrames(pcs, self.Kind()):]
+	b.stack = pcs[constructorFrames(pcs, constructorKinds(self)):]
 }
 
-// constructorFrames is the number of leading frames of pcs that are the constructors of the exception of class kind: `NewBoom` and `initBoom` of
-// the generated code (a superclass' init that a subclass calls is not one of them, see docs/dialect.md).
-func constructorFrames(pcs []uintptr, kind string) int {
+// constructorFrames is the number of leading frames of pcs that are constructors of one of the classes in kinds: `NewBoom` and `initBoom` of
+// the generated code, also those of the superclasses that a subclass' constructor calls (`initAppError` for a `DbError`; Q148).
+func constructorFrames(pcs []uintptr, kinds []string) int {
 	frames := runtime.CallersFrames(pcs)
 	n := 0
 	for {
 		f, more := frames.Next()
 		name, ok := kotlinFunction(f.Function)
-		if !ok || !(name == programPackage+"New"+kind || name == programPackage+"init"+kind) {
+		if !ok || !isConstructorOf(name, kinds) {
 			return n
 		}
 		n++
@@ -134,6 +136,48 @@ func constructorFrames(pcs []uintptr, kind string) int {
 			return n
 		}
 	}
+}
+
+func isConstructorOf(name string, kinds []string) bool {
+	for _, kind := range kinds {
+		if name == programPackage+"New"+kind || name == programPackage+"init"+kind {
+			return true
+		}
+	}
+	return false
+}
+
+var kindsOfType sync.Map // reflect.Type -> []string
+
+// constructorKinds are the names of the classes of the user's code whose constructors run while self is built: its own class and the ones it
+// extends. The generated struct of a subclass embeds `<Super>Base`, of the same package as itself, so the chain is read off the embedded fields.
+func constructorKinds(self Throwable) []string {
+	t := reflect.TypeOf(self)
+	if cached, ok := kindsOfType.Load(t); ok {
+		return cached.([]string)
+	}
+	kinds := []string{self.Kind()}
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	pkg := t.PkgPath()
+	for t.Kind() == reflect.Struct {
+		var next reflect.Type
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			if f.Anonymous && f.Type.Kind() == reflect.Struct && f.Type.PkgPath() == pkg && strings.HasSuffix(f.Type.Name(), "Base") {
+				next = f.Type
+				kinds = append(kinds, strings.TrimSuffix(f.Type.Name(), "Base"))
+				break
+			}
+		}
+		if next == nil {
+			break
+		}
+		t = next
+	}
+	kindsOfType.Store(reflect.TypeOf(self), kinds)
+	return kinds
 }
 
 // InitThrowableCause is InitThrowable for the constructor `Exception(cause)`: the message is the text of the cause.

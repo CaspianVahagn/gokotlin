@@ -469,22 +469,68 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     /**
      * `do { body } while (cond)` -> `do { body; <cond statements>; if (!cond) break } while (true)`, printed as `for { ... }`.
      * The condition may read variables declared in the body, which is why the test sits inside the same scope. A `continue`
-     * would skip the test; IrToGo reports it for loops marked [GoktOrigins.DO_WHILE].
+     * would skip the test, so a loop with one keeps its test in the loop header when it can ([GoktOrigins.DO_WHILE_FOR]) and
+     * otherwise marks where the test begins ([GoktOrigins.DO_WHILE_GOTO]), for a label that the `continue` jumps to.
      */
     private fun doWhileLoop(w: IrDoWhileLoop, out: MutableList<IrStatement>) {
         val stmts = ArrayList<IrStatement>()
         val body = w.body?.let { loopBody(it) }
         if (body is IrContainerExpression) stmts += body.statements else if (body != null) stmts += body
-        val cond = value(w.condition, stmts)
-        if (!isTrueConst(cond)) {
-            val exit = IrWhenImpl(cond.startOffset, cond.endOffset, builtIns.unitType, IrStatementOrigin.IF)
-            exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w))
-            stmts += exit
+        val pre = ArrayList<IrStatement>()
+        val cond = value(w.condition, pre)
+        if (isTrueConst(cond)) {
+            stmts += pre
+        } else if (!continues(w, stmts)) {
+            stmts += pre
+            stmts += exitIfNot(cond, w)
             w.origin = GoktOrigins.DO_WHILE
+        } else if (pre.isEmpty() && !readsAnyOf(cond, stmts.filterIsInstance<IrVariable>())) {
+            w.origin = GoktOrigins.DO_WHILE_FOR
+            w.condition = cond
+            w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
+            out += w
+            return
+        } else {
+            val inner = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, GoktOrigins.DO_WHILE_BODY, ArrayList(stmts))
+            stmts.clear()
+            stmts += inner
+            stmts += pre
+            stmts += exitIfNot(cond, w)
+            w.origin = GoktOrigins.DO_WHILE_GOTO
         }
         w.condition = IrConstImpl(w.condition.startOffset, w.condition.endOffset, builtIns.booleanType, IrConstKind.Boolean, true)
         w.body = IrBlockImpl(w.startOffset, w.endOffset, builtIns.unitType, null, stmts)
         out += w
+    }
+
+    private fun exitIfNot(cond: IrExpression, w: IrDoWhileLoop): IrStatement {
+        val exit = IrWhenImpl(cond.startOffset, cond.endOffset, builtIns.unitType, IrStatementOrigin.IF)
+        exit.branches += IrBranchImpl(cond.startOffset, cond.endOffset, not(cond), IrBreakImpl(cond.startOffset, cond.endOffset, builtIns.nothingType, w))
+        return exit
+    }
+
+    /** True when a `continue` of [loop] is in [body]; a lambda or a local class has jumps of its own. */
+    private fun continues(loop: IrLoop, body: List<IrStatement>): Boolean {
+        var found = false
+        val visitor = object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitContinue(jump: IrContinue) { if (jump.loop === loop) found = true }
+            override fun visitFunction(declaration: IrFunction) {}
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitClass(declaration: IrClass) {}
+        }
+        body.forEach { it.accept(visitor, null) }
+        return found
+    }
+
+    private fun readsAnyOf(e: IrExpression, vars: List<IrVariable>): Boolean {
+        if (vars.isEmpty()) return false
+        var found = false
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+            override fun visitGetValue(expression: IrGetValue) { if (vars.any { it.symbol == expression.symbol }) found = true }
+        }, null)
+        return found
     }
 
     private fun not(e: IrExpression): IrExpression {

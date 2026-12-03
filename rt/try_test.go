@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -83,6 +84,49 @@ func TestRuntimePanicsAreExceptions(t *testing.T) {
 			r := recovered(tc.f)
 			if r == nil || !tc.is(ToThrowable(r)) {
 				t.Fatalf("recovered %#v, not the expected exception", r)
+			}
+		})
+	}
+}
+
+func TestRunDeferred(t *testing.T) {
+	tests := []struct {
+		name   string
+		blocks int
+		panics int // the block with this number (1-based, in order of registration) panics; 0 none
+	}{
+		{"none", 0, 0},
+		{"three in reverse order", 3, 0},
+		{"a panic does not stop the others", 3, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var ran []int
+			var list []func()
+			for i := 1; i <= tt.blocks; i++ {
+				list = append(list, func() {
+					ran = append(ran, i)
+					if i == tt.panics {
+						panic("boom")
+					}
+				})
+			}
+			func() {
+				defer func() {
+					if r := recover(); (r != nil) != (tt.panics != 0) {
+						t.Fatalf("recovered %v, want a panic: %v", r, tt.panics != 0)
+					}
+				}()
+				func() {
+					defer RunDeferred(&list)
+				}()
+			}()
+			want := make([]int, 0, tt.blocks)
+			for i := tt.blocks; i >= 1; i-- {
+				want = append(want, i)
+			}
+			if fmt.Sprint(ran) != fmt.Sprint(want) {
+				t.Fatalf("ran %v, want %v", ran, want)
 			}
 		})
 	}
