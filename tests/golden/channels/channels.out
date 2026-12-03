@@ -1,0 +1,34 @@
+square 1
+square 4
+square 9
+square 16
+square 25
+close: true, again: false
+a
+b
+receive: Channel was closed
+closed=true success=false value=null
+send: Channel was closed
+true
+tryReceive empty: false
+trySend: true
+trySend full: false
+tryReceive: 1
+trySend closed: true
+tryReceive closed: true
+receiver unwound
+receiver cancelled: true
+sender unwound
+sender cancelled: true
+got 1
+scope threw: producer failed
+through the channel
+through the raw channel
+producer scope 1
+producer scope 2
+producer scope 9
+producer scope 9
+producer scope 5
+capacities 0 64
+sum 250
+no leak: true

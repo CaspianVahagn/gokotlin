@@ -6,6 +6,8 @@ import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.GoStub
 import gokotlin.goast.ChanDir
 import gokotlin.goast.GoType
+import gokotlin.goast.Param
+import gokotlin.goast.Signature
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.IrElement
@@ -62,7 +64,7 @@ object TypeMapper {
     fun isUnit(type: IrType): Boolean = type is IrSimpleType && !type.isMarkedNullable() && type.classFqName?.asString() == "kotlin.Unit"
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     // ------------------------------------------------------------ generics (S3-13, ADR-0003)
 
@@ -327,12 +329,15 @@ object TypeMapper {
     private val COROUTINE_CONTEXTS: Set<String> = linkedSetOf("kotlinx.coroutines.CoroutineContext", "kotlinx.coroutines.CoroutineDispatcher", "kotlinx.coroutines.NonCancellable")
 
     /** The exception classes of `kotlinx.coroutines` (stdlib/src/kotlinx/coroutines/Coroutines.kt, ADR-0029), each the Go interface of the same name in `rt`. */
-    private val COROUTINE_EXCEPTIONS: Set<String> = linkedSetOf("kotlinx.coroutines.CancellationException", "kotlinx.coroutines.TimeoutCancellationException")
+    private val COROUTINE_EXCEPTIONS: Set<String> = linkedSetOf(
+        "kotlinx.coroutines.CancellationException", "kotlinx.coroutines.TimeoutCancellationException",
+        "kotlinx.coroutines.channels.ClosedReceiveChannelException", "kotlinx.coroutines.channels.ClosedSendChannelException",
+    )
 
     /** The name of the `rt` type of a stdlib exception class, or null for any other class. */
     fun exceptionName(c: IrClass): String? {
         val fq = c.kotlinFqName.asString()
-        if (fq in COROUTINE_EXCEPTIONS) return fq.removePrefix("kotlinx.coroutines.")
+        if (fq in COROUTINE_EXCEPTIONS) return fq.substringAfterLast('.')
         return fq.removePrefix("kotlin.").takeIf { fq.startsWith("kotlin.") && "." !in it && it in EXCEPTIONS }
     }
 
@@ -349,7 +354,11 @@ object TypeMapper {
         return GoType.Pointer(typeArgument(arg) ?: return null)
     }
 
-    private val CHANS = linkedMapOf("kotlin.Chan" to ChanDir.BOTH, "kotlin.RecvChan" to ChanDir.RECV, "kotlin.SendChan" to ChanDir.SEND)
+    private val CHANS = linkedMapOf(
+        "kotlin.Chan" to ChanDir.BOTH, "kotlin.RecvChan" to ChanDir.RECV, "kotlin.SendChan" to ChanDir.SEND,
+        // P-30: the channels of kotlinx.coroutines.channels are the same Go channel types (stdlib/src/kotlinx/coroutines/channels/Channels.kt)
+        "kotlinx.coroutines.channels.Channel" to ChanDir.BOTH, "kotlinx.coroutines.channels.ReceiveChannel" to ChanDir.RECV, "kotlinx.coroutines.channels.SendChannel" to ChanDir.SEND,
+    )
 
     /** `Chan<T>` / `RecvChan<T>` / `SendChan<T>` (S5-06, stdlib/src/gokotlin/Chan.kt) are the Go `chan T` / `<-chan T` / `chan<- T`; `nil` is a null channel. */
     private fun chanType(type: IrType): GoType? {
@@ -357,6 +366,33 @@ object TypeMapper {
         val arg = ((type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
         return GoType.Chan(dir, typeArgument(arg) ?: return null)
     }
+
+    /** P-30: `ChannelResult<T>`, `ChannelIterator<T>` and `ProducerScope<T>` are the Go pointers to the structs of rt/channel.go. */
+    private fun channelHelperType(type: IrType): GoType? {
+        val name = RT_CHANNEL_TYPES[(type as? IrSimpleType)?.classFqName?.asString()] ?: return null
+        val arg = ((type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
+        return GoType.Pointer(GoType.Named("rt", name, listOf(typeArgument(arg) ?: return null)))
+    }
+
+    private val RT_CHANNEL_TYPES = linkedMapOf(
+        "kotlinx.coroutines.channels.ChannelResult" to "ChannelResult", "kotlinx.coroutines.channels.ChannelIterator" to "ChannelIterator",
+        "kotlinx.coroutines.channels.ProducerScope" to "ProducerScope",
+    )
+
+    /** P-33: `Flow<T>` is the Go function type `rt.Flow[T]`, a `FlowCollector<T>` the `emit` function `func(context.Context, T)` (stdlib/src/kotlinx/coroutines/flow/Flow.kt). */
+    private fun flowType(type: IrType): GoType? {
+        val fq = (type as? IrSimpleType)?.classFqName?.asString()
+        if (fq != "kotlinx.coroutines.flow.Flow" && fq != "kotlinx.coroutines.flow.FlowCollector") return null
+        val arg = typeArgument(((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type ?: return null) ?: return null
+        if (fq == "kotlinx.coroutines.flow.Flow") return GoType.Named("rt", "Flow", listOf(arg))
+        return GoType.Func(Signature(listOf(Param(null, contextType()), Param(null, arg)), emptyList()))
+    }
+
+    /** True for `ProducerScope<T>` (P-30), the `this` of the block of `produce`. */
+    fun isProducerScope(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlinx.coroutines.channels.ProducerScope"
+
+    /** True for `CoroutineScope` (the Go `*rt.Scope`). */
+    fun isCoroutineScope(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlinx.coroutines.CoroutineScope"
 
     /** True for `kotlin.Chan`, `RecvChan` and `SendChan`, nullable or not. */
     fun isChan(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() in CHANS

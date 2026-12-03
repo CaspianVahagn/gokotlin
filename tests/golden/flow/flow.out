@@ -1,0 +1,47 @@
+built, nothing has run
+body starts
+emit 1
+  onEach 10
+emit 2
+  onEach 20
+emit 3
+emit 4
+  onEach 40
+emit 5
+  onEach 50
+body ends
+[20, 40, 50]
+body starts
+emit 1
+  onEach 10
+emit 2
+  onEach 20
+emit 3
+emit 4
+  onEach 40
+emit 5
+  onEach 50
+body ends
+count 3
+body runs
+first collect a
+body runs
+second collect a
+producer finally
+[1, 2, 3]
+producer finally
+[1, 4]
+producer finally
+first 1
+[<1>, odd, <2>, <3>, odd]
+collected 1
+body saw: collector failed
+caller saw: collector failed
+endless flow unwound
+collector cancelled: true
+launched 7
+launched 8
+launched 9
+launchIn done
+Requested element count 0 should be positive
+Expected at least one element

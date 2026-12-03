@@ -5,7 +5,8 @@ package gokotlin.internal
  * the bindings of S5). Full reference: `stdlib/README.md#goIntrinsic`.
  *
  * [target] is a Go expression template: `$0`, `$1`, ... are the arguments (the receiver, dispatch or extension, is `$0`),
- * `$R` is the Go result type, `$T0` ... the Go types of the call's type arguments. A target that is only a function name
+ * `$R` is the Go result type, `$T0` ... the Go types of the call's type arguments. The target `ctx` alone is the context of the calling suspend function (a value,
+ * `goContext()` of P-34), not a call. A target that is only a function name
  * (`"strings.ToUpper"`) is a call with all arguments. The package of a qualified name (`strings.`, or `` `math/rand`.Intn ``
  * for a path with a slash) is imported on use.
  *

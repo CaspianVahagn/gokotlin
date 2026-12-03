@@ -1524,10 +1524,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         private fun typeOperatorProblem(e: IrTypeOperatorCall): String = when (e.operator) {
             IrTypeOperator.SAM_CONVERSION -> "SAM conversion to `${TypeMapper.describe(e.typeOperand)}`"
-            IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST, IrTypeOperator.IMPLICIT_CAST ->
-                "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)"
+            // P-30 (ADR-0029 section 6, Q154): `chan<- T` and `<-chan T` are the same run-time type, a Go type assertion cannot tell the direction
+            IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST ->
+                if (TypeMapper.isChan(e.typeOperand)) "${e.operator.name.lowercase().replace('_', ' ')} to ${TypeMapper.describe(e.typeOperand)}: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types; Q154, ADR-0029 section 6)"
+                else typeOperatorMessage(e)
+            IrTypeOperator.IMPLICIT_CAST -> typeOperatorMessage(e)
             else -> "type operator ${e.operator}"
         }
+
+        private fun typeOperatorMessage(e: IrTypeOperatorCall): String =
+            "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)"
 
         /**
          * `x!!` (S3-09): the value of a box (`rt.Deref(n)`) or the reference itself (`rt.NotNil(c)`); both panic with `NullPointerException` when
@@ -2115,6 +2121,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
+            // the `this` of a `produce` block (`*rt.ProducerScope[T]`) where a `CoroutineScope` (its embedded `*rt.Scope`) or a channel (its `Ch`) is expected (P-30)
+            else if (expected != null && TypeMapper.isProducerScope(e.type) && (TypeMapper.isCoroutineScope(expected) || TypeMapper.isChan(expected)))
+                expr(e)?.let { Selector(it, if (TypeMapper.isChan(expected)) "Ch" else "Scope", pos(e)) }
             // `T?` inside a generic declaration is `rt.Opt[T]` (Q112, ADR-0021): a value, null or a `Circle?` that goes there is converted at the boundary
             else if (expected != null && TypeMapper.isOpt(expected)) toOpt(e, TypeMapper.optBase(expected))
             // the value of a `T?` that Kotlin knows is not null (the else branch of an elvis) goes where a `T` is expected

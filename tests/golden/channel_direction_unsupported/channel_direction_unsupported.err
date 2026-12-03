@@ -1,0 +1,5 @@
+channel_direction_unsupported.kt:6:15: warning: Unchecked cast of 'Any' to 'SendChannel<Int>'.
+channel_direction_unsupported.kt:8:13: warning: Check for instance is always 'true'.
+channel_direction_unsupported.kt:5:13: error: unsupported: instanceof to kotlinx.coroutines.channels.ReceiveChannel: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types; Q154, ADR-0029 section 6)
+channel_direction_unsupported.kt:6:13: error: unsupported: cast to kotlinx.coroutines.channels.SendChannel: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types; Q154, ADR-0029 section 6)
+channel_direction_unsupported.kt:8:13: error: unsupported: instanceof to kotlinx.coroutines.channels.SendChannel: a Go channel has no direction at run time, so a channel type cannot be tested for or cast to (use the static types; Q154, ADR-0029 section 6)

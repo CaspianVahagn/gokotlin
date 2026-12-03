@@ -1267,7 +1267,7 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 
 ### Channels and `select` (S5-06)
 
-`Chan<T>`, `RecvChan<T>` and `SendChan<T>` are in the `kotlin` package (no import). They are the Go `chan T`, `<-chan T` and `chan<- T`; `Chan<T>` is a subtype of the other two, as a Go channel is assignable to either direction (no variance: `Chan<Dog>` is not a `RecvChan<Animal>`).
+`Chan<T>`, `RecvChan<T>` and `SendChan<T>` are in the `kotlin` package (no import). They are the Go `chan T`, `<-chan T` and `chan<- T`; `Chan<T>` is a subtype of the other two, as a Go channel is assignable to either direction (no variance: `Chan<Dog>` is not a `RecvChan<Animal>`, Q154 decided: invariant). The raw `Chan` blocks without looking at a context; the cancellable, exception-throwing channel of coroutines is `Channel` (see [Coroutines: `Channel`](#coroutines-channel-produce-p-30-adr-0029-section-6)) and is the same Go value.
 
 | Kotlin | Go |
 |---|---|
@@ -1395,6 +1395,61 @@ Cancellation is **cooperative**: it is the `context.Context` that every suspend 
 - **Not cancellable.** `lock()` does not wake when its coroutine is cancelled, it waits until the lock is free (ADR-0029 Open decision 7, owner: `sync.Mutex`). A `Semaphore` is not declared.
 - **Not reentrant**, as in Kotlin: a coroutine that calls `withLock` on a `Mutex` it holds waits forever. `unlock()` is not a suspend function (as in kotlinx, where it is not); the `owner` parameters are not declared.
 - Golden `mutex` shows the counter of many coroutines (exact), a `return` and an exception out of the block, and `isLocked`.
+
+### Coroutines: `Channel`, `produce` (P-30, [ADR-0029](adr/0029-coroutines-on-goroutines.md) section 6)
+
+`import kotlinx.coroutines.channels.*`. A `Channel<E>` is the **same Go `chan E`** as the raw `Chan<E>` above (`SendChannel<E>` is `chan<- E`, `ReceiveChannel<E>` is `<-chan E`), so `ch.asGo()` and `chan.asChannel()` are the identity and a program mixes both with Go libraries. What differs is the behaviour: the operations are suspend functions that wake up when their coroutine is cancelled, and a closed channel is an exception, not a zero value.
+
+| Kotlin | Go |
+|---|---|
+| `Channel<E>()` / `Channel<E>(n)` / `Channel<E>(Channel.BUFFERED)` | `make(chan E)` / `make(chan E, n)` / `make(chan E, 64)` (`RENDEZVOUS` is 0) |
+| `ch.send(v)` | `rt.Send(ctx, ch, v)`: `select { case ch <- v: … case <-ctx.Done(): throw }`; a closed channel throws `ClosedSendChannelException` |
+| `ch.receive()` | `rt.Receive(ctx, ch)`: the same `select`; a closed, drained channel throws `ClosedReceiveChannelException` (a `NoSuchElementException`) |
+| `ch.receiveCatching()`, `ch.tryReceive()`, `ch.trySend(v)` | `rt.ReceiveCatching(ctx, ch)`, `rt.TryReceive(ch)`, `rt.TrySend(ch, v)`: a `ChannelResult` with `isSuccess`, `isFailure`, `isClosed`, `getOrNull()`, `getOrThrow()` |
+| `ch.close()` | `rt.CloseChannel(ch)`: true, or false when it was closed already (the Go `close` would panic) |
+| `for (x in ch)` | `_t := rt.NewChannelIterator(ch); for _t.HasNext(ctx) { x := _t.Next() … }`: a cancellable loop |
+| `ch.consumeEach { }` | the same loop (inline) |
+| `produce { send(x) }` / `produce(n) { }` | `rt.Produce(scope, n, func(ctx, this *rt.ProducerScope[E]) { this.Send(ctx, x) })`: a child coroutine of the scope |
+
+- **Cancellation.** A receive or a send that blocks (a loop over an empty channel, a send nobody receives) throws the `CancellationException` when its coroutine is cancelled (`job.cancel()`, a failing sibling, `withTimeout`); no goroutine is left behind.
+- **`produce`.** The channel is closed when the block **and its children** have ended, also when the block is cancelled. A block that **fails** fails the scope (its exception is what the scope throws) and leaves the channel open: the consumers are woken by the cancellation of the scope, not by a close (Kotlin closes it with the exception, which would let a consumer see the end first). In the block `this` is a `CoroutineScope` (`launch`, `async`, `isActive`) and a `SendChannel` (`send`, `trySend`, `close`, `channel`; `fill(this)` passes its channel).
+- **Invariant (Q154, resolved).** `Channel<Dog>` is **not** a `ReceiveChannel<Animal>` (a Go channel cannot be copied; the compiler reports the type mismatch). `Channel<E>` goes where its two directions are expected, as a Go channel does. A channel of `Unit` is `chan struct{}`.
+- **Not supported, with a message:** `Channel.UNLIMITED` and `Channel.CONFLATED` (a Go channel has a fixed buffer: use a size); `is` / `as` to a channel type (`x is ReceiveChannel<*>`: a Go channel carries no direction at run time). `close(cause)`, `cancel()`, `isClosedForSend`, `actor`, broadcast channels and `select` clauses on `Channel` (use `asGo()` and the `select` of the `kotlin` package) are not declared. `consumeEach` does not cancel the channel when its action throws.
+- Goldens `channels`, `channel_variance_unsupported`, `channel_direction_unsupported`.
+
+### Coroutines: minimal cold `Flow` (P-33, [ADR-0029](adr/0029-coroutines-on-goroutines.md) section 9)
+
+`import kotlinx.coroutines.flow.*`. A `Flow<T>` is the Go function `rt.Flow[T]` = `func(ctx context.Context, emit func(context.Context, T))`, a `FlowCollector<T>` (the `this` of `flow { }`) is the `emit` function: `emit(x)` is `this(ctx, x)`. It is **cold**: nothing runs before `collect`, and every `collect` runs the body again. The operators are inline Kotlin functions that make a new flow around the upstream one, so a lambda of yours is the body of a plain Go closure (no reflection, no `any`).
+
+| Kotlin | Go |
+|---|---|
+| `flow { emit(x) }` | `rt.NewFlow(func(ctx, this func(ctx, T)) { … })`; `emit` also checks the cancellation, so an endless flow ends with its collector |
+| `f.collect { v -> … }` | `f(ctx, func(ctx context.Context, v T) { … })`; `f.collect()` is `rt.FlowCollect(ctx, f)` |
+| `map`, `filter`, `onEach`, `transform` | `rt.NewFlow(func(ctx, this …) { up(ctx, func(ctx, v T) { … }) })` (inline) |
+| `take(n)`, `drop(n)`, `first()` | `rt.FlowTake`, `rt.FlowDrop`, `rt.FlowFirst(ctx, f)` |
+| `toList()`, `count()` | inline: a `collect` that fills a list / counts |
+| `flowOn(ctx)` | the flow itself (there are no dispatchers) |
+| `f.launchIn(scope)` | `scope.Launch(func(…) { rt.FlowCollect(ctx, f) })` |
+| `list.asFlow()` | a flow that walks the list |
+
+- **`take(n)` / `first()` stop the upstream** with an internal panic that only the operator that raised it recovers (Kotlin's `AbortFlowException`): the `finally` blocks of the flow's body run, the code after the loop does not. As in Kotlin a `catch (e: Exception)` around the `emit` in the body would swallow it: rethrow what you did not mean to handle. `take(0)` throws `IllegalArgumentException`, `first()` of an empty flow `NoSuchElementException`.
+- An exception of the collector comes out of the `emit` in the flow's body and goes on from there, as in Kotlin.
+- `Flow` and `FlowCollector` are **invariant** (a Go function type is). Not offered: `SharedFlow`, `StateFlow`, `channelFlow`, `buffer`, `conflate`, `combine`, `zip`, `catch`, `retry`, `flowOf`, `collect(FlowCollector)` and collector objects (`object : FlowCollector<T>`).
+- Golden `flow`.
+
+### Coroutines: the context in Go library calls (P-34, [ADR-0029](adr/0029-coroutines-on-goroutines.md) section 4, Open decision 4a)
+
+A Go function that blocks (HTTP, a database) takes a `context.Context`; the bind stubs show it as the interface `go.context.Context` (`newRequestWithContext(ctx: Context?, …)`, `request.context()`). Pass the coroutine's context **explicitly**:
+
+```kotlin
+val request = newRequestWithContext(goContext(), "GET", url, null)!!
+val response = defaultClient!!.`do`(request)!!
+```
+
+- `goContext()` (suspend) is the `ctx` of the calling suspend function; `coroutineContext.asGo()` / `currentCoroutineContext().asGo()` are the same value. The type is **inferred from where the value goes** (`go.context.Context`), so the call has no Go counterpart but `ctx` itself: `http.NewRequestWithContext(ctx, "GET", url, nil)`. The function is generic and not checked: use it only where a `context.Context` is expected. A Go function is never given the context by itself (ADR-0029 decision 4a; the automatic variant is not planned).
+- When the coroutine is cancelled (`job.cancel()`, a failing sibling, `withTimeout`) the Go call returns an error, which is thrown as a `GoError` like every Go error. net/http reports the **cause of the context** in its text (`Get "http://…": Timed out waiting for 300 ms`). A coroutine that ends with such an error **while it is cancelled** is counted as cancelled, not failed: its scope does not fail, and `withTimeout` throws its `TimeoutCancellationException`. The `GoError` is a plain exception inside the coroutine (`catch (e: GoError)` sees it). The same error of a coroutine that is not cancelled (`http.Client.Timeout`, a refused connection) is an ordinary failure.
+- A name that two stub packages share (`newRequestWithContext` of `net/http` and `net/http/httptest`) is ambiguous with two star imports: import the one you mean by name.
+- Golden `ctx_http`: an `httptest` server whose handler blocks until the client's request context is done; `withTimeout`, `withTimeoutOrNull` and `cancelAndJoin` interrupt the request and the server sees the client go.
 
 ### Go binding stubs (S5-04)
 

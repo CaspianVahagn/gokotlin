@@ -136,15 +136,15 @@ type Deferred[T any] struct {
 }
 
 // Async is `async { block }` (P-28): like Launch, with a result that Await gives. Its failure also fails the scope that launched it, except in a supervisor.
-func Async[T any](s *Scope, block func(ctx context.Context, s *Scope) T) *Deferred[T] {
+func Async[T any](s scoper, block func(ctx context.Context, s *Scope) T) *Deferred[T] {
 	d := &Deferred[T]{}
-	d.start(s, true)
+	d.start(s.scope(), true)
 	go d.run(func(c *Scope) { d.value = block(c.ctx, c) })
 	return d
 }
 
 // AsyncUnit is Async for a block without a result (`async { println() }`), a Deferred<Unit>.
-func AsyncUnit(s *Scope, block func(ctx context.Context, s *Scope)) *Deferred[struct{}] {
+func AsyncUnit(s scoper, block func(ctx context.Context, s *Scope)) *Deferred[struct{}] {
 	return Async(s, func(ctx context.Context, s *Scope) struct{} {
 		block(ctx, s)
 		return struct{}{}

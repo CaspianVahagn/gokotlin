@@ -174,9 +174,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-27 | Coroutines 1: `suspend` as `func(ctx context.Context, …)`, suspend lambdas, `runBlocking`, `suspend fun main` (ADR-0029) | ADR-0029 accepted | scout |
 | [x] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
 | [x] | P-29 | Coroutines 3: `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
-| [ ] | P-30 | Coroutines 4: `Channel<T>` over Go channels, `produce`, Q154 variance | P-28, P-31 | scout |
+| [x] | P-30 | Coroutines 4: `Channel<T>` over Go channels, `produce`, Q154 variance | P-28, P-31 | scout |
 | [x] | P-31 | Coroutines 0: inline `select` with non-local `return` / `break` / `continue` (Q153; independent, first) | S5-06 | scout |
 | [x] | P-32 | Coroutines 5: `Mutex`, `withLock` | P-28 | drone |
-| [ ] | P-33 | Coroutines 6: minimal cold `Flow` | P-28 | scout |
-| [ ] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
+| [x] | P-33 | Coroutines 6: minimal cold `Flow` | P-28 | scout |
+| [x] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
 | [ ] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33 | scout |

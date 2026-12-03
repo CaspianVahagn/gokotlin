@@ -1,0 +1,9 @@
+fast: 200 OK
+timeout: Timed out waiting for 300 ms
+server: the client went away
+caught inside: a GoError, caused by the timeout=true
+withTimeoutOrNull: null
+server: the client went away
+job cancelled: true
+server: the client went away
+again: 200 OK

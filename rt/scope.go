@@ -2,6 +2,7 @@ package rt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -88,6 +89,9 @@ func (s *Scope) childFailed(t Throwable, async bool) {
 // `catch` converts it. A CancellationException is remembered, but is no failure.
 func (s *Scope) bodyPanicked(r any) {
 	t := ToThrowable(r)
+	if cancelledGoCall(t, s.ctx) {
+		t = cancelledBy(s.ctx)
+	}
 	if isCancellation(t) {
 		s.mu.Lock()
 		if s.cancelled == nil {
@@ -97,6 +101,20 @@ func (s *Scope) bodyPanicked(r any) {
 		return
 	}
 	s.fail(t)
+}
+
+// cancelledGoCall is true for the error of a Go call that was interrupted by the cancellation of ctx (P-34, ADR-0029 section 4): a GoError that is
+// `context.Canceled` / `context.DeadlineExceeded`, or has the CancellationException that cancelled the scope as its cause (net/http reports the cause of
+// the context, `Get "...": Timed out waiting for 300 ms`), while ctx is done. Such a coroutine is cancelled, not failed: its scope does not fail and
+// `withTimeout` still throws its TimeoutCancellationException. A Go error of any other kind, or one of a coroutine that is not cancelled (an
+// `http.Client.Timeout`), stays the failure that it is.
+func cancelledGoCall(t Throwable, ctx context.Context) bool {
+	g, ok := t.(GoError)
+	if !ok || ctx.Err() == nil {
+		return false
+	}
+	var c CancellationException
+	return errors.Is(g, context.Canceled) || errors.Is(g, context.DeadlineExceeded) || errors.As(g, &c)
 }
 
 // failedWith is true when t is the failure of the scope.

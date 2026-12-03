@@ -33,7 +33,8 @@ class IntrinsicException(message: String) : Exception(message)
  * function name is a call with all arguments (`fmt.Println` is `fmt.Println($*)`).
  */
 class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null, val unitTarget: String? = null) {
-    val target: String = if (FUNCTION_NAME.matches(target)) "$target($*)" else target
+    // `ctx` alone is the context of the calling suspend function (a value, `goContext()` of P-34), not a function to call
+    val target: String = if (target != "ctx" && FUNCTION_NAME.matches(target)) "$target($*)" else target
 
     /** The placeholders in the order Go evaluates them (the assigned place first); -1 stands for `$*` (every argument, in order). */
     val holeOrder: List<Int> by lazy {

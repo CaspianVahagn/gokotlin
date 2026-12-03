@@ -1,0 +1,3 @@
+channel_variance_unsupported.kt:10:10: error: Argument type mismatch: actual type is 'Channel<Dog>', but 'ReceiveChannel<Animal>' was expected.
+channel_variance_unsupported.kt:14:34: error: 'val UNLIMITED: Int' is deprecated. Channel.UNLIMITED is not supported: a Go channel has a fixed buffer (ADR-0029 section 6). Use a buffer size.
+channel_variance_unsupported.kt:15:34: error: 'val CONFLATED: Int' is deprecated. Channel.CONFLATED is not supported: a Go channel has no conflating mode (ADR-0029 section 6). Use a buffer size.

@@ -245,3 +245,17 @@ public suspend inline fun <T> withTimeoutOrNull(timeMillis: Long, noinline block
 /** The result and whether the block ended in time (the zero value and false otherwise): the one call of the inline [withTimeoutOrNull]. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WithTimeoutPair(ctx, \$0, \$1)", unitTarget = "`github.com/CaspianVahagn/gokotlin/rt`.WithTimeoutPairUnit(ctx, \$0, \$1)")
 public suspend fun <T> withTimeoutPair(timeMillis: Long, block: suspend CoroutineScope.() -> T): Pair<T, Boolean>
+
+// ------------------------------------------------------------ the context in Go library calls (P-34, ADR-0029 section 4, Open decision 4a)
+
+/**
+ * The context of the calling coroutine as the Go `context.Context` that a Go function takes, so that a blocking Go call (HTTP, a database) is cancelled with
+ * the coroutine: `http.newRequestWithContext(goContext(), "GET", url, null)`. The type [C] is the one the value goes to, the bound stub's `go.context.Context`;
+ * it is the same Go value as [currentCoroutineContext], not a copy. Only the explicit call passes it, a Go function is never given the context by itself.
+ */
+@GoIntrinsic("ctx")
+public suspend fun <C> goContext(): C
+
+/** The Go `context.Context` of this context (the type is the one the value goes to, see [goContext]): `coroutineContext.asGo()`, `currentCoroutineContext().asGo()`. */
+@GoIntrinsic("\$0")
+public fun <C> CoroutineContext.asGo(): C

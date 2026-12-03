@@ -1,0 +1,100 @@
+package rt
+
+import (
+	"context"
+	"strconv"
+)
+
+// Flow is `kotlinx.coroutines.flow.Flow<T>` (ADR-0029 section 9, P-33): a cold stream, the function that runs the flow's body with the collector's `emit`.
+// Like ADR-0023's iter.Seq it is push style, but `emit` is a suspend function, so both get the context. Nothing runs before the function is called, and
+// every call runs the body again (cold). A `FlowCollector<T>` is the `emit` function itself, `func(context.Context, T)`.
+type Flow[T any] func(ctx context.Context, emit func(context.Context, T))
+
+// NewFlow is `flow { block }`: the block's `this` is the collector's emit, which also checks that the collecting coroutine is still active, so that a flow
+// that never suspends (`while (true) emit(i++)`) ends with the cancellation of the collector.
+func NewFlow[T any](block func(ctx context.Context, emit func(context.Context, T))) Flow[T] {
+	return func(ctx context.Context, emit func(context.Context, T)) {
+		block(ctx, func(ctx context.Context, v T) {
+			ThrowIfCancelled(ctx)
+			emit(ctx, v)
+		})
+	}
+}
+
+// flowAbort is the panic value with which a collector stops its upstream (`take`, `first`; Kotlin's AbortFlowException). It is not a Throwable and each
+// collection makes its own, so a `catch` of the program's exceptions converts it only like any foreign panic and only the collector that raised it
+// recovers it. The upstream's `finally` blocks run while it unwinds.
+type flowAbort struct{ n int }
+
+// recoverAbort is deferred by the collector that panics with token: it swallows that panic and passes on any other.
+func recoverAbort(token *flowAbort) {
+	if r := recover(); r != nil {
+		if a, ok := r.(*flowAbort); ok && a == token {
+			return
+		}
+		panic(r)
+	}
+}
+
+// FlowTake is `take(count)`: the first count elements; the upstream is stopped (its `finally` blocks run) after the last one, which is not asked for more.
+func FlowTake[T any](upstream Flow[T], count int) Flow[T] {
+	if count <= 0 {
+		panic(NewIllegalArgumentException(Ptr("Requested element count "+strconv.Itoa(count)+" should be positive"), nil))
+	}
+	return func(ctx context.Context, emit func(context.Context, T)) {
+		token := &flowAbort{}
+		taken := 0
+		defer recoverAbort(token)
+		upstream(ctx, func(ctx context.Context, v T) {
+			// a collector that went on after the limit (a `catch` that swallowed the stop) is stopped again
+			if taken >= count {
+				panic(token)
+			}
+			taken++
+			emit(ctx, v)
+			if taken >= count {
+				panic(token)
+			}
+		})
+	}
+}
+
+// FlowDrop is `drop(count)`: all values but the first count (each collection counts again, the flow is cold).
+func FlowDrop[T any](upstream Flow[T], count int) Flow[T] {
+	if count < 0 {
+		panic(NewIllegalArgumentException(Ptr("Drop count should be non-negative, but had "+strconv.Itoa(count)), nil))
+	}
+	return func(ctx context.Context, emit func(context.Context, T)) {
+		skipped := 0
+		upstream(ctx, func(ctx context.Context, v T) {
+			if skipped >= count {
+				emit(ctx, v)
+			} else {
+				skipped++
+			}
+		})
+	}
+}
+
+// FlowFirst is `first()`: the first element, the upstream stopped after it; an empty flow throws NoSuchElementException.
+func FlowFirst[T any](ctx context.Context, f Flow[T]) T {
+	var result T
+	found := false
+	token := &flowAbort{}
+	func() {
+		defer recoverAbort(token)
+		f(ctx, func(ctx context.Context, v T) {
+			result, found = v, true
+			panic(token)
+		})
+	}()
+	if !found {
+		panic(NewNoSuchElementException(Ptr("Expected at least one element"), nil))
+	}
+	return result
+}
+
+// FlowCollect is `collect()` without a collector: the flow runs for its effects.
+func FlowCollect[T any](ctx context.Context, f Flow[T]) {
+	f(ctx, func(context.Context, T) {})
+}

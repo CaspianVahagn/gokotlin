@@ -8,7 +8,8 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ModuleRootManager
-import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.roots.impl.ModifiableModelCommitter
 import com.intellij.openapi.startup.ProjectActivity
 
 /**
@@ -31,12 +32,28 @@ object GoktModuleSdk {
 
     private fun needsClearing(module: Module): Boolean = ModuleRootManager.getInstance(module).let { it.sdk != null || it.isSdkInherited }
 
-    /** Sets the module SDK of every analysis module that has one (or inherits one) to none; returns the modules changed. Idempotent. */
+    /**
+     * Sets the module SDK of every analysis module that has one (or inherits one) to none; returns the modules changed. Idempotent.
+     * All modules change in ONE write action and ONE workspace-model commit (`multiCommit`): a commit per module (`ModuleRootModificationUtil`)
+     * re-indexes the storage and fires a roots-changed event each time, which froze the EDT for seconds with the ~500 golden/debug case modules (S8-04).
+     */
     fun clear(project: Project): List<Module> {
-        val todo = analysisModules(project).filter { !it.isDisposed && needsClearing(it) }
-        val change = { todo.forEach { m -> ModuleRootModificationUtil.updateModel(m) { model -> model.setSdk(null as Sdk?) } } }
-        if (ApplicationManager.getApplication().isDispatchThread) change() else ApplicationManager.getApplication().invokeAndWait(change)
-        return todo
+        val app = ApplicationManager.getApplication()
+        var changed: List<Module> = emptyList()
+        val change = {
+            if (!project.isDisposed) {
+                val todo = analysisModules(project).filter { !it.isDisposed && needsClearing(it) }
+                if (todo.isNotEmpty()) {
+                    WriteAction.run<RuntimeException> {
+                        val models = todo.map { m -> ModuleRootManager.getInstance(m).modifiableModel.also { it.setSdk(null as Sdk?) } }
+                        ModifiableModelCommitter.multiCommit(models, ModuleManager.getInstance(project).getModifiableModel())
+                    }
+                }
+                changed = todo
+            }
+        }
+        if (app.isDispatchThread) change() else app.invokeAndWait(change)
+        return changed
     }
 }
 
