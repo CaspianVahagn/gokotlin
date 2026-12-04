@@ -404,6 +404,23 @@ class CliTest {
     }
 
     @Test
+    fun `build --export-check makes an exported overload an error, a normal build keeps the mangling (P-37, ADR-0030 3)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Over.kt"), "package hello\n\nfun show(n: Int): String = \"n\"\n\nfun show(s: String): String = \"s\"\n")
+        val normal = gokt(project, "build")
+        assertEquals(0, normal.code, normal.err)
+        assertTrue(Files.readString(project.resolve("gen/cmd/hello/Over.go")).contains("func Show_Int("))
+        val export = gokt(project, "build", "--export-check")
+        assertEquals(1, export.code, export.err)
+        assertTrue(export.err.contains("Over.kt:3:1: error: exported overload `show` has the Go names Show_Int, Show_String: name all but one with @GoName"), export.err)
+        assertTrue(gokt(project, "build", "--help").out.contains("--export-check"))
+        Files.writeString(project.resolve("src/main/kotlin/hello/Over.kt"), "package hello\n\nimport gokotlin.GoName\n\n@GoName(\"ShowInt\")\nfun show(n: Int): String = \"n\"\n\nfun show(s: String): String = \"s\"\n")
+        val fixed = gokt(project, "build", "--export-check")
+        assertEquals(0, fixed.code, fixed.err)
+        assertTrue(Files.readString(project.resolve("gen/cmd/hello/Over.go")).let { "func ShowInt(" in it && "func Show(" in it })
+    }
+
+    @Test
     fun `build, run and bind of a project through the command line, exit 1 outside a project and for compile errors (P-03)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         val sub = project.resolve("src/main/kotlin/hello")

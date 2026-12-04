@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
  * - [workRoot]: per-case output module `<workRoot>/<case>/` (go.mod + generated `.go`), recreated on every run.
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
  * - A case with `<name>.test` is a Kotlin test case (P-45): its `_test.go` output is run with `go test -v` instead of `go run`; see [testStage].
+ * - A case with `<name>.export` is compiled in export mode (P-37, ADR-0030 #3): an exported overload or a numbered exported name is an error; without the marker the same source builds with the mangled names (the twin case).
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`; null for a runner whose cases call no Go.
@@ -58,7 +59,7 @@ class GoldenRunner(
 
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs) }
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, exportCheck = c.file("export") != null) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))

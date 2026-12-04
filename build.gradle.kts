@@ -122,6 +122,36 @@ project(":cli") {
         doLast { initResources.get().asFile.resolve("gokt-build.properties").writeText(props) }
     }
     extensions.configure<org.gradle.api.tasks.SourceSetContainer> { named("main") { resources.srcDir(syncInit.map { initResources }) } }
+
+    // P-51 (ADR-0033 amendment): the classpath manifest the native `gokt` launcher fetches next to the cli jar instead of resolving POMs. One line per jar of the runtime
+    // classpath, in classpath order: `<repo> <group> <artifact> <version> <sha256>`; repo is `jitpack` (the gokotlin modules) or `central`. Published as cli-<v>-classpath.txt.
+    val classpathManifest = tasks.register("classpathManifest") {
+        val out = layout.buildDirectory.file("generated/classpath/cli-$goktVersion-classpath.txt")
+        val runtime = configurations.named("runtimeClasspath")
+        val cliJar = tasks.named<org.gradle.jvm.tasks.Jar>("jar")
+        val artifacts = runtime.flatMap { it.incoming.artifacts.resolvedArtifacts }
+        dependsOn(cliJar)
+        inputs.files(runtime)
+        inputs.files(cliJar)
+        outputs.file(out)
+        doLast {
+            fun sha256(f: java.io.File) = java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+            val group = "com.github.CaspianVahagn.gokotlin"
+            val sb = StringBuilder("# gokotlin cli runtime classpath (P-51): <repo> <group> <artifact> <version> <sha256>, in classpath order\n")
+            sb.append("jitpack $group cli $goktVersion ${sha256(cliJar.get().archiveFile.get().asFile)}\n")
+            for (a in artifacts.get()) {
+                if (!a.file.name.endsWith(".jar")) continue
+                when (val id = a.id.componentIdentifier) {
+                    is org.gradle.api.artifacts.component.ProjectComponentIdentifier ->
+                        sb.append("jitpack $group ${id.projectPath.removePrefix(":").replace(':', '-')} $goktVersion ${sha256(a.file)}\n")
+                    is org.gradle.api.artifacts.component.ModuleComponentIdentifier ->
+                        sb.append("central ${id.group} ${id.module} ${id.version} ${sha256(a.file)}\n")
+                    else -> error("classpathManifest: unexpected component ${a.id.componentIdentifier}")
+                }
+            }
+            out.get().asFile.also { it.parentFile.mkdirs() }.writeText(sb.toString())
+        }
+    }
 }
 // ---- Publishing (S8-10, ADR-0028, docs/release.md) ----
 // JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The Gradle plugin is its own build (gradle-plugin/, same coordinates).
@@ -139,6 +169,10 @@ publishedModules.forEach { (path, text) ->
         extensions.configure<PublishingExtension> {
             publications.create<MavenPublication>("maven") {
                 from(components["java"])
+                if (path == ":cli") { // the launcher's classpath manifest (P-51)
+                    val manifest = tasks.named("classpathManifest")
+                    artifact(layout.buildDirectory.file("generated/classpath/cli-$goktVersion-classpath.txt")) { classifier = "classpath"; extension = "txt"; builtBy(manifest) }
+                }
                 groupId = "com.github.CaspianVahagn.gokotlin"
                 artifactId = path.removePrefix(":").replace(':', '-')
                 pom {
@@ -160,11 +194,11 @@ tasks.register("publishToMavenLocal") {
 }
 tasks.register<Exec>("releaseDryRun") {
     group = "publishing"
-    description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -Pversion=v0.0.0-dry)"
+    description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -Pversion=v0.0.0-dry.1)"
     dependsOn(":cli:installDist")
     workingDir = rootProject.projectDir
     environment("JAVA_HOME", System.getProperty("java.home"))
-    commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("v0.0.0-dry").get())
+    commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("v0.0.0-dry.1").get())
 }
 
 project(":tests:runner") {
@@ -208,6 +242,31 @@ project(":tests:runner") {
         inputs.dir(rootProject.file("stdlib/src"))
         outputs.upToDateWhen { false }
     }
+
+    // interopTest (P-37, ADR-0030): the Go consumers of Kotlin libraries in tests/interop/<name>/ (Kotlin sources, go.mod, a Go _test.go that imports <module>/gen/<pkg>);
+    // built in export mode (--export-check: an exported overload or a numbered exported name is an error), then `go test -race ./...`; a second build must give a byte-identical gen/
+    val interopTest = tasks.register<JavaExec>("interopTest") {
+        group = "verification"
+        description = "Builds the Kotlin libraries of tests/interop in export mode and runs their Go consumers (go test -race ./...), plus the determinism check (-Pcase=<name>)"
+        val sourceSets = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("gokotlin.tests.E2eRunnerKt")
+        workingDir = rootProject.projectDir
+        environment("GOPROXY", "off")
+        val case = providers.gradleProperty("case").orNull
+        args = listOf("--e2e", "tests/interop", "--bind", "bind", "--export-check", "--determinism") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
+        inputs.dir(rootProject.file("tests/interop"))
+        inputs.dir(rootProject.file("stdlib/src"))
+        outputs.upToDateWhen { false }
+    }
+    tasks.named("check") { dependsOn(interopTest) }
+}
+
+// `./gradlew interopTest` at the root
+tasks.register("interopTest") {
+    group = "verification"
+    description = "Alias of :tests:runner:interopTest"
+    dependsOn(":tests:runner:interopTest")
 }
 
 // `./gradlew e2eTest` at the root
@@ -229,7 +288,7 @@ tasks.register("e2eTest") {
 @Suppress("UNCHECKED_CAST")
 val ideModules = gradle.extra["gokt.ideModules"] as List<String>
 val ideStdlibSrc = rootProject.file("stdlib/src")
-val ideGokt = rootProject.file("cli/build/install/gokt/bin/gokt") // :cli:installDist
+val ideGokt = rootProject.file("cli/build/install/gokt/bin/gokt-jvm") // :cli:installDist
 
 /** The cases of `tests/golden` / `tests/debug` (one module each, S8-04) share one stubs directory per kind: the `go.*` stubs of every case together. */
 fun Project.ideCaseKind(): String? = listOf("golden", "debug").firstOrNull { name.startsWith("ide-$it-") }
@@ -290,3 +349,27 @@ tasks.register<Exec>("goktDebug") {
     commandLine(listOf(ideGokt.path, "debug", "--listen", providers.gradleProperty("listen").orElse("127.0.0.1:2345").get()) + breaks)
     standardInput = System.`in`
 }
+
+// ---- P-51 native launcher (ADR-0033) -------------------------------------------------------------------------------------------------------------------------------
+// `launcher/` is the gokotlin source of the native `gokt`, `gokt/` its generated Go module (committed, tag gokt/vX.Y.Z). The gate fails when gokt/ is stale.
+tasks.register<Exec>("launcherSync") {
+    group = "build"
+    description = "Regenerates launcher/src/main/kotlin/{Build,Resources}.kt and the committed Go module gokt/ from launcher/ (scripts/launcher-sync.sh)"
+    dependsOn(":cli:installDist")
+    workingDir = rootProject.projectDir
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("bash", "scripts/launcher-sync.sh")
+}
+tasks.register<Exec>("launcherCheck") {
+    group = "verification"
+    description = "The gate of the native launcher: gokt/ is up to date, vets, builds; the launcher's tests; init/build/run/bind equal the JVM CLI; the downloads from a local mirror (scripts/check-launcher.sh)"
+    dependsOn(":cli:installDist", ":cli:classpathManifest")
+    workingDir = rootProject.projectDir
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("bash", "scripts/check-launcher.sh")
+    inputs.dir(rootProject.file("launcher/src"))
+    inputs.dir(rootProject.file("gokt"))
+    inputs.dir(rootProject.file("scripts"))
+    outputs.upToDateWhen { false } // the Go toolchain and the machine's JDK are inputs too
+}
+project(":tests:runner").tasks.named("check") { dependsOn(rootProject.tasks.named("launcherCheck")) }

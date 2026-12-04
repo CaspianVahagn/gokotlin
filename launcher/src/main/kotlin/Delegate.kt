@@ -1,0 +1,77 @@
+import go.os.Signal
+import go.os.environ
+import go.os.exec.command
+import go.os.exec.lookPathResult
+import go.os.getenv
+import go.os.signal.notify
+import go.os.stderr
+import go.os.stdin
+import go.os.stdout
+import go.path.filepath.dir
+import go.path.filepath.join
+
+/** Runs [name] with [args] to completion with this process' stdio, [extraEnv] added to the environment; the exit code, 127 when it cannot be started. */
+fun runInherited(name: String, args: List<String>, extraEnv: List<String>, workDir: String?): Int {
+    val cmd = command(name, *args.toTypedArray())!!
+    if (workDir != null) cmd.dir = workDir
+    cmd.env.addAll(environ())
+    cmd.env.addAll(extraEnv)
+    cmd.stdin = stdin
+    cmd.stdout = stdout
+    cmd.stderr = stderr
+    try {
+        cmd.start()
+    } catch (e: GoError) {
+        note("cannot start $name: ${e.message}")
+        return 127
+    }
+    // an interrupt or a termination request that reaches this process goes on to the child; the child decides how to end (the JVM runs its shutdown hooks)
+    val signals = Chan<Signal?>(4)
+    notify(signals) // all of them: syscall.Signal (SIGTERM) is not an os.Signal in the stubs (launcher gap), so the ones to forward are picked by name
+    go {
+        for (sig in signals) {
+            val name = sig!!.string()
+            if (name == "interrupt" || name == "terminated" || name == "hangup" || name == "quit") cmd.process!!.signalResult(sig)
+        }
+    }
+    cmd.waitResult()
+    val code = cmd.processState!!.exitCode()
+    return if (code < 0) 130 else code // -1: the child was killed by a signal
+}
+
+/** `gokt-bind` for [version]: `go install github.com/CaspianVahagn/gokotlin/bind@<version>` into `~/.gokt/bind/<version>/bin`, once. Returns the path of the binary. */
+fun ensureBind(s: Settings, version: String): String {
+    val bin = join(s.home, "bind", version, "bin")
+    val exe = join(bin, if (go.runtime.GOOS == "windows") "bind.exe" else "bind")
+    if (isFile(exe)) return exe
+    if (lookPathResult("go").isFailure) throw GoktException("go is not on PATH: gokt needs Go 1.27 to bind Go packages (https://go.dev/dl/)")
+    ensureDir(bin)
+    note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
+    val code = runInherited("go", listOf("install", "github.com/CaspianVahagn/gokotlin/bind@$version"), listOf("GOBIN=$bin", "GOWORK=off"), null)
+    if (code != 0 || !isFile(exe)) throw GoktException("go install of gokt-bind $version failed (exit $code)")
+    return exe
+}
+
+/** The environment that tells the JVM compiler where `gokt-bind` is, unless the caller already set it (GOKT_BIND, GOKT_BIND_DIR). */
+fun bindEnvironment(s: Settings, version: String): List<String> {
+    if (getenv("GOKT_BIND").isNotEmpty() || getenv("GOKT_BIND_DIR").isNotEmpty()) return emptyList()
+    val jvmHome = s.jvmHome
+    if (jvmHome != null) {
+        // an installed JVM distribution of a checkout (<repo>/cli/build/install/gokt): the bind module of the checkout is next to it
+        val repo = dir(dir(dir(dir(absolute(jvmHome)))))
+        if (isFile(join(repo, "bind", "go.mod"))) return listOf("GOKT_BIND_DIR=${join(repo, "bind")}")
+    }
+    return listOf("GOKT_BIND=${ensureBind(s, version)}")
+}
+
+/**
+ * Hands [argv] to the JVM compiler (ADR-0033 #4): `java -cp <jars> gokotlin.cli.MainKt <argv>`, the arguments, the stdio and the exit code unchanged, signals forwarded.
+ * [version] selects the jars; the JDK is a found JDK 25 or the downloaded Temurin.
+ */
+fun delegate(s: Settings, version: String, argv: List<String>): Int {
+    val jdk = ensureJdk(s)
+    val classpath = ensureCompiler(s, version)
+    val env = bindEnvironment(s, version)
+    val java = join(jdk.home, "bin", javaExecutable())
+    return runInherited(java, concat(listOf("-cp", classpath, "gokotlin.cli.MainKt"), argv), concat(listOf("JAVA_HOME=${jdk.home}"), env), null)
+}

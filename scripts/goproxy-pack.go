@@ -53,8 +53,19 @@ func pack(repo, proxy, version, subdir string) error {
 	cmd := exec.Command("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", subdir)
 	cmd.Dir = repo
 	out, err := cmd.Output()
-	if err != nil {
-		return fmt.Errorf("git ls-files: %w", err)
+	if err != nil || len(out) == 0 {
+		// not a git work tree (the launcher module that the dry run generates into a temporary directory): every file below the directory
+		out = nil
+		werr := filepath.WalkDir(root, func(p string, d os.DirEntry, werr error) error {
+			if werr == nil && !d.IsDir() {
+				rel, _ := filepath.Rel(repo, p)
+				out = append(out, []byte(filepath.ToSlash(rel)+"\x00")...)
+			}
+			return werr
+		})
+		if werr != nil {
+			return fmt.Errorf("git ls-files: %v; walking %s: %w", err, root, werr)
+		}
 	}
 	var files []string
 	for _, f := range strings.Split(string(out), "\x00") {

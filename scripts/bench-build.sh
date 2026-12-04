@@ -10,7 +10,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-gokt=$repo/cli/build/install/gokt/bin/gokt
+gokt=$repo/cli/build/install/gokt/bin/gokt-jvm
 runs=${RUNS:-3}
 [ -x "$gokt" ] || { echo "bench-build: run ./gradlew :cli:installDist first" >&2; exit 2; }
 command -v go >/dev/null || { echo "bench-build: 'go' not found on PATH" >&2; exit 2; }

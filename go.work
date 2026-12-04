@@ -3,4 +3,7 @@ go 1.27
 use (
 	./rt
 	./bind
+	./gokt
 )
+
+replace github.com/CaspianVahagn/gokotlin/rt v0.2.0 => ./rt

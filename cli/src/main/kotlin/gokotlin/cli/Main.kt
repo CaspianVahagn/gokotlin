@@ -20,18 +20,18 @@ object Gokt {
      *
      * P-04: a successful build records a [BuildDigest] of its inputs; when the next build finds the same digest and an untouched `gen/` it does nothing (exit 0, [BuildOutcome.skipped],
      * no go build or vet either). [noCache] builds regardless. With [tests] (`gokt test`, P-45) the Kotlin tests are compiled too, to `_test.go` files next to the code they test; that is a different
-     * build for the digest, so a build and a test build rebuild after each other. [bindTransitive] is the command-line flag; when null `bind.transitive` is `GOKT_BIND_TRANSITIVE`, else `gokt.yaml`, else on (P-03).
+     * build for the digest, so a build and a test build rebuild after each other. With [exportCheck] (`--export-check`, P-37, ADR-0030 #3) an exported overload or an exported name that got a number is an error (the output is the same otherwise). [bindTransitive] is the command-line flag; when null `bind.transitive` is `GOKT_BIND_TRANSITIVE`, else `gokt.yaml`, else on (P-03).
      */
     fun build(
         cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, debug: Boolean = false,
         noCache: Boolean = false, bindTransitive: Boolean? = null,
-        env: Map<String, String> = System.getenv(), tests: Boolean = false,
+        env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
     ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd, tests) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
         val transitive = resolveBindTransitive(bindTransitive, layout.config) { env[it] }
-        val before = try { BuildDigest.compute(layout, debug, transitive, env = env, tests = tests) } catch (e: java.io.IOException) { null }
+        val before = try { BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck) } catch (e: java.io.IOException) { null }
         if (!noCache && before != null && BuildDigest.upToDate(work, before, gen)) {
             err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
             return BuildOutcome(0, layout, skipped = true)
@@ -46,7 +46,7 @@ object Gokt {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); return BuildOutcome(1, layout)
         }
         layout.root.resolve("gen").toFile().deleteRecursively()
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet())
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -55,7 +55,7 @@ object Gokt {
         }
         // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
         runCatching {
-            val after = BuildDigest.compute(layout, debug, transitive, env = env, tests = tests)
+            val after = BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck)
             if (before != null && after.parts["sources"] == before.parts["sources"]) BuildDigest.store(work, after, gen)
         }
         return BuildOutcome(0, layout)

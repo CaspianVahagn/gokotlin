@@ -17,7 +17,7 @@ import kotlin.io.path.name
  *
  * A project whose third-party modules are not in the Go module cache is SKIPped with the reason (the runs are offline: GOPROXY=off in the Gradle task).
  */
-class E2eRunner(private val e2eRoot: Path, private val bindDir: Path) {
+class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private val exportCheck: Boolean = false, private val determinism: Boolean = false) {
     fun runAll(only: String? = null): List<CaseResult> {
         val dirs = Files.list(e2eRoot).use { s -> s.filter { Files.isRegularFile(it.resolve("go.mod")) }.sorted().toList() }
         return dirs.filter { only == null || it.name == only }.map { runProject(it) }
@@ -29,12 +29,14 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path) {
         val log = ByteArrayOutputStream()
         val err = PrintStream(log, true)
         val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin"))
-        val outcome = try { Gokt.build(dir, err, bindDir, tests = kotlinTests) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
+        val outcome = try { Gokt.build(dir, err, bindDir, tests = kotlinTests, exportCheck = exportCheck) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
         if (outcome.exitCode != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
         val layout = outcome.layout!!
 
         val gofmt = GoTool.exec(dir, "gofmt", "-l", "gen")
         if (gofmt.exit != 0 || gofmt.stdout.isNotBlank()) return CaseResult(name, Status.FAIL, FailKind.GOFMT, "gofmt", "gofmt -l gen lists:\n${gofmt.stdout}${gofmt.stderr}")
+
+        if (determinism) deterministic(dir, kotlinTests, err, log)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "determinism", it) }
 
         if (kotlinTests) {
             val t = GoTool.exec(dir, "go", "test", "-race", "-count=1", "-v", "./...")
@@ -64,6 +66,20 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path) {
         return CaseResult(name, Status.FAIL, FailKind.STDOUT_DIFF, "stdout", "first difference at line ${i + 1}:\n  expected: ${w.getOrNull(i) ?: "<end>"}\n  actual:   ${g.getOrNull(i) ?: "<end>"}")
     }
 
+    /** Builds [dir] a second time (`--no-cache`) and compares `gen/` byte for byte with the first build (S6.7, DoD 6); null when identical, else the first difference. */
+    private fun deterministic(dir: Path, kotlinTests: Boolean, err: PrintStream, log: ByteArrayOutputStream): String? {
+        fun tree(): Map<String, ByteArray> = Files.walk(dir.resolve("gen")).use { s ->
+            s.filter { Files.isRegularFile(it) }.sorted().toList().associate { dir.resolve("gen").relativize(it).toString() to Files.readAllBytes(it) }
+        }
+        val first = tree()
+        val again = try { Gokt.build(dir, err, bindDir, tests = kotlinTests, exportCheck = exportCheck, noCache = true) } catch (e: Exception) { return "second build: $e" }
+        if (again.exitCode != 0) return "second build failed:\n${log.toString().trim()}"
+        val second = tree()
+        if (first.keys != second.keys) return "the second build wrote other files: ${(first.keys - second.keys) + (second.keys - first.keys)}"
+        val differs = first.keys.firstOrNull { !first.getValue(it).contentEquals(second.getValue(it)) } ?: return null
+        return "gen/$differs differs between two builds of the same sources"
+    }
+
     /** The reason to skip: a module of go.mod (other than the local rt) that is not in the module cache. */
     private fun missingModule(dir: Path): String? {
         val cache = GoTool.exec(dir, "go", "env", "GOMODCACHE").stdout.trim()
@@ -79,13 +95,13 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path) {
     }
 }
 
-/** CLI entry: `--e2e <dir> --bind <dir> [--case <name>]`. Exit 1 on any FAIL. */
+/** CLI entry: `--e2e <dir> --bind <dir> [--case <name>] [--export-check] [--determinism]`. Exit 1 on any FAIL. `--export-check` builds the projects as libraries whose exported names are a promise (the interop projects, P-37); `--determinism` builds each project twice and requires a byte-identical `gen/`. */
 fun main(args: Array<String>) {
     fun opt(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
     val root = Path.of(opt("--e2e") ?: "tests/e2e").toAbsolutePath()
     val bind = Path.of(opt("--bind") ?: "bind").toAbsolutePath()
     val only = opt("--case")?.takeIf { it.isNotBlank() }
-    val results = E2eRunner(root, bind).runAll(only)
+    val results = E2eRunner(root, bind, "--export-check" in args, "--determinism" in args).runAll(only)
     if (only != null && results.isEmpty()) { System.err.println("no e2e project '$only' in $root"); kotlin.system.exitProcess(2) }
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)

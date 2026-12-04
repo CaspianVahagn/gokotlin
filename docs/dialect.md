@@ -213,7 +213,8 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 | `foo` and `Foo` both public, a property and a function of one name, equal names in two files | the first in declaration order keeps the name, the others get `_2`, `_3` |
 | a local named like a package-level Go name or an imported package (`fmt`, `math`, ...) | suffix `_`, so `val sum = sum(xs)` still calls the function |
 
-- Public overloads are mangled the same way as private ones for now; an exported API with overloads will need `@GoName` (S6, Q55).
+- Overloads are mangled the same way, public or private, in a normal `gokt build` (an application: nobody outside Kotlin sees the names). A library that Go code imports builds in export mode, where an exported overload or an exported name that only got free by a number is an error and `@GoName` is the fix: see [Export to Go](#export-to-go-p-37-adr-0030) (Q55, Q86).
+- `@GoName("ParseUser")` (stdlib `gokotlin.GoName`, the same annotation the binding stubs use) gives a function, property, class, constructor or member the Go name you write; every reference, in the same Kotlin package and in another one, uses it. The name must be an exported Go identifier (an upper case first letter, then letters, digits, `_`; not a Go keyword) and unique in its scope; the parameters `pkg`, `recv`, `error`, `asResult`, `results`, `via`, `params`, `returns` belong to generated stubs and are an error in your code. An override takes the Go name of the member it overrides (`@GoName` on it is an error); on a private declaration it is a warning (no effect).
 - A declaration that the rules cannot keep apart (`foo` and `Foo` both public, a property and a function `name`) gets a numeric suffix in declaration order; the compiler reports it as a warning at the declaration (`d.kt:2:1: warning: `Greet` is `Greet_None_2` in Go: ...`, Q56). A local that equals an import qualifier or a predeclared name the generated code uses is renamed with `_` whether or not the body needs it (Q58). All user files are one Go package `main` (Q57) when compiled without `gokt build`; `gokt build` maps Kotlin packages to Go packages (S8-02).
 
 ### Top-level properties and `const val` (S1-09)
@@ -1581,7 +1582,9 @@ class Upper(private val out: StringBuilder) : Writer {
 
 ### `gokt build` / `gokt run` (S8-01)
 
-`gokt` compiles a Kotlin project that lives in a Go module (`./gradlew :cli:installDist` makes `cli/build/install/gokt/bin/gokt`):
+**Installing `gokt` (P-51, [ADR-0033](adr/0033-native-gokt-launcher.md)).** `go install github.com/CaspianVahagn/gokotlin/gokt@vX.Y.Z` (or a binary of the GitHub release) gives `gokt`, a Go program written in gokotlin: it needs Go and nothing else. `gokt init`, `clean`, `doctor`, `--version` and `--help` run in it; `build`, `run`, `test`, `bind` (`stubs`) and `debug` hand their arguments to the JVM compiler (`java -cp <jars> gokotlin.cli.MainKt`) and return its exit code, with stdio unchanged and signals forwarded. The JDK 25 is a found one (`GOKT_JAVA_HOME`, `JAVA_HOME`, `java` on `PATH`) or Temurin 25, downloaded into `~/.gokt/jdk` with its checksum verified (`--no-download` or `GOKT_NO_DOWNLOAD=1` never downloads); the compiler is the jars of the version that the plugin line `id("io.github.caspianvahagn.gokotlin") version "…"` of the project's `build.gradle.kts` pins (outside a project: the version of this `gokt`), downloaded once into `~/.gokt/jars/<version>` and verified against the sha256 of the release's `cli-<version>-classpath.txt`; `gokt-bind` is installed with `go install` into `~/.gokt/bind/<version>`. `gokt doctor` lists Go, Delve, the JDK, the cached compiler and whether JitPack answers; `gokt setup` fetches everything without building. `GOKT_HOME` moves the cache. The JVM distribution (`./gradlew :cli:installDist`) is `cli/build/install/gokt/bin/gokt-jvm`.
+
+`gokt` compiles a Kotlin project that lives in a Go module (`./gradlew :cli:installDist` makes `cli/build/install/gokt/bin/gokt-jvm`):
 
 ```
 myapp/
@@ -1605,10 +1608,11 @@ Only these keys exist (the generated tree is always `gen/`). The file is a small
 
 - `gokt build` finds `go.mod` from the working directory upwards, binds the Go packages the sources import (`import go.strings.*`, `import go.github.com.google.uuid.*` for a module in `go.mod`) with `gokt-bind`, generates the stubs, compiles to `gen/` and prints the diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`, exit 1, nothing generated). Bindings are cached per package (`gokt: bind cache hit|miss <package>` on stderr).
 - `gokt build` does nothing when no input changed since the last successful build (P-04): it keeps a digest of the Kotlin sources, `go.mod`, `go.sum`, the files of every local `replace` target of `go.mod`, the gokt jars, the Go version, `--debug`, `--bind-transitive` and the environment variables `GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY` in `build/gokt/last-build`, together with a digest of `gen/`. Equal digests and an untouched `gen/` print `gokt: gen/ is up to date` and exit 0 without running `go` at all (`go build` / `go vet` are not part of `gokt build`); a missing or edited file in `gen/` rebuilds. `--no-cache` builds anyway. The mtime of a file is not an input, its content is.
+- `gokt build --export-check` (P-37) builds as a library whose exported Go names are a promise: an exported overload or a numbered exported name is an error ([Export to Go](#export-to-go-p-37-adr-0030)); the generated files are the same, and the flag is part of the build digest.
 - `gokt run [-- args]` builds and then runs `go run ./gen/cmd/<name>`, forwarding stdout, stderr and the exit code.
 - `gokt clean [--all]` (P-03) removes `gen/` and `build/gokt`, but keeps the built `gokt-bind` binary and the binding cache (building `gokt-bind` costs seconds and `go install` may be offline); `--all` removes those too. Sources, `go.mod` and the rest of `build/` are never touched; `gokt clean` then `gokt build` reproduces `gen/` byte for byte.
 - `gokt bind` writes the Go binding stubs to `build/gokt/bindings` without compiling (`gokt stubs` is the older name and stays an alias; the Gradle task `goktStubs` and the IntelliJ plugin call it). `--bind-transitive=<0|1>` (build, run, debug, bind) switches the binding of the packages that the API of the imported ones names (P-19, Q220); the flag wins over `GOKT_BIND_TRANSITIVE`, which wins over `bind.transitive` of `gokt.yaml`.
-- `gokt --version` prints the gokt version and the Kotlin version it embeds; `gokt --help` and `gokt <command> --help` list every command with its options. Exit codes: 0 ok, 1 project or compile error (no `go.mod`, no sources, diagnostics, a package that cannot be bound), 2 usage error (unknown command or option, missing value) or an internal compiler error; `gokt run` and `gokt debug` return the exit code of the program.
+- `gokt --version` prints the gokt version and the Kotlin version it embeds (the native launcher prints its own, and a line when the project pins another release); `gokt --help` and `gokt <command> --help` list every command with its options. Exit codes: 0 ok, 1 project or compile error (no `go.mod`, no sources, diagnostics, a package that cannot be bound), 2 usage error (unknown command or option, missing value) or an internal compiler error; `gokt run` and `gokt debug` return the exit code of the program.
 - `gokt build --debug` writes absolute `//line` paths and builds `build/gokt/debug/<name>` with `-gcflags=all=-N -l`; `gokt debug [--listen host:port] [--break File.kt:line]... [-- args]` starts headless Delve on it with those breakpoints set (S8-08, docs/debugging.md, ADR-0011).
 - Every Kotlin package is a Go package (S8-02): `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file with `fun main`: `package main` in `gen/cmd/<last segment of its Kotlin package, or the module name>` (a file without `package` is only allowed there). Other packages are importable libraries: their public declarations are exported (`newMux` is `server.NewMux()`). `internal` is exported when the project has several Kotlin packages (Go has only the package boundary), `private` is not. Two files with `fun main` (also in different packages), a package that uses the program's `main` package, and packages that use each other in a cycle are errors (Go cannot import `main` and forbids import cycles). A class cannot extend an open class, or implement an interface with default method bodies, of another package (S8-02 limit, Q174). An `object` of another package can be tested with `is` / `->` in a `when`: in a project with several Kotlin packages the Go type of a public object is exported as `<Name>Type` (`model.MissingType`; the value is `model.Missing`), single-package output is unchanged (ADR-0013).
 - `gokt init [dir] [--module <go module path>] [--name <app>] [--force] [--local-rt <checkout>/rt]` (S8-07) writes a minimal project: `go.mod`, `settings.gradle.kts` / `build.gradle.kts` applying the gokotlin Gradle plugin (S8-06, `docs/ide.md`), a Gradle wrapper, `gokt.yaml` (the defaults, commented), `src/main/kotlin/Main.kt` (one `go.strings` import), `.gitignore`, `.run/` (`goktRun`, `goktDebug`), a README. It refuses a non-empty directory without `--force`; a missing `--module` becomes `example.com/<directory name>` (said in the output). Default setup: the published artifacts (`docs/release.md`; `--gokt-version vX.Y.Z` picks the release, `--maven-local` adds `mavenLocal()` for the release dry run); `--local-rt` depends on a checkout and says so.
@@ -1641,6 +1645,31 @@ A Go struct tag is written without any escaping; the compiler builds the tag tex
 
 A data class with tagged `var` properties and defaults can be filled by `json.unmarshal(bytes, obj)` (Kotlin objects are pointers in Go) and written by `json.marshal(obj)`; a nullable property is a pointer (`omitempty` leaves a `null` out).
 
+## Export to Go (P-37, [ADR-0030](adr/0030-export-to-go.md))
+
+*This chapter is the start of the S6 documentation: what a Go consumer of a Kotlin library sees, as far as the names go. Errors (`@Throws`), default arguments, `api.txt` and `gokt export` follow with P-38 to P-44.*
+
+A library is a project without `fun main`; each Kotlin package is a Go package (`gen/<package path>`, import path `<module>/gen/<package path>`), and a Go program imports it with `require` + `replace`, or from a repository once `gokt export` exists. **The surface is what D22 says:** every `public` declaration is exported, `private` is not. `internal` stays exported when the library has several Kotlin packages (Go has no module-internal visibility, `hidden()` is `core.Hidden()`); it is outside the stability promise and `GoNaming.internalExports` lists the names for the API listing (P-43, `// internal`).
+
+**Export mode.** A name that a Go consumer types is a promise, so the compiler refuses names that depend on the order of declarations. In export mode the compiler reports as an error, with `file.kt:line:col`:
+
+```
+Core.kt:6:1: error: exported overload `show` has the Go names Show_Int, Show_String: name all but one with @GoName
+Core.kt:21:1: error: exported `counter` would be `Counter_2` in Go because `Counter` is taken by another declaration: name one of them with @GoName
+```
+
+- An **exported overload** (functions, member functions, constructors of one name) needs `@GoName` on all but one; the one without it keeps the plain name (`Show`). An **exported name that got a number** (`Counter_2`: a class `Counter` and a top-level `var counter`, a property and a function of one name in a class) needs `@GoName` on one of the two.
+- **Private and internal overloads are not checked** and keep the mangling, and so does every declaration in a normal `gokt build`: the same source builds with `Show_Int` / `Show_String` / `Counter_2` as always (the golden `export_mangled` pins it), without a new error.
+- Export mode is switched on by `gokt build --export-check`, and by the commands that make a library for Go consumers (`gokt export`, `gokt api-dump`, `gokt api-check`, P-43 / P-44). The interop tests (`./gradlew interopTest`, `tests/interop/<project>`: a Kotlin library, a `go.mod`, a Go `_test.go` that imports `<module>/gen/<package>`) build with it and also build twice and require a byte-identical `gen/`.
+
+**Names the compiler keeps** (decision #14): an extension is `String_shout(s)` (`@GoName("Shout")` renames it), a generic member of a class is the package function `Box_map(b, f)`, a companion function is `CounterCreate()` (`<Class><Member>`); constructors are `NewCounter(...)`. `@GoName("Pt")` on a class renames what is made of its name too (`NewPt`, `PtBase`, `PtEntries` of an enum); a `@GoName` on a constructor names that one `NewPtOnAxis`.
+
+```kotlin
+@GoName("ShowInt") fun show(n: Int): String = ...   // ShowInt
+fun show(s: String): String = ...                    // Show
+@GoName("Tally") var counter = 0                     // next to `class Counter`: Tally, not Counter_2
+```
+
 ## Tooling and test conventions (S0-06, S0-07, S5-10, S8-03)
 
 User-visible behaviour of the tools around the dialect; details live in their own documents.
@@ -1649,7 +1678,7 @@ User-visible behaviour of the tools around the dialect; details live in their ow
 - Compiler errors have the form `File.kt:line:col: error: message`; an unsupported construct is always a diagnostic, never wrong Go.
 - Generated files start with `// Code generated by gokotlin. DO NOT EDIT.` and are `gofmt`-clean and `go vet`-clean; the same input gives byte-identical output.
 - The IDE resolves `.kt` files that import Go packages after `./gradlew ideStubs` (S8-03, [ide.md](ide.md)).
-- Test cases: `tests/golden` (Kotlin to expected Go and output, `./gradlew goldenTest`), `tests/debug` (Delve), `tests/e2e` (whole projects via `gokt build`, `./gradlew e2eTest`; S5-10: `http_server`, `third_party`, `io_writer`, `json`).
+- Test cases: `tests/golden` (Kotlin to expected Go and output, `./gradlew goldenTest`), `tests/debug` (Delve), `tests/e2e` (whole projects via `gokt build`, `./gradlew e2eTest`; S5-10: `http_server`, `third_party`, `io_writer`, `json`), `tests/interop` (Kotlin libraries with a Go consumer, built in export mode, `./gradlew interopTest`, P-37).
 
 ## Testing (P-45, ADR-0031)
 
@@ -1701,7 +1730,7 @@ The following are out of scope for the 0.1.0 POC and are not planned to work:
 - JVM APIs (`java.*`, `javax.*`, JVM-only standard library parts).
 - `kotlinx.*` libraries.
 - Coroutine builders, cancellation, channels and `Flow` (S7; P-28 to P-33, [ADR-0029](adr/0029-coroutines-on-goroutines.md)): only `suspend` functions, suspend lambdas, `runBlocking` and `suspend fun main` work so far.
-- Exporting Kotlin code as Go packages (S6).
+- Exporting Kotlin code as Go packages (S6): the names, `@GoName` and the export check exist ([Export to Go](#export-to-go-p-37-adr-0030)); `@Throws`, default-argument variants, `api.txt` and `gokt export` do not yet (P-38 to P-44).
 - Calling generic Go functions and types (P-11).
 
 Every known limit has a disposition in [open-questions.md](open-questions.md); post-POC work is listed in [tickets/README.md](../tickets/README.md).

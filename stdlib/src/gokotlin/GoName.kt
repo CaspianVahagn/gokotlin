@@ -1,8 +1,15 @@
 package gokotlin
 
 /**
+ * **In your own code** (P-37, ADR-0030 #4): `@GoName("ParseUser")` is the Go name of a function, property, class, constructor or member, at its declaration and at every use, also from
+ * another Kotlin package. [name] must be an exported Go identifier (an upper case first letter, then letters, digits and `_`; not a Go keyword) and unique in its package (members: in their
+ * class); an override takes the name of the member it overrides. Use it where the compiler would otherwise number or mangle an exported name (`Show_Int`, `Counter_2`): in export mode
+ * (`gokt build --export-check`) that is an error. The other parameters belong to the stubs below and are an error in user code.
+ *
+ * **In a binding stub** (below):
+ *
  * What a generated Go binding stub (S5-04, the `.kt` files under `build/gokt/bindings/go`) stands for in Go: the information that the Kotlin signature does not keep and that the
- * call codegen of S5-07 needs. Every function, method, property and class of a stub carries one; user code does not write it.
+ * call codegen of S5-07 needs. Every function, method, property and class of a stub carries one; user code writes only [name].
  *
  * - [name]: the Go name (`ServeHTTP`; the Kotlin name is `serveHTTP`). Empty for the synthesised members (`recv = "copy"`).
  * - [pkg]: the import path of the Go package (`net/http`).

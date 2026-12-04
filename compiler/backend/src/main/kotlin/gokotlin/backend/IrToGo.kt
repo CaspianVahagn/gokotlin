@@ -79,11 +79,22 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  *
  * Test files (P-45): a file with a `@Test` function (see [gokotlin.backend.lower.TestLowering]) is a test file, and so is every file whose `fileEntry.name` is in
  * [testFiles] (the sources of `src/test/kotlin`): its [GoFile] has `test = true`, the driver names it `<name>_test.go`.
+ *
+ * [exportCheck] (P-37, ADR-0030 #3): the naming pass reports as errors an exported overload (`Show_Int`, `Show_String`) and an exported name that only got free by a number (`Counter_2`).
+ * `gokt export`, `api-dump` and `api-check` switch it on (P-43, P-44), as does `gokt build --export-check`; a normal build keeps the mangling without an error.
  */
-class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null, private val testFiles: Set<String> = emptySet()) {
+class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null, private val testFiles: Set<String> = emptySet(), private val exportCheck: Boolean = false) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
+        // in source order: the files as given, the offset in the file (the naming pass finds the members after the package level)
+        val order = users.withIndex().associate { (i, f) -> f to i }
+        for (p in names.problems.sortedWith(compareBy({ order[it.decl.fileOrNull] ?: Int.MAX_VALUE }, { it.offset }))) {
+            val file = p.decl.fileOrNull?.takeIf { it in users } ?: continue
+            val entry = file.fileEntry
+            diagnostics.report(GoktDiagnostic(entry.name, entry.getLineNumber(p.offset) + 1, entry.getColumnNumber(p.offset) + 1, p.message, warning = p.warning))
+        }
         for (r in names.renames) {
+            if (r.reported) continue
             val file = r.decl.fileOrNull?.takeIf { it in users } ?: continue
             val entry = file.fileEntry
             val line = entry.getLineNumber(r.decl.startOffset) + 1
@@ -100,7 +111,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
         val keyClasses = MapKeys.scan(userFiles)
-        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet())
+        val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck)
         val referenced = referencedInline(userFiles)
         reportRenames(names, users)
         // the mapping of a class type needs the Go name of the class

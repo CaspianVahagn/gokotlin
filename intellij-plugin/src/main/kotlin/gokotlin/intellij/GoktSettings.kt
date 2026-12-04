@@ -45,7 +45,7 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
             if (configured.isNotBlank()) return configured
             var dir = projectDir
             while (dir != null) {
-                val candidate = dir.resolve("cli/build/install/gokt/bin/gokt")
+                val candidate = dir.resolve("cli/build/install/gokt/bin/gokt-jvm")
                 if (Files.isExecutable(candidate)) return candidate.toString()
                 dir = dir.parent
             }

@@ -18,6 +18,7 @@ build/gokt/
 
 /tests/cli/*/gen/
 /tests/e2e/*/gen/
+/tests/interop/*/gen/
 
 # IntelliJ plugin (S8-09)
 /intellij-plugin/build/
@@ -28,3 +29,6 @@ build/gokt/
 # the golden runner's `<case>.test` markers (P-45) are not Go test binaries
 !/tests/golden/**/*.test
 !/tests/runner/src/test/resources/fixtures/**/*.test
+/launcher/gen/
+/gokt/gokt
+/gokt/gokt.exe

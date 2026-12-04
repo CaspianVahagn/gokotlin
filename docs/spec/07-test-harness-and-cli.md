@@ -45,6 +45,7 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.panic` | expected `file.kt:line` substring in panic trace | optional |
 | `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
+| `.export` | marker (content ignored): the case is compiled in export mode (an exported overload or a numbered exported name is an error, P-37, ADR-0030 #3); the same source without it builds with the mangled names | optional |
 
 Multi-file cases: the same directory with several `.kt` files. Diagnostics and `//line` paths are relative to the case directory (`args.kt:3:5: error: ...`). Debug cases (`tests/debug/<case>/`) additionally hold their `*.dlv` scripts.
 
@@ -109,4 +110,5 @@ Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (impor
 - runner exit code non-zero on any FAIL
 - single-case run: `./gradlew goldenTest -Pcase=<case>`
 - `./gradlew e2eTest`: each `tests/e2e/<app>/` is a Go module + Kotlin sources; runner calls `gokt build` then `go test ./...` in it (S5-10)
+- `./gradlew interopTest`: each `tests/interop/<lib>/` is the same layout (Kotlin library, `go.mod`, a Go `_test.go` that imports `<module>/gen/<pkg>`), built in export mode (`--export-check`), built a second time and compared byte for byte, then `go test -race ./...` (P-37); part of `check`
 - `-race` flag per case via a `<case>.race` marker file (S5-05, S5-06)

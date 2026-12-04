@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.constructors
+import org.jetbrains.kotlin.ir.util.isEffectivelyExternal
 
 /**
  * What the Go binding stubs (S5-04, `stdlib/src/gokotlin/GoName.kt`) say about a declaration: the `@gokotlin.GoName` of a function, method, property, constructor
@@ -33,15 +34,27 @@ class GoStub(
     companion object {
         private const val GO_NAME = "gokotlin.GoName"
 
-        /** The stub annotation of [d], or null when [d] is not a declaration of a Go binding stub. */
+        /**
+         * The stub annotation of [d], or null when [d] is not a declaration of a Go binding stub. A `@GoName("ParseUser")` that user code writes (P-37, ADR-0030 #4) is not a stub:
+         * stubs are `external` (a member of an external class counts), the code of the program is not.
+         */
         fun of(d: IrDeclaration): GoStub? {
-            val ann = d.annotations.firstOrNull { it.type.classFqName?.asString() == GO_NAME } ?: return null
+            val ann = annotation(d) ?: return null
+            if (!d.isEffectivelyExternal()) return null
             return from(ann)
         }
 
-        private fun from(ann: IrConstructorCall): GoStub {
+        /** The `@gokotlin.GoName` annotation written on [d], stub or user code. */
+        fun annotation(d: IrDeclaration): IrConstructorCall? = d.annotations.firstOrNull { it.type.classFqName?.asString() == GO_NAME }
+
+        /** The value of the argument [name] of the `@GoName` call [ann]: null when it is left to its default. */
+        fun argument(ann: IrConstructorCall, name: String): Any? {
             val callee = ann.symbol.owner
-            fun arg(name: String): Any? = callee.parameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { (ann.arguments.getOrNull(it) as? IrConst)?.value }
+            return callee.parameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { (ann.arguments.getOrNull(it) as? IrConst)?.value }
+        }
+
+        private fun from(ann: IrConstructorCall): GoStub {
+            fun arg(name: String): Any? = argument(ann, name)
             fun str(name: String) = arg(name) as? String ?: ""
             fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
             return GoStub(

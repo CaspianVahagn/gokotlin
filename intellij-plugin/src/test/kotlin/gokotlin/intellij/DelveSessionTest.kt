@@ -29,7 +29,7 @@ class DelveSessionTest {
 
     @Test
     fun `line breakpoint stops at Main_kt 20, next goes to 21, locals have the Kotlin names, a later breakpoint stops at 22`() {
-        val gokt = repo.resolve("cli/build/install/gokt/bin/gokt")
+        val gokt = repo.resolve("cli/build/install/gokt/bin/gokt-jvm")
         val dlv = onPath("dlv") || Files.isExecutable(Path.of(System.getProperty("user.home"), "go/bin/dlv"))
         assumeTrue("gokt is not installed (./gradlew :cli:installDist), dlv or go is missing: SKIP", Files.isExecutable(gokt) && onPath("go") && dlv)
 

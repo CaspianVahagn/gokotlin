@@ -30,7 +30,8 @@ compiler/driver           wires bridge + backend, writes .go, runs gofmt / gokt-
 stdlib/                   gokotlin stdlib in Kotlin (kotlin.* package, stdlib-compilation mode)
 rt/                       Go module: runtime support (Throwable, helpers)
 bind/                     Go module: gokt-bind (Go package API -> JSON)
-cli/                      `gokt` command (build, run, init, debug)
+cli/                      JVM CLI `gokt-jvm` (build, run, init, debug); `gokotlin.cli.MainKt` is also what the Gradle plugin and the native `gokt` start
+launcher/                 gokotlin sources of the native `gokt` launcher (P-51, ADR-0033); gokt/ is its generated Go, committed (`./gradlew launcherSync`, gate `launcherCheck`)
 gradle-plugin/            gokotlin Gradle plugin (standalone build, included via pluginManagement; ADR-0026)
 scripts/                  release dry run, JitPack pre-warm, GitHub release (docs/release.md)
 tests/golden|debug|interop|e2e, tests/runner
@@ -50,7 +51,8 @@ tests/golden|debug|interop|e2e, tests/runner
 ./gradlew goldenTest            # all golden + debug cases (S0-06); -Pcase=<name> for one; -PupdateGolden to rewrite .go
 ./gradlew e2eTest               # tests/e2e apps via gokt build + go test (S5-10)
 ./gradlew -p gradle-plugin check   # TestKit tests of the Gradle plugin (needs :cli:installDist; not part of `check`)
-./gradlew releaseDryRun         # publish to mavenLocal + temp Go proxy + scaffold from them (S8-10)
+./gradlew releaseDryRun         # publish to mavenLocal + temp Go proxy + native gokt + scaffold from them (S8-10, P-51)
+./gradlew launcherCheck         # gokt/ up to date, launcher tests, launcher = JVM CLI, downloads from a local mirror (part of check)
 ./gradlew check                 # build + goldenTest
 ./gradlew :compiler:driver:irDump -Pfiles=path/to/x.kt   # IR dump for debugging (S0-02)
 (cd rt && go vet ./... && go test ./...)

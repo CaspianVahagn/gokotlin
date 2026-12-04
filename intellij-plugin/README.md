@@ -45,7 +45,7 @@ To try it without touching your own IDE, start a sandbox instead: `mise exec -- 
 If `go` comes from mise only, an IDE started from the desktop or Toolbox does not see it. Start the IDE from a shell with mise active
 instead, e.g. `mise exec -- ~/.local/share/JetBrains/Toolbox/apps/intellij-idea/bin/idea.sh`.
 
-Settings | Tools | gokotlin | `gokt executable`: leave it empty to use `cli/build/install/gokt/bin/gokt` of the checkout above the project, or
+Settings | Tools | gokotlin | `gokt executable`: leave it empty to use `cli/build/install/gokt/bin/gokt-jvm` of the checkout above the project, or
 `gokt` on PATH. Set it when the project is not inside this repository.
 
 ## Try it

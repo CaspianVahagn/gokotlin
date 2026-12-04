@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# The gate check of the native gokt launcher (P-51, ADR-0033): `./gradlew launcherCheck`, or this script after `./gradlew :cli:installDist :cli:classpathManifest`.
+#
+#  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
+#  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass
+#  3. `gokt init` of the launcher writes the same files and prints the same text as the JVM CLI
+#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
+#  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
+#     a damaged jar is refused, --no-download refuses to fetch a JDK
+#
+# Needs a JDK 25 (JAVA_HOME or PATH) for the JVM CLI that it compares with, and Go 1.27. Nothing leaves the machine.
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+jvm=$repo/cli/build/install/gokt
+# the manifest of the version that launcher/ is generated for (a dry run leaves manifests of other versions in the build directory)
+mfver=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$repo/launcher/src/main/kotlin/Build.kt")
+manifest=$repo/cli/build/generated/classpath/cli-$mfver-classpath.txt
+[ -x "$jvm/bin/gokt-jvm" ] && [ -f "$manifest" ] || { echo "check-launcher: run ./gradlew :cli:installDist :cli:classpathManifest first" >&2; exit 2; }
+command -v go >/dev/null || { echo "check-launcher: go not found on PATH" >&2; exit 2; }
+if [ -z "${JAVA_HOME:-}" ]; then command -v java >/dev/null || { echo "check-launcher: set JAVA_HOME to a JDK 25" >&2; exit 2; }; fi
+realjava=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-launcher-check.XXXXXX")
+mirror_pid=
+cleanup() { [ -n "$mirror_pid" ] && kill "$mirror_pid" 2>/dev/null || true; chmod -R u+w "$work" 2>/dev/null || true; [ -n "${KEEP:-}" ] || rm -rf "$work"; }
+trap cleanup EXIT
+echo "check-launcher: working in $work"
+step() { echo "== $*"; }
+die() { echo "check-launcher: FAIL: $*" >&2; exit 1; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+
+step "1/5 gokt/ is up to date"
+"$repo/scripts/launcher-sync.sh" --check
+
+step "2/5 the workspace: rt, bind and gokt build together; gokt/ vets and builds; launcher unit tests"
+(cd "$repo" && go list -m all >/dev/null)
+(cd "$repo/rt" && go vet ./...)
+(cd "$repo/bind" && go vet ./... && go test ./...)
+[ -z "$(cd "$repo/gokt" && gofmt -l .)" ] || die "gokt/ is not gofmt-clean"
+(cd "$repo/gokt" && go vet ./... && go build -o /dev/null ./...)
+mkdir -p "$work/bin"
+(cd "$repo" && go build -o "$work/bin/gokt" ./gokt && go build -o "$work/bin/mirror" scripts/launcher-mirror.go)
+gokt=$work/bin/gokt
+# the tests run on the JVM compiler, independent of the launcher that is under test
+(cd "$repo/launcher" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | grep -v '^gokt: bind cache' | tail -3)
+
+# a project that builds against the checkout (--local-rt), the same one for the JVM CLI and the launcher
+scaffold() { # <dir> <program source>
+  env -u GOKT_HOME "$jvm/bin/gokt-jvm" init "$1" --module example.com/p --local-rt "$repo/rt" >/dev/null
+  printf 'plugins { id("io.github.caspianvahagn.gokotlin") version "%s" }\n' "$mfver" > "$1/build.gradle.kts"
+  printf '%s\n' "$2" > "$1/src/main/kotlin/Main.kt"
+}
+
+step "3/5 gokt init: same files, same text as the JVM CLI"
+mkdir -p "$work/init/jvm" "$work/init/native"
+for variant in "--module example.com/demo" "" "--name Shop --gokt-version 0.3.0 --maven-local" "--local-rt $repo/rt --module example.com/demo"; do
+  rm -rf "$work/init/jvm/demo" "$work/init/native/demo"
+  # shellcheck disable=SC2086
+  (cd "$work/init/jvm" && "$jvm/bin/gokt-jvm" init demo $variant >"$work/init/jvm.out" 2>"$work/init/jvm.err"; echo $? >"$work/init/jvm.rc")
+  # shellcheck disable=SC2086
+  (cd "$work/init/native" && env -u JAVA_HOME PATH=/usr/bin:/bin "$gokt" init demo $variant >"$work/init/native.out" 2>"$work/init/native.err"; echo $? >"$work/init/native.rc")
+  sed -i "s#$work/init/jvm#X#g" "$work/init/jvm.out" "$work/init/jvm.err"; sed -i "s#$work/init/native#X#g" "$work/init/native.out" "$work/init/native.err"
+  for f in rc out err; do cmp -s "$work/init/jvm.$f" "$work/init/native.$f" || { diff "$work/init/jvm.$f" "$work/init/native.$f" >&2 || true; die "gokt init $variant: $f differs"; }; done
+  diff -r "$work/init/jvm/demo" "$work/init/native/demo" || die "gokt init $variant: the files differ"
+  [ "$(cd "$work/init/jvm/demo" && find . -type f -perm -u+x | sort)" = "$(cd "$work/init/native/demo" && find . -type f -perm -u+x | sort)" ] || die "gokt init $variant: the executable files differ"
+done
+# a non-empty directory and a bad --local-rt: the same refusal
+for variant in "--module a/b" "--local-rt /nonexistent"; do
+  for who in jvm native; do
+    rm -rf "$work/init/$who/full"; mkdir -p "$work/init/$who/full" && : > "$work/init/$who/full/x"
+    if [ $who = jvm ]; then cmd=("$jvm/bin/gokt-jvm"); else cmd=("$gokt"); fi
+    # shellcheck disable=SC2086
+    (cd "$work/init/$who" && "${cmd[@]}" init full $variant >"$who.out" 2>"$who.err"; echo $? >"$who.rc") || true
+    sed -i "s#$work/init/$who#X#g" "$work/init/$who/$who.out" "$work/init/$who/$who.err"
+  done
+  for f in rc out err; do cmp -s "$work/init/jvm/jvm.$f" "$work/init/native/native.$f" || die "gokt init $variant (refused): $f differs"; done
+done
+echo "   init: identical"
+
+step "4/5 build, run, bind through the launcher = the JVM CLI; signals are forwarded"
+prog='import go.os.exit
+fun main() {
+    println("args=" + go.os.args.drop(1).joinToString(","))
+    exit(3)
+}'
+scaffold "$work/p/jvm" "$prog"; cp -R "$work/p/jvm" "$work/p/native"
+viajvm() { (cd "$work/p/jvm" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" "$@"); }
+vialauncher() { (cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" "$@"); }
+run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit code
+  local n=$1; shift
+  set +e
+  viajvm "$@" >"$work/$n.jvm.out" 2>"$work/$n.jvm.err"; echo $? >"$work/$n.jvm.rc"
+  vialauncher "$@" >"$work/$n.nat.out" 2>"$work/$n.nat.err"; echo $? >"$work/$n.nat.rc"
+  set -e
+  sed -i "s#$work/p/jvm#P#g" "$work/$n.jvm.out" "$work/$n.jvm.err"; sed -i "s#$work/p/native#P#g" "$work/$n.nat.out" "$work/$n.nat.err"
+  grep -v '^gokt: bind cache' "$work/$n.jvm.err" >"$work/$n.jvm.err2" || true; grep -v '^gokt: bind cache' "$work/$n.nat.err" >"$work/$n.nat.err2" || true
+  for f in rc out err2; do cmp -s "$work/$n.jvm.$f" "$work/$n.nat.$f" || { diff "$work/$n.jvm.$f" "$work/$n.nat.$f" >&2 || true; die "gokt $*: $f differs between the JVM CLI and the launcher"; }; done
+  echo "   gokt $*: rc=$(cat "$work/$n.nat.rc"), same output"
+}
+run_both build build --no-cache
+diff -r "$work/p/jvm/gen" "$work/p/native/gen" || die "gen/ differs"
+run_both again build
+run_both run run -- a b
+# `go run` turns the program's exit status 3 into its own exit code 1 ("exit status 3" on stderr): the launcher must pass that on as it is
+[ "$(cat "$work/run.nat.rc")" = 1 ] && grep -qx 'args=a,b' "$work/run.nat.out" && grep -q 'exit status 3' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
+run_both bind bind
+run_both bad build --nope
+[ "$(cat "$work/bad.nat.rc")" = 2 ] || die "a usage error must exit 2"
+printf 'fun main() { val x: Int = "no" }\n' > "$work/p/jvm/src/main/kotlin/Main.kt"; cp "$work/p/jvm/src/main/kotlin/Main.kt" "$work/p/native/src/main/kotlin/Main.kt"
+run_both broken build
+[ "$(cat "$work/broken.nat.rc")" = 1 ] || die "a compile error must exit 1"
+run_both clean clean
+[ ! -e "$work/p/native/gen" ] || die "clean left gen/"
+
+# a fake JDK 25 whose java prints how it was started and ends on a signal: `gokt debug` (and with it every delegated command) hands the arguments, the environment and the signals on
+fake=$work/fakejdk; mkdir -p "$fake/bin" "$work/jvmhome/lib"
+printf 'JAVA_VERSION="25.0.0"\n' > "$fake/release"; : > "$work/jvmhome/lib/b.jar"; : > "$work/jvmhome/lib/a.jar"
+cat > "$fake/bin/java" <<'JAVA'
+#!/bin/sh
+trap 'echo got-signal; exit 42' INT TERM
+echo "java $*"
+echo "JAVA_HOME=$JAVA_HOME GOKT_BIND=$GOKT_BIND"
+echo ready
+while true; do sleep 0.1; done
+JAVA
+chmod +x "$fake/bin/java"
+# a background job of a non-interactive shell ignores SIGINT, and the fake java would inherit that: reset it with perl (when there is none, only SIGTERM is tested)
+sigs=TERM; command -v perl >/dev/null && sigs="INT TERM"
+for sig in $sigs; do
+  : > "$work/sig.out"; rm -f "$work/sig.rc"
+  (set +e; cd "$work/p/native"; env -u JAVA_HOME GOKT_JAVA_HOME="$fake" GOKT_JVM_HOME="$work/jvmhome" GOKT_BIND=/x/bind \
+      perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' "$gokt" debug --listen 127.0.0.1:0 --break Main.kt:1 -- "x y" >"$work/sig.out" 2>"$work/sig.err"; echo $? >"$work/sig.rc") &
+  pid=$!
+  for _ in $(seq 100); do grep -q '^ready$' "$work/sig.out" && break; sleep 0.1; done
+  grep -q '^ready$' "$work/sig.out" || die "the fake java did not start: $(cat "$work/sig.err")"
+  launcher=$(pgrep -P "$pid" -f 'gokt debug' | head -1)
+  [ -n "$launcher" ] || die "the launcher process was not found"
+  kill -$sig "$launcher"
+  for _ in $(seq 100); do [ -s "$work/sig.rc" ] && break; sleep 0.1; done
+  [ -s "$work/sig.rc" ] || { kill -KILL "$launcher" 2>/dev/null || true; die "SIG$sig did not end the launcher"; }
+  wait "$pid" || true
+  [ "$(cat "$work/sig.rc")" = 42 ] && grep -q '^got-signal$' "$work/sig.out" || die "SIG$sig did not reach the JVM (exit $(cat "$work/sig.rc"))"
+done
+grep -qx "java -cp $work/jvmhome/lib/a.jar:$work/jvmhome/lib/b.jar gokotlin.cli.MainKt debug --listen 127.0.0.1:0 --break Main.kt:1 -- x y" "$work/sig.out" || { cat "$work/sig.out" >&2; die "the JVM was started with other arguments"; }
+grep -qx "JAVA_HOME=$fake GOKT_BIND=/x/bind" "$work/sig.out" || die "JAVA_HOME or GOKT_BIND did not reach the JVM"
+echo "   SIGINT and SIGTERM are forwarded; classpath, arguments and environment as expected"
+
+step "5/5 no JDK on the machine: JDK and compiler jars from a local mirror, checksums, nothing downloaded twice"
+mir=$work/mirror; mkdir -p "$mir/jdk"
+"$work/bin/mirror" build "$manifest" "$jvm/lib" "$mir"
+# a stand-in Temurin archive: a JDK 25 whose bin/java starts the machine's real JDK (a real 200 MB archive would only slow the gate down)
+rm -rf "$work/jdkroot" && mkdir -p "$work/jdkroot/jdk-25.0.0+0/bin"
+printf 'JAVA_VERSION="25.0.0"\n' > "$work/jdkroot/jdk-25.0.0+0/release"
+printf '#!/bin/sh\nexec "$REAL_JAVA_HOME/bin/java" "$@"\n' > "$work/jdkroot/jdk-25.0.0+0/bin/java"; chmod +x "$work/jdkroot/jdk-25.0.0+0/bin/java"
+tar -C "$work/jdkroot" -czf "$mir/jdk/OpenJDK25U-fake.tar.gz" jdk-25.0.0+0
+printf '%s  OpenJDK25U-fake.tar.gz\n' "$(sha "$mir/jdk/OpenJDK25U-fake.tar.gz")" > "$mir/jdk/OpenJDK25U-fake.tar.gz.sha256.txt"
+"$work/bin/mirror" serve "$mir" "$work/requests.log" "$work/addr" & mirror_pid=$!
+for _ in $(seq 50); do [ -s "$work/addr" ] && break; sleep 0.1; done
+[ -s "$work/addr" ] || die "the mirror did not start"
+base=http://$(cat "$work/addr")
+gobin=$(dirname "$(command -v go)")
+if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK part is skipped)"; else
+  scaffold "$work/q" "fun main() { println(\"hello\") }"
+  nojdk() { (cd "$work/q" && env -i HOME="$work/h" PATH="$gobin:/usr/bin:/bin" GOWORK=off GOKT_HOME="$work/ghome" GOKT_MAVEN_URL="$base" GOKT_JDK_URL="$base/jdk/OpenJDK25U-fake.tar.gz" \
+      GOKT_BIND_DIR="$repo/bind" REAL_JAVA_HOME="$realjava" "$@"); }
+  # --no-download: no JDK, no download, a clear refusal and nothing in the cache
+  if nojdk "$gokt" --no-download build >"$work/nd.out" 2>"$work/nd.err"; then die "--no-download built without a JDK"; fi
+  grep -q 'downloads are off' "$work/nd.err" || die "--no-download: unexpected message: $(cat "$work/nd.err")"
+  [ ! -e "$work/ghome/jdk" ] && [ ! -s "$work/requests.log" ] || die "--no-download downloaded something"
+  nojdk "$gokt" doctor >"$work/doctor.out" 2>&1 || true; grep -q 'no JDK 25 found' "$work/doctor.out" || die "doctor did not report the missing JDK: $(cat "$work/doctor.out")"
+  # a damaged jar is refused and leaves nothing behind
+  victim=$(find "$mir/org" -name 'kotlin-stdlib-*.jar' | head -1); cp "$victim" "$work/victim.orig"; printf 'x' >> "$victim"
+  if nojdk "$gokt" build >"$work/bad.out" 2>"$work/bad.err"; then die "a jar with a wrong checksum was accepted"; fi
+  grep -q 'checksum' "$work/bad.err" || die "no checksum message: $(cat "$work/bad.err")"
+  grep -q 'downloading Temurin JDK 25' "$work/bad.err" || die "the JDK was not downloaded first: $(cat "$work/bad.err")"
+  [ -f "$work/ghome/jdk/temurin-25/.gokt-complete" ] || die "the verified JDK is not in place"
+  ls "$work/ghome/jars" >/dev/null 2>&1 && [ -e "$work/ghome/jars/$mfver" ] && die "a damaged download left $mfver in the cache"
+  cp "$work/victim.orig" "$victim"
+  # the real run: downloads the JDK and the jars, builds
+  : > "$work/requests.log"
+  nojdk "$gokt" build >"$work/dl.out" 2>"$work/dl.err" || { cat "$work/dl.err" >&2; die "the build with downloads failed"; }
+  grep -q 'fetching the compiler' "$work/dl.err" && ! grep -q 'downloading Temurin' "$work/dl.err" || die "unexpected download messages (the JDK is in place already): $(head -3 "$work/dl.err")"
+  [ -f "$work/q/gen/cmd/q/Main.go" ] || [ -n "$(find "$work/q/gen" -name '*.go' | head -1)" ] || die "the build produced no gen/"
+  [ -f "$work/ghome/jdk/temurin-25/.gokt-complete" ] && [ -f "$work/ghome/jars/$mfver/.gokt-complete" ] || die "the toolchain cache is incomplete"
+  first=$(wc -l < "$work/requests.log"); [ "$first" -gt 5 ] || die "expected downloads, the mirror saw $first requests"
+  # a second run downloads nothing
+  nojdk "$gokt" build --no-cache >"$work/dl2.out" 2>"$work/dl2.err" || { cat "$work/dl2.err" >&2; die "the second build failed"; }
+  [ "$(wc -l < "$work/requests.log")" = "$first" ] || die "the second run downloaded again: $(tail -3 "$work/requests.log")"
+  ! grep -q 'downloading' "$work/dl2.err" || die "the second run says it downloads"
+  nojdk "$gokt" doctor >"$work/doctor2.out" 2>&1 || true
+  grep -q "gokotlin $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
+  echo "   downloaded $first files from the mirror once; the second run: 0 downloads"
+fi
+echo "check-launcher: OK"

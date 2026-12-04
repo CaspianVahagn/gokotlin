@@ -47,7 +47,7 @@ class TourFixture private constructor(val dir: Path, val process: Process, val s
 
         /** Null (the test is skipped through [assumeTrue]) when the tools are missing. [attach] runs before the first `continue`: register the breakpoints there. */
         fun start(): TourFixture {
-            val gokt = repo.resolve("cli/build/install/gokt/bin/gokt")
+            val gokt = repo.resolve("cli/build/install/gokt/bin/gokt-jvm")
             val dlv = onPath("dlv") || Files.isExecutable(Path.of(System.getProperty("user.home"), "go/bin/dlv"))
             assumeTrue("gokt is not installed (./gradlew :cli:installDist), dlv or go is missing: SKIP", Files.isExecutable(gokt) && onPath("go") && dlv)
 

@@ -181,7 +181,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-34 | Coroutines 7: `context.Context` into Go library calls | P-29, P-19 | scout |
 | [x] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33, P-36 | scout |
 | [x] | P-36 | Codegen papercuts from the coroutine work: trailing `return` (Q255), `Nothing` results (Q257), Unit branch as a value (Q258) | P-28 | scout |
-| [ ] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors when exporting (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
+| [x] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors when exporting (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
 | [ ] | P-38 | Export 2: default parameters, `@GoOverloads` (S6.3) | P-37, ADR-0030 #9 | scout |
 | [ ] | P-39 | Export 3: `@Throws` -> `(T, error)` wrappers (S6.4) | P-37, ADR-0030 #5 #6 | scout |
 | [ ] | P-40 | Export 4: constructors, properties, interfaces, sealed, collections, nullables, `MutableList` (S6.5, Q64) | P-37, ADR-0030 #7 #12 #15 | scout |
@@ -195,4 +195,13 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
 | [x] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 accepted: Gradle persistent worker first; from P-04) | P-04 | research → scout |
 | [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
-| [ ] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
+| [x] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
+| [ ] | P-60 | Go package imports with `as` aliases and qualified Go names are not bound (found by P-51) | — | scout |
+| [ ] | P-61 | `fun main(args: Array<String>)` generates invalid Go (found by P-51) | — | scout |
+| [ ] | P-62 | `String` / `Char` / collection functions that programs use are missing: `removePrefix`, `substringBefore`, `any`, `isLetterOrDigit`, `ArrayList`, ... (found by P-51) | — | scout |
+| [ ] | P-63 | `List + List` is a `List<Any>`: `plus(Iterable)` is missing (found by P-51) | — | drone |
+| [ ] | P-64 | Values of named Go integer types (`os.FileMode`, `time.Duration`) cannot be made from a number (found by P-51) | P-47 | scout |
+| [ ] | P-65 | Writing Go struct fields of slice and function type: `cmd.Env = list`, `Client.CheckRedirect` (found by P-51) | P-47 | scout |
+| [ ] | P-66 | A named Go type with value-receiver methods is not a subtype of the Go interface it satisfies: `syscall.Signal` is not an `os.Signal` (found by P-51) | — | scout |
+| [ ] | P-67 | `!!` on a smart-cast non-null value is `error: unsupported` instead of a warning (found by P-51) | — | drone |
+| [ ] | P-68 | A Go slice parameter cannot take `null`: `hash.Hash.Sum(nil)` (found by P-51) | — | drone |

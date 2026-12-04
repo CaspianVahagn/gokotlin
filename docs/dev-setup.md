@@ -43,7 +43,15 @@ mise exec -- scripts/bench-build.sh   # build benchmark (P-04): gin_sqlite cold 
 mise exec -- scripts/bench-gradle-worker.sh   # edit-build loop of the Gradle plugin (P-49): ./gradlew goktBuild with the warm compiler process and with a JVM per task (needs :cli:installDist)
 ```
 
-The `gokt` command (`./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt`; `gokt --help` prints the same table):
+Two programs answer to `gokt` (P-51, [ADR-0033](adr/0033-native-gokt-launcher.md)): the **native launcher** (`go install ./gokt`, a Go binary written in gokotlin from `launcher/`; it needs no JVM for `init`, `clean`, `doctor`, `--version`, `--help`, and fetches a JDK 25 and the compiler jars for the rest) and the **JVM CLI** (`./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm`; the script that the launcher starts, and the one the checkout's tests, the Gradle plugin tests and the IntelliJ plugin use). In a checkout, point the launcher at the JVM CLI you just built: `GOKT_JVM_HOME=$PWD/cli/build/install/gokt gokt build` (it also finds the checkout's `bind/`). Both print the same `--help`:
+
+```bash
+./gradlew launcherSync   # regenerate gokt/ (the committed generated Go) and the two generated Kotlin files of launcher/ after changing launcher/ or cli/.../CommandTable.kt
+./gradlew launcherCheck  # the gate: gokt/ is up to date, go vet, launcher tests, launcher = JVM CLI (init, build, run, bind, clean, signals), downloads from a local mirror
+(cd gokt && go vet ./... && go build -o /dev/null ./...)   # go build ./... in gokt/ would leave a binary there
+```
+
+`gokt` (either one):
 
 ```
 gokt init [dir] [--module <path>] [--name <app>] [--force] [--local-rt <checkout>/rt]   create a project

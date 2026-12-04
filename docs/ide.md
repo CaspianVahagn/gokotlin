@@ -73,7 +73,7 @@ Without the Gradle plugin the old way still works inside this repository: module
 
 The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note of S8-06) cannot show the IDE. Reproduce with a scaffold from this checkout:
 
-1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
+1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
 2. IntelliJ: File | Open `/tmp/gk-sample`, import as a Gradle project with the Gradle JVM = Temurin 25. Do not click "Configure Kotlin in project".
 3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. Run **goktStubs** once and sync Gradle.
 4. Set the module SDK of `gk-sample.main` to `<No SDK>` (Q224).
@@ -137,7 +137,7 @@ After `./gradlew ideStubs` and a Gradle sync (expect a longer sync: 157 modules;
 ./gradlew -p intellij-plugin runIde              # sandbox IDE (needs a display)
 ```
 
-Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; conditions, log points, method / exception breakpoints, step filters, renderers and Go-syntax evaluation are S8-11 (docs/debugging.md, "IntelliJ debugger", ADR-0027). The plugin also clears the module SDK of the `ide-*` / `stdlib` modules after each sync (S8-13, above).
+Setting: Settings | Tools | gokotlin | `gokt executable` (empty = `cli/build/install/gokt/bin/gokt-jvm` above the project, else `gokt` on PATH). Run configuration type **gokotlin** (project directory with `go.mod`, program arguments); the `fun main` gutter icons create it. Known limits: ADR-0012 ("Limits"): the "Configure Kotlin in project" banner cannot be suppressed by the plugin (keep refusing it); the Kotlin plugin's own run marker may show beside ours; conditions, log points, method / exception breakpoints, step filters, renderers and Go-syntax evaluation are S8-11 (docs/debugging.md, "IntelliJ debugger", ADR-0027). The plugin also clears the module SDK of the `ide-*` / `stdlib` modules after each sync (S8-13, above).
 
 ### Manual verification (S8-09, verified by the user 2026-12-02 in IntelliJ IDEA 2026.2: all steps pass)
 

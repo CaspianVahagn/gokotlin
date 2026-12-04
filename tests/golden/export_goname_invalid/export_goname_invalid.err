@@ -1,0 +1,8 @@
+export_goname_invalid.kt:5:1: error: @GoName("parse"): not an exported Go identifier, it must start with an upper case letter
+export_goname_invalid.kt:8:1: error: @GoName("type"): a Go keyword
+export_goname_invalid.kt:11:1: error: @GoName("Not-Go"): not a Go identifier (letters, digits and _)
+export_goname_invalid.kt:14:1: error: @GoName needs the Go name: @GoName("ParseUser")
+export_goname_invalid.kt:21:1: error: @GoName("Same") is already the Go name of `first`
+export_goname_invalid.kt:23:1: error: @GoName: pkg, recv are for the generated Go binding stubs; user code writes only the name: @GoName("ParseUser")
+export_goname_invalid.kt:26:1: warning: @GoName("Hidden") has no effect: the declaration is not exported
+export_goname_invalid.kt:34:5: error: @GoName("Title"): an override has the Go name of the member it overrides

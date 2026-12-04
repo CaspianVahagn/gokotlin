@@ -1,0 +1,1 @@
+export_name_clash.kt:5:1: error: exported `counter` would be `Counter_2` in Go because `Counter` is taken by another declaration: name one of them with @GoName

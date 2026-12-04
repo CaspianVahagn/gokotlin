@@ -1,0 +1,3 @@
+export_overload_unnamed.kt:3:1: error: exported overload `show` has the Go names Show_Int, Show_String: name all but one with @GoName
+export_overload_unnamed.kt:12:5: error: exported overload `print` has the Go names Print_Int, Print_String: name all but one with @GoName
+export_overload_unnamed.kt:17:12: error: exported overload constructor of `Point` has the Go names NewPoint_2, NewPoint_1: name all but one with @GoName

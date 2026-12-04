@@ -30,7 +30,18 @@ mise install                                   # Temurin 25
 mise exec -- ./gradlew build :cli:installDist  # compile + unit tests, then the gokt command
 ```
 
-`gokt` is `cli/build/install/gokt/bin/gokt`. Put it on `PATH` or call it by path. It starts a JVM, so `java` (JDK 25) must be found: use a shell with mise activated, or set `JAVA_HOME` once:
+### Install `gokt` (needs only Go 1.27)
+
+```bash
+go install github.com/CaspianVahagn/gokotlin/gokt@v0.2.0      # or a binary of the GitHub release; from a checkout: go install ./gokt
+gokt init demo && cd demo && gokt run                          # the first build fetches Temurin 25 (if no JDK 25 is found), the compiler jars and gokt-bind into ~/.gokt
+```
+
+`gokt` is a Go binary written in gokotlin (`launcher/`); `gokt init`, `clean`, `doctor` and `--version` run without a JVM, `build`, `run`, `test`, `bind` and `debug` start the compiler on a JDK 25 that it finds (`GOKT_JAVA_HOME`, `JAVA_HOME`, `PATH`) or downloads, with the compiler of the version your `build.gradle.kts` pins. `gokt doctor` shows what it found. Details: [docs/release.md](docs/release.md#the-native-launcher-p-51), [ADR-0033](docs/adr/0033-native-gokt-launcher.md).
+
+### From a checkout (development)
+
+The JVM CLI is `cli/build/install/gokt/bin/gokt-jvm`. Put it on `PATH` or call it by path. It starts a JVM, so `java` (JDK 25) must be found: use a shell with mise activated, or set `JAVA_HOME` once:
 
 ```bash
 export JAVA_HOME=$(mise -C /path/to/gokotlin where java)
@@ -57,7 +68,7 @@ fun main() {
     for (n in names) println("hello, $n")
 }
 EOF
-/path/to/gokotlin/cli/build/install/gokt/bin/gokt run
+/path/to/gokotlin/cli/build/install/gokt/bin/gokt-jvm run   # or the native launcher: GOKT_JVM_HOME=/path/to/gokotlin/cli/build/install/gokt gokt run
 ```
 
 Output:

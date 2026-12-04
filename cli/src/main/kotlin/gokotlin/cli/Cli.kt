@@ -98,7 +98,7 @@ object Cli {
     private fun buildCommand(name: String, p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, programOut: OutputStream?, env: Map<String, String>): Int {
         val transitive = bindTransitive(p)
         val debug = name == "debug" || p.has("--debug")
-        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive, env = env, tests = name == "test" || p.has("--tests"))
+        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive, env = env, tests = name == "test" || p.has("--tests"), exportCheck = p.has("--export-check"))
         if (outcome.exitCode != 0) return outcome.exitCode
         val layout = outcome.layout!!
         return when (name) {

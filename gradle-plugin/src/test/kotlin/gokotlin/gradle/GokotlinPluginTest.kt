@@ -283,7 +283,7 @@ class GokotlinPluginTest {
 
     /** `gokt build` of the installed distribution, as a user runs it from the shell (no Gradle involved). */
     private fun gokt(project: File, vararg args: String): Pair<Int, String> {
-        val p = ProcessBuilder(goktHome.resolve("bin/gokt").path, *args).directory(project).redirectErrorStream(true).also {
+        val p = ProcessBuilder(goktHome.resolve("bin/gokt-jvm").path, *args).directory(project).redirectErrorStream(true).also {
             it.environment().putAll(mapOf("GOKT_BIND_DIR" to repo.resolve("bind").path, "GOPROXY" to "off", "GOFLAGS" to "-mod=mod"))
             it.environment().remove("GOKT_BIND"); it.environment().remove("GOKT_BIND_TRANSITIVE")
         }.start()

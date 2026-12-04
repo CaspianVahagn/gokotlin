@@ -1,4 +1,4 @@
-// private overloads are mangled by their parameter types; public ones too (S6 will require @GoName)
+// private overloads are mangled by their parameter types; public ones too in a normal build (export mode wants @GoName, P-37: export_overload_unnamed)
 private fun parse(s: String): String = "str:$s"
 
 private fun parse(n: Int): Int = n * 2
