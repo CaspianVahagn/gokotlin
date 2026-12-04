@@ -34,6 +34,7 @@ import (
 // same method set are left out (they would extend each other).
 // Implements entries are sorted by interface path, then viaPointer.
 func addImplements(out *model.Package, pkg *packages.Package) {
+	addImplementedBy(out, pkg)
 	ifaces := ifacesInScope(pkg)
 	if len(ifaces) == 0 {
 		return
@@ -64,6 +65,68 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 				t.Implements = append(t.Implements, model.Implements{Iface: in.name, ViaPointer: true})
 			}
 		}
+	}
+}
+
+// addImplementedBy records, on each exported non-generic interface I of P that has
+// methods, the exported defined non-struct, non-interface, non-generic types of the
+// packages that P imports directly whose value method set satisfies I, as
+// "<import path>.<Name>" sorted (P-66). A package that P imports cannot name I, so
+// its own Implements data lacks it (`syscall.Signal` is an `os.Signal`); the stub
+// generator turns this into the supertype when both packages are bound. A sealed
+// interface (unexported methods) cannot be satisfied from another package.
+func addImplementedBy(out *model.Package, pkg *packages.Package) {
+	var imports []*types.Package
+	for _, imp := range pkg.Imports {
+		if !hidden(imp.PkgPath) && imp.Types != nil {
+			imports = append(imports, imp.Types)
+		}
+	}
+	if len(imports) == 0 {
+		return
+	}
+	scope := pkg.Types.Scope()
+	for i := range out.Types {
+		t := &out.Types[i]
+		if t.Kind != "interface" || len(t.TypeParams) > 0 {
+			continue
+		}
+		named, ok := scope.Lookup(t.Name).Type().(*types.Named)
+		if !ok {
+			continue
+		}
+		it, ok := named.Underlying().(*types.Interface)
+		if !ok || it.NumMethods() == 0 || !it.IsMethodSet() {
+			continue
+		}
+		sealed := false
+		for m := 0; m < it.NumMethods(); m++ {
+			sealed = sealed || !it.Method(m).Exported()
+		}
+		if sealed {
+			continue
+		}
+		for _, p := range imports {
+			sc := p.Scope()
+			for _, n := range sc.Names() {
+				tn, ok := sc.Lookup(n).(*types.TypeName)
+				if !ok || !tn.Exported() || tn.IsAlias() {
+					continue
+				}
+				cand, ok := tn.Type().(*types.Named)
+				if !ok || cand.TypeParams().Len() > 0 {
+					continue
+				}
+				switch cand.Underlying().(type) {
+				case *types.Struct, *types.Interface:
+					continue
+				}
+				if types.Implements(cand, it) {
+					t.ImplementedBy = append(t.ImplementedBy, p.Path()+"."+n)
+				}
+			}
+		}
+		sort.Strings(t.ImplementedBy)
 	}
 }
 

@@ -87,6 +87,20 @@ func TestStdlibImplements(t *testing.T) {
 	}
 }
 
+// P-66: `syscall.Signal` satisfies `os.Signal`, but syscall cannot name it: the interface lists its implementers among the types of the packages it imports.
+func TestImplementedBy(t *testing.T) {
+	got := find(t, loadPkg(t, "os"), "Signal").ImplementedBy
+	if !reflect.DeepEqual(got, []string{"syscall.Signal"}) {
+		t.Errorf("os.Signal implementedBy = %v, want [syscall.Signal]", got)
+	}
+	// a struct (os.File) and an interface never are listed
+	for _, g := range find(t, loadPkg(t, "io"), "Writer").ImplementedBy {
+		if g == "os.File" {
+			t.Errorf("a struct is listed: %v", g)
+		}
+	}
+}
+
 func TestInterfaceImplementsExcludesSelfAndEqualSets(t *testing.T) {
 	for _, in := range find(t, loadPkg(t, "io"), "ReadWriter").Implements {
 		if in.Iface == "io.ReadWriter" {

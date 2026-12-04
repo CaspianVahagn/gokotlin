@@ -40,6 +40,12 @@ type Type struct {
 	// for interfaces the full exported method set including embedded methods.
 	Methods    []Method     `json:"methods,omitempty"`
 	Implements []Implements `json:"implements,omitempty"`
+	// ImplementedBy (interfaces only) lists the exported named non-struct types of
+	// the packages that this package imports directly whose value method set
+	// satisfies the interface (`os.Signal` is implemented by `syscall.Signal`):
+	// those packages cannot name the interface, so their own Implements data
+	// does not have it (P-66).
+	ImplementedBy []string `json:"implementedBy,omitempty"`
 }
 
 // Field is a struct field.

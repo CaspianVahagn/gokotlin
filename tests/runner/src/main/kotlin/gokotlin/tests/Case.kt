@@ -64,6 +64,8 @@ enum class FailKind(val label: String) {
     TRACE("trace"),
     STDOUT_DIFF("stdout diff"),
     DELVE("delve"),
+    /** Not in the flowchart: a SKIP turned into a FAIL by [StrictSkip] (P-05, CI). */
+    STRICT_SKIP("strict skip"),
 }
 
 class CaseResult(

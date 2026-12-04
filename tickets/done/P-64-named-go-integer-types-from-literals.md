@@ -25,3 +25,10 @@
 
 ## Notes
 Found in P-51: the stub of `io/fs.FileMode` has a zero-value constructor only and `ModePerm` (0777) as the one mask; `gokt init` writes `gradlew` with `ModePerm` (0755 below umask 022, where the JVM CLI writes exactly 0755), the extraction of the JDK takes the mode from the tar header (`fileInfo().mode()`), and a `Client` timeout needs `parseDuration("30s")`.
+
+## Completion note
+- Date: 2026-12-04
+- Summary: Stub of a named integer type: `constructor(Int|Long)` (Go conversion), `toInt()`/`toLong()`, `+ - * /`; backend `GoCalls` (`recv = "convert"`/`"operator"`). Golden `go_named_int`. ADR-0009 amendment, dialect.md. Q380, P-74.
+- Deviations: the criterion "`launcher/` uses the feature" is not done: the brief excluded `launcher/` (follow-up P-73, Q385). Form decided: constructor-like call `FileMode(0b110100100)`. `launcher/` not changed (P-73).
+- Findings / open questions added to docs/open-questions.md: Q380 to Q385. New tickets: P-73 to P-76.
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest interopTest`, `(cd bind && go vet ./... && go test ./...)`, `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` green; IDE probe on the new goldens shows no `e: file:` line.

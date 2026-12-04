@@ -324,14 +324,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return null
             // `suspend fun main()` is the plain `func main()` whose body runs in `rt.RunMain` (ADR-0029, P-27)
-            val sig = if (f.isSuspend && name != null && isProgramEntry(f, name)) Signature() else signature(f)
+            if (name == "main" && f.parent is IrFile && f.parameters.isNotEmpty() && !isProgramEntry(f, name) && (packages == null || packages.of(file.packageFqName.asString()).name == "main")) {
+                unsupported(f, "main with parameters other than `args: Array<String>` (Go's main has none; read the arguments with `args: Array<String>` or `go.os.args`, P-61)"); return null
+            }
+            // P-61: `fun main(args: Array<String>)` is `func main()` whose first statement is `args := os.Args[1:]`
+            val sig = if (name != null && isProgramEntry(f, name)) Signature() else signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
             if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
             val block = functionBody0(f, body)
             if (name == null) return null
-            return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block) else block, pos = pos(f))
+            return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block, programArgs(f)) else block, pos = pos(f))
         }
 
         /**
@@ -354,20 +358,35 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         /** The `main` of the program: the top-level function without parameters that [GoNaming] left called `main`. */
-        private fun isProgramEntry(f: IrSimpleFunction, goName: String): Boolean = goName == "main" && f.parent is IrFile && f.parameters.isEmpty() && (packages == null || packages.of(file.packageFqName.asString()).name == "main")
+        private fun isProgramEntry(f: IrSimpleFunction, goName: String): Boolean = goName == "main" && f.parent is IrFile && (f.parameters.isEmpty() || isArgsParameter(f)) && (packages == null || packages.of(file.packageFqName.asString()).name == "main")
 
         /**
          * `defer rt.Uncaught()` first in `main` (S4-02): an exception that nothing caught is reported as Kotlin does (`Exception in thread "main" ...`)
          * with exit status 2. It belongs to the function, so its `//line` is that of the declaration.
          */
-        private fun withUncaughtHandler(f: IrSimpleFunction, body: Block): Block {
+        private fun withUncaughtHandler(f: IrSimpleFunction, body: Block, args: List<GoStmt> = emptyList()): Block {
             val rt = Ident(imports.use(Templates.RT))
             val at = pos(f)
             val uncaught = Defer(Call(Selector(rt, "Uncaught"), pos = at), at)
-            if (!f.isSuspend) return body.copy(stmts = listOf<GoStmt>(uncaught) + body.stmts)
+            if (!f.isSuspend) return body.copy(stmts = listOf<GoStmt>(uncaught) + args + body.stmts)
             // `suspend fun main`: the body is the root coroutine, called with the context of the root scope
             val root = FuncLit(Signature(listOf(Param(GoNameRules.CTX, TypeMapper.contextType()))), body, at)
-            return Block(listOf(uncaught, ExprStmt(Call(Selector(rt, "RunMain"), listOf(root), pos = at), at)), at)
+            return Block(listOf(uncaught) + args + ExprStmt(Call(Selector(rt, "RunMain"), listOf(root), pos = at), at), at)
+        }
+
+        /** `main` with exactly one parameter of type `Array<String>`: the program arguments (P-61). */
+        private fun isArgsParameter(f: IrSimpleFunction): Boolean {
+            val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
+            return regular.size == f.parameters.size && regular.size == 1 && regular[0].varargElementType == null && TypeMapper.describe(regular[0].type) == "kotlin.Array" && (regular[0].type as? IrSimpleType)?.arguments?.singleOrNull()?.let { a -> (a as? IrTypeProjection)?.type?.let { TypeMapper.describe(it) } } == "kotlin.String"
+        }
+
+        /** `args := os.Args[1:]` for a `main(args)` that reads its parameter; nothing when it is unused (Go rejects an unused variable). */
+        private fun programArgs(f: IrSimpleFunction): List<GoStmt> {
+            val p = f.parameters.singleOrNull() ?: return emptyList()
+            if (p.symbol !in reads) return emptyList()
+            val at = pos(f)
+            val os = imports.use("os")
+            return listOf(Assign(listOf(Ident(local(p, p) ?: p.name.asString(), at)), ":=", listOf(Slice(Selector(Ident(os, at), "Args", at), lo = BasicLit.int(1L, at), pos = at)), at))
         }
 
         /** The Go signature of [f] without its receiver; [results] replaces the result list (a constructor returns the new object). */
@@ -1596,6 +1615,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 TypeMapper.isOpt(arg.type) -> Call(Selector(x, "Get", pos(c)), pos = pos(c))
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
                 TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type) -> Call(Selector(rt, "NotNil"), listOf(x), pos = pos(c))
+                // P-67: the operand is already known to be non-null (smart cast, elvis, null check); the frontend warns, the value is the operand
+                !arg.type.isMarkedNullable() -> x
                 else -> { unsupported(c, "!! on ${TypeMapper.describe(arg.type)}"); null }
             }
         }

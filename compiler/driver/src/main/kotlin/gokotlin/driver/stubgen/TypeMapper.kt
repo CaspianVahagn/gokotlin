@@ -23,6 +23,16 @@ class PackageIndex(packages: List<BindPackage>) {
     private val byPath: Map<String, BindPackage> = packages.associateBy { it.path }
     private val types: Map<Pair<String, String>, BindType> = packages.flatMap { p -> p.types.map { (p.path to it.name) to it } }.toMap()
 
+    /**
+     * P-66: the interfaces of the bound packages that a type of another bound package satisfies without that package being able to name them (`syscall.Signal` is an `os.Signal`):
+     * type (`syscall.Signal`) to its interfaces (`os.Signal`), sorted. Only interfaces that are bound count.
+     */
+    private val satisfied: Map<String, List<String>> = java.util.TreeMap<String, java.util.TreeSet<String>>().also { m ->
+        for (p in packages) for (t in p.types) for (impl in t.implementedBy) m.getOrPut(impl) { java.util.TreeSet() } += p.path + "." + t.name
+    }.mapValues { it.value.toList() }
+
+    fun interfacesSatisfiedBy(qualified: String): List<String> = satisfied[qualified].orEmpty()
+
     fun pkg(path: String): BindPackage? = byPath[path]
     fun type(pkg: String, name: String): BindType? = types[pkg to name]
     fun type(qualified: String): BindType? {
@@ -201,10 +211,24 @@ class TypeMapper(
         }
         "map" -> if (conv(t.key!!).isEmpty() && conv(t.elem!!).isEmpty()) "" else "!"
         "chan" -> if (conv(t.elem!!).isEmpty()) "" else "!"
-        "func" -> if (t.results.size <= 1 && t.params.all { conv(it.type).isEmpty() } && t.results.all { conv(it.type).isEmpty() }) "" else "!"
+        "func" -> funcConv(t)
         "array" -> "!"
         "interface", "struct", "typeparam" -> ""
         else -> "!"
+    }
+
+    /**
+     * A Go function type: `""` when Kotlin's function type is the same Go type, `fn:<params>><result>` (P-65) when a Kotlin lambda needs a wrapper (`http.Client.CheckRedirect`,
+     * `func(req *Request, via []*Request) error`): one token per parameter separated by `;`, then `>` and the token of the result. A parameter may be an `error` or a `[]byte`, the
+     * result an `error`; the wrapper converts the Go values that Go passes to the Kotlin ones and the result back. Anything else is `!`.
+     */
+    private fun funcConv(t: TypeRef): String {
+        if (t.results.size > 1 || t.variadic) return "!"
+        val ps = t.params.map { conv(it.type) }
+        val rs = t.results.map { conv(it.type) }
+        if (ps.all { it.isEmpty() } && rs.all { it.isEmpty() }) return ""
+        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" }) return "!"
+        return "fn:" + ps.joinToString(";") + ">" + rs.joinToString(";")
     }
 
     private fun named(t: TypeRef): String {

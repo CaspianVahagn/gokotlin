@@ -1,0 +1,76 @@
+# P-05 (ADR-0022): the gate on every push to master, and on a manual run. docs/ci.md explains the runner, the caches and how to re-run a step.
+# Woodpecker polls GitHub (no webhooks, no fork pull requests, no secrets; release stays manual, decision #4 b).
+# Runner: one Raspberry Pi 4 with 8 GB; one pipeline at a time (WOODPECKER_MAX_WORKFLOWS=1 on the agent). The caps are the flags of every Gradle call:
+# Gradle daemon and Kotlin daemon 2 GB, two workers. Steps run in order in one workspace; a failing step names the part of the gate that broke.
+# `build` already runs `:cli:test`, `:stdlib:checkStdlib` and the frontend-bridge checks, and (through :tests:runner:check) goldenTest, interopTest and launcherCheck:
+# the JVM step excludes the last three, which have their own steps, so no work runs twice (checked with --dry-run).
+
+when:
+  - event: push
+    branch: master
+  - event: manual
+
+volumes:
+  - /var/lib/woodpecker-cache/gradle:/root/.gradle
+  - /var/lib/woodpecker-cache/go-mod:/go/pkg/mod
+  - /var/lib/woodpecker-cache/go-build:/root/.cache/go-build
+  - /var/lib/woodpecker-cache/mise-data:/root/.local/share/mise
+  - /var/lib/woodpecker-cache/mise-bin:/root/.local/bin
+
+steps:
+  - name: toolchain
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- java -version
+      - go version
+
+  - name: gofmt
+    image: golang:1.27.2-bookworm
+    commands:
+      - test -z "$(gofmt -l rt bind)"
+
+  - name: rt
+    image: golang:1.27.2-bookworm
+    commands:
+      - cd rt && go vet ./... && go test -race ./...
+
+  - name: bind
+    image: golang:1.27.2-bookworm
+    commands:
+      - cd bind && go vet ./... && go test ./...
+
+  - name: build
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 build -x goldenTest -x interopTest -x launcherCheck
+
+  - name: goldens
+    image: golang:1.27.2-bookworm
+    environment:
+      GOKT_STRICT_SKIP: "1"
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - go install github.com/go-delve/delve/cmd/dlv@v1.27.2
+      - dlv version
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 goldenTest
+
+  - name: e2e-modules
+    image: golang:1.27.2-bookworm
+    commands:
+      - for d in tests/e2e/*/ tests/interop/*/; do if [ -f "$d/go.mod" ]; then (cd "$d" && go mod download) || exit 1; fi; done
+
+  - name: e2e
+    image: golang:1.27.2-bookworm
+    environment:
+      GOKT_STRICT_SKIP: "1"
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 e2eTest interopTest
+
+  - name: launcher
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 launcherCheck

@@ -101,7 +101,7 @@ fun main(args: Array<String>) {
     val root = Path.of(opt("--e2e") ?: "tests/e2e").toAbsolutePath()
     val bind = Path.of(opt("--bind") ?: "bind").toAbsolutePath()
     val only = opt("--case")?.takeIf { it.isNotBlank() }
-    val results = E2eRunner(root, bind, "--export-check" in args, "--determinism" in args).runAll(only)
+    val results = StrictSkip.apply(E2eRunner(root, bind, "--export-check" in args, "--determinism" in args).runAll(only), StrictSkip.enabled())
     if (only != null && results.isEmpty()) { System.err.println("no e2e project '$only' in $root"); kotlin.system.exitProcess(2) }
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)

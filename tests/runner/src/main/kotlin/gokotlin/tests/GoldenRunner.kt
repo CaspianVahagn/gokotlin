@@ -224,10 +224,10 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
     // several roots (golden + debug): one work directory per root, results concatenated in root order
-    val results = goldens.flatMapIndexed { i, g ->
+    val results = StrictSkip.apply(goldens.flatMapIndexed { i, g ->
         val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
         if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update, bindings = GoBindings(Path.of("bind").toAbsolutePath(), work.resolve("_bindings"))).runAll(only)
-    }
+    }, StrictSkip.enabled())
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)
 }

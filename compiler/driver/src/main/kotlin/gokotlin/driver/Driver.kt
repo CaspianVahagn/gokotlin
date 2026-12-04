@@ -36,6 +36,26 @@ class PackageTarget(val importPath: String, val name: String, val dir: Path)
 /** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md). */
 enum class LinePaths { RELATIVE, ABSOLUTE }
 
+/**
+ * P-60: `import go.compress.nosuch.newReader as r` or a qualified `go.nosuch.f()` whose package the binder did not bind leaves the frontend with `Unresolved reference 'go'` (an import) or `Function invocation 'go(...)' expected` (a call) at the
+ * `go` of the name, which says nothing about the cause: the message names the Go path instead (same position).
+ */
+internal fun unboundGoPackage(d: gokotlin.frontend.Diagnostic, root: Path?): gokotlin.frontend.Diagnostic {
+    if (d.severity != Severity.ERROR || d.file == null || d.line <= 0 || !(d.message.startsWith("Unresolved reference 'go'") || d.message.startsWith("Function invocation 'go(...)' expected"))) return d
+    val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return d
+    val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return d
+    val name = Regex("""^go\.((?:[\w`]+\.)*[\w`]+)""").find(line.substring(minOf(maxOf(d.col - 1, 0), line.length)))?.value ?: return d
+    return d.copy(message = "the Go package of '$name' is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)")
+}
+
+/** [unboundGoPackage] for all of [ds]; the other errors that the frontend reports at or after the same position of that line (`No value passed for parameter 'block'`, `Unresolved reference 'nosuch' on receiver of type 'Unit'` for the `go(...)` of a call) are consequences and dropped. */
+internal fun unboundGoPackages(ds: List<gokotlin.frontend.Diagnostic>, root: Path?): List<gokotlin.frontend.Diagnostic> {
+    val mapped = ds.map { unboundGoPackage(it, root) }
+    val at = mapped.filterIndexed { i, d -> d !== ds[i] }
+    if (at.isEmpty()) return ds
+    return mapped.filterIndexed { i, d -> d !== ds[i] || at.none { a -> a.file == d.file && a.line == d.line && a.col <= d.col } }
+}
+
 /** The compile sequence of spec 01-pipeline.md: analyze, lower, generate, print, gofmt, write. Deterministic. */
 object Driver {
     /**
@@ -54,7 +74,7 @@ object Driver {
     fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
-        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
+        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }

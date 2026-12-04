@@ -1,0 +1,1 @@
+main_args_unsupported.kt:2:1: error: unsupported: main with parameters other than `args: Array<String>` (Go's main has none; read the arguments with `args: Array<String>` or `go.os.args`, P-61)

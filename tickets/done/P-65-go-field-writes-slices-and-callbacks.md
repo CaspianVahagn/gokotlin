@@ -25,3 +25,10 @@
 
 ## Notes
 Found in P-51: `cmd.env = ...` is `error: unsupported: assignment to the Go os/exec.Cmd.Env of a MutableList (a Go slice variable is read as the list &Env, not replaced)`; the launcher uses `cmd.env.addAll(...)`, which works because the slice starts nil. `c.checkRedirect = { _, _ -> errUseLastResponse }` is `error: unsupported: call of the Go CheckRedirect: a parameter type that has no conversion to Kotlin yet`; the launcher calls `defaultTransport.roundTrip(request)` to read a redirect without following it. Related: P-47 (remaining conversions), Q160.
+
+## Completion note
+- Date: 2026-12-04
+- Summary: `cmd.env = list` stores the slice; lambdas are wrapped for Go function types with `error`/`[]byte` (token `fn:`). Golden `go_field_writes` (os/exec, net/http with redirect). Q383, P-76.
+- Deviations: the criterion "`launcher/` uses the feature" is not done: the brief excluded `launcher/` (follow-up P-73, Q385). Reading such a field stays reported. `launcher/` not changed (P-73).
+- Findings / open questions added to docs/open-questions.md: Q380 to Q385. New tickets: P-73 to P-76.
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest interopTest`, `(cd bind && go vet ./... && go test ./...)`, `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` green; IDE probe on the new goldens shows no `e: file:` line.

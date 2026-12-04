@@ -138,3 +138,156 @@ public inline fun String.last(): Char {
     }
     return result
 }
+
+// ------------------------------------------------------------ P-62: functions that ordinary programs use
+
+/** [prefix] removed from the start, or the string itself when it does not start with it. */
+public inline fun String.removePrefix(prefix: String): String {
+    val text = this // a variable: Go rejects a constant slice bound that is out of range, even in a branch that never runs
+    return if (text.startsWith(prefix)) text.substring(prefix.length) else text
+}
+
+/** [suffix] removed from the end, or the string itself when it does not end with it. */
+public inline fun String.removeSuffix(suffix: String): String {
+    val text = this
+    return if (text.endsWith(suffix)) text.substring(0, text.length - suffix.length) else text
+}
+
+/** The part before the first [delimiter]; [missingDelimiterValue] (the string) when there is none. */
+public inline fun String.substringBefore(delimiter: String, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.indexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(0, index)
+}
+
+public inline fun String.substringBefore(delimiter: Char, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.indexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(0, index)
+}
+
+/** The part after the first [delimiter]; [missingDelimiterValue] (the string) when there is none. */
+public inline fun String.substringAfter(delimiter: String, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.indexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(index + delimiter.length)
+}
+
+public inline fun String.substringAfter(delimiter: Char, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.indexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(index + 1)
+}
+
+/** The part before the last [delimiter]; [missingDelimiterValue] (the string) when there is none. */
+public inline fun String.substringBeforeLast(delimiter: String, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.lastIndexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(0, index)
+}
+
+public inline fun String.substringBeforeLast(delimiter: Char, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.lastIndexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(0, index)
+}
+
+/** The part after the last [delimiter]; [missingDelimiterValue] (the string) when there is none. */
+public inline fun String.substringAfterLast(delimiter: String, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.lastIndexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(index + delimiter.length)
+}
+
+public inline fun String.substringAfterLast(delimiter: Char, missingDelimiterValue: String = this): String {
+    val text = this
+    val index = text.lastIndexOf(delimiter)
+    return if (index < 0) missingDelimiterValue else text.substring(index + 1)
+}
+
+/** The byte index of the last occurrence of [string], or -1. */
+@GoIntrinsic("strings.LastIndex(\$0, \$1)")
+public fun String.lastIndexOf(string: String): Int
+
+/** The byte index of the last occurrence of [char], or -1. */
+@GoIntrinsic("strings.LastIndex(\$0, string(\$1))")
+public fun String.lastIndexOf(char: Char): Int
+
+/** The first [n] bytes (like `substring`, D7), all of them when the string is shorter; a negative [n] gives "" (Kotlin throws). */
+public inline fun String.take(n: Int): String {
+    val text = this
+    val count = n
+    return if (count <= 0) "" else if (count < text.length) text.substring(0, count) else text
+}
+
+/** The string without its first [n] bytes (like `substring`, D7); a negative [n] drops nothing (Kotlin throws). */
+public inline fun String.drop(n: Int): String {
+    val text = this
+    val count = n
+    return if (count <= 0) text else if (count < text.length) text.substring(count) else ""
+}
+
+/** The string, or the result of [defaultValue] when it is empty. */
+public inline fun String.ifEmpty(defaultValue: () -> String): String = if (isEmpty()) defaultValue() else this
+
+/** The string, or the result of [defaultValue] when it is blank. */
+public inline fun String.ifBlank(defaultValue: () -> String): String = if (isBlank()) defaultValue() else this
+
+/** True when [predicate] holds for some code point. */
+public inline fun String.any(predicate: (Char) -> Boolean): Boolean {
+    for (c in this) {
+        if (predicate(c)) {
+            return true
+        }
+    }
+    return false
+}
+
+/** True when [predicate] holds for every code point. */
+public inline fun String.all(predicate: (Char) -> Boolean): Boolean {
+    for (c in this) {
+        if (!predicate(c)) {
+            return false
+        }
+    }
+    return true
+}
+
+/** The number of code points for which [predicate] holds. */
+public inline fun String.count(predicate: (Char) -> Boolean): Int {
+    var n = 0
+    for (c in this) {
+        if (predicate(c)) {
+            n++
+        }
+    }
+    return n
+}
+
+/** Without the leading and trailing code points that are one of [chars] (`strings.Trim`); no chars trim nothing. */
+@GoIntrinsic("strings.Trim(\$0, string([]rune{\$1}))")
+public fun String.trim(vararg chars: Char): String
+
+@GoIntrinsic("strings.HasPrefix(\$0, string(\$1))")
+public fun String.startsWith(char: Char): Boolean
+
+@GoIntrinsic("strings.HasSuffix(\$0, string(\$1))")
+public fun String.endsWith(char: Char): Boolean
+
+@GoIntrinsic("unicode.IsLetter(\$0)")
+public fun Char.isLetter(): Boolean
+
+@GoIntrinsic("unicode.IsDigit(\$0)")
+public fun Char.isDigit(): Boolean
+
+public inline fun Char.isLetterOrDigit(): Boolean = isLetter() || isDigit()
+
+/** Kotlin's `isWhitespace` set (`strutil.IsWhitespace`), not Go's `unicode.IsSpace`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IsWhitespace(\$0)")
+public fun Char.isWhitespace(): Boolean
+
+@GoIntrinsic("unicode.IsUpper(\$0)")
+public fun Char.isUpperCase(): Boolean
+
+@GoIntrinsic("unicode.IsLower(\$0)")
+public fun Char.isLowerCase(): Boolean

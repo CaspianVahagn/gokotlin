@@ -25,3 +25,10 @@ A Go package that is only reached through an `as` import or a fully qualified na
 
 ## Notes
 Found in P-51 (`launcher/src/main/kotlin/Archive.kt`): `import go.compress.gzip.newReader as gzipReader` gave `error: Unresolved reference 'compress'` and the package was not in `build/gokt/bindings`; the launcher imports a type of the package (`import go.compress.gzip.Reader`) only to make the binder see it and calls `go.compress.gzip.newReader(f)` fully qualified. Two packages with a function of the same name (`newReader`, `newWriter`) cannot otherwise be told apart.
+
+## Completion note
+- Date: 2026-12-04
+- Summary: `GoBindings` scan finds `import go.x.y.n as A` and qualified `go.x.y.n` names; `Driver` rewrites `Unresolved reference 'go'` of an unbound name into `the Go package of '...' is not bound`. Goldens `import_alias_go`, `go_import_unbound`; unit test `GoImportScanTest`. Q384.
+- Deviations: the criterion "`launcher/` uses the feature" is not done: the brief excluded `launcher/` (follow-up P-73, Q385). `launcher/` not changed (brief); follow-up P-73 (Q385).
+- Findings / open questions added to docs/open-questions.md: Q380 to Q385. New tickets: P-73 to P-76.
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest interopTest`, `(cd bind && go vet ./... && go test ./...)`, `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` green; IDE probe on the new goldens shows no `e: file:` line.

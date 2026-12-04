@@ -55,3 +55,36 @@ public inline fun <K, V> Map<K, V>.forEach(action: (Map.Entry<K, V>) -> Unit) {
         action(mapEntry(key, value))
     }
 }
+
+/** `map + (k to v)`: a new map with the entry added (an existing key gets the new value). */
+public inline operator fun <K, V> Map<K, V>.plus(pair: Pair<K, V>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
+    result[pair.first] = pair.second
+    return result
+}
+
+/** `a + b`: a new map with the entries of both; the entries of [map] win on a shared key. */
+public inline operator fun <K, V> Map<K, V>.plus(map: Map<K, V>): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
+    for ((key, value) in map) {
+        result[key] = value
+    }
+    return result
+}
+
+/** `map - key`: a new map without [key]. */
+public inline operator fun <K, V> Map<K, V>.minus(key: K): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((k, value) in this) {
+        if (k != key) {
+            result[k] = value
+        }
+    }
+    return result
+}

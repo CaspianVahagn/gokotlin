@@ -45,7 +45,7 @@ class GoInterfaces(private val host: ClassHost) {
         val sig = host.signature(f)
         val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
         if (regular.size != sig.params.size) { host.unsupported(f, "member ${f.name} that implements a Go method (extension receiver)"); return null }
-        if (stub.params.any { it == "!" } || stub.returns.any { it == "!" }) {
+        if (stub.params.any { it == "!" || it.startsWith("fn:") } || stub.returns.any { it == "!" || it.startsWith("fn:") }) {
             host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet (S5-08 follow-up)"); return null
         }
         if (sig.variadic && stub.params.lastOrNull().orEmpty().isNotEmpty()) { host.unsupported(f, "variadic Go method ${stub.name} with a conversion of its parameters"); return null }

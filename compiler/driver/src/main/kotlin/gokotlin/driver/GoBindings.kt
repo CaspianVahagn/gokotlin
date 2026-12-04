@@ -115,7 +115,15 @@ class GoBindings(
 
     /** The Go import paths named by the `import go.<path>` lines of [source]; a package that is not part of the standard library is a failure (offline cases). */
     fun importedPackages(source: String): List<String> =
-        IMPORT.findAll(source).mapNotNull { m -> resolve(m.groupValues[1].split('.')) }.toList()
+        (IMPORT.findAll(source).mapNotNull { m -> resolve(m.groupValues[1].split('.')) } + qualifiedPackages(source)).toList()
+
+    /**
+     * P-60: the packages that a fully qualified name `go.compress.gzip.newReader(f)` in the body reaches without an import: the longest prefix of the dotted path that names a bound
+     * package. Only standard packages and modules of `go.mod` count, so a stray `go.mod` in a string binds nothing. Import lines are scanned by [IMPORT].
+     */
+    private fun qualifiedPackages(source: String): Sequence<String> =
+        source.lineSequence().filter { !it.trimStart().startsWith("import ") }
+            .flatMap { line -> QUALIFIED.findAll(line).mapNotNull { m -> resolve(m.groupValues[1].split('.')) } }
 
     private fun resolve(segments: List<String>): String? {
         val std = standardPackages()
@@ -184,6 +192,7 @@ class GoBindings(
 
     private companion object {
         val BLANK_IMPORT = Regex("""^\s*@file:GoBlankImport\(\s*"([^"]*)"\s*\)""")
-        val IMPORT = Regex("""^import\s+go\.([\w.`]+?)(?:\.\*)?\s*$""", RegexOption.MULTILINE)
+        val IMPORT = Regex("""^import\s+go\.([\w.`]+?)(?:\.\*)?(?:\s+as\s+[\w`]+)?\s*$""", RegexOption.MULTILINE)
+        val QUALIFIED = Regex("""(?<![\w.`])go\.((?:[\w`]+\.)*[\w`]+)""")
     }
 }

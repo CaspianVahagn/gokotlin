@@ -40,6 +40,7 @@ class BindPackage(
             m.str("name"), m.str("kind"), (m["underlying"] as? Map<*, *>)?.let { ref(it.asMap("underlying")) }, m.str("doc"),
             m.list("typeParams").map(::typeParam), m.list("fields").map(::field), m.list("methods").map(::method),
             m.list("implements").map { BindImplements(it.str("iface"), it.bool("viaPointer")) },
+            (m["implementedBy"] as? List<*>).orEmpty().map { it.toString() },
         )
 
         private fun field(m: Map<String, Any?>) = BindField(m.str("name"), ref(m["type"].asMap("field type")), m.bool("embedded"), m.str("tag"))
@@ -112,6 +113,8 @@ class BindType(
     val fields: List<BindField>,
     val methods: List<BindMethod>,
     val implements: List<BindImplements>,
+    /** Interfaces only (P-66): the named non-struct types of the imported packages that satisfy this interface (`syscall.Signal` for `os.Signal`), as `<import path>.<Name>`. */
+    val implementedBy: List<String> = emptyList(),
 )
 
 class BindField(val name: String, val type: TypeRef, val embedded: Boolean, val tag: String)

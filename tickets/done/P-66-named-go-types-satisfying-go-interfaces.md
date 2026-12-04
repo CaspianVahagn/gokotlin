@@ -25,3 +25,10 @@ The stub of a named non-struct type (`syscall.Signal`, `int`-based) is a subtype
 
 ## Notes
 Found in P-51: `notify(signals, interrupt, SIGTERM)` gave `Argument type mismatch: actual type is 'go.syscall.Signal', but 'go.os.Signal?' was expected`. The launcher notifies for every signal and forwards the ones named `interrupt`, `terminated`, `hangup`, `quit` (`Delegate.kt`).
+
+## Completion note
+- Date: 2026-12-04
+- Summary: `gokt-bind` `implementedBy` on interfaces (types of directly imported packages), stub generator makes them supertypes; `DATA_REVISION` 4. Golden `go_signal`, Go test `TestImplementedBy`, bind golden `fmt.json`. Q381, P-75.
+- Deviations: the criterion "`launcher/` uses the feature" is not done: the brief excluded `launcher/` (follow-up P-73, Q385). `launcher/` not changed (P-73).
+- Findings / open questions added to docs/open-questions.md: Q380 to Q385. New tickets: P-73 to P-76.
+- Verification: `./gradlew check :stdlib:checkStdlib :cli:test e2eTest interopTest`, `(cd bind && go vet ./... && go test ./...)`, `(cd rt && gofmt -l . && go vet ./... && go test -race ./...)` green; IDE probe on the new goldens shows no `e: file:` line.

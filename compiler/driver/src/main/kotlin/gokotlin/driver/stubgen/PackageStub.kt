@@ -128,6 +128,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (!isInterface) for (p in promoted(t)) p.method?.let { body += method(it, scope, if (p.fromInterface) "interface" else if (it.pointerRecv) "pointer" else "value", superMethods[it.name], p.via, twin = true) }
         // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
         t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope) }
+        if (t.kind == "named") body += integerConversions(t, scope)
         if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${NameMapper.escape(t.name)}${typeArguments(t.typeParams)}"
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
@@ -144,17 +145,39 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     /**
+     * P-64: a named Go integer type (`os.FileMode`, `time.Duration`, `syscall.Signal`) is made from a number by a constructor-like call (`FileMode(0b110100100)`, the Go conversion
+     * `os.FileMode(420)`) and read back by `toInt()` / `toLong()`; the arithmetic that Go allows between values of the type and with a number is `+`, `-` (the same type), `*`, `/` (a number:
+     * `time.Second * 30`). Members that a Go method of the same name already took are left out.
+     */
+    private fun integerConversions(t: BindType, scope: NameScope): List<String> {
+        t.underlying?.takeIf { it.kind == "basic" && it.name in INTEGER_TYPES } ?: return emptyList()
+        if (t.typeParams.isNotEmpty()) return emptyList()
+        val self = NameMapper.escape(t.name)
+        val out = ArrayList<String>()
+        val conv = "@gokotlin.GoName(recv = \"convert\")"
+        for (k in listOf("Int", "Long")) out += "$conv\npublic constructor(value: $k)"
+        fun member(name: String, text: String) { if (scope.claim(name, name) == name) out += text }
+        member("toInt", "$conv\npublic fun toInt(): Int")
+        member("toLong", "$conv\npublic fun toLong(): Long")
+        for ((name, op) in listOf("plus" to "+", "minus" to "-")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(other: $self): $self")
+        for ((name, op) in listOf("times" to "*", "div" to "/")) if (scope.claim(name, name) == name) {
+            for (k in listOf("Int", "Long")) out += "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(n: $k): $self"
+        }
+        return out
+    }
+
+    /**
      * The Go interfaces that [t] satisfies (the `implements` data of `gokt-bind`), as Kotlin supertypes. A generic interface and one that is not bound are left out; an
      * interface only extends an interface with strictly fewer methods (two interfaces with the same method set would extend each other).
      */
     private fun supertypes(t: BindType): List<Pair<String, BindType>> {
         val out = java.util.TreeMap<String, Pair<String, BindType>>()
-        for (i in t.implements) {
-            val decl = index.type(i.iface) ?: continue
+        for (i in t.implements.map { it.iface } + index.interfacesSatisfiedBy(pkg.path + "." + t.name)) {
+            val decl = index.type(i) ?: continue
             if (decl === t || decl.typeParams.isNotEmpty() || decl.kind != "interface") continue
             if (t.kind == "interface" && decl.methods.size >= t.methods.size) continue
-            val ipkg = i.iface.substring(0, i.iface.lastIndexOf('.'))
-            out[i.iface] = NameMapper.qualified(ipkg, decl.name, pkg.path) + "" to decl
+            val ipkg = i.substring(0, i.lastIndexOf('.'))
+            out[i] = NameMapper.qualified(ipkg, decl.name, pkg.path) + "" to decl
         }
         return out.values.toList()
     }
@@ -173,7 +196,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean): String {
         val override = overridden != null
         val params = if (overridden != null && overridden.params.size == m.params.size) m.params.mapIndexed { i, p -> BindParam(overridden.params[i].name, p.type) } else m.params
-        val call = Callable(m.name, m.doc, emptyList(), params, m.variadic, m.results)
+        // the doc of the overridden method decides what `appendStyle` sees: an override keeps the nullable slice of the method it implements
+        val call = Callable(m.name, m.doc.ifEmpty { overridden?.doc.orEmpty() }, emptyList(), params, m.variadic, m.results)
         return try {
             val name = scope.claim(m.name, NameMapper.lowerCamel(m.name))
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
@@ -248,13 +272,15 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun signature(c: Callable, received: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
         val used = HashSet<String>() // lookups only
+        // P-68: the leading slice of an append-style function takes `null` (Go `nil`: `h.sum(null)`)
+        val nilFirst = appendStyle(c)
         val params = c.params.mapIndexed { i, p ->
             var name = NameMapper.param(p.name, i)
             while (!used.add(name)) name += "_"
             if (c.variadic && i == c.params.lastIndex) {
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
                 "vararg $name: ${types.map(elem, if (received) Pos.RECEIVED else Pos.ELEMENT)}"
-            } else "$name: ${types.map(p.type, pos)}"
+            } else "$name: ${types.map(p.type, pos)}${if (i == 0 && nilFirst) "?" else ""}"
         }.joinToString(", ")
         val error = c.results.lastOrNull()?.type?.isError == true
         val values = if (error) c.results.dropLast(1) else c.results
@@ -262,6 +288,18 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
         return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }))
+    }
+
+    /**
+     * P-68: an append-style function (`hash.Hash.Sum(b []byte) []byte`, `strconv.AppendInt(dst []byte, ...) []byte`, `binary.Append(buf []byte, ...) ([]byte, error)`): its first parameter is a
+     * slice that the first result continues, and it is named `Append...` or Go's documentation says that it appends. Go passes `nil` for "no prefix"; the Kotlin parameter is nullable.
+     */
+    private fun appendStyle(c: Callable): Boolean {
+        val first = c.params.firstOrNull()?.type ?: return false
+        val result = c.results.firstOrNull()?.type ?: return false
+        if (c.variadic && c.params.size == 1) return false
+        if (first.kind != "slice" || result.kind != "slice" || first.elem?.let { types.conv(it) } != result.elem?.let { types.conv(it) } || first.elem?.name != result.elem?.name) return false
+        return c.goName.startsWith("Append") || Regex("""\bappends\b""").containsMatchIn(c.doc.lineSequence().firstOrNull { it.isNotBlank() } ?: "")
     }
 
     /** The conversions of [types] for the `params` / `returns` of `@GoName` (S5-07): comma separated, empty when no type needs one. */
@@ -387,6 +425,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     private companion object {
+        /** The underlying types of the named Go integer types that [integerConversions] covers. */
+        val INTEGER_TYPES = setOf("int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune")
         /** Members that every Kotlin class has or that the stub adds: a Go method of that name keeps its Go spelling. */
         val RESERVED = setOf("copy", "toString", "hashCode", "equals")
 

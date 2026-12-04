@@ -49,3 +49,34 @@ public inline fun <K, V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): M
     map.builderAction()
     return map
 }
+
+// Java-style names that Kotlin code uses (P-62): the Go types are the ones of `MutableList` / `MutableMap`. A `LinkedHashMap` does not keep the insertion
+// order and a `HashMap` has no stable order either (Q197, D14): both are the plain Go map; `keys.sorted()` is the ordered walk.
+public typealias ArrayList<E> = MutableList<E>
+public typealias HashMap<K, V> = MutableMap<K, V>
+public typealias LinkedHashMap<K, V> = MutableMap<K, V>
+
+@GoIntrinsic("&[]\$T0{}")
+public fun <E> ArrayList(): MutableList<E>
+
+/** The capacity is a hint: the list is empty, with room for [initialCapacity] elements. */
+public inline fun <E> ArrayList(initialCapacity: Int): MutableList<E> {
+    val result = mutableListOf<E>()
+    result.ensureCapacity(initialCapacity)
+    return result
+}
+
+public inline fun <E> ArrayList(elements: Collection<E>): MutableList<E> {
+    val result = mutableListOf<E>()
+    result.ensureCapacity(elements.size)
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
+
+@GoIntrinsic("\$R{}")
+public fun <K, V> HashMap(): MutableMap<K, V>
+
+@GoIntrinsic("\$R{}")
+public fun <K, V> LinkedHashMap(): MutableMap<K, V>

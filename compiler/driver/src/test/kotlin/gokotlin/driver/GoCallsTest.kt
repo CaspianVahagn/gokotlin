@@ -67,3 +67,24 @@ class GoCallsTest {
         assertEquals(1, Regex("rt\\.ResultOf\\(strconv\\.Atoi").findAll(go).count(), go)
     }
 }
+
+/** P-60: the packages that the binder finds in the sources: plain imports, `as` aliases and qualified names with no import. */
+class GoImportScanTest {
+    private val repo: Path = Path.of("../..").toAbsolutePath().normalize()
+    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+
+    @Test
+    fun `an aliased import and a qualified name bind their package, an unbound name binds nothing`() {
+        val source = """
+            import go.archive.tar.newReader as tarReader
+            import go.compress.gzip.newReader as gzipReader
+            import go.os.*
+
+            fun main() {
+                println(go.path.filepath.base("a/b"))
+                println(go.nosuch.pkg.f(1))
+            }
+        """.trimIndent() + "\n"
+        assertEquals(listOf("archive/tar", "compress/gzip", "os", "path/filepath"), bindings.importedPackages(source))
+    }
+}

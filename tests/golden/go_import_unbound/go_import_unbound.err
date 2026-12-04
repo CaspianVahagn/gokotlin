@@ -1,0 +1,3 @@
+go_import_unbound.kt:1:8: error: the Go package of 'go.compress.nosuch.newReader' is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)
+go_import_unbound.kt:2:8: error: the Go package of 'go.nosuchpkg.thing' is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)
+go_import_unbound.kt:5:13: error: the Go package of 'go.nosuch.other.f' is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)

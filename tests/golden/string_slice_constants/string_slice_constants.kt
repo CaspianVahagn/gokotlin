@@ -1,0 +1,20 @@
+// P-62: constant receivers and constant (also out of range) arguments of the slicing functions give Go that compiles
+fun main() {
+    println("hello".take(9))
+    println("hello".take(2))
+    println("hello".take(-1).length)
+    println("hello".drop(9).length)
+    println("hello".drop(2))
+    println("hello".drop(-3))
+    println("hello".substring(1, 3))
+    println("hello".substring(2))
+    println("--foo".removePrefix("--"))
+    println("foo".removePrefix("--"))
+    println("a.kt".removeSuffix(".kt"))
+    println("a.kt".removeSuffix(".go"))
+    println("a.b.c".substringBefore("."))
+    println("a.b.c".substringAfter("."))
+    println("a.b.c".substringBeforeLast('.'))
+    println("a.b.c".substringAfterLast('.'))
+    println("abc".substringAfter("x", "none"))
+}

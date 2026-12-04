@@ -149,7 +149,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
 | [x] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (`gokt.yaml`, read by the CLI and the Gradle plugin; decided 2026-12-03); `test` split to P-45, `api-dump` is P-43 | R-01 | scout |
 | [x] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
-| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01 | scout |
+| [x] | P-05 | CI: Woodpecker gate and nightly pipelines on linux/arm64 (ADR-0022); release stays manual (owner decision 4 b); Go matrix split to P-50. Owner's first Pi run pending (done/P-05 completion note) | R-01 | scout |
 | [x] | P-06 | Sequences | R-01 | scout |
 | [x] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |
@@ -196,12 +196,18 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 accepted: Gradle persistent worker first; from P-04) | P-04 | research → scout |
 | [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
 | [x] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
-| [ ] | P-60 | Go package imports with `as` aliases and qualified Go names are not bound (found by P-51) | — | scout |
-| [ ] | P-61 | `fun main(args: Array<String>)` generates invalid Go (found by P-51) | — | scout |
-| [ ] | P-62 | `String` / `Char` / collection functions that programs use are missing: `removePrefix`, `substringBefore`, `any`, `isLetterOrDigit`, `ArrayList`, ... (found by P-51) | — | scout |
-| [ ] | P-63 | `List + List` is a `List<Any>`: `plus(Iterable)` is missing (found by P-51) | — | drone |
-| [ ] | P-64 | Values of named Go integer types (`os.FileMode`, `time.Duration`) cannot be made from a number (found by P-51) | P-47 | scout |
-| [ ] | P-65 | Writing Go struct fields of slice and function type: `cmd.Env = list`, `Client.CheckRedirect` (found by P-51) | P-47 | scout |
-| [ ] | P-66 | A named Go type with value-receiver methods is not a subtype of the Go interface it satisfies: `syscall.Signal` is not an `os.Signal` (found by P-51) | — | scout |
-| [ ] | P-67 | `!!` on a smart-cast non-null value is `error: unsupported` instead of a warning (found by P-51) | — | drone |
-| [ ] | P-68 | A Go slice parameter cannot take `null`: `hash.Hash.Sum(nil)` (found by P-51) | — | drone |
+| [x] | P-60 | Go package imports with `as` aliases and qualified Go names are not bound (found by P-51) | — | scout |
+| [x] | P-61 | `fun main(args: Array<String>)` generates invalid Go (found by P-51) | — | scout |
+| [x] | P-62 | `String` / `Char` / collection functions that programs use are missing: `removePrefix`, `substringBefore`, `any`, `isLetterOrDigit`, `ArrayList`, ... (found by P-51) | — | scout |
+| [x] | P-63 | `List + List` is a `List<Any>`: `plus(Iterable)` is missing (found by P-51) | — | drone |
+| [x] | P-64 | Values of named Go integer types (`os.FileMode`, `time.Duration`) cannot be made from a number (found by P-51) | P-47 | scout |
+| [x] | P-65 | Writing Go struct fields of slice and function type: `cmd.Env = list`, `Client.CheckRedirect` (found by P-51) | P-47 | scout |
+| [x] | P-66 | A named Go type with value-receiver methods is not a subtype of the Go interface it satisfies: `syscall.Signal` is not an `os.Signal` (found by P-51) | — | scout |
+| [x] | P-67 | `!!` on a smart-cast non-null value is `error: unsupported` instead of a warning (found by P-51) | — | drone |
+| [x] | P-68 | A Go slice parameter cannot take `null`: `hash.Hash.Sum(nil)` (found by P-51) | — | drone |
+| [ ] | P-69 | Remove the launcher workarounds for P-61, P-62, P-63, P-67 (`main(args)`, `removePrefix` and friends, `ArrayList`, `list + list`, `!!` after a smart cast); regenerate `gokt/` | P-61, P-62, P-63, P-67 | drone |
+| [ ] | P-73 | Remove the launcher workarounds for P-60, P-64, P-65, P-66, P-68 (aliased imports, `FileMode`, `Duration`, `cmd.env`, `checkRedirect`, `notify`, `sum(null)`); regenerate `gokt/` | P-60, P-64, P-65, P-66, P-68 | drone |
+| [ ] | P-74 | Comparison and bit operations on named Go integer types (`d > time.Second`, `mode or ModeDir`) | P-64 | scout |
+| [ ] | P-75 | Structs and pointer-receiver types of another package that satisfy a Go interface (`implementedBy` beyond named non-struct types) | P-66 | scout |
+| [ ] | P-76 | Reading Go function fields with an `error` result; `MutableList` fields that Go sees grow | P-65 | scout |
+| [ ] | P-77 | `substring` with constant out-of-range bounds on a literal is a Go compile error (from the P-62 review) | P-62 | drone |

@@ -67,3 +67,5 @@ exit codes: 0 ok, 1 project or compile error, 2 usage or internal error (run, de
 ```
 
 Commands that are not implemented yet (`goldenTest`, `e2eTest`, `irDump`) are introduced by later tickets in `tickets/README.md`.
+
+The same gate runs on the owner's Woodpecker CI (linux/arm64) on every push to `master`, and the slow checks nightly: see [docs/ci.md](ci.md) (P-05, ADR-0022). The pipeline files are `.woodpecker/gate.yaml` and `.woodpecker/nightly.yaml`.

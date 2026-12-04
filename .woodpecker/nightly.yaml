@@ -1,0 +1,39 @@
+# P-05 (ADR-0022): the nightly checks, run by the cron job named `nightly` (create it in the Woodpecker repository settings, docs/ci.md).
+# The standalone Gradle plugin build (not part of the root check) and the release dry run (ADR-0028, no credentials, no release). The IntelliJ plugin is not here:
+# its tests stay local (owner decision #3). Same runner and caps as gate.yaml.
+
+when:
+  - event: cron
+    cron: nightly
+
+volumes:
+  - /var/lib/woodpecker-cache/gradle:/root/.gradle
+  - /var/lib/woodpecker-cache/go-mod:/go/pkg/mod
+  - /var/lib/woodpecker-cache/go-build:/root/.cache/go-build
+  - /var/lib/woodpecker-cache/mise-data:/root/.local/share/mise
+  - /var/lib/woodpecker-cache/mise-bin:/root/.local/bin
+
+steps:
+  - name: toolchain
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- java -version
+
+  - name: cli-install
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 :cli:installDist
+
+  - name: gradle-plugin
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -p gradle-plugin -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 check
+
+  - name: release-dry-run
+    image: golang:1.27.2-bookworm
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 releaseDryRun

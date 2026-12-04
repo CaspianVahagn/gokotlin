@@ -431,6 +431,10 @@
             }
           ]
         }
+      ],
+      "implementedBy": [
+        "reflect.ChanDir",
+        "reflect.Kind"
       ]
     }
   ],
