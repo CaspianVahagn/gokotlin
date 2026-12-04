@@ -55,7 +55,7 @@ class ArchiveTest {
         val archive = join(work, "evil.tar.gz")
         tarGz(archive, listOf(Entry("../escaped.txt", "x")))
         val e = assertFailsWith<GoktException> { extractTarGz(archive, join(work, "out")) }
-        assertTrue((e.message ?: "").contains("leaves the target"))
+        assertTrue(e.message!!.contains("leaves the target"))
         assertFalse(exists(join(work, "escaped.txt")))
     }
 
@@ -73,6 +73,6 @@ class ArchiveTest {
         val archive = join(work, "bad.tar.gz")
         writeText(archive, "this is not gzip")
         val e = assertFailsWith<Throwable> { extractTarGz(archive, join(work, "out")) }
-        assertTrue((e.message ?: "").isNotEmpty())
+        assertTrue(e.message!!.isNotEmpty())
     }
 }

@@ -1,7 +1,9 @@
 package rt
 
 import (
+	"fmt"
 	"iter"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -165,5 +167,66 @@ func TestSeqRequirements(t *testing.T) {
 				t.Errorf("got %v, want IllegalArgumentException %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestSeq2Pairs(t *testing.T) {
+	tests := []struct {
+		name  string
+		in    map[string]int
+		stopN int // stop after this many pairs, 0 = run to the end
+		want  []string
+	}{
+		{"all", map[string]int{"a": 1, "b": 2}, 0, []string{"a=1", "b=2"}},
+		{"empty", map[string]int{}, 0, nil},
+		{"stop early", map[string]int{"a": 1, "b": 2, "c": 3}, 1, []string{"a=1"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			keys := slices.Sorted(maps.Keys(tt.in))
+			src := func(yield func(string, int) bool) {
+				for _, k := range keys {
+					if !yield(k, tt.in[k]) {
+						return
+					}
+				}
+			}
+			var got []string
+			for p := range Seq2ToPairs(src) {
+				got = append(got, fmt.Sprintf("%s=%d", p.First, p.Second))
+				if tt.stopN > 0 && len(got) == tt.stopN {
+					break
+				}
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("pairs = %v, want %v", got, tt.want)
+			}
+			// the round trip is the original iterator
+			var back []string
+			for k, v := range PairsToSeq2(Seq2ToPairs(iter.Seq2[string, int](src))) {
+				back = append(back, fmt.Sprintf("%s=%d", k, v))
+				if tt.stopN > 0 && len(back) == tt.stopN {
+					break
+				}
+			}
+			if !slices.Equal(back, tt.want) {
+				t.Errorf("round trip = %v, want %v", back, tt.want)
+			}
+		})
+	}
+	var nilSeq iter.Seq2[int, int]
+	if Seq2ToPairs(nilSeq) != nil || PairsToSeq2[int, int](nil) != nil {
+		t.Error("a nil iterator must stay nil")
+	}
+}
+
+func TestSeq2PairsPanicPasses(t *testing.T) {
+	src := func(yield func(int, int) bool) { yield(1, 2); panic("boom") }
+	defer func() {
+		if r := recover(); r != "boom" {
+			t.Errorf("recovered %v, want boom", r)
+		}
+	}()
+	for range Seq2ToPairs(src) {
 	}
 }

@@ -10,9 +10,14 @@ class ProcResult(val exit: Int, val stdout: String, val stderr: String, val time
 object GoTool {
     private val ENV = mapOf("GOWORK" to "off", "GOFLAGS" to "-mod=mod", "GOTOOLCHAIN" to "local")
 
-    fun exec(dir: Path, vararg cmd: String, timeoutSeconds: Long = 180): ProcResult {
+    fun exec(dir: Path, vararg cmd: String, timeoutSeconds: Long = 180): ProcResult = exec(dir, emptyMap(), emptySet(), *cmd, timeoutSeconds = timeoutSeconds)
+
+    /** [exec] with [env] added to the environment of the command and the variables [unset] removed from it (the JDK-less step of P-44). */
+    fun exec(dir: Path, env: Map<String, String>, unset: Set<String>, vararg cmd: String, timeoutSeconds: Long = 180): ProcResult {
         val pb = ProcessBuilder(*cmd).directory(dir.toFile())
         pb.environment().putAll(ENV)
+        pb.environment().putAll(env)
+        pb.environment().keys.removeAll(unset)
         val p = try {
             pb.start()
         } catch (e: java.io.IOException) {
@@ -30,9 +35,9 @@ object GoTool {
     }
 
     /** Files that `gofmt -l` would rewrite; empty list = formatted. */
-    fun gofmtList(dir: Path, files: List<Path>): ProcResult = exec(dir, "gofmt", "-l", *files.map { it.fileName.toString() }.toTypedArray())
+    fun gofmtList(dir: Path, files: List<Path>): ProcResult = exec(dir, "gofmt", "-l", *files.map { f -> if (f.isAbsolute) dir.toAbsolutePath().relativize(f.toAbsolutePath()).toString() else dir.relativize(f).toString() }.toTypedArray())
 
-    fun vet(dir: Path): ProcResult = exec(dir, "go", "vet", ".")
+    fun vet(dir: Path, all: Boolean = false): ProcResult = exec(dir, "go", "vet", if (all) "./..." else ".")
 
     /** `go run .`; with [race] `go run -race .` (a case with a `<name>.race` marker file, S5-06: a DATA RACE report fails the run). */
     fun run(dir: Path, race: Boolean = false): ProcResult = if (race) exec(dir, "go", "run", "-race", ".") else exec(dir, "go", "run", ".")

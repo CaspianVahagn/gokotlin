@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** S5-04 acceptance: the stubs of the S5-01 package set (the golden bind JSON of `bind/testdata/golden`) compile in the frontend with zero errors. */
+/** S5-04 acceptance: the stubs of the S5-01 package set (the golden bind JSON of `bind/testdata/go1.27`) compile in the frontend with zero errors. */
 class StubFrontendTest {
     private fun repoRoot(): Path {
         var d: Path? = Path.of("").toAbsolutePath()
@@ -19,7 +19,7 @@ class StubFrontendTest {
         return d ?: error("repository root not found")
     }
 
-    private val golden: Path get() = repoRoot().resolve("bind/testdata/golden")
+    private val golden: Path get() = repoRoot().resolve("bind/testdata/go1.27")
 
     private fun jsonFiles(): List<Path> = Files.list(golden).use { s -> s.filter { it.fileName.toString().endsWith(".json") }.toList() }.sorted()
 

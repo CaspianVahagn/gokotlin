@@ -1,24 +1,21 @@
 import go.os.exec.command
 import go.os.exec.lookPathResult
 import go.path.filepath.join
-import go.strings.cut
-import go.strings.trimSpace
+import go.time.Second
 
 /** The trimmed standard output of a command, or null when it cannot be run or fails. */
 fun capture(name: String, args: List<String>): String? {
     val cmd = command(name, *args.toTypedArray())!!
     val out = cmd.outputResult().getOrNull() ?: return null
-    return trimSpace(out.toByteArray().decodeToString())
+    return out.toByteArray().decodeToString().trim()
 }
 
 /** The minor version of a Go version string `go1.27.2` (27); 0 when it cannot be read. */
 fun goMinor(v: String): Int {
-    val (_, rest, ok) = cut(v, "go1.")
-    if (!ok) return 0
-    val (minor, _, _) = cut(rest, ".")
-    val (digits, _, _) = cut(minor, "rc")
-    val (digits2, _, _) = cut(digits, "beta")
-    return digits2.toIntOrNull() ?: 0
+    if (!v.contains("go1.")) return 0
+    val minor = v.substringAfter("go1.").substringBefore(".")
+    val digits = minor.substringBefore("rc").substringBefore("beta")
+    return digits.toIntOrNull() ?: 0
 }
 
 private fun row(status: String, what: String, text: String) {
@@ -41,12 +38,12 @@ fun doctor(s: Settings, cwd: String): Int {
 
     val goPath = lookPathResult("go").getOrNull()
     if (goPath == null) {
-        row("FAIL", "go", "not on PATH: install Go 1.27 (https://go.dev/dl/)")
+        row("FAIL", "go", "not on PATH: install Go 1.26 or newer (https://go.dev/dl/)")
         failed = true
     } else {
         val v = capture("go", listOf("env", "GOVERSION")) ?: "unknown"
-        if (goMinor(v) < 27) {
-            row("FAIL", "go", "$v at $goPath is too old: gokotlin needs Go 1.27")
+        if (goMinor(v) < 26) {
+            row("FAIL", "go", "$v at $goPath is too old: gokotlin needs Go 1.26 or newer")
             failed = true
         } else {
             row("ok", "go", "$v ($goPath)")
@@ -93,7 +90,7 @@ fun doctor(s: Settings, cwd: String): Int {
     if (base.startsWith("file://")) {
         row(if (isDirectory(base.removePrefixCompat("file://"))) "ok" else "FAIL", "network", "GOKT_MAVEN_URL $base (a local mirror)")
     } else {
-        val status = probe(base + "/", "5s")
+        val status = probe(base + "/", Second * 5)
         row(if (status.startsWith("unreachable")) "warn" else "ok", "network", "$base: $status" + if (s.mavenUrl != null) " (GOKT_MAVEN_URL)" else "")
     }
     println(if (failed) "gokt doctor: problems found" else "gokt doctor: ok")

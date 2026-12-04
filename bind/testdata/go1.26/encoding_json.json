@@ -1,0 +1,1099 @@
+{
+  "schemaVersion": 1,
+  "path": "encoding/json",
+  "name": "json",
+  "module": "std",
+  "moduleVersion": "",
+  "goVersion": "go1.26",
+  "types": [
+    {
+      "name": "Decoder",
+      "kind": "struct",
+      "doc": "A Decoder reads and decodes JSON values from an input stream.\n",
+      "methods": [
+        {
+          "name": "Buffered",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Buffered returns a reader of the data remaining in the Decoder's\nbuffer. The reader is valid until the next call to [Decoder.Decode].\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Reader",
+                "pkg": "io"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decode",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Decode reads the next JSON-encoded value from its\ninput and stores it in the value pointed to by v.\n\nSee the documentation for [Unmarshal] for details about\nthe conversion of JSON into a Go value.\n",
+          "params": [
+            {
+              "name": "v",
+              "type": {
+                "kind": "named",
+                "name": "any"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DisallowUnknownFields",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "DisallowUnknownFields causes the Decoder to return an error when the destination\nis a struct and the input contains object keys which do not match any\nnon-ignored, exported fields in the destination.\n"
+        },
+        {
+          "name": "InputOffset",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "InputOffset returns the input stream byte offset of the current decoder position.\nThe offset gives the location of the end of the most recently returned token\nand the beginning of the next token.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ]
+        },
+        {
+          "name": "More",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "More reports whether there is another element in the\ncurrent array or object being parsed.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Token returns the next JSON token in the input stream.\nAt the end of the input stream, Token returns nil, [io.EOF].\n\nToken guarantees that the delimiters [ ] { } it returns are\nproperly nested and matched: if Token encounters an unexpected\ndelimiter in the input, it will return an error.\n\nThe input stream consists of basic JSON values—bool, string,\nnumber, and null—along with delimiters [ ] { } of type [Delim]\nto mark the start and end of arrays and objects.\nCommas and colons are elided.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "Token",
+                "pkg": "encoding/json"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UseNumber",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UseNumber causes the Decoder to unmarshal a number into an\ninterface value as a [Number] instead of as a float64.\n"
+        }
+      ]
+    },
+    {
+      "name": "Delim",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "rune"
+      },
+      "doc": "A Delim is a JSON array or object delimiter, one of [ ] { or }.\n",
+      "methods": [
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "Encoder",
+      "kind": "struct",
+      "doc": "An Encoder writes JSON values to an output stream.\n",
+      "methods": [
+        {
+          "name": "Encode",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Encode writes the JSON encoding of v to the stream,\nwith insignificant space characters elided,\nfollowed by a newline character.\n\nSee the documentation for [Marshal] for details about the\nconversion of Go values to JSON.\n",
+          "params": [
+            {
+              "name": "v",
+              "type": {
+                "kind": "named",
+                "name": "any"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SetEscapeHTML",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "SetEscapeHTML specifies whether problematic HTML characters\nshould be escaped inside JSON quoted strings.\nThe default behavior is to escape &, <, and > to \\u0026, \\u003c, and \\u003e\nto avoid certain safety problems that can arise when embedding JSON in HTML.\n\nIn non-HTML settings where the escaping interferes with the readability\nof the output, SetEscapeHTML(false) disables this behavior.\n",
+          "params": [
+            {
+              "name": "on",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SetIndent",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "SetIndent instructs the encoder to format each subsequent encoded\nvalue as if indented by the package-level function Indent(dst, src, prefix, indent).\nCalling SetIndent(\"\", \"\") disables indentation.\n",
+          "params": [
+            {
+              "name": "prefix",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            },
+            {
+              "name": "indent",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "InvalidUTF8Error",
+      "kind": "struct",
+      "doc": "Before Go 1.2, an InvalidUTF8Error was returned by [Marshal] when\nattempting to encode a string value with invalid UTF-8 sequences.\nAs of Go 1.2, [Marshal] instead coerces the string to valid UTF-8 by\nreplacing invalid bytes with the Unicode replacement rune U+FFFD.\n\nDeprecated: No longer used; kept for compatibility.\n",
+      "fields": [
+        {
+          "name": "S",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "InvalidUnmarshalError",
+      "kind": "struct",
+      "doc": "An InvalidUnmarshalError describes an invalid argument passed to [Unmarshal].\n(The argument to [Unmarshal] must be a non-nil pointer.)\n",
+      "fields": [
+        {
+          "name": "Type",
+          "type": {
+            "kind": "named",
+            "name": "Type",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Marshaler",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Marshaler is the interface implemented by types that\ncan marshal themselves into valid JSON.\n",
+      "methods": [
+        {
+          "name": "MarshalJSON",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MarshalerError",
+      "kind": "struct",
+      "doc": "A MarshalerError represents an error from calling a\n[Marshaler.MarshalJSON] or [encoding.TextMarshaler.MarshalText] method.\n",
+      "fields": [
+        {
+          "name": "Type",
+          "type": {
+            "kind": "named",
+            "name": "Type",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unwrap",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Unwrap returns the underlying error.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Number",
+      "kind": "named",
+      "underlying": {
+        "kind": "basic",
+        "name": "string"
+      },
+      "doc": "A Number represents a JSON number literal.\n",
+      "methods": [
+        {
+          "name": "Float64",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Float64 returns the number as a float64.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "float64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Int64",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Int64 returns the number as an int64.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "String returns the literal text of the number.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "fmt.Stringer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "RawMessage",
+      "kind": "named",
+      "underlying": {
+        "kind": "slice",
+        "elem": {
+          "kind": "basic",
+          "name": "byte"
+        }
+      },
+      "doc": "RawMessage is a raw encoded JSON value.\nIt implements [Marshaler] and [Unmarshaler] and can\nbe used to delay JSON decoding or precompute a JSON encoding.\n",
+      "methods": [
+        {
+          "name": "MarshalJSON",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "MarshalJSON returns m as the JSON encoding of m.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnmarshalJSON",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnmarshalJSON sets *m to a copy of data.\n",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "encoding/json.Marshaler",
+          "viaPointer": false
+        },
+        {
+          "iface": "encoding/json.Unmarshaler",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "SyntaxError",
+      "kind": "struct",
+      "doc": "A SyntaxError is a description of a JSON syntax error.\n[Unmarshal] will return a SyntaxError if the JSON can't be parsed.\n",
+      "fields": [
+        {
+          "name": "Offset",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Token",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "A Token holds a value of one of these types:\n\n  - [Delim], for the four JSON delimiters [ ] { }\n  - bool, for JSON booleans\n  - float64, for JSON numbers\n  - [Number], for JSON numbers\n  - string, for JSON string literals\n  - nil, for JSON null\n"
+    },
+    {
+      "name": "UnmarshalFieldError",
+      "kind": "struct",
+      "doc": "An UnmarshalFieldError describes a JSON object key that\nled to an unexported (and therefore unwritable) struct field.\n\nDeprecated: No longer used; kept for compatibility.\n",
+      "fields": [
+        {
+          "name": "Key",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Type",
+          "type": {
+            "kind": "named",
+            "name": "Type",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Field",
+          "type": {
+            "kind": "named",
+            "name": "StructField",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UnmarshalTypeError",
+      "kind": "struct",
+      "doc": "An UnmarshalTypeError describes a JSON value that was\nnot appropriate for a value of a specific Go type.\n",
+      "fields": [
+        {
+          "name": "Value",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Type",
+          "type": {
+            "kind": "named",
+            "name": "Type",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Offset",
+          "type": {
+            "kind": "basic",
+            "name": "int64"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Struct",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Field",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Unmarshaler",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Unmarshaler is the interface implemented by types\nthat can unmarshal a JSON description of themselves.\nThe input can be assumed to be a valid encoding of\na JSON value. UnmarshalJSON must copy the JSON data\nif it wishes to retain the data after returning.\n",
+      "methods": [
+        {
+          "name": "UnmarshalJSON",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UnsupportedTypeError",
+      "kind": "struct",
+      "doc": "An UnsupportedTypeError is returned by [Marshal] when attempting\nto encode an unsupported value type.\n",
+      "fields": [
+        {
+          "name": "Type",
+          "type": {
+            "kind": "named",
+            "name": "Type",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "UnsupportedValueError",
+      "kind": "struct",
+      "doc": "An UnsupportedValueError is returned by [Marshal] when attempting\nto encode an unsupported value.\n",
+      "fields": [
+        {
+          "name": "Value",
+          "type": {
+            "kind": "named",
+            "name": "Value",
+            "pkg": "reflect"
+          },
+          "embedded": false
+        },
+        {
+          "name": "Str",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          },
+          "embedded": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "Error",
+          "pointerRecv": true,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "funcs": [
+    {
+      "name": "Compact",
+      "variadic": false,
+      "doc": "Compact appends to dst the JSON-encoded src with\ninsignificant space characters elided.\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Buffer",
+              "pkg": "bytes"
+            }
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HTMLEscape",
+      "variadic": false,
+      "doc": "HTMLEscape appends to dst the JSON-encoded src with <, >, &, U+2028 and U+2029\ncharacters inside string literals changed to \\u003c, \\u003e, \\u0026, \\u2028, \\u2029\nso that the JSON will be safe to embed inside HTML <script> tags.\nFor historical reasons, web browsers don't honor standard HTML\nescaping within <script> tags, so an alternative JSON encoding must be used.\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Buffer",
+              "pkg": "bytes"
+            }
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Indent",
+      "variadic": false,
+      "doc": "Indent appends to dst an indented form of the JSON-encoded src.\nEach element in a JSON object or array begins on a new,\nindented line beginning with prefix followed by one or more\ncopies of indent according to the indentation nesting.\nThe data appended to dst does not begin with the prefix nor\nany indentation, to make it easier to embed inside other formatted JSON data.\nAlthough leading space characters (space, tab, carriage return, newline)\nat the beginning of src are dropped, trailing space characters\nat the end of src are preserved and copied to dst.\nFor example, if src has no trailing spaces, neither will dst;\nif src ends in a trailing newline, so will dst.\n",
+      "params": [
+        {
+          "name": "dst",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Buffer",
+              "pkg": "bytes"
+            }
+          }
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "prefix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "indent",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Marshal",
+      "variadic": false,
+      "doc": "Marshal returns the JSON encoding of v.\n\nMarshal traverses the value v recursively.\nIf an encountered value implements [Marshaler]\nand is not a nil pointer, Marshal calls [Marshaler.MarshalJSON]\nto produce JSON. If no [Marshaler.MarshalJSON] method is present but the\nvalue implements [encoding.TextMarshaler] instead, Marshal calls\n[encoding.TextMarshaler.MarshalText] and encodes the result as a JSON string.\nThe nil pointer exception is not strictly necessary\nbut mimics a similar, necessary exception in the behavior of\n[Unmarshaler.UnmarshalJSON].\n\nOtherwise, Marshal uses the following type-dependent default encodings:\n\nBoolean values encode as JSON booleans.\n\nFloating point, integer, and [Number] values encode as JSON numbers.\nNaN and +/-Inf values will return an [UnsupportedValueError].\n\nString values encode as JSON strings coerced to valid UTF-8,\nreplacing invalid bytes with the Unicode replacement rune.\nSo that the JSON will be safe to embed inside HTML <script> tags,\nthe string is encoded using [HTMLEscape],\nwhich replaces \"<\", \">\", \"&\", U+2028, and U+2029 are escaped\nto \"\\u003c\",\"\\u003e\", \"\\u0026\", \"\\u2028\", and \"\\u2029\".\nThis replacement can be disabled when using an [Encoder],\nby calling [Encoder.SetEscapeHTML](false).\n\nArray and slice values encode as JSON arrays, except that\n[]byte encodes as a base64-encoded string, and a nil slice\nencodes as the null JSON value.\n\nStruct values encode as JSON objects.\nEach exported struct field becomes a member of the object, using the\nfield name as the object key, unless the field is omitted for one of the\nreasons given below.\n\nThe encoding of each struct field can be customized by the format string\nstored under the \"json\" key in the struct field's tag.\nThe format string gives the name of the field, possibly followed by a\ncomma-separated list of options. The name may be empty in order to\nspecify options without overriding the default field name.\n\nThe \"omitempty\" option specifies that the field should be omitted\nfrom the encoding if the field has an empty value, defined as\nfalse, 0, a nil pointer, a nil interface value, and any array,\nslice, map, or string of length zero.\n\nAs a special case, if the field tag is \"-\", the field is always omitted.\nNote that a field with name \"-\" can still be generated using the tag \"-,\".\n\nExamples of struct field tags and their meanings:\n\n\t// Field appears in JSON as key \"myName\".\n\tField int `json:\"myName\"`\n\n\t// Field appears in JSON as key \"myName\" and\n\t// the field is omitted from the object if its value is empty,\n\t// as defined above.\n\tField int `json:\"myName,omitempty\"`\n\n\t// Field appears in JSON as key \"Field\" (the default), but\n\t// the field is skipped if empty.\n\t// Note the leading comma.\n\tField int `json:\",omitempty\"`\n\n\t// Field is ignored by this package.\n\tField int `json:\"-\"`\n\n\t// Field appears in JSON as key \"-\".\n\tField int `json:\"-,\"`\n\nThe \"omitzero\" option specifies that the field should be omitted\nfrom the encoding if the field has a zero value, according to rules:\n\n1) If the field type has an \"IsZero() bool\" method, that will be used to\ndetermine whether the value is zero.\n\n2) Otherwise, the value is zero if it is the zero value for its type.\n\nIf both \"omitempty\" and \"omitzero\" are specified, the field will be omitted\nif the value is either empty or zero (or both).\n\nThe \"string\" option signals that a field is stored as JSON inside a\nJSON-encoded string. It applies only to fields of string, floating point,\ninteger, or boolean types. This extra level of encoding is sometimes used\nwhen communicating with JavaScript programs:\n\n\tInt64String int64 `json:\",string\"`\n\nThe key name will be used if it's a non-empty string consisting of\nonly Unicode letters, digits, and ASCII punctuation except quotation\nmarks, backslash, and comma.\n\nEmbedded struct fields are usually marshaled as if their inner exported fields\nwere fields in the outer struct, subject to the usual Go visibility rules amended\nas described in the next paragraph.\nAn anonymous struct field with a name given in its JSON tag is treated as\nhaving that name, rather than being anonymous.\nAn anonymous struct field of interface type is treated the same as having\nthat type as its name, rather than being anonymous.\n\nThe Go visibility rules for struct fields are amended for JSON when\ndeciding which field to marshal or unmarshal. If there are\nmultiple fields at the same level, and that level is the least\nnested (and would therefore be the nesting level selected by the\nusual Go rules), the following extra rules apply:\n\n1) Of those fields, if any are JSON-tagged, only tagged fields are considered,\neven if there are multiple untagged fields that would otherwise conflict.\n\n2) If there is exactly one field (tagged or not according to the first rule), that is selected.\n\n3) Otherwise there are multiple fields, and all are ignored; no error occurs.\n\nHandling of anonymous struct fields is new in Go 1.1.\nPrior to Go 1.1, anonymous struct fields were ignored. To force ignoring of\nan anonymous struct field in both current and earlier versions, give the field\na JSON tag of \"-\".\n\nMap values encode as JSON objects. The map's key type must either be a\nstring, an integer type, or implement [encoding.TextMarshaler]. The map keys\nare sorted and used as JSON object keys by applying the following rules,\nsubject to the UTF-8 coercion described for string values above:\n  - keys of any string type are used directly\n  - keys that implement [encoding.TextMarshaler] are marshaled\n  - integer keys are converted to strings\n\nPointer values encode as the value pointed to.\nA nil pointer encodes as the null JSON value.\n\nInterface values encode as the value contained in the interface.\nA nil interface value encodes as the null JSON value.\n\nChannel, complex, and function values cannot be encoded in JSON.\nAttempting to encode such a value causes Marshal to return\nan [UnsupportedTypeError].\n\nJSON cannot represent cyclic data structures and Marshal does not\nhandle them. Passing cyclic structures to Marshal will result in\nan error.\n",
+      "params": [
+        {
+          "name": "v",
+          "type": {
+            "kind": "named",
+            "name": "any"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MarshalIndent",
+      "variadic": false,
+      "doc": "MarshalIndent is like [Marshal] but applies [Indent] to format the output.\nEach JSON element in the output will begin on a new line beginning with prefix\nfollowed by one or more copies of indent according to the indentation nesting.\n",
+      "params": [
+        {
+          "name": "v",
+          "type": {
+            "kind": "named",
+            "name": "any"
+          }
+        },
+        {
+          "name": "prefix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "indent",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewDecoder",
+      "variadic": false,
+      "doc": "NewDecoder returns a new decoder that reads from r.\n\nThe decoder introduces its own buffering and may\nread data from r beyond the JSON values requested.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Decoder",
+              "pkg": "encoding/json"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewEncoder",
+      "variadic": false,
+      "doc": "NewEncoder returns a new encoder that writes to w.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Encoder",
+              "pkg": "encoding/json"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unmarshal",
+      "variadic": false,
+      "doc": "Unmarshal parses the JSON-encoded data and stores the result\nin the value pointed to by v. If v is nil or not a pointer,\nUnmarshal returns an [InvalidUnmarshalError].\n\nUnmarshal uses the inverse of the encodings that\n[Marshal] uses, allocating maps, slices, and pointers as necessary,\nwith the following additional rules:\n\nTo unmarshal JSON into a pointer, Unmarshal first handles the case of\nthe JSON being the JSON literal null. In that case, Unmarshal sets\nthe pointer to nil. Otherwise, Unmarshal unmarshals the JSON into\nthe value pointed at by the pointer. If the pointer is nil, Unmarshal\nallocates a new value for it to point to.\n\nTo unmarshal JSON into a value implementing [Unmarshaler],\nUnmarshal calls that value's [Unmarshaler.UnmarshalJSON] method, including\nwhen the input is a JSON null.\nOtherwise, if the value implements [encoding.TextUnmarshaler]\nand the input is a JSON quoted string, Unmarshal calls\n[encoding.TextUnmarshaler.UnmarshalText] with the unquoted form of the string.\n\nTo unmarshal JSON into a struct, Unmarshal matches incoming object keys to\nthe keys used by [Marshal] (either the struct field name or its tag),\nignoring case. If multiple struct fields match an object key, an exact case\nmatch is preferred over a case-insensitive one.\n\nIncoming object members are processed in the order observed. If an object\nincludes duplicate keys, later duplicates will replace or be merged into\nprior values.\n\nTo unmarshal JSON into an interface value,\nUnmarshal stores one of these in the interface value:\n\n  - bool, for JSON booleans\n  - float64, for JSON numbers\n  - string, for JSON strings\n  - []any, for JSON arrays\n  - map[string]any, for JSON objects\n  - nil for JSON null\n\nTo unmarshal a JSON array into a slice, Unmarshal resets the slice length\nto zero and then appends each element to the slice.\nAs a special case, to unmarshal an empty JSON array into a slice,\nUnmarshal replaces the slice with a new empty slice.\n\nTo unmarshal a JSON array into a Go array, Unmarshal decodes\nJSON array elements into corresponding Go array elements.\nIf the Go array is smaller than the JSON array,\nthe additional JSON array elements are discarded.\nIf the JSON array is smaller than the Go array,\nthe additional Go array elements are set to zero values.\n\nTo unmarshal a JSON object into a map, Unmarshal first establishes a map to\nuse. If the map is nil, Unmarshal allocates a new map. Otherwise Unmarshal\nreuses the existing map, keeping existing entries. Unmarshal then stores\nkey-value pairs from the JSON object into the map. The map's key type must\neither be any string type, an integer, or implement [encoding.TextUnmarshaler].\n\nIf the JSON-encoded data contain a syntax error, Unmarshal returns a [SyntaxError].\n\nIf a JSON value is not appropriate for a given target type,\nor if a JSON number overflows the target type, Unmarshal\nskips that field and completes the unmarshaling as best it can.\nIf no more serious errors are encountered, Unmarshal returns\nan [UnmarshalTypeError] describing the earliest such error. In any\ncase, it's not guaranteed that all the remaining fields following\nthe problematic one will be unmarshaled into the target object.\n\nThe JSON null value unmarshals into an interface, map, pointer, or slice\nby setting that Go value to nil. Because null is often used in JSON to mean\n“not present,” unmarshaling a JSON null into any other Go type has no effect\non the value and produces no error.\n\nWhen unmarshaling quoted strings, invalid UTF-8 or\ninvalid UTF-16 surrogate pairs are not treated as an error.\nInstead, they are replaced by the Unicode replacement\ncharacter U+FFFD.\n",
+      "params": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "v",
+          "type": {
+            "kind": "named",
+            "name": "any"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Valid",
+      "variadic": false,
+      "doc": "Valid reports whether data is a valid JSON encoding.\n",
+      "params": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    }
+  ],
+  "values": []
+}

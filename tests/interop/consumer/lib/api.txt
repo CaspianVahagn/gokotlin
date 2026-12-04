@@ -1,0 +1,31 @@
+# gokt api v1
+# written by gokt api-dump; checked by gokt api-check; do not edit by hand
+# rt github.com/CaspianVahagn/gokotlin/rt v0.2.0
+# uses rt = github.com/CaspianVahagn/gokotlin/rt
+shapes: func Explode(string) int
+shapes: func Largest([]Shape) *rt.Pair[string, float64]
+shapes: type NegativeSize struct
+shapes: field NegativeSize.ExceptionBase rt.ExceptionBase
+shapes: method (*NegativeSize) Kind() string
+shapes: func NewNegativeSize(string) *NegativeSize
+shapes: func NewRect(float64, float64) *Rect
+shapes: func NewSquare(float64) *Square
+shapes: type Rect struct
+shapes: field Rect.Height float64
+shapes: field Rect.Width float64
+shapes: method (*Rect) Area() float64
+shapes: method (*Rect) Name() string
+shapes: type Shape interface
+shapes: imethod Shape.Area() float64
+shapes: imethod Shape.Name() string
+shapes: type Square struct
+shapes: method (*Square) Area() float64
+shapes: method (*Square) Name() string
+shapes: func SquareOf(float64) (*Square, error)
+shapes: func Total([]Shape) float64
+shapes: type Unit int
+shapes: method (Unit) String() string
+shapes: const UnitCm Unit
+shapes: var UnitEntries []Unit
+shapes: const UnitInch Unit
+shapes: func UnitValueOf(string) Unit

@@ -5,7 +5,7 @@
 #   scripts/launcher-sync.sh --check            regenerate into a temporary directory and fail when the committed Build.kt, Resources.kt or gokt/ differ (the gate)
 #   scripts/launcher-sync.sh --out DIR [--version vX.Y.Z]   write the module to DIR instead (the release dry run: version vX.Y.Z, rt required at vX.Y.Z)
 #
-# Needs :cli:installDist (the compiler: GOKT_JVM_HOME or cli/build/install/gokt), Go 1.27 and a JDK 25 (JAVA_HOME or PATH).
+# Needs :cli:installDist (the compiler: GOKT_JVM_HOME or cli/build/install/gokt), Go 1.26 and a JDK 25 (JAVA_HOME or PATH).
 # gokt/ holds the generated Go of one Kotlin project: the files of gen/cmd/gokt/ plus a go.mod that requires rt at the release version (the checkout resolves it through go.work).
 set -euo pipefail
 
@@ -41,12 +41,12 @@ grep -v '^gokt: bind cache' "$work/build.log" >&2 || true
 mod=$work/module
 mkdir -p "$mod"
 cp "$work/launcher/gen/cmd/gokt/"*.go "$mod/"
-printf 'module github.com/CaspianVahagn/gokotlin/gokt\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt %s\n' "$resolved" > "$mod/go.mod"
+printf 'module github.com/CaspianVahagn/gokotlin/gokt\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt %s\n' "$resolved" > "$mod/go.mod"
 (cd "$mod" && gofmt -l . | sed 's/^/launcher-sync: not gofmt-clean: /' | { grep . && exit 1 || true; })
 
 # go.work: gokt/go.mod requires rt at the release version, which is not tagged yet in a checkout; Go reads that go.mod although ./rt is a workspace module, so the
 # workspace replaces exactly that version (a replace at all versions of a workspace module is an error). The file is generated, so that it follows the version.
-printf 'go 1.27\n\nuse (\n\t./rt\n\t./bind\n\t./gokt\n)\n\nreplace github.com/CaspianVahagn/gokotlin/rt %s => ./rt\n' "$resolved" > "$work/go.work"
+printf 'go 1.26.0\n\nuse (\n\t./rt\n\t./bind\n\t./gokt\n)\n\nreplace github.com/CaspianVahagn/gokotlin/rt %s => ./rt\n' "$resolved" > "$work/go.work"
 
 case $mode in
   write)

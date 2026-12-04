@@ -145,7 +145,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 ## Post-POC (grouped from docs/open-questions.md; titles only, refine before starting)
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|
-| [ ] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, ADR-0030 accepted 2026-12-03 | R-01 | umbrella |
+| [x] | P-01 | Export to Go (S6): umbrella of P-37 to P-44, ADR-0030 accepted 2026-12-03 | R-01 | umbrella |
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
 | [x] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (`gokt.yaml`, read by the CLI and the Gradle plugin; decided 2026-12-03); `test` split to P-45, `api-dump` is P-43 | R-01 | scout |
 | [x] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
@@ -170,7 +170,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |
 | [x] | P-24 | Everyday stdlib/operator gaps: string `<` / `compareTo`, `isNotEmpty`, `toSet`, set `filter`, map `entries` / `forEach`, descending sorts (Q205-Q207) | P-22 | scout |
 | [ ] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |
-| [ ] | P-26 | Struct type arguments and type-set constraints of Go generics, `fResult` on interfaces (split from P-19; open classes -> P-46, conversions -> P-47) | P-19 | scout |
+| [x] | P-26 | Struct type arguments and type-set constraints of Go generics, `fResult` on interfaces (split from P-19; open classes -> P-46, conversions -> P-47) | P-19 | scout |
 | [x] | P-27 | Coroutines 1: `suspend` as `func(ctx context.Context, …)`, suspend lambdas, `runBlocking`, `suspend fun main` (ADR-0029) | ADR-0029 accepted | scout |
 | [x] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
 | [x] | P-29 | Coroutines 3: `delay`, `withTimeout`, `isActive`, `ensureActive`, `NonCancellable` | P-28 | scout |
@@ -182,19 +182,19 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-35 | Coroutines 8: `-race` gate, traces, debugger frames, e2e fan-out, docs | P-29, P-30, P-32, P-33, P-36 | scout |
 | [x] | P-36 | Codegen papercuts from the coroutine work: trailing `return` (Q255), `Nothing` results (Q257), Unit branch as a value (Q258) | P-28 | scout |
 | [x] | P-37 | Export 1: surface, names, `@GoName`, exported overloads / name clashes as errors when exporting (Q55 Q86), `tests/interop` harness | ADR-0030 #1 #2 #3 #4 #14 | scout |
-| [ ] | P-38 | Export 2: default parameters, `@GoOverloads` (S6.3) | P-37, ADR-0030 #9 | scout |
-| [ ] | P-39 | Export 3: `@Throws` -> `(T, error)` wrappers (S6.4) | P-37, ADR-0030 #5 #6 | scout |
-| [ ] | P-40 | Export 4: constructors, properties, interfaces, sealed, collections, nullables, `MutableList` (S6.5, Q64) | P-37, ADR-0030 #7 #12 #15 | scout |
-| [ ] | P-41 | Export 5: open classes and default-body interfaces across packages, the Go-subclass nil trap (Q174 Q283) | P-37, ADR-0030 #8 | scout |
-| [ ] | P-42 | Export 6: `suspend` functions seen from Go, cancellation (S6.6) | P-37, P-39, ADR-0030 #6 | scout |
-| [ ] | P-43 | Export 7: `gokt api-dump` / `api-check`, `api.txt` (S6.8) | P-37, ADR-0030 #13 | scout |
-| [ ] | P-44 | Export 8: `gokt export`, pure-Go `tests/interop/consumer` without JDK (S6.7, S6.9) | P-37, P-43, ADR-0030 #10 #11 #12 | scout |
+| [x] | P-38 | Export 2: default parameters, `@GoOverloads` (S6.3) | P-37, ADR-0030 #9 | scout |
+| [x] | P-39 | Export 3: `@Throws` -> `(T, error)` wrappers (S6.4) | P-37, ADR-0030 #5 #6 | scout |
+| [x] | P-40 | Export 4: constructors, properties, interfaces, sealed, collections, nullables, `MutableList` (S6.5, Q64) | P-37, ADR-0030 #7 #12 #15 | scout |
+| [x] | P-41 | Export 5: open classes and default-body interfaces across packages, the Go-subclass nil trap (Q174 Q283) | P-37, ADR-0030 #8 | scout |
+| [x] | P-42 | Export 6: `suspend` functions seen from Go, cancellation (S6.6) | P-37, P-39, ADR-0030 #6 | scout |
+| [x] | P-43 | Export 7: `gokt api-dump` / `api-check`, `api.txt` (S6.8) | P-37, ADR-0030 #13 | scout |
+| [x] | P-44 | Export 8: `gokt export`, pure-Go `tests/interop/consumer` without JDK (S6.7, S6.9) | P-37, P-43, ADR-0030 #10 #11 #12 | scout |
 | [x] | P-45 | `kotlin.test` and `gokt test`: `@Test` to `TestX(t *testing.T)` in `_test.go` (ADR-0031 accepted; from P-03) | R-01, P-03 | research → scout |
-| [ ] | P-46 | Open classes and Kotlin interfaces implementing Go interfaces (Q164; from P-26) | P-19 | research → scout |
-| [ ] | P-47 | Remaining Go conversions (arrays, `func() error`, `*int32`, opaque by value, fResult of converted results) and `===` of Go errors (Q160 Q162; from P-26) | P-19 | scout |
+| [x] | P-46 | Open classes and Kotlin interfaces implementing Go interfaces (Q164; from P-26) | P-19 | research → scout |
+| [x] | P-47 | Remaining Go conversions (arrays, `func() error`, `*int32`, opaque by value, fResult of converted results) and `===` of Go errors (Q160 Q162; from P-26) | P-19 | scout |
 | [x] | P-48 | Gradle tasks with inputs/outputs and build cache (from P-04) | P-04 | scout |
 | [x] | P-49 | Cold-start cost: warm compiler JVM or pre-analysed stdlib (ADR-0032 accepted: Gradle persistent worker first; from P-04) | P-04 | research → scout |
-| [ ] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
+| [x] | P-50 | Go minor-version matrix and binding goldens per Go version (from P-05) | P-05 | research → scout |
 | [x] | P-51 | Native `gokt` launcher written in gokotlin: Go binary for init/doctor/clean, provisions JDK 25 and compiler jars, delegates build/run to the JVM CLI (ADR-0033 accepted; after P-03) | P-03, S8-10 | research → scout |
 | [x] | P-60 | Go package imports with `as` aliases and qualified Go names are not bound (found by P-51) | — | scout |
 | [x] | P-61 | `fun main(args: Array<String>)` generates invalid Go (found by P-51) | — | scout |
@@ -205,9 +205,16 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-66 | A named Go type with value-receiver methods is not a subtype of the Go interface it satisfies: `syscall.Signal` is not an `os.Signal` (found by P-51) | — | scout |
 | [x] | P-67 | `!!` on a smart-cast non-null value is `error: unsupported` instead of a warning (found by P-51) | — | drone |
 | [x] | P-68 | A Go slice parameter cannot take `null`: `hash.Hash.Sum(nil)` (found by P-51) | — | drone |
-| [ ] | P-69 | Remove the launcher workarounds for P-61, P-62, P-63, P-67 (`main(args)`, `removePrefix` and friends, `ArrayList`, `list + list`, `!!` after a smart cast); regenerate `gokt/` | P-61, P-62, P-63, P-67 | drone |
-| [ ] | P-73 | Remove the launcher workarounds for P-60, P-64, P-65, P-66, P-68 (aliased imports, `FileMode`, `Duration`, `cmd.env`, `checkRedirect`, `notify`, `sum(null)`); regenerate `gokt/` | P-60, P-64, P-65, P-66, P-68 | drone |
-| [ ] | P-74 | Comparison and bit operations on named Go integer types (`d > time.Second`, `mode or ModeDir`) | P-64 | scout |
-| [ ] | P-75 | Structs and pointer-receiver types of another package that satisfy a Go interface (`implementedBy` beyond named non-struct types) | P-66 | scout |
-| [ ] | P-76 | Reading Go function fields with an `error` result; `MutableList` fields that Go sees grow | P-65 | scout |
-| [ ] | P-77 | `substring` with constant out-of-range bounds on a literal is a Go compile error (from the P-62 review) | P-62 | drone |
+| [x] | P-69 | Remove the launcher workarounds for P-61, P-62, P-63, P-67 (`main(args)`, `removePrefix` and friends, `ArrayList`, `list + list`, `!!` after a smart cast); regenerate `gokt/` | P-61, P-62, P-63, P-67 | drone |
+| [x] | P-73 | Remove the launcher workarounds for P-60, P-64, P-65, P-66, P-68 (aliased imports, `FileMode`, `Duration`, `cmd.env`, `checkRedirect`, `notify`, `sum(null)`); regenerate `gokt/` | P-60, P-64, P-65, P-66, P-68 | drone |
+| [x] | P-74 | Comparison and bit operations on named Go integer types (`d > time.Second`, `mode or ModeDir`) | P-64 | scout |
+| [x] | P-75 | Structs and pointer-receiver types of another package that satisfy a Go interface (`implementedBy` beyond named non-struct types) | P-66 | scout |
+| [x] | P-76 | Reading Go function fields with an `error` result; `MutableList` fields that Go sees grow | P-65 | scout |
+| [x] | P-77 | `substring` with constant out-of-range bounds on a literal is a Go compile error (from the P-62 review) | P-62 | drone |
+| [x] | P-78 | `==` / `!=` on named Go integer types (`mode == FileMode(493)`; Q401, from P-73) | P-74 | drone |
+| [x] | P-79 | `ifEmpty` / `ifBlank` typed like Kotlin so `s.ifEmpty { null }` compiles (Q400, from P-69) | P-62 | drone |
+| [x] | P-80 | Go iterators: `iter.Seq` / `iter.Seq2` as Kotlin `Sequence` (Q157, from P-26) | P-26 | research → scout |
+| [x] | P-81 | `@GoOverloads` on constructors (`NewConfig1`; from P-38) | P-38 | scout |
+| [x] | P-82 | Gradle tasks `goktExport`, `goktApiDump`, `goktApiCheck`; the plugin builds `gokt-api` (Q412, from P-43 / P-44) | P-43, P-44 | scout |
+| [x] | P-83 | `isEmpty` / `isNotEmpty` on primitive arrays (Q409, from P-38) | P-22 | drone |
+| [x] | P-84 | `//line` for the temporaries of effectful default arguments (Q419, from P-81) | P-38, P-81 | drone |

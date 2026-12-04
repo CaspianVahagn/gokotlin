@@ -1,6 +1,6 @@
 module github.com/CaspianVahagn/gokotlin/bind
 
-go 1.27
+go 1.26.0
 
 require golang.org/x/tools v0.53.0
 

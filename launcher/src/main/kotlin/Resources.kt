@@ -829,7 +829,7 @@ val initResourceTable: Map<String, List<String>> = mapOf(
         "KQouL2dyYWRsZXcgZ29rdERlYnVnIC0tYnJlYWs9TWFpbi5rdDo1ICAgIyBoZWFkbGVzcyBEZWx2ZSBvbiAxMjcuMC4wLjE6MjM0",
         "NSwgYXR0YWNoIGZyb20gdGhlIElERQpgYGAKClByb2plY3Qgc2V0dGluZ3MgKHNvdXJjZSBkaXJlY3RvcnksIGBiaW5kLnRyYW5z",
         "aXRpdmVgLCBgYmluZC5leHRyYWApIGFyZSBpbiBgZ29rdC55YW1sYDsgdGhlIGBnb2t0YCBjb21tYW5kIGxpbmUgYW5kIHRoZSBH",
-        "cmFkbGUgdGFza3MgcmVhZCB0aGUgc2FtZSBmaWxlLgoKTmVlZHM6IEpESyAyNSBmb3IgR3JhZGxlLCBHbyAxLjI3LCBEZWx2ZSBm",
+        "cmFkbGUgdGFza3MgcmVhZCB0aGUgc2FtZSBmaWxlLgoKTmVlZHM6IEpESyAyNSBmb3IgR3JhZGxlLCBHbyAxLjI2LCBEZWx2ZSBm",
         "b3IgZGVidWdnaW5nIChgZGx2YCk7IEdvIGFuZCBEZWx2ZSBhcmUgbG9va2VkIHVwIG9uIFBBVEguCgpPcGVuIHRoZSBkaXJlY3Rv",
         "cnkgaW4gSW50ZWxsaUogSURFQSAoRmlsZSB8IE9wZW4sIGltcG9ydCBhcyBhIEdyYWRsZSBwcm9qZWN0KS4gTmV2ZXIgY2xpY2sg",
         "IkNvbmZpZ3VyZSBLb3RsaW4gaW4gcHJvamVjdCI7IGl0IGVkaXRzIHRoZSBidWlsZCBmaWxlcy4KYC5ydW4vYCBoYXMgc2hhcmVk",
@@ -853,7 +853,7 @@ val initResourceTable: Map<String, List<String>> = mapOf(
         "IyBnZW5lcmF0ZWQgYnkgZ29rb3RsaW4KZ2VuLwpidWlsZC8KLmdyYWRsZS8KLmtvdGxpbi8KIyBJREUKLmlkZWEvCiouaW1sCg==",
     ),
     "templates/go.mod.tmpl" to listOf(
-        "bW9kdWxlIEBATU9EVUxFQEAKCmdvIDEuMjcKCnJlcXVpcmUgZ2l0aHViLmNvbS9DYXNwaWFuVmFoYWduL2dva290bGluL3J0IEBA",
+        "bW9kdWxlIEBATU9EVUxFQEAKCmdvIDEuMjYKCnJlcXVpcmUgZ2l0aHViLmNvbS9DYXNwaWFuVmFoYWduL2dva290bGluL3J0IEBA",
         "UlRfVkVSU0lPTkBACkBAUlRfUkVQTEFDRUBACg==",
     ),
     "templates/gokt.yaml.tmpl" to listOf(

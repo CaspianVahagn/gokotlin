@@ -20,12 +20,18 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private val types = TypeMapper(index, pkg.path, shadow, opaque)
     private val top = NameScope()
 
+    /** The Kotlin name of a method of the stub (claimed in the scope of its class), for the code that calls it ([interfaceTwins]). */
+    private val kotlinNames = java.util.IdentityHashMap<BindMethod, String>()
+
     fun generate(): StubGenerator.PackageBody {
         val members = ArrayList<String>()
         for (t in pkg.types) {
+            // P-80: the Go iterators are `Sequence` in Kotlin, there is no class of their own (the types that mention them are written with `Sequence`)
+            if (pkg.path == "iter" && (t.name == "Seq" || t.name == "Seq2")) { members += "// omitted: type ${t.name}: it is kotlin.sequences.Sequence in Kotlin (P-80)"; continue }
             val text = type(t)
             members += text
             if (!text.startsWith("// omitted") && (t.kind == "interface" || t.kind == "struct" || (t.kind == "named" && !isAliasable(t)))) closer(t)?.let { members += it }
+            if (!text.startsWith("// omitted") && t.kind == "interface") members += interfaceTwins(t)
         }
         for (f in pkg.funcs) members += function(f)
         for (v in pkg.values) members += value(v)
@@ -133,7 +139,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
         // a named type that is not a struct is the Go value itself in Kotlin, not a pointer to one (S5-07)
-        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${if (t.kind == "named") ", recv = \"value\"" else ""})\n")
+        val tokens = typeTokens(t.typeParams, typeRefsOf(t), emptyMap())
+        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${if (t.kind == "named") ", recv = \"value\"" else ""}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)}")
         if (superNames.isNotEmpty()) sb.append(" : ").append(superNames.joinToString(", "))
         if (body.isNotEmpty()) {
@@ -147,7 +154,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     /**
      * P-64: a named Go integer type (`os.FileMode`, `time.Duration`, `syscall.Signal`) is made from a number by a constructor-like call (`FileMode(0b110100100)`, the Go conversion
      * `os.FileMode(420)`) and read back by `toInt()` / `toLong()`; the arithmetic that Go allows between values of the type and with a number is `+`, `-` (the same type), `*`, `/` (a number:
-     * `time.Second * 30`). Members that a Go method of the same name already took are left out.
+     * `time.Second * 30`), the comparison and the bit operations (P-74). Members that a Go method of the same name already took are left out.
      */
     private fun integerConversions(t: BindType, scope: NameScope): List<String> {
         t.underlying?.takeIf { it.kind == "basic" && it.name in INTEGER_TYPES } ?: return emptyList()
@@ -155,14 +162,19 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val self = NameMapper.escape(t.name)
         val out = ArrayList<String>()
         val conv = "@gokotlin.GoName(recv = \"convert\")"
-        for (k in listOf("Int", "Long")) out += "$conv\npublic constructor(value: $k)"
+        for (k in listOf("Int", "Long")) out += "$conv\npublic constructor(value: kotlin.$k)"
         fun member(name: String, text: String) { if (scope.claim(name, name) == name) out += text }
-        member("toInt", "$conv\npublic fun toInt(): Int")
-        member("toLong", "$conv\npublic fun toLong(): Long")
+        member("toInt", "$conv\npublic fun toInt(): kotlin.Int")
+        member("toLong", "$conv\npublic fun toLong(): kotlin.Long")
         for ((name, op) in listOf("plus" to "+", "minus" to "-")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(other: $self): $self")
         for ((name, op) in listOf("times" to "*", "div" to "/")) if (scope.claim(name, name) == name) {
-            for (k in listOf("Int", "Long")) out += "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(n: $k): $self"
+            for (k in listOf("Int", "Long")) out += "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(n: kotlin.$k): $self"
         }
+        // P-74: comparison (`d > time.Second`), the bit operations of the same type, `inv()` and the shifts by an Int count
+        member("compareTo", "@gokotlin.GoName(name = \"compareTo\", recv = \"operator\")\npublic operator fun compareTo(other: $self): kotlin.Int")
+        for ((name, op) in listOf("or" to "|", "and" to "&", "xor" to "^")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic infix fun $name(other: $self): $self")
+        member("inv", "@gokotlin.GoName(name = \"^\", recv = \"operator\")\npublic fun inv(): $self")
+        for ((name, op) in listOf("shl" to "<<", "shr" to ">>")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic infix fun $name(bitCount: kotlin.Int): $self")
         return out
     }
 
@@ -200,6 +212,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val call = Callable(m.name, m.doc.ifEmpty { overridden?.doc.orEmpty() }, emptyList(), params, m.variadic, m.results)
         return try {
             val name = scope.claim(m.name, NameMapper.lowerCamel(m.name))
+            kotlinNames[m] = name
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
             val sig = signature(call, received = recv == "interface" || override)
             val sb = StringBuilder()
@@ -267,16 +280,18 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private class Callable(val goName: String, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val variadic: Boolean, val results: List<BindParam>)
 
     /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
-    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "")
+    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "", val names: List<String> = emptyList(), val variadic: Boolean = false)
 
     private fun signature(c: Callable, received: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
         val used = HashSet<String>() // lookups only
         // P-68: the leading slice of an append-style function takes `null` (Go `nil`: `h.sum(null)`)
         val nilFirst = appendStyle(c)
+        val names = ArrayList<String>()
         val params = c.params.mapIndexed { i, p ->
             var name = NameMapper.param(p.name, i)
             while (!used.add(name)) name += "_"
+            names += name
             if (c.variadic && i == c.params.lastIndex) {
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
                 "vararg $name: ${types.map(elem, if (received) Pos.RECEIVED else Pos.ELEMENT)}"
@@ -287,7 +302,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val valueType = types.tuple(values.map { types.map(it.type, Pos.RESULT) })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
-        return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }))
+        return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic)
     }
 
     /**
@@ -307,18 +322,24 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
 
     private fun function(f: BindFunc): String {
         return try {
+            // P-26 (Q157): a type parameter with a core type (`S ~[]E`) is the slice / map itself in Kotlin (`List<E>`); it has no Kotlin type parameter, `typeParams` of `@GoName` says how Go writes it
+            val cores = LinkedHashMap<String, TypeRef>()
+            for (tp in f.typeParams) coreType(tp.constraint)?.let { cores[tp.name] = it }
             types.typeParams = f.typeParams.map { it.name }.toSet()
-            val tps = typeParameters(f.typeParams)
+            types.substitutions = cores
+            val kept = f.typeParams.filter { it.name !in cores }
+            val tps = typeParameters(kept)
             val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results))
+            val tokens = typeTokens(f.typeParams, f.params.map { it.type } + f.results.map { it.type }, cores)
             val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
             val sb = StringBuilder()
             kdoc(f.doc, "", sb)
-            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv)).append('\n')
+            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens)).append('\n')
             sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (sig.error) {
                 val twin = top.claim(f.name + "Result", name + "Result")
                 sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
-                sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values, params = sig.paramConv, returns = sig.returnConv)).append('\n')
+                sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens)).append('\n')
                 sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(twin)}(${sig.params}): ${types.resultOf(sig.valueType)}")
             }
             sb.toString()
@@ -326,7 +347,118 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             "// omitted: func ${f.name}: ${e.reason}"
         } finally {
             types.typeParams = emptySet()
+            types.substitutions = emptyMap()
         }
+    }
+
+    /**
+     * P-26 (Q157): the core type of a constraint that is exactly `~[]E` / `~map[K]V` (also `interface{ ~[]E }`): the type that a Kotlin signature writes for the type parameter. Null for every
+     * other constraint (the bound of [bound] applies).
+     */
+    private fun coreType(c: TypeRef): TypeRef? {
+        if (c.kind != "interface" || c.methods.isNotEmpty() || c.embeds.isNotEmpty() || c.unions.size != 1 || c.unions[0].size != 1) return null
+        return c.unions[0][0].type.takeIf { it.kind == "slice" || it.kind == "map" }
+    }
+
+    /**
+     * P-26 (Q159, Q157): the `typeParams` token of every Go type parameter of a declaration (see `GoName.typeParams`), comma separated, empty when all are plain. [refs] are the types of its signature:
+     * the use of a type parameter `T` is `*T` (a pointer: the class argument is written as the struct), a bare `T` (anything else: the class argument is its pointer, which is what Kotlin holds),
+     * or both (`!`). An argument of a generic type counts as a bare use (the Go type argument is the same as Kotlin's, `weak.Make(ptr *T) Pointer[T]` is mixed).
+     */
+    private fun typeTokens(tps: List<BindTypeParam>, refs: List<TypeRef>, cores: Map<String, TypeRef>): String {
+        if (tps.isEmpty()) return ""
+        val all = refs + cores.values
+        val tokens = tps.map { tp ->
+            val core = cores[tp.name]
+            when {
+                core != null && core.kind == "slice" -> core.elem?.takeIf { it.kind == "typeparam" && it.name !in cores }?.let { "[]" + NameMapper.typeParam(it.name).trim('`') } ?: throw Unmappable("the core type of ${tp.name} is not built from type parameters")
+                core != null -> {
+                    val k = core.key?.takeIf { it.kind == "typeparam" && it.name !in cores }
+                    val v = core.elem?.takeIf { it.kind == "typeparam" && it.name !in cores }
+                    if (k == null || v == null) throw Unmappable("the core type of ${tp.name} is not built from type parameters")
+                    "map[${NameMapper.typeParam(k.name).trim('`')}]${NameMapper.typeParam(v.name).trim('`')}"
+                }
+                else -> {
+                    val use = HashSet<String>() // lookups only
+                    all.forEach { uses(it, tp.name, use) }
+                    if ("*" in use && "bare" in use) "!" else if ("*" in use) "*" else ""
+                }
+            }
+        }
+        return if (tokens.all { it.isEmpty() }) "" else tokens.joinToString(",")
+    }
+
+    private fun uses(t: TypeRef?, tp: String, out: MutableSet<String>) {
+        if (t == null) return
+        when {
+            t.kind == "typeparam" -> if (t.name == tp) out += "bare"
+            t.kind == "pointer" && t.elem?.kind == "typeparam" -> if (t.elem.name == tp) out += "*"
+            else -> {
+                t.args.forEach { uses(it, tp, out) }; uses(t.elem, tp, out); uses(t.key, tp, out)
+                t.params.forEach { uses(it.type, tp, out) }; t.results.forEach { uses(it.type, tp, out) }
+            }
+        }
+    }
+
+    /** The types in the members of a generic Go type (its methods, fields and, for a named function type, the function). */
+    private fun typeRefsOf(t: BindType): List<TypeRef> =
+        t.methods.flatMap { m -> m.params.map { it.type } + m.results.map { it.type } } + t.fields.map { it.type } + listOfNotNull(t.underlying)
+
+    /** The parameter list of [params] with `noinline` before each parameter of a (non-null) function type: the extension is inline and only passes them on. */
+    private fun noinline(params: String, types: List<TypeRef>): String {
+        val parts = splitParams(params)
+        return parts.mapIndexed { i, part -> if (types.getOrNull(i)?.kind == "func" && part.substringAfter(": ").startsWith("(")) "noinline $part" else part }.joinToString(", ")
+    }
+
+    /** The parameters of a Kotlin parameter list, split at the commas outside of angle brackets and parentheses. */
+    private fun splitParams(params: String): List<String> {
+        val out = ArrayList<String>()
+        var depth = 0
+        var start = 0
+        for ((i, ch) in params.withIndex()) when (ch) {
+            '<', '(' -> depth++
+            '>' -> if (i == 0 || params[i - 1] != '-') depth--
+            ')' -> depth--
+            ',' -> if (depth == 0) { out += params.substring(start, i).trim(); start = i + 1 }
+        }
+        if (params.isNotBlank()) out += params.substring(start).trim()
+        return out
+    }
+
+    /**
+     * P-26 (Q157, owner decision 2): the `fResult` twin of a method of a Go interface that can fail, as an extension function of the interface (`fun Reader.readResult(p): Result<Int>`): it calls the plain
+     * method statically and holds the `GoError` that it throws, so it works for every implementor, and a Kotlin class that implements the interface implements the plain method. An inline function with
+     * a Kotlin body: no Go function and no change of the call lowering (as [closer]). A method that a super-interface of the stub already has gets its twin there.
+     */
+    private fun interfaceTwins(t: BindType): List<String> {
+        val inherited = HashSet<String>().also { s -> for ((_, d) in supertypes(t)) d.methods.forEach { s += it.name } } // lookups only
+        val out = ArrayList<String>()
+        types.typeParams = t.typeParams.map { it.name }.toSet()
+        try {
+            for (m in t.methods) {
+                if (m.name in inherited || m.results.lastOrNull()?.type?.isError != true) continue
+                val member = kotlinNames[m] ?: continue
+                try {
+                    val sig = signature(Callable(m.name, m.doc, emptyList(), m.params, m.variadic, m.results), received = true)
+                    val self = NameMapper.escape(t.name) + typeArguments(t.typeParams)
+                    val tps = typeParameters(t.typeParams)
+                    val twin = NameMapper.escape(NameMapper.lowerCamel(m.name) + "Result")
+                    val args = sig.names.mapIndexed { i, n -> (if (sig.variadic && i == sig.names.lastIndex) "*" else "") + NameMapper.escape(n) }.joinToString(", ")
+                    out += "/** [${NameMapper.escape(member)}] of the interface that returns the failure as a [Result] instead of throwing it. */\n" +
+                        "public inline fun ${if (tps.isEmpty()) "" else "$tps "}$self.$twin(${noinline(sig.params, m.params.map { it.type })}): ${types.resultOf(sig.valueType)} =\n" +
+                        "    try {\n" +
+                        "        kotlin.Result.success(this.${NameMapper.escape(member)}($args))\n" +
+                        "    } catch (e: ${types.goError()}) {\n" +
+                        "        kotlin.Result.failure(e)\n" +
+                        "    }"
+                } catch (e: Unmappable) {
+                    // the method itself is omitted in the interface: no twin
+                }
+            }
+        } finally {
+            types.typeParams = emptySet()
+        }
+        return out
     }
 
     // ------------------------------------------------------------ constants and variables
@@ -390,18 +522,24 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     // ------------------------------------------------------------ pieces
 
     private fun typeParameters(tps: List<BindTypeParam>): String =
-        if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { tp -> NameMapper.escape(tp.name) + (bound(tp.constraint)?.let { " : $it" } ?: "") }
+        if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { tp -> NameMapper.typeParam(tp.name) + (bound(tp)?.let { " : $it" } ?: "") }
 
-    private fun typeArguments(tps: List<BindTypeParam>): String = if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { NameMapper.escape(it.name) }
+    private fun typeArguments(tps: List<BindTypeParam>): String = if (tps.isEmpty()) "" else tps.joinToString(", ", "<", ">") { NameMapper.typeParam(it.name) }
 
     /** The Kotlin upper bound of a Go constraint: none for `any` and `comparable`, the interface for a method constraint; a type set (`~int | string`) has no Kotlin form. */
-    private fun bound(c: TypeRef): String? = when (c.kind) {
+    private fun bound(tp: BindTypeParam): String? = bound(tp.constraint, tp.name)
+
+    /** P-26 (owner decision 3): `cmp.Ordered` is `Comparable<T>` (the numbers, `String`, `Char` of Kotlin: `slices.Sort`, `slices.Max`, `cmp.Compare`); a type set without a core type stays omitted. */
+    private fun bound(c: TypeRef, name: String): String? = when (c.kind) {
         "interface" -> if (c.unions.isEmpty() && c.methods.isEmpty() && c.embeds.all { it.kind == "named" && it.pkg.isEmpty() }) null else throw Unmappable("a type-set constraint")
         "named" -> {
             val decl = if (c.pkg.isEmpty()) null else index.type(c.pkg, c.name)
             when {
                 c.pkg.isEmpty() -> null
+                c.pkg == "cmp" && c.name == "Ordered" && decl != null && decl.underlying?.unions?.isNotEmpty() == true -> "kotlin.Comparable<${NameMapper.typeParam(name)}>"
                 decl != null && decl.underlying?.unions?.isNotEmpty() == true -> throw Unmappable("the type-set constraint ${c.pkg}.${c.name}")
+                // Q404: an unexported constraint (`intType` of `rand.N`) is a type set that the program cannot see: omitted, not an unbounded type parameter
+                decl == null && c.name.firstOrNull()?.isLowerCase() == true -> throw Unmappable("the unexported constraint ${c.pkg}.${c.name}")
                 decl == null -> null
                 else -> types.map(c, Pos.ELEMENT).removeSuffix("?")
             }
@@ -410,7 +548,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     /** `@gokotlin.GoName(...)` with the arguments that are not the default. */
-    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = ""): String {
+    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = "", typeParams: String = ""): String {
         val args = ArrayList<String>()
         if (name.isNotEmpty()) args += "name = ${kotlinString(name)}"
         if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}"
@@ -421,6 +559,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (via.isNotEmpty()) args += "via = ${kotlinString(via)}"
         if (params.isNotEmpty()) args += "params = ${kotlinString(params)}"
         if (returns.isNotEmpty()) args += "returns = ${kotlinString(returns)}"
+        if (typeParams.isNotEmpty()) args += "typeParams = ${kotlinString(typeParams)}"
         return "@gokotlin.GoName(${args.joinToString(", ")})"
     }
 

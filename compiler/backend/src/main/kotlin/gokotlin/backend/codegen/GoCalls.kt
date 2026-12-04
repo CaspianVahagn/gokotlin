@@ -10,6 +10,7 @@ import gokotlin.goast.GoStmt
 import gokotlin.goast.GoType
 import gokotlin.goast.Ident
 import gokotlin.goast.Selector
+import gokotlin.goast.Slice
 import gokotlin.goast.Star
 import gokotlin.goast.Unary
 import org.jetbrains.kotlin.ir.IrElement
@@ -77,19 +78,45 @@ class GoCalls(private val host: ClassHost) {
 
     /**
      * The explicit type arguments of the call of a generic Go function (`sync.OnceValue[int](f)`, P-19, Q159): the Go types of the Kotlin type arguments, in the order of the Go
-     * type parameters (the stub declares them in that order). The members of a generic Go type have none (the receiver's type decides). A type argument that is a class
-     * (a pointer in Kotlin, a struct by value in Go: `atomic.Pointer[Config]` against `*Config`) is reported, not guessed.
+     * type parameters, as the `typeParams` tokens of the stub say (P-26, ADR-0025 amendment). A class is a pointer in Kotlin and a struct by value in Go: written as the pointer `*Config` where
+     * the Go signature uses the parameter bare (`slices.SortFunc[[]*Config, *Config]`), as the struct where it uses only `*T` (`atomic.Pointer[Config]`), reported where it uses both. A type parameter
+     * with a core type (`S ~[]E`) has no Kotlin argument: it is the slice / map of the Go arguments of the others. The members of a generic Go type have none (the receiver's type decides).
      */
     private fun goTypeArguments(c: IrCall, callee: IrSimpleFunction, stub: GoStub): List<GoType>? {
         if (callee.typeParameters.isEmpty()) return emptyList()
-        val out = ArrayList<GoType>()
-        for ((i, tp) in callee.typeParameters.withIndex()) {
-            val t = c.typeArguments.getOrNull(i) ?: run { host.unsupported(c, "call of the generic Go declaration ${describe(callee, stub)} without the type argument ${tp.name}"); return null }
+        val tokens = stub.typeParams.ifEmpty { List(callee.typeParameters.size) { "" } }
+        val named = HashMap<String, GoType>() // by the name of the Kotlin type parameter; lookups only
+        var k = 0
+        val firstPass = ArrayList<GoType?>()
+        for (token in tokens) {
+            if (token.startsWith("[]") || token.startsWith("map[")) { firstPass += null; continue }
+            val tp = callee.typeParameters.getOrNull(k)
+            val t = c.typeArguments.getOrNull(k)
+            k++
+            if (tp == null || t == null) { host.unsupported(c, "call of the generic Go declaration ${describe(callee, stub)} without the type argument ${tp?.name ?: token}"); return null }
             val go = host.goType(c, t) ?: return null
-            if (go is GoType.Pointer && TypeMapper.classOf(t) != null) {
-                host.unsupported(c, "the type argument ${TypeMapper.describe(t)} of the generic Go declaration ${describe(callee, stub)}: a class is a pointer in Kotlin and a struct by value in Go, so the instantiation would differ (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null
+            if (token == "*" && TypeMapper.isInterface(t)) { host.unsupported(c, "the type argument ${TypeMapper.describe(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} as `*${tp.name}`, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.describe(t)}?` is the interface value itself (use a class or a number; Q403)"); return null }
+            val shaped = if (go is GoType.Pointer && TypeMapper.classOf(t) != null) {
+                when (token) {
+                    "*" -> go.elem
+                    "!" -> { host.unsupported(c, "the type argument ${TypeMapper.describe(t)} of the generic Go declaration ${describe(callee, stub)}: the Go signature uses the type parameter ${tp.name} both as `*${tp.name}` and as a bare ${tp.name}, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null }
+                    else -> go
+                }
+            } else go
+            named[tp.name.asString()] = shaped
+            firstPass += shaped
+        }
+        val out = ArrayList<GoType>()
+        for ((i, token) in tokens.withIndex()) {
+            val first = firstPass[i]
+            if (first != null) { out += first; continue }
+            if (token.startsWith("[]")) {
+                out += GoType.Slice(named[token.removePrefix("[]")] ?: run { host.unsupported(c, "the type argument ${token.removePrefix("[]")} of the generic Go declaration ${describe(callee, stub)} is not known"); return null })
+            } else {
+                val key = token.substringAfter("map[").substringBefore("]")
+                val value = token.substringAfter("]")
+                out += GoType.Map(named[key] ?: run { host.unsupported(c, "the type argument $key of the generic Go declaration ${describe(callee, stub)} is not known"); return null }, named[value] ?: run { host.unsupported(c, "the type argument $value of the generic Go declaration ${describe(callee, stub)} is not known"); return null })
             }
-            out += go
         }
         return out
     }
@@ -116,11 +143,14 @@ class GoCalls(private val host: ClassHost) {
     private fun integerMember(c: IrCall, callee: IrSimpleFunction, stub: GoStub, receiver: GoExpr): GoExpr? {
         val p = host.pos(c)
         if (stub.recv == "convert") return Conversion(host.goType(c, c.type) ?: return null, receiver, p)
+        // P-74: `inv()` is `^x`; `a.compareTo(b)` called by name has no Go operator (`a > b` is handled where the comparison is)
+        if (stub.name == "compareTo") { host.unsupported(c, "explicit compareTo of a named Go integer type (use the operators < <= > >=)"); return null }
         val argIndex = callee.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
+        if (argIndex < 0) return gokotlin.goast.Unary(stub.name, receiver, p)
         val arg = c.arguments[argIndex] ?: run { host.unsupported(c, "call of ${callee.name} without an argument"); return null }
         val rhs = host.expr(arg) ?: return null
         val own = callee.parameters[argIndex].type.let { TypeMapper.classOf(it) != null }
-        val converted = if (own || arg is IrConst) rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg), it.name), rhs, p) } ?: rhs
+        val converted = if (own || arg is IrConst || stub.name == "<<" || stub.name == ">>") rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg), it.name), rhs, p) } ?: rhs
         return gokotlin.goast.Binary(stub.name, receiver, converted, p)
     }
 
@@ -135,10 +165,14 @@ class GoCalls(private val host: ClassHost) {
             return Conversion(GoType.Named(host.importPkg(named.pkg), named.name), host.expr(arg) ?: return null, host.pos(c))
         }
         if (stub == null || stub.recv != "zero") { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
-        for (t in (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty()) {
+        val tokens = GoStub.of(cls)?.typeParams.orEmpty()
+        for ((i, t) in (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty().withIndex()) {
             val arg = (t as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: run { host.unsupported(c, "the zero value of the generic Go type ${cls.name} with a star projection"); return null }
-            if (TypeMapper.classOf(arg) != null) {
-                host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: a class is a pointer in Kotlin and a struct by value in Go, so the instantiation would differ (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null
+            if (tokens.getOrNull(i) == "*" && TypeMapper.isInterface(arg)) {
+                host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} as a pointer, a pointer to an interface value in Go, while Kotlin's `${TypeMapper.describe(arg)}?` is the interface value itself (use a class or a number; Q403)"); return null
+            }
+            if (tokens.getOrNull(i) == "!" && TypeMapper.classOf(arg) != null) {
+                host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} both as a pointer and as a bare value, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null
             }
         }
         val type = (host.goType(c, c.type) as? GoType.Pointer)?.elem ?: return null
@@ -209,6 +243,14 @@ class GoCalls(private val host: ClassHost) {
         val receiver = receiver(c, callee)
         if (callee.dispatchReceiverParameter != null) return Selector(promoted(receiver ?: return null, stub, p), stub.name, p)
         return Selector(Ident(host.importPkg(stub.pkg), p), stub.name, p)
+    }
+
+    /** P-76: the Go place of a read of a function field / variable (`client.CheckRedirect`) without the wrapper, for `== nil`; null for anything else. */
+    fun funcPlace(c: IrCall): GoExpr? {
+        val callee = c.symbol.owner
+        val stub = GoStub.ofFunction(callee) ?: return null
+        if (callee.correspondingPropertySymbol?.owner?.getter !== callee || stub.returns.firstOrNull()?.startsWith("fn:") != true) return null
+        return place(c, callee, stub)
     }
 
     /** `x.Name` / `pkg.Name`; a `MutableList` or a struct held by value is the address of the place, so that a change through it is a change of the Go value. */
@@ -287,7 +329,47 @@ class GoCalls(private val host: ClassHost) {
 
     private fun convertArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub, kotlinType: IrType? = null): GoExpr? = when {
         token.startsWith("fn:") -> funcWrapper(arg, token, kotlinType, at, stub)
-        else -> convertPlainArgument(arg, token, at, stub)
+        else -> convertPlainArgument(arg, token, at, stub, kotlinType)
+    }
+
+    /**
+     * P-47: the Go array type of the token `bytes[N]` / `arr[N]` ([gokotlin.driver.stubgen.TypeMapper.conv]); the element of `arr` is the Go type of the Kotlin list's type argument.
+     * Null after a diagnostic.
+     */
+    private fun arrayType(token: String, kotlinType: IrType?, at: IrElement, stub: GoStub): GoType.Array? {
+        val n = token.substringAfter('[').substringBefore(']').toLongOrNull() ?: run { host.unsupported(at, "the Go ${stub.name}: a malformed array conversion '$token'"); return null }
+        val elem: GoType = if (token.startsWith("bytes[")) GoType.Named(null, "byte") else {
+            val arg = ((kotlinType as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type
+                ?: run { host.unsupported(at, "the Go ${stub.name}: an array that is not given as a List"); return null }
+            host.goType(at, arg) ?: return null
+        }
+        return GoType.Array(gokotlin.goast.BasicLit.int(n, host.pos(at)), elem, host.pos(at))
+    }
+
+    /** One result of a Go function value: its token (`""`, `error`, `bytes`), the Kotlin type of the value and the Go type that Go has. */
+    private class FuncResult(val token: String, val go: GoType)
+
+    private val pairFields = listOf("First", "Second", "Third")
+
+    /**
+     * P-47: the results of a function value from the result part of its `fn:` token: none for a `Unit` lambda, one, or two / three (a `Pair` / `Triple` in Kotlin, the tokens separated by `;`).
+     * Null after a diagnostic.
+     */
+    private fun funcResults(resultToken: String, kotlinResult: IrType, at: IrElement, stub: GoStub): List<FuncResult>? {
+        val tokens = resultToken.split(';')
+        if (tokens.size == 1 && kotlinResult.isUnit()) return emptyList()
+        val parts: List<IrType> = if (tokens.size == 1) listOf(kotlinResult) else
+            (kotlinResult as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null }?.takeIf { it.size == tokens.size }
+                ?: run { host.unsupported(at, "the Go ${stub.name}: the Kotlin function type does not match the Go function type"); return null }
+        return tokens.mapIndexed { i, tok ->
+            val go = when (tok) {
+                "" -> host.goType(at, parts[i]) ?: return null
+                "error" -> GoType.Named(null, "error")
+                "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+                else -> { host.unsupported(at, "the Go ${stub.name}: a function result that has no conversion yet"); return null }
+            }
+            FuncResult(tok, go)
+        }
     }
 
     /**
@@ -323,17 +405,18 @@ class GoCalls(private val host: ClassHost) {
             goParams += gokotlin.goast.Param(name, goType)
             values += when (tokens[i]) { "error" -> rtCall("WrapError", Ident(name, p), pos = p); "bytes" -> rtCall("Int8s", Ident(name, p), pos = p); else -> Ident(name, p) }
         }
-        val resultType: GoType? = when {
-            unit -> null
-            resultToken == "error" -> GoType.Named(null, "error")
-            resultToken.isEmpty() -> host.goType(at, kotlinResult) ?: return null
-            else -> { host.unsupported(at, "call of the Go ${stub.name}: a function result that has no conversion yet"); return null }
-        }
+        val results = funcResults(resultToken, kotlinResult, at, stub) ?: return null
         val kotlinSig = gokotlin.goast.Signature(kotlinParams.map { gokotlin.goast.Param(null, host.goType(at, it) ?: return null) }, if (unit) emptyList() else listOf(gokotlin.goast.Param(null, host.goType(at, kotlinResult) ?: return null)))
         fun wrapper(f: GoExpr): GoExpr {
             val call = Call(f, values, pos = p)
-            val body = if (resultType == null) gokotlin.goast.ExprStmt(call, p) else gokotlin.goast.Return(listOf(if (resultToken == "error") rtCall("ErrorOf", call, pos = p) else call), p)
-            return gokotlin.goast.FuncLit(gokotlin.goast.Signature(goParams, resultType?.let { listOf(gokotlin.goast.Param(null, it)) } ?: emptyList()), gokotlin.goast.Block(listOf(body), p), p)
+            fun back(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("ErrorOf", x, pos = p); "bytes" -> rtCall("Bytes", x, pos = p); else -> x }
+            val body: List<GoStmt> = when (results.size) {
+                0 -> listOf(gokotlin.goast.ExprStmt(call, p))
+                1 -> listOf(gokotlin.goast.Return(listOf(back(call, results[0])), p))
+                // a `Pair` / `Triple` that the lambda returns: its values are the results of the Go function
+                else -> listOf(Assign(listOf(Ident("_t1", p)), ":=", listOf(call), p), gokotlin.goast.Return(results.mapIndexed { i, r -> back(Selector(Ident("_t1", p), pairFields[i], p), r) }, p))
+            }
+            return gokotlin.goast.FuncLit(gokotlin.goast.Signature(goParams, results.map { gokotlin.goast.Param(null, it.go) }), gokotlin.goast.Block(body, p), p)
         }
         val nullable = ft.isMarkedNullable()
         return when {
@@ -351,7 +434,74 @@ class GoCalls(private val host: ClassHost) {
         }
     }
 
-    private fun convertPlainArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub): GoExpr? = when (token) {
+    /**
+     * P-76: a Go function value that is read (`client.checkRedirect`) as the Kotlin lambda of the declared type, the inverse of [funcWrapper]: the Kotlin values that the lambda gets become what
+     * Go takes (`rt.ErrorOf`, `rt.Bytes`), the result of Go becomes the Kotlin one (an `error` is a `GoError?` that is returned, not thrown). A nil function is `null` when the Kotlin type is nullable.
+     *
+     * ```go
+     * func(f func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) rt.GoError { if f == nil { return nil }; return func(p0 *http.Request, p1 []*http.Request) rt.GoError { return rt.WrapError(f(p0, p1)) } }(client.CheckRedirect)
+     * ```
+     */
+    private fun funcReader(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? {
+        val p = host.pos(at)
+        val ft = kotlinType as? org.jetbrains.kotlin.ir.types.IrSimpleType
+        val types = ft?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type }
+        if (ft == null || types == null || types.isEmpty() || types.any { it == null }) { host.unsupported(at, "the Go ${stub.name} is read as a function value of a type that has no conversion to Kotlin yet"); return null }
+        val kotlinParams = types.dropLast(1).map { it!! }
+        val kotlinResult = types.last()!!
+        val unit = kotlinResult.isUnit()
+        val tokens = token.removePrefix("fn:").substringBefore('>').let { if (kotlinParams.isEmpty()) emptyList() else it.split(';') }
+        val resultToken = token.substringAfter('>')
+        if (tokens.size != kotlinParams.size) { host.unsupported(at, "the Go ${stub.name}: the Kotlin function type does not match the Go function type"); return null }
+        val f = "f"
+        val goParams = ArrayList<gokotlin.goast.Param>()
+        val kotlinParamList = ArrayList<gokotlin.goast.Param>()
+        val args = ArrayList<GoExpr>()
+        for ((i, kt) in kotlinParams.withIndex()) {
+            val name = "p$i"
+            val kotlinGo = host.goType(at, kt) ?: return null
+            val goType = when (tokens[i]) {
+                "" -> kotlinGo
+                "error" -> GoType.Named(null, "error")
+                "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+                else -> { host.unsupported(at, "the Go ${stub.name}: a function parameter that has no conversion yet"); return null }
+            }
+            goParams += gokotlin.goast.Param(null, goType)
+            kotlinParamList += gokotlin.goast.Param(name, kotlinGo)
+            args += when (tokens[i]) { "error" -> rtCall("ErrorOf", Ident(name, p), pos = p); "bytes" -> rtCall("Bytes", Ident(name, p), pos = p); else -> Ident(name, p) }
+        }
+        val results = funcResults(resultToken, kotlinResult, at, stub) ?: return null
+        val kotlinResultType = if (unit) null else host.goType(at, kotlinResult) ?: return null
+        val call = Call(Ident(f, p), args, pos = p)
+        fun forward(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("WrapError", x, pos = p); "bytes" -> rtCall("Int8s", x, pos = p); else -> x }
+        val body: List<GoStmt> = when (results.size) {
+            0 -> listOf(gokotlin.goast.ExprStmt(call, p))
+            1 -> listOf(gokotlin.goast.Return(listOf(forward(call, results[0])), p))
+            else -> {
+                // the values of Go's results are the fields of the `Pair` / `Triple` that Kotlin has
+                val names = results.indices.map { "_t${it + 1}" }
+                val pair = (kotlinResultType as? GoType.Pointer)?.elem ?: return null
+                listOf(Assign(names.map { Ident(it, p) }, ":=", listOf(call), p),
+                    gokotlin.goast.Return(listOf(Unary("&", CompositeLit(pair, results.mapIndexed { i, r -> gokotlin.goast.KeyValue(Ident(pairFields[i], p), forward(Ident(names[i], p), r), p) }, p), p)), p))
+            }
+        }
+        val kotlinSig = gokotlin.goast.Signature(kotlinParamList, kotlinResultType?.let { listOf(gokotlin.goast.Param(null, it)) } ?: emptyList())
+        val lit = gokotlin.goast.FuncLit(kotlinSig, gokotlin.goast.Block(body, p), p)
+        val stmts = ArrayList<GoStmt>()
+        if (ft.isMarkedNullable()) stmts += gokotlin.goast.If(null, gokotlin.goast.Binary("==", Ident(f, p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Ident("nil", p)), p)), p), null, p)
+        stmts += gokotlin.goast.Return(listOf(lit), p)
+        val goSig = gokotlin.goast.Signature(goParams, results.map { gokotlin.goast.Param(null, it.go) })
+        val outer = gokotlin.goast.Signature(listOf(gokotlin.goast.Param(f, GoType.Func(goSig))), listOf(gokotlin.goast.Param(null, GoType.Func(kotlinSig.let { s -> gokotlin.goast.Signature(s.params.map { gokotlin.goast.Param(null, it.type) }, s.results) }))))
+        return Call(gokotlin.goast.FuncLit(outer, gokotlin.goast.Block(stmts, p), p), listOf(value), pos = p)
+    }
+
+    private fun convertPlainArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub, kotlinType: IrType? = null): GoExpr? = when {
+        token.startsWith("bytes[") -> arrayType(token, kotlinType, at, stub)?.let { Conversion(it, bytesOf(arg, host.pos(at)), host.pos(at)) }
+        token.startsWith("arr[") -> arrayType(token, kotlinType, at, stub)?.let { Conversion(it, arg, host.pos(at)) }
+        else -> convertPlainToken(arg, token, at, stub)
+    }
+
+    private fun convertPlainToken(arg: GoExpr, token: String, at: IrElement, stub: GoStub): GoExpr? = when (token) {
         "" -> arg
         // `errors.Is(e, io.eof)`: the `error` that Go gave is the Go value again, not the wrapper of the wrapper
         "error" -> unwrapped(arg) ?: rtCall("ErrorOf", arg, pos = host.pos(at))
@@ -359,9 +509,13 @@ class GoCalls(private val host: ClassHost) {
         "val" -> ((arg as? Call)?.takeIf { (it.fn as? Selector)?.sel == "Ptr" && it.args.size == 1 && (((it.fn as Selector).x as? Ident)?.name == rt().name) }?.args?.single()) ?: Star(arg, host.pos(at))
         "bytes" -> bytesOf(arg, host.pos(at))
         "bytes2" -> rtCall("BytesList", arg, pos = host.pos(at))
+        "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> Conversion(GoType.Named(null, token), arg, host.pos(at))
+        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else Conversion(GoType.Named(null, token), arg, host.pos(at))
     }
+
+    /** P-47: why a parameter or result of a precise `!` token is reported: `!*int32` (a pointer to a Go integer that Kotlin has no type for), `!?time.Time` (a type of a package that is not bound). */
+    private fun bangReason(token: String): String = if (token.startsWith("!?")) "the Go type ${token.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound)" else "a pointer to the Go ${token.removePrefix("!*")} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
 
     /** The Go `[]byte` of the Kotlin bytes [arg]: `[]byte(s)` for `s.encodeToByteArray()`, `x` for `rt.Int8s(x)` (a result that goes straight into a parameter), else `rt.Bytes(arg)`. */
     private fun bytesOf(arg: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr {
@@ -378,14 +532,36 @@ class GoCalls(private val host: ClassHost) {
     /** [arg] is `rt.WrapError(x)`, a Go error value read: the `x`. */
     private fun unwrapped(arg: GoExpr): GoExpr? = (arg as? Call)?.takeIf { (it.fn as? Selector)?.sel == "WrapError" && it.args.size == 1 && (((it.fn as Selector).x as? Ident)?.name == rt().name) }?.args?.single()
 
-    private fun convertResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? = when (token) {
+    /**
+     * P-47: a Go array result as the list of Kotlin, a copy: the array is bound to a temporary (a result is not addressable) and sliced.
+     *
+     * ```go
+     * func() []int8 { _t1 := sha256.Sum256(b); return rt.Int8s(_t1[:]) }()
+     * ```
+     */
+    private fun arrayResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement): GoExpr? {
+        val p = host.pos(at)
+        val slice = Slice(Ident("_t1", p), pos = p)
+        val sliced = if (token.startsWith("bytes[")) rtCall("Int8s", slice, pos = p) else slice
+        val listType = host.goType(at, kotlinType) ?: return null
+        val body = listOf(Assign(listOf(Ident("_t1", p)), ":=", listOf(value), p), gokotlin.goast.Return(listOf(sliced), p))
+        return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, listType))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
+    }
+
+    private fun convertResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? = when {
+        token.startsWith("bytes[") || token.startsWith("arr[") -> arrayResult(value, token, kotlinType, at)
+        else -> convertPlainResult(value, token, kotlinType, at, stub)
+    }
+
+    private fun convertPlainResult(value: GoExpr, token: String, kotlinType: IrType, at: IrElement, stub: GoStub): GoExpr? = when (token) {
         "" -> value
         "val" -> rtCall("Ptr", value, pos = host.pos(at))
         "bytes" -> rtCall("Int8s", value, pos = host.pos(at))
         "bytes2" -> rtCall("Int8sList", value, pos = host.pos(at))
+        "seq2" -> rtCall("Seq2ToPairs", value, pos = host.pos(at)) // P-80: the `iter.Seq2[K, V]` of Go is a `Sequence<Pair<K, V>>`
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
-        else -> if (token.startsWith("fn:")) { host.unsupported(at, "the Go ${stub.name} is read as a value of a function type that Go and Kotlin spell differently (a Kotlin lambda can be assigned to it, a Go function value cannot be read yet)"); null } else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
+        else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }
     }
 
     /**
@@ -398,16 +574,22 @@ class GoCalls(private val host: ClassHost) {
      */
     private fun convertedTuple(c: IrCall, stub: GoStub, goCall: Call): GoExpr? {
         val p = host.pos(c)
-        val type = host.goType(c, c.type) as? GoType.Pointer ?: run { host.unsupported(c, "call of the Go ${stub.name}: its result is no tuple"); return null }
-        val parts = (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null } ?: return null
+        // P-47: the `fResult` twin returns the `Result` of that tuple: the failure is the `error`, the success the tuple
+        val resultType = c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType
+        val tupleType = if (stub.asResult) (resultType?.arguments?.singleOrNull() as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null else c.type
+        val tuple = host.goType(c, tupleType) as? GoType.Pointer ?: run { host.unsupported(c, "call of the Go ${stub.name}: its result is no tuple"); return null }
+        val parts = (tupleType as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments?.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: return null } ?: return null
         val fields = listOf("First", "Second", "Third")
         val names = (1..stub.results).map { "_t$it" }
         val body = ArrayList<GoStmt>()
         body += Assign((names + if (stub.error) listOf("_err") else emptyList()).map { Ident(it, p) }, ":=", listOf(goCall), p)
-        if (stub.error) body += check("_err", c)
+        if (stub.error && !stub.asResult) body += check("_err", c)
+        val result = host.goType(c, c.type) ?: return null
+        if (stub.asResult) body += gokotlin.goast.If(null, gokotlin.goast.Binary("!=", Ident("_err", p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Call(Selector(rt(), "ResultFailureOf"), listOf(Ident("_err", p)), targs = listOf(tuple), pos = p)), p)), p), null, p)
         val elts = names.indices.map { i -> gokotlin.goast.KeyValue(Ident(fields[i], p), convertResult(Ident(names[i], p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null, p) }
-        body += gokotlin.goast.Return(listOf(Unary("&", CompositeLit(type.elem, elts, p), p)), p)
-        return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, type))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
+        val value = Unary("&", CompositeLit(tuple.elem, elts, p), p)
+        body += gokotlin.goast.Return(listOf(if (stub.asResult) rtCall("ResultSuccess", value, pos = p) else value), p)
+        return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, result))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
     }
 
     /** The call [goCall] with its results as Kotlin has them: the `error` thrown (or returned as a `Result`), several values a `Pair` / `Triple`, conversions. */
@@ -416,7 +598,6 @@ class GoCalls(private val host: ClassHost) {
         val n = stub.results
         val conv = stub.returns
         if (n >= 2 && conv.any { it.isNotEmpty() }) {
-            if (stub.asResult) { host.unsupported(c, "fResult of the Go ${stub.name} with several results that need a conversion (call the throwing form and use runCatching)"); return null }
             return convertedTuple(c, stub, goCall)
         }
         if (stub.asResult) {

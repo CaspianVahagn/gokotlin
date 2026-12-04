@@ -69,9 +69,10 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 }
 
 // addImplementedBy records, on each exported non-generic interface I of P that has
-// methods, the exported defined non-struct, non-interface, non-generic types of the
-// packages that P imports directly whose value method set satisfies I, as
-// "<import path>.<Name>" sorted (P-66). A package that P imports cannot name I, so
+// methods, the exported defined non-interface, non-generic types of the
+// packages that P imports directly that satisfy I, as
+// "<import path>.<Name>" sorted (P-66): a non-struct type by its value method set, a
+// struct by the method set of its pointer, which is what a stub class of a struct is (P-75). A package that P imports cannot name I, so
 // its own Implements data lacks it (`syscall.Signal` is an `os.Signal`); the stub
 // generator turns this into the supertype when both packages are bound. A sealed
 // interface (unexported methods) cannot be satisfied from another package.
@@ -118,7 +119,13 @@ func addImplementedBy(out *model.Package, pkg *packages.Package) {
 					continue
 				}
 				switch cand.Underlying().(type) {
-				case *types.Struct, *types.Interface:
+				case *types.Interface:
+					continue
+				case *types.Struct:
+					// a Kotlin value of a struct is the Go pointer (*T), so satisfying by pointer receiver is the normal case (P-75)
+					if types.Implements(types.NewPointer(cand), it) {
+						t.ImplementedBy = append(t.ImplementedBy, p.Path()+"."+n)
+					}
 					continue
 				}
 				if types.Implements(cand, it) {

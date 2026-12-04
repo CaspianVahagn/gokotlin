@@ -25,10 +25,10 @@ class Settings(
             return Settings(
                 home,
                 noDownloadFlag || getenv("GOKT_NO_DOWNLOAD") == "1",
-                emptyToNull(getenv("GOKT_MAVEN_URL")),
-                emptyToNull(getenv("GOKT_JDK_URL")),
-                emptyToNull(getenv("GOKT_JAVA_HOME")),
-                emptyToNull(getenv("GOKT_JVM_HOME")),
+                getenv("GOKT_MAVEN_URL").ifEmpty { null },
+                getenv("GOKT_JDK_URL").ifEmpty { null },
+                getenv("GOKT_JAVA_HOME").ifEmpty { null },
+                getenv("GOKT_JVM_HOME").ifEmpty { null },
             )
         }
     }
@@ -47,5 +47,3 @@ fun adoptiumArch(): String = when (GOARCH) {
     "arm64" -> "aarch64"
     else -> throw GoktException("no Temurin JDK is published for $GOARCH: set JAVA_HOME to a JDK 25")
 }
-
-fun emptyToNull(s: String): String? = if (s.isEmpty()) null else s

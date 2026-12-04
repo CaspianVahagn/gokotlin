@@ -127,7 +127,7 @@ func constructorFrames(pcs []uintptr, kinds []string) int {
 	n := 0
 	for {
 		f, more := frames.Next()
-		name, ok := kotlinFunction(f.Function)
+		name, ok := kotlinFrame(f.Function, f.File)
 		if !ok || !isConstructorOf(name, kinds) {
 			return n
 		}
@@ -139,8 +139,13 @@ func constructorFrames(pcs []uintptr, kinds []string) int {
 }
 
 func isConstructorOf(name string, kinds []string) bool {
+	// the constructors of a class of a library package are `core.NewParseError` (the package of the class, P-39)
+	local := name
+	if i := strings.Index(name, "."); i >= 0 {
+		local = name[i+1:]
+	}
 	for _, kind := range kinds {
-		if name == programPackage+"New"+kind || name == programPackage+"init"+kind {
+		if local == "New"+kind || local == "init"+kind {
 			return true
 		}
 	}
@@ -761,7 +766,7 @@ func writeFrames(sb *strings.Builder, stack []uintptr) {
 	frames := runtime.CallersFrames(stack)
 	for {
 		f, more := frames.Next()
-		if name, ok := kotlinFunction(f.Function); ok {
+		if name, ok := kotlinFrame(f.Function, f.File); ok {
 			fmt.Fprintf(sb, "\n\tat %s (%s:%d)", name, f.File, f.Line)
 		}
 		if !more {
@@ -781,6 +786,21 @@ var closureSuffix = regexp.MustCompile(`(\.func\d+(\.\d+)*)+$`)
 func kotlinFunction(fn string) (string, bool) {
 	if !strings.HasPrefix(fn, programPackage) {
 		return "", false
+	}
+	return closureSuffix.ReplaceAllString(fn, ""), true
+}
+
+// kotlinFrame is kotlinFunction for a frame of function fn in file: a Kotlin library is Go packages of its own (`example.com/app/gen/core.parseUser`), whose
+// functions are Kotlin ones too; their `//line` directives put the frame in a `.kt` file, which neither rt nor the Go library has (P-39).
+func kotlinFrame(fn, file string) (string, bool) {
+	if name, ok := kotlinFunction(fn); ok {
+		return name, true
+	}
+	if fn == "" || !strings.HasSuffix(file, ".kt") {
+		return "", false
+	}
+	if i := strings.LastIndex(fn, "/"); i >= 0 {
+		fn = fn[i+1:]
 	}
 	return closureSuffix.ReplaceAllString(fn, ""), true
 }

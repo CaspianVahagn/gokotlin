@@ -227,11 +227,13 @@ public inline fun String.drop(n: Int): String {
     return if (count <= 0) text else if (count < text.length) text.substring(count) else ""
 }
 
-/** The string, or the result of [defaultValue] when it is empty. */
-public inline fun String.ifEmpty(defaultValue: () -> String): String = if (isEmpty()) defaultValue() else this
+/** The string, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, so `s.ifEmpty { null }` is `String?` (Q400, P-79). */
+@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER", "CONFLICTING_UPPER_BOUNDS")
+public inline fun <C, R> C.ifEmpty(defaultValue: () -> R): R where C : String, C : R = if (isEmpty()) defaultValue() else this
 
-/** The string, or the result of [defaultValue] when it is blank. */
-public inline fun String.ifBlank(defaultValue: () -> String): String = if (isBlank()) defaultValue() else this
+/** The string, or the result of [defaultValue] when it is blank; `R` is a supertype of the receiver (P-79). */
+@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER", "CONFLICTING_UPPER_BOUNDS")
+public inline fun <C, R> C.ifBlank(defaultValue: () -> R): R where C : String, C : R = if (isBlank()) defaultValue() else this
 
 /** True when [predicate] holds for some code point. */
 public inline fun String.any(predicate: (Char) -> Boolean): Boolean {

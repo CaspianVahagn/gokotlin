@@ -118,7 +118,7 @@ interface ClassHost {
  */
 class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private val generics = Generics(host, names)
-    private val interfaces = GoInterfaces(host)
+    private val interfaces = GoInterfaces(host) { recv, p -> selfRead(recv, p) }
 
     /** The methods that Go calls on the class being declared, for the members that implement a Go interface (S5-08): after the members, before the assertions. */
     private val wrappers = ArrayList<GoDecl>()
@@ -178,7 +178,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val classKeys = tagReader.classKeys(c) ?: run { failed = true; emptyList() }
         var tagged = 0
         // an open class is the pair of the struct (data, non-virtual part, `self`) and the interface of its virtual methods (ADR-0002)
-        if (sup != null) fields += Field(null, GoType.Named(null, structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }, superArguments(c, sup) ?: return))
+        if (sup != null) fields += Field(null, QualifiedName.type(structName(sup) ?: run { host.unsupported(c, "superclass ${sup.name} has no Go struct name"); return }, superArguments(c, sup) ?: return))
         // a stdlib exception as the superclass: embed the struct of `rt` (ADR-0006)
         exceptionSuper(c)?.let { fields += Field(null, GoType.Named(host.importPkg(Templates.RT), TypeMapper.exceptionName(it)!! + "Base")) }
         if (virtual) fields += Field("self", GoType.Named(null, typeName, generics.selfArguments(c)))
@@ -237,12 +237,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (virtual) for (d in erasedDecls) if (d is TypeDecl) (d.type as? GoType.Interface)?.let { vmethods += it.methods }
         }
         if (virtual) {
-            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t))?.let { host.goType(c, t) ?: return } }
+            // a Go interface of the supertypes is embedded: a value of the open class is one (its `Write` is on the struct, P-46)
+            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } }
             val marker = names.marker(c)
             decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
             decls += TypeDecl(structName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
             decls += ctors
             decls += FuncDecl(Receiver(recv, self), marker, sig = Signature(), body = Block(emptyList(), host.pos(c)), pos = host.pos(c))
+            selfDecls(c, tps, recv, self, structName, typeName)?.let { decls += it }
         } else {
             decls += TypeDecl(typeName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
             decls += ctors
@@ -254,8 +256,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (c in keyClasses) keyStruct(c, recv, self, decls)
         registerClassName(c, structName, decls)
         // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
-        for (t in c.superTypes) if (TypeMapper.goClass(t)?.let { GoStub.isInterface(it) } == true) {
-            decls += VarDecl("_", host.goType(c, t) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
+        // for an open class, its subclasses and the implementers of a Kotlin interface that extends a Go one too (P-46); an abstract class has no complete method set
+        if (c.modality != Modality.ABSTRACT) for (go in GoImplements.reachable(c, viaSuperclass = true)) {
+            decls += VarDecl("_", host.goType(c, go.defaultType) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
         }
         if (isException(c)) decls += FuncDecl(Receiver(recv, self), "Kind", sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, "string")))),
             body = Block(listOf(Return(listOf(BasicLit.string(c.name.asString(), host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
@@ -382,6 +385,36 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The Go struct that holds the data of [c]: `ShapeBase` for an open class, the class itself otherwise. */
     private fun structName(c: IrClass): String? = if (TypeMapper.isOpenClass(c)) names.baseType(c) else names.type(c)
+
+    /** The name of the field that embeds the struct of [c] in a subclass: `ShapeBase`, never package-qualified (the type of the field is, `shapes.ShapeBase`, P-41). */
+    private fun embeddedField(c: IrClass): String? = structName(c)?.substringAfterLast('.')
+
+    /**
+     * The `self` of the open class [c] read through [recv]. An export build (several Go packages, or `--export-check`, P-41) reads it with the unexported method
+     * `selfOrPanic()`, so that a Go type that embeds the base and never initialised it fails with a message naming the class instead of a nil dereference.
+     */
+    fun selfRead(recv: GoExpr, p: SourcePos?): GoExpr =
+        if (names.guardsSelf) Call(Selector(recv, names.selfGuard, p), emptyList(), pos = p) else Selector(recv, "self", p)
+
+    /**
+     * What an export build adds to the struct of the open class [c] (P-41, ADR-0030 #8): `selfOrPanic()`, the read of `self` that names the class when a Go type
+     * embedded the base and never initialised it, and, when the pieces are exported (several Go packages), the function `SetShapeSelf(s *ShapeBase, self Shape)`
+     * that a class of another package calls to link the base to its most-derived value (`InitShape` is the constructor body).
+     */
+    private fun selfDecls(c: IrClass, tps: List<TypeParam>, recv: String, self: GoType, structName: String, typeName: String): List<GoDecl>? {
+        if (!names.guardsSelf) return null
+        val p = host.pos(c)
+        val selfType = GoType.Named(null, typeName, generics.selfArguments(c))
+        val setter = names.selfSetter(c)
+        val rt = Ident(host.importPkg(Templates.RT), p)
+        val none = Ident("nil", p)
+        val args = listOf(c.name.asString(), structName.substringAfterLast('.'), setter.orEmpty()).map { BasicLit.string(it, p) }
+        val check = If(cond = Binary("==", Selector(Ident(recv, p), "self", p), none, p), then = Block(listOf(ExprStmt(Call(Ident("panic", p), listOf(Call(Selector(rt, "UninitializedBase", p), args, pos = p)), pos = p), p)), p), pos = p)
+        val guard = FuncDecl(Receiver(recv, self), names.selfGuard, sig = Signature(emptyList(), listOf(Param(null, selfType))), body = Block(listOf(check, Return(listOf(Selector(Ident(recv, p), "self", p)), p)), p), pos = p)
+        if (setter == null) return listOf(guard)
+        val link = FuncDecl(null, setter, tparams = tps, sig = Signature(listOf(Param(recv, self), Param("self", selfType)), emptyList()), body = Block(listOf(Assign(listOf(Selector(Ident(recv, p), "self", p)), "=", listOf(Ident("self", p)), p)), p), pos = p)
+        return listOf(guard, link)
+    }
 
     /** The Go type arguments of the superclass [sup] of [c] as [c] names it (`class IntWrapper : Wrapper<Int>()` embeds `WrapperBase[int]`); null after a diagnostic. */
     private fun superArguments(c: IrClass, sup: IrClass): List<GoType>? =
@@ -671,7 +704,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             else -> {}
         }
         if (failed) return
-        val embeds = c.superTypes.mapNotNull { t -> userInterface(t)?.let { host.goType(c, t) ?: return } }
+        // a Go interface among the supertypes is embedded: the implementers get its methods as wrappers (P-46)
+        val embeds = c.superTypes.mapNotNull { t -> (userInterface(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } }
         decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds), pos = host.pos(c))
         decls += funcs
         samFuncDecls(c, tps)?.let { decls += it }
@@ -1232,8 +1266,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the parameter names of the interface method, unless one of them is the receiver's name
         val params = sig.params.map { if (it.name == recv) Param(recv + "_", it.type) else it }
         // an open class passes its most-derived value: the default body calls members that a subclass may implement
-        val self0: GoExpr = if (TypeMapper.isOpenClass(c)) Selector(Ident(recv), "self") else Ident(recv)
-        val call = Call(Ident(fn), listOf(self0) + params.map { Ident(it.name!!) }, ellipsis = sig.variadic, targs = targs)
+        val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(Ident(recv), null) else Ident(recv)
+        val call = Call(QualifiedName.expr(fn), listOf(self0) + params.map { Ident(it.name!!) }, ellipsis = sig.variadic, targs = targs)
         val at = host.pos(c)
         val stmt: GoStmt = if (sig.results.isEmpty()) ExprStmt(call.copy(pos = at), at) else Return(listOf(call.copy(pos = at)), at)
         return FuncDecl(Receiver(recv, self), name, sig = Signature(params, sig.results, sig.variadic), body = Block(listOf(stmt), at), pos = at)
@@ -1319,16 +1353,35 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * interface are not abstract, so a class that forgets one would reach `go vet` as "missing method"; this is the message at the class instead.
      */
     private fun implementsGoInterfaces(c: IrClass): Boolean {
+        if (c.kind == ClassKind.INTERFACE) return true // the implementers are checked: an interface only passes the Go interface on
         val own = c.declarations.filterIsInstance<IrSimpleFunction>()
         val implemented = own.filter { !it.isFakeOverride }.mapNotNull { GoImplements.stubMethod(it)?.name }.toSet()
-        // a member that the class inherits from a Kotlin superclass satisfies the Kotlin compiler, but Go sees no method of the class (Q165)
+        // a member that the class inherits from a Kotlin superclass satisfies the Kotlin compiler, but Go sees no method of the class (Q165): the member of the superclass
+        // has the exported Go name `Write` with its Kotlin signature, which the wrapper of the Go signature cannot share, so the class has to declare the member itself
         val inherited = own.filter { f -> f.isFakeOverride && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let { !GoStub.isStubClass(it) } == true } }.mapNotNull { f -> GoImplements.stubMethod(f)?.name?.let { it to f } }.toMap()
-        var ok = true
-        for (iface in GoImplements.interfaces(c)) {
+        // a Go method that a Kotlin superclass already implements (its struct has it, and the class embeds the struct)
+        val fromSuper = generateSequence(superclass(c)) { superclass(it) }.flatMap { k -> k.declarations.filterIsInstance<IrSimpleFunction>().filter { !it.isFakeOverride }.mapNotNull { GoImplements.stubMethod(it)?.name } }.toSet()
+        // two Go interfaces that both have a method of this name but with another signature: one Go method cannot be both (reported alone, the rest is noise)
+        val seen = LinkedHashMap<String, Pair<String, List<Any?>>>()
+        for (iface in GoImplements.reachable(c)) {
             val ifaceName = "${GoStub.of(iface)?.pkg}.${GoStub.of(iface)?.name}"
             for (m in iface.declarations.filterIsInstance<IrSimpleFunction>()) {
                 val stub = GoStub.of(m)?.takeIf { it.recv == "interface" } ?: continue
-                if (stub.name in implemented) continue
+                val sig = host.signature(m)
+                val shape = listOf(stub.params, stub.returns, stub.error, stub.results, sig.params.map { it.type }, sig.results.map { it.type })
+                val prior = seen.putIfAbsent(stub.name, ifaceName to shape)
+                if (prior != null && prior.first != ifaceName && prior.second != shape) {
+                    host.unsupported(c, "class ${c.name} implements the Go interfaces ${prior.first} and $ifaceName, whose methods ${stub.name} have different signatures: one Go method cannot satisfy both (P-46)")
+                    return false
+                }
+            }
+        }
+        var ok = true
+        for (iface in GoImplements.reachable(c)) {
+            val ifaceName = "${GoStub.of(iface)?.pkg}.${GoStub.of(iface)?.name}"
+            for (m in iface.declarations.filterIsInstance<IrSimpleFunction>()) {
+                val stub = GoStub.of(m)?.takeIf { it.recv == "interface" } ?: continue
+                if (stub.name in implemented || stub.name in fromSuper) continue
                 val from = inherited[stub.name]
                 host.unsupported(c, if (from != null) "class ${c.name} gets ${stub.name} of the Go interface $ifaceName only from a superclass (member `${m.name}` is inherited): declare it in ${c.name} itself"
                     else "class ${c.name} does not implement ${stub.name} of the Go interface $ifaceName (member `${m.name}` is missing)")
@@ -1341,12 +1394,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
         if (c.isValue) valueProblem(c)?.let { return no(it) }
-        // Go cannot call the unexported `initShape` / default-method functions of another package, nor embed its base struct under a plain name (S8-02)
-        for (st in c.superTypes) {
-            val sup = (st as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner ?: continue
-            if (isUserClass(sup) && !names.samePackage(c, sup) && (TypeMapper.isOpenClass(sup) || sup.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && it.body != null || it is IrProperty && it.getter?.body != null && it.getter?.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR }))
-                return no("${c.name} extends or implements ${sup.name} of another Kotlin package, which has ${if (TypeMapper.isOpenClass(sup)) "open class state" else "default method bodies"} (S8-02 limit: declare them in one package)")
-        }
         return when {
             c.kind == ClassKind.ANNOTATION_CLASS -> true
             c.kind != ClassKind.CLASS && c.kind != ClassKind.INTERFACE && c.kind != ClassKind.ENUM_CLASS && c.kind != ClassKind.OBJECT -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name}")
@@ -1356,11 +1403,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.declarations.any { it is IrClass && !it.isCompanion } -> c.declarations.filterIsInstance<IrClass>().first { !it.isCompanion }.let { host.unsupported(it, "inner class ${it.name} (S3-06 follow-up: it needs an outer reference)"); false }
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
-            // a Go interface of a binding stub (S5-08): a final class only (an open class would need the wrappers on its base struct and its `self`)
-            c.kind == ClassKind.CLASS && (TypeMapper.isOpenClass(c) || c.typeParameters.isNotEmpty()) && GoImplements.interfaces(c).isNotEmpty() ->
-                no("${if (TypeMapper.isOpenClass(c)) "open" else "generic"} class ${c.name} that implements a Go interface (S5-08: only a final class that is not generic does)")
+            // a Go interface of a binding stub (S5-08, P-46): an open class has the wrappers on its base struct, which call through `self`; a generic class has none
+            c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() ->
+                no("generic class ${c.name} that implements a Go interface (S5-08: only a class that is not generic does)")
             // an `object` is a final class with one instance (P-19, Q164): its pointer is the value that Go sees
-            c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class or an object does)")
+            c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && c.kind != ClassKind.INTERFACE && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class, an object or an interface does)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null && TypeMapper.goClass(it)?.let { g -> GoStub.isInterface(g) } != true } ->
                 no("${c.name} with a supertype that is not a class or interface of the user's code, or an exception of the standard library")
             else -> true
@@ -1386,8 +1433,26 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
         // the method that Go calls, next to the member (S5-08): written after the members of the class
-        if (goMethod != null && !GoImplements.isDirect(goMethod)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name) ?: return null
+        // the member of the Kotlin supertype has its exported Go name (`Write`, its own signature), which the wrapper of the Go interface would have to share
+        if (goMethod != null && !GoImplements.isDirect(goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
+            host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
+        }
+        // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
+        if (goMethod != null && !GoImplements.isDirect(goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
+        // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
+        names.throwsBody(f)?.let { bodyName ->
+            val at = host.pos(f)
+            wrappers += FuncDecl(Receiver(recv, self), name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(host.importPkg(Templates.RT), Selector(Ident(recv, at), bodyName, at), sig, at, f.isSuspend), pos = at)
+            return FuncDecl(Receiver(recv, self), bodyName, sig = sig, body = host.functionBody(f, body), pos = at)
+        }
         return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f))
+    }
+
+    /** True when a member [f] overrides one of an open class that implements the same Go method: that class has the wrapper and its `self` dispatch reaches [f] (P-46). */
+    private fun wrapperInherited(f: IrSimpleFunction): Boolean = f.overriddenSymbols.any { o ->
+        val owner = o.owner
+        val k = owner.parent as? IrClass
+        k != null && k.kind == ClassKind.CLASS && !GoStub.isStubClass(k) && owner.modality != Modality.ABSTRACT && TypeMapper.isOpenClass(k) && (GoImplements.stubMethod(owner) != null)
     }
 
     /**
@@ -1486,12 +1551,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // the captured values of an anonymous object that extends a class come last and are stored in the struct literal (S3-26)
         val captureParams = captureParams(c) ?: return false
         val sig = Signature(plainSig.params + captureParams.map { it.param }, plainSig.results, plainSig.variadic)
-        val first = body.statements.firstOrNull() as? IrDelegatingConstructorCall
+        val (pre, first, tail) = delegationHead(body)
         val toSameClass = first != null && first.symbol.owner.parentAsClass == c
         // the statements after the delegation, on the allocated value `recv`
         val stmts: List<GoStmt> = host.inFunction(ctor, body) {
             val list = ArrayList<GoStmt>()
             if (!toSameClass) constructorTrigger(c, p)?.let { list += it } // the class is initialised before its first instance (Q92)
+            for (s in pre) host.statement(s, list)
             if (first != null) {
                 val target = first.symbol.owner
                 val args = host.callArgs(first, target, host.pos(first)) ?: return@inFunction null
@@ -1507,11 +1573,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 } else {
                     val sup = target.parentAsClass
                     val delegate = names.initFunction(target) ?: run { host.unsupported(first, "constructor of ${sup.name} without an init function (a class of the user's code that is open)"); return@inFunction null }
-                    val base = Selector(Ident(recv), structName(sup) ?: return@inFunction null)
-                    list += ExprStmt(Call(Ident(delegate), listOf<GoExpr>(Unary("&", base, at)) + args.args, args.ellipsis, pos = at), at)
+                    val base = Selector(Ident(recv), embeddedField(sup) ?: return@inFunction null)
+                    list += ExprStmt(Call(QualifiedName.expr(delegate), listOf<GoExpr>(Unary("&", base, at)) + args.args, args.ellipsis, pos = at), at)
                 }
             }
-            for (s in body.statements.drop(if (first != null) 1 else 0)) host.statement(s, list)
+            for (s in tail) host.statement(s, list)
             list
         } ?: return false
         val params = sig.params
@@ -1543,6 +1609,22 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     }
 
     /**
+     * The first statement of a constructor body split into the statements before the delegating call, the call, and the statements after it. The statements before are
+     * the temporaries that default arguments of the delegating call need (an `ARGUMENTS_REORDERING_FOR_CALL` block, P-81); the call is null when the body does not start with one.
+     */
+    private fun delegationHead(body: org.jetbrains.kotlin.ir.expressions.IrBlockBody): Triple<List<IrStatement>, IrDelegatingConstructorCall?, List<IrStatement>> {
+        val statements = body.statements
+        // the temporaries of the defaults come as the block or, after the statement lowering, as plain statements in front of the call
+        val at = statements.indexOfFirst { it !is org.jetbrains.kotlin.ir.declarations.IrVariable || it.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
+        val first = statements.getOrNull(at)
+        if (first is IrDelegatingConstructorCall) return Triple(statements.take(at), first, statements.drop(at + 1))
+        val block = first as? org.jetbrains.kotlin.ir.expressions.IrBlock
+        val call = block?.statements?.lastOrNull() as? IrDelegatingConstructorCall
+        if (at == 0 && block != null && call != null && block.origin == org.jetbrains.kotlin.ir.expressions.IrStatementOrigin.ARGUMENTS_REORDERING_FOR_CALL) return Triple(block.statements.dropLast(1), call, statements.drop(1))
+        return Triple(emptyList(), null, statements)
+    }
+
+    /**
      * The delegation of a user exception class to the constructor [target] of a stdlib exception (ADR-0006): `rt.InitThrowable(&e.ThrowableBase, self, message, cause)`
      * where `self` is the most-derived object (`e.self` of an open class, `e` itself of a final one). `Exception(cause)` is `rt.InitThrowableCause`.
      */
@@ -1564,7 +1646,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** `x.self = x` for every open level of [c], the level itself as `x.self`, an open superclass as `x.ShapeBase.self`. */
     private fun selves(c: IrClass, x: String, p: SourcePos?): List<GoStmt> = levels(c).map { level ->
-        val target: GoExpr = if (level === c) Selector(Ident(x), "self") else Selector(Selector(Ident(x), structName(level)!!), "self")
+        // the `self` of a base of another Go package is not reachable from here: its exported setter stores it (`shapes.SetAnimalSelf(&x.AnimalBase, x)`, P-41)
+        val setter = if (level !== c && !names.inCurrentPackage(level)) names.selfSetter(level) else null
+        if (setter != null) return@map ExprStmt(Call(QualifiedName.expr(setter), listOf(Unary("&", Selector(Ident(x), embeddedField(level)!!), p), Ident(x)), pos = p), p) as GoStmt
+        val target: GoExpr = if (level === c) Selector(Ident(x), "self") else Selector(Selector(Ident(x), embeddedField(level)!!), "self")
         Assign(listOf(target), "=", listOf(Ident(x)), p)
     }
 
@@ -1592,9 +1677,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val stores = captureParams.map { KeyValue(Ident(it.field), Ident(it.param.name!!), p) }
         val block = host.inFunction(ctor, body) {
             val out = ArrayList<GoStmt>()
-            var rest: List<IrStatement> = body.statements
-            val first = rest.firstOrNull()
+            val (pre, delegation, tail) = delegationHead(body)
+            var rest: List<IrStatement> = if (delegation != null) tail else body.statements
+            val first: IrStatement? = delegation ?: rest.firstOrNull()
             if (first !is IrDelegatingConstructorCall) constructorTrigger(c, p)?.let { out += it } // the class is initialised before its first instance (Q92)
+            for (s in pre) host.statement(s, out)
             var literal: GoExpr? = null
             if (first is IrDelegatingConstructorCall) {
                 val target = first.symbol.owner
@@ -1603,7 +1690,6 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 val delegate = names.constructor(target) ?: run { host.unsupported(first, "constructor without a Go name"); return@inFunction null }
                 out += Assign(listOf(Ident(recv)), ":=", listOf(Call(Ident(delegate), args.args, args.ellipsis, selfArgs, pos = host.pos(first))), host.pos(first))
                 for (cp in captureParams) out += Assign(listOf(Selector(Ident(recv), cp.field)), "=", listOf(Ident(cp.param.name!!)), p)
-                rest = rest.drop(1)
             } else {
                 val elts = ArrayList<GoExpr>(stores)
                 var n = 0
@@ -1652,7 +1738,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     fun thisValue(p: IrValueParameter, at: IrElement): GoExpr? {
         val c = receiverClass(p) ?: return null
         val r = Ident(names.receiver(c), host.pos(at))
-        return if (TypeMapper.isOpenClass(c)) Selector(r, "self", host.pos(at)) else r
+        return if (TypeMapper.isOpenClass(c)) selfRead(r, host.pos(at)) else r
     }
 
     /** The user class of the `this` that [e] reads when it is a plain read of a receiver, else null. */
@@ -1753,7 +1839,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // super.f() of a class: a static call on the embedded base struct, never `self` (that would be the override itself)
         if (superOf != null) {
             val embedded = structName(superOf) ?: run { host.unsupported(c, "super call of ${callee.name} on a class without a Go struct"); return null }
-            return Call(Selector(Selector(receiverExpr(recvArg) ?: return null, embedded, p), name, p), args.args, args.ellipsis, pos = p)
+            return Call(Selector(Selector(receiverExpr(recvArg) ?: return null, embedded.substringAfterLast('.'), p), name, p), args.args, args.ellipsis, pos = p)
         }
         // a private member of an interface is not in its method set: the package function that holds its body
         if (callee.visibility == DescriptorVisibilities.PRIVATE && (callee.parent as? IrClass)?.kind == ClassKind.INTERFACE) {
@@ -1764,6 +1850,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // inside an open class a virtual member is called on `self`, so that the override of a subclass runs (ADR-0002); anything else is static
         val ownThis = thisClassOf(recvArg)
         val receiver = if (ownThis != null && TypeMapper.isOpenClass(ownThis) && callee.modality != Modality.FINAL) host.expr(recvArg) else receiverExpr(recvArg)
+        // a `@Throws` method (P-39): the body in the Go package of the class, the wrapper from another package, whose error is thrown again
+        names.throwsBody(callee)?.let { bodyName ->
+            if (names.inCurrentPackage(callee)) return Call(Selector(receiver ?: return null, bodyName, p), args.args, args.ellipsis, pos = p)
+            return GoThrows.rethrow(host.importPkg(Templates.RT), Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p), TypeMapper.isNoResult(callee.returnType), p, if (callee.isSuspend) host.signature(callee) else null)
+        }
         return Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
     }
 
@@ -1825,7 +1916,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             methods += Method(m.name, sig)
             val target = names.method(m.function)
             // an open class calls its members on `self`, so that an override runs (ADR-0002)
-            val self0: GoExpr = if (TypeMapper.isOpenClass(c)) Selector(Ident(recv, p), "self", p) else Ident(recv, p)
+            val self0: GoExpr = if (TypeMapper.isOpenClass(c)) selfRead(Ident(recv, p), p) else Ident(recv, p)
             val read: GoExpr = when {
                 m.property != null && (names.field(m.property) != null) && !(m.function.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || names.hasAccessorMethods(m.property)) -> Selector(Ident(recv, p), names.field(m.property)!!, p)
                 target != null -> Call(Selector(self0, target, p), params.map { Ident(it.name!!, p) }, pos = p)
@@ -1984,7 +2075,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     fun capturedRead(at: IrElement, d: IrDeclaration): GoExpr? {
         val field = capturedField(at, d) ?: return null
         // `this` of an enclosing open class is the interface value of its struct (`self`), as in the class itself (S3-29)
-        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true) return Selector(field, "self", host.pos(at))
+        if (d is IrValueParameter && d.kind == IrParameterKind.DispatchReceiver && receiverClass(d)?.let(TypeMapper::isOpenClass) == true) return selfRead(field, host.pos(at))
         return if (AnonymousObjects.isShared(d)) Star(field, host.pos(at)) else field
     }
 

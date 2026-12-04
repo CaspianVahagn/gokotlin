@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -238,5 +239,113 @@ func TestBytesList(t *testing.T) {
 	}
 	if BytesList(nil) != nil || Int8sList(nil) != nil {
 		t.Errorf("nil must stay nil")
+	}
+}
+
+// goErrorAround is the expectation of a panic with a GoError that wraps err.
+type goErrorAround struct{ err error }
+
+// Rethrow throws the exception that a `@Throws` wrapper returned as the object it is (P-39); Check and Must are built on it.
+func TestRethrowThrowsTheSameException(t *testing.T) {
+	m := "boom"
+	ex := NewIllegalStateException(&m, nil)
+	tests := []struct {
+		name string
+		call func()
+		same any // the value of the panic; nil: no panic
+	}{
+		{"nil error", func() { Rethrow(nil) }, nil},
+		{"exception", func() { Rethrow(ex) }, ex},
+		{"wrapped by Try", func() { _, err := Try(func() int { panic(ex) }); Rethrow(err) }, ex},
+		{"Must", func() { Must(1, error(ex)) }, ex},
+		{"Check", func() { Check(ex) }, ex},
+		{"Go error", func() { Rethrow(io.EOF) }, goErrorAround{io.EOF}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := catch(tt.call).panicked
+			switch want := tt.same.(type) {
+			case nil:
+				if r != nil {
+					t.Fatalf("panicked with %v", r)
+				}
+			case goErrorAround:
+				g, ok := r.(GoError)
+				if !ok || !errors.Is(g, want.err) {
+					t.Fatalf("panic value %T %v, want a GoError around io.EOF", r, r)
+				}
+			default:
+				if r != want {
+					t.Fatalf("panic value %v, want the same exception %v", r, want)
+				}
+			}
+		})
+	}
+}
+
+// P-42: the `@Throws suspend` wrapper maps the CancellationException of a done ctx to ctx.Err(); everything else is the error as in Try.
+func TestTryCtxMapsCancellation(t *testing.T) {
+	live := context.Background()
+	done, cancel := context.WithCancel(context.Background())
+	cancel()
+	timedOut, stop := context.WithTimeout(context.Background(), 0)
+	defer stop()
+	boom := NewIllegalStateException(Ptr("boom"), nil)
+	cancelled := NewCancellationException(Ptr("cancelled"), nil)
+	tests := []struct {
+		name    string
+		ctx     context.Context
+		panics  Throwable
+		wantErr func(error) bool
+	}{
+		{"success", live, nil, func(err error) bool { return err == nil }},
+		{"cancelled ctx", done, cancelled, func(err error) bool { return err == context.Canceled }},
+		{"deadline", timedOut, cancelled, func(err error) bool { return err == context.DeadlineExceeded }},
+		{"own cancellation, live ctx", live, cancelled, func(err error) bool { return err == error(cancelled) }},
+		{"other exception, done ctx", done, boom, func(err error) bool { return err == error(boom) }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			v, err := TryCtx(tc.ctx, func() int {
+				if tc.panics != nil {
+					panic(tc.panics)
+				}
+				return 7
+			})
+			if !tc.wantErr(err) || (err == nil && v != 7) || (err != nil && v != 0) {
+				t.Errorf("TryCtx = %d, %v", v, err)
+			}
+			if err2 := TryCtxErr(tc.ctx, func() {
+				if tc.panics != nil {
+					panic(tc.panics)
+				}
+			}); !tc.wantErr(err2) {
+				t.Errorf("TryCtxErr = %v", err2)
+			}
+		})
+	}
+}
+
+func TestMustCtxThrowsCancellationAgain(t *testing.T) {
+	done, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := Try(func() int {
+		return MustCtx(done, func() (int, error) { return 0, done.Err() })
+	})
+	if _, ok := err.(CancellationException); !ok {
+		t.Fatalf("MustCtx error: %T %v", err, err)
+	}
+	// a context error of a live ctx is a plain GoError
+	_, err = Try(func() int {
+		return MustCtx(context.Background(), func() (int, error) { return 0, context.Canceled })
+	})
+	if _, ok := err.(GoError); !ok {
+		t.Fatalf("MustCtx live: %T %v", err, err)
+	}
+	if got := MustCtx(done, func() (int, error) { return 3, nil }); got != 3 {
+		t.Errorf("MustCtx = %d", got)
+	}
+	if err := TryErr(func() { CheckCtx(done, func() error { return context.Canceled }) }); err == nil {
+		t.Error("CheckCtx did not throw")
 	}
 }

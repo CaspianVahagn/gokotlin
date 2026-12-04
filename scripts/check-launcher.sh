@@ -8,7 +8,7 @@
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK
 #
-# Needs a JDK 25 (JAVA_HOME or PATH) for the JVM CLI that it compares with, and Go 1.27. Nothing leaves the machine.
+# Needs a JDK 25 (JAVA_HOME or PATH) for the JVM CLI that it compares with, and Go 1.26. Nothing leaves the machine.
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

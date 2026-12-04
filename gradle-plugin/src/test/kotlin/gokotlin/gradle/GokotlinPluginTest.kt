@@ -491,4 +491,76 @@ class GokotlinPluginTest {
         val errors = probe(project)
         assertTrue(errors.size == 1 && errors.single().contains("MainTest.kt:") && errors.single().contains("type mismatch"), errors.toString())
     }
+
+    private fun libSample(dir: Path): File {
+        val project = sample(dir)
+        val lib = project.resolve("src/main/kotlin/lib/Lib.kt")
+        lib.parentFile.mkdirs()
+        lib.writeText("package lib\n\nfun add(a: Int, b: Int): Int = a + b\n")
+        return project
+    }
+
+    @Test
+    fun `goktApiDump and goktApiCheck write, check and fail on the Go surface, and are up to date when nothing changed (P-82)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = libSample(dir)
+        val dumped = runner(project, "goktApiDump").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(dumped, ":goktApiDump"), dumped.output)
+        assertEquals(TaskOutcome.SUCCESS, outcome(dumped, ":goktApiTool"), dumped.output)
+        val api = project.resolve("api.txt")
+        assertTrue(api.readText().contains("lib: func Add(int, int) int"), api.readText())
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(runner(project, "goktApiDump").build(), ":goktApiDump"))
+
+        val ok = runner(project, "goktApiCheck").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(ok, ":goktApiCheck"), ok.output)
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(runner(project, "goktApiCheck").build(), ":goktApiCheck"), "unchanged sources and api.txt")
+
+        // a removed function is a difference: - line; check runs it (api.txt exists, so `check` depends on goktApiCheck)
+        edit(project.resolve("src/main/kotlin/lib/Lib.kt")) { it.replace("fun add(a: Int, b: Int): Int = a + b", "fun add(a: Int, b: Int, c: Int): Int = a + b + c") }
+        val failed = runner(project, "check").buildAndFail()
+        assertEquals(TaskOutcome.FAILED, outcome(failed, ":goktApiCheck"), failed.output)
+        assertTrue(failed.output.contains("- lib: func Add(int, int) int"), failed.output)
+        assertTrue(failed.output.contains("+ lib: func Add(int, int, int) int"), failed.output)
+        // after the dump the check passes again
+        runner(project, "goktApiDump").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "check").build(), ":goktApiCheck"))
+
+        // an addition passes, and fails with --strict
+        edit(project.resolve("src/main/kotlin/lib/Lib.kt")) { it + "\nfun twice(a: Int): Int = a * 2\n" }
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktApiCheck").build(), ":goktApiCheck"))
+        val strict = runner(project, "goktApiCheck", "--strict").buildAndFail()
+        assertTrue(strict.output.contains("+ lib: func Twice(int) int"), strict.output)
+    }
+
+    @Test
+    fun `goktApiCheck is not part of check without api_txt (P-82)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = libSample(dir)
+        val r = runner(project, "check", "--dry-run").build()
+        assertFalse(r.output.contains(":goktApiCheck"), r.output)
+    }
+
+    @Test
+    fun `goktExport twice writes the same bytes, is up to date, and goktExportCheck fails for a stale tree (P-82)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = libSample(dir)
+        fun tree(): Map<String, String> = project.resolve("build/gokt/module").walkTopDown().filter { it.isFile }.sortedBy { it.path }.associate { it.relativeTo(project).path to it.readText() }
+        val first = runner(project, "goktExport").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(first, ":goktExport"), first.output)
+        val a = tree()
+        assertTrue(a.keys.any { it.endsWith("lib/Lib.go") } && a.keys.any { it.endsWith("api.txt") }, a.keys.toString())
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(runner(project, "goktExport").build(), ":goktExport"))
+        // forced rerun: byte-identical
+        val again = runner(project, "goktExport", "--rerun-tasks").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(again, ":goktExport"), again.output)
+        assertEquals(a, tree(), "the second export is byte-identical")
+
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktExportCheck").build(), ":goktExportCheck"))
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(runner(project, "goktExportCheck").build(), ":goktExportCheck"))
+        edit(project.resolve("src/main/kotlin/lib/Lib.kt")) { it + "\nfun twice(a: Int): Int = a * 2\n" }
+        val stale = runner(project, "goktExportCheck").buildAndFail()
+        assertTrue(stale.output.contains("is not what gokt export writes now"), stale.output)
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktExport").build(), ":goktExport"))
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktExportCheck").build(), ":goktExportCheck"))
+    }
 }

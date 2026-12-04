@@ -117,7 +117,7 @@ project(":cli") {
         into(initResources)
         from(rootProject.file("gradle/wrapper")) { include("gradle-wrapper.jar", "gradle-wrapper.properties"); into("init/gradle/wrapper") }
         from(rootProject.projectDir) { include("gradlew", "gradlew.bat"); into("init") }
-        val props = "version=$goktVersion\nkotlin=${rootProject.libs.versions.kotlin.get()}\ngo=1.27\n"
+        val props = "version=$goktVersion\nkotlin=${rootProject.libs.versions.kotlin.get()}\ngo=1.26\n"
         inputs.property("buildProperties", props)
         doLast { initResources.get().asFile.resolve("gokt-build.properties").writeText(props) }
     }

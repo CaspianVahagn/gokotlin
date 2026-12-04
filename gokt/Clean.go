@@ -12,7 +12,7 @@ import (
 )
 
 //line src/main/kotlin/Clean.kt:5:9
-var kEPT = []string{"gokt-bind", "bin", "cache"}
+var kEPT = []string{"gokt-bind", "gokt-api", "bin", "cache"}
 
 //line src/main/kotlin/Clean.kt:8:1
 func Clean(cwd string, all bool) int {

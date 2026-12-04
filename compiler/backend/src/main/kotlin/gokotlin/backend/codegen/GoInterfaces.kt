@@ -36,16 +36,19 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
  * The value of the member is `(value, nil)`; an exception that it throws is `(zero, exception)` (`rt.Try`: only a Throwable is Kotlin's, any other panic goes on). A member
  * whose Kotlin signature already is the Go one is the Go method itself ([GoImplements.isDirect]) and needs none.
  */
-class GoInterfaces(private val host: ClassHost) {
+class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, gokotlin.goast.SourcePos?) -> GoExpr) {
     private fun rt(): Ident = Ident(host.importPkg(Templates.RT))
 
-    /** The wrapper of [f] for the Go method [stub], with the receiver [recv] of type [self]; [kotlinName] is the Go name of the member; null after a diagnostic. */
-    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String): FuncDecl? {
+    /**
+     * The wrapper of [f] for the Go method [stub], with the receiver [recv] of type [self]; [kotlinName] is the Go name of the member; null after a diagnostic.
+     * [viaSelf]: the wrapper is on the struct of an open class and calls the member through its `self`, so that the override of a subclass runs (P-46).
+     */
+    fun wrapper(f: IrSimpleFunction, stub: GoStub, recv: String, self: GoType, kotlinName: String, viaSelf: Boolean = false): FuncDecl? {
         val at = host.pos(f)
         val sig = host.signature(f)
         val regular = f.parameters.filter { it.kind == IrParameterKind.Regular }
         if (regular.size != sig.params.size) { host.unsupported(f, "member ${f.name} that implements a Go method (extension receiver)"); return null }
-        if (stub.params.any { it == "!" || it.startsWith("fn:") } || stub.returns.any { it == "!" || it.startsWith("fn:") }) {
+        if (stub.params.any { it.startsWith("!") || it.startsWith("fn:") } || stub.returns.any { it.startsWith("!") || it.startsWith("fn:") }) {
             host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet (S5-08 follow-up)"); return null
         }
         if (sig.variadic && stub.params.lastOrNull().orEmpty().isNotEmpty()) { host.unsupported(f, "variadic Go method ${stub.name} with a conversion of its parameters"); return null }
@@ -57,7 +60,8 @@ class GoInterfaces(private val host: ClassHost) {
             params += Param(name, goFrom(f, p.type, token) ?: return null)
             args += toKotlin(Ident(name, at), token, p.type, at) ?: return null
         }
-        val call = Call(Selector(Ident(recv, at), kotlinName, at), args, ellipsis = sig.variadic, pos = at)
+        val target: GoExpr = if (viaSelf) selfRead(Ident(recv, at), at) else Ident(recv, at)
+        val call = Call(Selector(target, kotlinName, at), args, ellipsis = sig.variadic, pos = at)
 
         // the values of the member, as Go's types and as the Go expressions that read them from [value]
         val valueTypes = valueTypes(f, stub)

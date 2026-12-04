@@ -1,5 +1,6 @@
-import go.os.ModePerm
+import go.io.fs.FileMode
 import go.os.mkdirAll
+import go.os.statResult
 import go.path.filepath.join
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +15,7 @@ class InitCleanTest {
     fun `init writes the 13 files of the scaffold`() {
         val dir = join(tempDir(), "demo")
         assertEquals(0, runInit(opts(dir)))
-        assertEquals("module example.com/demo\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n", readText(join(dir, "go.mod")))
+        assertEquals("module example.com/demo\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n", readText(join(dir, "go.mod")))
         assertTrue(readText(join(dir, "build.gradle.kts")).contains("version \"v1.2.3\""))
         assertTrue(readText(join(dir, "settings.gradle.kts")).contains("rootProject.name = \"demo\""))
         assertTrue(readText(join(dir, "gokt.yaml")).contains("source: src/main/kotlin"))
@@ -22,6 +23,15 @@ class InitCleanTest {
         assertTrue(isFile(join(dir, "gradle", "wrapper", "gradle-wrapper.jar")))
         assertTrue(isFile(join(dir, ".run", "goktRun.run.xml")))
         assertEquals(13, countFiles(dir))
+    }
+
+    @Test
+    fun `init writes gradlew with mode 0755 whatever the umask`() {
+        // the mode is set after the write (chmod), so the umask of the process does not take bits off it
+        val dir = join(tempDir(), "demo")
+        assertEquals(0, runInit(opts(dir)))
+        val info = statResult(join(dir, "gradlew")).getOrNull()!!
+        assertTrue(info.mode().perm() == FileMode(493)) // 0755 (P-78: a named Go int compares with ==)
     }
 
     private fun countFiles(dir: String): Int {

@@ -67,7 +67,7 @@ The program of the checks is `tests/debug/debugger_tour/debugger_tour.kt` (a sin
 ```bash
 REPO=$(pwd)                                   # the repository root
 mkdir -p /tmp/tour/src/main/kotlin && cp tests/debug/debugger_tour/debugger_tour.kt /tmp/tour/src/main/kotlin/
-printf 'module example.com/tour\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$REPO" > /tmp/tour/go.mod
+printf 'module example.com/tour\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$REPO" > /tmp/tour/go.mod
 mise exec -- ./gradlew :cli:installDist
 mise exec -- ./gradlew -p intellij-plugin runIde      # the sandbox IDE: open /tmp/tour
 ```

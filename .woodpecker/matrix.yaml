@@ -1,0 +1,79 @@
+# P-50 (ADR-0034): the Go version matrix, run by the same cron job `nightly` as nightly.yaml (docs/ci.md).
+# One workflow per entry of GO_VERSION: the two newest Go minors, latest patch each (owner decisions 2026-12-03: no tip, no release candidates).
+# GOTOOLCHAIN=local is the point: with `auto` an older `go` would download the newer toolchain and the matrix would test it twice.
+# Per version: gofmt and vet, the `rt` and `bind` tests (the binding goldens of the running minor, bind/testdata/go1.<minor>), the golden cases that compare stdout
+# (no Delve: the debug goldens stay in the gate, which runs the newest minor) and the e2e and interop apps.
+# Runner and caps as in gate.yaml: one Raspberry Pi 4 (WOODPECKER_MAX_WORKFLOWS=1, so the entries run one after the other).
+# To move the range (a new Go minor): change both lists below, GoVersionCheck.MIN_MINOR, supportedMinors in bind/internal/app/app_test.go and the `go` lines (ADR-0034).
+
+when:
+  - event: cron
+    cron: nightly
+
+matrix:
+  GO_VERSION:
+    - 1.26.11
+    - 1.27.2
+
+volumes:
+  - /var/lib/woodpecker-cache/gradle:/root/.gradle
+  - /var/lib/woodpecker-cache/go-mod:/go/pkg/mod
+  - /var/lib/woodpecker-cache/go-build:/root/.cache/go-build
+  - /var/lib/woodpecker-cache/mise-data:/root/.local/share/mise
+  - /var/lib/woodpecker-cache/mise-bin:/root/.local/bin
+
+steps:
+  - name: toolchain
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- java -version
+      - go version
+      - test "$(go env GOVERSION)" = "go${GO_VERSION}"
+
+  - name: gofmt
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - test -z "$(gofmt -l rt bind)"
+
+  - name: rt
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - cd rt && go vet ./... && go test -race ./...
+
+  - name: bind
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - cd bind && go vet ./... && go test ./...
+
+  - name: goldens
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 goldenTest
+
+  - name: e2e-modules
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+    commands:
+      - for d in tests/e2e/*/ tests/interop/*/; do if [ -f "$d/go.mod" ]; then (cd "$d" && go mod download) || exit 1; fi; done
+
+  - name: e2e
+    image: golang:${GO_VERSION}-bookworm
+    environment:
+      GOTOOLCHAIN: local
+      GOKT_STRICT_SKIP: "1"
+    commands:
+      - . ./.woodpecker/toolchain.sh
+      - mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 e2eTest interopTest

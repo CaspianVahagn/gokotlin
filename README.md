@@ -17,7 +17,7 @@ flowchart LR
 | Tool | Version | Notes |
 |---|---|---|
 | [mise](https://mise.jdx.dev) | any recent | installs the pinned JDK (`mise.toml`: Temurin 25) |
-| Go | 1.27.x | with `gofmt`; used for `rt/`, `bind/` and the generated code |
+| Go | 1.26 or newer (tested: 1.26, 1.27; ADR-0034) | with `gofmt`; used for `rt/`, `bind/` and the generated code |
 | Delve | 1.27.x, optional | only for the debug tests and `gokt debug` |
 
 Details: [docs/dev-setup.md](docs/dev-setup.md).
@@ -30,7 +30,7 @@ mise install                                   # Temurin 25
 mise exec -- ./gradlew build :cli:installDist  # compile + unit tests, then the gokt command
 ```
 
-### Install `gokt` (needs only Go 1.27)
+### Install `gokt` (needs only Go 1.26 or newer)
 
 ```bash
 go install github.com/CaspianVahagn/gokotlin/gokt@v0.2.0      # or a binary of the GitHub release; from a checkout: go install ./gokt
@@ -56,7 +56,7 @@ mkdir -p ~/hello/src/main/kotlin && cd ~/hello
 cat > go.mod <<'EOF'
 module example.com/hello
 
-go 1.27
+go 1.26
 
 require github.com/CaspianVahagn/gokotlin/rt v0.0.0
 

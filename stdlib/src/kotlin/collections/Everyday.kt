@@ -11,6 +11,10 @@ public inline fun <T> Collection<T>.isNotEmpty(): Boolean = size > 0
 
 public inline fun <K, V> Map<K, V>.isNotEmpty(): Boolean = size > 0
 
+/** The collection, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, as in Kotlin (P-79). */
+@Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
+public inline fun <C, R> C.ifEmpty(defaultValue: () -> R): R where C : Collection<*>, C : R = if (isEmpty()) defaultValue() else this
+
 /** A copy of the list (the receiver stays the owner of its elements). */
 public inline fun <T> List<T>.toList(): List<T> {
     val result = mutableListOf<T>()

@@ -33,6 +33,48 @@ func TestKotlinFunction(t *testing.T) {
 	}
 }
 
+func TestKotlinFrame(t *testing.T) {
+	tests := []struct {
+		name string
+		fn   string
+		file string
+		want string
+		ok   bool
+	}{
+		{"main package", "main.Level3", "app.kt", "main.Level3", true},
+		{"main package without a kt file", "main.Level3", "app.go", "main.Level3", true},
+		{"library package", "example.com/app/gen/core.parseUser", "Core.kt", "core.parseUser", true},
+		{"library closure", "example.com/app/gen/core.parseUser.func1", "/src/Core.kt", "core.parseUser", true},
+		{"library method", "example.com/app/gen/core.(*Account).withdraw", "Core.kt", "core.(*Account).withdraw", true},
+		{"rt", "github.com/CaspianVahagn/gokotlin/rt.Try[...]", "gocall.go", "", false},
+		{"go library", "strconv.Atoi", "atoi.go", "", false},
+		{"empty", "", "Core.kt", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := kotlinFrame(tt.fn, tt.file)
+			if got != tt.want || ok != tt.ok {
+				t.Fatalf("kotlinFrame(%q, %q) = %q, %v; want %q, %v", tt.fn, tt.file, got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
+func TestIsConstructorOf(t *testing.T) {
+	tests := []struct {
+		name string
+		want bool
+	}{
+		{"main.NewBoom", true}, {"main.initBoom", true}, {"core.NewBoom", true}, {"core.initBoom", true},
+		{"main.NewOther", false}, {"core.boom", false}, {"NewBoom", true}, {"main.(*Boom).Kind", false},
+	}
+	for _, tt := range tests {
+		if got := isConstructorOf(tt.name, []string{"Boom"}); got != tt.want {
+			t.Errorf("isConstructorOf(%q) = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
 func TestConstructorFramesOfNoStack(t *testing.T) {
 	if n := constructorFrames(nil, []string{"Boom"}); n != 0 {
 		t.Fatalf("constructorFrames(nil) = %d, want 0", n)

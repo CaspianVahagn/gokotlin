@@ -46,6 +46,7 @@ Case files in `tests/golden/<case>/<case>.*` (S8-04: one directory per case, so 
 | `.err` | expected gokotlin/frontend diagnostics | optional (negative case) |
 | `.race` | marker (content ignored): the case runs with `go run -race` (goroutine cases, S5-06) | optional |
 | `.export` | marker (content ignored): the case is compiled in export mode (an exported overload or a numbered exported name is an error, P-37, ADR-0030 #3); the same source without it builds with the mangled names | optional |
+| `.packages` | marker (content ignored): the case is a multi-package project (S8-02, P-41): each Kotlin package of its `.kt` files is a Go package `goldencase/<package path>`, the package of the file with `fun main` is the program; expected `.go` files sit next to the sources by file name, vet runs on `./...` | optional |
 
 Multi-file cases: the same directory with several `.kt` files. Diagnostics and `//line` paths are relative to the case directory (`args.kt:3:5: error: ...`). Debug cases (`tests/debug/<case>/`) additionally hold their `*.dlv` scripts.
 
@@ -111,4 +112,7 @@ Packages (S8-02): each Kotlin package is a Go package, `a.b` in `gen/a/b` (impor
 - single-case run: `./gradlew goldenTest -Pcase=<case>`
 - `./gradlew e2eTest`: each `tests/e2e/<app>/` is a Go module + Kotlin sources; runner calls `gokt build` then `go test ./...` in it (S5-10)
 - `./gradlew interopTest`: each `tests/interop/<lib>/` is the same layout (Kotlin library, `go.mod`, a Go `_test.go` that imports `<module>/gen/<pkg>`), built in export mode (`--export-check`), built a second time and compared byte for byte, then `go test -race ./...` (P-37); part of `check`
+  - A project with a committed `api.txt` (P-43) is also checked with `gokt api-check --strict` after the build; every `api-negative/<variant>/` replaces Kotlin files (`src/main/kotlin/...`) of a copy, and its `api-check` must exit 1 and print exactly the `-` / `+` lines of `<variant>/expected.diff` (a file `additive` in the variant: exit 0 without `--strict`, exit 1 with it).
+  - A project with `export.out` (P-44; the relative path of a committed export tree) must have that tree up to date (`gokt export --check`), two exports must be byte-identical, every `.go` file must start with the generated-code comment and import no `gen/` path, `--no-line` must remove every `//line`, and the tree must be gofmt- and vet-clean.
+  - A project **without** `src/` is a pure Go module (`tests/interop/consumer`): `gofmt`, `go vet` and `go test -race ./...` run with `JAVA_HOME` unset and no `java` on `PATH`; the step fails when a JDK tool is still reachable (`JdkFree`).
 - `-race` flag per case via a `<case>.race` marker file (S5-05, S5-06)

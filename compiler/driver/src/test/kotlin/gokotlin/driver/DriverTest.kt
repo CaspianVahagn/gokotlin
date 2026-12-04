@@ -59,7 +59,7 @@ class DriverTest {
         assertEquals(0, r.exitCode, r.diagnostics.toString())
         assertTrue(r.diagnostics.any { it.startsWith("src/t.kt:3:") && " warning: @GoTag on 'h' is ignored" in it }, r.diagnostics.toString())
         assertTrue(!Files.readString(out.resolve("t.go")).contains("json:"), "the tag must not be written")
-        Files.writeString(out.resolve("go.mod"), "module t\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        Files.writeString(out.resolve("go.mod"), "module t\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val pb = ProcessBuilder("go", "vet", ".").directory(out.toFile()).redirectErrorStream(true)
         pb.environment()["GOWORK"] = "off"; pb.environment()["GOFLAGS"] = "-mod=mod"
         val p = pb.start()

@@ -1,0 +1,2 @@
+export_defaults_clash.kt:6:1: error: exported overload `parseUser1` (the variant that @GoOverloads makes) has the Go names ParseUser1_String, ParseUser1_String_2: name all but one with @GoName
+export_defaults_clash.kt:9:1: error: exported `parseUser1` would be `ParseUser1_String_2` in Go because `ParseUser1_String` is taken by another declaration: name one of them with @GoName

@@ -4,7 +4,7 @@ public interface Annotation
 
 public annotation class ExtensionFunctionType
 
-@Target(AnnotationTarget.FILE, AnnotationTarget.CLASS)
+@Target(AnnotationTarget.FILE, AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
 public annotation class Suppress(vararg val names: String)
 
 public annotation class Deprecated(val message: String, val level: DeprecationLevel = DeprecationLevel.WARNING)

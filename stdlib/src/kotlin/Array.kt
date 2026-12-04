@@ -113,6 +113,26 @@ public val LongArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
 public val FloatArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
 public val DoubleArray.indices: kotlin.ranges.IntRange get() = 0..size - 1
 
+/** P-83: `len(a) == 0` / `len(a) > 0`. */
+public inline fun Array<*>.isEmpty(): Boolean = size == 0
+public inline fun Array<*>.isNotEmpty(): Boolean = size > 0
+public inline fun BooleanArray.isEmpty(): Boolean = size == 0
+public inline fun BooleanArray.isNotEmpty(): Boolean = size > 0
+public inline fun CharArray.isEmpty(): Boolean = size == 0
+public inline fun CharArray.isNotEmpty(): Boolean = size > 0
+public inline fun ByteArray.isEmpty(): Boolean = size == 0
+public inline fun ByteArray.isNotEmpty(): Boolean = size > 0
+public inline fun ShortArray.isEmpty(): Boolean = size == 0
+public inline fun ShortArray.isNotEmpty(): Boolean = size > 0
+public inline fun IntArray.isEmpty(): Boolean = size == 0
+public inline fun IntArray.isNotEmpty(): Boolean = size > 0
+public inline fun LongArray.isEmpty(): Boolean = size == 0
+public inline fun LongArray.isNotEmpty(): Boolean = size > 0
+public inline fun FloatArray.isEmpty(): Boolean = size == 0
+public inline fun FloatArray.isNotEmpty(): Boolean = size > 0
+public inline fun DoubleArray.isEmpty(): Boolean = size == 0
+public inline fun DoubleArray.isNotEmpty(): Boolean = size > 0
+
 /** Only meaningful as the source of a `for` loop: `for ((i, x) in a.withIndex())`. */
 public fun <T> Array<T>.withIndex(): Iterable<IndexedValue<T>>
 public fun BooleanArray.withIndex(): Iterable<IndexedValue<Boolean>>

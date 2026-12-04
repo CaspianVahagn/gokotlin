@@ -63,7 +63,9 @@ class IntrinsicLowering : GoktLowering {
             val moving = (receiver until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
             val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !kit.isPure(a))) } ||
                 (!ordered && moving.size > 1)
-            if (!needed) return expression
+            // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
+            val constSlice = outOfRangeConstantSlice(expression)
+            if (!needed && !constSlice) return expression
 
             val pre = ArrayList<IrStatement>()
             for (i in 0 until n) {
@@ -72,12 +74,23 @@ class IntrinsicLowering : GoktLowering {
                     if (i >= receiver && !kit.isPure(a)) pre += a
                     continue
                 }
-                if (rereadable(a)) continue
+                if (rereadable(a) && !(constSlice && i == 0)) continue
                 val t = kit.temp(owner, a)
                 pre += t
                 args[i] = kit.read(t, a)
             }
             return IrBlockImpl(expression.startOffset, expression.endOffset, expression.type, GoktOrigins.INTRINSIC_ARGS, pre + expression)
+        }
+
+        /** True for a slicing intrinsic (`$0[$1:$2]`, `$0[$1:]`) of a string constant with a constant bound that is out of range (negative, past the end, or `start > end`). */
+        private fun outOfRangeConstantSlice(c: IrCall): Boolean {
+            val args = c.arguments
+            val text = ((args.firstOrNull() as? IrConst)?.value as? String) ?: return false
+            if (c.symbol.owner.name.asString() != "substring" || args.size !in 2..3) return false
+            val bounds = args.drop(1).map { (it as? IrConst)?.value as? Int }
+            val n = text.toByteArray(Charsets.UTF_8).size
+            if (bounds.any { it != null && (it < 0 || it > n) }) return true
+            return bounds.size == 2 && bounds[0] != null && bounds[1] != null && bounds[0]!! > bounds[1]!!
         }
 
         private fun rereadable0(e: IrExpression): Boolean = e is IrGetValue || e is IrConst

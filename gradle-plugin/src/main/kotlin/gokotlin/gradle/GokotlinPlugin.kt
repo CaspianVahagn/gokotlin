@@ -48,6 +48,10 @@ class GokotlinPlugin : Plugin<Project> {
         val configText = project.providers.fileContents(layout.projectDirectory.file(ProjectConfig.FILE)).asText.orElse("")
         val projectConfig = configText.map { text -> try { ProjectConfig.parse(text) } catch (e: ConfigException) { throw GradleException(e.message!!, e) } }
         ext.sourceDir.convention(projectConfig.map { layout.projectDirectory.dir(it.source) })
+        ext.apiFile.convention(layout.projectDirectory.file("api.txt"))
+        ext.apiStrict.convention(false)
+        ext.exportDir.convention(layout.buildDirectory.dir("gokt/module"))
+        ext.exportNoLine.convention(false)
         ext.stubsDir.convention(layout.buildDirectory.dir("gokt/bindings"))
         ext.addStubs.convention(true)
         ext.addStdlib.convention(true)
@@ -110,8 +114,17 @@ class GokotlinPlugin : Plugin<Project> {
             t.group = "gokotlin"
             t.description = "Builds gokt-bind (go build from bindDir, else go install github.com/CaspianVahagn/gokotlin/bind@version); needs Go on PATH"
             t.version.convention(ext.version)
+            t.subPackage.convention("")
             t.bindDir.convention(ext.bindDir)
             t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-bind"))
+        }
+        val apiTool = project.tasks.register("goktApiTool", GoktBindTask::class.java) { t ->
+            t.group = "gokotlin"
+            t.description = "Builds gokt-api (go build ./cmd/gokt-api from bindDir, else go install github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@version) next to gokt-bind; needs Go on PATH"
+            t.version.convention(ext.version)
+            t.subPackage.convention("cmd/gokt-api")
+            t.bindDir.convention(ext.bindDir)
+            t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-api"))
         }
         // the environment that changes what `go list` finds (Q36): inputs of the tasks that bind (P-48)
         val goEnvironmentValue = project.provider {
@@ -164,6 +177,38 @@ class GokotlinPlugin : Plugin<Project> {
                 t.configTest.set(projectConfig.map { it.testSource })
                 t.outputs.upToDateWhen { false }
             }
+            fun <T> T.api(): T where T : GoktCommandTask, T : UsesApiTool {
+                apiBinary.convention(apiTool.flatMap { it.binary })
+                dependsOn(apiTool)
+                return this
+            }
+            project.tasks.register("goktApiDump", GoktApiDumpTask::class.java) { t ->
+                t.wire("api-dump", "Writes the exported Go surface of the library (built in export mode) to api.txt (gokt api-dump)")
+                t.api()
+                t.apiFile.convention(ext.apiFile)
+            }
+            val apiCheck = project.tasks.register("goktApiCheck", GoktApiCheckTask::class.java) { t ->
+                t.wire("api-check", "Fails, printing - and + lines, when the exported Go surface differs from api.txt (gokt api-check); part of check when api.txt exists")
+                t.api()
+                t.apiFile.convention(ext.apiFile)
+                t.strict.convention(ext.apiStrict)
+                t.marker.convention(layout.buildDirectory.file("gokt/api-check.ok"))
+            }
+            project.tasks.register("goktExport", GoktExportTask::class.java) { t ->
+                t.wire("export", "Writes the library as a self-contained Go module tree to exportDir (gokt export); --no-line")
+                t.api()
+                t.exportDir.convention(ext.exportDir)
+                t.noLine.convention(ext.exportNoLine)
+            }
+            project.tasks.register("goktExportCheck", GoktExportCheckTask::class.java) { t ->
+                t.wire("export", "Fails when exportDir is not what goktExport writes now (gokt export --check)")
+                t.api()
+                t.exportDir.convention(ext.exportDir)
+                t.exported.from(ext.exportDir)
+                t.noLine.convention(ext.exportNoLine)
+                t.marker.convention(layout.buildDirectory.file("gokt/export-check.ok"))
+            }
+            if (ext.apiFile.get().asFile.isFile) project.tasks.named("check").configure { it.dependsOn(apiCheck) }
             project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
                 t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")
                 t.outputs.upToDateWhen { false }

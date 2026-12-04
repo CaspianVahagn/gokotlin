@@ -1,1 +1,0 @@
-go_unsupported.kt:6:13: error: unsupported: the type argument go.bytes.Buffer of the generic Go type Pointer: a class is a pointer in Kotlin and a struct by value in Go, so the instantiation would differ (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)

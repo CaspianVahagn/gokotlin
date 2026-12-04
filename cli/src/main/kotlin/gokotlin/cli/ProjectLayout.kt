@@ -51,7 +51,21 @@ class ProjectLayout private constructor(
         if (isProgram && kotlin == mainPackage) PackageTarget("$modulePath/$genDir", "main", outDir)
         else PackageTarget("$modulePath/gen/" + kotlin.replace('.', '/'), goIdent(kotlin.substringAfterLast('.')), root.resolve("gen/" + kotlin.replace('.', '/')))
 
+    /**
+     * Where the Kotlin package [kotlin] is written by `gokt export` (P-44, ADR-0030 #10): the import path is `<module>/<kotlin package path>` (no `gen/`), the directory is below [root] as
+     * given ([dir], the staging directory of the export). The program's package, which an export leaves out, goes to a hidden directory that the export deletes.
+     */
+    fun exportTarget(kotlin: String, dir: Path): PackageTarget {
+        val t = target(kotlin)
+        if (isProgram && kotlin == mainPackage) return PackageTarget("$modulePath/cmd/program", "main", dir.resolve(EXPORT_PROGRAM_DIR))
+        val rel = kotlin.replace('.', '/')
+        return PackageTarget(if (rel.isEmpty()) modulePath else "$modulePath/$rel", t.name, if (rel.isEmpty()) dir else dir.resolve(rel))
+    }
+
     companion object {
+        /** The directory below the export staging directory that holds the program package of a project with `fun main`; not exported. */
+        const val EXPORT_PROGRAM_DIR = ".program"
+
         private val PACKAGE = Regex("""^package\s+([\w.`]+)""", RegexOption.MULTILINE)
         private val MAIN = Regex("""^fun\s+main\s*\(""", RegexOption.MULTILINE)
 

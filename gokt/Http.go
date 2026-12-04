@@ -14,79 +14,98 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line src/main/kotlin/Http.kt:18:1
+//line src/main/kotlin/Http.kt:16:1
 type Downloaded struct {
 	Sha256 string
 	Bytes  int64
 }
 
-//line src/main/kotlin/Http.kt:18:17
+//line src/main/kotlin/Http.kt:16:17
 func NewDownloaded(sha256_ string, bytes_ int64) *Downloaded {
-//line src/main/kotlin/Http.kt:18:17
+//line src/main/kotlin/Http.kt:16:17
 	return &Downloaded{Sha256: sha256_, Bytes: bytes_}
 }
 
-//line src/main/kotlin/Http.kt:20:9
+//line src/main/kotlin/Http.kt:18:9
 func client() *http.Client {
 	c := &http.Client{}
-	c.Timeout = rt.Must(time.ParseDuration("0s"))
+	c.Timeout = time.Duration(0)
 	return c
 }
 
-//line src/main/kotlin/Http.kt:30:1
+//line src/main/kotlin/Http.kt:28:1
 func OpenUrl(url string) io.ReadCloser {
 	if strings.HasPrefix(url, "file://") {
-		p := strings.TrimPrefix(url, "file://")
-		_t1 := rt.ResultOf(os.Open(p))
-//line src/main/kotlin/Http.kt:33:31
-		var _t2 *os.File
-//line src/main/kotlin/Http.kt:33:31
-		if _t1.IsFailure() {
-//line src/main/kotlin/Http.kt:33:31
-			_t2 = nil
-		} else {
-//line src/main/kotlin/Http.kt:33:31
-			_t2 = _t1.Value()
+		var _t1 string
+//line src/main/kotlin/Http.kt:30:21
+		{
+//line src/main/kotlin/Http.kt:30:21
+			text := url
+//line src/main/kotlin/Http.kt:30:21
+			var _t2 string
+//line src/main/kotlin/Http.kt:30:21
+			if strings.HasPrefix(text, "file://") {
+//line src/main/kotlin/Http.kt:30:21
+				_t2 = text[len("file://"):]
+			} else {
+//line src/main/kotlin/Http.kt:30:21
+				_t2 = text
+			}
+//line src/main/kotlin/Http.kt:30:21
+			_t1 = _t2
 		}
-//line src/main/kotlin/Http.kt:33:17
+//line src/main/kotlin/Http.kt:30:9
+		p := _t1
+		_t3 := rt.ResultOf(os.Open(p))
+//line src/main/kotlin/Http.kt:31:31
 		var _t4 *os.File
-//line src/main/kotlin/Http.kt:33:17
-		if _t2 == nil {
-//line src/main/kotlin/Http.kt:33:46
+//line src/main/kotlin/Http.kt:31:31
+		if _t3.IsFailure() {
+//line src/main/kotlin/Http.kt:31:31
+			_t4 = nil
+		} else {
+//line src/main/kotlin/Http.kt:31:31
+			_t4 = _t3.Value()
+		}
+//line src/main/kotlin/Http.kt:31:17
+		var _t6 *os.File
+//line src/main/kotlin/Http.kt:31:17
+		if _t4 == nil {
+//line src/main/kotlin/Http.kt:31:46
 			panic(NewGoktException("cannot read "+p, 1))
 		} else {
-//line src/main/kotlin/Http.kt:33:17
-			_t4 = _t2
+//line src/main/kotlin/Http.kt:31:17
+			_t6 = _t4
 		}
-//line src/main/kotlin/Http.kt:33:9
-		f := _t4
+//line src/main/kotlin/Http.kt:31:9
+		f := _t6
 		return f
 	}
-	var _t5 *http.Response
-//line src/main/kotlin/Http.kt:36:16
+	var _t7 *http.Response
+//line src/main/kotlin/Http.kt:34:16
 	func() {
-//line src/main/kotlin/Http.kt:36:16
+//line src/main/kotlin/Http.kt:34:16
 		defer func() {
-//line src/main/kotlin/Http.kt:36:16
-			if _t6 := recover(); _t6 != nil {
-//line src/main/kotlin/Http.kt:36:16
-				switch e := rt.ToThrowable(_t6).(type) {
+//line src/main/kotlin/Http.kt:34:16
+			if _t8 := recover(); _t8 != nil {
+//line src/main/kotlin/Http.kt:34:16
+				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:39:9
+//line src/main/kotlin/Http.kt:37:9
 					panic(NewGoktException("cannot download "+url+": "+rt.Str(e.Message()), 1))
 				default:
-//line src/main/kotlin/Http.kt:36:16
-					panic(_t6)
+//line src/main/kotlin/Http.kt:34:16
+					panic(_t8)
 				}
 			}
-//line src/main/kotlin/Http.kt:36:16
+//line src/main/kotlin/Http.kt:34:16
 		}()
-		_t5 = rt.NotNil(rt.Must(client().Get(url)))
-//line src/main/kotlin/Http.kt:36:16
+		_t7 = rt.NotNil(rt.Must(client().Get(url)))
+//line src/main/kotlin/Http.kt:34:16
 	}()
-//line src/main/kotlin/Http.kt:36:5
-	resp := _t5
-//line src/main/kotlin/Http.kt:41:9
+//line src/main/kotlin/Http.kt:34:5
+	resp := _t7
+//line src/main/kotlin/Http.kt:39:9
 	if resp.StatusCode != 200 {
 		rt.Check(rt.NotNil(resp.Body).Close())
 		panic(NewGoktException("cannot download "+url+": HTTP "+resp.Status, 1))
@@ -94,25 +113,25 @@ func OpenUrl(url string) io.ReadCloser {
 	return rt.NotNil(resp.Body)
 }
 
-//line src/main/kotlin/Http.kt:49:1
+//line src/main/kotlin/Http.kt:47:1
 func FetchText(url string) string {
 	body := OpenUrl(url)
 	var _t1 string
-//line src/main/kotlin/Http.kt:51:5
+//line src/main/kotlin/Http.kt:49:5
 	func() {
-//line src/main/kotlin/Http.kt:51:5
+//line src/main/kotlin/Http.kt:49:5
 		defer func() {
-//line src/main/kotlin/Http.kt:54:14
+//line src/main/kotlin/Http.kt:52:14
 			rt.Check(body.Close())
-//line src/main/kotlin/Http.kt:51:5
+//line src/main/kotlin/Http.kt:49:5
 		}()
 		_t1 = rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(io.ReadAll(body)))))
-//line src/main/kotlin/Http.kt:51:5
+//line src/main/kotlin/Http.kt:49:5
 	}()
 	return _t1
 }
 
-//line src/main/kotlin/Http.kt:62:1
+//line src/main/kotlin/Http.kt:60:1
 func Download(url string, dest string, expectedSha256 *string, what string) *Downloaded {
 	Note("downloading " + what + " (" + url + ")")
 	body := OpenUrl(url)
@@ -122,32 +141,32 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 	hasher := rt.NotNil(sha256.New())
 	var n int64
 	func() {
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 		defer func() {
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 			if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:73:13
+//line src/main/kotlin/Http.kt:71:13
 					rt.Check(out.Close())
 					rt.Check(body.Close())
 					rt.Check(os.Remove(part))
 					panic(NewGoktException("the download of "+what+" failed: "+rt.Str(e.Message()), 1))
 				default:
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 					panic(_t1)
 				}
 			}
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 		}()
 		n = rt.Must(io.Copy(io.MultiWriter(out, hasher), body))
-//line src/main/kotlin/Http.kt:70:5
+//line src/main/kotlin/Http.kt:68:5
 	}()
-//line src/main/kotlin/Http.kt:78:9
+//line src/main/kotlin/Http.kt:76:9
 	rt.Check(out.Close())
 	rt.Check(body.Close())
-	sum := Hex(rt.Int8s(hasher.Sum(rt.Bytes([]int8{}))))
+	sum := Hex(rt.Int8s(hasher.Sum(nil)))
 	if expectedSha256 != nil && sum != strings.ToLower(*expectedSha256) {
 		rt.Check(os.Remove(part))
 		panic(NewGoktException("the checksum of "+what+" does not match: expected "+*expectedSha256+", got "+sum+" (from "+url+"); nothing was installed", 1))
@@ -156,82 +175,91 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 	return NewDownloaded(sum, n)
 }
 
-//line src/main/kotlin/Http.kt:93:1
+//line src/main/kotlin/Http.kt:91:1
 func FirstRedirect(url string) string {
-	req := rt.NotNil(rt.Must(http.NewRequest("GET", url, nil)))
+	c := client()
+	c.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
+//line src/main/kotlin/Http.kt:93:7
+		return rt.ErrorOf(func(_ *http.Request, _ []*http.Request) rt.GoError {
+//line src/main/kotlin/Http.kt:93:51
+			return rt.WrapError(http.ErrUseLastResponse)
+//line src/main/kotlin/Http.kt:93:23
+		}(p0, p1))
+	}
+//line src/main/kotlin/Http.kt:94:16
 	var _t1 *http.Response
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 	func() {
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 		defer func() {
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 			if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:98:9
+//line src/main/kotlin/Http.kt:97:9
 					panic(NewGoktException("cannot reach "+url+": "+rt.Str(e.Message()), 1))
 				default:
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 					panic(_t3)
 				}
 			}
-//line src/main/kotlin/Http.kt:95:16
+//line src/main/kotlin/Http.kt:94:16
 		}()
-		_t1 = rt.NotNil(rt.Must(rt.NotNil(http.DefaultTransport).RoundTrip(req)))
-//line src/main/kotlin/Http.kt:95:16
+		_t1 = rt.NotNil(rt.Must(c.Get(url)))
+//line src/main/kotlin/Http.kt:94:16
 	}()
-//line src/main/kotlin/Http.kt:95:5
+//line src/main/kotlin/Http.kt:94:5
 	resp := _t1
-//line src/main/kotlin/Http.kt:100:17
+//line src/main/kotlin/Http.kt:99:17
 	rt.Check(rt.NotNil(resp.Body).Close())
 	_t2 := resp.StatusCode
-//line src/main/kotlin/Http.kt:101:9
+//line src/main/kotlin/Http.kt:100:9
 	if _t2 >= 300 && _t2 <= 399 {
 		loc := resp.Header.Get("Location")
 		if len(loc) != 0 {
-//line src/main/kotlin/Http.kt:103:31
+//line src/main/kotlin/Http.kt:102:31
 			return loc
 		}
 	}
-//line src/main/kotlin/Http.kt:105:5
+//line src/main/kotlin/Http.kt:104:5
 	return url
 }
 
-//line src/main/kotlin/Http.kt:109:1
-func Probe(url string, seconds string) string {
+//line src/main/kotlin/Http.kt:108:1
+func Probe(url string, timeout time.Duration) string {
 	c := &http.Client{}
-	c.Timeout = rt.Must(time.ParseDuration(seconds))
+	c.Timeout = timeout
 	var _t1 string
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 	func() {
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 		defer func() {
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 			if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
-//line src/main/kotlin/Http.kt:117:9
+//line src/main/kotlin/Http.kt:116:9
 					_t1 = "unreachable: " + rt.Str(e.Message())
 				default:
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 					panic(_t3)
 				}
 			}
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 		}()
 		r := rt.NotNil(rt.Must(c.Head(url)))
 		_t2 := r.Body
-//line src/main/kotlin/Http.kt:114:17
+//line src/main/kotlin/Http.kt:113:17
 		if _t2 != nil {
-//line src/main/kotlin/Http.kt:114:17
+//line src/main/kotlin/Http.kt:113:17
 			rt.Check(_t2.Close())
 		}
-//line src/main/kotlin/Http.kt:115:11
+//line src/main/kotlin/Http.kt:114:11
 		_t1 = r.Status
-//line src/main/kotlin/Http.kt:112:12
+//line src/main/kotlin/Http.kt:111:12
 	}()
-//line src/main/kotlin/Http.kt:112:5
+//line src/main/kotlin/Http.kt:111:5
 	return _t1
 }

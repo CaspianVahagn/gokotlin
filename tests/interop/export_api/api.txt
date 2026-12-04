@@ -1,0 +1,54 @@
+# gokt api v1
+# written by gokt api-dump; checked by gokt api-check; do not edit by hand
+# rt github.com/CaspianVahagn/gokotlin/rt v0.0.0
+# uses rt = github.com/CaspianVahagn/gokotlin/rt
+geom: type Animal closed interface
+geom: imethod Animal.Name() string
+geom: imethod Animal.Sound() string
+geom: type AnimalBase struct
+geom: method (*AnimalBase) Name() string
+geom: method (*AnimalBase) Sound() string
+geom: type Circle struct
+geom: field Circle.Radius float64
+geom: method (*Circle) Area() float64
+geom: method (*Circle) Grow(float64) *Circle
+geom: method (*Circle) Label() string
+geom: type Color int
+geom: method (Color) String() string
+geom: var ColorEntries []Color
+geom: const ColorGreen Color
+geom: const ColorRed Color
+geom: func ColorValueOf(string) Color
+geom: type Counter struct
+geom: field Counter.Count int
+geom: method (*Counter) Inc() int
+geom: method (*Counter) Reset() // internal
+geom: func Distance(*Point, *Point) float64
+geom: func FirstOr[T any]([]T, T) T
+geom: type Gauge struct
+geom: field Gauge.Level int
+geom: func InitAnimal(*AnimalBase, string) // protected
+geom: const MAX_SIDES untyped int
+geom: func NewAnimal(string) Animal
+geom: func NewCircle(float64) *Circle
+geom: func NewCounter() *Counter
+geom: func NewGauge() *Gauge
+geom: func NewPoint(int, int) *Point
+geom: func Pair(int, string) *rt.Pair[int, string]
+geom: type Point struct
+geom: field Point.X int
+geom: field Point.Y int
+geom: method (*Point) Copy(int, int) *Point
+geom: method (*Point) Equals(any) bool
+geom: method (*Point) HashCode() int
+geom: method (*Point) String() string
+geom: func Secret() int // internal
+geom: func SetAnimalSelf(*AnimalBase, Animal) // protected
+geom: type Shape interface
+geom: imethod Shape.Area() float64
+geom: imethod Shape.Label() string
+util: type Dog struct
+util: field Dog.AnimalBase geom.AnimalBase
+util: method (*Dog) Sound() string
+util: func NewDog(string) *Dog
+util: func ResetAll(*geom.Counter) int

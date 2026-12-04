@@ -1,6 +1,7 @@
 package gokotlin.gradle
 
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 
 /**
@@ -50,4 +51,16 @@ abstract class GokotlinExtension {
      * `./gradlew goktRun` at the root would otherwise run the task of every module.
      */
     abstract val runTasks: Property<Boolean>
+
+    /** The committed API surface that `goktApiDump` writes and `goktApiCheck` reads (P-82), default `api.txt` in the project directory; `goktApiCheck` is part of `check` when the file exists. */
+    abstract val apiFile: RegularFileProperty
+
+    /** `goktApiCheck` also fails when the surface only grew (default false). Option `--strict` of the task. */
+    abstract val apiStrict: Property<Boolean>
+
+    /** Where `goktExport` writes the Go module tree (default `build/gokt/module` (not `build/gokt/export`: that is the staging directory of `gokt export`); set it to a directory of a repository to commit the tree). */
+    abstract val exportDir: DirectoryProperty
+
+    /** `goktExport` writes no `//line` comments (default false). */
+    abstract val exportNoLine: Property<Boolean>
 }

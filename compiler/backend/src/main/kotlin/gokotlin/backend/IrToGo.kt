@@ -2,6 +2,7 @@ package gokotlin.backend
 
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.codegen.ErasedClasses
+import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
@@ -44,6 +45,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.defaultType
 import org.jetbrains.kotlin.ir.util.substitute
 import gokotlin.backend.codegen.Generics
@@ -107,6 +109,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     private fun isTestFile(file: IrFile): Boolean =
         file.fileEntry.name in testFiles || file.declarations.any { it.origin == GoktOrigins.TEST_ENTRY || it.origin == GoktOrigins.TEST_IGNORED }
 
+    /** What `gokt api-dump` marks `// internal` / `// protected` (P-43), known after [generate]. */
+    var apiMarks: List<GoNaming.ApiMark> = emptyList()
+        private set
+
     /** One [GoFile] per user [IrFile], in the given order. */
     fun generate(userFiles: List<IrFile>): List<GoFile> {
         val users = userFiles.toSet()
@@ -114,6 +120,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         val names = GoNaming(userFiles, packages, goQualifiers(userFiles), keyClasses, userFiles.filter { isTestFile(it) }.toSet(), exportCheck)
         val referenced = referencedInline(userFiles)
         reportRenames(names, users)
+        apiMarks = names.apiMarks()
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val lists = MutableLists(userFiles)
@@ -203,7 +210,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             for (d in file.declarations) {
                 when (d) {
                     // a body-less function is an intrinsic (S2-06, nothing to emit) or reported where it is called
-                    is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it }
+                    is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it; throwsWrapper(d)?.let { w -> decls += w } }
                     is IrProperty -> property(d, decls)
                     is IrClass -> classes.declare(d, decls)
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
@@ -314,7 +321,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         private fun function(f: IrSimpleFunction): FuncDecl? {
-            val name = topLevel(f, f)
+            // a `@Throws` function: this is the unexported panicking body, the exported name is its wrapper (P-39)
+            val name = names.throwsBody(f)?.let { ident(f, it) } ?: topLevel(f, f)
             val body = f.body
             if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver && (it.type as? IrSimpleType)?.classifier?.owner.let { c -> c is IrClass && c.isCompanion } }) {
                 unsupported(f, "extension function ${f.name} on a companion object (S3-03 follow-up)"); return null
@@ -336,6 +344,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val block = functionBody0(f, body)
             if (name == null) return null
             return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block, programArgs(f)) else block, pos = pos(f))
+        }
+
+        /** `func ParseUser(s string) (int, error)` of a `@Throws` function: the body under `rt.Try` (P-39); null for any other function. */
+        private fun throwsWrapper(f: IrSimpleFunction): FuncDecl? {
+            val body = names.throwsBody(f) ?: return null
+            val name = names.top(f)?.let { ident(f, it) } ?: return null
+            val sig = signature(f)
+            val at = pos(f)
+            return FuncDecl(null, name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(imports.use(Templates.RT), Ident(body, at), sig, at, f.isSuspend), pos = at)
         }
 
         /**
@@ -659,6 +676,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
             if (target!!.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
+            // `::parse` of a `@Throws` function is its body in the Go package of the function; another package would get the wrapper, whose type is another one (P-39)
+            names.throwsBody(target)?.let { body ->
+                if (!names.inCurrentPackage(target)) { unsupported(e, "callable reference to the @Throws function ${target.name} of another package (its Go function returns an error: call it in a lambda, `{ ${target.name}(it) }`)"); return null }
+                return QualifiedName.expr(body, pos(e))
+            }
             return (if (target.parent is IrFile) topLevel(e, target) else local(e, target))?.let { QualifiedName.expr(it, pos(e)) }
         }
 
@@ -2053,7 +2075,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is CalleeKind.UserFunction -> {
                     val file = callee.fileOrNull
                     if (file == null || file !in userFiles) { unsupported(c, "call to ${callee.name} outside user code"); return null }
-                    userCall(c, callee, topLevel(c, callee), p)
+                    if (names.throwsBody(callee) != null) throwsCall(c, callee, p) else userCall(c, callee, topLevel(c, callee), p)
                 }
                 is CalleeKind.LocalFunction -> {
                     val captured = classes.capturedRead(c, callee) // a local function of the enclosing function, held by an anonymous object (S3-26)
@@ -2434,6 +2456,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         /** A call of a user function (top-level or local): positional arguments, a trailing `vararg` as a Go variadic (S1-06). */
+        /**
+         * A call of a `@Throws` function (P-39): in the Go package of the function the body (it panics like any Kotlin function); from another package the wrapper, whose `error` is
+         * thrown again as it is (`rt.Must(core.ParseUser(s))`). Null after a diagnostic.
+         */
+        private fun throwsCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
+            val body = names.throwsBody(callee) ?: return null
+            if (names.inCurrentPackage(callee)) return userCall(c, callee, body, p)
+            val call = userCall(c, callee, topLevel(c, callee), p) ?: return null
+            return GoThrows.rethrow(imports.use(Templates.RT), call, TypeMapper.isNoResult(callee.returnType), p, if (callee.isSuspend) signature(callee) else null)
+        }
+
         private fun userCall(c: IrCall, callee: IrSimpleFunction, name: String?, p: SourcePos?, target: GoExpr? = null): GoExpr? {
             if (name == null) return null
             val args = callArgs(c, callee, p) ?: return null
@@ -2840,6 +2873,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return if (kind.op == "!=") Unary("!", eq, p) else eq
         }
 
+        /** The stub class of a named Go integer type (`FileMode`, `Duration`; it has the `convert` constructors of P-64) that [t] is, or null. */
+        private fun namedGoInteger(t: IrType): IrClass? {
+            val cls = TypeMapper.classOf(t) ?: return null
+            return cls.takeIf { k -> k.constructors.any { GoStub.of(it)?.recv == "convert" } }
+        }
+
         private fun operator(c: IrCall, kind: CalleeKind.Operator, p: SourcePos?): GoExpr? {
             val args = c.arguments.map { it ?: run { unsupported(c, "call without argument"); return null } }
             dataClassFloatEquality(args, kind, p)?.let { return it }
@@ -2850,6 +2889,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
                 // `message == null` of an inlined parameter whose argument was a literal (`assertEquals(1, 2, "text")`): a value of a non-null type is never null, and it has no effect to drop
                 if (nullIndex >= 0 && (other is IrConst || other is IrGetValue) && !other.type.isMarkedNullable() && !TypeMapper.isNilable(other.type) && !TypeMapper.isCollection(other.type) && !TypeMapper.isTypeParam(other.type)) return Ident(if (kind.op == "==") "false" else "true", p)
+                // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
+                if (nullIndex >= 0 && other is IrCall) goCalls.funcPlace(other)?.let { return Binary(kind.op, it, Ident("nil", p), p) }
                 if (nullIndex >= 0 && (TypeMapper.isNilable(other.type) || TypeMapper.isCollection(other.type))) return Binary(kind.op, wholeRead(other) ?: return null, Ident("nil", p), p)
                 // `x == null` of a type parameter: nil only for a nullable instantiation, decided at run time (ADR-0003)
                 if (nullIndex >= 0 && TypeMapper.isTypeParam(other.type)) {
@@ -2870,6 +2911,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (nullIndex < 0 && TypeMapper.isEnum(args[0].type) && TypeMapper.userClass(args[0].type) === TypeMapper.userClass(args[1].type)) return bin(kind.op, args[0], args[1], p) // an int each
                 if (nullIndex < 0 && TypeMapper.isRtEnum(args[0].type) && TypeMapper.isRtEnum(args[1].type)) return bin(kind.op, args[0], args[1], p) // an rt enum is an int too (S3-28)
                 val identity = c.symbol.owner.name.asString() == "EQEQEQ"
+                // P-78: two values of one named Go integer type (`mode.perm() == FileMode(493)`, `d != Second`) compare with Go's `==`
+                if (nullIndex < 0 && !identity && args.none { it.type.isMarkedNullable() }) {
+                    val named = namedGoInteger(args[0].type)
+                    if (named != null && named === namedGoInteger(args[1].type)) return bin(kind.op, args[0], args[1], p)
+                }
                 if (nullIndex < 0 && !identity) referenceEquality(kind.op, args, p)?.let { return it }
                 // a pointer and an interface value that holds one compare in Go when the pointer's type implements the interface (S3-06)
                 if (identity && nullIndex < 0 && args.all { TypeMapper.userClass(it.type) != null && TypeMapper.isNilable(it.type) }) return bin(kind.op, args[0], args[1], p)
@@ -2889,6 +2935,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // `a < b` on Char (and mixed numeric types) arrives as `less(a.compareTo(b), 0)`
             val cmp = args[0] as? IrCall
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && isTypeParamCompare(cmp)) return compareCall(cmp)?.let { Binary(kind.op, it, BasicLit.int(0, p), p) }
+            // P-74: `d > time.Second` on a named Go integer type arrives as `less(compareTo(d, Second), 0)`: the Go comparison
+            if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2 && GoStub.ofFunction(cmp.symbol.owner)?.let { it.recv == "operator" && it.name == "compareTo" } == true) {
+                val l = cmp.arguments[0]?.let { expr(it) } ?: return null
+                val r = cmp.arguments[1]?.let { expr(it) } ?: return null
+                return Binary(kind.op, l, r, p)
+            }
             if (cmp != null && (args[1] as? IrConst)?.value == 0 && cmp.arguments.size == 2) {
                 val k = Builtins.classify(cmp.symbol.owner, 2)
                 if ((k is CalleeKind.Primitive && k.name == "compareTo") || isPrimitiveComparableCompare(cmp)) {

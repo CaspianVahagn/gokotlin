@@ -7,7 +7,7 @@ import java.nio.file.Path
 /** `gokt clean` (P-03). */
 object Clean {
     /** What a plain `clean` keeps below `build/gokt`: the built `gokt-bind` (`gokt-bind` by the CLI, `bin/` by the Gradle plugin) and the binding cache. */
-    private val KEPT = setOf("gokt-bind", "bin", "cache")
+    private val KEPT = setOf("gokt-bind", "gokt-api", "bin", "cache")
 
     /**
      * Removes `gen/` and the work directory `build/gokt` of the project that contains [cwd]; with [all] also the `gokt-bind` binary and the binding cache (otherwise they stay:

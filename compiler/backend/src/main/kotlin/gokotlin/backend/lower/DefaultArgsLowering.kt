@@ -68,6 +68,11 @@ class DefaultArgsLowering : GoktLowering {
             return fill(expression)
         }
 
+        override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall): IrExpression {
+            expression.transformChildrenVoid(this)
+            return fill(expression)
+        }
+
         override fun visitEnumConstructorCall(expression: IrEnumConstructorCall): IrExpression {
             expression.transformChildrenVoid(this)
             return fill(expression)

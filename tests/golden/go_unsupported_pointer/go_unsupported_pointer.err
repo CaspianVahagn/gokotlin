@@ -1,0 +1,1 @@
+go_unsupported_pointer.kt:6:13: error: unsupported: call of the Go AddInt32: a pointer to the Go int32 has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number

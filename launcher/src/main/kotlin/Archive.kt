@@ -3,15 +3,13 @@ import go.archive.tar.TypeDir
 import go.archive.tar.TypeReg
 import go.archive.tar.TypeSymlink
 import go.archive.zip.openReader
-import go.compress.gzip.Reader
-import go.strings.hasPrefix
 import go.io.copy
 import go.io.eof
 import go.errors.`is`
 import go.os.O_CREATE
 import go.os.O_TRUNC
 import go.os.O_WRONLY
-import go.os.ModePerm
+import go.os.chmod
 import go.os.openFile
 import go.os.open
 import go.os.symlink
@@ -37,6 +35,7 @@ private fun writeEntry(target: String, src: go.io.Reader, mode: go.io.fs.FileMod
     } finally {
         out.close()
     }
+    chmod(target, mode) // the header's permission bits, whatever the umask took off the create
 }
 
 /** Extracts the `.tar.gz` [archive] into [root] (entries below directories that do not exist yet are created); a symlink must stay inside [root]. */

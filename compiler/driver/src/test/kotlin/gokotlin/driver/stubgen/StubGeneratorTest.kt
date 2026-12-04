@@ -109,7 +109,7 @@ class StubGeneratorTest {
             "@gokotlin.GoName(name = \"Wide\", pkg = \"p\", results = 1, params = \"int32,,\", returns = \"uint32\")",
             "@gokotlin.GoName(name = \"ByValue\", pkg = \"p\", results = 1, params = \"val,\", returns = \"val\")",
             "@gokotlin.GoName(name = \"Vary\", pkg = \"p\", params = \",int32\")",
-            "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"bytes2,!,\")",
+            "@gokotlin.GoName(name = \"Nested\", pkg = \"p\", params = \"bytes2,fn:>;error,\")",
         )
         // `error` is a GoError? in Kotlin: the parameter and a result that is not the last one are converted, the last one is the exception
         assertHas(text, "@gokotlin.GoName(name = \"Err\", pkg = \"p\", error = true, results = 1, params = \"error\", returns = \"error\")")
@@ -117,6 +117,16 @@ class StubGeneratorTest {
         assertHas(text, "@gokotlin.GoName(name = \"Plain\", pkg = \"p\", results = 1)")
         assertHas(text, "@gokotlin.GoName(name = \"Mode\", pkg = \"p\", recv = \"value\")", "@gokotlin.GoName(name = \"Point\", pkg = \"p\")")
         assertLacks(annotationOf(text, "fun plain("), "params")
+    }
+
+    @Test fun `the numbers of a named integer type are kotlin-Int and kotlin-Long also in a package with a Go type Int`() {
+        val text = one("big", types = struct("Int", fields = field("V", int)) + "," + namedType("Word", basic("uint")))
+        assertHas(
+            text,
+            "public constructor(value: kotlin.Int)", "public constructor(value: kotlin.Long)", "public fun toInt(): kotlin.Int", "public fun toLong(): kotlin.Long",
+            "public operator fun times(n: kotlin.Int): Word", "public operator fun div(n: kotlin.Long): Word",
+            "public operator fun compareTo(other: Word): kotlin.Int", "public infix fun shl(bitCount: kotlin.Int): Word",
+        )
     }
 
     @Test fun `a field and a variable carry the conversion of their type`() {
@@ -233,7 +243,9 @@ class StubGeneratorTest {
             text, "public external interface Writer {",
             "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1, params = \"bytes\")\n    public fun write(p: List<Byte>): Int",
         )
-        assertLacks(text, "writeResult") // a Kotlin class implementing the interface would have to implement the twin
+        // P-26: the twin is not a member (a Kotlin class implementing the interface would have to implement it) but an extension of the interface
+        assertLacks(text, "    public fun writeResult")
+        assertHas(text, "public inline fun Writer.writeResult(p: List<Byte>): Result<Int> =")
     }
 
     @Test fun `a type is a subtype of the interfaces it satisfies, its methods override`() {
@@ -353,9 +365,19 @@ class StubGeneratorTest {
         assertHas(text, "fun f(a: Chan<Int>, b: RecvChan<String>, c: SendChan<Int>): RecvChan<Unit>?")
     }
 
-    @Test fun `an array is an Array`() {
-        val text = one("p", funcs = fn("F", params = p("a", """{"kind":"array","len":16,"elem":${basic("byte")}}""")))
-        assertHas(text, "fun f(a: Array<UByte>)")
+    @Test fun `a byte array and an array of a primitive are Lists that are copied, another array stays an Array (P-47)`() {
+        fun array(len: Int, elem: String) = """{"kind":"array","len":$len,"elem":$elem}"""
+        val text = one(
+            "p",
+            funcs = fn("F", params = p("a", array(16, basic("byte"))) + "," + p("b", array(4, basic("int64"))) + "," + p("c", array(2, basic("uint32"))), results = p("", array(32, basic("byte")))),
+        )
+        assertHas(text, "fun f(a: List<Byte>, b: List<Long>, c: Array<UInt>): List<Byte>")
+        assertHas(text, "params = \"bytes[16],arr[4],!\", returns = \"bytes[32]\"")
+    }
+
+    @Test fun `a pointer to int32 and a type of an unbound package by value are reported with their reason (P-47)`() {
+        val text = one("p", funcs = fn("Add", params = p("addr", ptr(basic("int32"))) + "," + p("t", named("Time", "unbound.pkg"))))
+        assertHas(text, "params = \"!*int32,!?unbound.pkg.Time\"")
     }
 
     @Test fun `the unsigned Go integers are the unsigned Kotlin types, int32 and uint32 keep a conversion`() {
@@ -395,6 +417,62 @@ class StubGeneratorTest {
             ),
         ).getValue("go/q.kt")
         assertHas(text, "public external fun <T : go.fmt.Stringer> show(x: T)", "// omitted: func Sum: a type-set constraint")
+    }
+
+    @Test fun `a type parameter that is used only as a pointer is star, bare is plain, both is mixed (P-26)`() {
+        val any = """{"kind":"named","name":"any"}"""
+        val tparam = """{"kind":"typeparam","name":"T"}"""
+        val text = one(
+            "p",
+            types = struct("Ptr", methods = method("Load", results = p("", ptr(tparam)), ptrRecv = true) + "," + method("Store", params = p("v", ptr(tparam)), ptrRecv = true), tparams = """{"name":"T","constraint":$any}""") + "," +
+                struct("Cell", methods = method("Get", results = p("", tparam), ptrRecv = true), tparams = """{"name":"T","constraint":$any}"""),
+            funcs = fn("Both", params = p("x", ptr(tparam)), results = p("", tparam), tparams = """{"name":"T","constraint":$any}""") + "," +
+                fn("Id", params = p("x", tparam), results = p("", tparam), tparams = """{"name":"T","constraint":$any}"""),
+        )
+        assertHas(text, "@gokotlin.GoName(name = \"Ptr\", pkg = \"p\", typeParams = \"*\")", "@gokotlin.GoName(name = \"Cell\", pkg = \"p\")", "typeParams = \"!\")")
+        assertLacks(text, "name = \"Id\", pkg = \"p\", results = 1, typeParams")
+    }
+
+    @Test fun `a type parameter with a core type is the Kotlin list or map and cmp-Ordered is Comparable (P-26)`() {
+        val any = """{"kind":"named","name":"any"}"""
+        val e = """{"kind":"typeparam","name":"E"}"""
+        val core = """{"kind":"interface","unions":[[{"tilde":true,"type":${slice(e)}}]]}"""
+        val ordered = pkg("cmp", types = """{"name":"Ordered","kind":"interface","underlying":{"kind":"interface","unions":[[{"tilde":true,"type":$int},{"tilde":true,"type":$string}]]}}""")
+        val s = """{"kind":"typeparam","name":"S"}"""
+        val text = gen(
+            ordered,
+            pkg(
+                "q",
+                funcs = fn("Sort", params = p("x", s), tparams = """{"name":"S","constraint":$core},{"name":"E","constraint":${named("Ordered", "cmp")}}""") + "," +
+                    fn("SortFunc", params = p("x", s) + "," + p("cmp", func(p("a", e) + "," + p("b", e), p("", int))), tparams = """{"name":"S","constraint":$core},{"name":"E","constraint":$any}""") + "," +
+                    fn("Clone", params = p("x", s), results = p("", s), tparams = """{"name":"S","constraint":$core},{"name":"E","constraint":$any}"""),
+            ),
+        ).getValue("go/q.kt")
+        assertHas(
+            text, "public external fun <E : kotlin.Comparable<E>> sort(x: List<E>)", "typeParams = \"[]E,\")", "public external fun <E> sortFunc(x: List<E>, cmp: (E, E) -> Int)",
+            "public external fun <E> clone(x: List<E>): List<E>",
+        )
+    }
+
+    @Test fun `a type parameter named like a Kotlin type is renamed and an unexported constraint is omitted (P-26, Q404)`() {
+        val any = """{"kind":"named","name":"any"}"""
+        val t = """{"kind":"typeparam","name":"Int"}"""
+        val text = one(
+            "q",
+            funcs = fn("Id", params = p("x", t), results = p("", t), tparams = """{"name":"Int","constraint":$any}""") + "," +
+                fn("N", params = p("n", t), results = p("", t), tparams = """{"name":"Int","constraint":${named("intType", "q")}}"""),
+        )
+        assertHas(text, "public external fun <Int_> id(x: Int_): Int_", "// omitted: func N: the unexported constraint q.intType")
+        assertLacks(text, "<Int>")
+    }
+
+    @Test fun `a failing method of a Go interface has an fResult twin as an extension, an inherited one does not (P-26)`() {
+        val text = one(
+            "p", types = iface("Reader", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error))) + "," +
+                iface("ReadCloser", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error)) + "," + method("Close", results = p("", error)), impl = impl("p.Reader")),
+        )
+        assertHas(text, "public inline fun Reader.readResult(b: List<Byte>): Result<Int> =", "kotlin.Result.success(this.read(b))", "public inline fun ReadCloser.closeResult(): Result<Unit> =")
+        assertLacks(text, "ReadCloser.readResult")
     }
 
     // ------------------------------------------------------------ constants and variables, doc

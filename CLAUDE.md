@@ -41,7 +41,7 @@ tests/golden|debug|interop|e2e, tests/runner
 
 - Toolchain via **mise** (`mise.toml`: Temurin 25, Gradle 9.5.0 only for wrapper generation). Run JVM commands as `mise exec -- ./gradlew …` or inside an activated mise shell.
 - JDK 25, Gradle wrapper, Kotlin **2.4.21** (`kotlin-compiler-embeddable`, pinned in `gradle/libs.versions.toml`; plugin and embedded compiler must match)
-- Go 1.27.x (`go.work` covers `rt` and `bind`), `gofmt`, Delve 1.27.x for debug tests
+- Go 1.26 or newer, tested on 1.26 and 1.27 (`go.work` covers `rt` and `bind`), `gofmt`, Delve 1.27.x for debug tests
 - No CI in the POC: the local commands below are the gate
 
 ## Commands

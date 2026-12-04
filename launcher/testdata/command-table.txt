@@ -8,6 +8,9 @@ commands:
   gokt test [options] [-- go test flags...]  build with the Kotlin tests (src/test/kotlin), then go test ./...
   gokt debug [options] [-- args...]          build with absolute //line paths and start headless Delve
   gokt bind [options]                        write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory
+  gokt export --out <dir> [options]          write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK
+  gokt api-dump [options]                    write the exported Go surface of the library (gen/, built with --export-check first) to api.txt
+  gokt api-check [options]                   fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
   gokt clean [--all]                         remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
 
 options of every command: --help, --version; `gokt <command> --help` lists the options of a command
@@ -96,6 +99,42 @@ options:
   --help                   print this text (also `gokt <command> --help`) and exit 0
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
+=== help export
+usage: gokt export --out <dir> [options]
+
+write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK
+
+options:
+  --out <dir>              the directory of the module tree (created; only files an export generated are replaced or removed there)
+  --no-line                write no //line comments: a panic shows Go files and lines of the tree (default: .kt files and lines)
+  --check                  write nothing; fail when --out is not what an export writes now (the gate "the committed Go is up to date")
+  --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
+  --help                   print this text (also `gokt <command> --help`) and exit 0
+
+exit code: 0 ok, 1 the project does not build, the tree cannot be written, or (--check) the tree is stale
+=== help api-dump
+usage: gokt api-dump [options]
+
+write the exported Go surface of the library (gen/, built with --export-check first) to api.txt
+
+options:
+  --out <file>  the file to write (default api.txt in the project root)
+  --dir <dir>   describe this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project
+  --help        print this text (also `gokt <command> --help`) and exit 0
+
+exit code: 0 ok, 1 the project does not build or the Go packages do not load
+=== help api-check
+usage: gokt api-check [options]
+
+fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
+
+options:
+  --api <file>  the committed file (default api.txt in the project root)
+  --dir <dir>   check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project
+  --strict      an addition is a failure too (default: only a removal or a change fails)
+  --help        print this text (also `gokt <command> --help`) and exit 0
+
+exit code: 0 the surface matches (or only grew), 1 it differs (or --strict and it grew), or the project does not build
 === help clean
 usage: gokt clean [--all]
 

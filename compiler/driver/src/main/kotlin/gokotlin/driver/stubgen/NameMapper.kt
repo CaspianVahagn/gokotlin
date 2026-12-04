@@ -11,6 +11,14 @@ object NameMapper {
         "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var", "when", "while",
     )
 
+    private val BUILTIN_TYPES = setOf(
+        "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing",
+        "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "Comparable", "GoError",
+    )
+
+    /** A type parameter of a stub (P-26, Q404): a Go name that is a Kotlin type (`Int` of `rand.N[Int intType]`) would hide it in the signature, so it gets a trailing `_`. */
+    fun typeParam(name: String): String = escape(if (name in BUILTIN_TYPES) name + "_" else name)
+
     /** A name as an identifier: a keyword or a name with a character Kotlin does not allow is written in backticks. */
     fun escape(name: String): String =
         if (name in KEYWORDS || name.isEmpty() || !name[0].let { it.isLetter() || it == '_' } || name.any { !(it.isLetterOrDigit() || it == '_') } || name == "_") "`${name.replace('`', '_')}`" else name

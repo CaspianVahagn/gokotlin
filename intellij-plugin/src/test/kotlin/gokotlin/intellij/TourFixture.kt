@@ -56,7 +56,7 @@ class TourFixture private constructor(val dir: Path, val process: Process, val s
             Files.copy(repo.resolve("tests/debug/debugger_tour/debugger_tour.kt"), dir.resolve("src/main/kotlin/debugger_tour.kt"))
             Files.writeString(
                 dir.resolve("go.mod"),
-                "module example.com/tour\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n",
+                "module example.com/tour\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n",
             )
             val cmd = GoktLaunch.commandLine(gokt.toString(), dir.toString(), debug = true, programArguments = "")
             cmd.withEnvironment("JAVA_HOME", System.getProperty("java.home"))

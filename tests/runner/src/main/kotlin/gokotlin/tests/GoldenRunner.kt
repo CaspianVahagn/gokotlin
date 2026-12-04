@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
  * - [rtDir]: the local `rt` module, wired in with `require` + `replace` when generated code imports it.
  * - A case with `<name>.test` is a Kotlin test case (P-45): its `_test.go` output is run with `go test -v` instead of `go run`; see [testStage].
  * - A case with `<name>.export` is compiled in export mode (P-37, ADR-0030 #3): an exported overload or a numbered exported name is an error; without the marker the same source builds with the mangled names (the twin case).
+ * - A case with `<name>.packages` is compiled as a multi-package project (S8-02, P-41): every Kotlin package is a Go package (`<case module>/<package path>`); the package of the file with `fun main` is the program. Expected `.go` files sit next to the sources by file name.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
  * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`; null for a runner whose cases call no Go.
@@ -59,7 +60,7 @@ class GoldenRunner(
 
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, exportCheck = c.file("export") != null) }
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))
@@ -79,7 +80,7 @@ class GoldenRunner(
         if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return fail(c, FailKind.GOFMT, "gofmt", "gofmt -l lists:\n${fmt.stdout}${fmt.stderr}")
 
         // go vet
-        val vet = GoTool.vet(out)
+        val vet = GoTool.vet(out, all = c.file("packages") != null)
         if (vet.exit != 0) return fail(c, FailKind.VET, "vet", vet.stderr + vet.stdout)
 
         // expected .go files
@@ -166,9 +167,20 @@ class GoldenRunner(
         return CaseResult(c.name, Status.PASS, null, "debug")
     }
 
+    /** The Go package of every Kotlin package of a `.packages` case: the one of the file with `fun main` is `main` in [out], the others are `<out>/<path>`; null for any other case. */
+    private fun packageTargets(c: Case, out: Path): ((String) -> gokotlin.driver.PackageTarget)? {
+        if (c.file("packages") == null) return null
+        fun pkgOf(f: Path) = Files.readAllLines(f).firstNotNullOfOrNull { Regex("""^package\s+([\w.]+)""").find(it)?.groupValues?.get(1) }.orEmpty()
+        val main = c.sources.firstOrNull { f -> Files.readAllLines(f).any { it.startsWith("fun main(") } }?.let(::pkgOf)
+        return { kotlin ->
+            if (kotlin == main) gokotlin.driver.PackageTarget("goldencase", "main", out)
+            else gokotlin.driver.PackageTarget("goldencase/" + kotlin.replace('.', '/'), kotlin.substringAfterLast('.'), out.resolve(kotlin.replace('.', '/')))
+        }
+    }
+
     private fun writeGoMod(out: Path, goFiles: List<Path>) {
         val usesRt = goFiles.any { Files.readString(it).contains("\"$RT_MODULE") }
-        val sb = StringBuilder("module goldencase\n\ngo 1.27\n")
+        val sb = StringBuilder("module goldencase\n\ngo 1.26\n")
         if (usesRt) sb.append("\nrequire $RT_MODULE v0.0.0\n\nreplace $RT_MODULE => ${rtDir.toAbsolutePath().normalize()}\n")
         Files.writeString(out.resolve("go.mod"), sb.toString())
     }

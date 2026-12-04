@@ -13,7 +13,7 @@ class RunGoTest {
 
     private fun goRun(file: GoFile): String {
         val src = Gofmt.format(Printer.print(file))
-        dir.resolve("go.mod").writeText("module tmp\n\ngo 1.27\n")
+        dir.resolve("go.mod").writeText("module tmp\n\ngo 1.26\n")
         dir.resolve("main.go").writeText(src)
         val p = ProcessBuilder("go", "run", ".").directory(dir.toFile()).redirectErrorStream(true).start()
         val out = p.inputStream.readBytes().toString(Charsets.UTF_8)

@@ -23,6 +23,10 @@ package gokotlin
  *   `error` not counted; a field or variable has one). A conversion is the difference between the Go type and what Kotlin holds: `val` (a Go struct by value; Kotlin holds a pointer),
  *   `bytes` (`[]byte`; Kotlin holds `[]int8`), `error` (an `error` value; Kotlin holds a `GoError`), a Go integer type that has no Kotlin counterpart (`int32`, `uint8`, `uint64`),
  *   `!` (a type that no conversion handles: the call is reported as unsupported), empty (the same Go type).
+ * - [typeParams]: one token per Go type parameter, comma separated, empty when all are plain (P-26, ADR-0025 amendment): how the Go type argument is written from the Kotlin one. `""` the Go type of the Kotlin
+ *   argument (a class is its pointer `*Config`: the Go signature uses the parameter bare, `slices.SortFunc[[]*Config, *Config]`); `*` a class is written as the struct `Config` (the signature uses the parameter only
+ *   as `*T`: `atomic.Pointer[Config]`, Kotlin's `Config?` is that `*Config`); `!` both uses in one signature (a class argument is reported); `[]E` / `map[K]V` a type parameter with a core type
+ *   (`S ~[]E`) that the Kotlin signature does not have: the slice / map type of the Go type arguments of E / K and V. Only the plain and `*` / `!` tokens stand for a Kotlin type parameter, in order.
  * - [via]: the embedded field (`Reader`) through which a method or field is promoted, empty when it is declared by the type itself.
  */
 @Target(
@@ -38,6 +42,7 @@ public annotation class GoName(
     val via: String = "",
     val params: String = "",
     val returns: String = "",
+    val typeParams: String = "",
 )
 
 /**

@@ -1,0 +1,2525 @@
+{
+  "schemaVersion": 1,
+  "path": "strings",
+  "name": "strings",
+  "module": "std",
+  "moduleVersion": "",
+  "goVersion": "go1.26",
+  "types": [
+    {
+      "name": "Builder",
+      "kind": "struct",
+      "doc": "A Builder is used to efficiently build a string using [Builder.Write] methods.\nIt minimizes memory copying. The zero value is ready to use.\nDo not copy a non-zero Builder.\n",
+      "methods": [
+        {
+          "name": "Cap",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Cap returns the capacity of the builder's underlying byte slice. It is the\ntotal space allocated for the string being built and includes any bytes\nalready written.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grow",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Grow grows b's capacity, if necessary, to guarantee space for\nanother n bytes. After Grow(n), at least n bytes can be written to b\nwithout another allocation. If n is negative, Grow panics.\n",
+          "params": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Len",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Len returns the number of accumulated bytes; b.Len() == len(b.String()).\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Reset resets the [Builder] to be empty.\n"
+        },
+        {
+          "name": "String",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "String returns the accumulated string.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Write appends the contents of p to b's buffer.\nWrite always returns len(p), nil.\n",
+          "params": [
+            {
+              "name": "p",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteByte",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "WriteByte appends the byte c to b's buffer.\nThe returned error is always nil.\n",
+          "params": [
+            {
+              "name": "c",
+              "type": {
+                "kind": "basic",
+                "name": "byte"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteRune",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "WriteRune appends the UTF-8 encoding of Unicode code point r to b's buffer.\nIt returns the length of r and a nil error.\n",
+          "params": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteString",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "WriteString appends the contents of s to b's buffer.\nIt returns the length of s and a nil error.\n",
+          "params": [
+            {
+              "name": "s",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.ByteWriter",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.StringWriter",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Writer",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "Reader",
+      "kind": "struct",
+      "doc": "A Reader implements the [io.Reader], [io.ReaderAt], [io.ByteReader], [io.ByteScanner],\n[io.RuneReader], [io.RuneScanner], [io.Seeker], and [io.WriterTo] interfaces by reading\nfrom a string.\nThe zero value for Reader operates like a Reader of an empty string.\n",
+      "methods": [
+        {
+          "name": "Len",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Len returns the number of bytes of the unread portion of the\nstring.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Read implements the [io.Reader] interface.\n",
+          "params": [
+            {
+              "name": "b",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReadAt",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "ReadAt implements the [io.ReaderAt] interface.\n",
+          "params": [
+            {
+              "name": "b",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReadByte",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "ReadByte implements the [io.ByteReader] interface.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "byte"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReadRune",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "ReadRune implements the [io.RuneReader] interface.\n",
+          "results": [
+            {
+              "name": "ch",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            },
+            {
+              "name": "size",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Reset resets the [Reader] to be reading from s.\n",
+          "params": [
+            {
+              "name": "s",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seek",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Seek implements the [io.Seeker] interface.\n",
+          "params": [
+            {
+              "name": "offset",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "whence",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Size",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Size returns the original length of the underlying string.\nSize is the number of bytes available for reading via [Reader.ReadAt].\nThe returned value is always the same and is not affected by calls\nto any other method.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnreadByte",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnreadByte implements the [io.ByteScanner] interface.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnreadRune",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "UnreadRune implements the [io.RuneScanner] interface.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteTo",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "WriteTo implements the [io.WriterTo] interface.\n",
+          "params": [
+            {
+              "name": "w",
+              "type": {
+                "kind": "named",
+                "name": "Writer",
+                "pkg": "io"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int64"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.ByteReader",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.ByteScanner",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.ReadSeeker",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Reader",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.ReaderAt",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.RuneReader",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.RuneScanner",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.Seeker",
+          "viaPointer": true
+        },
+        {
+          "iface": "io.WriterTo",
+          "viaPointer": true
+        }
+      ]
+    },
+    {
+      "name": "Replacer",
+      "kind": "struct",
+      "doc": "Replacer replaces a list of strings with replacements.\nIt is safe for concurrent use by multiple goroutines.\n",
+      "methods": [
+        {
+          "name": "Replace",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "Replace returns a copy of s with all replacements performed.\n",
+          "params": [
+            {
+              "name": "s",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        },
+        {
+          "name": "WriteString",
+          "pointerRecv": true,
+          "variadic": false,
+          "doc": "WriteString writes s to w with all replacements performed.\n",
+          "params": [
+            {
+              "name": "w",
+              "type": {
+                "kind": "named",
+                "name": "Writer",
+                "pkg": "io"
+              }
+            },
+            {
+              "name": "s",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "funcs": [
+    {
+      "name": "Clone",
+      "variadic": false,
+      "doc": "Clone returns a fresh copy of s.\nIt guarantees to make a copy of s into a new allocation,\nwhich can be important when retaining only a small substring\nof a much larger string. Using Clone can help such programs\nuse less memory. Of course, since using Clone makes a copy,\noveruse of Clone can make programs use more memory.\nClone should typically be used only rarely, and only when\nprofiling indicates that it is needed.\nFor strings of length zero the string \"\" will be returned\nand no allocation is made.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compare",
+      "variadic": false,
+      "doc": "Compare returns an integer comparing two strings lexicographically.\nThe result will be 0 if a == b, -1 if a < b, and +1 if a > b.\n\nUse Compare when you need to perform a three-way comparison (with\n[slices.SortFunc], for example). It is usually clearer and always faster\nto use the built-in string comparison operators ==, <, >, and so on.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "b",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contains",
+      "variadic": false,
+      "doc": "Contains reports whether substr is within s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "substr",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ContainsAny",
+      "variadic": false,
+      "doc": "ContainsAny reports whether any Unicode code points in chars are within s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "chars",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ContainsFunc",
+      "variadic": false,
+      "doc": "ContainsFunc reports whether any Unicode code points r within s satisfy f(r).\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ContainsRune",
+      "variadic": false,
+      "doc": "ContainsRune reports whether the Unicode code point r is within s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "r",
+          "type": {
+            "kind": "basic",
+            "name": "rune"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Count",
+      "variadic": false,
+      "doc": "Count counts the number of non-overlapping instances of substr in s.\nIf substr is an empty string, Count returns 1 + the number of Unicode code points in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "substr",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cut",
+      "variadic": false,
+      "doc": "Cut slices s around the first instance of sep,\nreturning the text before and after sep.\nThe found result reports whether sep appears in s.\nIf sep does not appear in s, cut returns s, \"\", false.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "before",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "after",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "found",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CutPrefix",
+      "variadic": false,
+      "doc": "CutPrefix returns s without the provided leading prefix string\nand reports whether it found the prefix.\nIf s doesn't start with prefix, CutPrefix returns s, false.\nIf prefix is the empty string, CutPrefix returns s, true.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "prefix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "after",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "found",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CutSuffix",
+      "variadic": false,
+      "doc": "CutSuffix returns s without the provided ending suffix string\nand reports whether it found the suffix.\nIf s doesn't end with suffix, CutSuffix returns s, false.\nIf suffix is the empty string, CutSuffix returns s, true.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "suffix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "before",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "found",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "EqualFold",
+      "variadic": false,
+      "doc": "EqualFold reports whether s and t, interpreted as UTF-8 strings,\nare equal under simple Unicode case-folding, which is a more general\nform of case-insensitivity.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "t",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fields",
+      "variadic": false,
+      "doc": "Fields splits the string s around each instance of one or more consecutive white space\ncharacters, as defined by [unicode.IsSpace], returning a slice of substrings of s or an\nempty slice if s contains only white space. Every element of the returned slice is\nnon-empty. Unlike [Split], leading and trailing runs of white space characters\nare discarded.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FieldsFunc",
+      "variadic": false,
+      "doc": "FieldsFunc splits the string s at each run of Unicode code points c satisfying f(c)\nand returns an array of slices of s. If all code points in s satisfy f(c) or the\nstring is empty, an empty slice is returned. Every element of the returned slice is\nnon-empty. Unlike [Split], leading and trailing runs of code points satisfying f(c)\nare discarded.\n\nFieldsFunc makes no guarantees about the order in which it calls f(c)\nand assumes that f always returns the same value for a given c.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FieldsFuncSeq",
+      "variadic": false,
+      "doc": "FieldsFuncSeq returns an iterator over substrings of s split around runs of\nUnicode code points satisfying f(c).\nThe iterator yields the same strings that would be returned by [FieldsFunc](s),\nbut without constructing the slice.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Seq",
+            "pkg": "iter",
+            "args": [
+              {
+                "kind": "basic",
+                "name": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FieldsSeq",
+      "variadic": false,
+      "doc": "FieldsSeq returns an iterator over substrings of s split around runs of\nwhitespace characters, as defined by [unicode.IsSpace].\nThe iterator yields the same strings that would be returned by [Fields](s),\nbut without constructing the slice.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Seq",
+            "pkg": "iter",
+            "args": [
+              {
+                "kind": "basic",
+                "name": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HasPrefix",
+      "variadic": false,
+      "doc": "HasPrefix reports whether the string s begins with prefix.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "prefix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HasSuffix",
+      "variadic": false,
+      "doc": "HasSuffix reports whether the string s ends with suffix.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "suffix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Index",
+      "variadic": false,
+      "doc": "Index returns the index of the first instance of substr in s, or -1 if substr is not present in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "substr",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "IndexAny",
+      "variadic": false,
+      "doc": "IndexAny returns the index of the first instance of any Unicode code point\nfrom chars in s, or -1 if no Unicode code point from chars is present in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "chars",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "IndexByte",
+      "variadic": false,
+      "doc": "IndexByte returns the index of the first instance of c in s, or -1 if c is not present in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "c",
+          "type": {
+            "kind": "basic",
+            "name": "byte"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "IndexFunc",
+      "variadic": false,
+      "doc": "IndexFunc returns the index into s of the first Unicode\ncode point satisfying f(c), or -1 if none do.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "IndexRune",
+      "variadic": false,
+      "doc": "IndexRune returns the index of the first instance of the Unicode code point\nr, or -1 if rune is not present in s.\nIf r is [utf8.RuneError], it returns the first instance of any\ninvalid UTF-8 byte sequence.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "r",
+          "type": {
+            "kind": "basic",
+            "name": "rune"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Join",
+      "variadic": false,
+      "doc": "Join concatenates the elements of its first argument to create a single string. The separator\nstring sep is placed between elements in the resulting string.\n",
+      "params": [
+        {
+          "name": "elems",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LastIndex",
+      "variadic": false,
+      "doc": "LastIndex returns the index of the last instance of substr in s, or -1 if substr is not present in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "substr",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LastIndexAny",
+      "variadic": false,
+      "doc": "LastIndexAny returns the index of the last instance of any Unicode code\npoint from chars in s, or -1 if no Unicode code point from chars is\npresent in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "chars",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LastIndexByte",
+      "variadic": false,
+      "doc": "LastIndexByte returns the index of the last instance of c in s, or -1 if c is not present in s.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "c",
+          "type": {
+            "kind": "basic",
+            "name": "byte"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LastIndexFunc",
+      "variadic": false,
+      "doc": "LastIndexFunc returns the index into s of the last\nUnicode code point satisfying f(c), or -1 if none do.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lines",
+      "variadic": false,
+      "doc": "Lines returns an iterator over the newline-terminated lines in the string s.\nThe lines yielded by the iterator include their terminating newlines.\nIf s is empty, the iterator yields no lines at all.\nIf s does not end in a newline, the final yielded line will not end in a newline.\nIt returns a single-use iterator.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Seq",
+            "pkg": "iter",
+            "args": [
+              {
+                "kind": "basic",
+                "name": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Map",
+      "variadic": false,
+      "doc": "Map returns a copy of the string s with all its characters modified\naccording to the mapping function. If mapping returns a negative value, the character is\ndropped from the string with no replacement.\n",
+      "params": [
+        {
+          "name": "mapping",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewReader",
+      "variadic": false,
+      "doc": "NewReader returns a new [Reader] reading from s.\nIt is similar to [bytes.NewBufferString] but more efficient and non-writable.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Reader",
+              "pkg": "strings"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "NewReplacer",
+      "variadic": true,
+      "doc": "NewReplacer returns a new [Replacer] from a list of old, new string\npairs. Replacements are performed in the order they appear in the\ntarget string, without overlapping matches. The old string\ncomparisons are done in argument order.\n\nNewReplacer panics if given an odd number of arguments.\n",
+      "params": [
+        {
+          "name": "oldnew",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "pointer",
+            "elem": {
+              "kind": "named",
+              "name": "Replacer",
+              "pkg": "strings"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat",
+      "variadic": false,
+      "doc": "Repeat returns a new string consisting of count copies of the string s.\n\nIt panics if count is negative or if the result of (len(s) * count)\noverflows.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "count",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace",
+      "variadic": false,
+      "doc": "Replace returns a copy of the string s with the first n\nnon-overlapping instances of old replaced by new.\nIf old is empty, it matches at the beginning of the string\nand after each UTF-8 sequence, yielding up to k+1 replacements\nfor a k-rune string.\nIf n < 0, there is no limit on the number of replacements.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "old",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "new",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ReplaceAll",
+      "variadic": false,
+      "doc": "ReplaceAll returns a copy of the string s with all\nnon-overlapping instances of old replaced by new.\nIf old is empty, it matches at the beginning of the string\nand after each UTF-8 sequence, yielding up to k+1 replacements\nfor a k-rune string.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "old",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "new",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Split",
+      "variadic": false,
+      "doc": "Split slices s into all substrings separated by sep and returns a slice of\nthe substrings between those separators.\n\nIf s does not contain sep and sep is not empty, Split returns a\nslice of length 1 whose only element is s.\n\nIf sep is empty, Split splits after each UTF-8 sequence. If both s\nand sep are empty, Split returns an empty slice.\n\nIt is equivalent to [SplitN] with a count of -1.\n\nTo split around the first instance of a separator, see [Cut].\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SplitAfter",
+      "variadic": false,
+      "doc": "SplitAfter slices s into all substrings after each instance of sep and\nreturns a slice of those substrings.\n\nIf s does not contain sep and sep is not empty, SplitAfter returns\na slice of length 1 whose only element is s.\n\nIf sep is empty, SplitAfter splits after each UTF-8 sequence. If\nboth s and sep are empty, SplitAfter returns an empty slice.\n\nIt is equivalent to [SplitAfterN] with a count of -1.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SplitAfterN",
+      "variadic": false,
+      "doc": "SplitAfterN slices s into substrings after each instance of sep and\nreturns a slice of those substrings.\n\nThe count determines the number of substrings to return:\n  - n > 0: at most n substrings; the last substring will be the unsplit remainder;\n  - n == 0: the result is nil (zero substrings);\n  - n < 0: all substrings.\n\nEdge cases for s and sep (for example, empty strings) are handled\nas described in the documentation for [SplitAfter].\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SplitAfterSeq",
+      "variadic": false,
+      "doc": "SplitAfterSeq returns an iterator over substrings of s split after each instance of sep.\nThe iterator yields the same strings that would be returned by [SplitAfter](s, sep),\nbut without constructing the slice.\nIt returns a single-use iterator.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Seq",
+            "pkg": "iter",
+            "args": [
+              {
+                "kind": "basic",
+                "name": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SplitN",
+      "variadic": false,
+      "doc": "SplitN slices s into substrings separated by sep and returns a slice of\nthe substrings between those separators.\n\nThe count determines the number of substrings to return:\n  - n > 0: at most n substrings; the last substring will be the unsplit remainder;\n  - n == 0: the result is nil (zero substrings);\n  - n < 0: all substrings.\n\nEdge cases for s and sep (for example, empty strings) are handled\nas described in the documentation for [Split].\n\nTo split around the first instance of a separator, see [Cut].\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SplitSeq",
+      "variadic": false,
+      "doc": "SplitSeq returns an iterator over all substrings of s separated by sep.\nThe iterator yields the same strings that would be returned by [Split](s, sep),\nbut without constructing the slice.\nIt returns a single-use iterator.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "sep",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "named",
+            "name": "Seq",
+            "pkg": "iter",
+            "args": [
+              {
+                "kind": "basic",
+                "name": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Title",
+      "variadic": false,
+      "doc": "Title returns a copy of the string s with all Unicode letters that begin words\nmapped to their Unicode title case.\n\nDeprecated: The rule Title uses for word boundaries does not handle Unicode\npunctuation properly. Use golang.org/x/text/cases instead.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToLower",
+      "variadic": false,
+      "doc": "ToLower returns s with all Unicode letters mapped to their lower case.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToLowerSpecial",
+      "variadic": false,
+      "doc": "ToLowerSpecial returns a copy of the string s with all Unicode letters mapped to their\nlower case using the case mapping specified by c.\n",
+      "params": [
+        {
+          "name": "c",
+          "type": {
+            "kind": "named",
+            "name": "SpecialCase",
+            "pkg": "unicode"
+          }
+        },
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToTitle",
+      "variadic": false,
+      "doc": "ToTitle returns a copy of the string s with all Unicode letters mapped to\ntheir Unicode title case.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToTitleSpecial",
+      "variadic": false,
+      "doc": "ToTitleSpecial returns a copy of the string s with all Unicode letters mapped to their\nUnicode title case, giving priority to the special casing rules.\n",
+      "params": [
+        {
+          "name": "c",
+          "type": {
+            "kind": "named",
+            "name": "SpecialCase",
+            "pkg": "unicode"
+          }
+        },
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToUpper",
+      "variadic": false,
+      "doc": "ToUpper returns s with all Unicode letters mapped to their upper case.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToUpperSpecial",
+      "variadic": false,
+      "doc": "ToUpperSpecial returns a copy of the string s with all Unicode letters mapped to their\nupper case using the case mapping specified by c.\n",
+      "params": [
+        {
+          "name": "c",
+          "type": {
+            "kind": "named",
+            "name": "SpecialCase",
+            "pkg": "unicode"
+          }
+        },
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ToValidUTF8",
+      "variadic": false,
+      "doc": "ToValidUTF8 returns a copy of the string s with each run of invalid UTF-8 byte sequences\nreplaced by the replacement string, which may be empty.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "replacement",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trim",
+      "variadic": false,
+      "doc": "Trim returns a slice of the string s with all leading and\ntrailing Unicode code points contained in cutset removed.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "cutset",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimFunc",
+      "variadic": false,
+      "doc": "TrimFunc returns a slice of the string s with all leading\nand trailing Unicode code points c satisfying f(c) removed.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimLeft",
+      "variadic": false,
+      "doc": "TrimLeft returns a slice of the string s with all leading\nUnicode code points contained in cutset removed.\n\nTo remove a prefix, use [TrimPrefix] instead.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "cutset",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimLeftFunc",
+      "variadic": false,
+      "doc": "TrimLeftFunc returns a slice of the string s with all leading\nUnicode code points c satisfying f(c) removed.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimPrefix",
+      "variadic": false,
+      "doc": "TrimPrefix returns s without the provided leading prefix string.\nIf s doesn't start with prefix, s is returned unchanged.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "prefix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimRight",
+      "variadic": false,
+      "doc": "TrimRight returns a slice of the string s, with all trailing\nUnicode code points contained in cutset removed.\n\nTo remove a suffix, use [TrimSuffix] instead.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "cutset",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimRightFunc",
+      "variadic": false,
+      "doc": "TrimRightFunc returns a slice of the string s with all trailing\nUnicode code points c satisfying f(c) removed.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "f",
+          "type": {
+            "kind": "func",
+            "params": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "rune"
+                }
+              }
+            ],
+            "results": [
+              {
+                "name": "",
+                "type": {
+                  "kind": "basic",
+                  "name": "bool"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimSpace",
+      "variadic": false,
+      "doc": "TrimSpace returns a slice (substring) of the string s,\nwith all leading and trailing white space removed,\nas defined by Unicode.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TrimSuffix",
+      "variadic": false,
+      "doc": "TrimSuffix returns s without the provided trailing suffix string.\nIf s doesn't end with suffix, s is returned unchanged.\n",
+      "params": [
+        {
+          "name": "s",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "suffix",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    }
+  ],
+  "values": []
+}

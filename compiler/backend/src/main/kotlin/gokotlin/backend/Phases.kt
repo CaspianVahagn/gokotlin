@@ -8,6 +8,7 @@ import gokotlin.backend.lower.DefaultArgsLowering
 import gokotlin.backend.lower.ExpressionToStatementLowering
 import gokotlin.backend.lower.ForLoopsLowering
 import gokotlin.backend.lower.GoMultiResultLowering
+import gokotlin.backend.lower.GoOverloadsLowering
 import gokotlin.backend.lower.GoPointerReceiverLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
@@ -36,7 +37,7 @@ fun interface GoktLowering {
  * Data classes (S3-02): [DataClassLowering] follows [ClassLowering]; its `componentN` calls become field reads. Nested classes (P-15): [NestedClassLowering] lifts them to the file level right after the inliner. Anonymous objects (S3-17): [LocalObjectLowering] right after the inliner (every inlined copy of an object is lifted), so the class lowerings see them as file-level classes. Delegation (S3-16): [DelegationLowering] reads a `by lazy` value through the Lazy (no property reference reaches the backend). Current order (S2-01 .. S1-06): the IR inliner ([InlinePhase], first: every later pass sees the inlined bodies, so a lambda
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
- * call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
+ * the variants of `@GoOverloads` functions ([GoOverloadsLowering], P-38: calls that omit the trailing defaults, which the next pass fills in), call-site default arguments ([DefaultArgsLowering], first so the later passes see complete
  * calls), the receiver of a pointer-receiver method of a named non-struct Go type in a temporary ([GoPointerReceiverLowering], Q163), `@GoIntrinsic` arguments evaluated exactly once ([IntrinsicLowering], S2-06), `x in a..b` -> comparisons ([RangeContainsLowering]), subject-`when` strategy ([WhenLowering], needs
  * the comparisons to tell range branches from constant branches), counting `for` loops ([ForLoopsLowering]), then
  * `kotlin.test` entry functions ([TestLowering], P-45: `@Test` functions get their `func TestX(t *testing.T)`), then
@@ -50,7 +51,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
+        InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

@@ -31,7 +31,7 @@ copy_project() { # <from> <to>
 }
 gin=$work/gin; copy_project "$repo/tests/e2e/gin_sqlite" "$gin"
 hello=$work/hello; mkdir -p "$hello/src/main/kotlin"
-printf 'module example.com/hello\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$repo" > "$hello/go.mod"
+printf 'module example.com/hello\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$repo" > "$hello/go.mod"
 printf 'fun main() {\n    println("hello")\n}\n' > "$hello/src/main/kotlin/Main.kt"
 
 # seconds of the command (arguments) in the directory $1, to stdout

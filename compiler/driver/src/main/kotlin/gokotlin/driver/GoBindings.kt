@@ -55,7 +55,9 @@ class GoBindings(
             val module = moduleDir ?: workDir.resolve("module")
             Files.createDirectories(module)
             val goMod = module.resolve("go.mod")
-            if (!Files.isRegularFile(goMod)) Files.writeString(goMod, "module goldencase\n\ngo 1.27\n")
+            // the scratch module of loose sources is ours: rewrite it when the `go` line moved (P-50), a project's go.mod (moduleDir) is never touched
+            val scratch = "module goldencase\n\ngo 1.26\n"
+            if (!Files.isRegularFile(goMod) || (moduleDir == null && Files.readString(goMod) != scratch)) Files.writeString(goMod, scratch)
             val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env), { BindingCache.goToolchainVersion(env) }, log = log, env = env)
             var json = cache.bind(module, packages)
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface

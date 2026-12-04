@@ -1,0 +1,2 @@
+- geom: field Gauge.Level int
++ geom: method (*Gauge) Level() int

@@ -45,7 +45,7 @@ class BindingCacheTest {
         return script
     }
 
-    private fun module(dir: Path, goMod: String = "module example.com/app\n\ngo 1.27\n", goSum: String? = "") : Path {
+    private fun module(dir: Path, goMod: String = "module example.com/app\n\ngo 1.26\n", goSum: String? = "") : Path {
         val mod = dir.resolve("mod").also { Files.createDirectories(it) }
         Files.writeString(mod.resolve("go.mod"), goMod)
         if (goSum != null) Files.writeString(mod.resolve("go.sum"), goSum)
@@ -169,7 +169,7 @@ class BindingCacheTest {
         val runner = BindRunner(fakeBind(dir, counter))
         val local = Files.createDirectories(dir.resolve("local"))
         Files.writeString(local.resolve("a.go"), "package local\n")
-        val mod = module(dir, goMod = "module example.com/app\n\ngo 1.27\n\nreplace example.com/local => ../local\n\nreplace example.com/other v1.0.0 => example.org/fork v1.0.1\n")
+        val mod = module(dir, goMod = "module example.com/app\n\ngo 1.26\n\nreplace example.com/local => ../local\n\nreplace example.com/other v1.0.0 => example.org/fork v1.0.1\n")
         val logs = ArrayList<String>()
         fun cache(env: Map<String, String> = emptyMap()) = BindingCache(dir.resolve("cache"), runner, { "go1.27.2" }, log = logs::add, env = env)
 

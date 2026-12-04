@@ -1,7 +1,6 @@
 import go.fmt.fprint
 import go.os.getwd
 import go.os.stderr
-import go.strings.cut
 
 /** The command line of the native `gokt` (ADR-0033): the table of cli/.../CommandTable.kt, the commands that need no JVM here, the rest handed to the JVM compiler. */
 class Launcher(private val s: Settings) {
@@ -27,7 +26,7 @@ class Launcher(private val s: Settings) {
                 usageError(c, "unexpected argument '$a' for gokt ${c.name}")
                 return null
             }
-            val (name, _, _) = cut(a, "=")
+            val name = a.substringBefore("=")
             val flag = c.flags.firstOrNull { it.name == name }
             if (flag == null) {
                 usageError(c, "unknown option '$a' for gokt ${c.name}")
@@ -40,7 +39,7 @@ class Launcher(private val s: Settings) {
                 }
                 found[name] = ""
             } else if (a.contains("=")) {
-                found[name] = cut(a, "=").second
+                found[name] = a.substringAfter("=")
             } else {
                 val v = args.getOrNull(i)
                 if (v == null || v.startsWith("--")) {

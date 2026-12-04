@@ -9,7 +9,7 @@ gokotlin is a Kotlin compiler that runs on the JVM at build time and emits Go so
 | mise | latest | Pins the toolchain in `mise.toml` | your package manager, or the official mise install script |
 | Temurin JDK | 25 (`temurin-25.0.5+8.0.LTS`) | Compiling and testing the JVM modules | `mise install` |
 | Gradle | 9.5.0 | Only to regenerate the wrapper (`gradle wrapper`); builds use `./gradlew` | `mise install` |
-| Go | 1.27.x | `rt/`, `bind/`, and running generated code | official Go release or your package manager |
+| Go | 1.26 or newer (tested: 1.26 and 1.27, ADR-0034) | `rt/`, `bind/`, and running generated code | official Go release or your package manager |
 | gofmt | ships with Go | Formatting generated Go | included with Go |
 | Delve | 1.27.x (optional) | Debug tests (`tests/debug`) | `go install github.com/go-delve/delve/cmd/dlv@latest` |
 

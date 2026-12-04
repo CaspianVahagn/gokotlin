@@ -26,8 +26,10 @@ object Gokt {
         cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, debug: Boolean = false,
         noCache: Boolean = false, bindTransitive: Boolean? = null,
         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
+        goVersion: (() -> String)? = null,
     ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd, tests) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
+        (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
         val transitive = resolveBindTransitive(bindTransitive, layout.config) { env[it] }
@@ -37,16 +39,9 @@ object Gokt {
             return BuildOutcome(0, layout, skipped = true)
         }
         BuildDigest.forget(work)
-        val bindings = GoBindings(bindDir ?: defaultBindDir(env), work, layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env)
-        val stubs = try {
-            val blank = bindings.blankImportProblems(layout.sources, layout.root)
-            if (blank.isNotEmpty()) { blank.forEach(err::println); return BuildOutcome(1, layout) }
-            bindings.stubsFor("", layout.sources)
-        } catch (e: Exception) {
-            err.println("gokt: cannot bind the Go packages: ${e.message}"); return BuildOutcome(1, layout)
-        }
+        val stubs = bindStubs(layout, err, bindDir, transitive, env) ?: return BuildOutcome(1, layout)
         layout.root.resolve("gen").toFile().deleteRecursively()
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck)
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -59,6 +54,18 @@ object Gokt {
             if (before != null && after.parts["sources"] == before.parts["sources"]) BuildDigest.store(work, after, gen)
         }
         return BuildOutcome(0, layout)
+    }
+
+    /** The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. */
+    internal fun bindStubs(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>): List<Path>? {
+        val bindings = GoBindings(bindDir ?: defaultBindDir(env), layout.root.resolve("build/gokt"), layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env)
+        return try {
+            val blank = bindings.blankImportProblems(layout.sources, layout.root)
+            if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
+            bindings.stubsFor("", layout.sources)
+        } catch (e: Exception) {
+            err.println("gokt: cannot bind the Go packages: ${e.message}"); null
+        }
     }
 
     /**

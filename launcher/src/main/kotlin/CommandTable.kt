@@ -67,6 +67,33 @@ object CommandTable {
             ),
         ),
         Command(
+            "export", emptyList(), "--out <dir> [options]", "write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK",
+            listOf(
+                Flag("--out", "<dir>", "the directory of the module tree (created; only files an export generated are replaced or removed there)"),
+                Flag("--no-line", null, "write no //line comments: a panic shows Go files and lines of the tree (default: .kt files and lines)"),
+                Flag("--check", null, "write nothing; fail when --out is not what an export writes now (the gate \"the committed Go is up to date\")"),
+                bindTransitive,
+            ),
+            exit = "0 ok, 1 the project does not build, the tree cannot be written, or (--check) the tree is stale",
+        ),
+        Command(
+            "api-dump", emptyList(), "[options]", "write the exported Go surface of the library (gen/, built with --export-check first) to api.txt",
+            listOf(
+                Flag("--out", "<file>", "the file to write (default api.txt in the project root)"),
+                Flag("--dir", "<dir>", "describe this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project"),
+            ),
+            exit = "0 ok, 1 the project does not build or the Go packages do not load",
+        ),
+        Command(
+            "api-check", emptyList(), "[options]", "fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)",
+            listOf(
+                Flag("--api", "<file>", "the committed file (default api.txt in the project root)"),
+                Flag("--dir", "<dir>", "check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project"),
+                Flag("--strict", null, "an addition is a failure too (default: only a removal or a change fails)"),
+            ),
+            exit = "0 the surface matches (or only grew), 1 it differs (or --strict and it grew), or the project does not build",
+        ),
+        Command(
             "clean", emptyList(), "[--all]", "remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)",
             listOf(Flag("--all", null, "also remove the gokt-bind binary and the binding cache")),
         ),
@@ -85,7 +112,7 @@ object CommandTable {
         ),
     )
 
-    val commands: List<Command> = concat(jvmCommands, nativeCommands)
+    val commands: List<Command> = jvmCommands + nativeCommands
 
     val globalFlags: List<Flag> = listOf(
         Flag("--help", null, "print this text (also `gokt <command> --help`) and exit 0"),
@@ -126,19 +153,11 @@ object CommandTable {
         appendLine(c.summary)
         appendLine()
         appendLine("options:")
-        val all = concat(c.flags, globalFlags.take(1))
+        val all = c.flags + globalFlags.take(1)
         val width = all.maxOf { flagText(it).length }
         for (f in all) appendLine("  ${flagText(f).padEnd(width)}  ${f.help}")
         if (c.passthrough) appendLine("  ${"--".padEnd(width)}  the arguments after -- go to the program")
         appendLine()
         appendLine("exit code: " + (c.exit ?: "0 ok, 1 project or compile error, 2 usage or internal error"))
     }
-}
-
-/** `a + b` for lists: the stdlib of this dialect has `plus(element)` only (Q-launcher-1: list + list is a List<Any>). */
-fun <T> concat(a: List<T>, b: List<T>): List<T> {
-    val r = mutableListOf<T>()
-    r.addAll(a)
-    r.addAll(b)
-    return r
 }

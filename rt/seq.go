@@ -298,3 +298,24 @@ func SeqSortedBy[T, K any](s iter.Seq[T], selector func(T) K) iter.Seq[T] {
 		}
 	}
 }
+
+// Seq2ToPairs is a Go `iter.Seq2[K, V]` (`slices.All`, `maps.All`) as the Kotlin `Sequence<Pair<K, V>>` (P-80). Nothing runs until the result is ranged over; the early end
+// (`yield` returns false) and a panic of the Go iterator pass through unchanged, no goroutine is involved (unlike iter.Pull). A nil iterator stays nil.
+func Seq2ToPairs[K, V any](seq iter.Seq2[K, V]) iter.Seq[*Pair[K, V]] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func(*Pair[K, V]) bool) {
+		seq(func(k K, v V) bool { return yield(&Pair[K, V]{First: k, Second: v}) })
+	}
+}
+
+// PairsToSeq2 is a Kotlin `Sequence<Pair<K, V>>` as the Go `iter.Seq2[K, V]` that a Go function takes (`maps.Collect`, `slices.Collect` of a Seq2 user), the inverse of Seq2ToPairs (P-80).
+func PairsToSeq2[K, V any](seq iter.Seq[*Pair[K, V]]) iter.Seq2[K, V] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func(K, V) bool) {
+		seq(func(p *Pair[K, V]) bool { return yield(p.First, p.Second) })
+	}
+}

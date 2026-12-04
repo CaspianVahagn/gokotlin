@@ -1,0 +1,1 @@
+go_error_identity_ref.kt:6:13: error: unsupported: identity comparison === of kotlin.GoError?, kotlin.GoError? (only references of classes and interfaces of the user's code)

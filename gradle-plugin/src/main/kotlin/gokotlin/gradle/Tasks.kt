@@ -14,6 +14,7 @@ import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
@@ -35,16 +36,19 @@ internal fun requireOnPath(tool: String, hint: String): File {
     throw GradleException("gokotlin: '$tool' was not found on PATH. $hint")
 }
 
-internal const val GO_HINT = "Install Go 1.27 (https://go.dev/dl/ or `mise use go@1.27`) and make sure the Gradle process sees it (start Gradle or the IDE from a shell that has it on PATH)."
+internal const val GO_HINT = "Install Go 1.26 or newer (https://go.dev/dl/ or `mise use go@1.26`) and make sure the Gradle process sees it (start Gradle or the IDE from a shell that has it on PATH)."
 internal const val DLV_HINT = "Install Delve (`go install github.com/go-delve/delve/cmd/dlv@latest` or `mise use dlv`) and make sure the Gradle process sees it."
 
 /**
  * `gokt-bind`: built from a checkout of `bind/` with `go build`, else installed from the Go module `github.com/CaspianVahagn/gokotlin/bind` at the plugin version
  * (the Go proxy, tags `bind/vX.Y.Z`). The binary is kept in `build/gokt/bin`; the task is up to date while the version / the bind sources are unchanged.
+ * With [subPackage] `cmd/gokt-api` it builds `gokt-api` (P-43, P-82) the same way, next to `gokt-bind`.
  */
 @DisableCachingByDefault(because = "runs the Go toolchain; the result depends on the machine")
 abstract class GoktBindTask : DefaultTask() {
     @get:Input abstract val version: Property<String>
+    /** The package of the `bind` module that is built: empty for `gokt-bind`, `cmd/gokt-api` for `gokt-api`. */
+    @get:Input abstract val subPackage: Property<String>
     @get:Optional @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val bindDir: DirectoryProperty
     @get:OutputFile abstract val binary: RegularFileProperty
     @get:Inject abstract val exec: ExecOperations
@@ -54,12 +58,14 @@ abstract class GoktBindTask : DefaultTask() {
         requireOnPath("go", GO_HINT)
         val out = binary.get().asFile
         out.parentFile.mkdirs()
+        val sub = subPackage.getOrElse("").trim('/')
+        val name = if (sub.isEmpty()) "gokt-bind" else sub.substringAfterLast('/')
         if (bindDir.isPresent) {
-            run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-o", out.absolutePath, "."), "cannot build gokt-bind in ${bindDir.get().asFile}")
+            run(bindDir.get().asFile, emptyMap(), listOf("go", "build", "-o", out.absolutePath, if (sub.isEmpty()) "." else "./$sub"), "cannot build $name in ${bindDir.get().asFile}")
         } else {
             val tmp = temporaryDir.resolve("bin").also { it.deleteRecursively(); it.mkdirs() }
-            run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind@${version.get()}"),
-                "cannot install gokt-bind ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${version.get()} and reachable through GOPROXY?)")
+            run(temporaryDir, mapOf("GOBIN" to tmp.absolutePath), listOf("go", "install", "github.com/CaspianVahagn/gokotlin/bind${if (sub.isEmpty()) "" else "/$sub"}@${version.get()}"),
+                "cannot install $name ${version.get()} (is the Go module github.com/CaspianVahagn/gokotlin/bind tagged bind/${version.get()} and reachable through GOPROXY?)")
             val installed = tmp.listFiles()?.singleOrNull() ?: throw GradleException("gokotlin: go install produced no binary in $tmp")
             installed.copyTo(out, overwrite = true)
             out.setExecutable(true)
@@ -148,6 +154,9 @@ abstract class GoktCommandTask : DefaultTask() {
     protected open fun flags(): List<String> = emptyList()
     protected open fun programArgs(): List<String> = emptyList()
 
+    /** Environment variables of the `gokt` process beyond the ones of the build (`GOKT_API` for the api and export tasks). */
+    protected open fun extraEnvironment(): Map<String, String> = emptyMap()
+
     /** What a task does after its `gokt` command succeeded (`goktTest` runs `go test`). One action only: Gradle runs just the most derived `@TaskAction`. */
     protected open fun afterCommand() {}
 
@@ -157,7 +166,11 @@ abstract class GoktCommandTask : DefaultTask() {
         afterCommand()
     }
 
+    /** Before the command: a task that leaves a marker as its output removes the old one, so a failure never leaves a stale "ok". */
+    protected open fun beforeCommand() {}
+
     private fun runGokt() {
+        beforeCommand()
         // the gokt classes are built for JDK 25 and run in the JVM of Gradle
         if (Runtime.version().feature() < 25) throw GradleException("gokotlin: gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
         val declared = sourceRoot.get().trimEnd('/')
@@ -176,6 +189,7 @@ abstract class GoktCommandTask : DefaultTask() {
             spec.mainClass.set("gokotlin.cli.MainKt")
             spec.args = args
             spec.environment("GOKT_BIND", bind.absolutePath)
+            extraEnvironment().forEach { (k, v) -> spec.environment(k, v) }
             spec.standardInput = System.`in`
             spec.isIgnoreExitValue = true
         }
@@ -190,6 +204,7 @@ abstract class GoktCommandTask : DefaultTask() {
     private fun runWarm(args: List<String>, bind: File): Boolean {
         val env = HashMap(System.getenv())
         env["GOKT_BIND"] = bind.absolutePath
+        env.putAll(extraEnvironment())
         val run = WarmCompilers.run(
             toolchain.files.filter { it.exists() }, workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP), workerRestartAfter.getOrElse(DEFAULT_RESTART_AFTER), workerIdleMinutes.getOrElse(DEFAULT_IDLE_MINUTES),
             gokotlin.driver.WorkerProtocol.Request(args, projectRoot.get().asFile.absolutePath, env),
@@ -202,11 +217,71 @@ abstract class GoktCommandTask : DefaultTask() {
 
     internal companion object {
         /** The subcommands that only compile (no program, no terminal): they may run in the warm process. `run` and `debug` start programs on the terminal and stay a process of their own. */
-        val WORKER_COMMANDS = setOf("build", "stubs")
+        val WORKER_COMMANDS = setOf("build", "stubs", "api-dump", "api-check", "export")
         const val DEFAULT_WORKER_HEAP = "2g"
         const val DEFAULT_RESTART_AFTER = 200
         const val DEFAULT_IDLE_MINUTES = 15
     }
+}
+
+/** The `gokt-api` binary that `api-dump`, `api-check` and `export` use (`GOKT_API`, P-43, P-82). */
+internal interface UsesApiTool {
+    val apiBinary: RegularFileProperty
+}
+
+/**
+ * `gokt api-dump` (P-43, P-82): writes the exported Go surface of the library to [apiFile] (`api.txt`). The project is built in export mode first, as the command does.
+ * A function of the inputs of [GoktCommandTask]: up to date and cacheable like `goktBuild`.
+ */
+@CacheableTask
+abstract class GoktApiDumpTask : GoktCommandTask(), UsesApiTool {
+    @get:OutputFile abstract val apiFile: RegularFileProperty
+    @get:Internal abstract override val apiBinary: RegularFileProperty
+    override fun flags(): List<String> = listOf("--out", apiFile.get().asFile.absolutePath)
+    override fun extraEnvironment(): Map<String, String> = mapOf("GOKT_API" to apiBinary.get().asFile.absolutePath)
+}
+
+/**
+ * `gokt api-check` (P-43, P-82): fails, printing the `-` / `+` lines, when the exported surface differs from [apiFile]; with [strict] an addition fails too. The outcome is a marker
+ * file ([marker]) so that the task is up to date while the sources and `api.txt` are unchanged and passed; a failed run leaves no marker.
+ */
+@DisableCachingByDefault(because = "a check; its only output is a marker")
+abstract class GoktApiCheckTask : GoktCommandTask(), UsesApiTool {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val apiFile: RegularFileProperty
+    @get:Input @get:Option(option = "strict", description = "An addition to the surface is a failure too") abstract val strict: Property<Boolean>
+    @get:OutputFile abstract val marker: RegularFileProperty
+    @get:Internal abstract override val apiBinary: RegularFileProperty
+    override fun flags(): List<String> = listOf("--api", apiFile.get().asFile.absolutePath) + (if (strict.getOrElse(false)) listOf("--strict") else emptyList())
+    override fun extraEnvironment(): Map<String, String> = mapOf("GOKT_API" to apiBinary.get().asFile.absolutePath)
+    override fun beforeCommand() { marker.get().asFile.delete() }
+    override fun afterCommand() { marker.get().asFile.let { it.parentFile.mkdirs(); it.writeText("ok\n") } }
+}
+
+/**
+ * `gokt export --out <exportDir>` (P-44, P-82): the library as a self-contained Go module tree. Only files an export generated are replaced or removed there, so the directory may be
+ * a repository; running it twice writes the same bytes. Not cached: restoring from the cache would not remove the files of a removed package.
+ */
+@DisableCachingByDefault(because = "the output directory may hold files that the export does not own")
+abstract class GoktExportTask : GoktCommandTask(), UsesApiTool {
+    @get:OutputDirectory abstract val exportDir: DirectoryProperty
+    @get:Input @get:Option(option = "no-line", description = "Write no //line comments") abstract val noLine: Property<Boolean>
+    @get:Internal abstract override val apiBinary: RegularFileProperty
+    override fun flags(): List<String> = listOf("--out", exportDir.get().asFile.absolutePath) + (if (noLine.getOrElse(false)) listOf("--no-line") else emptyList())
+    override fun extraEnvironment(): Map<String, String> = mapOf("GOKT_API" to apiBinary.get().asFile.absolutePath)
+}
+
+/** `gokt export --check`: fails when [exportDir] is not what an export writes now (the gate "the committed Go is up to date"); a marker is its output, as with [GoktApiCheckTask]. */
+@DisableCachingByDefault(because = "a check; its only output is a marker")
+abstract class GoktExportCheckTask : GoktCommandTask(), UsesApiTool {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val exported: ConfigurableFileCollection
+    @get:Internal abstract val exportDir: DirectoryProperty
+    @get:Input @get:Option(option = "no-line", description = "Check the tree of an export without //line comments") abstract val noLine: Property<Boolean>
+    @get:OutputFile abstract val marker: RegularFileProperty
+    @get:Internal abstract override val apiBinary: RegularFileProperty
+    override fun flags(): List<String> = listOf("--check", "--out", exportDir.get().asFile.absolutePath) + (if (noLine.getOrElse(false)) listOf("--no-line") else emptyList())
+    override fun extraEnvironment(): Map<String, String> = mapOf("GOKT_API" to apiBinary.get().asFile.absolutePath)
+    override fun beforeCommand() { marker.get().asFile.delete() }
+    override fun afterCommand() { marker.get().asFile.let { it.parentFile.mkdirs(); it.writeText("ok\n") } }
 }
 
 /** `build/gokt/bindings` is a function of the inputs of [GoktCommandTask]: cacheable (P-48). */

@@ -39,7 +39,57 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 	}
 //line src/main/kotlin/Settings.kt:24:13
 	home := _t1
-	return NewSettings(home, noDownloadFlag || os.Getenv("GOKT_NO_DOWNLOAD") == "1", EmptyToNull(os.Getenv("GOKT_MAVEN_URL")), EmptyToNull(os.Getenv("GOKT_JDK_URL")), EmptyToNull(os.Getenv("GOKT_JAVA_HOME")), EmptyToNull(os.Getenv("GOKT_JVM_HOME")))
+//line src/main/kotlin/Settings.kt:27:17
+	_t2 := noDownloadFlag || os.Getenv("GOKT_NO_DOWNLOAD") == "1"
+	_t3 := os.Getenv("GOKT_MAVEN_URL")
+//line src/main/kotlin/Settings.kt:28:42
+	var _t4 *string
+//line src/main/kotlin/Settings.kt:28:42
+	if len(_t3) == 0 {
+//line src/main/kotlin/Settings.kt:28:52
+		_t4 = nil
+	} else {
+//line src/main/kotlin/Settings.kt:28:42
+		_t4 = rt.Ptr(_t3)
+	}
+//line src/main/kotlin/Settings.kt:29:40
+	_t5 := os.Getenv("GOKT_JDK_URL")
+//line src/main/kotlin/Settings.kt:29:40
+	var _t6 *string
+//line src/main/kotlin/Settings.kt:29:40
+	if len(_t5) == 0 {
+//line src/main/kotlin/Settings.kt:29:50
+		_t6 = nil
+	} else {
+//line src/main/kotlin/Settings.kt:29:40
+		_t6 = rt.Ptr(_t5)
+	}
+//line src/main/kotlin/Settings.kt:30:42
+	_t7 := os.Getenv("GOKT_JAVA_HOME")
+//line src/main/kotlin/Settings.kt:30:42
+	var _t8 *string
+//line src/main/kotlin/Settings.kt:30:42
+	if len(_t7) == 0 {
+//line src/main/kotlin/Settings.kt:30:52
+		_t8 = nil
+	} else {
+//line src/main/kotlin/Settings.kt:30:42
+		_t8 = rt.Ptr(_t7)
+	}
+//line src/main/kotlin/Settings.kt:31:41
+	_t9 := os.Getenv("GOKT_JVM_HOME")
+//line src/main/kotlin/Settings.kt:31:41
+	var _t10 *string
+//line src/main/kotlin/Settings.kt:31:41
+	if len(_t9) == 0 {
+//line src/main/kotlin/Settings.kt:31:51
+		_t10 = nil
+	} else {
+//line src/main/kotlin/Settings.kt:31:41
+		_t10 = rt.Ptr(_t9)
+	}
+//line src/main/kotlin/Settings.kt:25:13
+	return NewSettings(home, _t2, _t4, _t6, _t8, _t10)
 }
 
 //line src/main/kotlin/Settings.kt:38:1
@@ -87,20 +137,4 @@ func AdoptiumArch() string {
 	}
 //line src/main/kotlin/Settings.kt:49:2
 	return _t2
-}
-
-//line src/main/kotlin/Settings.kt:51:1
-func EmptyToNull(s string) *string {
-//line src/main/kotlin/Settings.kt:51:39
-	var _t1 *string
-//line src/main/kotlin/Settings.kt:51:43
-	if len(s) == 0 {
-//line src/main/kotlin/Settings.kt:51:56
-		_t1 = nil
-	} else {
-//line src/main/kotlin/Settings.kt:51:66
-		_t1 = rt.Ptr(s)
-	}
-//line src/main/kotlin/Settings.kt:51:67
-	return _t1
 }

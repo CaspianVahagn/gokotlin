@@ -93,11 +93,19 @@ func TestImplementedBy(t *testing.T) {
 	if !reflect.DeepEqual(got, []string{"syscall.Signal"}) {
 		t.Errorf("os.Signal implementedBy = %v, want [syscall.Signal]", got)
 	}
-	// a struct (os.File) and an interface never are listed
-	for _, g := range find(t, loadPkg(t, "io"), "Writer").ImplementedBy {
-		if g == "os.File" {
-			t.Errorf("a struct is listed: %v", g)
+	// an interface is never listed
+	for _, g := range find(t, loadPkg(t, "net/http"), "File").ImplementedBy {
+		if g == "io.Reader" {
+			t.Errorf("an interface is listed: %v", g)
 		}
+	}
+}
+
+// P-75: a struct of an imported package is listed when its pointer satisfies the interface (a stub class of a struct is the Go pointer): `*os.File` is a `net/http.File`.
+func TestImplementedByStruct(t *testing.T) {
+	got := find(t, loadPkg(t, "net/http"), "File").ImplementedBy
+	if !reflect.DeepEqual(got, []string{"os.File"}) {
+		t.Errorf("net/http.File implementedBy = %v, want [os.File]", got)
 	}
 }
 

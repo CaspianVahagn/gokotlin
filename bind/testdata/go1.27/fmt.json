@@ -1,0 +1,1318 @@
+{
+  "schemaVersion": 1,
+  "path": "fmt",
+  "name": "fmt",
+  "module": "std",
+  "moduleVersion": "",
+  "goVersion": "go1.27",
+  "types": [
+    {
+      "name": "Formatter",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Formatter is implemented by any value that has a Format method.\nThe implementation controls how [State] and rune are interpreted,\nand may call [Sprint] or [Fprint](f) etc. to generate its output.\n",
+      "methods": [
+        {
+          "name": "Format",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "f",
+              "type": {
+                "kind": "named",
+                "name": "State",
+                "pkg": "fmt"
+              }
+            },
+            {
+              "name": "verb",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GoStringer",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "GoStringer is implemented by any value that has a GoString method,\nwhich defines the Go syntax for that value.\nThe GoString method is used to print values passed as an operand\nto a %#v format.\n",
+      "methods": [
+        {
+          "name": "GoString",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ScanState",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "ScanState represents the scanner state passed to custom scanners.\nScanners may do rune-at-a-time scanning or ask the ScanState\nto discover the next space-delimited token.\n",
+      "methods": [
+        {
+          "name": "Read",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Because ReadRune is implemented by the interface, Read should never be\ncalled by the scanning routines and a valid implementation of\nScanState may choose always to return an error from Read.\n",
+          "params": [
+            {
+              "name": "buf",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReadRune",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "ReadRune reads the next rune (Unicode code point) from the input.\nIf invoked during Scanln, Fscanln, or Sscanln, ReadRune() will\nreturn EOF after returning the first '\\n' or when reading beyond\nthe specified width.\n",
+          "results": [
+            {
+              "name": "r",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            },
+            {
+              "name": "size",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SkipSpace",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "SkipSpace skips space in the input. Newlines are treated appropriately\nfor the operation being performed; see the package documentation\nfor more information.\n"
+        },
+        {
+          "name": "Token",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Token skips space in the input if skipSpace is true, then returns the\nrun of Unicode code points c satisfying f(c).  If f is nil,\n!unicode.IsSpace(c) is used; that is, the token will hold non-space\ncharacters. Newlines are treated appropriately for the operation being\nperformed; see the package documentation for more information.\nThe returned slice points to shared data that may be overwritten\nby the next call to Token, a call to a Scan function using the ScanState\nas input, or when the calling Scan method returns.\n",
+          "params": [
+            {
+              "name": "skipSpace",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            },
+            {
+              "name": "f",
+              "type": {
+                "kind": "func",
+                "params": [
+                  {
+                    "name": "",
+                    "type": {
+                      "kind": "basic",
+                      "name": "rune"
+                    }
+                  }
+                ],
+                "results": [
+                  {
+                    "name": "",
+                    "type": {
+                      "kind": "basic",
+                      "name": "bool"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "token",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "UnreadRune",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "UnreadRune causes the next call to ReadRune to return the same rune.\n",
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Width",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Width returns the value of the width option and whether it has been set.\nThe unit is Unicode code points.\n",
+          "results": [
+            {
+              "name": "wid",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "ok",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Reader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.RuneReader",
+          "viaPointer": false
+        },
+        {
+          "iface": "io.RuneScanner",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "Scanner",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Scanner is implemented by any value that has a Scan method, which scans\nthe input for the representation of a value and stores the result in the\nreceiver, which must be a pointer to be useful. The Scan method is called\nfor any argument to [Scan], [Scanf], or [Scanln] that implements it.\n",
+      "methods": [
+        {
+          "name": "Scan",
+          "pointerRecv": false,
+          "variadic": false,
+          "params": [
+            {
+              "name": "state",
+              "type": {
+                "kind": "named",
+                "name": "ScanState",
+                "pkg": "fmt"
+              }
+            },
+            {
+              "name": "verb",
+              "type": {
+                "kind": "basic",
+                "name": "rune"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "State",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "State represents the printer state passed to custom formatters.\nIt provides access to the [io.Writer] interface plus information about\nthe flags and options for the operand's format specifier.\n",
+      "methods": [
+        {
+          "name": "Flag",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Flag reports whether the flag c, a character, has been set.\n",
+          "params": [
+            {
+              "name": "c",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Precision",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Precision returns the value of the precision option and whether it has been set.\n",
+          "results": [
+            {
+              "name": "prec",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "ok",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Width",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Width returns the value of the width option and whether it has been set.\n",
+          "results": [
+            {
+              "name": "wid",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "ok",
+              "type": {
+                "kind": "basic",
+                "name": "bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write",
+          "pointerRecv": false,
+          "variadic": false,
+          "doc": "Write is the function to call to emit formatted output to be printed.\n",
+          "params": [
+            {
+              "name": "b",
+              "type": {
+                "kind": "slice",
+                "elem": {
+                  "kind": "basic",
+                  "name": "byte"
+                }
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "n",
+              "type": {
+                "kind": "basic",
+                "name": "int"
+              }
+            },
+            {
+              "name": "err",
+              "type": {
+                "kind": "named",
+                "name": "error"
+              }
+            }
+          ]
+        }
+      ],
+      "implements": [
+        {
+          "iface": "io.Writer",
+          "viaPointer": false
+        }
+      ]
+    },
+    {
+      "name": "Stringer",
+      "kind": "interface",
+      "underlying": {
+        "kind": "interface"
+      },
+      "doc": "Stringer is implemented by any value that has a String method,\nwhich defines the “native” format for that value.\nThe String method is used to print values passed as an operand\nto any format that accepts a string or to an unformatted printer\nsuch as [Print].\n",
+      "methods": [
+        {
+          "name": "String",
+          "pointerRecv": false,
+          "variadic": false,
+          "results": [
+            {
+              "name": "",
+              "type": {
+                "kind": "basic",
+                "name": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "implementedBy": [
+        "os.ProcessState",
+        "reflect.ChanDir",
+        "reflect.Kind",
+        "reflect.Value"
+      ]
+    }
+  ],
+  "funcs": [
+    {
+      "name": "Append",
+      "variadic": true,
+      "doc": "Append formats using the default formats for its operands, appends the result to\nthe byte slice, and returns the updated slice.\nSpaces are added between operands when neither is a string.\n",
+      "params": [
+        {
+          "name": "b",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appendf",
+      "variadic": true,
+      "doc": "Appendf formats according to a format specifier, appends the result to the byte\nslice, and returns the updated slice.\n",
+      "params": [
+        {
+          "name": "b",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appendln",
+      "variadic": true,
+      "doc": "Appendln formats using the default formats for its operands, appends the result\nto the byte slice, and returns the updated slice. Spaces are always added\nbetween operands and a newline is appended.\n",
+      "params": [
+        {
+          "name": "b",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "basic",
+              "name": "byte"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errorf",
+      "variadic": true,
+      "doc": "Errorf formats according to a format specifier and returns the string as a\nvalue that satisfies error.\n\nIf the format specifier includes a %w verb with an error operand,\nthe returned error will implement an Unwrap method returning the operand.\nIf there is more than one %w verb, the returned error will implement an\nUnwrap method returning a []error containing all the %w operands in the\norder they appear in the arguments.\nIt is invalid to supply the %w verb with an operand that does not implement\nthe error interface. The %w verb is otherwise a synonym for %v.\n",
+      "params": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FormatString",
+      "variadic": false,
+      "doc": "FormatString returns a string representing the fully qualified formatting\ndirective captured by the [State], followed by the argument verb. ([State] does not\nitself contain the verb.) The result has a leading percent sign followed by any\nflags, the width, and the precision. Missing flags, width, and precision are\nomitted. This function allows a [Formatter] to reconstruct the original\ndirective triggering the call to Format.\n",
+      "params": [
+        {
+          "name": "state",
+          "type": {
+            "kind": "named",
+            "name": "State",
+            "pkg": "fmt"
+          }
+        },
+        {
+          "name": "verb",
+          "type": {
+            "kind": "basic",
+            "name": "rune"
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fprint",
+      "variadic": true,
+      "doc": "Fprint formats using the default formats for its operands and writes to w.\nSpaces are added between operands when neither is a string.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fprintf",
+      "variadic": true,
+      "doc": "Fprintf formats according to a format specifier and writes to w.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fprintln",
+      "variadic": true,
+      "doc": "Fprintln formats using the default formats for its operands and writes to w.\nSpaces are always added between operands and a newline is appended.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "w",
+          "type": {
+            "kind": "named",
+            "name": "Writer",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fscan",
+      "variadic": true,
+      "doc": "Fscan scans text read from r, storing successive space-separated\nvalues into successive arguments. Newlines count as space. It\nreturns the number of items successfully scanned. If that is less\nthan the number of arguments, err will report why.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fscanf",
+      "variadic": true,
+      "doc": "Fscanf scans text read from r, storing successive space-separated\nvalues into successive arguments as determined by the format. It\nreturns the number of items successfully parsed.\nNewlines in the input must match newlines in the format.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fscanln",
+      "variadic": true,
+      "doc": "Fscanln is similar to [Fscan], but stops scanning at a newline and\nafter the final item there must be a newline or EOF.\n",
+      "params": [
+        {
+          "name": "r",
+          "type": {
+            "kind": "named",
+            "name": "Reader",
+            "pkg": "io"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print",
+      "variadic": true,
+      "doc": "Print formats using the default formats for its operands and writes to standard output.\nSpaces are added between operands when neither is a string.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Printf",
+      "variadic": true,
+      "doc": "Printf formats according to a format specifier and writes to standard output.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Println",
+      "variadic": true,
+      "doc": "Println formats using the default formats for its operands and writes to standard output.\nSpaces are always added between operands and a newline is appended.\nIt returns the number of bytes written and any write error encountered.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scan",
+      "variadic": true,
+      "doc": "Scan scans text read from standard input, storing successive\nspace-separated values into successive arguments. Newlines count\nas space. It returns the number of items successfully scanned.\nIf that is less than the number of arguments, err will report why.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scanf",
+      "variadic": true,
+      "doc": "Scanf scans text read from standard input, storing successive\nspace-separated values into successive arguments as determined by\nthe format. It returns the number of items successfully scanned.\nIf that is less than the number of arguments, err will report why.\nNewlines in the input must match newlines in the format.\nThe one exception: the verb %c always scans the next rune in the\ninput, even if it is a space (or tab etc.) or newline.\n",
+      "params": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scanln",
+      "variadic": true,
+      "doc": "Scanln is similar to [Scan], but stops scanning at a newline and\nafter the final item there must be a newline or EOF.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sprint",
+      "variadic": true,
+      "doc": "Sprint formats using the default formats for its operands and returns the resulting string.\nSpaces are added between operands when neither is a string.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sprintf",
+      "variadic": true,
+      "doc": "Sprintf formats according to a format specifier and returns the resulting string.\n",
+      "params": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sprintln",
+      "variadic": true,
+      "doc": "Sprintln formats using the default formats for its operands and returns the resulting string.\nSpaces are always added between operands and a newline is appended.\n",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sscan",
+      "variadic": true,
+      "doc": "Sscan scans the argument string, storing successive space-separated\nvalues into successive arguments. Newlines count as space. It\nreturns the number of items successfully scanned. If that is less\nthan the number of arguments, err will report why.\n",
+      "params": [
+        {
+          "name": "str",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sscanf",
+      "variadic": true,
+      "doc": "Sscanf scans the argument string, storing successive space-separated\nvalues into successive arguments as determined by the format. It\nreturns the number of items successfully parsed.\nNewlines in the input must match newlines in the format.\n",
+      "params": [
+        {
+          "name": "str",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sscanln",
+      "variadic": true,
+      "doc": "Sscanln is similar to [Sscan], but stops scanning at a newline and\nafter the final item there must be a newline or EOF.\n",
+      "params": [
+        {
+          "name": "str",
+          "type": {
+            "kind": "basic",
+            "name": "string"
+          }
+        },
+        {
+          "name": "a",
+          "type": {
+            "kind": "slice",
+            "elem": {
+              "kind": "named",
+              "name": "any"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "name": "n",
+          "type": {
+            "kind": "basic",
+            "name": "int"
+          }
+        },
+        {
+          "name": "err",
+          "type": {
+            "kind": "named",
+            "name": "error"
+          }
+        }
+      ]
+    }
+  ],
+  "values": []
+}

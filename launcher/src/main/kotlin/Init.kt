@@ -1,5 +1,6 @@
 import go.encoding.base64.stdEncoding
-import go.os.ModePerm
+import go.io.fs.FileMode
+import go.os.chmod
 import go.os.create
 import go.os.readDirResult
 import go.os.writeFile
@@ -8,10 +9,6 @@ import go.path.filepath.base
 import go.path.filepath.clean
 import go.path.filepath.dir
 import go.path.filepath.join
-import go.strings.trim
-import go.unicode.isDigit
-import go.unicode.isLetter
-import go.unicode.isSpace
 
 /** `gokt init` arguments (a port of cli/.../Init.kt: the same files, the same texts). */
 class InitOptions(
@@ -39,11 +36,6 @@ private fun template(name: String, vars: List<Pair<String, String>>): String {
     var text = resource("templates/$name").toByteArray().decodeToString()
     for ((k, v) in vars) text = text.replace("@@$k@@", v)
     return text
-}
-
-private fun anyChar(s: String, test: (Char) -> Boolean): Boolean {
-    for (c in s) if (test(c)) return true
-    return false
 }
 
 private fun isControl(c: Char): Boolean = c.code < 32 || (c.code in 127..159)
@@ -92,8 +84,8 @@ fun parseInit(args: List<String>): InitOptions? {
 /** Derives `example.com/<directory name>` the way the JVM CLI does. */
 private fun deriveModule(dirName: String): String {
     val sb = StringBuilder()
-    for (c in dirName.lowercase()) sb.append(if ((isLetter(c) || isDigit(c)) || c == '-' || c == '_' || c == '.') c else '-')
-    val s = trim(sb.toString(), "-.")
+    for (c in dirName.lowercase()) sb.append(if (c.isLetterOrDigit() || c == '-' || c == '_' || c == '.') c else '-')
+    val s = sb.toString().trim('-', '.')
     return "example.com/" + if (s.isEmpty()) "app" else s
 }
 
@@ -112,12 +104,12 @@ fun runInit(o: InitOptions): Int {
     val baseName = base(target)
     val dirName = if (baseName == "/" || baseName == "." || baseName.isEmpty() || baseName == "\\") "app" else baseName
     val name = o.name ?: dirName
-    if (anyChar(name) { it == '"' || it == '\\' || it == '$' || isControl(it) }) {
+    if (name.any { it == '"' || it == '\\' || it == '$' || isControl(it) }) {
         note("the project name '$name' must not contain quotes, backslashes, '$' or control characters")
         return 2
     }
     val module = o.module ?: deriveModule(dirName)
-    if (module.isBlank() || anyChar(module) { isSpace(it) || it == '"' }) {
+    if (module.isBlank() || module.any { it.isWhitespace() || it == '"' }) {
         note("'$module' is not a Go module path")
         return 2
     }
@@ -152,8 +144,8 @@ fun runInit(o: InitOptions): Int {
     } else {
         set("RT_REPLACE", "")
         set("SETUP", "")
-        text("settings.gradle.kts", template("settings.gradle.kts.published.tmpl", concat(vars, listOf("MAVEN_LOCAL" to mavenLocalPlugin))))
-        text("build.gradle.kts", template("build.gradle.kts.published.tmpl", concat(vars, listOf("MAVEN_LOCAL" to mavenLocalProject))))
+        text("settings.gradle.kts", template("settings.gradle.kts.published.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalPlugin)))
+        text("build.gradle.kts", template("build.gradle.kts.published.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalProject)))
     }
     text("go.mod", template("go.mod.tmpl", vars).replace("\n\n\n", "\n\n").trimEnd() + "\n")
     text("gokt.yaml", template("gokt.yaml.tmpl", vars))
@@ -168,7 +160,8 @@ fun runInit(o: InitOptions): Int {
         val file = join(target, path)
         ensureDir(parentOf(file))
         if (path == "gradlew") {
-            writeFile(file, bytes, ModePerm) // executable: 0777 below the umask
+            writeFile(file, bytes, FileMode(493)) // 0755; the umask would take bits off, so the mode is set again below
+            chmod(file, FileMode(493))
         } else {
             val out = create(file)!!
             try {
@@ -184,6 +177,6 @@ fun runInit(o: InitOptions): Int {
     } else {
         println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt $version)")
     }
-    println("gokt: next: cd $target && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.27 on PATH)")
+    println("gokt: next: cd $target && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.26 on PATH)")
     return 0
 }

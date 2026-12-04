@@ -1,7 +1,6 @@
 import go.os.getwd
 import go.path.filepath.join
 import go.regexp.mustCompile
-import go.strings.trimPrefix
 
 /** The directory with a `go.mod`, [start] or its nearest parent; null outside a project. */
 fun findProjectRoot(start: String): String? {

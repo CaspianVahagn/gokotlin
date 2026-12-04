@@ -19,7 +19,7 @@ class LocalReplacesTest {
         val m = module(dir, """
             module example.com/m
 
-            go 1.27
+            go 1.26
 
             require (
                 example.com/a v1.0.0
@@ -41,7 +41,7 @@ class LocalReplacesTest {
     @Test
     fun `no go_mod or no replace has no targets and a stable digest`(@TempDir dir: Path) {
         assertEquals(emptyList<String>(), LocalReplaces.targets(dir))
-        val m = module(dir, "module example.com/m\n\ngo 1.27\n")
+        val m = module(dir, "module example.com/m\n\ngo 1.26\n")
         assertEquals(LocalReplaces.digest(m), LocalReplaces.digest(m))
     }
 

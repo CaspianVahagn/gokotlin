@@ -36,7 +36,7 @@ class InitTest {
         assertTrue(Files.isExecutable(a.resolve("gradlew")))
         assertTrue(log.toString().contains("LOCAL SETUP") && log.toString().contains("installDist"), "the local dependency is said out loud: $log")
         val goMod = Files.readString(a.resolve("go.mod"))
-        assertEquals("module example.com/hello\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n", goMod)
+        assertEquals("module example.com/hello\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n", goMod)
         val config = ProjectConfig.parse(Files.readString(a.resolve("gokt.yaml")))
         assertEquals("src/main/kotlin", config.source); assertEquals(true, config.bindTransitive); assertEquals(emptyList<String>(), config.bindExtra)
         assertTrue(Files.readString(a.resolve(".gitignore")).lines().containsAll(listOf("gen/", "build/", ".gradle/")))
@@ -73,7 +73,7 @@ class InitTest {
         assertTrue(settings.contains("mavenLocal()") && settings.contains("maven(\"https://jitpack.io\")"), settings)
         assertTrue(settings.contains("useModule(\"com.github.CaspianVahagn.gokotlin:gradle-plugin:\${requested.version}\")"), settings)
         assertTrue(Files.readString(dir.resolve("build.gradle.kts")).contains("version \"v0.9.1\""))
-        assertEquals("module example.com/p\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.9.1\n", Files.readString(dir.resolve("go.mod")))
+        assertEquals("module example.com/p\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.9.1\n", Files.readString(dir.resolve("go.mod")))
         assertEquals(0, init(tmp.resolve("q"), "--module", "example.com/q"))
         assertTrue(!Files.readString(tmp.resolve("q/settings.gradle.kts")).contains("mavenLocal"))
     }

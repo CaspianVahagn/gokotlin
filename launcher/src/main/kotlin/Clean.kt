@@ -2,7 +2,7 @@ import go.os.removeAll
 import go.path.filepath.join
 
 /** What a plain `clean` keeps below `build/gokt`: the built `gokt-bind` (`gokt-bind` by the CLI, `bin/` by the Gradle plugin) and the binding cache. */
-private val KEPT = listOf("gokt-bind", "bin", "cache")
+private val KEPT = listOf("gokt-bind", "gokt-api", "bin", "cache")
 
 /** `gokt clean [--all]` (P-03): the same as the JVM CLI. Returns the exit code. */
 fun clean(cwd: String, all: Boolean): Int {

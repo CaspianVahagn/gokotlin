@@ -3,20 +3,65 @@ package app
 import (
 	"bytes"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
-var update = flag.Bool("update", false, "rewrite testdata/golden/*.json")
+var update = flag.Bool("update", false, "rewrite testdata/go<minor>/*.json of the running Go version")
+
+// supportedMinors are the Go minors with a golden set (P-50, ADR-0034): the two newest. A new minor is added here, gets a
+// testdata/go1.<minor>/ directory (`go test ./... -update` on that toolchain) and the oldest one is dropped when the supported range moves.
+var supportedMinors = []string{"go1.26", "go1.27"}
+
+// goldenDirFor returns the golden directory of the running Go version (runtime.Version, "go1.27.2-X:nodwarf5" -> testdata/go1.27)
+// or an error that names the supported minors.
+func goldenDirFor(version string) (string, error) {
+	minor := version
+	if strings.HasPrefix(minor, "go1.") {
+		rest := strings.TrimPrefix(minor, "go1.")
+		n := 0
+		for n < len(rest) && rest[n] >= '0' && rest[n] <= '9' {
+			n++
+		}
+		minor = "go1." + rest[:n]
+	}
+	for _, m := range supportedMinors {
+		if m == minor {
+			return "../../testdata/" + m, nil
+		}
+	}
+	return "", fmt.Errorf("Go %q has no binding golden set; supported: %s (add testdata/<minor>/ with `go test ./... -update`, docs/ci.md)", version, strings.Join(supportedMinors, ", "))
+}
+
+func TestGoldenDirSelection(t *testing.T) {
+	for _, c := range []struct{ version, want string }{
+		{"go1.26.11", "../../testdata/go1.26"},
+		{"go1.27.2-X:nodwarf5", "../../testdata/go1.27"},
+		{"go1.27", "../../testdata/go1.27"},
+	} {
+		got, err := goldenDirFor(c.version)
+		if err != nil || got != c.want {
+			t.Errorf("goldenDirFor(%q) = %q, %v; want %q", c.version, got, err, c.want)
+		}
+	}
+	for _, v := range []string{"go1.25.9", "go1.28rc1", "go1.2", "devel go1.29-abc"} {
+		if _, err := goldenDirFor(v); err == nil || !strings.Contains(err.Error(), "supported: go1.26, go1.27") {
+			t.Errorf("goldenDirFor(%q) error = %v, want one that lists the supported minors", v, err)
+		}
+	}
+}
 
 // goldenPkgs are the packages with goldens. They are loaded from
 // testdata/gomod, which pins github.com/google/uuid in go.mod/go.sum.
 //
 // goVersion: the JSON records only the toolchain's major.minor ("go1.27"), so
-// patch releases do not churn the goldens; a new Go minor release is expected
-// to change stdlib goldens and requires `go test ./... -update`.
+// patch releases do not churn the goldens; the standard library differs between
+// minors, so every supported minor has its own set below testdata/go1.<minor>/
+// (Q17, P-50) and TestGolden reads the set of the running toolchain.
 var goldenPkgs = []string{
 	"fmt", "strings", "io", "context", "net/http", "encoding/json",
 	"github.com/google/uuid",
@@ -39,7 +84,10 @@ func TestGolden(t *testing.T) {
 	if code, stderr := run(t, out, goldenPkgs...); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	goldenDir := "../../testdata/golden"
+	goldenDir, err := goldenDirFor(runtime.Version())
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range goldenPkgs {
 		name := FileName(p)
 		got, err := os.ReadFile(filepath.Join(out, name))

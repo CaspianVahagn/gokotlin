@@ -96,7 +96,7 @@ object Init {
         } else {
             out.println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt $version)")
         }
-        out.println("gokt: next: cd $dir && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.27 on PATH)")
+        out.println("gokt: next: cd $dir && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.26 on PATH)")
         return 0
     }
 

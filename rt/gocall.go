@@ -1,6 +1,8 @@
 package rt
 
 import (
+	"context"
+	"errors"
 	"runtime"
 	"unsafe"
 )
@@ -18,12 +20,16 @@ func goThrowable(err error) Throwable {
 	return NewGoError(err)
 }
 
-// Check is the call of a Go function whose only result is an `error`: a non-nil error is thrown.
-func Check(err error) {
+// Rethrow throws the error err that the `(T, error)` wrapper of a `@Throws` function returned (P-39, ADR-0030 #5) as the exception it is: the same object, so its stack is the
+// one of the place where it was created; an error that is not a Throwable becomes a GoError. A nil error is not thrown.
+func Rethrow(err error) {
 	if err != nil {
 		panic(goThrowable(err))
 	}
 }
+
+// Check is the call of a Go function whose only result is an `error`: a non-nil error is thrown.
+func Check(err error) { Rethrow(err) }
 
 // Must is the value of a Go call `(T, error)`: a non-nil error is thrown.
 func Must[T any](v T, err error) T {
@@ -88,6 +94,9 @@ func ResultOf3[A, B, C any](a A, b B, c C, err error) *Result[*Triple[A, B, C]] 
 	}
 	return ResultSuccess(&Triple[A, B, C]{First: a, Second: b, Third: c})
 }
+
+// ResultFailureOf is the failed Result[T] of the Go error err: the `fResult` form of a call whose results are converted one by one (the success is built by the caller).
+func ResultFailureOf[T any](err error) *Result[T] { return ResultFailure[T](goThrowable(err)) }
 
 // ResultOfBytes is ResultOf for a `[]byte` result, which Kotlin holds as a `[]int8`.
 func ResultOfBytes(b []byte, err error) *Result[[]int8] {
@@ -175,8 +184,9 @@ func DecodeToString(b []int8) string { return string(Bytes(b)) }
 // Throwable that the body throws is the `error` that Go gets (the values are then the zero values); a panic that is not a Throwable is not Kotlin's and goes on.
 // `recover` works here because the function that calls it is itself the one deferred.
 
-func caught(err *error) {
-	r := recover()
+func caught(err *error) { catchValue(recover(), err) }
+
+func catchValue(r any, err *error) {
 	if r == nil {
 		return
 	}
@@ -203,6 +213,59 @@ func TryErr(body func()) (err error) {
 func Try[T any](body func() T) (v T, err error) {
 	defer caught(&err)
 	return body(), nil
+}
+
+// TryCtxErr is TryErr for a `@Throws suspend` function (P-42, ADR-0030 #6): when the exception is a CancellationException and ctx is done, the error is `ctx.Err()`
+// (`context.Canceled`, `context.DeadlineExceeded`), so `errors.Is(err, context.Canceled)` holds for the Go caller. Any other exception is the error as in TryErr, and so
+// is a CancellationException of a ctx that is still live (a `withTimeout` inside the body).
+func TryCtxErr(ctx context.Context, body func()) (err error) {
+	defer func() {
+		catchValue(recover(), &err)
+		err = cancelError(ctx, err)
+	}()
+	body()
+	return nil
+}
+
+// MustCtx is Must for the wrapper of a `@Throws suspend` function called from Kotlin code of another Go package (P-42), `rt.MustCtx(ctx, func() (int, error) { return core.Fetch(ctx, n) })`
+// (Go cannot pass `ctx` and the two results of a call as the arguments of one call): an error that is the cancellation of ctx (`ctx.Err()`, which TryCtx made of the
+// CancellationException) is thrown as the CancellationException of ctx again, so the calling coroutine ends as cancelled.
+func MustCtx[T any](ctx context.Context, call func() (T, error)) T {
+	v, err := call()
+	rethrowCtx(ctx, err)
+	return v
+}
+
+// CheckCtx is Check for a `@Throws suspend` function without a result (see MustCtx).
+func CheckCtx(ctx context.Context, call func() error) { rethrowCtx(ctx, call()) }
+
+func rethrowCtx(ctx context.Context, err error) {
+	if err == nil {
+		return
+	}
+	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		if _, isThrowable := err.(Throwable); !isThrowable {
+			panic(cancelledBy(ctx))
+		}
+	}
+	panic(goThrowable(err))
+}
+
+// TryCtx is TryCtxErr for a function with one result.
+func TryCtx[T any](ctx context.Context, body func() T) (v T, err error) {
+	defer func() {
+		catchValue(recover(), &err)
+		err = cancelError(ctx, err)
+	}()
+	return body(), nil
+}
+
+// cancelError is ctx.Err() for the CancellationException err of a done ctx; any other err as it is.
+func cancelError(ctx context.Context, err error) error {
+	if t, ok := err.(Throwable); ok && isCancellation(t) && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
 }
 
 // Try2 is Try for a member with two results.

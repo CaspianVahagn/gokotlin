@@ -2,7 +2,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import go.errors.`is`
-import go.os.ModePerm
 import go.os.create
 import go.os.getenv
 import go.os.mkdirTemp
@@ -13,12 +12,7 @@ import go.path.filepath.evalSymlinksResult
 import go.path.filepath.join
 import go.path.filepath.dir
 import go.runtime.GOOS
-import go.strings.cut
 import go.strings.fields
-import go.strings.hasSuffix
-import go.strings.trimPrefix
-import go.strings.trimSuffix
-import go.strings.replace
 
 const val REQUIRED_JAVA = 25
 const val GOKOTLIN_GROUP = "com.github.CaspianVahagn.gokotlin"
@@ -37,10 +31,8 @@ fun javaMajor(home: String): Int {
     if (!isFile(release)) return 0
     for (line in readText(release).lines()) {
         if (line.startsWith("JAVA_VERSION=")) {
-            val v = trimSuffix(trimPrefix(trimPrefix(line, "JAVA_VERSION="), "\""), "\"").trim()
-            val (head, _, _) = cut(v, ".")
-            val (major, _, _) = cut(head, "-")
-            val (num, _, _) = cut(major, "+")
+            val v = line.removePrefix("JAVA_VERSION=").removePrefix("\"").removeSuffix("\"").trim()
+            val num = v.substringBefore(".").substringBefore("-").substringBefore("+")
             return num.toIntOrNull() ?: 0
         }
     }
@@ -106,7 +98,7 @@ fun downloadJdk(s: Settings): JdkChoice {
     ensureDir(jdkRoot)
     val work = mkdirTemp(jdkRoot, "download-")
     try {
-        val zip = hasSuffix(url, ".zip")
+        val zip = url.endsWith(".zip")
         val archive = join(work, if (zip) "jdk.zip" else "jdk.tar.gz")
         download(url, archive, sums[0], "Temurin JDK $REQUIRED_JAVA")
         val unpacked = join(work, "unpacked")
@@ -134,12 +126,12 @@ class JarEntry(val repo: String, val group: String, val artifact: String, val ve
 
 fun mavenBase(s: Settings, repo: String): String {
     val mirror = s.mavenUrl
-    if (mirror != null) return trimSuffix(mirror, "/")
+    if (mirror != null) return mirror.removeSuffix("/")
     return if (repo == "jitpack") JITPACK_URL else CENTRAL_URL
 }
 
 fun artifactUrl(base: String, group: String, artifact: String, version: String, suffix: String): String =
-    "$base/${replace(group, ".", "/", -1)}/$artifact/$version/$artifact-$version$suffix"
+    "$base/${group.replace(".", "/")}/$artifact/$version/$artifact-$version$suffix"
 
 fun manifestUrl(s: Settings, version: String): String = artifactUrl(mavenBase(s, "jitpack"), GOKOTLIN_GROUP, "cli", version, "-classpath.txt")
 

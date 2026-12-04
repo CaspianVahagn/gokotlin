@@ -4,22 +4,20 @@ import go.io.copy
 import go.io.multiWriter
 import go.io.readAll
 import go.net.http.Client
-import go.net.http.defaultTransport
-import go.net.http.newRequest
+import go.net.http.errUseLastResponse
 import go.os.create
 import go.os.openResult
 import go.os.remove
 import go.os.rename
 import go.os.stderr
-import go.strings.trimPrefix
-import go.time.parseDuration
+import go.time.Duration
 
 /** The result of a download: the SHA-256 of what was written. */
 class Downloaded(val sha256: String, val bytes: Long)
 
 private fun client(): Client {
     val c = Client()
-    c.timeout = parseDuration("0s") // downloads of a JDK take minutes; a stalled connection ends with the connection
+    c.timeout = Duration(0) // downloads of a JDK take minutes; a stalled connection ends with the connection
     return c
 }
 
@@ -29,7 +27,7 @@ private fun client(): Client {
  */
 fun openUrl(url: String): ReadCloser {
     if (url.startsWith("file://")) {
-        val p = trimPrefix(url, "file://")
+        val p = url.removePrefix("file://")
         val f = openResult(p).getOrNull() ?: throw GoktException("cannot read $p")
         return f
     }
@@ -77,7 +75,7 @@ fun download(url: String, dest: String, expectedSha256: String?, what: String): 
     }
     out.close()
     body.close()
-    val sum = hex(hasher.sum(listOf()))
+    val sum = hex(hasher.sum(null))
     if (expectedSha256 != null && sum != expectedSha256.lowercase()) {
         remove(part)
         throw GoktException("the checksum of $what does not match: expected $expectedSha256, got $sum (from $url); nothing was installed")
@@ -91,9 +89,10 @@ fun download(url: String, dest: String, expectedSha256: String?, what: String): 
  * at GitHub, whose `.sha256.txt` carries the checksum.
  */
 fun firstRedirect(url: String): String {
-    val req = newRequest("GET", url, null)!!
+    val c = client()
+    c.checkRedirect = { _, _ -> errUseLastResponse } // stop at the first answer: the redirect itself is what is read
     val resp = try {
-        defaultTransport!!.roundTrip(req)!! // the transport does not follow redirects (Client.CheckRedirect has no Kotlin form yet, gap in the launcher's notes)
+        c.get(url)!!
     } catch (e: GoError) {
         throw GoktException("cannot reach $url: ${e.message}")
     }
@@ -105,10 +104,10 @@ fun firstRedirect(url: String): String {
     return url
 }
 
-/** True when [url] answers a HEAD request with a status below 400 within [seconds]. Returns the status line or the error text. */
-fun probe(url: String, seconds: String): String {
+/** True when [url] answers a HEAD request with a status below 400 within [timeout]. Returns the status line or the error text. */
+fun probe(url: String, timeout: Duration): String {
     val c = Client()
-    c.timeout = parseDuration(seconds)
+    c.timeout = timeout
     return try {
         val r = c.head(url)!!
         r.body?.close()

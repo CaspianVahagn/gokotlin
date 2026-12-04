@@ -1,11 +1,12 @@
 # CI (Woodpecker, linux/arm64)
 
-The owner's CI is Woodpecker on a Raspberry Pi (ADR-0022, P-05). It runs the local gate on every push to `master` and the slow checks nightly. The pipeline files are `.woodpecker/gate.yaml` and `.woodpecker/nightly.yaml`; `.woodpecker/toolchain.sh` is the toolchain bootstrap they share. No GitHub Actions.
+The owner's CI is Woodpecker on a Raspberry Pi (ADR-0022, P-05). It runs the local gate on every push to `master` and the slow checks nightly. The pipeline files are `.woodpecker/gate.yaml`, `.woodpecker/nightly.yaml` and `.woodpecker/matrix.yaml`; `.woodpecker/toolchain.sh` is the toolchain bootstrap they share. No GitHub Actions.
 
 | What | When | File | Steps |
 |---|---|---|---|
 | The gate | every push to `master`, and a manual run | `gate.yaml` | toolchain, gofmt, rt, bind, build, goldens, e2e-modules, e2e (with interop), launcher |
 | Nightly | cron job `nightly` | `nightly.yaml` | toolchain, cli-install, gradle-plugin, release-dry-run |
+| Go version matrix | cron job `nightly` (the same job starts it) | `matrix.yaml` | per `GO_VERSION` (1.26.11, 1.27.2): toolchain, gofmt, rt, bind, goldens, e2e-modules, e2e (P-50, ADR-0034) |
 | Release | **manual**, from the owner's machine (`docs/release.md`) | none | see "Releases" below |
 | IntelliJ plugin tests | **local only** | none | owner decision 3; the IDE download is several GB and its GUI checks are manual (`docs/ide.md`) |
 
@@ -105,7 +106,7 @@ If a push run on the Pi exceeds about 30 min, move the goldens or the launcher c
 
 ## Known differences and open points
 
-- The local Go is a custom build (`go1.27.2-X:nodwarf5`); CI uses the official `golang:1.27.2` image. The Go version matrix is P-50.
+- The local Go is a custom build (`go1.27.2-X:nodwarf5`, Q9: no effect on the goldens); CI uses the official `golang:1.27.2` image (the gate) and the images of the matrix.
 - Debug goldens (Delve) on linux/arm64 are untested (ADR-0022 expects `//line` differences). Recorded as Q392.
 - The mise installer is `curl | sh` from mise.run, pinned by version but not checksummed (Q397).
 - Gradle's Kotlin daemon heap flag is passed but its process was not observed (see Runner).
@@ -118,3 +119,14 @@ If a push run on the Pi exceeds about 30 min, move the goldens or the launcher c
   CI=woodpecker GOKT_STRICT_SKIP=1 sh -e -c '. ./.woodpecker/toolchain.sh && mise exec -- ./gradlew -Dorg.gradle.jvmargs=-Xmx2g -Pkotlin.daemon.jvmargs=-Xmx2g --max-workers=2 goldenTest'
   ```
   The golang image has Go and gofmt on `PATH`; the local `go` and the Delve in `$(go env GOPATH)/bin` do the same job.
+
+## Go version matrix (P-50, ADR-0034)
+
+Supported: Go 1.26 or newer; tested: the two newest minors, latest patch each, no tip and no release candidates. `matrix.yaml` runs one workflow per entry of `GO_VERSION` with `GOTOOLCHAIN=local` (an older `go` would otherwise download the newest toolchain and test it twice). The `go` line of every module is `go 1.26`. The first step asserts that `go env GOVERSION` is the requested version.
+
+- **Binding goldens** are one set per minor: `bind/testdata/go1.26/`, `bind/testdata/go1.27/`. `go test ./...` in `bind` reads the set of the running Go and fails with the list of supported minors on any other.
+- **A Go release** (patch: nothing to do, the goldens record only major.minor): update the `GO_VERSION` list and the image tag in `gate.yaml`. **A new minor**: install it, `cd bind && go test ./internal/app -update` creates `testdata/go1.<minor>/` after you add the minor to `supportedMinors` (`bind/internal/app/app_test.go`); review the diff of the standard library API; drop the oldest minor (directory, `supportedMinors`, `GoVersionCheck.MIN_MINOR`, the `go` lines, docs) when the range moves.
+- **Updating one set** after a change of `bind`: run `cd bind && go test ./internal/app -update` once with each supported toolchain (`GOTOOLCHAIN=local PATH=<go1.26 bin>:$PATH`) and review both diffs.
+- **Local reproduction** (no Pi needed): unpack the official archive of the other minor into an empty directory, put its `bin` first on `PATH`, set `GOTOOLCHAIN=local`, and run the commands of the matrix steps (`cd rt && go vet ./... && go test -race ./...`, `cd bind && go vet ./... && go test ./...`, `./gradlew goldenTest`, `./gradlew e2eTest interopTest`).
+- Not run on the Pi yet (Q421): the owner's first nightly records the arm64 timing.
+- Out of scope: Delve per version (the debug goldens run in the gate, with the newest minor).

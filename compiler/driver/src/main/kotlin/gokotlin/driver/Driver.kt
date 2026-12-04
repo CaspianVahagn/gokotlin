@@ -33,8 +33,8 @@ class CompileResult(
 /** Where one Kotlin package is generated (S8-02): the Go [importPath] others use, the package clause [name] and the output directory [dir]. */
 class PackageTarget(val importPath: String, val name: String, val dir: Path)
 
-/** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md). */
-enum class LinePaths { RELATIVE, ABSOLUTE }
+/** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md); [NONE] writes none (`gokt export --no-line`, P-44, ADR-0030 #11). */
+enum class LinePaths { RELATIVE, ABSOLUTE, NONE }
 
 /**
  * P-60: `import go.compress.nosuch.newReader as r` or a qualified `go.nosuch.f()` whose package the binder did not bind leaves the frontend with `Unresolved reference 'go'` (an import) or `Function invocation 'go(...)' expected` (a call) at the
@@ -70,8 +70,9 @@ object Driver {
      * package and `go build` leaves out; two sources that would produce the same file name are an error.
      * [exportCheck] (P-37, ADR-0030 #3): the program is a library whose exported Go names are a promise; an exported overload or an exported name that the compiler had to number
      * (`Show_Int`, `Counter_2`) is an error with `@GoName` as the fix. Off for a normal build (the mangling stays, no error).
+     * [marksDir] (P-43): where [MARKS_FILE] is written when the packages have `internal` or `protected` exports (`gen/` of the project; default [outDir]).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }
@@ -93,7 +94,8 @@ object Driver {
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics)
         Phases.run(fe.irModule, ctx)
-        val goFiles = if (diagnostics.hasErrors) emptyList() else IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck).generate(fe.userFiles)
+        val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck)
+        val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)
         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
 
         if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
@@ -108,7 +110,7 @@ object Driver {
             val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
             return shown.toString().replace('\\', '/')
         }
-        val printer = Printer(LineDirectivePolicy.onChange(::linePath))
+        val printer = Printer(if (linePaths == LinePaths.NONE) LineDirectivePolicy.None else LineDirectivePolicy.onChange(::linePath))
         val written = ArrayList<Path>()
         val gofmt = Gofmt(env = env)
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
@@ -124,7 +126,28 @@ object Driver {
             Files.writeString(target, text)
             written.add(target)
         }
+        if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
+    }
+
+    /** The name of the sidecar that tells `gokt-api` which exported names are `internal` or `protected` (P-43); it lives next to the generated packages and is copied into an exported tree (P-44). */
+    const val MARKS_FILE = ".gokt-marks"
+
+    /**
+     * Writes `<outDir>/.gokt-marks`: one line `<mark> <package directory relative to outDir> <Go name>` per internal / protected export (`internal shapes Counter.Hidden`), sorted;
+     * nothing is written when there are none (a library of one package has none). The file is Go-side input of `gokt-api`, which has no Kotlin to ask.
+     */
+    private fun writeMarks(outDir: Path, marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>, packages: (String) -> PackageTarget) {
+        if (marks.isEmpty()) return
+        val text = buildString {
+            appendLine("# gokt api marks v1: <internal|protected> <package directory> <Go name>; read by gokt api-dump / api-check")
+            for (m in marks) {
+                val dir = outDir.toAbsolutePath().normalize().relativize(packages(m.kotlinPackage).dir.toAbsolutePath().normalize()).toString().replace('\\', '/').ifEmpty { "." }
+                appendLine("${m.mark} $dir ${m.name}")
+            }
+        }
+        Files.createDirectories(outDir)
+        Files.writeString(outDir.resolve(MARKS_FILE), text)
     }
 
     /**

@@ -1,5 +1,6 @@
 package gokotlin.tests
 
+import gokotlin.cli.Cli
 import gokotlin.cli.Gokt
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -26,6 +27,7 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
     fun runProject(dir: Path): CaseResult {
         val name = dir.name
         missingModule(dir)?.let { return CaseResult(name, Status.SKIP, null, "skip", it) }
+        if (!Files.isDirectory(dir.resolve("src"))) return pureGo(dir)
         val log = ByteArrayOutputStream()
         val err = PrintStream(log, true)
         val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin"))
@@ -38,6 +40,10 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
 
         if (determinism) deterministic(dir, kotlinTests, err, log)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "determinism", it) }
 
+        apiCheck(dir)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "api", it) }
+        val exportTree = Files.isRegularFile(dir.resolve("export.out"))
+        if (exportTree) exportStep(dir)?.let { return CaseResult(name, Status.FAIL, FailKind.GOLDEN_DIFF, "export", it) }
+
         if (kotlinTests) {
             val t = GoTool.exec(dir, "go", "test", "-race", "-count=1", "-v", "./...")
             val output = t.stdout + t.stderr
@@ -49,6 +55,7 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         }
 
         val hasGoTests = Files.list(dir).use { s -> s.anyMatch { it.fileName.toString().endsWith("_test.go") } }
+        if (exportTree && !hasGoTests) return CaseResult(name, Status.PASS, null, "export")
         if (hasGoTests) {
             val t = GoTool.exec(dir, "go", "test", "-race", "-count=1", "./...")
             return if (t.exit == 0) CaseResult(name, Status.PASS, null, "go test") else CaseResult(name, Status.FAIL, FailKind.RUNTIME, "go test", t.stdout + t.stderr)
@@ -64,6 +71,124 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         val w = want.lines(); val g = got.lines()
         val i = (0 until minOf(w.size, g.size)).firstOrNull { w[it] != g[it] } ?: minOf(w.size, g.size)
         return CaseResult(name, Status.FAIL, FailKind.STDOUT_DIFF, "stdout", "first difference at line ${i + 1}:\n  expected: ${w.getOrNull(i) ?: "<end>"}\n  actual:   ${g.getOrNull(i) ?: "<end>"}")
+    }
+
+    /**
+     * P-44: a project without Kotlin sources is a pure Go module (the consumer of an exported library, tests/interop/consumer). It is built and tested exactly as a Go developer without
+     * a JDK would: `JAVA_HOME` unset and no `java` on `PATH` ([JdkFree]); the step fails when a JDK tool is still reachable, so that it cannot pass by accident on a machine where it finds one.
+     */
+    private fun pureGo(dir: Path): CaseResult {
+        val name = dir.name
+        val scratch = Files.createTempDirectory("gokt-nojdk")
+        try {
+            val path = JdkFree.withoutJava(System.getenv("PATH").orEmpty(), scratch)
+            JdkFree.reachable(path)?.let { return CaseResult(name, Status.FAIL, FailKind.RUNTIME, "no jdk", "the JDK-less step can still reach $it: java must not be on PATH") }
+            val env = mapOf("PATH" to path)
+            val unset = setOf("JAVA_HOME", "JDK_HOME", "JAVA_TOOL_OPTIONS")
+            val fmt = GoTool.exec(dir, env, unset, "gofmt", "-l", ".")
+            if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return CaseResult(name, Status.FAIL, FailKind.GOFMT, "gofmt", "gofmt -l lists:\n${fmt.stdout}${fmt.stderr}")
+            val vet = GoTool.exec(dir, env, unset, "go", "vet", "./...")
+            if (vet.exit != 0) return CaseResult(name, Status.FAIL, FailKind.VET, "go vet", vet.stdout + vet.stderr)
+            val t = GoTool.exec(dir, env, unset, "go", "test", "-race", "-count=1", "./...")
+            return if (t.exit == 0) CaseResult(name, Status.PASS, null, "go test (no jdk)") else CaseResult(name, Status.FAIL, FailKind.RUNTIME, "go test", t.stdout + t.stderr)
+        } finally { scratch.toFile().deleteRecursively() }
+    }
+
+    /**
+     * P-44: the file `export.out` of a library project names (relative to the project) the committed tree that `gokt export` wrote from it. The tree must be what an export writes now
+     * (`export --check`), two exports must be byte-identical, every `.go` file must start with the generated-code comment, no import path may contain `gen/`, `--no-line` must remove
+     * every `//line`, and the tree must be gofmt-clean and vet-clean (with `rt` resolved to the checkout, as the consumers of the repository do). Null when everything holds.
+     */
+    private fun exportStep(dir: Path): String? {
+        val tree = dir.resolve(Files.readString(dir.resolve("export.out")).trim()).normalize()
+        val check = gokt(dir, "export", "--out", tree.toString(), "--check")
+        if (check.first != 0) return "gokt export --check: ${tree.fileName} is stale (run gokt export --out ${dir.relativize(tree)}):\n${check.second}${check.third}"
+        val a = Files.createTempDirectory("gokt-export-a"); val b = Files.createTempDirectory("gokt-export-b"); val c = Files.createTempDirectory("gokt-export-c")
+        try {
+            for ((to, extra) in listOf(a to emptyList(), b to emptyList(), c to listOf("--no-line"))) {
+                val r = gokt(dir, "export", "--out", to.toString(), *extra.toTypedArray())
+                if (r.first != 0) return "gokt export failed:\n${r.second}${r.third}"
+            }
+            val first = files(a); val second = files(b)
+            if (first.keys != second.keys) return "two exports wrote different files: ${(first.keys - second.keys) + (second.keys - first.keys)}"
+            first.keys.firstOrNull { !first.getValue(it).contentEquals(second.getValue(it)) }?.let { return "$it differs between two exports of the same sources" }
+            for ((rel, bytes) in first) if (rel.endsWith(".go") && !bytes.decodeToString().startsWith("// Code generated by gokotlin. DO NOT EDIT.")) return "$rel does not start with the generated-code comment"
+            for ((rel, bytes) in first) if (rel.endsWith(".go") && Regex("""^\s*"[^"]*/gen/[^"]*"\s*$""", RegexOption.MULTILINE).containsMatchIn(bytes.decodeToString())) return "$rel imports a path with gen/"
+            if (first.entries.none { it.key.endsWith(".go") && "\n//line " in it.value.decodeToString() }) return "the default export has no //line comments"
+            files(c).entries.firstOrNull { it.key.endsWith(".go") && "//line " in it.value.decodeToString() }?.let { return "${it.key} has a //line comment although the export was made with --no-line" }
+            // vet needs rt: a copy of the tree whose go.mod replaces it with the checkout
+            val vetDir = Files.createTempDirectory("gokt-export-vet")
+            try {
+                copyTree(a, vetDir)
+                val rt = bindDir.toAbsolutePath().resolveSibling("rt")
+                Files.writeString(vetDir.resolve("go.mod"), Files.readString(vetDir.resolve("go.mod")) + "\nreplace ${GoldenRunner.RT_MODULE} => $rt\n")
+                val fmt = GoTool.exec(vetDir, "gofmt", "-l", ".")
+                if (fmt.exit != 0 || fmt.stdout.isNotBlank()) return "gofmt -l of the exported tree lists:\n${fmt.stdout}${fmt.stderr}"
+                val vet = GoTool.exec(vetDir, "go", "vet", "./...")
+                if (vet.exit != 0) return "go vet ./... of the exported tree:\n${vet.stdout}${vet.stderr}"
+            } finally { vetDir.toFile().deleteRecursively() }
+        } finally { listOf(a, b, c).forEach { it.toFile().deleteRecursively() } }
+        return null
+    }
+
+    private fun files(root: Path): Map<String, ByteArray> = Files.walk(root).use { s ->
+        s.filter { Files.isRegularFile(it) }.sorted().toList().associate { root.relativize(it).toString() to Files.readAllBytes(it) }
+    }
+
+    /** `gokt <args>` in [cwd] in process: (exit code, stdout, stderr); the bind module is the runner's. */
+    private fun gokt(cwd: Path, vararg args: String): Triple<Int, String, String> {
+        val out = ByteArrayOutputStream(); val err = ByteArrayOutputStream()
+        val code = Cli.execute(args.toList(), cwd, PrintStream(out, true), PrintStream(err, true), env = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString()))
+        return Triple(code, out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
+    }
+
+    /**
+     * P-43: a project with a committed `api.txt` must still have exactly that Go surface (`gokt api-check --strict`). Every directory `api-negative/<variant>/` is the project with the
+     * Kotlin files below it replaced; its `api-check` must fail (exit 1) and print exactly the `-` / `+` lines of `<variant>/expected.diff`; with a file `additive` in the variant the
+     * check must pass without `--strict` (still printing the lines) and fail with it. Null when everything holds, else the reason.
+     */
+    private fun apiCheck(dir: Path): String? {
+        if (!Files.isRegularFile(dir.resolve("api.txt"))) return null
+        val (code, out, err) = gokt(dir, "api-check", "--strict")
+        if (code != 0) return "gokt api-check --strict failed (exit $code); run gokt api-dump if the change is intended:\n$out$err"
+        val variants = dir.resolve("api-negative")
+        if (!Files.isDirectory(variants)) return null
+        for (v in Files.list(variants).use { s -> s.filter { Files.isDirectory(it) }.sorted().toList() }) {
+            val copy = Files.createTempDirectory("gokt-api-negative")
+            try {
+                copyProject(dir, copy)
+                copyTree(v.resolve("src"), copy.resolve("src"))
+                val additive = Files.exists(v.resolve("additive"))
+                val want = Files.readAllLines(v.resolve("expected.diff")).filter { it.isNotBlank() }
+                fun diffLines(text: String) = text.lines().filter { it.startsWith("- ") || it.startsWith("+ ") }
+                val loose = gokt(copy, "api-check")
+                val strict = gokt(copy, "api-check", "--strict")
+                for ((label, r) in listOf("" to loose, " --strict" to strict)) {
+                    val got = diffLines(r.second + r.third)
+                    if (got != want) return "variant ${v.fileName}: api-check$label printed\n${got.joinToString("\n")}\nexpected (expected.diff)\n${want.joinToString("\n")}\n${r.third}"
+                }
+                if (strict.first != 1) return "variant ${v.fileName}: api-check --strict exited ${strict.first}, expected 1"
+                if (loose.first != (if (additive) 0 else 1)) return "variant ${v.fileName}: api-check exited ${loose.first}, expected ${if (additive) 0 else 1}"
+            } finally { copy.toFile().deleteRecursively() }
+        }
+        return null
+    }
+
+    /** The project without `gen/`, `build/` and its negative variants, the relative `replace` targets of `go.mod` made absolute (the copy lives elsewhere). */
+    private fun copyProject(from: Path, to: Path) {
+        for (e in Files.list(from).use { s -> s.toList() }) {
+            if (e.fileName.toString() in setOf("gen", "build", "api-negative")) continue
+            if (e.fileName.toString() == "go.mod") {
+                Files.writeString(to.resolve("go.mod"), Regex("""=>\s+(\.\.?/\S*)""").replace(Files.readString(e)) { m -> "=> " + from.resolve(m.groupValues[1]).normalize() })
+            } else copyTree(e, to.resolve(e.fileName.toString()))
+        }
+    }
+
+    private fun copyTree(from: Path, to: Path) {
+        Files.walk(from).use { s -> s.forEach { src ->
+            val dst = to.resolve(from.relativize(src).toString())
+            if (Files.isDirectory(src)) Files.createDirectories(dst) else { Files.createDirectories(dst.parent); Files.copy(src, dst, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+        } }
     }
 
     /** Builds [dir] a second time (`--no-cache`) and compares `gen/` byte for byte with the first build (S6.7, DoD 6); null when identical, else the first difference. */
@@ -83,9 +208,10 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
     /** The reason to skip: a module of go.mod (other than the local rt) that is not in the module cache. */
     private fun missingModule(dir: Path): String? {
         val cache = GoTool.exec(dir, "go", "env", "GOMODCACHE").stdout.trim()
+        val replaced = Files.readAllLines(dir.resolve("go.mod")).map { it.trim().removePrefix("replace").trim() }.filter { "=>" in it }.map { it.substringBefore("=>").trim().substringBefore(' ') }.toSet()
         for (line in Files.readAllLines(dir.resolve("go.mod")).map { it.trim().removePrefix("require").trim() }) {
             val parts = line.split(Regex("\\s+"))
-            if (parts.size < 2 || !parts[1].startsWith("v") || parts[0] == GoldenRunner.RT_MODULE) continue
+            if (parts.size < 2 || !parts[1].startsWith("v") || parts[0] == GoldenRunner.RT_MODULE || parts[0] in replaced) continue
             val escaped = parts[0].map { if (it.isUpperCase()) "!" + it.lowercaseChar() else it.toString() }.joinToString("")
             if (!Files.isDirectory(Path.of(cache, "$escaped@${parts[1]}"))) {
                 return "${parts[0]}@${parts[1]} is not in the Go module cache ($cache) and the e2e runs are offline: run `go mod download ${parts[0]}` once"

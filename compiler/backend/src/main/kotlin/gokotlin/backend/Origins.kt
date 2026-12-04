@@ -95,4 +95,10 @@ object GoktOrigins {
 
     /** A [TEST_ENTRY] of an `@Ignore` test: the body is empty and IrToGo prints `t.Skip("ignored")`. */
     val TEST_IGNORED = IrDeclarationOriginImpl("GOKT_TEST_IGNORED")
+
+    /**
+     * A variant that [gokotlin.backend.lower.GoOverloadsLowering] made for a `@GoOverloads` function (P-38): a function of the same parent, named after the function and the
+     * number of its parameters (`parseUser1`), whose body calls the function without the arguments it leaves out. The naming pass tells a clash with it from the others.
+     */
+    val GO_OVERLOAD = IrDeclarationOriginImpl("GOKT_GO_OVERLOAD")
 }

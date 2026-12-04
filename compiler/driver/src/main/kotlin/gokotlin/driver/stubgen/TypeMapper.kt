@@ -64,15 +64,19 @@ class TypeMapper(
     /** The type parameters in scope: a `typeparam` reference is one of them. */
     var typeParams: Set<String> = emptySet()
 
+    /** P-26: the type parameters that a Kotlin signature writes as their core type (`S ~[]E` is `List<E>`): a reference to one is the mapped core type. */
+    var substitutions: Map<String, TypeRef> = emptyMap()
+
     private fun std(name: String, qualifier: String = "kotlin"): String = if (name in shadowed) "$qualifier.$name" else name
 
     fun map(t: TypeRef, pos: Pos): String = when (t.kind) {
         "basic" -> basic(t.name)
         "named" -> named(t, pos)
-        "typeparam" -> NameMapper.escape(t.name)
+        "typeparam" -> substitutions[t.name]?.let { map(it, pos) } ?: NameMapper.typeParam(t.name)
         "pointer" -> pointer(t, pos)
         "slice" -> slice(t, pos)
-        "array" -> "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
+        // P-47: `[N]byte` and the arrays of the primitives that need no conversion are copied: a `List<T>` in Kotlin ([conv] says how), the other arrays stay `Array<T>` (and a call that needs one is reported)
+        "array" -> if (arrayToken(t) != "!") "${std("List", "kotlin.collections")}<${if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.ELEMENT)}>" else "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
         "map" -> {
             val kind = if (pos == Pos.FIELD) "MutableMap" else "Map"
             "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.ELEMENT)}, ${map(t.elem!!, Pos.ELEMENT)}>"
@@ -121,6 +125,11 @@ class TypeMapper(
             "comparable" -> std("Any")
             else -> throw Unmappable("predeclared type '${t.name}'")
         }
+        // P-80: a Go iterator is a Kotlin `Sequence` (ADR-0023: `Sequence<T>` is `iter.Seq[T]`); `iter.Seq2[K, V]` yields `Pair<K, V>`
+        if (isIterator(t)) {
+            val args = t.args.map { map(it, Pos.ELEMENT) }
+            return "${std("Sequence", "kotlin.sequences")}<${if (args.size == 2) "${std("Pair")}<${args[0]}, ${args[1]}>" else args[0]}>"
+        }
         val decl = index.type(t.pkg, t.name)
         if (decl == null) opaque.add(t.pkg, t.name, t.args.size)
         val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.ELEMENT) }
@@ -155,6 +164,20 @@ class TypeMapper(
         // a `[]byte` is `List<Byte>` (S5-07: the `[]int8` that `String.encodeToByteArray()` and `ByteArray.decodeToString()` work on), not `List<UByte>`
         val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.ELEMENT)
         return "${std(kind, "kotlin.collections")}<$elem>"
+    }
+
+    /**
+     * P-47: `bytes[N]` for `[N]byte`, `arr[N]` for an array of a primitive type that Kotlin has as it is (`[4]int64`), else `!`. Kotlin holds the array as a `List<T>`, a copy of its elements:
+     * a result is sliced from a temporary, a parameter is the Go conversion `[N]T(list)` (a list shorter than N panics, a longer one is cut).
+     */
+    private fun arrayToken(t: TypeRef): String {
+        val e = t.elem!!
+        val n = t.len ?: return "!"
+        return when {
+            isByte(e) -> "bytes[$n]"
+            e.kind == "basic" && conv(e).isEmpty() -> "arr[$n]"
+            else -> "!"
+        }
     }
 
     private fun isByte(t: TypeRef): Boolean = t.kind == "basic" && (t.name == "uint8" || t.name == "byte")
@@ -193,7 +216,9 @@ class TypeMapper(
             val e = t.elem!!
             when {
                 e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty() -> index.type(e.pkg, e.name).let { d -> if (d == null || d.kind == "struct") "" else "!" }
-                e.kind == "basic" || e.kind == "slice" -> if (conv(e).isEmpty()) "" else "!"
+                // P-47: `*int32` (`atomic.AddInt32`) has no Kotlin form (`Int?` is a `*int`): `!*int32` names the reason in the diagnostic
+                e.kind == "basic" -> conv(e).let { if (it.isEmpty()) "" else "!*" + e.name }
+                e.kind == "slice" -> if (conv(e).isEmpty()) "" else "!"
                 // `*T` of a generic type (`atomic.Pointer[T].Load`): the nullable `T?`, the same Go type for a `T` that is not a struct (a class argument is reported at the call, Q159)
                 e.kind == "typeparam" -> ""
                 else -> "!"
@@ -212,29 +237,38 @@ class TypeMapper(
         "map" -> if (conv(t.key!!).isEmpty() && conv(t.elem!!).isEmpty()) "" else "!"
         "chan" -> if (conv(t.elem!!).isEmpty()) "" else "!"
         "func" -> funcConv(t)
-        "array" -> "!"
-        "interface", "struct", "typeparam" -> ""
+        "array" -> arrayToken(t)
+        "typeparam" -> substitutions[t.name]?.let(::conv) ?: ""
+        "interface", "struct" -> ""
         else -> "!"
     }
 
     /**
      * A Go function type: `""` when Kotlin's function type is the same Go type, `fn:<params>><result>` (P-65) when a Kotlin lambda needs a wrapper (`http.Client.CheckRedirect`,
-     * `func(req *Request, via []*Request) error`): one token per parameter separated by `;`, then `>` and the token of the result. A parameter may be an `error` or a `[]byte`, the
-     * result an `error`; the wrapper converts the Go values that Go passes to the Kotlin ones and the result back. Anything else is `!`.
+     * `func(req *Request, via []*Request) error`): one token per parameter separated by `;`, then `>` and the token of the result. A parameter may be an `error` or a `[]byte`, a result an `error`
+     * or a `[]byte`; two or three results (P-47, a `Pair` / `Triple` in Kotlin) are separated by `;` as well (`fn:>;error`). The wrapper converts the Go values that Go passes to the Kotlin ones
+     * and the results back. Anything else is `!`.
      */
     private fun funcConv(t: TypeRef): String {
-        if (t.results.size > 1 || t.variadic) return "!"
+        if (t.results.size > 3 || t.variadic) return "!"
         val ps = t.params.map { conv(it.type) }
         val rs = t.results.map { conv(it.type) }
-        if (ps.all { it.isEmpty() } && rs.all { it.isEmpty() }) return ""
-        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" }) return "!"
+        // two or three results are a `Pair` / `Triple` in Kotlin: the function value always needs the wrapper (P-47)
+        if (t.results.size < 2 && ps.all { it.isEmpty() } && rs.all { it.isEmpty() }) return ""
+        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" && it != "bytes" }) return "!"
         return "fn:" + ps.joinToString(";") + ">" + rs.joinToString(";")
     }
 
+    /** `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80). */
+    private fun isIterator(t: TypeRef): Boolean = t.pkg == "iter" && ((t.name == "Seq" && t.args.size == 1) || (t.name == "Seq2" && t.args.size == 2))
+
     private fun named(t: TypeRef): String {
         if (t.pkg.isEmpty()) return if (t.name == "error") "error" else ""
+        // P-80: `Sequence<V>` is the Go `iter.Seq[V]` itself (no conversion) when the element needs none; `iter.Seq2[K, V]` is converted to and from `iter.Seq[*rt.Pair[K, V]]` (`seq2`)
+        if (isIterator(t)) return if (t.args.any { conv(it).isNotEmpty() }) "!" else if (t.name == "Seq2") "seq2" else ""
         if (t.args.isNotEmpty()) return "!"
-        val decl = index.type(t.pkg, t.name) ?: return "!"
+        // P-47: a type of a package that is not bound (it is not reached by the transitive binding either): `!?pkg.Name` names it in the diagnostic
+        val decl = index.type(t.pkg, t.name) ?: return "!?${t.pkg}.${t.name}"
         return when (decl.kind) {
             "struct" -> "val"
             "alias" -> decl.underlying?.let(::conv) ?: "!"

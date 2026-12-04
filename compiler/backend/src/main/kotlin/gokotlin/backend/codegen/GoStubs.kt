@@ -30,6 +30,8 @@ class GoStub(
     /** One conversion per Go parameter, `""` when none is needed (see `GoName.params`). */
     val params: List<String>,
     val returns: List<String>,
+    /** One token per Go type parameter (see `GoName.typeParams`), empty when all are plain. */
+    val typeParams: List<String> = emptyList(),
 ) {
     companion object {
         private const val GO_NAME = "gokotlin.GoName"
@@ -58,7 +60,7 @@ class GoStub(
             fun str(name: String) = arg(name) as? String ?: ""
             fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
             return GoStub(
-                str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"),
+                str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"), list("typeParams"),
             )
         }
 
@@ -110,4 +112,22 @@ object GoImplements {
 
     /** The Go interfaces (stub interfaces) among the direct supertypes of [c]. */
     fun interfaces(c: IrClass): List<IrClass> = c.superTypes.mapNotNull { t -> TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) } }
+
+    /**
+     * The Go interfaces that [c] has to satisfy by itself (P-46): the direct ones and those reached through Kotlin interfaces, which have no methods of their own
+     * struct. With [viaSuperclass] the ones of its superclasses count too: those are what the assertion `var _ io.Writer = (*Loud)(nil)` names.
+     */
+    fun reachable(c: IrClass, viaSuperclass: Boolean = false): List<IrClass> {
+        val out = LinkedHashSet<IrClass>()
+        fun walk(k: IrClass) {
+            for (t in k.superTypes) {
+                val go = TypeMapper.goClass(t)
+                if (go != null) { if (GoStub.isInterface(go)) out += go; continue }
+                val u = TypeMapper.userClass(t) ?: continue
+                if (u.kind == ClassKind.INTERFACE || viaSuperclass) walk(u)
+            }
+        }
+        walk(c)
+        return out.toList()
+    }
 }

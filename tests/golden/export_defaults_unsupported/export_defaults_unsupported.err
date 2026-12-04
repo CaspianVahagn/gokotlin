@@ -1,0 +1,10 @@
+export_defaults_unsupported.kt:7:5: error: @GoOverloads on `read` is not supported: it is a member of an interface (the implementers would need the variants too)
+export_defaults_unsupported.kt:12:10: error: @GoOverloads on `load` is not supported: it is a member of an open or abstract class
+export_defaults_unsupported.kt:17:5: error: @GoOverloads on a constructor of `Shape` is not supported: it is a constructor of an open or abstract class
+export_defaults_unsupported.kt:22:5: error: @GoOverloads on a constructor of `Pair2` is not supported: it is a constructor of a generic class
+export_defaults_unsupported.kt:29:5: error: @GoOverloads on a constructor of `Level` is not supported: it is a constructor of an object, companion, enum, interface, inner or value class
+export_defaults_unsupported.kt:33:9: warning: @GoOverloads on `hidden` has no effect: the variants are exported only when the function is (public)
+export_defaults_unsupported.kt:36:10: warning: @GoOverloads on `shared` has no effect: the variants are exported only when the function is (public)
+export_defaults_unsupported.kt:39:1: warning: @GoOverloads on `plain` has no effect: it has no default parameter at the end of its parameter list
+export_defaults_unsupported.kt:42:1: error: @GoOverloads on `first` is not supported: it is a generic function
+export_defaults_unsupported.kt:45:9: error: @GoOverloads on `fetch` is not supported: it is a suspend function (P-42)

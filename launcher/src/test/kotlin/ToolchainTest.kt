@@ -32,7 +32,7 @@ class ToolchainTest {
     fun `GOKT_JAVA_HOME that is not a JDK 25 is an error, not a silent fallback`() {
         val s = Settings(tempDir(), true, null, null, fakeJdk("21.0.1"), null)
         val e = assertFailsWith<GoktException> { findJdk(s) }
-        assertTrue((e.message ?: "").contains("is not a JDK 25 or newer"))
+        assertTrue(e.message!!.contains("is not a JDK 25 or newer"))
         val ok = findJdk(Settings(tempDir(), true, null, null, fakeJdk("25.0.5"), null))!!
         assertEquals("GOKT_JAVA_HOME", ok.source)
     }
@@ -44,7 +44,7 @@ class ToolchainTest {
         val found = findJdk(s)
         if (found == null) {
             val e = assertFailsWith<GoktException> { ensureJdk(s) }
-            assertTrue((e.message ?: "").contains("downloads are off"))
+            assertTrue(e.message!!.contains("downloads are off"))
         }
     }
 
@@ -81,7 +81,7 @@ class ToolchainTest {
     @Test
     fun `the project version is the plugin line of build_gradle_kts, else the version of this gokt`() {
         val root = tempDir()
-        writeText(join(root, "go.mod"), "module example.com/p\n\ngo 1.27\n")
+        writeText(join(root, "go.mod"), "module example.com/p\n\ngo 1.26\n")
         assertEquals(GOKT_VERSION, versionFor(root), "no build.gradle.kts")
         writeText(join(root, "build.gradle.kts"), "plugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"v9.8.7\"\n}\n")
         assertEquals("v9.8.7", pinnedVersion(root))

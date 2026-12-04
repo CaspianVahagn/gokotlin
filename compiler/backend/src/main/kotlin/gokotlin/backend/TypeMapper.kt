@@ -110,6 +110,17 @@ object TypeMapper {
     /** True when the Go type of the non-null type [u] has a nil (a class, interface, `Any`, a nullable type, a collection): its `u?` is the same Go type; otherwise `u?` is the box `*T`. */
     fun hasNil(u: IrType): Boolean = isNilable(u) || isCollection(u)
 
+    /**
+     * The Go type argument for a Kotlin type argument [type] of a Go generic whose `typeParams` token is [token] (P-26): a class is its pointer `*Config` (what Kotlin holds, right where the Go
+     * signature uses the parameter bare), the struct `Config` for `*` (the parameter is used only as `*T`), null for `!` (both uses).
+     */
+    fun goTypeArgument(type: IrType, token: String): GoType? {
+        val go = typeArgument(type) ?: return null
+        if (token == "*" && isInterface(type)) return null
+        if (go is GoType.Pointer && classOf(type) != null) return when (token) { "*" -> go.elem; "!" -> null; else -> go }
+        return go
+    }
+
     /** `Unit` as a type argument is `struct{}` (D9); anything else as the plain mapping. */
     fun typeArgument(type: IrType): GoType? = if (isUnit(type)) GoType.Struct() else map(type)
 
@@ -314,7 +325,8 @@ object TypeMapper {
         val c = goClass(type) ?: return null
         val stub = GoStub.of(c) ?: return null
         val qualifier = goQualifier.get() ?: return null
-        val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        // P-26 (Q159): a class argument is the struct where the Go type uses the parameter only as `*T` (`atomic.Pointer[Config]`), the pointer where it uses it bare; a mixed use has no form
+        val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.mapIndexed { i, a -> goTypeArgument((a as? IrTypeProjection)?.type ?: return null, stub.typeParams.getOrNull(i).orEmpty()) ?: return null }
         val named = GoType.Named(qualifier(stub.pkg), stub.name, targs)
         return when {
             GoStub.isInterface(c) -> named

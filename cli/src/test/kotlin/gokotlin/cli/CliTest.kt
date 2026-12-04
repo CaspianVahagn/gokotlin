@@ -75,7 +75,7 @@ class CliTest {
 
     @Test
     fun `fun main in two packages is an error that lists both files, and packages that use each other are reported (S8-02)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.27\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("A.kt"), "package a\n\nfun main() { println(1) }\n")
         Files.writeString(src.resolve("B.kt"), "package b\n\nfun main() { println(2) }\n")
@@ -94,19 +94,22 @@ class CliTest {
     }
 
     @Test
-    fun `extending an open class of another package is a diagnostic, not wrong Go (S8-02)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/open\n\ngo 1.27\n")
+    fun `extending an open class of another package builds, the base is exported and linked through SetBaseSelf (S8-02 limit lifted, P-41)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/open\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Base.kt"), "package lib\n\nopen class Base { open fun hi(): String = \"base\" }\n")
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport lib.Base\n\nclass Sub : Base() { override fun hi(): String = \"sub\" }\n\nfun main() { println(Sub().hi()) }\n")
         val log = Captured()
-        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
-        assertTrue(log.toString().contains("Main.kt:5:1: error: unsupported: Sub extends or implements Base of another Kotlin package"), log.toString())
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        val lib = Files.readString(dir.resolve("gen/lib/Base.go"))
+        assertTrue(lib.contains("func InitBase(") && lib.contains("func SetBaseSelf("), lib)
+        val main = Files.readString(dir.resolve("gen/cmd/app/Main.go"))
+        assertTrue(main.contains("lib.SetBaseSelf(&s.BaseBase, s)") && main.contains("lib.InitBase(&s.BaseBase)"), main)
     }
 
     @Test
     fun `GoBlankImport of an unknown package is a diagnostic and a known one is an underscore import (ADR-0013)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/blank\n\ngo 1.27\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/blank\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "@file:GoBlankImport(\"example.org/nope/driver\")\n\nimport gokotlin.GoBlankImport\n\nfun main() { println(\"x\") }\n")
         val log = Captured()
@@ -120,7 +123,7 @@ class CliTest {
 
     @Test
     fun `an object of another package can be tested in a when, its Go type is exported in a multi-package project (P-14)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.27\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/obj\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n\nobject Other : R\n")
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n    Other -> \"other\"\n}\n\nfun main() { println(show(None) + show(Ok(1)) + show(Other)) }\n")
@@ -155,7 +158,7 @@ class CliTest {
 
     @Test
     fun `two files with fun main are listed`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.27\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("A.kt"), "fun main() { println(1) }\n")
         Files.writeString(src.resolve("B.kt"), "fun main() { println(2) }\n")
@@ -166,7 +169,7 @@ class CliTest {
 
     @Test
     fun `stubs writes the binding stubs of a project without compiling it (S8-03)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.27\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
         val log = Captured()
@@ -472,7 +475,7 @@ class CliTest {
 
     @Test
     fun `run reports that there is nothing to run for a library (exit 1)`(@TempDir dir: Path) {
-        Files.writeString(dir.resolve("go.mod"), "module example.com/lib\n\ngo 1.27\n")
+        Files.writeString(dir.resolve("go.mod"), "module example.com/lib\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Lib.kt"), "package lib\n\nfun answer(): Int = 42\n")
         val r = gokt(dir, "run")

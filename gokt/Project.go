@@ -10,86 +10,86 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line src/main/kotlin/Project.kt:7:1
+//line src/main/kotlin/Project.kt:6:1
 func FindProjectRoot(start string) *string {
 	d := Absolute(start)
 	for {
 		if IsFile(filepath.Join(d, "go.mod")) {
-//line src/main/kotlin/Project.kt:10:40
+//line src/main/kotlin/Project.kt:9:40
 			return rt.Ptr(d)
 		}
-//line src/main/kotlin/Project.kt:11:9
+//line src/main/kotlin/Project.kt:10:9
 		up := ParentOf(d)
 		if up == d {
-//line src/main/kotlin/Project.kt:12:22
+//line src/main/kotlin/Project.kt:11:22
 			return nil
 		}
-//line src/main/kotlin/Project.kt:13:9
+//line src/main/kotlin/Project.kt:12:9
 		d = up
 	}
 }
 
 var pluginLine = regexp.MustCompile("id\\(\"io\\.github\\.caspianvahagn\\.gokotlin\"\\)\\s*version\\s*\"([^\"]+)\"")
 
-//line src/main/kotlin/Project.kt:23:1
+//line src/main/kotlin/Project.kt:22:1
 func PinnedVersion(root string) *string {
 	file := filepath.Join(root, "build.gradle.kts")
 	if !IsFile(file) {
-//line src/main/kotlin/Project.kt:25:24
+//line src/main/kotlin/Project.kt:24:24
 		return nil
 	}
-//line src/main/kotlin/Project.kt:26:5
+//line src/main/kotlin/Project.kt:25:5
 	m := rt.NotNil(pluginLine).FindStringSubmatch(ReadText(file))
 	if len(m) < 2 {
-//line src/main/kotlin/Project.kt:27:21
+//line src/main/kotlin/Project.kt:26:21
 		return nil
 	}
-//line src/main/kotlin/Project.kt:28:5
+//line src/main/kotlin/Project.kt:27:5
 	return rt.Ptr(NormalizeVersion(m[1]))
 }
 
-//line src/main/kotlin/Project.kt:32:1
+//line src/main/kotlin/Project.kt:31:1
 func NormalizeVersion(v string) string {
-//line src/main/kotlin/Project.kt:32:43
+//line src/main/kotlin/Project.kt:31:43
 	var _t1 string
-//line src/main/kotlin/Project.kt:32:47
+//line src/main/kotlin/Project.kt:31:47
 	if strings.HasPrefix(v, "v") {
-//line src/main/kotlin/Project.kt:32:66
+//line src/main/kotlin/Project.kt:31:66
 		_t1 = v
 	} else {
-//line src/main/kotlin/Project.kt:32:73
+//line src/main/kotlin/Project.kt:31:73
 		_t1 = "v" + v
 	}
-//line src/main/kotlin/Project.kt:32:78
+//line src/main/kotlin/Project.kt:31:78
 	return _t1
 }
 
-//line src/main/kotlin/Project.kt:35:1
+//line src/main/kotlin/Project.kt:34:1
 func VersionFor(cwd string) string {
 	_t1 := FindProjectRoot(cwd)
-//line src/main/kotlin/Project.kt:36:16
+//line src/main/kotlin/Project.kt:35:16
 	var _t2 string
-//line src/main/kotlin/Project.kt:36:16
+//line src/main/kotlin/Project.kt:35:16
 	if _t1 == nil {
-//line src/main/kotlin/Project.kt:36:40
+//line src/main/kotlin/Project.kt:35:40
 		return "v0.2.0"
 	} else {
-//line src/main/kotlin/Project.kt:36:16
+//line src/main/kotlin/Project.kt:35:16
 		_t2 = *_t1
 	}
-//line src/main/kotlin/Project.kt:36:5
+//line src/main/kotlin/Project.kt:35:5
 	root := _t2
 	_t3 := PinnedVersion(root)
-//line src/main/kotlin/Project.kt:37:12
+//line src/main/kotlin/Project.kt:36:12
 	var _t4 string
-//line src/main/kotlin/Project.kt:37:12
+//line src/main/kotlin/Project.kt:36:12
 	if _t3 == nil {
-//line src/main/kotlin/Project.kt:37:35
+//line src/main/kotlin/Project.kt:36:35
 		_t4 = "v0.2.0"
 	} else {
-//line src/main/kotlin/Project.kt:37:12
+//line src/main/kotlin/Project.kt:36:12
 		_t4 = *_t3
 	}
-//line src/main/kotlin/Project.kt:37:5
+//line src/main/kotlin/Project.kt:36:5
 	return _t4
 }

@@ -1,5 +1,4 @@
 import go.fmt.fprintln
-import go.os.args
 import go.os.exit
 import go.os.stderr
 
@@ -20,8 +19,8 @@ fun note(message: String) {
  * The native `gokt` (P-51, ADR-0033): `init`, `clean`, `doctor`, `setup`, `--version` and `--help` run here, every other command goes to the JVM compiler
  * (`java -cp <jars> gokotlin.cli.MainKt`) with the arguments, the stdio and the exit code unchanged. Written in gokotlin, compiled by the JVM compiler at release time.
  */
-fun main() {
-    exit(run(args.drop(1)))
+fun main(args: Array<String>) {
+    exit(run(args.toList()))
 }
 
 fun run(argv: List<String>): Int {
