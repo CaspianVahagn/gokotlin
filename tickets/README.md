@@ -149,7 +149,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-02 | Coroutines and concurrency (S7): umbrella of P-27 to P-36, research done (ADR-0029 accepted 2026-12-03) | R-01 | umbrella |
 | [x] | P-03 | Full gokt CLI (`clean`, `--version`, `bind`, flags) and the config home (`gokt.yaml`, read by the CLI and the Gradle plugin; decided 2026-12-03); `test` split to P-45, `api-dump` is P-43 | R-01 | scout |
 | [x] | P-04 | Build-input digest and no-op skip, binding key environment, benchmark script (measured: gin_sqlite 8.3 s no-op, hello 4.5 s); Gradle wiring split to P-48, warm JVM / pre-analysed stdlib to P-49 | R-01 | scout |
-| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01, owner facts (runner, Woodpecker trigger) | scout |
+| [ ] | P-05 | CI: Woodpecker gate, nightly and release pipelines on linux/arm64 (ADR-0022); Go matrix split to P-50 | R-01 | scout |
 | [x] | P-06 | Sequences | R-01 | scout |
 | [x] | P-07 | Unsigned integer types | R-01 | scout |
 | [x] | P-08 | Exception and control-flow gaps | R-01 | scout |
