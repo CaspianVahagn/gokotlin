@@ -227,4 +227,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-91 | Scaffolded projects print Gradle's "Consider enabling configuration cache"; check plugin tasks for configuration-cache compatibility | S8-06 | research -> drone |
 | [ ] | P-92 | 458 Kotlin compiler warnings in the JVM build (417 `UnsafeDuringIrConstructionAPI` opt-ins) hide new ones | — | drone |
 | [ ] | P-93 | `docs/dialect.md` "Unsupported in 0.1.0" lists coroutines, export and generic Go calls, which work now | — | drone |
-| [ ] | P-94 | IntelliJ plugin: "Cannot run program gokt" when the IDE is started from the desktop (`~/.local/bin`, `~/go/bin` not on its PATH); stale texts about the JVM gokt | S8-09, P-51, P-86 | drone |
+| [ ] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokotlin; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
