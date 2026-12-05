@@ -160,7 +160,7 @@ func row(status string, what string, text string) {
 //line src/main/kotlin/Doctor.kt:29:1
 func Doctor(s *Settings, cwd string) int {
 	failed := false
-	fmt.Println("gokt v0.2.0-alpha.2 (Kotlin 2.4.21), home " + s.Home)
+	fmt.Println("gokt v0.2.0-alpha.3 (Kotlin 2.4.21), home " + s.Home)
 	root := FindProjectRoot(cwd)
 	var _t1 *string
 //line src/main/kotlin/Doctor.kt:33:22
@@ -179,7 +179,7 @@ func Doctor(s *Settings, cwd string) int {
 //line src/main/kotlin/Doctor.kt:34:19
 	if _t2 == nil {
 //line src/main/kotlin/Doctor.kt:34:29
-		_t3 = "v0.2.0-alpha.2"
+		_t3 = "v0.2.0-alpha.3"
 	} else {
 //line src/main/kotlin/Doctor.kt:34:19
 		_t3 = *_t2
