@@ -9,6 +9,11 @@ pluginManagement {
     }
 }
 
+plugins {
+    // downloads the JDK 25 toolchain (Foojay API) when none is installed: JitPack runs Gradle on JDK 17 and its image has no JDK 25 (Q222)
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
