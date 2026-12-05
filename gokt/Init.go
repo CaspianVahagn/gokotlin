@@ -407,7 +407,7 @@ loop:
 //line src/main/kotlin/Init.kt:117:19
 	if _t14 == nil {
 //line src/main/kotlin/Init.kt:117:32
-		_t15 = "v0.2.0"
+		_t15 = "v0.2.0-alpha.2"
 	} else {
 //line src/main/kotlin/Init.kt:117:19
 		_t15 = *_t14
