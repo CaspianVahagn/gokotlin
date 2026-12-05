@@ -227,5 +227,5 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-91 | Scaffolded projects print Gradle's "Consider enabling configuration cache"; check plugin tasks for configuration-cache compatibility | S8-06 | research -> drone |
 | [x] | P-92 | 458 Kotlin compiler warnings in the JVM build (417 `UnsafeDuringIrConstructionAPI` opt-ins) hide new ones | — | drone |
 | [x] | P-93 | `docs/dialect.md` "Unsupported in 0.1.0" lists coroutines, export and generic Go calls, which work now | — | drone |
-| [ ] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokotlin; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
+| [x] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokotlin; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
 | [ ] | P-95 | Release tag scheme of ADR-0037: JitPack tag `X.Y.Z` (no `v`), Go tags `vX.Y.Z`; split Maven and Go version everywhere (after the owner accepts ADR-0037) | P-89 | scout |
