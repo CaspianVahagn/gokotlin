@@ -119,7 +119,7 @@ fun downloadJdk(s: Settings): JdkChoice {
     return JdkChoice(home, "downloaded to ${s.home}", m)
 }
 
-/** One jar of the compiler's runtime classpath (a line of `cli-<v>-classpath.txt`). */
+/** One jar of the compiler's runtime classpath (a line of `classpath.txt` in `cli-<v>-classpath.jar`). */
 class JarEntry(val repo: String, val group: String, val artifact: String, val version: String, val sha256: String) {
     val fileName: String get() = "$artifact-$version.jar"
 }
@@ -133,7 +133,22 @@ fun mavenBase(s: Settings, repo: String): String {
 fun artifactUrl(base: String, group: String, artifact: String, version: String, suffix: String): String =
     "$base/${group.replace(".", "/")}/$artifact/$version/$artifact-$version$suffix"
 
-fun manifestUrl(s: Settings, version: String): String = artifactUrl(mavenBase(s, "jitpack"), GOKOTLIN_GROUP, "cli", version, "-classpath.txt")
+/** The manifest is the entry `classpath.txt` of a jar: JitPack serves jars, POMs and `.module` files only (P-85; a `.txt` was dropped in v0.2.0-alpha.3). */
+fun manifestUrl(s: Settings, version: String): String = artifactUrl(mavenBase(s, "jitpack"), GOKOTLIN_GROUP, "cli", version, "-classpath.jar")
+
+/** Downloads the manifest jar of [version] into [work] and returns its `classpath.txt`. */
+fun fetchManifest(s: Settings, version: String, work: String): String {
+    val jar = join(work, "classpath.jar")
+    download(manifestUrl(s, version), jar, null, "the classpath manifest of $version")
+    val unpacked = join(work, "classpath")
+    extractZip(jar, unpacked)
+    val text = join(unpacked, "classpath.txt")
+    if (!isFile(text)) throw GoktException("${manifestUrl(s, version)} has no classpath.txt")
+    val content = readText(text)
+    removeAll(unpacked)
+    removeAll(jar)
+    return content
+}
 
 fun parseManifest(text: String): List<JarEntry> {
     val entries = mutableListOf<JarEntry>()
@@ -155,7 +170,7 @@ fun compilerCached(s: Settings, version: String): Boolean = isFile(join(jarsDir(
 
 /**
  * The classpath of the compiler of [version]: the jars below `~/.gokt/jars/<version>`, downloaded on the first use. The list comes from the manifest that the release
- * publishes next to the cli jar (`cli-<v>-classpath.txt`, ADR-0033 amendment); every jar is checked against the SHA-256 in it before it is placed.
+ * publishes next to the cli jar (`cli-<v>-classpath.jar`, ADR-0033 amendment, P-85); every jar is checked against the SHA-256 in it before it is placed.
  */
 fun ensureCompiler(s: Settings, version: String): String {
     val jvmHome = s.jvmHome
@@ -167,10 +182,10 @@ fun ensureCompiler(s: Settings, version: String): String {
     }
     val dir = jarsDir(s, version)
     if (!compilerCached(s, version)) {
-        val entries = parseManifest(fetchText(manifestUrl(s, version)))
         val part = dir + ".part"
         removeAll(part)
         ensureDir(part)
+        val entries = parseManifest(fetchManifest(s, version, part))
         note("fetching the compiler $version: ${entries.size} jars into $dir")
         // the jars are independent: one goroutine each (kotlinx.coroutines of the dialect); the first failure cancels the others and ends the build with its message
         runBlocking {

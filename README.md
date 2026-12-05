@@ -33,7 +33,9 @@ mise exec -- ./gradlew build :cli:installDist  # compile + unit tests, then the 
 ### Install `gokt` (needs only Go 1.26 or newer)
 
 ```bash
-go install github.com/CaspianVahagn/gokotlin/gokt@v0.2.0      # or a binary of the GitHub release; from a checkout: go install ./gokt
+curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh   # Linux/macOS: the release binary, checksum-verified, into ~/.local/bin
+# or
+go install github.com/CaspianVahagn/gokotlin/gokt@latest      # latest = newest tag, pre-releases included until a final release exists; or a binary of the GitHub release; from a checkout: go install ./gokt
 gokt init demo && cd demo && gokt run                          # the first build fetches Temurin 25 (if no JDK 25 is found), the compiler jars and gokt-bind into ~/.gokt
 ```
 

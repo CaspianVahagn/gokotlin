@@ -168,7 +168,7 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 //line src/main/kotlin/Launcher.kt:56:5
 func (l *Launcher) VersionLine() string {
 //line src/main/kotlin/Launcher.kt:56:78
-	return "gokt v0.2.0-alpha.3 (Kotlin 2.4.21)"
+	return "gokt v0.2.0-alpha.4 (Kotlin 2.4.21)"
 }
 
 //line src/main/kotlin/Launcher.kt:58:5
@@ -218,7 +218,7 @@ func (l *Launcher) Execute(argv []string) int {
 		}
 //line src/main/kotlin/Launcher.kt:71:13
 		pinned := _t5
-		if pinned != nil && !rt.EqVal(pinned, "v0.2.0-alpha.3") {
+		if pinned != nil && !rt.EqVal(pinned, "v0.2.0-alpha.4") {
 //line src/main/kotlin/Launcher.kt:72:59
 			fmt.Println("this project uses gokotlin " + *pinned + " (build.gradle.kts); its commands run that version")
 		}

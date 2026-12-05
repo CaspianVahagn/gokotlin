@@ -218,3 +218,6 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-82 | Gradle tasks `goktExport`, `goktApiDump`, `goktApiCheck`; the plugin builds `gokt-api` (Q412, from P-43 / P-44) | P-43, P-44 | scout |
 | [x] | P-83 | `isEmpty` / `isNotEmpty` on primitive arrays (Q409, from P-38) | P-22 | drone |
 | [x] | P-84 | `//line` for the temporaries of effectful default arguments (Q419, from P-81) | P-38, P-81 | drone |
+| [x] | P-85 | Native `gokt` works from the published release: classpath manifest as a jar (JitPack serves no `.txt`), no checkout path in `gokt-jvm` (found by the alpha.3 smoke test) | P-51 | scout |
+| [x] | P-86 | `install.sh`: `curl … \| sh` installer for the native `gokt` (release binary, `SHA256SUMS`) | P-51 | drone |
+| [ ] | P-87 | `bind cache hit\|miss` lines on every build; misses on the second unchanged build (from the alpha.3 smoke test) | — | drone |

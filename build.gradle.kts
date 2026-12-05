@@ -124,7 +124,8 @@ project(":cli") {
     extensions.configure<org.gradle.api.tasks.SourceSetContainer> { named("main") { resources.srcDir(syncInit.map { initResources }) } }
 
     // P-51 (ADR-0033 amendment): the classpath manifest the native `gokt` launcher fetches next to the cli jar instead of resolving POMs. One line per jar of the runtime
-    // classpath, in classpath order: `<repo> <group> <artifact> <version> <sha256>`; repo is `jitpack` (the gokotlin modules) or `central`. Published as cli-<v>-classpath.txt.
+    // classpath, in classpath order: `<repo> <group> <artifact> <version> <sha256>`; repo is `jitpack` (the gokotlin modules) or `central`. Published as the entry `classpath.txt`
+    // of cli-<v>-classpath.jar (P-85): JitPack serves jars, POMs and .module files only, a published .txt was dropped (v0.2.0-alpha.3).
     val classpathManifest = tasks.register("classpathManifest") {
         val out = layout.buildDirectory.file("generated/classpath/cli-$goktVersion-classpath.txt")
         val runtime = configurations.named("runtimeClasspath")
@@ -152,6 +153,14 @@ project(":cli") {
             out.get().asFile.also { it.parentFile.mkdirs() }.writeText(sb.toString())
         }
     }
+    tasks.register<org.gradle.api.tasks.bundling.Jar>("classpathManifestJar") {
+        description = "cli-<v>-classpath.jar: the classpath manifest as the entry classpath.txt (what JitPack serves and the native gokt downloads)"
+        from(classpathManifest) { rename { "classpath.txt" } }
+        destinationDirectory = layout.buildDirectory.dir("generated/classpath")
+        archiveFileName = "cli-$goktVersion-classpath.jar"
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
 }
 // ---- Publishing (S8-10, ADR-0028, docs/release.md) ----
 // JitPack builds the git tag and serves `com.github.CaspianVahagn.gokotlin:<module>:vX.Y.Z`. The Gradle plugin is its own build (gradle-plugin/, same coordinates).
@@ -170,8 +179,7 @@ publishedModules.forEach { (path, text) ->
             publications.create<MavenPublication>("maven") {
                 from(components["java"])
                 if (path == ":cli") { // the launcher's classpath manifest (P-51)
-                    val manifest = tasks.named("classpathManifest")
-                    artifact(layout.buildDirectory.file("generated/classpath/cli-$goktVersion-classpath.txt")) { classifier = "classpath"; extension = "txt"; builtBy(manifest) }
+                    artifact(tasks.named("classpathManifestJar")) { classifier = "classpath" }
                 }
                 groupId = "com.github.CaspianVahagn.gokotlin"
                 artifactId = path.removePrefix(":").replace(':', '-')
@@ -363,7 +371,7 @@ tasks.register<Exec>("launcherSync") {
 tasks.register<Exec>("launcherCheck") {
     group = "verification"
     description = "The gate of the native launcher: gokt/ is up to date, vets, builds; the launcher's tests; init/build/run/bind equal the JVM CLI; the downloads from a local mirror (scripts/check-launcher.sh)"
-    dependsOn(":cli:installDist", ":cli:classpathManifest")
+    dependsOn(":cli:installDist", ":cli:classpathManifestJar")
     workingDir = rootProject.projectDir
     environment("JAVA_HOME", System.getProperty("java.home"))
     commandLine("bash", "scripts/check-launcher.sh")

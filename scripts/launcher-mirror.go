@@ -1,9 +1,9 @@
 // launcher-mirror is the offline stand-in for JitPack, Maven Central and the Temurin download that the launcher check uses (P-51; no real download in the gate):
 //
-//	go run scripts/launcher-mirror.go build <manifest> <libDir> <outDir> [<m2Dir>]
+//	go run scripts/launcher-mirror.go build <manifestJar> <libDir> <outDir> [<m2Dir>]
 //	    lays out the jars of an installed JVM distribution (<libDir> = cli/build/install/gokt/lib) in the Maven layout below <outDir>, as the classpath manifest
-//	    (cli-<v>-classpath.txt of :cli:classpathManifest) names them, and copies the manifest next to the cli jar. A jitpack entry that <m2Dir> (a mavenLocal that
-//	    publishToMavenLocal filled) holds is taken from there, so the published bytes are the ones that are checked.
+//	    (the entry classpath.txt of cli-<v>-classpath.jar, :cli:classpathManifestJar) names them, and copies the manifest jar next to the cli jar. A jitpack entry that
+//	    <m2Dir> (a mavenLocal that publishToMavenLocal filled) holds is taken from there, so the published bytes are the ones that are checked.
 //	go run scripts/launcher-mirror.go serve <dir> <logFile> <addrFile>
 //	    serves <dir> over HTTP on 127.0.0.1 (a free port, written to <addrFile> when it listens) and appends the path of every request to <logFile>.
 //
@@ -11,6 +11,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
@@ -63,11 +64,27 @@ func libName(group, artifact, version string) string {
 	return artifact + "-" + version + ".jar"
 }
 
-func build(manifest, lib, out, m2 string) {
-	f, err := os.Open(manifest)
+// manifestText opens the entry classpath.txt of the manifest jar.
+func manifestText(jar string) io.ReadCloser {
+	z, err := zip.OpenReader(jar)
 	if err != nil {
 		fail("%v", err)
 	}
+	for _, e := range z.File {
+		if e.Name == "classpath.txt" {
+			r, err := e.Open()
+			if err != nil {
+				fail("%v", err)
+			}
+			return r
+		}
+	}
+	fail("%s has no classpath.txt", jar)
+	return nil
+}
+
+func build(manifest, lib, out, m2 string) {
+	f := manifestText(manifest)
 	defer f.Close()
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
@@ -93,9 +110,9 @@ func build(manifest, lib, out, m2 string) {
 		copyFile(from, filepath.Join(out, rel))
 	}
 	cli := filepath.Join("com", "github", "CaspianVahagn", "gokotlin", "cli")
-	// the manifest sits next to the cli jar, from the mavenLocal when there is one (what JitPack would serve)
+	// the manifest jar sits next to the cli jar (what JitPack serves)
 	name := filepath.Base(manifest)
-	version := strings.TrimSuffix(strings.TrimPrefix(name, "cli-"), "-classpath.txt")
+	version := strings.TrimSuffix(strings.TrimPrefix(name, "cli-"), "-classpath.jar")
 	copyFile(manifest, filepath.Join(out, cli, version, name))
 }
 
@@ -142,6 +159,6 @@ func main() {
 	case len(a) == 4 && a[0] == "serve":
 		serve(a[1], a[2], a[3])
 	default:
-		fail("usage: launcher-mirror build <manifest> <libDir> <outDir> [<m2Dir>] | serve <dir> <logFile> <addrFile>")
+		fail("usage: launcher-mirror build <manifestJar> <libDir> <outDir> [<m2Dir>] | serve <dir> <logFile> <addrFile>")
 	}
 }

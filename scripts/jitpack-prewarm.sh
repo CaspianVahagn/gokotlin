@@ -26,4 +26,8 @@ for m in cli compiler-driver compiler-frontend-bridge compiler-backend compiler-
   code=$(curl -s -o /dev/null -w '%{http_code}' -L "$base/$m/$tag/$m-$tag.pom")
   [ "$code" = 200 ] || { echo "jitpack-prewarm: $m $tag is not served (HTTP $code)" >&2; exit 1; }
 done
+# what the native gokt downloads first (P-85): the classpath manifest jar; a .txt was silently dropped by JitPack in v0.2.0-alpha.3
+manifest="$base/cli/$tag/cli-$tag-classpath.jar"
+code=$(curl -s -o /dev/null -w '%{http_code}' -L "$manifest")
+[ "$code" = 200 ] || { echo "jitpack-prewarm: the classpath manifest of the native gokt is not served (HTTP $code): $manifest" >&2; exit 1; }
 echo "jitpack-prewarm: $tag is served; check the plugin marker once: curl -sI https://jitpack.io/io/github/caspianvahagn/gokotlin/io.github.caspianvahagn.gokotlin.gradle.plugin/$tag/io.github.caspianvahagn.gokotlin.gradle.plugin-$tag.pom"

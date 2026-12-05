@@ -1,0 +1,61 @@
+package gokotlin.cli
+
+import java.io.File
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Where the standalone JVM CLI (`gokt-jvm` of the release zip or of `:cli:installDist`) finds `gokt-bind` when the caller did not say (P-85). The native `gokt` and the
+ * Gradle plugin always set `GOKT_BIND` or `GOKT_BIND_DIR`; the unit tests set `gokt.bindDir`. Otherwise, in this order:
+ * 1. the distribution is `<checkout>/cli/build/install/gokt`: the checkout's `bind/` (`GOKT_BIND_DIR`), as the native launcher does for `GOKT_JVM_HOME`;
+ * 2. `go install github.com/CaspianVahagn/gokotlin/bind@<this version>` (and `gokt-api`) into `$GOKT_HOME/bind/<version>/bin` (default `~/.gokt`), the directory the native
+ *    launcher uses, so both share one install (`GOKT_BIND`).
+ * Before P-85 the start script carried `-Dgokt.bindDir=<absolute path of the build machine's checkout>`, so the zip of a GitHub release only worked on that machine.
+ */
+object BindSetup {
+    /** The commands that bind Go packages; the others never start `go install`. */
+    private val binding = setOf("build", "run", "test", "debug", "bind", "stubs", "export", "api-dump", "api-check")
+
+    fun environment(args: List<String>, env: Map<String, String>, err: PrintStream, distLib: Path? = codeLib()): Map<String, String> {
+        if (args.firstOrNull() !in binding) return env
+        if (!env["GOKT_BIND"].isNullOrBlank() || !env["GOKT_BIND_DIR"].isNullOrBlank() || !System.getProperty("gokt.bindDir").isNullOrBlank()) return env
+        checkoutBind(distLib)?.let { return env + ("GOKT_BIND_DIR" to it.toString()) }
+        val bin = installed(env, err) ?: return env
+        return env + ("GOKT_BIND" to bin.toString())
+    }
+
+    /** `<checkout>/bind` when [lib] is `<checkout>/cli/build/install/gokt/lib`. */
+    fun checkoutBind(lib: Path?): Path? {
+        val repo = lib?.toAbsolutePath()?.normalize()?.let { generateSequence(it) { p -> p.parent }.drop(5).firstOrNull() } ?: return null
+        val bind = repo.resolve("bind")
+        val looksLikeCheckout = lib.toAbsolutePath().normalize() == repo.resolve("cli/build/install/gokt/lib")
+        return bind.takeIf { looksLikeCheckout && Files.isRegularFile(it.resolve("go.mod")) }
+    }
+
+    /** The `lib/` directory of the running distribution (the directory of the jar this class came from), or null when not run from a jar. */
+    private fun codeLib(): Path? = runCatching {
+        Path.of(BindSetup::class.java.protectionDomain.codeSource.location.toURI()).takeIf { it.toString().endsWith(".jar") }?.parent
+    }.getOrNull()
+
+    private fun installed(env: Map<String, String>, err: PrintStream): Path? {
+        val version = Init.goktVersion
+        val home = env["GOKT_HOME"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: Path.of(System.getProperty("user.home"), ".gokt")
+        val bin = home.resolve("bind").resolve(version).resolve("bin")
+        val windows = System.getProperty("os.name").lowercase().startsWith("windows")
+        val exe = bin.resolve(if (windows) "bind.exe" else "bind")
+        val api = bin.resolve(if (windows) "gokt-api.exe" else "gokt-api")
+        if (Files.isRegularFile(exe) && Files.isRegularFile(api)) return exe
+        err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
+        val code = try {
+            val pb = ProcessBuilder("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version").inheritIO()
+            pb.environment()["GOBIN"] = bin.toString()
+            pb.environment()["GOWORK"] = "off"
+            pb.start().waitFor()
+        } catch (e: java.io.IOException) {
+            err.println("gokt: cannot run go: ${e.message}. gokt needs Go 1.26 or newer on PATH to bind Go packages (https://go.dev/dl/)"); return null
+        }
+        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)"); return null }
+        return exe
+    }
+}

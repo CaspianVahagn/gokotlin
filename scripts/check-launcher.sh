@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The gate check of the native gokt launcher (P-51, ADR-0033): `./gradlew launcherCheck`, or this script after `./gradlew :cli:installDist :cli:classpathManifest`.
+# The gate check of the native gokt launcher (P-51, ADR-0033): `./gradlew launcherCheck`, or this script after `./gradlew :cli:installDist :cli:classpathManifestJar`.
 #
 #  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
 #  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass
@@ -15,8 +15,8 @@ repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 jvm=$repo/cli/build/install/gokt
 # the manifest of the version that launcher/ is generated for (a dry run leaves manifests of other versions in the build directory)
 mfver=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$repo/launcher/src/main/kotlin/Build.kt")
-manifest=$repo/cli/build/generated/classpath/cli-$mfver-classpath.txt
-[ -x "$jvm/bin/gokt-jvm" ] && [ -f "$manifest" ] || { echo "check-launcher: run ./gradlew :cli:installDist :cli:classpathManifest first" >&2; exit 2; }
+manifest=$repo/cli/build/generated/classpath/cli-$mfver-classpath.jar
+[ -x "$jvm/bin/gokt-jvm" ] && [ -f "$manifest" ] || { echo "check-launcher: run ./gradlew :cli:installDist :cli:classpathManifestJar first" >&2; exit 2; }
 command -v go >/dev/null || { echo "check-launcher: go not found on PATH" >&2; exit 2; }
 if [ -z "${JAVA_HOME:-}" ]; then command -v java >/dev/null || { echo "check-launcher: set JAVA_HOME to a JDK 25" >&2; exit 2; }; fi
 realjava=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}

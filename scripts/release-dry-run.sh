@@ -5,7 +5,7 @@
 #   scripts/release-dry-run.sh [vX.Y.Z-dry]        (or: ./gradlew releaseDryRun [-PdryVersion=v0.0.0-dry.1])
 #   KEEP=1 scripts/release-dry-run.sh              keeps the temporary directory (printed at the start)
 #
-# 1. ./gradlew publishToMavenLocal -x test   -> <tmp>/m2 holds com.github.CaspianVahagn.gokotlin:<module>:<version> (what JitPack serves, with cli-<version>-classpath.txt) and the plugin marker
+# 1. ./gradlew publishToMavenLocal -x test   -> <tmp>/m2 holds com.github.CaspianVahagn.gokotlin:<module>:<version> (what JitPack serves, with cli-<version>-classpath.jar) and the plugin marker
 # 2. scripts/goproxy-pack.go                  -> <tmp>/proxy is a Go proxy (GOPROXY=file://...) with rt/<version>, bind/<version> and gokt/<version> (what the tags rt/vX.Y.Z, bind/vX.Y.Z,
 #                                                gokt/vX.Y.Z give; the gokt module is generated for <version> by scripts/launcher-sync.sh, as the release step "Versions" does)
 # 3. go install .../gokt@<version>, .../bind@<version>   -> proves both modules install through the proxy
@@ -37,7 +37,7 @@ echo "== 1/6 publishToMavenLocal -x test (no Go on PATH: the JitPack build does 
 mkdir -p "$work/nogo" && printf '#!/bin/sh\necho "the publish build must not need Go" >&2\nexit 97\n' > "$work/nogo/go" && printf '#!/bin/sh\necho "the publish build must not need gofmt" >&2\nexit 97\n' > "$work/nogo/gofmt" && chmod +x "$work/nogo/go" "$work/nogo/gofmt"
 (cd "$repo" && env PATH="$work/nogo:$PATH" VERSION="$version" ./gradlew publishToMavenLocal -x test -Dmaven.repo.local="$m2" -q --console=plain --no-daemon)
 group=$m2/com/github/CaspianVahagn/gokotlin
-[ -f "$group/cli/$version/cli-$version-classpath.txt" ] || { echo "release-dry-run: the classpath manifest of the launcher is missing from the cli publication" >&2; exit 1; }
+[ -f "$group/cli/$version/cli-$version-classpath.jar" ] || { echo "release-dry-run: the classpath manifest of the launcher is missing from the cli publication" >&2; exit 1; }
 for m in cli compiler-driver compiler-frontend-bridge compiler-backend compiler-goast gradle-plugin; do
   [ -f "$group/$m/$version/$m-$version.pom" ] && [ -f "$group/$m/$version/$m-$version.jar" ] || { echo "release-dry-run: missing artifact $m $version in $group" >&2; exit 1; }
 done
@@ -67,7 +67,7 @@ if grep -rIl --exclude-dir=.gradle --exclude-dir=build -e "$repo" "$work/app"; t
 grep -q "version \"$version\"" "$work/app/build.gradle.kts" || { echo "release-dry-run: the scaffold of the launcher does not pin $version" >&2; exit 1; }
 
 echo "== 5/6 gokt run with the native launcher: compiler jars from a mirror of mavenLocal, gokt-bind from the Go proxy"
-"$gobin/launcher-mirror" build "$group/cli/$version/cli-$version-classpath.txt" "$repo/cli/build/install/gokt/lib" "$work/mirror" "$m2"
+"$gobin/launcher-mirror" build "$group/cli/$version/cli-$version-classpath.jar" "$repo/cli/build/install/gokt/lib" "$work/mirror" "$m2"
 rm -f "$work/requests.log"; "$gobin/launcher-mirror" serve "$work/mirror" "$work/requests.log" "$work/addr" & mirror_pid=$!
 for _ in $(seq 50); do [ -s "$work/addr" ] && break; sleep 0.1; done
 [ -s "$work/addr" ] || { echo "release-dry-run: the jar mirror did not start" >&2; exit 1; }
