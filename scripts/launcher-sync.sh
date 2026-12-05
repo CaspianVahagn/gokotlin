@@ -42,6 +42,7 @@ mod=$work/module
 mkdir -p "$mod"
 cp "$work/launcher/gen/cmd/gokt/"*.go "$mod/"
 printf 'module github.com/CaspianVahagn/gokotlin/gokt\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt %s\n' "$resolved" > "$mod/go.mod"
+cp "$repo/LICENSE" "$mod/LICENSE" # each Go module carries the license: the module zip of the Go proxy holds only its own directory
 (cd "$mod" && gofmt -l . | sed 's/^/launcher-sync: not gofmt-clean: /' | { grep . && exit 1 || true; })
 
 # go.work: gokt/go.mod requires rt at the release version, which is not tagged yet in a checkout; Go reads that go.mod although ./rt is a workspace module, so the

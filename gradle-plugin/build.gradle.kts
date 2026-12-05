@@ -56,7 +56,7 @@ publishing {
             name = "gokotlin Gradle plugin"
             description = "Kotlin dialect compiled to Go: IDE analysis model and the goktStubs, goktBuild, goktRun tasks"
             url = "https://github.com/CaspianVahagn/gokotlin"
-            // no <licenses>: the repository has no LICENSE yet (owner decision, Q221)
+            licenses { license { name = "The Apache License, Version 2.0"; url = "https://www.apache.org/licenses/LICENSE-2.0.txt"; distribution = "repo" } }
             scm { url = "https://github.com/CaspianVahagn/gokotlin"; connection = "scm:git:https://github.com/CaspianVahagn/gokotlin.git" }
         }
     }

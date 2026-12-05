@@ -145,3 +145,9 @@ git push origin v0.1.0-poc               # when a remote exists
 ```
 
 R-01 prepared these steps; the tag itself is created by the maintainer.
+
+## License
+
+gokotlin is licensed under the [Apache License 2.0](LICENSE), the same license as Kotlin. This covers the compiler, the CLI, the Gradle and IntelliJ plugins, the stdlib, `rt`, `bind` and the native `gokt` launcher; the Go modules `rt/`, `bind/` and `gokt/` each carry a copy of `LICENSE`.
+
+The Go code that gokotlin generates from your Kotlin sources is yours: it is not covered by gokotlin's license. A binary built from it links the `rt` module and so includes Apache-2.0 code; there is no `NOTICE` file, so the only obligation is to ship the license text, which Go license tools collect from the module.
