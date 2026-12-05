@@ -19,3 +19,10 @@ A new project tells the user the command that works on their machine and has a t
 - [ ] init output names `gokt run`; `launcherCheck` (init: same text) green
 - [ ] fresh project: `gokt test` and `./gradlew goktTest` run one passing test
 - [ ] Definition of Done (CLAUDE.md) satisfied
+
+## Completion note
+- Date: 2026-12-05
+- Summary: `gokt init` ends with `gokt: next: cd <dir> && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)`, the same text in `cli/src/main/kotlin/gokotlin/cli/Init.kt` and `launcher/src/main/kotlin/Init.kt`. New template `cli/src/main/resources/init/templates/MainTest.kt.tmpl` written to `src/test/kotlin/MainTest.kt` (one `kotlin.test` case); the launcher embeds every template of that directory (`scripts/launcher-gen.go`), so `launcher/src/main/kotlin/Resources.kt` and `gokt/` were regenerated. `docs/dialect.md` describes the scaffold.
+- Deviations: none. `launcher/src/test/kotlin/InitCleanTest.kt` expects 15 files (was 13).
+- Findings: none beyond Q352 (the old hint, already open).
+- Verification: fresh local-setup project (`gokt init --local-rt rt`): `gokt test -- -v` prints `--- PASS: TestGreetingIsUpperCase`; `./gradlew goktTest` BUILD SUCCESSFUL; `./gradlew launcherCheck` OK (step 3: init identical to the JVM CLI).

@@ -1,3 +1,4 @@
+import go.bytes.Buffer
 import go.os.interrupt
 import go.os.Signal
 import go.os.environ
@@ -46,7 +47,22 @@ fun ensureBind(s: Settings, version: String): String {
     if (lookPathResult("go").isFailure) throw GoktException("go is not on PATH: gokt needs Go 1.26 or newer to bind Go packages (https://go.dev/dl/)")
     ensureDir(bin)
     note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
-    val code = runInherited("go", listOf("install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version"), listOf("GOBIN=$bin", "GOWORK=off"), null)
+    // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+    val cmd = command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version")!!
+    cmd.env = (environ() + listOf("GOBIN=$bin", "GOWORK=off")).toMutableList()
+    val out = Buffer()
+    cmd.stdout = out
+    cmd.stderr = out
+    val code = try {
+        cmd.run()
+        0
+    } catch (e: GoError) {
+        cmd.processState?.exitCode() ?: 127 // 127: go could not be started
+    }
+    if (verboseOutput() || code != 0) {
+        val text = out.string().trimEnd()
+        if (text.isNotEmpty()) eprintln(text)
+    }
     if (code != 0 || !isFile(exe) || !isFile(api)) throw GoktException("go install of gokt-bind $version failed (exit $code)")
     return exe
 }

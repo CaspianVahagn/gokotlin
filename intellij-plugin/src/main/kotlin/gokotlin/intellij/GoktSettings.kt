@@ -1,26 +1,35 @@
 package gokotlin.intellij
 
+import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.process.CapturingProcessHandler
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.ui.components.JBTextField
+import com.intellij.ui.dsl.builder.COLUMNS_LARGE
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.columns
-import com.intellij.ui.dsl.builder.COLUMNS_LARGE
 import com.intellij.ui.dsl.builder.panel
-import java.nio.file.Files
-import java.nio.file.Path
+import javax.swing.JLabel
+import kotlin.reflect.KMutableProperty0
 
-/** Application setting: the `gokt` launcher (Settings | Tools | gokotlin). Empty = look for `cli/build/install/gokt/bin/gokt` above the project, then `gokt` on PATH. */
+/**
+ * Application settings (Settings | Tools | gokotlin): the `gokt`, `go` and `dlv` executables. Empty = detect ([GoktTools]): the setting, PATH, then the usual
+ * install places (`~/.local/bin`, `~/go/bin`, `/usr/local/go/bin`, mise / asdf installs, a checkout's `cli/build/install/gokt/bin/gokt-jvm`).
+ */
 @Service(Service.Level.APP)
 @State(name = "GoktSettings", storages = [Storage("gokotlin.xml")])
 class GoktSettings : PersistentStateComponent<GoktSettings.State> {
     class State {
         var goktPath: String = ""
+        var goPath: String = ""
+        var dlvPath: String = ""
         /** S8-11: show the Go runtime, rt and library frames and stop in them while stepping (off: step filters and collapsed frames, ADR-0027) */
         var showLibraryFrames: Boolean = false
     }
@@ -33,24 +42,20 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
         get() = state.goktPath
         set(value) { state.goktPath = value.trim() }
 
+    var goPath: String
+        get() = state.goPath
+        set(value) { state.goPath = value.trim() }
+
+    var dlvPath: String
+        get() = state.dlvPath
+        set(value) { state.dlvPath = value.trim() }
+
     var showLibraryFrames: Boolean
         get() = state.showLibraryFrames
         set(value) { state.showLibraryFrames = value }
 
     companion object {
         fun getInstance(): GoktSettings = ApplicationManager.getApplication().getService(GoktSettings::class.java)
-
-        /** The command to run: the setting, else a checkout's `cli/build/install/gokt/bin/gokt` above [projectDir], else `gokt` (PATH). */
-        fun resolveGokt(configured: String, projectDir: Path?): String {
-            if (configured.isNotBlank()) return configured
-            var dir = projectDir
-            while (dir != null) {
-                val candidate = dir.resolve("cli/build/install/gokt/bin/gokt-jvm")
-                if (Files.isExecutable(candidate)) return candidate.toString()
-                dir = dir.parent
-            }
-            return "gokt"
-        }
     }
 }
 
@@ -58,9 +63,18 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
     override fun createPanel(): DialogPanel {
         val settings = GoktSettings.getInstance()
         return panel {
-            row("gokt executable:") {
-                textField().columns(COLUMNS_LARGE).bindText(settings::goktPath)
-                    .comment("Empty: cli/build/install/gokt/bin/gokt of the checkout above the project, else gokt on PATH. gokt needs java (JAVA_HOME or PATH; the IDE's runtime is used if neither exists), go and dlv on PATH.")
+            toolRow("gokt executable:", GoktTools.GOKT, listOf("--version"), settings::goktPath,
+                "Empty: detect (PATH, \$GOKT_INSTALL_DIR, ~/.local/bin, ~/go/bin, a checkout's cli/build/install/gokt/bin/gokt-jvm). gokt-jvm needs java (JAVA_HOME or PATH; the IDE's runtime is used if neither exists).") {
+                GoktTools.findGokt("", null, ToolContext.system()).path
+            }
+            toolRow("go executable:", GoktTools.GO, listOf("version"), settings::goPath,
+                "Empty: detect (PATH, \$GOROOT, /usr/local/go/bin, ~/sdk, mise, asdf). Its directory is put in front of PATH of gokt.") {
+                GoktTools.findGo("", ToolContext.system()).path
+            }
+            toolRow("dlv executable:", GoktTools.DLV, listOf("version"), settings::dlvPath,
+                "Empty: detect (PATH, \$GOBIN, \$(go env GOPATH)/bin, ~/go/bin, mise). Only Debug needs it.") {
+                val ctx = ToolContext.system()
+                GoktTools.findDlv("", GoktTools.findGo(settings.goPath, ctx).path, ctx).path
             }
             row {
                 checkBox("Show library frames and step into them (Go runtime, rt, standard library)").bindSelected(settings::showLibraryFrames)
@@ -68,4 +82,40 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
             }
         }
     }
+
+    /** A path field whose placeholder shows what detection found, and a Test button that runs the typed (else detected) tool, both off the EDT. */
+    private fun com.intellij.ui.dsl.builder.Panel.toolRow(
+        label: String, tool: String, versionArgs: List<String>, property: KMutableProperty0<String>, comment: String, detect: () -> String?,
+    ) {
+        val field = JBTextField()
+        val result = JLabel(" ")
+        row(label) {
+            cell(field).columns(COLUMNS_LARGE).bindText(property).comment(comment)
+            button("Test") {
+                val typed = field.text.trim()
+                result.text = "testing..."
+                ApplicationManager.getApplication().executeOnPooledThread {
+                    val text = test(tool, typed.ifEmpty { detect() }, versionArgs)
+                    ApplicationManager.getApplication().invokeLater({ result.text = text }, ModalityState.any())
+                }
+            }
+            cell(result)
+        }
+        field.emptyText.text = "detecting..."
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val found = detect()
+            val shown = found?.let { "$it  (${version(it, versionArgs).orEmpty()})" } ?: "not found"
+            ApplicationManager.getApplication().invokeLater({ field.emptyText.text = shown }, ModalityState.any())
+        }
+    }
+
+    private fun test(tool: String, path: String?, args: List<String>): String {
+        if (path == null) return "$tool not found"
+        return version(path, args)?.let { "OK: $it" } ?: "failed to run $path"
+    }
+
+    private fun version(path: String, args: List<String>): String? = try {
+        val out = CapturingProcessHandler(GeneralCommandLine(path).withParameters(args)).runProcess(30_000)
+        if (out.exitCode == 0) out.stdout.lineSequence().firstOrNull { it.isNotBlank() }?.trim() else null
+    } catch (_: Exception) { null }
 }

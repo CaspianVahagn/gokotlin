@@ -4,6 +4,7 @@ import gokotlin.driver.Driver
 import gokotlin.driver.GoBindings
 import gokotlin.driver.LinePaths
 import gokotlin.driver.ProjectConfig
+import gokotlin.driver.verboseEnabled
 import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -90,9 +91,25 @@ object Gokt {
         err.println("gokt: cannot bind the Go packages: ${e.message}"); null
     }
 
+    /**
+     * `go mod download` before `go run` / `go test` (P-89): it fetches the modules of the project without the `go: downloading ...` lines that `go run` prints on the first build.
+     * Its output is shown only when it fails or `GOKT_VERBOSE=1`; a failure is not final here, the command that follows reports it again.
+     */
+    private fun fetchModules(layout: ProjectLayout, err: PrintStream, env: Map<String, String> = System.getenv()) {
+        try {
+            val pb = ProcessBuilder("go", "mod", "download").directory(layout.root.toFile()).redirectErrorStream(true)
+            pb.environment().putIfAbsent("GOWORK", "off")
+            pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
+            val p = pb.start()
+            val text = p.inputStream.readBytes().toString(Charsets.UTF_8).trimEnd()
+            if ((p.waitFor() != 0 || verboseEnabled(env)) && text.isNotEmpty()) err.println(text)
+        } catch (e: java.io.IOException) { /* the command that follows reports a missing go */ }
+    }
+
     /** `go run ./gen/cmd/<main> args`, stdio inherited (the program's stdout goes to [stdout] when given); returns the exit code of the program. */
     fun run(layout: ProjectLayout, args: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null): Int {
         if (!layout.isProgram) { err.println("gokt: nothing to run: no file declares fun main"); return 1 }
+        fetchModules(layout, err)
         val pb = ProcessBuilder(listOf("go", "run", layout.goTarget) + args).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
         pb.environment().putIfAbsent("GOWORK", "off")
@@ -109,6 +126,7 @@ object Gokt {
      * (P-45); `go` that cannot be started is 127. The Kotlin tests must have been compiled before ([build] with `tests`).
      */
     fun test(layout: ProjectLayout, goArgs: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null): Int {
+        fetchModules(layout, err)
         val pb = ProcessBuilder(listOf("go", "test") + goArgs + listOf("./...")).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
         pb.environment()["GOWORK"] = "off"

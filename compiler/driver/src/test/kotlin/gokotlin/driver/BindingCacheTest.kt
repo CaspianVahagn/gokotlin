@@ -79,7 +79,42 @@ class BindingCacheTest {
     }
 
     @Test
-    fun `editing go_sum, changing the go version or the schema version is a miss`(@TempDir dir: Path) {
+    fun `a bind that writes go_sum does not make the next build miss, and a package of a second pass is logged once (P-87)`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        // the go tool of a bind (go list -mod=mod) adds the checksums of the packages it loads to go.sum in the module directory
+        val script = dir.resolve("bin").also { Files.createDirectories(it) }.resolve("gokt-bind")
+        Files.writeString(script, """
+            |#!/bin/sh
+            |echo call >> '$counter'
+            |out=""
+            |while [ $# -gt 0 ]; do
+            |  case "$1" in
+            |    -dir) shift ;;
+            |    -out) out="$2"; shift ;;
+            |    -*) ;;
+            |    *) printf '{"schemaVersion":1,"package":"%s"}\n' "$1" > "${'$'}out/$(echo "$1" | tr / _).json" ;;
+            |  esac
+            |  shift
+            |done
+            |echo "example.com/x v1.0.0 h1:abc" >> go.sum
+            |""".trimMargin())
+        script.toFile().setExecutable(true)
+        val mod = module(dir, goSum = null)
+        val logs = ArrayList<String>()
+        val cache = BindingCache(dir.resolve("cache"), BindRunner(script), { "go1.27.2" }, log = logs::add)
+
+        cache.bind(mod, listOf("strings"))
+        assertEquals(listOf("bind cache miss strings"), logs)
+        assertTrue(Files.isRegularFile(mod.resolve("go.sum")), "the fake bind wrote go.sum")
+
+        logs.clear()
+        cache.bind(mod, listOf("strings"))
+        assertEquals(listOf("bind cache hit strings"), logs, "the build after the first one hits")
+        assertEquals(1, calls(counter), "no bind for a hit")
+    }
+
+    @Test
+    fun `editing go_sum is not a key, changing the go version or the schema version is a miss (ADR-0036)`(@TempDir dir: Path) {
         val counter = dir.resolve("calls")
         val runner = BindRunner(fakeBind(dir, counter))
         val mod = module(dir, goSum = "")
@@ -94,8 +129,12 @@ class BindingCacheTest {
         Files.writeString(mod.resolve("go.sum"), "example.com/y v1.2.3 h1:def\n")
         logs.clear()
         cache.bind(mod, listOf("encoding/json"))
-        assertEquals(2, calls(counter), "go.sum edit must miss")
-        assertEquals(listOf("bind cache miss encoding/json"), logs)
+        assertEquals(1, calls(counter), "go.sum is not a key: the go tool writes it during a bind (ADR-0036)")
+        assertEquals(listOf("bind cache hit encoding/json"), logs)
+
+        Files.writeString(mod.resolve("go.mod"), "module example.com/app\n\ngo 1.26\n\n// edited\n")
+        cache.bind(mod, listOf("encoding/json"))
+        assertEquals(2, calls(counter), "go.mod edit must miss")
 
         goVer = "go1.28.0"
         cache.bind(mod, listOf("encoding/json"))

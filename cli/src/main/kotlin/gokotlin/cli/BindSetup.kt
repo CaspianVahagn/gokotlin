@@ -1,5 +1,6 @@
 package gokotlin.cli
 
+import gokotlin.driver.verboseEnabled
 import java.io.File
 import java.io.PrintStream
 import java.nio.file.Files
@@ -48,10 +49,13 @@ object BindSetup {
         if (Files.isRegularFile(exe) && Files.isRegularFile(api)) return exe
         err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
         val code = try {
-            val pb = ProcessBuilder("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version").inheritIO()
+            // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+            val pb = ProcessBuilder("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version").redirectErrorStream(true)
             pb.environment()["GOBIN"] = bin.toString()
             pb.environment()["GOWORK"] = "off"
-            pb.start().waitFor()
+            val p = pb.start()
+            val text = p.inputStream.readBytes().toString(Charsets.UTF_8).trimEnd()
+            p.waitFor().also { if ((it != 0 || verboseEnabled(env)) && text.isNotEmpty()) err.println(text) }
         } catch (e: java.io.IOException) {
             err.println("gokt: cannot run go: ${e.message}. gokt needs Go 1.26 or newer on PATH to bind Go packages (https://go.dev/dl/)"); return null
         }

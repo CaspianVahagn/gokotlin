@@ -631,7 +631,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             var r = part.second
             val later = parts.drop(i + 1)
             val spill = r != null && ((i < last && !isPure(r, later.flatMap { it.first })) || (i < lastCall && readsClosureVar(r)))
-            if (spill && r != null) {
+            if (spill) {
                 val t = temp(r.type, r)
                 t.initializer = r
                 pre += t

@@ -130,7 +130,7 @@ class GokotlinPlugin : Plugin<Project> {
         val goEnvironmentValue = project.provider {
             listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY", "GOKT_BIND_TRANSITIVE").joinToString("\n") { "$it=${System.getenv(it).orEmpty()}" }
         }
-        val goVersionValue = project.provider { goVersionOf() }
+        val goVersionValue = project.providers.of(GoVersionSource::class.java) {}
         val projectDir = layout.projectDirectory.asFile
         fun <T : GoktCommandTask> T.wire(command: String, text: String) {
             group = "gokotlin"

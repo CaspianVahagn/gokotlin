@@ -675,7 +675,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 else -> false
             }
             if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
-            if (target!!.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
+            if (target.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
             // `::parse` of a `@Throws` function is its body in the Go package of the function; another package would get the wrapper, whose type is another one (P-39)
             names.throwsBody(target)?.let { body ->
                 if (!names.inCurrentPackage(target)) { unsupported(e, "callable reference to the @Throws function ${target.name} of another package (its Go function returns an error: call it in a lambda, `{ ${target.name}(it) }`)"); return null }
@@ -1139,7 +1139,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val next = expr(nextStmt.value) ?: return null
                 val stepped = Binary(if (step > 0) "+" else "-", Ident(name), BasicLit.int(kotlin.math.abs(step), pos(w)), pos(w))
                 within(w) { stmts.dropLast(2).forEach { statement(it, out) } }
-                val header = Assign(listOf(Ident(name), Ident(more)), ":=", listOf((init as Assign).rhs[0], constantTest(w.condition) ?: cond), pos(v))
+                val header = Assign(listOf(Ident(name), Ident(more)), ":=", listOf(init.rhs[0], constantTest(w.condition) ?: cond), pos(v))
                 val post = Assign(listOf(Ident(name), Ident(more)), "=", listOf(stepped, next), pos(w))
                 return labeled(w, For(header, Ident(more), post, Block(out, pos(w.body ?: w)), pos(w)))
             }
@@ -1289,7 +1289,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val decl = out[k] as Assign
             val init = decl.rhs.singleOrNull() ?: return stmt
             if (init is BasicLit || !tag.name.startsWith("_t")) return stmt
-            val subject = w.branches.firstNotNullOfOrNull { b -> (b as? IrBranch)?.takeIf { it !is IrElseBranch }?.let { equalities(it.condition, ArrayList()) } } as? IrGetValue ?: return stmt
+            val subject = w.branches.firstNotNullOfOrNull { b -> b.takeIf { it !is IrElseBranch }?.let { equalities(it.condition, ArrayList()) } } as? IrGetValue ?: return stmt
             val v = subject.symbol.owner as? IrVariable ?: return stmt
             if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || w.branches.any { readsSymbol(it.result, subject.symbol) }) return stmt
             out.removeAt(k)
@@ -1720,7 +1720,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 val jp = pos(jump)
                 val unconditional = flag == null || (nothing && i == keys.lastIndex)
-                out += if (unconditional) action else listOf(If(cond = if (frame.boolFlag) Ident(flag!!, jp) else Binary("==", Ident(flag!!, jp), BasicLit.int(i + 1L, jp), jp), then = Block(action, jp), pos = jp))
+                out += if (unconditional) action else listOf(If(cond = if (frame.boolFlag) Ident(flag, jp) else Binary("==", Ident(flag, jp), BasicLit.int(i + 1L, jp), jp), then = Block(action, jp), pos = jp))
             }
             // a try that always throws ends no function for Go: nothing follows it
             if (nothing && keys.isEmpty()) out += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(rt, "Unreachable"), emptyList(), pos = p)), pos = p), p)
@@ -1973,7 +1973,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                         // the parameters of the lambda are the variables of the case; one that nothing reads is `_` (Go rejects an unused one)
                         val names = fn.parameters.filter { it.kind == IrParameterKind.Regular }.map { prm -> if (prm.symbol in reads) local(prm, prm)?.let { Ident(it, pos(prm)) } else null }
                         val bound = names.map { it ?: Ident("_", cp) }
-                        if (bound.all { (it as Ident).name == "_" }) ExprStmt(Unary("<-", chan, cp), cp)
+                        if (bound.all { it.name == "_" }) ExprStmt(Unary("<-", chan, cp), cp)
                         else Assign(bound, ":=", listOf(Unary("<-", chan, cp)), cp)
                     }
                     else -> { unsupported(call, "select case $name"); failed = true; continue }
@@ -2849,8 +2849,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val operands = c.arguments.mapIndexed { i, a ->
                 val g = a?.let { expr(it) } ?: return null
                 // `hashCode` of a nullable value (the IR calls it on the `String?` of a data class's `if (x == null)` else branch, S3-02): the box is read, and rt.Deref panics on null as Kotlin does
-                val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a!!.type)) Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p) else g
-                Operand(value, TypeMapper.fqName(a!!.type), a is IrConst, a is IrConst || a is IrGetValue)
+                val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a.type)) Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p) else g
+                Operand(value, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
                 is OpResult.Ok -> r.expr
@@ -3013,8 +3013,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 TypeMapper.isAny(a.type) || TypeMapper.isAny(b.type) || TypeMapper.isInterface(a.type) || TypeMapper.isInterface(b.type) || TypeMapper.isTypeParam(a.type) || TypeMapper.isTypeParam(b.type) ->
                     Call(Selector(Ident(imports.use(Templates.RT)), "Equals"), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
-                sameClass && cls!!.isValue -> return bin(op, a, b, p) // a value class is its underlying Go value: `==` compares it (S3-14)
-                sameClass && classes.hasEquals(cls!!) -> {
+                sameClass && cls.isValue -> return bin(op, a, b, p) // a value class is its underlying Go value: `==` compares it (S3-14)
+                sameClass && classes.hasEquals(cls) -> {
                     val fn = if (a.type.isMarkedNullable() || b.type.isMarkedNullable()) "EqualsRef" else "Equals"
                     Call(Selector(Ident(imports.use(Templates.RT)), fn), listOf(expr(a) ?: return null, expr(b) ?: return null), pos = p)
                 }

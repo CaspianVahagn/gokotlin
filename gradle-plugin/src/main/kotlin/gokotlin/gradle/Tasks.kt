@@ -10,6 +10,8 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.file.RelativePath
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
@@ -348,3 +350,11 @@ internal fun goVersionOf(): String = try {
     val text = p.inputStream.bufferedReader().use { it.readText() }.trim()
     if (p.waitFor() == 0) text else "unavailable"
 } catch (e: java.io.IOException) { "unavailable" }
+
+/**
+ * [goVersionOf] as a value source: Gradle runs it at execution time, not while the configuration cache is stored, and records the result as an input (P-91; a plain
+ * `provider { }` starts `go` at configuration time, which the configuration cache refuses).
+ */
+internal abstract class GoVersionSource : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = goVersionOf()
+}

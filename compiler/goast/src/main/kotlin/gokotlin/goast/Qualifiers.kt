@@ -16,7 +16,7 @@ object Qualifiers {
                 is GoType.Named -> x.pkg?.let { found += it }
                 is List<*> -> { x.forEach(::visit); return }
             }
-            if (x == null || x.javaClass.packageName != "gokotlin.goast" || seen.put(x, true) != null) return
+            if (x.javaClass.packageName != "gokotlin.goast" || seen.put(x, true) != null) return
             for (f in x.javaClass.declaredFields) {
                 if (java.lang.reflect.Modifier.isStatic(f.modifiers) || f.type.isPrimitive || f.type == String::class.java) continue
                 f.isAccessible = true

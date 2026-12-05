@@ -820,6 +820,12 @@ val initResourceTable: Map<String, List<String>> = mapOf(
         "dGhlbSB0aHJvdWdoIHRoZSBzdHVicyBvZiBgLi9ncmFkbGV3IGdva3RTdHVic2AKZnVuIG1haW4oKSB7CiAgICBwcmludGxuKHRv",
         "VXBwZXIoImhlbGxvLCBnb2tvdGxpbiIpKQp9Cg==",
     ),
+    "templates/MainTest.kt.tmpl" to listOf(
+        "aW1wb3J0IGdvLnN0cmluZ3MudG9VcHBlcgppbXBvcnQga290bGluLnRlc3QuKgoKLy8gYGdva3QgdGVzdGAgKGFuZCBgLi9ncmFk",
+        "bGV3IGdva3RUZXN0YCkgcnVucyB0aGlzIHdpdGggYGdvIHRlc3RgOyBLb3RsaW4gdGVzdHMgYXJlIGNvbXBpbGVkIG5leHQgdG8g",
+        "dGhlIGNvZGUgdGhleSB0ZXN0IChQLTQ1KQpAVGVzdApmdW4gZ3JlZXRpbmdJc1VwcGVyQ2FzZSgpIHsKICAgIGFzc2VydEVxdWFs",
+        "cygiSEVMTE8sIEdPS09UTElOIiwgdG9VcHBlcigiaGVsbG8sIGdva290bGluIikpCn0K",
+    ),
     "templates/README.md.tmpl" to listOf(
         "IyBAQE5BTUVAQAoKQSBnb2tvdGxpbiBwcm9qZWN0OiBLb3RsaW4gc291cmNlcyBpbiBgc3JjL21haW4va290bGluYCwgY29tcGls",
         "ZWQgdG8gR28gYmVsb3cgYGdlbi9gLgoKYGBgYmFzaAouL2dyYWRsZXcgZ29rdFJ1biAgICAgICAgICAgICAgICMgY29tcGlsZSB0",
@@ -869,6 +875,11 @@ val initResourceTable: Map<String, List<String>> = mapOf(
         "Y2thZ2VzIHRvIGJpbmQgY29tcGxldGVseSwgYmV5b25kIHRoZSBpbXBvcnRlZCBvbmVzIGFuZCB0aGVpciBvbmUtbGV2ZWwgZGVw",
         "ZW5kZW5jaWVzIChhIHR5cGUgdGhhdCBpcyB0d28gbGV2ZWxzIGF3YXkgaXMgb3BhcXVlIG90aGVyd2lzZSkuCiAgIyBHbyBpbXBv",
         "cnQgcGF0aHMsIGUuZy4gW2NyeXB0by94NTA5LCBnaXRodWIuY29tL2dvb2dsZS91dWlkXS4KICBleHRyYTogW10K",
+    ),
+    "templates/gradle.properties.tmpl" to listOf(
+        "IyBUaGUgZ29rb3RsaW4gdGFza3MgKGdva3RCdWlsZCwgZ29rdFJ1biwgZ29rdFRlc3QsIC4uLikgYXJlIGNvbmZpZ3VyYXRpb24t",
+        "Y2FjaGUgY29tcGF0aWJsZSAoUC05MSk6IG5vICJDb25zaWRlciBlbmFibGluZyBjb25maWd1cmF0aW9uIGNhY2hlIiBoaW50Lgpv",
+        "cmcuZ3JhZGxlLmNvbmZpZ3VyYXRpb24tY2FjaGU9dHJ1ZQo=",
     ),
     "templates/run-goktDebug.xml.tmpl" to listOf(
         "PGNvbXBvbmVudCBuYW1lPSJQcm9qZWN0UnVuQ29uZmlndXJhdGlvbk1hbmFnZXIiPgogIDxjb25maWd1cmF0aW9uIGRlZmF1bHQ9",

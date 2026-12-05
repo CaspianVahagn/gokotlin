@@ -145,7 +145,7 @@ class DefaultArgsLowering : GoktLowering {
             }
             for (i in missing) {
                 val substituted = substitute(copies.getValue(i), index) { j -> valueOf(j, call) }
-                val filled = substituted.transform(this, null) as IrExpression // defaults of the calls inside the default
+                val filled = substituted.transform(this, null) // defaults of the calls inside the default
                 resolved[i] = filled
                 if (i in spill) spillOf(i, filled)
             }
@@ -173,7 +173,7 @@ class DefaultArgsLowering : GoktLowering {
                     val i = index[expression.symbol] ?: return expression
                     return value(i) ?: expression
                 }
-            }, null) as IrExpression
+            }, null)
 
         private fun mentioned(e: IrExpression, index: Map<IrValueSymbol, Int>): Set<Int> {
             val found = HashSet<Int>()

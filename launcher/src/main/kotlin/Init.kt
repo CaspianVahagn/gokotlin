@@ -150,7 +150,9 @@ fun runInit(o: InitOptions): Int {
     text("go.mod", template("go.mod.tmpl", vars).replace("\n\n\n", "\n\n").trimEnd() + "\n")
     text("gokt.yaml", template("gokt.yaml.tmpl", vars))
     text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
+    text("src/test/kotlin/MainTest.kt", template("MainTest.kt.tmpl", vars))
     text(".gitignore", template("gitignore.tmpl", vars))
+    text("gradle.properties", template("gradle.properties.tmpl", vars))
     text("README.md", template("README.md.tmpl", vars))
     text(".run/goktRun.run.xml", template("run-goktRun.xml.tmpl", vars))
     text(".run/goktDebug.run.xml", template("run-goktDebug.xml.tmpl", vars))
@@ -177,6 +179,6 @@ fun runInit(o: InitOptions): Int {
     } else {
         println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt $version)")
     }
-    println("gokt: next: cd $target && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.26 on PATH)")
+    println("gokt: next: cd $target && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")
     return 0
 }

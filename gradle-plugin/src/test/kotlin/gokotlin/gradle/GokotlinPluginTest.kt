@@ -70,7 +70,7 @@ class GokotlinPluginTest {
         toolchainPresent()
         val project = sample(dir)
         val r = runner(project, "goktRun", "-q").build()
-        // the gokt log lines (bind cache ...) go to stderr, ahead of the program output
+        // the gokt log lines go to stderr, ahead of the program output (the bind cache lines only with GOKT_VERBOSE, P-87)
         assertTrue(r.output.endsWith(sampleFixture.resolve("expected.out").readText()), r.output)
         assertTrue(project.resolve("gen/cmd/sample/Main.go").isFile)
         // goktStubs wrote the go.* stubs the IDE reads

@@ -8,9 +8,9 @@ import java.security.MessageDigest
 
 /**
  * Per-package cache of `gokt-bind` JSON (spec 06-go-interop.md#flow). Entry `cacheRoot/<key>/<pkg>.json`, where the key is
- * sha256 over schema version, Go version, import path, sha256(go.mod), sha256(go.sum, empty if absent), the digest of the files of the local `replace` targets of
+ * sha256 over schema version, Go version, import path, sha256(go.mod), the digest of the files of the local `replace` targets of
  * go.mod ([LocalReplaces], P-04: an edit of a replaced module does not touch go.mod) and the values of the `go` environment that change what `go list` finds
- * ([ENV_KEYS], Q36).
+ * ([ENV_KEYS], Q36). go.sum is not part of the key (ADR-0036): the `go list` of a bind writes it, so a key over it would miss on every build after the first.
  * Misses are bound into a temp dir under [cacheRoot] and moved into place only after every expected file exists,
  * so a failed bind leaves no entry behind.
  */
@@ -62,13 +62,11 @@ class BindingCache(
         if (!Files.isRegularFile(goMod)) throw BindException("no go.mod in $moduleDir")
         val goVer = goVersion()
         val modHash = sha256(Files.readAllBytes(goMod))
-        val goSum = moduleDir.resolve("go.sum")
-        val sumHash = sha256(if (Files.isRegularFile(goSum)) Files.readAllBytes(goSum) else ByteArray(0))
 
         val environment = ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }
         val replaces = LocalReplaces.digest(moduleDir)
         val entries = packages.distinct().map { pkg ->
-            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, sumHash, replaces, environment)))
+            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, replaces, environment)))
         }
         val misses = entries.filter { e ->
             val hit = Files.isRegularFile(e.file)
@@ -97,8 +95,8 @@ class BindingCache(
         }
     }
 
-    private fun key(goVer: String, pkg: String, modHash: String, sumHash: String, replaces: String, environment: String): String =
-        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\ngo=$goVer\npkg=$pkg\ngomod=$modHash\ngosum=$sumHash\nreplaces=$replaces\n$environment\n".toByteArray(StandardCharsets.UTF_8))
+    private fun key(goVer: String, pkg: String, modHash: String, replaces: String, environment: String): String =
+        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\ngo=$goVer\npkg=$pkg\ngomod=$modHash\nreplaces=$replaces\n$environment\n".toByteArray(StandardCharsets.UTF_8))
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

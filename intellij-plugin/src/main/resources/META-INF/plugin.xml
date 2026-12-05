@@ -27,6 +27,7 @@
     <runConfigurationProducer implementation="gokotlin.intellij.GoktRunConfigurationProducer"/>
     <programRunner implementation="gokotlin.intellij.GoktProgramRunner"/>
     <runLineMarkerContributor language="kotlin" implementationClass="gokotlin.intellij.GoktRunLineMarker"/>
+    <notificationGroup id="gokotlin" displayType="BALLOON"/>
     <applicationService serviceImplementation="gokotlin.intellij.GoktSettings"/>
     <applicationConfigurable parentId="tools" instance="gokotlin.intellij.GoktSettingsConfigurable" id="gokotlin.settings" displayName="gokotlin"/>
   </extensions>

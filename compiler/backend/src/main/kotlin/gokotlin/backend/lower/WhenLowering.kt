@@ -66,7 +66,7 @@ class WhenLowering : GoktLowering {
         val removable = subject.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && init is IrGetValue &&
             w.branches.all { kit.isPure(it.condition) }
         if (!removable) return null
-        replaceReads(w, subject.symbol, init as IrGetValue)
+        replaceReads(w, subject.symbol, init)
         return w
     }
 
@@ -149,7 +149,7 @@ class WhenLowering : GoktLowering {
         val s = c.arguments[0] as? IrGetValue ?: return null
         val k = c.arguments[1]
         val constant = (k is IrConst && k.value != null) || k is IrGetEnumValue
-        return if (s.symbol == subject.symbol && constant) listOf(k!!) else null
+        return if (s.symbol == subject.symbol && constant) listOf(k) else null
     }
 
     /**

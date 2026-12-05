@@ -76,7 +76,7 @@ class TypeMapper(
         "pointer" -> pointer(t, pos)
         "slice" -> slice(t, pos)
         // P-47: `[N]byte` and the arrays of the primitives that need no conversion are copied: a `List<T>` in Kotlin ([conv] says how), the other arrays stay `Array<T>` (and a call that needs one is reported)
-        "array" -> if (arrayToken(t) != "!") "${std("List", "kotlin.collections")}<${if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.ELEMENT)}>" else "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
+        "array" -> if (arrayToken(t) != "!") "${std("List", "kotlin.collections")}<${if (isByte(t.elem!!)) std("Byte") else map(t.elem, Pos.ELEMENT)}>" else "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
         "map" -> {
             val kind = if (pos == Pos.FIELD) "MutableMap" else "Map"
             "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.ELEMENT)}, ${map(t.elem!!, Pos.ELEMENT)}>"
@@ -162,7 +162,7 @@ class TypeMapper(
     private fun slice(t: TypeRef, pos: Pos): String {
         val kind = if (pos == Pos.FIELD) "MutableList" else "List"
         // a `[]byte` is `List<Byte>` (S5-07: the `[]int8` that `String.encodeToByteArray()` and `ByteArray.decodeToString()` work on), not `List<UByte>`
-        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem!!, Pos.ELEMENT)
+        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem, Pos.ELEMENT)
         return "${std(kind, "kotlin.collections")}<$elem>"
     }
 

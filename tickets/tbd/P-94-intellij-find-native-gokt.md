@@ -34,8 +34,14 @@ Run and Debug of a gokotlin project work in IntelliJ right after `install.sh` / 
 - `docs/ide.md` – the settings and the detection order
 
 ## Acceptance criteria
-- [ ] unit tests of the detection order for each tool (temp dirs standing in for `~/.local/bin`, `~/go/bin`, `/usr/local/go/bin`, mise installs, a checkout; setting beats PATH beats fallbacks)
-- [ ] unit test: the launch command line has the resolved `gokt` and the `go` / `dlv` directories in front of PATH
+- [x] unit tests of the detection order for each tool (temp dirs standing in for `~/.local/bin`, `~/go/bin`, `/usr/local/go/bin`, mise installs, a checkout; setting beats PATH beats fallbacks)
+- [x] unit test: the launch command line has the resolved `gokt` and the `go` / `dlv` directories in front of PATH
 - [ ] manual check, IDE started from the desktop, `gokt` in `~/.local/bin`, `go` and `dlv` not on the desktop PATH: Run prints the program output, Debug stops at a breakpoint; noted in the completion note
-- [ ] with a tool missing: the error names the tool, the places searched and the fix; Run works without `dlv`
-- [ ] `./gradlew -p intellij-plugin test` green; `docs/ide.md` updated
+- [x] with a tool missing (unit-tested message; balloon and console wiring not exercised in a running IDE): the error names the tool, the places searched and the fix; Run works without `dlv`
+- [x] `./gradlew -p intellij-plugin test` green; `docs/ide.md` updated
+
+## Completion note (2026-12-05, partial: manual check open)
+- New `GoktTools.kt` (pure detection with injectable PATH, env, home, OS flag, system Go dirs and `go env GOPATH` lookup; version dirs compared by number; result carries the places searched). `GoktSettings` has `goktPath`, `goPath`, `dlvPath`; the settings UI shows the detected path and version as placeholder and has a Test button (off the EDT). `GoktLaunch.commandLine` takes the resolved `go`/`dlv`, puts their dirs in front of PATH, JAVA_HOME fallback only for `gokt-jvm`. `GoktRunState` resolves the tools (dlv only for Debug); a missing tool throws `GoktToolMissingException` (new `GoktToolMissing.kt`), which `GoktProgramRunner` turns into one balloon with "Open Settings" (notification group `gokotlin` in plugin.xml) plus the text in the Run window. `docs/ide.md` updated.
+- Decisions: a non-empty setting that is not an executable file is an error and does not fall back; `resolveGokt` was removed (replaced by `GoktTools.findGokt`).
+- Verification: `mise exec -- ./gradlew -p intellij-plugin test` green (GoktToolsTest 12 tests).
+- Open: the manual check with a desktop-started IDE (gokt in `~/.local/bin`, go and dlv not on the desktop PATH: Run output, Debug stops at a breakpoint) is not done. Ticket stays in tbd/.

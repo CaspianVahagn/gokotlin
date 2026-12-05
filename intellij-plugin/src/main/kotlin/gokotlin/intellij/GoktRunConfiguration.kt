@@ -60,8 +60,10 @@ class GoktRunConfiguration(project: Project, factory: ConfigurationFactory, name
 
 class GoktRunState(private val config: GoktRunConfiguration, environment: ExecutionEnvironment, val debug: Boolean) : CommandLineState(environment) {
     override fun startProcess(): ProcessHandler {
-        val gokt = GoktSettings.resolveGokt(GoktSettings.getInstance().goktPath, config.projectDir.takeIf { it.isNotEmpty() }?.let { Path.of(it) })
-        val line = GoktLaunch.commandLine(gokt, config.projectDir, debug, config.programArguments)
+        val settings = GoktSettings.getInstance()
+        val tools = GoktTools.resolve(settings.goktPath, settings.goPath, settings.dlvPath, config.projectDir.takeIf { it.isNotEmpty() }?.let { Path.of(it) }, debug, ToolContext.system())
+        if (!tools.ok) throw GoktToolMissingException(tools.message())
+        val line = GoktLaunch.commandLine(tools.gokt.orEmpty(), config.projectDir, debug, config.programArguments, tools.go, tools.dlv)
         val handler = KillableColoredProcessHandler(line)
         ProcessTerminatedListener.attach(handler)
         return handler

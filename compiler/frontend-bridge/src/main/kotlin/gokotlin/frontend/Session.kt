@@ -128,7 +128,7 @@ internal object Pipeline {
             val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for (d in list) {
-                val (line, col) = d.firstRange?.let { lineCol(text, it.startOffset) } ?: (0 to 0)
+                val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
                 result += Diagnostic(severity(d.severity), shown, line, col, d.renderMessage(), d.factoryName)
             }
         }

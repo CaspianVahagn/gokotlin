@@ -401,7 +401,7 @@ object TypeMapper {
     private fun flowType(type: IrType): GoType? {
         val fq = (type as? IrSimpleType)?.classFqName?.asString()
         if (fq != "kotlinx.coroutines.flow.Flow" && fq != "kotlinx.coroutines.flow.FlowCollector") return null
-        val arg = typeArgument(((type as IrSimpleType).arguments.singleOrNull() as? IrTypeProjection)?.type ?: return null) ?: return null
+        val arg = typeArgument((type.arguments.singleOrNull() as? IrTypeProjection)?.type ?: return null) ?: return null
         if (fq == "kotlinx.coroutines.flow.Flow") return GoType.Named("rt", "Flow", listOf(arg))
         return GoType.Func(Signature(listOf(Param(null, contextType()), Param(null, arg)), emptyList()))
     }
@@ -422,7 +422,6 @@ object TypeMapper {
     /** `Deferred<T>` (P-28) is the Go pointer to `rt.Deferred[T]`, the Job with a result of rt/job.go; `Deferred<Unit>` is `*rt.Deferred[struct{}]`. */
     private fun deferredType(type: IrType): GoType? {
         if ((type as? IrSimpleType)?.classFqName?.asString() != "kotlinx.coroutines.Deferred") return null
-        if (type !is IrSimpleType) return null
         val arg = (type.arguments.firstOrNull() as? IrTypeProjection)?.type ?: return null
         return GoType.Pointer(GoType.Named("rt", "Deferred", listOf(typeArgument(arg) ?: return null)))
     }
@@ -719,17 +718,19 @@ object TypeMapper {
         return elem?.let { GoType.Slice(it) }
     }
 
-    fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) }
+    fun mapFq(fq: String): GoType? = PRIMITIVES[fq]?.let { GoType.Named(null, it) } ?: when {
         // S2-07: the text buffer is a `*strings.Builder`; its package is imported by the constructor template (`new(strings.Builder)`)
-        ?: if (fq == "kotlin.text.StringBuilder") GoType.Pointer(GoType.Named("strings", "Builder")) else null
+        fq == "kotlin.text.StringBuilder" -> GoType.Pointer(GoType.Named("strings", "Builder"))
         // S5-05: `gokotlin.sync.WaitGroup` is the Go `*sync.WaitGroup` (its constructor template imports `sync`)
-        ?: if (fq == "gokotlin.sync.WaitGroup") GoType.Pointer(GoType.Named("sync", "WaitGroup")) else null
+        fq == "gokotlin.sync.WaitGroup" -> GoType.Pointer(GoType.Named("sync", "WaitGroup"))
         // P-27: a `CoroutineScope` is the Go `*rt.Scope` (stdlib/src/kotlinx/coroutines/Coroutines.kt)
-        ?: if (fq == "kotlinx.coroutines.CoroutineScope") GoType.Pointer(GoType.Named("rt", "Scope")) else null
+        fq == "kotlinx.coroutines.CoroutineScope" -> GoType.Pointer(GoType.Named("rt", "Scope"))
         // P-29: a `CoroutineContext` (a dispatcher, `NonCancellable` too) is the Go `context.Context`
-        ?: if (fq in COROUTINE_CONTEXTS) contextType() else null
+        fq in COROUTINE_CONTEXTS -> contextType()
         // P-32: a `Mutex` is the Go `*sync.Mutex` (stdlib/src/kotlinx/coroutines/sync/Mutex.kt)
-        ?: if (fq == "kotlinx.coroutines.sync.Mutex") GoType.Pointer(GoType.Named("sync", "Mutex")) else null
+        fq == "kotlinx.coroutines.sync.Mutex" -> GoType.Pointer(GoType.Named("sync", "Mutex"))
+        else -> null
+    }
 
     fun describe(type: IrType): String = (type as? IrSimpleType)?.let { t -> t.classFqName?.asString()?.plus(if (t.isMarkedNullable()) "?" else "") } ?: typeParameter(type)?.let { it.name.asString() + if (type.isMarkedNullable()) "?" else "" } ?: type.toString()
 }

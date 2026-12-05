@@ -43,6 +43,12 @@ class GoBindings(
         return Proc(exit, out, err)
     }
 
+    /** The packages whose `bind cache hit|miss` line was shown: a package that a second pass of the same build binds again is not logged twice (P-87). */
+    private val shownCacheLines = HashSet<String>()
+
+    /** The `bind cache hit|miss` lines are for `GOKT_VERBOSE=1` only (P-87); the other messages of [log] are always shown. */
+    private val cacheLog: (String) -> Unit = if (verboseEnabled(env)) { line -> if (shownCacheLines.add(line.substringAfterLast(' '))) log(line) } else { _ -> }
+
     private val lock = Any()
     private var binary: Path? = null
     private var std: Set<String>? = null
@@ -58,7 +64,7 @@ class GoBindings(
             // the scratch module of loose sources is ours: rewrite it when the `go` line moved (P-50), a project's go.mod (moduleDir) is never touched
             val scratch = "module goldencase\n\ngo 1.26\n"
             if (!Files.isRegularFile(goMod) || (moduleDir == null && Files.readString(goMod) != scratch)) Files.writeString(goMod, scratch)
-            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env), { BindingCache.goToolchainVersion(env) }, log = log, env = env)
+            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env), { BindingCache.goToolchainVersion(env) }, log = cacheLog, env = env)
             var json = cache.bind(module, packages)
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
             val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }

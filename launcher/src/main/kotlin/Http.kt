@@ -58,7 +58,7 @@ fun fetchText(url: String): String {
  * is always a verified one. Returns the checksum.
  */
 fun download(url: String, dest: String, expectedSha256: String?, what: String): Downloaded {
-    note("downloading $what ($url)")
+    if (verboseOutput()) note("downloading $what ($url)")
     val body = openUrl(url)
     val part = dest + ".part"
     ensureDir(parentOf(dest))
@@ -71,7 +71,7 @@ fun download(url: String, dest: String, expectedSha256: String?, what: String): 
         out.close()
         body.close()
         remove(part)
-        throw GoktException("the download of $what failed: ${e.message}")
+        throw GoktException("the download of $what failed: ${e.message} (from $url)")
     }
     out.close()
     body.close()

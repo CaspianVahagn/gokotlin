@@ -1,5 +1,6 @@
 import go.fmt.fprintln
 import go.os.exit
+import go.os.getenv
 import go.os.stderr
 
 /** An error that ends `gokt` with a message and an exit code (1: the project or the machine is wrong, 2: usage). */
@@ -14,6 +15,12 @@ fun eprintln(line: String) {
 fun note(message: String) {
     fprintln(stderr, "gokt: $message")
 }
+
+/** `GOKT_VERBOSE=1` (shared with the JVM compiler, P-87): the per-file lines of the toolchain download (P-88). The phase and summary lines are always shown. */
+fun verboseOutput(): Boolean = getenv("GOKT_VERBOSE") == "1"
+
+/** A byte count for a message: `190 MB`. */
+fun megabytes(bytes: Long): String = "${(bytes + 500000) / 1000000} MB"
 
 /**
  * The native `gokt` (P-51, ADR-0033): `init`, `clean`, `doctor`, `setup`, `--version` and `--help` run here, every other command goes to the JVM compiler

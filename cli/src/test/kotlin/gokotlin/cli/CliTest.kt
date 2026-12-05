@@ -16,6 +16,8 @@ class CliTest {
     private val repo = Path.of(System.getProperty("gokt.repoRoot"))
     private val bindDir = repo.resolve("bind")
     private fun fixture(name: String) = repo.resolve("tests/cli/$name")
+    /** The environment with `GOKT_VERBOSE=1`: the `bind cache hit|miss` lines are shown only then (P-87). */
+    private val verbose: Map<String, String> = System.getenv() + ("GOKT_VERBOSE" to "1")
 
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
@@ -26,7 +28,7 @@ class CliTest {
         hello.resolve("build").toFile().deleteRecursively()
 
         val log1 = Captured()
-        val first = Gokt.build(hello.resolve("src/main/kotlin/hello"), log1.stream, bindDir) // found go.mod upwards
+        val first = Gokt.build(hello.resolve("src/main/kotlin/hello"), log1.stream, bindDir, env = verbose) // found go.mod upwards
         assertEquals(0, first.exitCode, log1.toString())
         assertTrue(log1.toString().contains("bind cache miss strings"), log1.toString())
         val out = ByteArrayOutputStream()
@@ -34,12 +36,30 @@ class CliTest {
         assertEquals("HELLO GOKT\nababab\n", out.toString())
 
         val log2 = Captured()
-        assertEquals(0, Gokt.build(hello, log2.stream, bindDir, noCache = true).exitCode, log2.toString()) // a build of unchanged inputs would be skipped (P-04)
+        assertEquals(0, Gokt.build(hello, log2.stream, bindDir, noCache = true, env = verbose).exitCode, log2.toString()) // a build of unchanged inputs would be skipped (P-04)
         assertTrue(log2.toString().contains("bind cache hit strings"), log2.toString())
         assertTrue(Files.isRegularFile(hello.resolve("gen/cmd/hello/Main.go")))
         // gofmt -l gen prints nothing
         val gofmt = ProcessBuilder("gofmt", "-l", "gen").directory(hello.toFile()).redirectErrorStream(true).start()
         assertEquals("", gofmt.inputStream.readBytes().toString(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `the bind cache lines are for GOKT_VERBOSE only, and an unchanged build hits every package once (P-87)`() {
+        val hello = fixture("hello")
+        val quiet = Captured()
+        assertEquals(0, Gokt.build(hello, quiet.stream, bindDir, noCache = true).exitCode, quiet.toString())
+        assertFalse(quiet.toString().contains("bind cache"), quiet.toString())
+
+        // the first build of a project writes go.sum; the cache must not key on it, or the next build misses (P-87)
+        repeat(2) {
+            val log = Captured()
+            assertEquals(0, Gokt.build(hello, log.stream, bindDir, noCache = true, env = verbose).exitCode, log.toString())
+            val lines = log.toString().lines().filter { it.startsWith("gokt: bind cache") }
+            assertEquals(listOf("gokt: bind cache hit strings"), lines.sorted().filter { it.endsWith("strings") }, log.toString())
+            assertTrue(lines.isNotEmpty() && lines.all { it.startsWith("gokt: bind cache hit ") }, log.toString())
+            assertEquals(lines.size, lines.map { it.substringAfterLast(' ') }.distinct().size, "one line per package: $lines")
+        }
     }
 
     @Test
@@ -220,7 +240,7 @@ class CliTest {
         val project = helloProject(dir)
         val main = project.resolve("src/main/kotlin/hello/Main.kt")
         val gen = project.resolve("gen/cmd/hello/Main.go")
-        fun build(): Pair<BuildOutcome, String> { val log = Captured(); return Gokt.build(project, log.stream, bindDir).also { assertEquals(0, it.exitCode, log.toString()) } to log.toString() }
+        fun build(): Pair<BuildOutcome, String> { val log = Captured(); return Gokt.build(project, log.stream, bindDir, env = verbose).also { assertEquals(0, it.exitCode, log.toString()) } to log.toString() }
 
         val (first, log1) = build()
         assertFalse(first.skipped, log1)
@@ -444,7 +464,7 @@ class CliTest {
         assertTrue(again.err.contains("up to date"), again.err)
         val forced = gokt(project, "build", "--no-cache", "--bind-transitive=0")
         assertEquals(0, forced.code, forced.err)
-        assertTrue(forced.err.contains("bind cache"), forced.err)
+        assertFalse(forced.err.contains("bind cache"), "the bind cache lines are for GOKT_VERBOSE only: ${forced.err}")
 
         val program = ByteArrayOutputStream()
         assertEquals(0, Cli.execute(listOf("run", "--no-cache", "--", "a", "b"), project, Captured().stream, Captured().stream, program))
@@ -525,7 +545,7 @@ class CliTest {
 
         // clean, then build: the same gen/, bytes and all, from a bind cache hit
         val rebuilt = Captured()
-        val outcome = Gokt.build(project, rebuilt.stream, bindDir)
+        val outcome = Gokt.build(project, rebuilt.stream, bindDir, env = verbose)
         assertEquals(0, outcome.exitCode, rebuilt.toString())
         assertFalse(outcome.skipped)
         assertTrue(rebuilt.toString().contains("bind cache hit strings"), rebuilt.toString())
@@ -537,7 +557,7 @@ class CliTest {
         assertEquals("not ours", Files.readString(project.resolve("build/other.txt")))
         assertEquals(sources, tree(project, "gen", "build"))
         val fresh = Captured()
-        assertEquals(0, Gokt.build(project, fresh.stream, bindDir).exitCode, fresh.toString())
+        assertEquals(0, Gokt.build(project, fresh.stream, bindDir, env = verbose).exitCode, fresh.toString())
         assertTrue(fresh.toString().contains("bind cache miss strings"), fresh.toString())
         assertEquals(full, genSnapshot(project))
     }

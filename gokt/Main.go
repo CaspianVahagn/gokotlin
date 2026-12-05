@@ -7,151 +7,164 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line src/main/kotlin/Main.kt:6:1
+//line src/main/kotlin/Main.kt:7:1
 type GoktException struct {
 	rt.ExceptionBase
 	ExitCode int
 }
 
-//line src/main/kotlin/Main.kt:6:20
+//line src/main/kotlin/Main.kt:7:20
 func NewGoktException(message string, exitCode int) *GoktException {
-//line src/main/kotlin/Main.kt:6:20
+//line src/main/kotlin/Main.kt:7:20
 	g := &GoktException{}
-//line src/main/kotlin/Main.kt:6:1
+//line src/main/kotlin/Main.kt:7:1
 	rt.InitThrowable(&g.ThrowableBase, g, rt.Ptr(message), nil)
-//line src/main/kotlin/Main.kt:6:38
+//line src/main/kotlin/Main.kt:7:38
 	g.ExitCode = exitCode
-//line src/main/kotlin/Main.kt:6:20
+//line src/main/kotlin/Main.kt:7:20
 	return g
 }
 
-//line src/main/kotlin/Main.kt:6:1
+//line src/main/kotlin/Main.kt:7:1
 func (g *GoktException) Kind() string {
-//line src/main/kotlin/Main.kt:6:1
+//line src/main/kotlin/Main.kt:7:1
 	return "GoktException"
 }
 
-//line src/main/kotlin/Main.kt:9:1
+//line src/main/kotlin/Main.kt:10:1
 func Eprintln(line string) {
 	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), line))
 }
 
-//line src/main/kotlin/Main.kt:14:1
+//line src/main/kotlin/Main.kt:15:1
 func Note(message string) {
 	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), "gokt: "+message))
 }
 
-//line src/main/kotlin/Main.kt:22:1
+//line src/main/kotlin/Main.kt:20:1
+func VerboseOutput() bool {
+//line src/main/kotlin/Main.kt:20:61
+	return os.Getenv("GOKT_VERBOSE") == "1"
+}
+
+//line src/main/kotlin/Main.kt:23:1
+func Megabytes(bytes_ int64) string {
+//line src/main/kotlin/Main.kt:23:72
+	return strconv.FormatInt((bytes_+500000)/1000000, 10) + " MB"
+}
+
+//line src/main/kotlin/Main.kt:29:1
 func main() {
-//line src/main/kotlin/Main.kt:22:1
+//line src/main/kotlin/Main.kt:29:1
 	defer rt.Uncaught()
-//line src/main/kotlin/Main.kt:22:1
+//line src/main/kotlin/Main.kt:29:1
 	args := os.Args[1:]
 	os.Exit(Run(slices.Clone(args)))
 }
 
-//line src/main/kotlin/Main.kt:26:1
+//line src/main/kotlin/Main.kt:33:1
 func Run(argv []string) int {
 	var _t9 int
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 	func() {
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 		defer func() {
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 			if _t10 := recover(); _t10 != nil {
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 				switch e := rt.ToThrowable(_t10).(type) {
 				case *GoktException:
-//line src/main/kotlin/Main.kt:32:14
+//line src/main/kotlin/Main.kt:39:14
 					_t7 := e.Message()
-//line src/main/kotlin/Main.kt:32:14
+//line src/main/kotlin/Main.kt:39:14
 					var _t8 string
-//line src/main/kotlin/Main.kt:32:14
+//line src/main/kotlin/Main.kt:39:14
 					if _t7 == nil {
-//line src/main/kotlin/Main.kt:32:27
+//line src/main/kotlin/Main.kt:39:27
 						_t8 = "failed"
 					} else {
-//line src/main/kotlin/Main.kt:32:14
+//line src/main/kotlin/Main.kt:39:14
 						_t8 = *_t7
 					}
-//line src/main/kotlin/Main.kt:32:9
+//line src/main/kotlin/Main.kt:39:9
 					Note(_t8)
 					_t9 = e.ExitCode
 				default:
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 					panic(_t10)
 				}
 			}
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 		}()
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 		var _t1 *string
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 		for {
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 			if len(argv) == 0 {
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 				_t1 = nil
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 				break
 			}
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 			_t1 = rt.Ptr(argv[0])
-//line src/main/kotlin/Main.kt:29:31
+//line src/main/kotlin/Main.kt:36:31
 			break
 		}
-//line src/main/kotlin/Main.kt:29:9
+//line src/main/kotlin/Main.kt:36:9
 		noDownload := rt.EqVal(_t1, "--no-download")
 		_t2 := NewLauncher(SettingsFromEnvironment(noDownload))
-//line src/main/kotlin/Main.kt:30:71
+//line src/main/kotlin/Main.kt:37:71
 		var _t3 []string
-//line src/main/kotlin/Main.kt:30:75
+//line src/main/kotlin/Main.kt:37:75
 		if noDownload {
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 			var _t4 []string
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 			{
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				var _t5 int
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				if 1 < 0 {
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 					_t5 = 0
 				} else if 1 < len(argv) {
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 					_t5 = 1
 				} else {
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 					_t5 = len(argv)
 				}
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				start := _t5
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				result := make([]string, 0, len(argv)-start)
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				_t6 := len(argv)
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				for i := start; i < _t6; i++ {
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 					result = append(result, argv[i])
 				}
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 				_t4 = result
 			}
-//line src/main/kotlin/Main.kt:30:92
+//line src/main/kotlin/Main.kt:37:92
 			_t3 = _t4
 		} else {
-//line src/main/kotlin/Main.kt:30:105
+//line src/main/kotlin/Main.kt:37:105
 			_t3 = argv
 		}
-//line src/main/kotlin/Main.kt:30:9
+//line src/main/kotlin/Main.kt:37:9
 		_t9 = _t2.Execute(_t3)
-//line src/main/kotlin/Main.kt:27:5
+//line src/main/kotlin/Main.kt:34:5
 	}()
-//line src/main/kotlin/Main.kt:30:9
+//line src/main/kotlin/Main.kt:37:9
 	return _t9
 }

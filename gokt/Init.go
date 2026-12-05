@@ -541,18 +541,20 @@ loop:
 	text("go.mod", strutil.TrimEnd(strings.ReplaceAll(template("go.mod.tmpl", vars), "\n\n\n", "\n\n"))+"\n")
 	text("gokt.yaml", template("gokt.yaml.tmpl", vars))
 	text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
+	text("src/test/kotlin/MainTest.kt", template("MainTest.kt.tmpl", vars))
 	text(".gitignore", template("gitignore.tmpl", vars))
+	text("gradle.properties", template("gradle.properties.tmpl", vars))
 	text("README.md", template("README.md.tmpl", vars))
 	text(".run/goktRun.run.xml", template("run-goktRun.xml.tmpl", vars))
 	text(".run/goktDebug.run.xml", template("run-goktDebug.xml.tmpl", vars))
 	for _, f := range []string{"gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "gradlew", "gradlew.bat"} {
-//line src/main/kotlin/Init.kt:157:136
+//line src/main/kotlin/Init.kt:159:136
 		files = append(files, &rt.Pair[string, []int8]{First: f, Second: resource(f)})
 	}
 	for _, _t22 := range files {
-//line src/main/kotlin/Init.kt:159:11
+//line src/main/kotlin/Init.kt:161:11
 		path := _t22.First
-//line src/main/kotlin/Init.kt:159:17
+//line src/main/kotlin/Init.kt:161:17
 		bytes_ := _t22.Second
 		file := filepath.Join(target, path)
 		EnsureDir(ParentOf(file))
@@ -562,24 +564,24 @@ loop:
 		} else {
 			out := rt.NotNil(rt.Must(os.Create(file)))
 			func() {
-//line src/main/kotlin/Init.kt:167:13
+//line src/main/kotlin/Init.kt:169:13
 				defer func() {
-//line src/main/kotlin/Init.kt:170:21
+//line src/main/kotlin/Init.kt:172:21
 					rt.Check(out.Close())
-//line src/main/kotlin/Init.kt:167:13
+//line src/main/kotlin/Init.kt:169:13
 				}()
 				rt.Must(out.Write(rt.Bytes(bytes_)))
-//line src/main/kotlin/Init.kt:167:13
+//line src/main/kotlin/Init.kt:169:13
 			}()
 		}
 	}
-//line src/main/kotlin/Init.kt:174:5
+//line src/main/kotlin/Init.kt:176:5
 	fmt.Println("gokt: created " + strconv.Itoa(len(files)) + " files in " + target)
 	if localRt != nil {
 		fmt.Println("gokt: LOCAL SETUP: this project depends on the gokotlin checkout " + filepath.Dir(filepath.Clean(rt.Must(filepath.Abs(*localRt)))) + "; run `./gradlew :cli:installDist` there first")
 	} else {
 		fmt.Println("gokt: published setup: gokotlin " + version + " from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt " + version + ")")
 	}
-	fmt.Println("gokt: next: cd " + target + " && ./gradlew goktRun   (needs JDK 25 for Gradle and Go 1.26 on PATH)")
+	fmt.Println("gokt: next: cd " + target + " && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")
 	return 0
 }

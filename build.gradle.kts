@@ -33,6 +33,11 @@ subprojects {
 
 project(":compiler:frontend-bridge") {
     dependencies { "implementation"(rootProject.libs.kotlin.compiler) }
+    // P-92: a warning in a compiler module is a build error, so that a new one is noticed (the JVM build has none); the tests use the IR API too
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+        compilerOptions.allWarningsAsErrors.set(true)
+    }
 
     // The stdlib is analysed as sources on every compilation (ADR-0001): ship stdlib/src as classpath resources
     // plus an index (a jar cannot be listed portably). Dev runs and the distributed jar use the same loader.
@@ -70,7 +75,19 @@ project(":compiler:frontend-bridge") {
         filter { includeTestsMatching("gokotlin.frontend.StdlibCheckTest") }
     }
 }
+project(":compiler:goast") {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach { compilerOptions.allWarningsAsErrors.set(true) }
+}
 project(":compiler:backend") {
+    // the IR lowerings build and read IR by hand: the IR construction API is unsafe by design, and two deprecated symbol reads of annotation calls are kept
+    // (GoCalls.goAlias, GoOverloadsLowering). One opt-in per module instead of one per use (P-92).
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions.optIn.addAll(
+            "org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI",
+            "org.jetbrains.kotlin.DeprecatedCompilerApi",
+        )
+        compilerOptions.allWarningsAsErrors.set(true)
+    }
     dependencies {
         "implementation"(project(":compiler:goast"))
         "implementation"(project(":compiler:frontend-bridge"))
@@ -78,6 +95,11 @@ project(":compiler:backend") {
     }
 }
 project(":compiler:driver") {
+    // P-92: warnings are errors; the tests build IR too (the IR construction opt-in, as in backend)
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+        compilerOptions.allWarningsAsErrors.set(true)
+    }
     // LocalReplaces.kt (P-04) is shared with gradle-plugin/, which cannot depend on the driver: that plugin build compiles the same directory
     extensions.configure<KotlinJvmProjectExtension> { sourceSets.getByName("main").kotlin.srcDir("src/shared/kotlin") }
 

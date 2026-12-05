@@ -36,7 +36,7 @@ resolved=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$work/launcher/s
 sed -i.bak "s#=> \.\./rt#=> $repo/rt#" "$work/launcher/go.mod" && rm -f "$work/launcher/go.mod.bak"
 (cd "$work/launcher" && env GOWORK=off GOKT_JVM_HOME="$jvm" GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" build --no-cache >/dev/null 2>"$work/build.log") \
   || { cat "$work/build.log" >&2; echo "launcher-sync: the launcher does not compile" >&2; exit 1; }
-grep -v '^gokt: bind cache' "$work/build.log" >&2 || true
+cat "$work/build.log" >&2
 
 mod=$work/module
 mkdir -p "$mod"

@@ -12,7 +12,7 @@ class InitCleanTest {
         InitOptions(dir, module, name, force, localRt, "v1.2.3", false)
 
     @Test
-    fun `init writes the 13 files of the scaffold`() {
+    fun `init writes the 15 files of the scaffold`() {
         val dir = join(tempDir(), "demo")
         assertEquals(0, runInit(opts(dir)))
         assertEquals("module example.com/demo\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v1.2.3\n", readText(join(dir, "go.mod")))
@@ -22,7 +22,7 @@ class InitCleanTest {
         assertTrue(isFile(join(dir, "src", "main", "kotlin", "Main.kt")))
         assertTrue(isFile(join(dir, "gradle", "wrapper", "gradle-wrapper.jar")))
         assertTrue(isFile(join(dir, ".run", "goktRun.run.xml")))
-        assertEquals(13, countFiles(dir))
+        assertEquals(15, countFiles(dir))
     }
 
     @Test

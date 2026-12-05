@@ -304,7 +304,7 @@ private class TemplateParser(
         return elts.filterIndexed { i, e ->
             val k = ((e as? KeyValue)?.key as? BasicLit) ?: return@filterIndexed true
             if (last[k.kind.name + k.value] == i) return@filterIndexed true
-            val v = (e as KeyValue).value
+            val v = e.value
             if (v !is BasicLit && v !is Ident && !(v is CompositeLit && v.elts.isEmpty())) fail("the key ${k.value} is written twice and an earlier value has an effect")
             false
         }

@@ -6,7 +6,7 @@
 #  3. `gokt init` of the launcher writes the same files and prints the same text as the JVM CLI
 #  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
-#     a damaged jar is refused, --no-download refuses to fetch a JDK
+#     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
 #
 # Needs a JDK 25 (JAVA_HOME or PATH) for the JVM CLI that it compares with, and Go 1.26. Nothing leaves the machine.
 set -euo pipefail
@@ -43,7 +43,7 @@ mkdir -p "$work/bin"
 (cd "$repo" && go build -o "$work/bin/gokt" ./gokt && go build -o "$work/bin/mirror" scripts/launcher-mirror.go)
 gokt=$work/bin/gokt
 # the tests run on the JVM compiler, independent of the launcher that is under test
-(cd "$repo/launcher" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | grep -v '^gokt: bind cache' | tail -3)
+(cd "$repo/launcher" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | tail -3)
 
 # a project that builds against the checkout (--local-rt), the same one for the JVM CLI and the launcher
 scaffold() { # <dir> <program source>
@@ -94,7 +94,7 @@ run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit
   vialauncher "$@" >"$work/$n.nat.out" 2>"$work/$n.nat.err"; echo $? >"$work/$n.nat.rc"
   set -e
   sed -i "s#$work/p/jvm#P#g" "$work/$n.jvm.out" "$work/$n.jvm.err"; sed -i "s#$work/p/native#P#g" "$work/$n.nat.out" "$work/$n.nat.err"
-  grep -v '^gokt: bind cache' "$work/$n.jvm.err" >"$work/$n.jvm.err2" || true; grep -v '^gokt: bind cache' "$work/$n.nat.err" >"$work/$n.nat.err2" || true
+  cp "$work/$n.jvm.err" "$work/$n.jvm.err2"; cp "$work/$n.nat.err" "$work/$n.nat.err2" # the bind cache lines are for GOKT_VERBOSE only (P-87)
   for f in rc out err2; do cmp -s "$work/$n.jvm.$f" "$work/$n.nat.$f" || { diff "$work/$n.jvm.$f" "$work/$n.nat.$f" >&2 || true; die "gokt $*: $f differs between the JVM CLI and the launcher"; }; done
   echo "   gokt $*: rc=$(cat "$work/$n.nat.rc"), same output"
 }
@@ -181,6 +181,7 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   : > "$work/requests.log"
   nojdk "$gokt" build >"$work/dl.out" 2>"$work/dl.err" || { cat "$work/dl.err" >&2; die "the build with downloads failed"; }
   grep -q 'fetching the compiler' "$work/dl.err" && ! grep -q 'downloading Temurin' "$work/dl.err" || die "unexpected download messages (the JDK is in place already): $(head -3 "$work/dl.err")"
+  [ "$(grep -c '^gokt: ' "$work/dl.err")" -le 4 ] && ! grep -q 'http' "$work/dl.err" || die "the first run prints more than 4 gokt: lines, or URLs without GOKT_VERBOSE: $(cat "$work/dl.err")"
   [ -f "$work/q/gen/cmd/q/Main.go" ] || [ -n "$(find "$work/q/gen" -name '*.go' | head -1)" ] || die "the build produced no gen/"
   [ -f "$work/ghome/jdk/temurin-25/.gokt-complete" ] && [ -f "$work/ghome/jars/$mfver/.gokt-complete" ] || die "the toolchain cache is incomplete"
   first=$(wc -l < "$work/requests.log"); [ "$first" -gt 5 ] || die "expected downloads, the mirror saw $first requests"

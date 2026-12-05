@@ -133,7 +133,11 @@ func FetchText(url string) string {
 
 //line src/main/kotlin/Http.kt:60:1
 func Download(url string, dest string, expectedSha256 *string, what string) *Downloaded {
-	Note("downloading " + what + " (" + url + ")")
+	if VerboseOutput() {
+//line src/main/kotlin/Http.kt:61:26
+		Note("downloading " + what + " (" + url + ")")
+	}
+//line src/main/kotlin/Http.kt:62:5
 	body := OpenUrl(url)
 	part := dest + ".part"
 	EnsureDir(ParentOf(dest))
@@ -152,7 +156,7 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 					rt.Check(out.Close())
 					rt.Check(body.Close())
 					rt.Check(os.Remove(part))
-					panic(NewGoktException("the download of "+what+" failed: "+rt.Str(e.Message()), 1))
+					panic(NewGoktException("the download of "+what+" failed: "+rt.Str(e.Message())+" (from "+url+")", 1))
 				default:
 //line src/main/kotlin/Http.kt:68:5
 					panic(_t1)

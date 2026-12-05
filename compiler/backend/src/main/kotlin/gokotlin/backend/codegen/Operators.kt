@@ -231,7 +231,7 @@ object Operators {
     private fun shiftCount(n: Operand, pos: SourcePos?): GoExpr {
         val e = n.expr
         val neg = e is Unary && e.op == "-"
-        val lit = (if (neg) (e as Unary).x else e) as? BasicLit
+        val lit = (if (neg) e.x else e) as? BasicLit
         if (n.isConst && lit != null && lit.kind == LitKind.INT) {
             val v = lit.value.toLongOrNull()?.let { if (neg) -it else it }
             if (v != null) return if (v in 0..63) n.expr else BasicLit.int(v and 63, pos)

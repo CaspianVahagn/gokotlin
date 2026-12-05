@@ -206,7 +206,7 @@ class ForLoopsLowering : GoktLowering {
             }
             if (prog.down) {
                 if (v != null && v >= s) return null
-                if (v != null) return (if (prog.step == 1L) Cmp.GT to like(v) else Cmp.GE to like(v + s))?.let { (op, e) -> e?.let { op to it } }
+                if (v != null) return (if (prog.step == 1L) Cmp.GT to like(v) else Cmp.GE to like(v + s)).let { (op, e) -> e?.let { op to it } }
                 if (prog.step == 1L) return Cmp.GT to last.deepCopyWithSymbols()
                 report(last, "unsigned downTo with a step and a bound that is not a constant (the loop could pass 0)")
                 return null
@@ -214,7 +214,7 @@ class ForLoopsLowering : GoktLowering {
             if (v == null) return null
             val risky = if (prog.exclusive) prog.step > 1 && v > max - s + java.math.BigInteger.ONE else v > max - s
             if (!risky) return null
-            return (if (prog.exclusive) Cmp.LT to like(v - s) else if (prog.step == 1L) Cmp.LT to like(v) else Cmp.LE to like(v - s))?.let { (op, e) -> e?.let { op to it } }
+            return (if (prog.exclusive) Cmp.LT to like(v - s) else if (prog.step == 1L) Cmp.LT to like(v) else Cmp.LE to like(v - s)).let { (op, e) -> e?.let { op to it } }
         }
 
         // ------------------------------------------------------------ collections (S2-03)

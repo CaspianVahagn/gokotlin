@@ -739,7 +739,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         for (e in all) e.fixed?.let { scope.taken.add(it); e.goName = it }
         val entries = all.filter { it.fixed == null }
         // `main` of package main keeps its name: the function without parameters (or the only one)
-        val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && (it.decl as IrSimpleFunction).correspondingPropertySymbol == null }
+        val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
         val byCased = LinkedHashMap<String, MutableList<Entry>>()
         for (e in entries) if (e.isFunction) byCased.getOrPut(e.cased) { ArrayList() } += e
@@ -864,7 +864,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         fun pkg(d: IrDeclaration) = d.fileOrNull?.packageFqName?.asString() ?: ""
         val marks = ArrayList<ApiMark>()
         for (e in internalList) {
-            val owner = (e.decl.parent as? IrClass)?.takeIf { c -> !c.isCompanion && (e.decl is IrProperty || (e.decl is IrSimpleFunction && !isLifted(e.decl as IrSimpleFunction))) }?.let { types[it] }
+            val owner = (e.decl.parent as? IrClass)?.takeIf { c -> !c.isCompanion && (e.decl is IrProperty || (e.decl is IrSimpleFunction && !isLifted(e.decl))) }?.let { types[it] }
             marks += ApiMark("internal", pkg(e.decl), if (owner != null) "$owner.${e.goName}" else e.goName)
         }
         for (e in protectedList) marks += ApiMark("protected", pkg(e.decl), e.goName)
@@ -1005,7 +1005,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val wrapped = goMethod != null && !GoImplements.isDirect(goMethod)
             val e = Entry(f, true, base, GoNameRules.withCase(base, exported && !wrapped), params)
             e.fixed = if (goMethod != null && !wrapped) goMethod.name else f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
-            if (wrapped) wrapperNames += goMethod!!.name
+            if (wrapped) wrapperNames += goMethod.name
             e.setExplicit(explicit)
             if (StdlibMembers.anyGoName(f) != null || StdlibMembers.overridesThrowable(f)) e.keep = true
             if (!f.isFakeOverride || e.fixed != null) entries += e // what a class inherits from Any is not a method of ours

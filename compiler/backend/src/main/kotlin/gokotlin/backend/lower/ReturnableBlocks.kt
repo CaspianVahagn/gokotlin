@@ -21,7 +21,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.classOrNull
-import org.jetbrains.kotlin.ir.types.isSubtypeOfClass
+import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
@@ -364,7 +364,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             override fun visitVariable(declaration: IrVariable) { declared += declaration; names.merge(declaration.name.asString(), 1, Int::plus); super.visitVariable(declaration) }
             override fun visitGetValue(expression: IrGetValue) {
                 val o = expression.symbol.owner
-                if (o is org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName) reads += o.name.asString()
+                reads += o.name.asString()
             }
         }, null)
         val it = preferred.entries.iterator()

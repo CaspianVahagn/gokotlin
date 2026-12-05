@@ -1124,7 +1124,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = ctor.body as? IrBlockBody ?: run { host.unsupported(e, "enum constructor without a body"); return null }
         val first = body.statements.firstOrNull()
         // a secondary constructor delegates to another constructor of the enum: that one runs first
-        if ((first is IrDelegatingConstructorCall || first is IrEnumConstructorCall) && (first as IrFunctionAccessExpression).symbol.owner.parentAsClass === c) {
+        if ((first is IrDelegatingConstructorCall || first is IrEnumConstructorCall) && first.symbol.owner.parentAsClass === c) {
             return (runsOf(c, e, first, args) ?: return null) + CtorRun(ctor, args)
         }
         return listOf(CtorRun(ctor, args))
@@ -1138,7 +1138,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 if (expression.symbol == self.symbol) return IrGetEnumValueImpl(e.startOffset, e.endOffset, self.type, e.symbol)
                 return args[expression.symbol]?.deepCopyWithSymbols(null) ?: expression
             }
-        }, null) as IrExpression
+        }, null)
     }
 
     /**
@@ -1261,7 +1261,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // and has the signature of the fake override, whose types are those arguments substituted (Source<Int> gives `Next() int`)
         val iface = target.parent as? IrClass
         val generic = iface != null && iface.typeParameters.isNotEmpty()
-        val targs = if (generic) interfaceArguments(c.defaultType, iface!!, c) ?: return null else emptyList()
+        val targs = if (generic) interfaceArguments(c.defaultType, iface, c) ?: return null else emptyList()
         val sig = host.signature(if (generic) f else target)
         // the parameter names of the interface method, unless one of them is the receiver's name
         val params = sig.params.map { if (it.name == recv) Param(recv + "_", it.type) else it }

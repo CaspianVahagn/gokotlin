@@ -380,7 +380,7 @@ func DownloadJdk(s *Settings) *JdkChoice {
 	func() {
 //line src/main/kotlin/Toolchain.kt:100:5
 		defer func() {
-//line src/main/kotlin/Toolchain.kt:114:9
+//line src/main/kotlin/Toolchain.kt:115:9
 			rt.Check(os.RemoveAll(work))
 //line src/main/kotlin/Toolchain.kt:100:5
 		}()
@@ -396,41 +396,46 @@ func DownloadJdk(s *Settings) *JdkChoice {
 		}
 //line src/main/kotlin/Toolchain.kt:102:9
 		archive := filepath.Join(work, _t3)
+		Note("downloading Temurin JDK 25")
 		Download(url, archive, rt.Ptr(sums[0]), "Temurin JDK 25")
 		unpacked := filepath.Join(work, "unpacked")
-		Note("unpacking the JDK")
+		if VerboseOutput() {
+//line src/main/kotlin/Toolchain.kt:106:30
+			Note("unpacking the JDK")
+		}
+//line src/main/kotlin/Toolchain.kt:107:13
 		if zip_ {
-//line src/main/kotlin/Toolchain.kt:106:18
+//line src/main/kotlin/Toolchain.kt:107:18
 			ExtractZip(archive, unpacked)
 		} else {
-//line src/main/kotlin/Toolchain.kt:106:53
+//line src/main/kotlin/Toolchain.kt:107:53
 			ExtractTarGz(archive, unpacked)
 		}
-//line src/main/kotlin/Toolchain.kt:107:9
+//line src/main/kotlin/Toolchain.kt:108:9
 		tops := ListNames(unpacked)
 		if len(tops) != 1 {
-//line src/main/kotlin/Toolchain.kt:108:29
+//line src/main/kotlin/Toolchain.kt:109:29
 			panic(NewGoktException("the JDK archive has "+strconv.Itoa(len(tops))+" top-level entries, expected one directory", 1))
 		}
-//line src/main/kotlin/Toolchain.kt:109:9
+//line src/main/kotlin/Toolchain.kt:110:9
 		target := DownloadedJdk(s)
 		rt.Check(os.RemoveAll(target))
 		rt.Check(os.Rename(filepath.Join(unpacked, tops[0]), target))
 		WriteText(filepath.Join(target, ".gokt-complete"), url+"\n"+sums[0]+"\n")
 //line src/main/kotlin/Toolchain.kt:100:5
 	}()
-//line src/main/kotlin/Toolchain.kt:116:5
+//line src/main/kotlin/Toolchain.kt:117:5
 	home := JdkHomeIn(DownloadedJdk(s))
 	m := JavaMajor(home)
 	if m < 25 {
-//line src/main/kotlin/Toolchain.kt:118:28
+//line src/main/kotlin/Toolchain.kt:119:28
 		panic(NewGoktException("the downloaded JDK at "+home+" is not JDK 25 (found "+strconv.Itoa(m)+")", 1))
 	}
-//line src/main/kotlin/Toolchain.kt:119:5
+//line src/main/kotlin/Toolchain.kt:120:5
 	return NewJdkChoice(home, "downloaded to "+s.Home, m)
 }
 
-//line src/main/kotlin/Toolchain.kt:123:1
+//line src/main/kotlin/Toolchain.kt:124:1
 type JarEntry struct {
 	Repo     string
 	Group    string
@@ -439,72 +444,72 @@ type JarEntry struct {
 	Sha256   string
 }
 
-//line src/main/kotlin/Toolchain.kt:123:15
+//line src/main/kotlin/Toolchain.kt:124:15
 func NewJarEntry(repo string, group string, artifact string, version string, sha256_ string) *JarEntry {
-//line src/main/kotlin/Toolchain.kt:123:15
+//line src/main/kotlin/Toolchain.kt:124:15
 	return &JarEntry{Repo: repo, Group: group, Artifact: artifact, Version: version, Sha256: sha256_}
 }
 
-//line src/main/kotlin/Toolchain.kt:124:26
+//line src/main/kotlin/Toolchain.kt:125:26
 func (j *JarEntry) FileName() string {
-//line src/main/kotlin/Toolchain.kt:124:58
+//line src/main/kotlin/Toolchain.kt:125:58
 	return j.Artifact + "-" + j.Version + ".jar"
 }
 
-//line src/main/kotlin/Toolchain.kt:127:1
+//line src/main/kotlin/Toolchain.kt:128:1
 func MavenBase(s *Settings, repo string) string {
 	mirror := s.MavenUrl
 	if mirror != nil {
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 		_t1 := *mirror
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 		var _t2 string
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 		{
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 			text := _t1
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 			var _t3 string
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 			if strings.HasSuffix(text, "/") {
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 				_t3 = text[0 : len(text)-len("/")]
 			} else {
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 				_t3 = text
 			}
-//line src/main/kotlin/Toolchain.kt:129:39
+//line src/main/kotlin/Toolchain.kt:130:39
 			_t2 = _t3
 		}
-//line src/main/kotlin/Toolchain.kt:129:25
+//line src/main/kotlin/Toolchain.kt:130:25
 		return _t2
 	}
-//line src/main/kotlin/Toolchain.kt:130:12
+//line src/main/kotlin/Toolchain.kt:131:12
 	var _t4 string
-//line src/main/kotlin/Toolchain.kt:130:16
+//line src/main/kotlin/Toolchain.kt:131:16
 	if repo == "jitpack" {
-//line src/main/kotlin/Toolchain.kt:130:35
+//line src/main/kotlin/Toolchain.kt:131:35
 		_t4 = "https://jitpack.io"
 	} else {
-//line src/main/kotlin/Toolchain.kt:130:52
+//line src/main/kotlin/Toolchain.kt:131:52
 		_t4 = "https://repo1.maven.org/maven2"
 	}
-//line src/main/kotlin/Toolchain.kt:130:5
+//line src/main/kotlin/Toolchain.kt:131:5
 	return _t4
 }
 
-//line src/main/kotlin/Toolchain.kt:133:1
+//line src/main/kotlin/Toolchain.kt:134:1
 func ArtifactUrl(base string, group string, artifact string, version string, suffix string) string {
 	return base + "/" + strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/" + version + "/" + artifact + "-" + version + suffix
 }
 
-//line src/main/kotlin/Toolchain.kt:137:1
+//line src/main/kotlin/Toolchain.kt:138:1
 func ManifestUrl(s *Settings, version string) string {
-//line src/main/kotlin/Toolchain.kt:137:143
+//line src/main/kotlin/Toolchain.kt:138:143
 	return ArtifactUrl(MavenBase(s, "jitpack"), "com.github.CaspianVahagn.gokotlin", "cli", version, "-classpath.jar")
 }
 
-//line src/main/kotlin/Toolchain.kt:140:1
+//line src/main/kotlin/Toolchain.kt:141:1
 func FetchManifest(s *Settings, version string, work string) string {
 	jar := filepath.Join(work, "classpath.jar")
 	Download(ManifestUrl(s, version), jar, nil, "the classpath manifest of "+version)
@@ -512,121 +517,121 @@ func FetchManifest(s *Settings, version string, work string) string {
 	ExtractZip(jar, unpacked)
 	text := filepath.Join(unpacked, "classpath.txt")
 	if !IsFile(text) {
-//line src/main/kotlin/Toolchain.kt:146:24
+//line src/main/kotlin/Toolchain.kt:147:24
 		panic(NewGoktException(ManifestUrl(s, version)+" has no classpath.txt", 1))
 	}
-//line src/main/kotlin/Toolchain.kt:147:5
+//line src/main/kotlin/Toolchain.kt:148:5
 	content := ReadText(text)
 	rt.Check(os.RemoveAll(unpacked))
 	rt.Check(os.RemoveAll(jar))
 	return content
 }
 
-//line src/main/kotlin/Toolchain.kt:153:1
+//line src/main/kotlin/Toolchain.kt:154:1
 func ParseManifest(text string) []*JarEntry {
 	entries := []*JarEntry{}
 	for _, raw := range strutil.Lines(text) {
 		line := strutil.Trim(raw)
 		if len(line) == 0 || strings.HasPrefix(line, "#") {
-//line src/main/kotlin/Toolchain.kt:157:53
+//line src/main/kotlin/Toolchain.kt:158:53
 			continue
 		}
-//line src/main/kotlin/Toolchain.kt:158:9
+//line src/main/kotlin/Toolchain.kt:159:9
 		f := strings.Fields(line)
 		if len(f) != 5 || len(f[4]) != 64 {
-//line src/main/kotlin/Toolchain.kt:159:47
+//line src/main/kotlin/Toolchain.kt:160:47
 			panic(NewGoktException("the classpath manifest has a line that is not '<repo> <group> <artifact> <version> <sha256>': "+line, 1))
 		}
-//line src/main/kotlin/Toolchain.kt:160:17
+//line src/main/kotlin/Toolchain.kt:161:17
 		entries = append(entries, NewJarEntry(f[0], f[1], f[2], f[3], f[4]))
 	}
 	if len(entries) == 0 {
-//line src/main/kotlin/Toolchain.kt:162:28
+//line src/main/kotlin/Toolchain.kt:163:28
 		panic(NewGoktException("the classpath manifest is empty", 1))
 	}
-//line src/main/kotlin/Toolchain.kt:163:5
+//line src/main/kotlin/Toolchain.kt:164:5
 	return entries
 }
 
-//line src/main/kotlin/Toolchain.kt:167:1
+//line src/main/kotlin/Toolchain.kt:168:1
 func JarsDir(s *Settings, version string) string {
-//line src/main/kotlin/Toolchain.kt:167:82
+//line src/main/kotlin/Toolchain.kt:168:82
 	return filepath.Join(s.Home, "jars", version)
 }
 
-//line src/main/kotlin/Toolchain.kt:169:1
+//line src/main/kotlin/Toolchain.kt:170:1
 func CompilerCached(s *Settings, version string) bool {
-//line src/main/kotlin/Toolchain.kt:169:112
+//line src/main/kotlin/Toolchain.kt:170:112
 	return IsFile(filepath.Join(JarsDir(s, version), ".gokt-complete"))
 }
 
-//line src/main/kotlin/Toolchain.kt:175:1
+//line src/main/kotlin/Toolchain.kt:176:1
 func EnsureCompiler(s *Settings, version string) string {
 	jvmHome := s.JvmHome
 	if jvmHome != nil {
 		lib := filepath.Join(*jvmHome, "lib")
 		_t1 := ListNames(lib)
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 		var _t2 []string
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 		{
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 			result := []string{}
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 			for _, it := range _t1 {
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 				if strings.HasSuffix(it, ".jar") {
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 					result = append(result, it)
 				}
 			}
-//line src/main/kotlin/Toolchain.kt:179:35
+//line src/main/kotlin/Toolchain.kt:180:35
 			_t2 = result
 		}
-//line src/main/kotlin/Toolchain.kt:179:9
+//line src/main/kotlin/Toolchain.kt:180:9
 		jars := _t2
 		if len(jars) == 0 {
-//line src/main/kotlin/Toolchain.kt:180:29
+//line src/main/kotlin/Toolchain.kt:181:29
 			panic(NewGoktException("GOKT_JVM_HOME="+*jvmHome+" has no lib/*.jar: it must be an installed JVM distribution (./gradlew :cli:installDist)", 1))
 		}
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 		var _t3 []string
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 		{
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 			result := make([]string, 0, len(jars))
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 			for _, it := range jars {
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 				result = append(result, filepath.Join(lib, it))
 			}
-//line src/main/kotlin/Toolchain.kt:181:21
+//line src/main/kotlin/Toolchain.kt:182:21
 			_t3 = result
 		}
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 		_t5 := PathListSeparator()
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 		var _t6 string
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 		{
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 			result := ""
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 			_t7 := len(_t3)
-//line src/main/kotlin/Toolchain.kt:181:43
-			for i := 0; i < _t7; i++ {
-//line src/main/kotlin/Toolchain.kt:181:43
-				if i > 0 {
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
+			for i_1 := 0; i_1 < _t7; i_1++ {
+//line src/main/kotlin/Toolchain.kt:182:43
+				if i_1 > 0 {
+//line src/main/kotlin/Toolchain.kt:182:43
 					result += _t5
 				}
-//line src/main/kotlin/Toolchain.kt:181:43
-				result += _t3[i]
+//line src/main/kotlin/Toolchain.kt:182:43
+				result += _t3[i_1]
 			}
-//line src/main/kotlin/Toolchain.kt:181:43
+//line src/main/kotlin/Toolchain.kt:182:43
 			_t6 = result
 		}
-//line src/main/kotlin/Toolchain.kt:181:9
+//line src/main/kotlin/Toolchain.kt:182:9
 		return _t6
 	}
 	dir := JarsDir(s, version)
@@ -635,98 +640,109 @@ func EnsureCompiler(s *Settings, version string) string {
 		rt.Check(os.RemoveAll(part))
 		EnsureDir(part)
 		entries := ParseManifest(FetchManifest(s, version, part))
-		Note("fetching the compiler " + version + ": " + strconv.Itoa(len(entries)) + " jars into " + dir)
-//line src/main/kotlin/Toolchain.kt:191:9
+		Note("fetching the compiler " + version + ": " + strconv.Itoa(len(entries)) + " jars")
+//line src/main/kotlin/Toolchain.kt:193:9
+		sizes := make([]int64, len(entries))
 		rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
-				for _, e := range entries {
+				_t1 := len(entries)
+//line src/main/kotlin/Toolchain.kt:196:17
+				for i := 0; i < _t1; i++ {
+					e := entries[i]
 					_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
 						url := ArtifactUrl(MavenBase(s, e.Repo), e.Group, e.Artifact, e.Version, ".jar")
-						Download(url, filepath.Join(part, e.FileName()), rt.Ptr(e.Sha256), e.FileName())
+						sizes[i] = Download(url, filepath.Join(part, e.FileName()), rt.Ptr(e.Sha256), e.FileName()).Bytes
 					})
 				}
 			})
 		})
+		var total int64 = 0
+		for _, n := range sizes {
+//line src/main/kotlin/Toolchain.kt:206:26
+			total += n
+		}
+//line src/main/kotlin/Toolchain.kt:207:9
+		Note("compiler " + version + " ready: " + strconv.Itoa(len(entries)) + " jars, " + Megabytes(total))
 		_t8 := filepath.Join(part, "classpath.txt")
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
 		var _t9 string
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
 		{
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
 			result := ""
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
 			_t10 := len(entries)
-//line src/main/kotlin/Toolchain.kt:201:56
-			for i := 0; i < _t10; i++ {
-//line src/main/kotlin/Toolchain.kt:201:56
-				_t11 := entries[i]
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
+			for i_2 := 0; i_2 < _t10; i_2++ {
+//line src/main/kotlin/Toolchain.kt:208:56
+				_t11 := entries[i_2]
+//line src/main/kotlin/Toolchain.kt:208:56
 				result = result + _t11.FileName() + "\n"
 			}
-//line src/main/kotlin/Toolchain.kt:201:56
+//line src/main/kotlin/Toolchain.kt:208:56
 			_t9 = result
 		}
-//line src/main/kotlin/Toolchain.kt:201:9
+//line src/main/kotlin/Toolchain.kt:208:9
 		WriteText(_t8, _t9)
 		WriteText(filepath.Join(part, ".gokt-complete"), version+"\n")
 		rt.Check(os.RemoveAll(dir))
 		rt.Check(os.Rename(part, dir))
 	}
 	_t12 := strutil.Lines(ReadText(filepath.Join(dir, "classpath.txt")))
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 	var _t13 []string
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 	{
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 		result := []string{}
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 		for _, it := range _t12 {
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 			if len(it) != 0 {
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 				result = append(result, it)
 			}
 		}
-//line src/main/kotlin/Toolchain.kt:206:57
+//line src/main/kotlin/Toolchain.kt:213:57
 		_t13 = result
 	}
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 	var _t15 []string
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 	{
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 		result := make([]string, 0, len(_t13))
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 		for _, it := range _t13 {
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 			result = append(result, filepath.Join(dir, it))
 		}
-//line src/main/kotlin/Toolchain.kt:206:84
+//line src/main/kotlin/Toolchain.kt:213:84
 		_t15 = result
 	}
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 	_t17 := PathListSeparator()
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 	var _t18 string
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 	{
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 		result := ""
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 		_t19 := len(_t15)
-//line src/main/kotlin/Toolchain.kt:206:106
-		for i := 0; i < _t19; i++ {
-//line src/main/kotlin/Toolchain.kt:206:106
-			if i > 0 {
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
+		for i_3 := 0; i_3 < _t19; i_3++ {
+//line src/main/kotlin/Toolchain.kt:213:106
+			if i_3 > 0 {
+//line src/main/kotlin/Toolchain.kt:213:106
 				result += _t17
 			}
-//line src/main/kotlin/Toolchain.kt:206:106
-			result += _t15[i]
+//line src/main/kotlin/Toolchain.kt:213:106
+			result += _t15[i_3]
 		}
-//line src/main/kotlin/Toolchain.kt:206:106
+//line src/main/kotlin/Toolchain.kt:213:106
 		_t18 = result
 	}
-//line src/main/kotlin/Toolchain.kt:206:5
+//line src/main/kotlin/Toolchain.kt:213:5
 	return _t18
 }

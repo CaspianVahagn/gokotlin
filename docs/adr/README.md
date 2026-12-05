@@ -48,3 +48,5 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0033 | native-gokt-launcher | Accepted | P-51 |
 | 0034 | go-version-range | Accepted | P-50 |
 | 0035 | license-apache-2 | Accepted | Q221 |
+| 0036 | bind-cache-key-without-go-sum | Accepted | P-87 |
+| 0037 | release-tag-scheme-go-root-module | Proposed | P-89 |

@@ -229,7 +229,7 @@ class GoCalls(private val host: ClassHost) {
     private fun receiverOf(r: IrExpression): GoExpr? {
         val getter = (r as? IrCall)?.symbol?.owner
         val stub = getter?.let { GoStub.ofFunction(it) }
-        if (getter != null && stub != null && getter.correspondingPropertySymbol?.owner?.getter === getter && stub.returns.firstOrNull() == "val" && !isGeneric(getter)) return place(r as IrCall, getter, stub)
+        if (getter != null && stub != null && getter.correspondingPropertySymbol?.owner?.getter === getter && stub.returns.firstOrNull() == "val" && !isGeneric(getter)) return place(r, getter, stub)
         return host.expr(r)
     }
 
@@ -313,7 +313,7 @@ class GoCalls(private val host: ClassHost) {
      */
     private fun aliasConverted(go: GoExpr, arg: IrExpression, paramType: IrType, token: String, at: IrElement): GoExpr {
         if (token.isNotEmpty() || goAlias(paramType) != null) return go
-        val alias = goAlias(arg.type) ?: ((arg as? IrGetValue)?.symbol?.owner as? IrValueDeclaration)?.type?.let { goAlias(it) } ?: return go
+        val alias = goAlias(arg.type) ?: ((arg as? IrGetValue)?.symbol?.owner)?.type?.let { goAlias(it) } ?: return go
         return Conversion(GoType.Named(host.importPkg(alias.pkg), alias.name), go, host.pos(at))
     }
 

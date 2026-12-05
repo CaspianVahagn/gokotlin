@@ -10,6 +10,8 @@ import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.runners.AsyncProgramRunner
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.execution.runners.RunContentBuilder
+import com.intellij.execution.filters.TextConsoleBuilderFactory
+import com.intellij.execution.ui.ConsoleViewContentType
 import com.intellij.execution.ui.RunContentDescriptor
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
@@ -65,6 +67,16 @@ class GoktProgramRunner : AsyncProgramRunner<RunnerSettings>() {
                             promise.setResult(XDebuggerManager.getInstance(environment.project).newSessionBuilder(starter).environment(environment).startSession().runContentDescriptor)
                         }
                     } catch (e: Throwable) { promise.setError(e) }
+                }, ModalityState.any())
+            } catch (e: GoktToolMissingException) {
+                // one balloon with the way to the settings, and the same text in the Run window
+                ApplicationManager.getApplication().invokeLater({
+                    try {
+                        GoktToolMissingException.notify(environment.project, e.message.orEmpty())
+                        val console = TextConsoleBuilderFactory.getInstance().createBuilder(environment.project).console
+                        console.print(e.message.orEmpty() + "\n", ConsoleViewContentType.ERROR_OUTPUT)
+                        promise.setResult(RunContentDescriptor(console, null, console.component, environment.runProfile.name))
+                    } catch (t: Throwable) { promise.setError(t) }
                 }, ModalityState.any())
             } catch (e: Throwable) { promise.setError(e) }
         }

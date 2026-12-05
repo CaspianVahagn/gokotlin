@@ -100,9 +100,10 @@ fun downloadJdk(s: Settings): JdkChoice {
     try {
         val zip = url.endsWith(".zip")
         val archive = join(work, if (zip) "jdk.zip" else "jdk.tar.gz")
+        note("downloading Temurin JDK $REQUIRED_JAVA")
         download(url, archive, sums[0], "Temurin JDK $REQUIRED_JAVA")
         val unpacked = join(work, "unpacked")
-        note("unpacking the JDK")
+        if (verboseOutput()) note("unpacking the JDK")
         if (zip) extractZip(archive, unpacked) else extractTarGz(archive, unpacked)
         val tops = listNames(unpacked)
         if (tops.size != 1) throw GoktException("the JDK archive has ${tops.size} top-level entries, expected one directory")
@@ -186,18 +187,24 @@ fun ensureCompiler(s: Settings, version: String): String {
         removeAll(part)
         ensureDir(part)
         val entries = parseManifest(fetchManifest(s, version, part))
-        note("fetching the compiler $version: ${entries.size} jars into $dir")
+        note("fetching the compiler $version: ${entries.size} jars")
         // the jars are independent: one goroutine each (kotlinx.coroutines of the dialect); the first failure cancels the others and ends the build with its message
+        // each jar writes its own size slot, so that the summary needs no shared counter
+        val sizes = LongArray(entries.size)
         runBlocking {
             coroutineScope {
-                for (e in entries) {
+                for (i in entries.indices) {
+                    val e = entries[i]
                     launch {
                         val url = artifactUrl(mavenBase(s, e.repo), e.group, e.artifact, e.version, ".jar")
-                        download(url, join(part, e.fileName), e.sha256, e.fileName)
+                        sizes[i] = download(url, join(part, e.fileName), e.sha256, e.fileName).bytes
                     }
                 }
             }
         }
+        var total = 0L
+        for (n in sizes) total += n
+        note("compiler $version ready: ${entries.size} jars, ${megabytes(total)}")
         writeText(join(part, "classpath.txt"), entries.joinToString("") { it.fileName + "\n" })
         writeText(join(part, ".gokt-complete"), version + "\n")
         removeAll(dir)
