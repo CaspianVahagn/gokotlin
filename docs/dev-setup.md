@@ -18,7 +18,7 @@ The Kotlin compiler (`kotlin-compiler-embeddable`) and the Gradle Kotlin plugin 
 ## Setup
 
 ```bash
-cd gokotlin
+git clone https://github.com/CaspianVahagn/gokotlin.git && cd gokotlin
 mise install                 # installs Temurin 25 and Gradle 9.5.0 from mise.toml
 mise exec -- java -version   # should report 25
 ```
@@ -69,3 +69,29 @@ exit codes: 0 ok, 1 project or compile error, 2 usage or internal error (run, de
 Commands that are not implemented yet (`goldenTest`, `e2eTest`, `irDump`) are introduced by later tickets in `tickets/README.md`.
 
 The same gate runs on the owner's Woodpecker CI (linux/arm64) on every push to `master`, and the slow checks nightly: see [docs/ci.md](ci.md) (P-05, ADR-0022). The pipeline files are `.woodpecker/gate.yaml` and `.woodpecker/nightly.yaml`.
+
+## Using a checkout in your own project
+
+```bash
+mise exec -- ./gradlew :cli:installDist          # the JVM CLI: cli/build/install/gokt/bin/gokt-jvm
+export JAVA_HOME=$(mise -C /path/to/gokotlin where java)
+gokt-jvm init ~/hello --local-rt /path/to/gokotlin/rt   # go.mod replaces rt with the checkout's rt/
+cd ~/hello && /path/to/gokotlin/cli/build/install/gokt/bin/gokt-jvm run
+GOKT_JVM_HOME=/path/to/gokotlin/cli/build/install/gokt gokt run   # the same with the native launcher
+```
+
+Ready-made projects: `tests/cli/hello`, `tests/cli/multi_package`, the apps in `tests/e2e`. Debug tests need Delve; without it they are skipped with a message.
+
+## Project documents
+
+| Doc | Content |
+|---|---|
+| [CLAUDE.md](../CLAUDE.md) | layout, conventions, Definition of Done, ticket workflow |
+| [gokotlin-implementation-plan.md](../gokotlin-implementation-plan.md) | master plan, dialect rules D1-D22 |
+| [spec/00-decisions.md](spec/00-decisions.md) | locked decisions (stack, versions, scope) |
+| [adr/](adr) | architecture decision records |
+| [open-questions.md](open-questions.md) | findings, each with a disposition |
+| [../tickets/README.md](../tickets/README.md) | ticket index |
+| [release.md](release.md) | how a release is published (JitPack, Go proxy, GitHub Release) |
+| [ci.md](ci.md) | Woodpecker CI |
+

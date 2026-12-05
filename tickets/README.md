@@ -221,3 +221,10 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-85 | Native `gokt` works from the published release: classpath manifest as a jar (JitPack serves no `.txt`), no checkout path in `gokt-jvm` (found by the alpha.3 smoke test) | P-51 | scout |
 | [x] | P-86 | `install.sh`: `curl … \| sh` installer for the native `gokt` (release binary, `SHA256SUMS`) | P-51 | drone |
 | [ ] | P-87 | `bind cache hit\|miss` lines on every build; misses on the second unchanged build (from the alpha.3 smoke test) | — | drone |
+| [ ] | P-88 | First build prints 15 `gokt: downloading` lines with full URLs; one line per phase instead (from the alpha.4 smoke test) | P-51 | drone |
+| [ ] | P-89 | `go install` of gokt / gokt-bind downloads the repository root as a module (2.3 MB) because of the root release tag; `go: downloading` lines in the first build | P-51 | research -> scout |
+| [ ] | P-90 | `gokt init`: next-step hint suggests `./gradlew` (needs a JDK) instead of `gokt run`; template without a sample test | S8-07, P-45, P-51 | drone |
+| [ ] | P-91 | Scaffolded projects print Gradle's "Consider enabling configuration cache"; check plugin tasks for configuration-cache compatibility | S8-06 | research -> drone |
+| [ ] | P-92 | 458 Kotlin compiler warnings in the JVM build (417 `UnsafeDuringIrConstructionAPI` opt-ins) hide new ones | — | drone |
+| [ ] | P-93 | `docs/dialect.md` "Unsupported in 0.1.0" lists coroutines, export and generic Go calls, which work now | — | drone |
+| [ ] | P-94 | IntelliJ plugin: "Cannot run program gokt" when the IDE is started from the desktop (`~/.local/bin`, `~/go/bin` not on its PATH); stale texts about the JVM gokt | S8-09, P-51, P-86 | drone |
