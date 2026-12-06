@@ -35,8 +35,19 @@ Main.kt:7:18: cannot use 1 + 2 (untyped int constant 3) as *int value in argumen
 Workaround: `val v: Double? = half(3.0); xs.add(v)` compiles and runs correctly.
 
 ## Acceptance criteria
-- [ ] golden case `nullable_list_add_value` (the repro, plus `addAll` / `set` / index assignment variants) prints `[1.5]` / `[3]`
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] golden case `nullable_list_add_value` (the repro, plus `addAll` / `set` / index assignment variants) prints `[1.5]` / `[3]`
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 Violates "never silently wrong Go": the compiler accepts the program and the error only shows in `go build`.
+
+## Completion note
+
+- Date: 2026-12-06
+- Summary: the element argument of a `@GoIntrinsic` call whose parameter is a type parameter is now converted against the substituted type (`intrinsicArg` in `compiler/backend/src/main/kotlin/gokotlin/backend/IrToGo.kt`). When that type is a nullable value type (`Int?`, `Double?`), a non-null value goes through `exprAs`, which boxes it with `rt.Ptr(...)` (typed `rt.Ptr[T]` for untyped constants when Go's default type differs). One change covers `MutableList.add`, `set` (including `xs[i] = v` and `xs.set(i, v)`), and any other intrinsic taking a `T` element. `addAll` and `listOf<Int?>(...)` already went through the element conversion and needed no change.
+- Deviations: none. No ADR; `docs/dialect.md` already states the boxing rule (S3-09), so no line added.
+- Findings: none.
+- Verification:
+  - `./gradlew --offline goldenTest -Pcase=nullable_list_add_value` -> pass (output `[1.5]`, `[3]`, `[0.5, 2.0]`, `[6, 7]`, `[6, 7, 4, 5]`, `[7]`)
+  - `./gradlew --offline check` -> pass (309 goldens, 9 export cases; no other `.go` changed, `-PupdateGolden` was not used for them)
+  - `gofmt -l tests/golden/nullable_list_add_value/` -> clean

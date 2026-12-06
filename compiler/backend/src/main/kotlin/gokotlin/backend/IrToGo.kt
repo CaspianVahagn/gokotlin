@@ -2200,6 +2200,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // a `MutableList` stored as an element whose type is a read-only `List` (`result.add(chunk)` with `result: MutableList<List<T>>`): the slice, not the box (Q72)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression && TypeMapper.isMutableList(a.type) &&
                 param.type.substitute(substitution(at, callee)).let { TypeMapper.isSliceView(it) } -> exprAs(a, param.type.substitute(substitution(at, callee)))
+            // a value stored as a `T` that is a nullable value type (`MutableList<Int?>.add(1 + 2)`) is its box, as it is for a local (S3-09, P-96)
+            param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression &&
+                TypeMapper.isBoxed(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // `Exception(message: String?, cause: Throwable?)` takes the box of a `String` and a nil interface for a nil user class (S4-01)
             param != null && param.kind == IrParameterKind.Regular && (TypeMapper.isBoxed(param.type) || TypeMapper.isException(param.type)) -> exprAs(a, param.type)
