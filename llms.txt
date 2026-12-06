@@ -1,0 +1,13 @@
+# gokotlin
+
+> Write Kotlin, ship Go: a Kotlin dialect that compiles to readable Go source.
+
+## Documentation Sets
+
+- [Abridged documentation](https://caspianvahagn.github.io/gokotlin/llms-small.txt): a compact version of the documentation for gokotlin, with non-essential content removed
+- [Complete documentation](https://caspianvahagn.github.io/gokotlin/llms-full.txt): the full documentation for gokotlin
+
+## Notes
+
+- The complete documentation includes all content from the official documentation
+- The content is automatically generated from the same source as the official documentation
