@@ -1,6 +1,7 @@
 package gokotlin.driver
 
 import gokotlin.driver.stubgen.NameMapper
+import gokotlin.frontend.ExtSources
 import gokotlin.driver.stubgen.StubGenerator
 import gokotlin.driver.stubgen.referencedPackages
 import java.nio.file.Files
@@ -53,9 +54,16 @@ class GoBindings(
     private var binary: Path? = null
     private var std: Set<String>? = null
 
-    /** The stub files for the Go packages that [sources] import, empty when they import none. */
+    /**
+     * The stub files for the Go packages that [sources] import, empty when they import none. P-98 (ADR-0038): a source that imports a compiler-shipped extension
+     * (`import gokotlin.http.*`, [ExtSources]) also binds the Go packages of that extension, and the extension sources (all `inline`) are written below
+     * `<bindings>/gokotlin-ext/<name>/` and returned with the stubs: they are analysed with the program, no Go is generated for them.
+     */
     fun stubsFor(case: String, sources: List<Path>): List<Path> {
-        val packages = sources.flatMap { importedPackages(Files.readString(it)) }.distinct().sorted()
+        val texts = sources.map { Files.readString(it) }
+        val exts = texts.flatMap { ExtSources.usedBy(it) }.distinct().sorted()
+        val extFiles = ExtSources.sources().filter { it.name in exts }
+        val packages = (texts.flatMap { importedPackages(it) } + extFiles.flatMap { it.goPackages }).distinct().sorted()
         if (packages.isEmpty()) return emptyList()
         synchronized(lock) {
             val module = moduleDir ?: workDir.resolve("module")
@@ -84,8 +92,22 @@ class GoBindings(
                 val all = (bound + more).sorted()
                 json = try { cache.bind(module, all) } catch (e: BindException) { throw BindException("bind.extra of gokt.yaml: ${e.message}") }
             }
-            return StubGenerator.generate(json, workDir.resolve("bindings").resolve(case))
+            val outDir = workDir.resolve("bindings").resolve(case)
+            val stubs = StubGenerator.generate(json, outDir)
+            return stubs + writeExtensions(outDir, extFiles)
         }
+    }
+
+    /** Writes [files] below `<outDir>/gokotlin-ext/` (stale ones removed; the IDE reads the directory as a source root next to `go/`) and returns them, sorted. */
+    private fun writeExtensions(outDir: Path, files: List<ExtSources.Source>): List<Path> {
+        val root = outDir.resolve("gokotlin-ext")
+        if (Files.isDirectory(root)) Files.walk(root).use { s -> s.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        return files.map { f ->
+            val target = root.resolve(f.path)
+            Files.createDirectories(target.parent)
+            Files.writeString(target, f.text)
+            target
+        }.sorted()
     }
 
     /**

@@ -133,7 +133,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         for (m in t.methods) body += method(m, scope, if (isInterface) "interface" else if (m.pointerRecv) "pointer" else "value", superMethods[m.name], "", twin = !isInterface)
         if (!isInterface) for (p in promoted(t)) p.method?.let { body += method(it, scope, if (p.fromInterface) "interface" else if (it.pointerRecv) "pointer" else "value", superMethods[it.name], p.via, twin = true) }
         // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
-        t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope) }
+        t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope); funcConversion(t, f)?.let { body += it } }
         if (t.kind == "named") body += integerConversions(t, scope)
         if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${NameMapper.escape(t.name)}${typeArguments(t.typeParams)}"
         val sb = StringBuilder()
@@ -149,6 +149,16 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             sb.append("}")
         }
         return sb.toString()
+    }
+
+    /**
+     * P-98: a named Go function type with methods (`http.HandlerFunc`) is made from a lambda by a constructor-like call (`HandlerFunc { w, r -> ... }`), the Go conversion
+     * `http.HandlerFunc(func(w, r) {...})`, so that it can be used as the interface it implements (`Handler`). Only for a function type that needs no conversion of its values (no `error`
+     * result, no slice or map parameter: the P-65 adapters would have to be generated inside a conversion) and has no type parameters; else null.
+     */
+    private fun funcConversion(t: BindType, f: TypeRef): String? {
+        if (t.typeParams.isNotEmpty() || t.methods.isEmpty() || convs(listOf(f)).isNotEmpty() || f.results.any { it.type.isError }) return null
+        return try { "@gokotlin.GoName(recv = \"convert\")\npublic constructor(f: ${types.map(f, Pos.PARAM)})" } catch (e: Unmappable) { null }
     }
 
     /**

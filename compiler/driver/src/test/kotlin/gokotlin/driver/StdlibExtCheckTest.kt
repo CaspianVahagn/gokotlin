@@ -1,0 +1,44 @@
+package gokotlin.driver
+
+import gokotlin.frontend.ExtSources
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** `:stdlib:checkStdlibExt` (P-98, ADR-0038): every extension analyses with the stubs of its Go packages, and is all-inline. */
+class StdlibExtCheckTest {
+    private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
+    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+
+    @Test
+    fun `the extensions are packaged and name their Go packages`() {
+        assertTrue("http" in ExtSources.names(), ExtSources.names().toString())
+        for (s in ExtSources.sources()) assertTrue(s.goPackages.isNotEmpty(), "${s.path} has no '// gokt-ext-go:' header")
+    }
+
+    @Test
+    fun `every declaration of an extension is inline`() {
+        for (s in ExtSources.sources()) assertEquals(emptyList<String>(), ExtSources.notInline(s.text), s.path)
+    }
+
+    @Test
+    fun `the all-inline rule flags a plain function, a class and an object`() {
+        val bad = "package gokotlin.x\n\nimport a.b\n\ninline fun ok() {}\nfun plain() {}\nclass C\nobject O\n\n/** doc\n * fun fake() */\ninline val Int.v: Int get() = this\nval p = 1\n"
+        assertEquals(listOf("6: fun plain() {}", "7: class C", "8: object O", "13: val p = 1"), ExtSources.notInline(bad))
+    }
+
+    @Test
+    fun `every extension analyses with the stubs of its Go packages`(@TempDir dir: Path) {
+        for (name in ExtSources.names()) {
+            val kt = dir.resolve("use_$name.kt")
+            Files.writeString(kt, "import gokotlin.$name.*\n\nfun main() {}\n")
+            val stubs = bindings.stubsFor("ext_$name", listOf(kt))
+            assertTrue(stubs.any { it.toString().contains("gokotlin-ext") }, stubs.toString())
+            val r = Driver.compile(listOf(kt), dir.resolve("out_$name"), dir, stubs = stubs)
+            assertTrue(r.ok, r.diagnostics.joinToString("\n") + (r.internalError ?: ""))
+        }
+    }
+}

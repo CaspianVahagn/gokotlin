@@ -8,3 +8,10 @@ tasks.register("checkStdlib") {
     dependsOn(":compiler:frontend-bridge:checkStdlib")
 }
 tasks.named("check") { dependsOn("checkStdlib") }
+
+tasks.register("checkStdlibExt") {
+    group = "verification"
+    description = "Analyses every extension of stdlib/ext with the binding stubs of its Go packages (P-98), zero errors required"
+    dependsOn(":compiler:driver:checkStdlibExt")
+}
+tasks.named("check") { dependsOn("checkStdlibExt") }

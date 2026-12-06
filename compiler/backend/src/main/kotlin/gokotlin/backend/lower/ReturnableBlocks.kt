@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -310,6 +311,11 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     stmts.removeAt(i)
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }
+                // P-98: a lambda that the callee passes on once as a value (`noinline h` of `fun ServeMux.get(p, noinline h) = handleFunc("GET $p", h)`) is the func literal at that use
+                init is IrFunctionExpression && reads == 1 && passedOnce(rest, v.symbol) -> {
+                    stmts.removeAt(i)
+                    for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
+                }
                 reads == 0 -> {
                     if (isPure(init)) stmts.removeAt(i) else stmts[i] = init
                     i++
@@ -324,11 +330,25 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             if (expression.symbol != symbol) return expression
             val s = expression.startOffset; val e = expression.endOffset
             return when (by) {
+                is IrFunctionExpression -> by
                 is IrConst -> IrConstImpl(s, e, by.type, by.kind, by.value)
                 is IrGetValue -> IrGetValueImpl(s, e, by.type, by.symbol, null)
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)
             }
         }
+    }
+
+    /** The only read of [s] is an argument of a call of an external Go function (the lambda is handed to Go, not called: `func() {...}()` would be worse Go than the call of a local; Kotlin callees keep their golden output). */
+    private fun passedOnce(stmts: List<IrStatement>, s: IrValueSymbol): Boolean {
+        var args = 0
+        for (st in stmts) st.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitCall(expression: org.jetbrains.kotlin.ir.expressions.IrCall) {
+                if (expression.symbol.owner.let { it.isExternal && it.name.asString() != "invoke" }) args += expression.arguments.count { it is IrGetValue && it.symbol == s }
+                super.visitCall(expression)
+            }
+        }, null)
+        return args == 1
     }
 
     private fun countReads(stmts: List<IrStatement>, s: IrValueSymbol): Int {

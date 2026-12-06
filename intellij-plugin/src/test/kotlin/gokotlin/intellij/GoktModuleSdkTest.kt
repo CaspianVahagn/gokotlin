@@ -62,6 +62,44 @@ class GoktModuleSdkTest : HeavyPlatformTestCase() {
         assertFalse("plain module", noSdk(app))
     }
 
+    /** P-97: a source-set module `<root>.main` whose content root is `<p>/src/main`, `<p>` holding [files] (relative paths; ending `/` = dir). */
+    private fun projectModule(name: String, vararg files: String): Module {
+        val dir = createTempDirectory().toPath()
+        files.forEach { f ->
+            val p = dir.resolve(f.trimEnd('/'))
+            if (f.endsWith("/")) java.nio.file.Files.createDirectories(p)
+            else { java.nio.file.Files.createDirectories(p.parent); java.nio.file.Files.writeString(p, "") }
+        }
+        java.nio.file.Files.createDirectories(dir.resolve("src/main"))
+        val m = newModule(name)
+        ModuleRootModificationUtil.addContentRoot(m, dir.resolve("src/main").toString())
+        withSdk(m)
+        return m
+    }
+
+    fun testUserProjectWithGoktYamlLosesTheSdk() {
+        val main = projectModule("playground.main", "gokt.yaml", "go.mod")
+        val test = projectModule("other.test", "gokt.yaml")
+        assertEquals(setOf(main, test), GoktModuleSdk.clear(project).toSet())
+        assertTrue(noSdk(main))
+        assertTrue(noSdk(test))
+        assertTrue("idempotent", GoktModuleSdk.clear(project).isEmpty())
+    }
+
+    fun testUserProjectWithGoModAndKotlinSourcesLosesTheSdk() {
+        val main = projectModule("legacy.main", "go.mod", "src/main/kotlin/")
+        GoktModuleSdk.clear(project)
+        assertTrue(noSdk(main))
+    }
+
+    fun testJvmAndGoOnlyModulesKeepTheSdk() {
+        val jvm = projectModule("app.main", "build.gradle.kts", "src/main/kotlin/")
+        val goOnly = projectModule("rt.main", "go.mod")
+        GoktModuleSdk.clear(project)
+        assertFalse("plain JVM module", noSdk(jvm))
+        assertFalse("Go module without Kotlin sources", noSdk(goOnly))
+    }
+
     fun testStdlibWithoutIdeModulesIsNotTouched() {
         val stdlib = newModule("lib.stdlib.main")
         val m = ModuleManager.getInstance(project).modules.filter { it.name.split('.').any { p -> p.startsWith("ide-") } }

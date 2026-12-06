@@ -1683,6 +1683,43 @@ A Go struct tag is written without any escaping; the compiler builds the tag tex
 
 A data class with tagged `var` properties and defaults can be filled by `json.unmarshal(bytes, obj)` (Kotlin objects are pointers in Go) and written by `json.marshal(obj)`; a nullable property is a pointer (`omitempty` leaves a `null` out).
 
+### net/http DSL (P-98, [ADR-0038](adr/0038-stdlib-ext-sources.md))
+
+A small ktor-style DSL over `net/http`. It is a compiler-shipped extension (`stdlib/ext/http/Http.kt`, package `gokotlin.http`): it is added only when a source says `import gokotlin.http.*`, and every declaration is `inline`, so it emits no Go of its own and no runtime types. The Go it becomes is what a person would write: `&http.Server{...}`, `http.NewServeMux()`, `mux.HandleFunc("GET /x", func(w, r) {...})`, `srv.ListenAndServe()`. A project without the import is not affected (no extra sources, no extra bindings).
+
+```kotlin
+import gokotlin.http.*
+import go.crypto.tls.VersionTLS13
+
+fun main() = listenAndServe(":8080") {
+    readHeaderTimeout = 2.seconds
+    readTimeout = 5.seconds
+    maxHeaderBytes = 1 shl 20
+    tlsConfig { minVersion = VersionTLS13 }
+    routes {
+        get("/users/{id}") { w, r -> w.text("user ${r.pathValue("id")}") }
+        post("/users") { w, _ -> w.status(201) }
+    }
+}
+```
+
+The block receiver is the bound `go.net.http.Server` itself, so every field of the Go struct is a property you set in the block (`readTimeout`, `writeTimeout`, `idleTimeout`, `maxHeaderBytes`, `connState`, `baseContext`, ..., and fields of later Go versions). The DSL adds blocks only for the pointer-to-struct fields and the routing functions. Note the stub name of the Go field `HTTP2`: the property is `httP2`, the block is `http2 { }`.
+
+| API | Go |
+|---|---|
+| `server(addr = "") { }` | `srv := &http.Server{}`, `srv.Addr = addr`, the block as assignments; returns the `*http.Server`, not started |
+| `listenAndServe(addr) { }`, `listenAndServeTLS(addr, certFile, keyFile) { }` | the same, then `srv.ListenAndServe()` / `srv.ListenAndServeTLS(...)`; an error is thrown as `GoError` like any stub call |
+| `routes { }` (in the server block) | `http.NewServeMux()` configured by the block, `srv.Handler = mux` |
+| `tlsConfig { }`, `http2 { }`, `protocols { }` | `&tls.Config{}` / `&http.HTTP2Config{}` / `&http.Protocols{}` configured by the block and stored in `TLSConfig` / `HTTP2` / `Protocols` |
+| `use { w, r, next -> }` (in the server block) | `srv.Handler = http.HandlerFunc(func(w, r) { mw(w, r, previous) })`; `previous` is the handler so far (`http.DefaultServeMux` if none). Write it after `routes { }`; several wrap in order, the last is the outermost; continue with `next.serveHTTP(w, r)` |
+| `newServeMux { }` (top level) | `http.NewServeMux()` configured by the block (an overload of the stub's `newServeMux()`) |
+| `get`, `post`, `put`, `delete`, `patch`, `head`, `options` `(pattern) { w, r -> }` | `mux.HandleFunc("GET /pattern", func(w http.ResponseWriter, r *http.Request) {...})` (Go 1.22 method patterns, `{id}` wildcards, `r.pathValue("id")`); a literal pattern is one string literal |
+| `any(pattern) { w, r -> }`, `handle(pattern, handler)` | `HandleFunc(pattern, ...)` without a method prefix, `Handle(pattern, handler)` (a sub-mux from `newServeMux { }`) |
+| `Int.seconds`, `milliseconds`, `minutes`, `microseconds` (and `Long`) | `time.Second * 5` (a `go.time.Duration`, P-64) |
+| `w.status(code)`, `w.text(body, code = 200)`, `w.json(value, code = 200)` | `w.WriteHeader(code)`; `Content-Type: text/plain; charset=utf-8`, `WriteHeader`, `io.WriteString`; `Content-Type: application/json`, `WriteHeader`, `json.NewEncoder(w).Encode(value)` |
+
+Notes: `GET /x` also matches `HEAD /x` (Go's rule); another method on a path that only has `GET` is answered `405` by the mux. The handler is a plain `(w, r)` lambda, with no per-request wrapper. A handler that does not set a status writes `200` on its first body write, as in Go. `5.seconds` lives in `gokotlin.http`: an explicit import resolves a clash with another `seconds`. Importing `go.net.http.*` together with `gokotlin.http.*` is fine (`listenAndServe(addr) { }` and the stub's `listenAndServe(addr, handler)` differ by their last parameter).
+
 ## Export to Go (P-37, [ADR-0030](adr/0030-export-to-go.md))
 
 *What a Go consumer of a Kotlin library sees: the names, errors (`@Throws`), default arguments (`@GoOverloads`), types, inheritance across packages, the stability file `api.txt` and the distributable tree of `gokt export`.*

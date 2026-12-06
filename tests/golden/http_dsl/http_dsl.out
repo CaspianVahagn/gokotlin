@@ -1,0 +1,26 @@
+GET /items/5 -> 200 [text/plain; charset=utf-8] get 5
+POST /items -> 201 [text/plain; charset=utf-8] created
+PUT /items/5 -> 200 [text/plain; charset=utf-8] put 5
+DELETE /items/5 -> 204 [] 
+PATCH /items/5 -> 202 [text/plain; charset=utf-8] patch 5
+HEAD /items -> 200 [] 
+OPTIONS /items -> 204 [] 
+GET /any -> 200 [text/plain; charset=utf-8] any GET
+DELETE /any -> 200 [text/plain; charset=utf-8] any DELETE
+GET /json -> 200 [application/json] {"Id":7,"Name":"pen"}
+
+GET /json/list -> 200 [application/json] [1,2,3]
+
+GET /sub/a -> 200 [text/plain; charset=utf-8] sub a
+POST http://example.com/host -> 200 [text/plain; charset=utf-8] host route
+POST /host -> 200 [text/plain; charset=utf-8] host route
+GET /nothing -> 404 [text/plain; charset=utf-8] 404 page not found
+
+PATCH /items -> 405 [text/plain; charset=utf-8] Method Not Allowed
+
+GET /plain -> 200 [text/plain; charset=utf-8] plain
+:0
+GET /second -> 200 [text/plain; charset=utf-8] second
+GET /first -> 404 [text/plain; charset=utf-8] 404 page not found
+
+GET /blocked -> 403 [text/plain; charset=utf-8] blocked by middleware

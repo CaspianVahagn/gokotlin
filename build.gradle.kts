@@ -54,8 +54,23 @@ project(":compiler:frontend-bridge") {
             out.resolve("index.txt").writeText(kts.joinToString("\n") { it.relativeTo(stdlibSrc).invariantSeparatorsPath } + "\n")
         }
     }
+    // P-98 (ADR-0038): the compiler-shipped extension sources of stdlib/ext, with their own root and index (`gokotlin-ext/`); they are added to a compilation only when imported
+    val extSrc = rootProject.file("stdlib/ext")
+    val extResources = layout.buildDirectory.dir("generated/ext-resources")
+    val syncExt = tasks.register("syncExtResources") {
+        inputs.dir(extSrc)
+        outputs.dir(extResources)
+        doLast {
+            val out = extResources.get().asFile.resolve("gokotlin-ext")
+            out.deleteRecursively()
+            out.mkdirs()
+            val kts = extSrc.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
+            kts.forEach { f -> f.copyTo(out.resolve(f.relativeTo(extSrc).path), overwrite = true) }
+            out.resolve("index.txt").writeText(kts.joinToString("\n") { it.relativeTo(extSrc).invariantSeparatorsPath } + "\n")
+        }
+    }
     extensions.configure<org.gradle.api.tasks.SourceSetContainer> {
-        named("main") { resources.srcDir(syncStdlib.map { stdlibResources }) }
+        named("main") { resources.srcDir(syncStdlib.map { stdlibResources }); resources.srcDir(syncExt.map { extResources }) }
     }
 
     // The tests read the golden case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
@@ -102,6 +117,19 @@ project(":compiler:driver") {
     }
     // LocalReplaces.kt (P-04) is shared with gradle-plugin/, which cannot depend on the driver: that plugin build compiles the same directory
     extensions.configure<KotlinJvmProjectExtension> { sourceSets.getByName("main").kotlin.srcDir("src/shared/kotlin") }
+
+    // `:stdlib:checkStdlibExt` runs this (P-98, ADR-0038): every extension of stdlib/ext analyses with the stubs of its Go packages and is all-inline
+    tasks.register<Test>("checkStdlibExt") {
+        group = "verification"
+        description = "Analyses every stdlib/ext extension with the binding stubs of its Go packages (zero errors) and checks the all-inline rule"
+        val test = tasks.named<Test>("test").get()
+        testClassesDirs = test.testClassesDirs
+        classpath = test.classpath
+        useJUnitPlatform()
+        filter { includeTestsMatching("gokotlin.driver.StdlibExtCheckTest") }
+        inputs.dir(rootProject.file("stdlib/ext"))
+        outputs.upToDateWhen { false } // the Go toolchain is an input
+    }
 
     // The tests read the golden and debug case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
     tasks.named<Test>("test") {
@@ -253,6 +281,7 @@ project(":tests:runner") {
         inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
         inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
         inputs.dir(rootProject.file("stdlib/src"))
+        inputs.dir(rootProject.file("stdlib/ext"))
         outputs.upToDateWhen { false } // always run: the Go toolchain and rt are inputs too
     }
     tasks.named("check") { dependsOn(goldenTest) }
@@ -270,6 +299,7 @@ project(":tests:runner") {
         args = listOf("--e2e", "tests/e2e", "--bind", "bind") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
         inputs.dir(rootProject.file("tests/e2e"))
         inputs.dir(rootProject.file("stdlib/src"))
+        inputs.dir(rootProject.file("stdlib/ext"))
         outputs.upToDateWhen { false }
     }
 
@@ -287,6 +317,7 @@ project(":tests:runner") {
         args = listOf("--e2e", "tests/interop", "--bind", "bind", "--export-check", "--determinism") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
         inputs.dir(rootProject.file("tests/interop"))
         inputs.dir(rootProject.file("stdlib/src"))
+        inputs.dir(rootProject.file("stdlib/ext"))
         outputs.upToDateWhen { false }
     }
     tasks.named("check") { dependsOn(interopTest) }

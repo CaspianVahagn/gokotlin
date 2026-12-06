@@ -229,3 +229,6 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-93 | `docs/dialect.md` "Unsupported in 0.1.0" lists coroutines, export and generic Go calls, which work now | — | drone |
 | [x] | P-94 | IntelliJ plugin: find `gokt`, `go` and `dlv` outside the shell PATH (IDE started from the desktop: "Cannot run program gokt"), each configurable in Settings \| Tools \| gokotlin; stale texts about the JVM gokt | S8-09, P-51, P-86 | scout |
 | [ ] | P-95 | Release tag scheme of ADR-0037: JitPack tag `X.Y.Z` (no `v`), Go tags `vX.Y.Z`; split Maven and Go version everywhere (after the owner accepts ADR-0037) | P-89 | scout |
+| [ ] | P-96 | `MutableList<T?>.add(expr)` of a value type emits an unboxed `append` (invalid Go, `go build` fails; found in the playground app) | — | drone |
+| [x] | P-97 | IntelliJ plugin clears the module SDK only of the repository's `ide-*` modules: user projects (`<root>.main`) get JDK-mapped builtins, false red on `isEmpty`, `withIndex`, `!in` (Q224, lost from S8-11) | S8-13 | drone |
+| [x] | P-98 | Builtin `net/http` DSL `gokotlin.http` in `stdlib/ext/http`: `listenAndServe(addr) { readTimeout = 5.seconds; tlsConfig { }; routes { get("/x") { w, r -> } } }`, every `http.Server` option in the block, all-inline over the bound stubs, added on `import gokotlin.http.*` (new ADR) | — | scout |

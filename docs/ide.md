@@ -7,7 +7,7 @@ How the IDE analyses `.kt` files that use the gokotlin stdlib (`package kotlin` 
 1. Toolchain: `mise install` (Temurin 25). In IntelliJ: Settings > Build Tools > Gradle > **Gradle JVM** = the Temurin 25 of mise (`~/.local/share/mise/installs/java/...`).
 2. **Open the repository directory** (File > Open) and import it as a Gradle project. Do not open a sub-directory.
 3. **Never click "Configure Kotlin in project"** (the banner that appears on files the IDE thinks are unconfigured). It edits the root `build.gradle.kts`: a second `kotlin("jvm") version ...` next to the catalog alias (duplicate plugin request, the build fails) and `jvmToolchain(8)`.
-4. Write the stubs once: run the shared configuration **ideStubs** (or `./gradlew ideStubs`), then sync Gradle (elephant icon). Repeat after you add or change an `import go.<pkg>` line.
+4. Write the stubs once: run the shared configuration **ideStubs** (or `./gradlew ideStubs`), then sync Gradle (elephant icon). Repeat after you add or change an `import go.<pkg>` line. The same run writes the compiler-shipped extension sources (P-98: `import gokotlin.http.*`) to `<bindings>/gokotlin-ext/`, so they resolve like the `go.*` stubs; repeat it after adding or removing such an import.
 5. Wait for indexing; open `tests/e2e/io_writer/src/main/kotlin/Main.kt`.
 
 ## What resolves
@@ -68,7 +68,7 @@ What it needs: Gradle on **JDK 25** (the compiler runs in it, Q225); `go` (and `
 
 **Warm compiler (P-49, ADR-0032).** `goktBuild`, `goktStubs` and the api / export tasks do not start a JVM per task: the plugin keeps one compiler JVM per toolchain class path for the life of the Gradle daemon and sends it one build after the other (`./gradlew goktBuild` of a hello world after an edit: 5.9 s with a JVM per task, 1.6 s with the warm process, `scripts/bench-gradle-worker.sh`). It is a child of the Gradle daemon (a pipe, no socket or port), takes the project directory and the environment of every build from the task (`GOKT_BIND`, `GOFLAGS`, `PATH`, ... are the ones of that build), builds one project at a time, ends when the Gradle daemon ends or after 15 idle minutes, and is replaced after 200 builds or when its heap stays above 60 % after a collection. If it cannot start or dies, the task runs `gokt` in a JVM of its own as before. Switch it off with `-Pgokotlin.worker=false` (or `gokotlin { worker = false }`); `-Pgokotlin.worker.maxHeap=2g`, `-Pgokotlin.worker.restartAfter=200`, `-Pgokotlin.worker.idleMinutes=15` tune it; `./gradlew --info goktBuild` logs the process id and the request number (`gokt warm compiler pid 4711: request 3`). `goktRun` and `goktDebug` always start a process of their own (they run a program on the terminal). Gradle's own Worker API is not used: its processes end with the build session.
 
-Known limit (Q224): the IntelliJ plugin clears the module SDK only of this repository's `ide-*` modules. In a user project set Project Structure > Modules > `<project>.main` > Module SDK to `<No SDK>` after each sync, or `String` / collections get the members of `java.*` (false red).
+Module SDK (P-97, Q224): the IntelliJ plugin sets the module SDK of a gokotlin project's modules (`<project>`, `<project>.main`, `<project>.test`: a directory with `gokt.yaml`, or `go.mod` next to `src/main/kotlin`) to none after every sync and at project open, as for this repository's `ide-*` modules; with the Gradle JDK there, `String` / collections would get the members of `java.*` (false red: unresolved `isEmpty`, `contains` / `!in`, `withIndex` destructured as `Char`). Without the plugin: Project Structure > Modules > `<project>.main` > Module SDK = `<No SDK>` after each sync.
 
 Without the Gradle plugin the old way still works inside this repository: modules for `tests/e2e`, `tests/cli` are listed in `settings.gradle.kts` (the repository applies the plugin to them); put or link a project below `tests/cli/<name>`, run `ideStubs`, sync, and use `-Pproject=tests/cli/<name>` in the run configuration. `gokt stubs` writes the stubs of the current project without compiling it.
 
@@ -79,7 +79,7 @@ The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note 
 1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
 2. IntelliJ: File | Open `/tmp/gk-sample`, import as a Gradle project with the Gradle JVM = Temurin 25. Do not click "Configure Kotlin in project".
 3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. Run **goktStubs** once and sync Gradle.
-4. Set the module SDK of `gk-sample.main` to `<No SDK>` (Q224).
+4. Project Structure | Modules: `gk-sample.main` shows Module SDK `<No SDK>` (the plugin clears it, P-97); `listOf(1).isEmpty()` and `1 !in listOf(2)` show no red.
 5. Open `src/main/kotlin/Main.kt`: no red code; Ctrl+click `toUpper` opens `build/gokt/bindings/go/strings.kt`; Ctrl+click `println` opens a file below `build/gokt/stdlib/kotlin/`. Put `val x: Int = "x"` at the end: the error shows. Undo.
 6. Record the result (and whether step 4 was needed) in the S8-06 ticket and Q224.
 
