@@ -1,0 +1,400 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-2bwhw62l><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Design decisions | gokotlin</title><link rel="canonical" href="https://caspianvahagn.github.io/gokotlin/decisions/"/><link rel="sitemap" href="/gokotlin/sitemap-index.xml"/><script>(function(){var d="coast",ok=["coast"],f=d;try{var q=new URLSearchParams(location.search).get('palette');if(ok.indexOf(q)>=0)localStorage.setItem('ng:palette',q);var s=localStorage.getItem('ng:palette');if(ok.indexOf(s)>=0)f=s}catch(e){}if(f!=='default')document.documentElement.dataset.palette=f})()</script><link rel="shortcut icon" href="/gokotlin/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Design decisions"/><meta property="og:type" content="article"/><meta property="og:url" content="https://caspianvahagn.github.io/gokotlin/decisions/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Why the gokotlin dialect looks the way it does. One page per theme, with the rule, the reasons, the alternatives and the cost."/><meta property="og:site_name" content="gokotlin"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Why the gokotlin dialect looks the way it does. One page per theme, with the rule, the reasons, the alternatives and the cost."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/gokotlin/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/gokotlin/_astro/common.Cj-pxtZ8.css"><style>@layer starlight.components.icon{svg[data-astro-cid-wxvlxscx]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/gokotlin/_astro/page.C8v2eOUg.js"></script></head><body data-astro-cid-2bwhw62l><a class="sl-skip-link" href="#_top" data-astro-cid-3uef5uml>Skip to content</a><div class="page sl-flex" data-astro-cid-my4ykg67><header class="header" data-astro-cid-my4ykg67><div class="header" data-astro-cid-jxhikhsu><div class="title-wrapper sl-flex" data-astro-cid-jxhikhsu><a href="/gokotlin/" class="ng-site-title focus-ring" data-astro-cid-5d73fek7><span class="grid size-6 shrink-0 place-items-center bg-ink" aria-hidden="true" data-astro-cid-5d73fek7><span class="size-3 grad-primary" data-astro-cid-5d73fek7></span></span><span class="truncate" data-astro-cid-5d73fek7>gokotlin</span></a></div><div class="sl-flex print:hidden" data-astro-cid-jxhikhsu><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-xh3k2ekq="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-xh3k2ekq><svg data-astro-cid-xh3k2ekq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-xh3k2ekq>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-xh3k2ekq><kbd data-astro-cid-xh3k2ekq>Ctrl</kbd><kbd data-astro-cid-xh3k2ekq>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-xh3k2ekq><div class="dialog-frame sl-flex" data-astro-cid-xh3k2ekq><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-xh3k2ekq>Cancel</button><div class="search-container" data-astro-cid-xh3k2ekq><div id="starlight__search" data-astro-cid-xh3k2ekq></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/gokotlin/_astro/Search.astro_astro_type_script_index_0_lang.cayMHSq2.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-jxhikhsu><div class="sl-flex social-icons" data-astro-cid-jxhikhsu><a href="https://github.com/CaspianVahagn/gokotlin" rel="me" class="sl-flex" data-astro-cid-iz4pp5q6><span class="sr-only" data-astro-cid-iz4pp5q6>GitHub</span><svg data-astro-cid-iz4pp5q6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-tmnkey3l="true"><label style="--sl-select-width: 6.25em" data-astro-cid-lbrt4ux4><span class="sr-only" data-astro-cid-lbrt4ux4>Select theme</span><span class="icon label-icon" data-astro-cid-lbrt4ux4><svg class="sl-theme-icon-dark" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-lbrt4ux4><option value="dark" data-astro-cid-lbrt4ux4>Dark</option><option value="light" data-astro-cid-lbrt4ux4>Light</option><option value="auto" selected data-astro-cid-lbrt4ux4>Auto</option></select><svg class="icon caret" data-astro-cid-lbrt4ux4="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-my4ykg67><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-ubxtthmw><svg class="open-menu" data-astro-cid-ubxtthmw="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-ubxtthmw="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-ubxtthmw>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-my4ykg67="true"><div class="sidebar-content sl-flex" data-astro-cid-my4ykg67><sl-sidebar-state-persist data-hash="0631hyz" data-astro-cid-z6vwuwya="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><details open data-astro-cid-unnmktsk><summary data-astro-cid-unnmktsk><span class="group-label" data-astro-cid-unnmktsk><span class="large" data-astro-cid-unnmktsk>Getting started</span></span><svg class="caret" data-astro-cid-unnmktsk="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><a href="/gokotlin/start/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Getting started</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/install/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Install</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/first-project/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>First project</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/project-layout/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Project layout</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/commands/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Commands</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/ide/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>IDE setup</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/start/debugging/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Debugging</span></a></li></ul></details></li><li data-astro-cid-unnmktsk><details open data-astro-cid-unnmktsk><summary data-astro-cid-unnmktsk><span class="group-label" data-astro-cid-unnmktsk><span class="large" data-astro-cid-unnmktsk>Language guide</span></span><svg class="caret" data-astro-cid-unnmktsk="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Language guide</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/basics/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Basics</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/control-flow/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Control flow</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/functions-and-lambdas/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Functions and lambdas</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/scope-functions/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Scope functions</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/builders/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Builders and lambdas with receiver</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/classes/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Classes</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/data-classes/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Data classes</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/sealed-and-enums/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Sealed types, enums and value classes</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/objects/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Objects</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/interfaces-and-inheritance/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Interfaces and inheritance</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/extensions/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Extensions and operators</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/null-safety/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Null safety</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/generics/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Generics</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/collections/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Collections</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/sequences/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Sequences</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/strings/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Strings</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/exceptions/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Exceptions</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/coroutines/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Coroutines</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/guide/testing/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Testing</span></a></li></ul></details></li><li data-astro-cid-unnmktsk><details open data-astro-cid-unnmktsk><summary data-astro-cid-unnmktsk><span class="group-label" data-astro-cid-unnmktsk><span class="large" data-astro-cid-unnmktsk>Go interop</span></span><svg class="caret" data-astro-cid-unnmktsk="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Go interop</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/calling-go/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Calling Go</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/bindings/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Binding stubs</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/go-interfaces/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Implementing Go interfaces</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/struct-tags/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Struct tags</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/channels/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Channels, go, defer and select</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/http-dsl/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>net/http DSL</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/interop/export-to-go/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Export to Go</span></a></li></ul></details></li><li data-astro-cid-unnmktsk><details open data-astro-cid-unnmktsk><summary data-astro-cid-unnmktsk><span class="group-label" data-astro-cid-unnmktsk><span class="large" data-astro-cid-unnmktsk>Design decisions</span></span><svg class="caret" data-astro-cid-unnmktsk="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/" aria-current="page" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Design decisions</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/numbers/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Numbers and basic types</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/strings/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Strings and Char</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/names-and-visibility/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Names, visibility and exports</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/classes-and-inheritance/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Classes and inheritance</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/interfaces/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Interfaces and Go interfaces</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/generics/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Generics</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/nullability/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Nullability and pointers</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/collections/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Collections, map order and map keys</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/equality/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Equality, hashCode and toString</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/casts/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Casts and type tests</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/exceptions/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Exceptions and Go errors</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/go-interop/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Go interop and bindings</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/coroutines/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Coroutines on goroutines</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/sequences/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Sequences as iter.Seq</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/export-to-go/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Export to Go</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/reflection/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Reflection and JVM libraries</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/decisions/tooling/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Tooling, build and distribution</span></a></li></ul></details></li><li data-astro-cid-unnmktsk><details open data-astro-cid-unnmktsk><summary data-astro-cid-unnmktsk><span class="group-label" data-astro-cid-unnmktsk><span class="large" data-astro-cid-unnmktsk>Reference</span></span><svg class="caret" data-astro-cid-unnmktsk="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-unnmktsk><li data-astro-cid-unnmktsk><a href="/gokotlin/reference/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Reference</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/reference/dialect-rules/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Dialect rules D1 to D22</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/reference/not-supported/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Not supported</span></a></li><li data-astro-cid-unnmktsk><a href="/gokotlin/reference/agents/" data-astro-cid-unnmktsk><span data-astro-cid-unnmktsk>Agent reference</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-4gwrguae><div class="social-icons" data-astro-cid-4gwrguae><a href="https://github.com/CaspianVahagn/gokotlin" rel="me" class="sl-flex" data-astro-cid-iz4pp5q6><span class="sr-only" data-astro-cid-iz4pp5q6>GitHub</span><svg data-astro-cid-iz4pp5q6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-tmnkey3l="true"><label style="--sl-select-width: 6.25em" data-astro-cid-lbrt4ux4><span class="sr-only" data-astro-cid-lbrt4ux4>Select theme</span><span class="icon label-icon" data-astro-cid-lbrt4ux4><svg class="sl-theme-icon-dark" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-tmnkey3l="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-lbrt4ux4><option value="dark" data-astro-cid-lbrt4ux4>Dark</option><option value="light" data-astro-cid-lbrt4ux4>Light</option><option value="auto" selected data-astro-cid-lbrt4ux4>Auto</option></select><svg class="icon caret" data-astro-cid-lbrt4ux4="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-wxvlxscx><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-my4ykg67><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-dpfh6nzv><aside class="right-sidebar-container print:hidden" data-astro-cid-dpfh6nzv><div class="right-sidebar" data-astro-cid-dpfh6nzv><div class="lg:sl-hidden" data-astro-cid-ppllslhl><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-anhlpy6x="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-anhlpy6x><details id="starlight__mobile-toc" data-astro-cid-anhlpy6x><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-anhlpy6x><span class="toggle sl-flex" data-astro-cid-anhlpy6x>On this page<svg class="caret" data-astro-cid-anhlpy6x="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-wxvlxscx><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-anhlpy6x></span></summary><div class="dropdown" data-astro-cid-anhlpy6x><ul class="isMobile" style="--depth: 0;" data-astro-cid-fx24nj47><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#_top" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#principles-that-explain-most-decisions" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Principles that explain most decisions</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#overview" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#sources" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Sources</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/gokotlin/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-ppllslhl><div class="sl-container" data-astro-cid-ppllslhl><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-fx24nj47><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#_top" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#principles-that-explain-most-decisions" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Principles that explain most decisions</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#overview" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-fx24nj47><a href="#sources" style="--depth: 0;" data-astro-cid-fx24nj47><span style="--depth: 0;" data-astro-cid-fx24nj47>Sources</span></a></li></ul></nav></starlight-toc><script type="module" src="/gokotlin/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-dpfh6nzv><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-2bwhw62l><div class="content-panel" data-astro-cid-f7ii5zp5><div class="sl-container" data-astro-cid-f7ii5zp5><h1 id="_top" data-astro-cid-epmn2eck>Design decisions</h1></div></div><div class="content-panel" data-astro-cid-f7ii5zp5><div class="sl-container" data-astro-cid-f7ii5zp5><div class="sl-markdown-content"><p>gokotlin accepts Kotlin syntax and compiles it to Go source. The design principle is <strong>idiomatic, readable Go first</strong>: the generated Go should look like Go that a person could have written, and the Kotlin syntax stays as it is. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed as a rule of the dialect. These differences are deliberate. Each one was decided in the implementation plan (rules D1 to D22), in a decision record (an ADR), or in an open question that was answered later.</p>
+<p>These pages explain <strong>why</strong>. The rules themselves are in the <a href="https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md">dialect reference</a>. A reader who has never seen the repository should be able to tell from here why <code dir="auto">Int</code> is 64 bit, why <code dir="auto">String.length</code> counts bytes, or why a <code dir="auto">MutableList</code> is a pointer to a slice, and what each choice costs.</p>
+<p>Every page has the same shape: <strong>The rule</strong>, <strong>Why</strong>, <strong>Alternatives considered</strong>, <strong>What it costs you</strong>, <strong>Sources</strong>. Sources link to the ADRs and to rows of the <a href="https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md">open questions</a> (named <code dir="auto">Q&lt;number&gt;</code>). Where the sources record no reason, the page says “not recorded” instead of guessing.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="principles-that-explain-most-decisions">Principles that explain most decisions</h2><a class="sl-anchor-link" href="#principles-that-explain-most-decisions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Principles that explain most decisions”</span></a></div>
+<ol>
+<li><strong>Reference semantics must survive.</strong> A Kotlin object is shared between holders, so a class is a pointer, a <code dir="auto">MutableList</code> is a pointer to a slice where it is shared, and a nullable value type is a pointer to a box.</li>
+<li><strong>Readable Go in the common case.</strong> A private local list stays <code dir="auto">[]int</code>; a final class stays one struct; a call into a Go package is a plain Go call. The expensive representation appears only where Kotlin semantics need it.</li>
+<li><strong>Convert at the boundary.</strong> Go types stay concrete (<code dir="auto">[]*Circle</code>, <code dir="auto">func() Shape</code>). Where Kotlin widens a type implicitly, the generated Go converts the value at that point (ADR-0021).</li>
+<li><strong>A diagnostic, never wrong Go.</strong> A construct the mapping cannot express is rejected with <code dir="auto">.kt:line:col</code> and a reason.</li>
+<li><strong>Go’s own mechanisms where they exist.</strong> Panics and <code dir="auto">defer</code> for exceptions, <code dir="auto">context.Context</code> for cancellation, <code dir="auto">iter.Seq</code> for sequences, structural interfaces for interfaces.</li>
+</ol>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Rule or decision</th>
+<th>Why in one line</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1 <code dir="auto">Int</code> is 64 bit</td>
+<td>no conversion at every Go call; constant folding is re-evaluated to match</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D2 <code dir="auto">Long</code>, <code dir="auto">Short</code>, <code dir="auto">Byte</code> are <code dir="auto">int64</code>, <code dir="auto">int16</code>, <code dir="auto">int8</code></td>
+<td>the Go type of the same width</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D3 unsigned types are <code dir="auto">uint8</code>, <code dir="auto">uint16</code>, <code dir="auto">uint</code>, <code dir="auto">uint64</code></td>
+<td><code dir="auto">UInt</code> is the Go <code dir="auto">uint</code>, so Go APIs need no conversion</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D4 <code dir="auto">Float</code>, <code dir="auto">Double</code> are <code dir="auto">float32</code>, <code dir="auto">float64</code></td>
+<td>direct mapping; IEEE <code dir="auto">==</code> for typed operands, bits for boxed</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D5 <code dir="auto">Boolean</code> is <code dir="auto">bool</code></td>
+<td>direct mapping</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D6 <code dir="auto">Char</code> is <code dir="auto">rune</code></td>
+<td>a <code dir="auto">Char</code> is a code point</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a>, <a href="/gokotlin/decisions/strings/">Strings</a></td>
+</tr>
+<tr>
+<td>D7 <code dir="auto">String</code> is a UTF-8 <code dir="auto">string</code>, <code dir="auto">length</code> counts bytes; <code dir="auto">s[i]</code> is a <code dir="auto">Char</code> (ADR-0020)</td>
+<td><code dir="auto">len(s)</code> and <code dir="auto">s[a:b]</code> are O(1); one unit for all indexes</td>
+<td><a href="/gokotlin/decisions/strings/">Strings</a></td>
+</tr>
+<tr>
+<td>D8 <code dir="auto">Any</code> is <code dir="auto">any</code></td>
+<td>direct mapping</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D9 <code dir="auto">Unit</code> has no return value</td>
+<td>idiomatic Go; <code dir="auto">struct{}</code> only where a value is required</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D10 <code dir="auto">Nothing</code> ends in <code dir="auto">panic</code></td>
+<td>Go requires a terminating statement</td>
+<td><a href="/gokotlin/decisions/numbers/">Numbers</a></td>
+</tr>
+<tr>
+<td>D11 nullable reference is <code dir="auto">*T</code> or an interface, <code dir="auto">nil</code></td>
+<td>Go already has <code dir="auto">nil</code> for these</td>
+<td><a href="/gokotlin/decisions/nullability/">Nullability</a></td>
+</tr>
+<tr>
+<td>D12 nullable primitive is <code dir="auto">*T</code> (<code dir="auto">Int?</code> is <code dir="auto">*int</code>)</td>
+<td>minimal box; matches Go APIs</td>
+<td><a href="/gokotlin/decisions/nullability/">Nullability</a></td>
+</tr>
+<tr>
+<td>D13 <code dir="auto">List</code> is <code dir="auto">[]T</code>, <code dir="auto">MutableList</code> is <code dir="auto">*[]T</code> (ADR-0004)</td>
+<td><code dir="auto">append</code> returns a new header, so a shared list needs a pointer</td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a></td>
+</tr>
+<tr>
+<td>D14 <code dir="auto">Map</code> is <code dir="auto">map[K]V</code>, no insertion order</td>
+<td>plain Go maps; owner decision</td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a></td>
+</tr>
+<tr>
+<td>D15 <code dir="auto">Set</code> is <code dir="auto">map[T]struct{}</code></td>
+<td>the Go idiom for a set</td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a></td>
+</tr>
+<tr>
+<td>D16 class is a struct with pointer receivers (ADR-0002)</td>
+<td>final classes stay plain; open classes get a <code dir="auto">self</code> field and an interface</td>
+<td><a href="/gokotlin/decisions/classes-and-inheritance/">Classes</a></td>
+</tr>
+<tr>
+<td>D17 exceptions are panics, <code dir="auto">try</code> is <code dir="auto">defer</code> and <code dir="auto">recover</code> (ADR-0006, ADR-0008)</td>
+<td>no <code dir="auto">error</code> in every signature; stack for free</td>
+<td><a href="/gokotlin/decisions/exceptions/">Exceptions</a></td>
+</tr>
+<tr>
+<td>D18 <code dir="auto">suspend</code> is a blocking function with <code dir="auto">ctx</code> first (ADR-0029)</td>
+<td>goroutines already are cheap; no CPS</td>
+<td><a href="/gokotlin/decisions/coroutines/">Coroutines</a></td>
+</tr>
+<tr>
+<td>D19 no reflection beyond <code dir="auto">::class.simpleName</code> and <code dir="auto">is</code></td>
+<td>not recorded beyond the rule; function reflection ruled out by the owner</td>
+<td><a href="/gokotlin/decisions/reflection/">Reflection</a></td>
+</tr>
+<tr>
+<td>D20 <code dir="auto">==</code> by static type, <code dir="auto">Equals</code> for classes</td>
+<td>pointer equality is Kotlin’s default; overrides honoured</td>
+<td><a href="/gokotlin/decisions/equality/">Equality</a></td>
+</tr>
+<tr>
+<td>D21 <code dir="auto">hashCode</code> identity is not guaranteed</td>
+<td>default hash is an address</td>
+<td><a href="/gokotlin/decisions/equality/">Equality</a></td>
+</tr>
+<tr>
+<td>D22 <code dir="auto">public</code> is exported, <code dir="auto">internal</code> and <code dir="auto">private</code> unexported</td>
+<td>capitalisation is Go’s visibility</td>
+<td><a href="/gokotlin/decisions/names-and-visibility/">Names</a></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>ADR</th>
+<th>Decision</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0001 frontend configuration</td>
+<td>in-process FIR to IR, stdlib compiled from source</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0002 inheritance lowering</td>
+<td><code dir="auto">self</code> per open level, interface named like the class</td>
+<td><a href="/gokotlin/decisions/classes-and-inheritance/">Classes</a></td>
+</tr>
+<tr>
+<td>0003 generics</td>
+<td>Go type parameters, erase where Go cannot express, <code dir="auto">rt.Compare</code></td>
+<td><a href="/gokotlin/decisions/generics/">Generics</a></td>
+</tr>
+<tr>
+<td>0004 <code dir="auto">MutableList</code></td>
+<td><code dir="auto">*[]T</code> where shared, <code dir="auto">[]T</code> where private</td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a></td>
+</tr>
+<tr>
+<td>0005 casts</td>
+<td><code dir="auto">rt.As[T]</code> gives a Kotlin <code dir="auto">ClassCastException</code></td>
+<td><a href="/gokotlin/decisions/casts/">Casts</a></td>
+</tr>
+<tr>
+<td>0006 exception hierarchy</td>
+<td>hand-written in <code dir="auto">rt</code>, shaped like an open class</td>
+<td><a href="/gokotlin/decisions/exceptions/">Exceptions</a></td>
+</tr>
+<tr>
+<td>0007 <code dir="auto">Pair</code> and <code dir="auto">Triple</code></td>
+<td>pointers in <code dir="auto">rt</code></td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a>, <a href="/gokotlin/decisions/generics/">Generics</a></td>
+</tr>
+<tr>
+<td>0008 <code dir="auto">try</code> as closure</td>
+<td>function literal with <code dir="auto">defer</code></td>
+<td><a href="/gokotlin/decisions/exceptions/">Exceptions</a></td>
+</tr>
+<tr>
+<td>0009 Go binding stubs</td>
+<td>generated Kotlin stubs, errors become exceptions</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a></td>
+</tr>
+<tr>
+<td>0010 IDE analysis model</td>
+<td>analysis-only modules</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0011 IDE debugging</td>
+<td><code dir="auto">gokt debug</code> over Delve</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0012 IntelliJ debugger</td>
+<td>own <code dir="auto">XDebugProcess</code></td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0013 blank import, plain named types</td>
+<td><code dir="auto">@GoBlankImport</code>, typealiases</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a>, <a href="/gokotlin/decisions/interfaces/">Interfaces</a></td>
+</tr>
+<tr>
+<td>0014 IDE modules without JDK</td>
+<td>plugin clears the module SDK</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0015 nested classes</td>
+<td>lowered to file level, joined names</td>
+<td><a href="/gokotlin/decisions/classes-and-inheritance/">Classes</a></td>
+</tr>
+<tr>
+<td>0016 struct tags</td>
+<td>typed annotations, compiler builds the text</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a></td>
+</tr>
+<tr>
+<td>0017 class model gaps</td>
+<td>enum bodies, lazy companions, <code dir="auto">lateinit</code>, SAM</td>
+<td><a href="/gokotlin/decisions/classes-and-inheritance/">Classes</a></td>
+</tr>
+<tr>
+<td>0018 named type aliases, interface supertypes</td>
+<td><code dir="auto">@GoNamedType</code>, <code dir="auto">implements</code> for interfaces</td>
+<td><a href="/gokotlin/decisions/interfaces/">Interfaces</a></td>
+</tr>
+<tr>
+<td>0019 nullable collections</td>
+<td>the collection’s own type, <code dir="auto">nil</code> is null</td>
+<td><a href="/gokotlin/decisions/nullability/">Nullability</a></td>
+</tr>
+<tr>
+<td>0020 string index is a <code dir="auto">Char</code></td>
+<td><code dir="auto">s[i]</code> is the code point at byte <code dir="auto">i</code></td>
+<td><a href="/gokotlin/decisions/strings/">Strings</a></td>
+</tr>
+<tr>
+<td>0021 generics representation</td>
+<td>convert at the boundary, <code dir="auto">rt.Opt[T]</code></td>
+<td><a href="/gokotlin/decisions/generics/">Generics</a></td>
+</tr>
+<tr>
+<td>0022 v0.2 scope and identifiers</td>
+<td>lockstep versions, identifiers</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0023 sequences</td>
+<td><code dir="auto">Sequence&lt;T&gt;</code> is <code dir="auto">iter.Seq[T]</code></td>
+<td><a href="/gokotlin/decisions/sequences/">Sequences</a></td>
+</tr>
+<tr>
+<td>0024 map keys</td>
+<td>key struct for data classes</td>
+<td><a href="/gokotlin/decisions/collections/">Collections</a></td>
+</tr>
+<tr>
+<td>0025 Go generics, transitive binding</td>
+<td>explicit type arguments, one level deep</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a>, <a href="/gokotlin/decisions/generics/">Generics</a></td>
+</tr>
+<tr>
+<td>0026 Gradle plugin</td>
+<td>standalone build, applies the Kotlin plugin</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0027 debugger integration</td>
+<td>own client, step filters, renderers</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0028 publishing via JitPack</td>
+<td>artifacts from the git tag</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0029 coroutines on goroutines</td>
+<td><code dir="auto">ctx</code> first, structured scopes</td>
+<td><a href="/gokotlin/decisions/coroutines/">Coroutines</a></td>
+</tr>
+<tr>
+<td>0030 export to Go</td>
+<td><code dir="auto">api.txt</code>, <code dir="auto">@Throws</code>, <code dir="auto">gokt export</code></td>
+<td><a href="/gokotlin/decisions/export-to-go/">Export to Go</a></td>
+</tr>
+<tr>
+<td>0031 <code dir="auto">kotlin.test</code> and <code dir="auto">gokt test</code></td>
+<td><code dir="auto">@Test</code> becomes <code dir="auto">*testing.T</code> wrappers</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0032 warm compiler</td>
+<td>persistent compiler process in the Gradle plugin</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0033 native launcher</td>
+<td>Go binary written in gokotlin</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0034 Go version range</td>
+<td>Go 1.26 or newer</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0035 licence</td>
+<td>Apache 2.0</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0036 bind cache key</td>
+<td><code dir="auto">go.sum</code> is not part of the key</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a></td>
+</tr>
+<tr>
+<td>0037 release tag scheme</td>
+<td><strong>proposed</strong>, owner decides</td>
+<td><a href="/gokotlin/decisions/tooling/">Tooling</a></td>
+</tr>
+<tr>
+<td>0038 stdlib ext sources</td>
+<td>all-inline DSL sources added on import</td>
+<td><a href="/gokotlin/decisions/go-interop/">Go interop</a></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="sources">Sources</h2><a class="sl-anchor-link" href="#sources"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Sources”</span></a></div>
+<ul>
+<li><a href="https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md">implementation plan</a> section 2 (D1 to D22), section 5 (risks)</li>
+<li><a href="https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md">locked decisions</a></li>
+<li><a href="https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/README.md">ADR index</a></li>
+<li><a href="https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md">open questions</a></li>
+</ul>
+</div><footer class="sl-flex" data-astro-cid-acjpfhhn><div class="meta sl-flex" data-astro-cid-acjpfhhn></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-iasa5fyt><a href="/gokotlin/interop/export-to-go/" rel="prev" data-astro-cid-iasa5fyt><svg data-astro-cid-iasa5fyt="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-wxvlxscx><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-iasa5fyt>Previous<br data-astro-cid-iasa5fyt><span class="link-title" data-astro-cid-iasa5fyt>Export to Go</span></span></a><a href="/gokotlin/decisions/numbers/" rel="next" data-astro-cid-iasa5fyt><svg data-astro-cid-iasa5fyt="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-wxvlxscx><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-iasa5fyt>Next<br data-astro-cid-iasa5fyt><span class="link-title" data-astro-cid-iasa5fyt>Numbers and basic types</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

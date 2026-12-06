@@ -232,3 +232,10 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-96 | `MutableList<T?>.add(expr)` of a value type emits an unboxed `append` (invalid Go, `go build` fails; found in the playground app) | — | drone |
 | [x] | P-97 | IntelliJ plugin clears the module SDK only of the repository's `ide-*` modules: user projects (`<root>.main`) get JDK-mapped builtins, false red on `isEmpty`, `withIndex`, `!in` (Q224, lost from S8-11) | S8-13 | drone |
 | [x] | P-98 | Builtin `net/http` DSL `gokotlin.http` in `stdlib/ext/http`: `listenAndServe(addr) { readTimeout = 5.seconds; tlsConfig { }; routes { get("/x") { w, r -> } } }`, every `http.Server` option in the block, all-inline over the bound stubs, added on `import gokotlin.http.*` (new ADR) | — | scout |
+
+## DOC · Documentation site
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [x] | DOC-01 | Docs site scaffold: Astro + Starlight + Neo Grotesque (coast), static build into `documentation-static/`, gh-pages publish script, README link | — | drone |
+| [x] | DOC-02 | Docs content: getting started, language guide with verified examples (trailing lambdas, scope functions, ...), Go interop, agent reference | DOC-01 | scout |
+| [x] | DOC-03 | Docs content: design decisions, the "why" behind the dialect from open questions, ADRs and D1-D22 | DOC-01 | scout |
