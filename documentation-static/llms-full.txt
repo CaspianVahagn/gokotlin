@@ -3928,6 +3928,12 @@ Each of these is a workaround in the DSL with a Q number and, where it matters, 
 | Q462 | huh has no progress bar                                | a `\r` line with Bubbles `progress.viewAs`                                                       |
 | Q463 | accessible mode makes a new `bufio.Scanner` per prompt | one line per read (a terminal does); a pipe with all lines at once answers only the first prompt |
 
+## A larger example: the Bubble Tea showcase
+
+[Section titled “A larger example: the Bubble Tea showcase”](#a-larger-example-the-bubble-tea-showcase)
+
+`tests/e2e/bubbletea_showcase` in the repository drives Bubble Tea v2, Bubbles and Lip Gloss from gokotlin: a task board with a spinner, an animated progress bar and a key-driven list, written against a small DSL (`TuiModel` with `onKey` / `onMessage` / `render`, and `tuiApp(initial) { ... }` for a state and lambdas). The end-to-end test drives it without a terminal and compares the frames with `expected.out`; its README lists the gaps it found, with their Q numbers.
+
 ## See also
 
 [Section titled “See also”](#see-also)

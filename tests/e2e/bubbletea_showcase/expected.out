@@ -1,0 +1,37 @@
+╭──────────╮  gokt                     
+│ > build  │  press enter to run a task
+│   run    │  ░░░░░░░░░░░░░░░░░░░   0% 
+│   doctor │                           
+│   tasks  │                           
+╰──────────╯                           
+j/k move, enter run, q quit
+
+ok: j j k leaves the cursor on 'run'
+ok: the selection is 'run'
+ok: a TickMsg advances the spinner
+ok: the spinner asks for the next tick
+ok: enter starts the selected task
+ok: enter returns the work timer and the bar command
+╭──────────╮  gokt                    
+│   build  │  ⣽  running run (0/5)    
+│ > run    │  ░░░░░░░░░░░░░░░░░░░   0%
+│   doctor │                          
+│   tasks  │                          
+╰──────────╯                          
+j/k move, enter run, q quit
+
+ok: five StepMsg finish the task
+ok: FrameMsg animates the bar over several frames
+╭──────────╮  gokt                    
+│   build  │  done: run               
+│ > run    │  ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌ 100%
+│   doctor │                          
+│   tasks  │                          
+╰──────────╯                          
+j/k move, enter run, q quit
+
+ok: the bar ends at 100%
+ok: q returns the quit command
+ok: counterApp counts 1
+count: 1
+ok: the loop counted 2 keys of '++-+q' and quit
