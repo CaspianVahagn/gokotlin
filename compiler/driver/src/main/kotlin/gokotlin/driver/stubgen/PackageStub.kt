@@ -32,6 +32,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             members += text
             if (!text.startsWith("// omitted") && (t.kind == "interface" || t.kind == "struct" || (t.kind == "named" && !isAliasable(t)))) closer(t)?.let { members += it }
             if (!text.startsWith("// omitted") && t.kind == "interface") members += interfaceTwins(t)
+            if (!text.startsWith("// omitted") && t.kind == "named") members += integerExtensions(t)
         }
         for (f in pkg.funcs) members += function(f)
         for (v in pkg.values) members += value(v)
@@ -146,7 +147,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (!isInterface) for (p in promoted(t)) p.method?.let { body += method(it, scope, if (p.fromInterface) "interface" else if (it.pointerRecv) "pointer" else "value", superMethods[it.name], p.via, twin = true) }
         // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
         t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope); funcConversion(t, f)?.let { body += it } }
-        if (t.kind == "named") body += integerConversions(t, scope)
+        if (t.kind == "named") { body += integerConversions(t, scope); body += floatConversions(t, scope) }
         if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"copy\")\npublic fun copy(): ${NameMapper.escape(t.name)}${typeArguments(t.typeParams)}"
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
@@ -178,6 +179,36 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
      * `os.FileMode(420)`) and read back by `toInt()` / `toLong()`; the arithmetic that Go allows between values of the type and with a number is `+`, `-` (the same type), `*`, `/` (a number:
      * `time.Second * 30`), the comparison and the bit operations (P-74). Members that a Go method of the same name already took are left out.
      */
+    /**
+     * P-106 (Q450): Go multiplies a number constant by a value of a named integer type from either side (`2 * time.Second`); a Kotlin `Int` has no `times(Duration)`, so the stub adds the
+     * inline extension that is `d * n` (`time.Second * time.Duration(n)`, a literal stays a Go constant).
+     */
+    private fun integerExtensions(t: BindType): List<String> {
+        t.underlying?.takeIf { it.kind == "basic" && it.name in INTEGER_TYPES } ?: return emptyList()
+        if (t.typeParams.isNotEmpty() || t.methods.any { it.name.equals("times", ignoreCase = true) }) return emptyList()
+        val self = NameMapper.escape(t.name)
+        return listOf("Int", "Long").map { k -> "public inline operator fun kotlin.$k.times(other: $self): $self = other * this" }
+    }
+
+    /**
+     * P-106 (Q450): a named Go floating point type (`lipgloss.Position`, a `float64`) is made from a number like a named integer (`Position(0.25)`, the Go conversion), read back by
+     * `toDouble()`, and has `+`, `-`, `*`, `/` and the comparison, so that its constants (`Left`, `Center`) can be compared and the values computed.
+     */
+    private fun floatConversions(t: BindType, scope: NameScope): List<String> {
+        t.underlying?.takeIf { it.kind == "basic" && (it.name == "float64" || it.name == "float32") } ?: return emptyList()
+        if (t.typeParams.isNotEmpty()) return emptyList()
+        val self = NameMapper.escape(t.name)
+        val out = ArrayList<String>()
+        val conv = "@gokotlin.GoName(recv = \"convert\")"
+        out += "$conv\npublic constructor(value: kotlin.Double)"
+        fun member(name: String, text: String) { if (scope.claim(name, name) == name) out += text }
+        member("toDouble", "$conv\npublic fun toDouble(): kotlin.Double")
+        for ((name, op) in listOf("plus" to "+", "minus" to "-")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(other: $self): $self")
+        for ((name, op) in listOf("times" to "*", "div" to "/")) member(name, "@gokotlin.GoName(name = \"$op\", recv = \"operator\")\npublic operator fun $name(n: kotlin.Double): $self")
+        member("compareTo", "@gokotlin.GoName(name = \"compareTo\", recv = \"operator\")\npublic operator fun compareTo(other: $self): kotlin.Int")
+        return out
+    }
+
     private fun integerConversions(t: BindType, scope: NameScope): List<String> {
         t.underlying?.takeIf { it.kind == "basic" && it.name in INTEGER_TYPES } ?: return emptyList()
         if (t.typeParams.isNotEmpty()) return emptyList()

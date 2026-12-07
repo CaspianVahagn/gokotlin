@@ -55,3 +55,48 @@ func Drive(p Program, msgs ...*Msg) string {
 	}
 	return out + p.Show()
 }
+
+// Position is a named float (lipgloss.Position) with typed constants (P-106).
+type Position float64
+
+// The positions along an axis.
+const (
+	Left   Position = 0.0
+	Center Position = 0.5
+	Right  Position = 1.0
+)
+
+// Mod is a named integer with iota flags (tea.KeyMod).
+type Mod int
+
+// The modifier flags.
+const (
+	ModShift Mod = 1 << iota
+	ModAlt
+	ModCtrl
+)
+
+// Align pads text inside a field of ten columns by the position.
+func Align(p Position, text string) string {
+	pad := int(float64(10-len(text)) * float64(p))
+	out := ""
+	for i := 0; i < pad; i++ {
+		out += "."
+	}
+	return out + text
+}
+
+// Mods names the flags of m.
+func Mods(m Mod) string {
+	out := ""
+	if m&ModShift != 0 {
+		out += "S"
+	}
+	if m&ModAlt != 0 {
+		out += "A"
+	}
+	if m&ModCtrl != 0 {
+		out += "C"
+	}
+	return out
+}

@@ -43,4 +43,12 @@ fun main() {
     println(model.view())
     println(drive(Counter(0), newMsg("a")!!, newMsg("b")!!, newMsg("c")!!))
     println(drive(Idle(), newMsg("x")!!))
+
+    // P-106: typed constants of a named float (`Position`) and of a named integer with iota flags (`Mod`); Go keeps the type
+    println(align(Left, "ab") + "|" + align(Center, "ab") + "|" + align(Right, "ab"))
+    println(Left == Right)
+    println(Center > Left)
+    println(align(Center + Position(0.25), "ab") + "|" + align(Center * 0.5, "ab"))
+    println((Right - Center).toDouble())
+    println(mods(ModShift or ModCtrl) + " " + mods(ModAlt))
 }
