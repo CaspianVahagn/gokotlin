@@ -131,3 +131,44 @@ func TestNullableCasts(t *testing.T) {
 		t.Fatal("a value of another type must be a ClassCastException")
 	}
 }
+
+type structMsg struct{ N int }
+
+func TestStructOf(t *testing.T) {
+	v := structMsg{1}
+	p := &structMsg{2}
+	var nilp *structMsg
+	tests := []struct {
+		name string
+		x    any
+		ok   bool
+		n    int
+	}{
+		{"value", v, true, 1},
+		{"pointer", p, true, 2},
+		{"nil pointer", nilp, false, 0},
+		{"nil", nil, false, 0},
+		{"other", "s", false, 0},
+	}
+	for _, tc := range tests {
+		got, ok := StructOf[structMsg](tc.x)
+		if ok != tc.ok || (ok && got.N != tc.n) {
+			t.Errorf("%s: StructOf = %v, %v", tc.name, got, ok)
+		}
+		if IsStruct[structMsg](tc.x) != tc.ok {
+			t.Errorf("%s: IsStruct", tc.name)
+		}
+		if (AsStructOrNil[structMsg](tc.x) != nil) != tc.ok {
+			t.Errorf("%s: AsStructOrNil", tc.name)
+		}
+	}
+	if StructPtr[structMsg](p) != p {
+		t.Error("a pointer stays the same pointer")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("AsStruct of a string did not panic")
+		}
+	}()
+	AsStruct[structMsg]("s", "structMsg")
+}

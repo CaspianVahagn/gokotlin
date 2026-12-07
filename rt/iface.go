@@ -31,3 +31,38 @@ func AnyOrNil[T any](p *T) any {
 	}
 	return *p
 }
+
+// StructOf is the test of a Go struct type that Kotlin holds as a class (a pointer): an interface value holds a Go struct by value (`tea.KeyPressMsg`) or as a
+// pointer, and `x is T` is true for both (P-105, Q446). The result is a pointer to the struct: the pointer itself, or a pointer to a copy of the value.
+func StructOf[T any](x any) (*T, bool) {
+	switch v := x.(type) {
+	case *T:
+		return v, v != nil
+	case T:
+		return &v, true
+	}
+	return nil, false
+}
+
+// StructPtr is the struct of an interface value that already passed [StructOf]: the pointer, nil for any other value.
+func StructPtr[T any](x any) *T {
+	p, _ := StructOf[T](x)
+	return p
+}
+
+// IsStruct is Kotlin's `x is T` for a Go struct class T (a value or a pointer in the interface).
+func IsStruct[T any](x any) bool {
+	_, ok := StructOf[T](x)
+	return ok
+}
+
+// AsStructOrNil is Kotlin's `x as? T` for a Go struct class T.
+func AsStructOrNil[T any](x any) *T { return StructPtr[T](x) }
+
+// AsStruct is Kotlin's `x as T` for a Go struct class T: a ClassCastException (or a NullPointerException for nil) otherwise.
+func AsStruct[T any](x any, to string) *T {
+	if p, ok := StructOf[T](x); ok {
+		return p
+	}
+	return As[*T](x, to)
+}

@@ -115,7 +115,11 @@ class BindType(
     val implements: List<BindImplements>,
     /** Interfaces only (P-66): the named non-struct types of the imported packages that satisfy this interface (`syscall.Signal` for `os.Signal`), as `<import path>.<Name>`. */
     val implementedBy: List<String> = emptyList(),
-)
+) {
+    /** A named interface with no methods, embeds or type-set terms and no type parameters (`type Event any`, P-105): it is `Any?` in Kotlin. */
+    val isEmptyInterface: Boolean
+        get() = kind == "interface" && typeParams.isEmpty() && methods.isEmpty() && underlying?.let { it.embeds.isEmpty() && it.unions.isEmpty() && it.methods.isEmpty() } != false
+}
 
 class BindField(val name: String, val type: TypeRef, val embedded: Boolean, val tag: String)
 class BindMethod(val name: String, val pointerRecv: Boolean, val variadic: Boolean, val doc: String, val params: List<BindParam>, val results: List<BindParam>)

@@ -243,7 +243,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-102c | Launcher project readiness checks, Gradle task discovery incl. custom tasks, command palette as a (filterable) select with descriptions, delegation to goktStubs / goktSync | P-102a, P-102b, P-101 | scout |
 | [x] | P-103 | Go imports whose package name differs from the last path element (`tea`, `uv`) get an alias in generated Go (Q444); dependency of P-109 | S5-04 | scout |
 | [x] | P-104 | Methods implementing a Go interface keep defined Go func types (`tea.Cmd`) in their signatures; nilable named func results (Q445, Q448); dependency of P-109 | S5-08 | scout |
-| [ ] | P-105 | `is` / `when` on Go structs held by value in interfaces (`tea.KeyPressMsg`) and named empty interfaces as `Any` (Q446, Q447); silent wrong match, correctness; dependency of P-109 | S3-08, S5-07 | scout |
+| [x] | P-105 | `is` / `when` on Go structs held by value in interfaces (`tea.KeyPressMsg`) and named empty interfaces as `Any` (Q446, Q447); silent wrong match, correctness; dependency of P-109 | S3-08, S5-07 | scout |
 | [ ] | P-106 | Bind numeric and named-type Go constants (`lipgloss.Left`, `time.Millisecond`) (Q450); layout helpers of P-109 | S5-04 | scout |
 | [ ] | P-109 | Bubble Tea showcase: a full interactive TUI in gokotlin with a small DSL (interop sandbox and `e2eTest` regression gate, not part of the launcher) | P-103, P-104, P-105, P-106 | scout |
 | [ ] | P-110 | Go func parameters whose own parameter is a struct by value (`tea.Tick(d, func(time.Time) Msg)`, Q449) | S5-07 | scout |
@@ -254,7 +254,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-115 | Spread of Go struct values into a Go variadic, generic Kotlin class implementing a generic Go interface (Q464, Q465) | P-108 | scout |
 | [ ] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
 | [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
-| [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117 | scout |
+| [ ] | P-119 | Go struct values held in Kotlin passed into Go empty interfaces in Go's form; named empty interfaces kept through type arguments (Q470, Q471) | P-105 | scout |
+| [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117, P-119 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

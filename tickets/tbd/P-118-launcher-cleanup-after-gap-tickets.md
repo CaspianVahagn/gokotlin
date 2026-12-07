@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Stage / WP | post-POC (owner 2026-12-07: "when all other tickets are done the cli launcher shall be fixed in a follow-up ticket") |
-| Depends on | P-102c, P-117, and every gap ticket of the P-102 exercise: P-103, P-104, P-105, P-106, P-109, P-110, P-111, P-112, P-113, P-114, P-115, P-116 |
+| Depends on | P-102c, P-117, and every gap ticket of the P-102 exercise: P-103, P-104, P-105, P-106, P-109, P-110, P-111, P-112, P-113, P-114, P-115, P-116, P-119 |
 | Route | scout |
 | Spec | ADR-0040 (launcher UI, `// Qnnn` rule), ADR-0041 (embedded resources, P-117) |
 

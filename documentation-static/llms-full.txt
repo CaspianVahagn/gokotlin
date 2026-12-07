@@ -4952,6 +4952,14 @@ The generated Go writes a package with its real name, the one in its `package` c
 
 A class can implement a Go interface whose methods use a defined type such as Bubble Tea’s `type Cmd func() Msg`. In Kotlin the member keeps the plain types (`Cmd` is `() -> Msg`, a nil command is `null` on a `Cmd?`), and the generated Go method has the type of the interface (`func (a *App) Init() tea.Cmd`), so the class satisfies the interface. A Go function that returns a pointer is nullable in Kotlin and does not fit `() -> Msg`: write `{ quit()!! }`.
 
+## Go structs in interface values, named empty interfaces
+
+[Section titled “Go structs in interface values, named empty interfaces”](#go-structs-in-interface-values-named-empty-interfaces)
+
+Go code puts a struct into an interface value either by value (Bubble Tea’s `tea.KeyPressMsg`) or as a pointer, and a Go `switch v.(type)` tells them apart. A Go struct class in Kotlin is a pointer, so a test for it matches both forms: `when (msg) { is KeyPressMsg -> msg.keystroke() }` is `case tea.KeyPressMsg, *tea.KeyPressMsg:` in the generated Go, and `msg` is the pointer (a pointer to a copy when Go sent the value). `is`, `!is`, `as` and `as?` follow the same rule. A smart-cast value that you pass on where an `Any` is expected stays the original interface value, so the Go code you call sees what Go sent.
+
+A named empty interface (`type Msg = uv.Event`, `type Event any`) is `Any?` in Kotlin: it takes every value, and `is` and `when` work on it. A class cannot name it as a supertype; just write the class. A Kotlin class that you hand to Go is a pointer, so a Go `case Key:` does not match it.
+
 ## Transitive packages
 
 [Section titled “Transitive packages”](#transitive-packages)

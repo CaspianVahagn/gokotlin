@@ -74,7 +74,7 @@ class TypeMapper(
     /** P-26: the type parameters that a Kotlin signature writes as their core type (`S ~[]E` is `List<E>`): a reference to one is the mapped core type. */
     var substitutions: Map<String, TypeRef> = emptyMap()
 
-    private fun std(name: String, qualifier: String = "kotlin"): String = if (name in shadowed) "$qualifier.$name" else name
+    fun std(name: String, qualifier: String = "kotlin"): String = if (name in shadowed) "$qualifier.$name" else name
 
     fun map(t: TypeRef, pos: Pos): String = when (t.kind) {
         "basic" -> basic(t.name)
@@ -141,10 +141,14 @@ class TypeMapper(
         if (decl == null) opaque.add(t.pkg, t.name, t.args.size, t.pkgName)
         val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.ELEMENT) }
         val text = NameMapper.qualified(t.pkg, t.name, pkg) + args
-        return if (decl != null && isNilable(decl) && pos != Pos.RECEIVED) "$text?" else text
+        return if (decl != null && isNilable(decl) && !isEmptyInterface(decl) && pos != Pos.RECEIVED) "$text?" else text
     }
 
     /** An interface value can be `nil` anywhere (`http.ListenAndServe(addr, nil)`). */
+    /** A named empty interface, or an alias of one (`Msg = uv.Event`): `Any?` in Kotlin, which needs no `?` of its own (P-105). */
+    private fun isEmptyInterface(decl: BindType): Boolean =
+        decl.isEmptyInterface || (decl.kind == "alias" && decl.underlying?.let { u -> u.kind == "named" && u.pkg.isNotEmpty() && index.type(u.pkg, u.name)?.let(::isEmptyInterface) == true } == true)
+
     private fun isNilable(decl: BindType): Boolean = decl.kind == "interface" ||
         (decl.kind == "alias" && decl.underlying?.let { u -> u.kind == "interface" || (u.kind == "named" && u.pkg.isNotEmpty() && index.type(u.pkg, u.name)?.let(::isNilable) == true) } == true)
 

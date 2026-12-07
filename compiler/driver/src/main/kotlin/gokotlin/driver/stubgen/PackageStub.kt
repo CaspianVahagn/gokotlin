@@ -48,7 +48,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
                 "alias" -> alias(t)
                 // a named func / map / slice type without methods that Kotlin could call is the plain Kotlin type (`gin.HandlerFunc`, `gin.H`); see [isAliasable] (P-14)
                 "named" -> if (isAliasable(t)) alias(t) else classOrInterface(t)
-                "interface", "struct" -> classOrInterface(t)
+                "interface" -> if (t.isEmptyInterface) emptyInterface(t) else classOrInterface(t)
+                "struct" -> classOrInterface(t)
                 else -> throw Unmappable("type kind '${t.kind}'")
             }
         } catch (e: Unmappable) {
@@ -106,6 +107,17 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             |        }
             |    }
             |}""".trimMargin()
+    }
+
+    /**
+     * P-105 (Q447): a named empty interface (`type Event any`, Bubble Tea's `Msg`) has no members and every Go type satisfies it: it is `Any?` in Kotlin, as `any` is, so a
+     * `when` over it, `is`, `as` and a Go or Kotlin class passed to it work as they do for `Any`. The alias carries the Go type for the places that name it.
+     */
+    private fun emptyInterface(t: BindType): String {
+        val sb = StringBuilder()
+        kdoc(t.doc, "", sb)
+        sb.append("public typealias ${NameMapper.escape(t.name)} = @gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${StubGenerator.pkgNameArgument(pkg.path, pkg.name)}) ${types.std("Any")}?")
+        return sb.toString()
     }
 
     private fun alias(t: BindType): String {
@@ -196,7 +208,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val out = java.util.TreeMap<String, Pair<String, BindType>>()
         for (i in t.implements.map { it.iface } + index.interfacesSatisfiedBy(pkg.path + "." + t.name)) {
             val decl = index.type(i) ?: continue
-            if (decl === t || decl.typeParams.isNotEmpty() || decl.kind != "interface") continue
+            if (decl === t || decl.typeParams.isNotEmpty() || decl.kind != "interface" || decl.isEmptyInterface) continue
             if (t.kind == "interface" && decl.methods.size >= t.methods.size) continue
             val ipkg = i.substring(0, i.lastIndexOf('.'))
             out[i] = NameMapper.qualified(ipkg, decl.name, pkg.path) + "" to decl

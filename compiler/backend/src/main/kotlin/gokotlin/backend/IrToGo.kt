@@ -1420,8 +1420,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             then = if (i + 1 == cs.size) block(result) else Block(listOfNotNull(guarded(cs, i + 1, result, p) { null }), p)
             if (previous == null) narrowed.remove(local) else narrowed[local] = previous
             val value = if (n.used) n.name else "_"
+            val st = structTarget(test.typeOperand)
+            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p) else TypeAssert(x, goType, p)
             return If(
-                init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(TypeAssert(x, goType, p)), p),
+                init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p),
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
             )
         }
@@ -1465,6 +1467,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             var subject: GoExpr? = null
             var subjectSymbol: IrSymbol? = null
             var narrows = true
+            val structs = ArrayList<GoType.Named>() // P-105: the Go structs of the branch being read, each is the cases `T` and `*T`
             fun types(c: IrExpression, out: MutableList<GoType>): Boolean {
                 if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) return types(c.branches[0].condition, out) && types(c.branches[1].result, out)
                 val arg: IrExpression
@@ -1479,6 +1482,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     else -> return false
                 }
                 if (subject == null) { subject = expr(arg)?.let { anyOf(arg, it) } ?: return false; subjectSymbol = (arg as? IrGetValue)?.symbol }
+                val st = if (c is IrTypeOperatorCall) structTarget(type) else null
+                if (st != null) { structs += st; out += st; out += GoType.Pointer(st); return true }
                 val t = goType(c, type) ?: return false
                 out += t
                 return true
@@ -1486,13 +1491,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // the subject and the Go types of every branch first: the binding needs both
             val branchTypes = ArrayList<List<GoType>?>()
             val branchNarrows = ArrayList<Boolean>()
+            val branchStructs = ArrayList<GoType.Named?>()
             for (b in w.branches) {
-                if (b is IrElseBranch || b.condition.isTrueConst()) { branchTypes += null; branchNarrows += false; continue }
+                if (b is IrElseBranch || b.condition.isTrueConst()) { branchTypes += null; branchNarrows += false; branchStructs += null; continue }
                 val ts = ArrayList<GoType>()
                 narrows = true
+                structs.clear()
                 if (!types(b.condition, ts)) return null
                 branchTypes += ts
-                branchNarrows += narrows && ts.size == 1
+                branchNarrows += narrows && ts.size - structs.size == 1
+                branchStructs += if (ts.size - structs.size == 1) structs.singleOrNull() else null
             }
             val x = subject ?: return null
             val bind = (x as? Ident)?.name ?: freshTemp()
@@ -1501,10 +1509,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             for ((i, b) in w.branches.withIndex()) {
                 val ts = branchTypes[i]
                 val local = subjectSymbol
-                val n = if (ts != null && branchNarrows[i] && local != null) Narrowing(bind, ts[0]).also { uses += it } else null
+                val st = branchStructs[i]
+                val n = if (ts != null && branchNarrows[i] && local != null) (if (st != null) Narrowing(freshTemp(), GoType.Pointer(st)).also { it.struct = st } else Narrowing(bind, ts[0])).also { uses += it } else null
                 val previous = if (n != null && local != null) narrowed.put(local, n) else null
-                val body = within(w) { block(b.result).stmts }
+                var body = within(w) { block(b.result).stmts }
                 if (n != null && local != null) { if (previous == null) narrowed.remove(local) else narrowed[local] = previous }
+                // the struct of the branch (a value or a pointer in the interface) as the pointer that Kotlin reads (P-105)
+                if (n?.struct != null && n.used) body = listOf<GoStmt>(Assign(listOf(Ident(n.name, pos(w))), ":=", listOf(Call(Selector(Ident(imports.use(Templates.RT)), "StructPtr"), listOf(Ident(bind, pos(w))), targs = listOf(n.struct!!), pos = pos(w))), pos(w))) + body
                 cases += TypeCase(ts, body)
             }
             val used = uses.any { it.used }
@@ -1617,6 +1628,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
             }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
+            structTarget(e.typeOperand)?.let { st ->
+                val sx = anyOf(arg, expr(arg) ?: return null)
+                val srt = Ident(imports.use(Templates.RT))
+                fun call(name: String, vararg args: GoExpr) = Call(Selector(srt, name), args.toList(), targs = listOf(st), pos = p)
+                return when (e.operator) {
+                    IrTypeOperator.INSTANCEOF -> call("IsStruct", sx)
+                    IrTypeOperator.NOT_INSTANCEOF -> Unary("!", call("IsStruct", sx), p)
+                    IrTypeOperator.SAFE_CAST -> call("AsStructOrNil", sx)
+                    else -> call("AsStruct", sx, BasicLit.string(TypeMapper.describe(e.typeOperand), p))
+                }
+            }
             // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
             val x = anyOf(arg, expr(arg) ?: return null)
             val rt by lazy { Ident(imports.use(Templates.RT)) } // only the run-time tests import rt (a smart cast is an assertion)
@@ -1680,8 +1702,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
-            val ok = TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
+            val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
+        }
+
+        /**
+         * P-105 (Q446): the Go struct of a binding-stub class that a type test names. Kotlin holds such a class as a pointer, but Go code puts a struct into an interface
+         * value by value (`tea.KeyPressMsg`) or as a pointer: a test matches both, the Kotlin side reads a pointer (to the value's copy). Null for any other type.
+         */
+        private fun structTarget(t: IrType): GoType.Named? {
+            val c = TypeMapper.goClass(t) ?: return null
+            if (GoStub.isInterface(c) || GoStub.isValue(c)) return null
+            return (TypeMapper.map(t.makeNotNull()) as? GoType.Pointer)?.elem as? GoType.Named
         }
 
         private fun typeOperatorProblem(e: IrTypeOperatorCall): String = when (e.operator) {
@@ -2317,6 +2349,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         override fun exprAs(e: IrExpression, expected: IrType?): GoExpr? =
             // the inliner casts the `null` of an inlined `return null` to the type of the call (`T?`): the cast is no Go operation (S3-23)
             if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && e.argument.let { it is IrConst && it.value == null }) exprAs(e.argument, expected)
+            // P-105: the smart cast of an interface value to a Go struct class that goes on where an `Any` is expected is the interface value itself: the struct that Go put in it, by value or
+            // as a pointer, is what the callee (`spinner.Model.Update(msg)`, which switches on the value type) must get back
+            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isAny(expected) && structTarget(e.typeOperand) != null && TypeMapper.isAny(e.argument.type)) exprAs(e.argument, expected)
             // the `this` of a `produce` block (`*rt.ProducerScope[T]`) where a `CoroutineScope` (its embedded `*rt.Scope`) or a channel (its `Ch`) is expected (P-30)
             else if (expected != null && TypeMapper.isProducerScope(e.type) && (TypeMapper.isCoroutineScope(expected) || TypeMapper.isChan(expected)))
                 expr(e)?.let { Selector(it, if (TypeMapper.isChan(expected)) "Ch" else "Scope", pos(e)) }
@@ -3181,7 +3216,7 @@ private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, G
 private class VarargPart(val expr: IrExpression, val spread: Boolean)
 
 /** A local value narrowed by an `if (x is T)` (S3-08): the Go name of its narrowed temporary, its Go type, and whether the branch reads it. */
-private class Narrowing(val name: String, val type: GoType) { var used = false }
+private class Narrowing(val name: String, val type: GoType) { var used = false; var struct: GoType.Named? = null }
 
 /** A way out of a `try` closure (S4-02): a `return` of the function, or a `break` / `continue` of a loop that is outside of the closure. */
 private data class EscapeKey(val kind: Int, val loop: IrElement?) {

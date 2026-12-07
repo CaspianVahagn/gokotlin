@@ -281,7 +281,7 @@ class StubGeneratorTest {
     }
 
     @Test fun `parameters of an interface method and of its implementation are never null`() {
-        val rw = iface("ResponseWriter")
+        val rw = iface("ResponseWriter", methods = method("Header"))
         val handler = iface("Handler", methods = method("ServeHTTP", params = p("w", named("ResponseWriter", "h")) + "," + p("r", ptr(named("Request", "h")))))
         val impl = struct("Mux", methods = method("ServeHTTP", params = p("w", named("ResponseWriter", "h")) + "," + p("r", ptr(named("Request", "h"))), ptrRecv = true), impl = impl("h.Handler"))
         val text = one("h", types = "$rw,$handler,$impl,${struct("Request")}", funcs = fn("Handle", params = p("w", named("ResponseWriter", "h"))))
@@ -547,6 +547,14 @@ class StubGeneratorTest {
         assertHas(opaque, "@gokotlin.GoName(name = \"Event\", pkg = \"github.com/charmbracelet/ultraviolet\", pkgName = \"uv\")")
         // agreeing names (also past a `/vN` element) add nothing
         assertLacks(gen(pkg("example.com/x/v2", types = struct("T")).replace("\"name\":\"v2\"", "\"name\":\"x\"")).getValue("go/example.com/x/v2.kt"), "pkgName")
+    }
+
+    @Test fun `a named empty interface is Any and its alias needs no question mark (P-105)`() {
+        val ev = """{"name":"Event","kind":"interface","underlying":{"kind":"interface"},"methods":[],"implements":[]}"""
+        val msg = """{"name":"Msg","kind":"alias","underlying":${named("Event", "p")}}"""
+        val text = one("p", types = "$ev,$msg", funcs = fn("Send", params = p("m", named("Msg", "p")), results = p("", named("Event", "p"))))
+        assertHas(text, "public typealias Event = @gokotlin.GoNamedType(name = \"Event\", pkg = \"p\") Any?", "public typealias Msg = Event", "fun send(m: Msg): Event")
+        assertLacks(text, "Event?", "Msg?", "external interface Event")
     }
 
     @Test fun `a type that the package mentions but does not declare is opaque in the package itself`() {
