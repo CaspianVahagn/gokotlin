@@ -5727,6 +5727,8 @@ HELLO GO, 42
 * An `open class` can implement a Go interface. The wrapper calls the member through `self`, so an override in a subclass is the one Go runs.
 * A Kotlin `interface Logger : Writer { fun name(): String }` is a Go interface that embeds `io.Writer`; every implementer gets the wrapper.
 
+A generic class may extend such an open class (`class StateModel<S> : TuiModel()`, with `TuiModel` implementing `tea.Model`) as long as it implements no Go method itself. Calling the member (`board.update(msg)`) from another Kotlin package calls the Go method `Update`.
+
 ## Differs from JVM Kotlin
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
