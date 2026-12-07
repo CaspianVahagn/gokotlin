@@ -51,6 +51,8 @@ fun main() {
 
 [Language guide](/gokotlin/guide/)The dialect with verified examples.
 
+[Concurrency](/gokotlin/guide/concurrency/)Recommended: goroutines, channels, select and context with gokotlin.concurrent.
+
 [Go interop](/gokotlin/interop/)Import Go packages and handle Go errors.
 
 [Design decisions](/gokotlin/decisions/)Why the dialect is shaped the way it is.
@@ -101,6 +103,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | D16 class is a struct with pointer receivers (ADR-0002)                               | final classes stay plain; open classes get a `self` field and an interface | [Classes](/gokotlin/decisions/classes-and-inheritance/)                          |
 | D17 exceptions are panics, `try` is `defer` and `recover` (ADR-0006, ADR-0008)        | no `error` in every signature; stack for free                              | [Exceptions](/gokotlin/decisions/exceptions/)                                    |
 | D18 `suspend` is a blocking function with `ctx` first (ADR-0029)                      | goroutines already are cheap; no CPS                                       | [Coroutines](/gokotlin/decisions/coroutines/)                                    |
+| Go-native concurrency first, coroutines the Kotlin track (ADR-0039)                   | goroutines and `context` are Go itself; every Go library speaks them       | [Go-native concurrency](/gokotlin/decisions/concurrency/)                        |
 | D19 no reflection beyond `::class.simpleName` and `is`                                | not recorded beyond the rule; function reflection ruled out by the owner   | [Reflection](/gokotlin/decisions/reflection/)                                    |
 | D20 `==` by static type, `Equals` for classes                                         | pointer equality is Kotlin’s default; overrides honoured                   | [Equality](/gokotlin/decisions/equality/)                                        |
 | D21 `hashCode` identity is not guaranteed                                             | default hash is an address                                                 | [Equality](/gokotlin/decisions/equality/)                                        |
@@ -146,6 +149,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | 0036 bind cache key                           | `go.sum` is not part of the key                                 | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0037 release tag scheme                       | **proposed**, owner decides                                     | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0038 stdlib ext sources                       | all-inline DSL sources added on import                          | [Go interop](/gokotlin/decisions/go-interop/)                                                |
+| 0039 Go-native concurrency DSL                | `group`, context helpers, select cases, `rt.Group`              | [Go-native concurrency](/gokotlin/decisions/concurrency/)                                    |
 
 ## Sources
 
@@ -403,9 +407,97 @@ Rules from the same ADR:
 * ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219
 
+# Go-native concurrency first
+
+> Why goroutines, channels, select and context come first, and coroutines are the Kotlin escape hatch.
+
+## The rule
+
+[Section titled “The rule”](#the-rule)
+
+Concurrency in gokotlin is Go’s own: **goroutines, channels, `select` and `context.Context`**. `go { }`, `defer { }`, `Chan<T>` and `select { }` are in the `kotlin` package and need no import; `import gokotlin.concurrent.*` adds a small all-inline layer (durations, context constructors, `group`, the `select` cases `onDone`, `onAfter`, `onTick`, locks with a block). Kotlin coroutines ([ADR-0029](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0029-coroutines-on-goroutines.md)) stay unchanged as the Kotlin track.
+
+```kotlin
+group(ctx) { gctx ->
+    for (u in urls) go { results.send(fetch(gctx, u)) }
+}
+```
+
+```go
+g := rt.NewGroup(ctx)
+gctx := g.Context()
+for _, u := range urls {
+  g.Go(func() { results <- Fetch(gctx, u) })
+}
+g.Wait()
+```
+
+## Why
+
+[Section titled “Why”](#why)
+
+* **Goroutines and channels are the language; coroutines are a library on top of Kotlin.** Every Go library already takes a `context.Context`, returns on its cancellation and talks over channels. Code written in that model needs no bridge.
+* **Coroutines hid the context.** A `suspend` function gets its `ctx` from the compiler; anything with a deadline, an error that cancels siblings or a timeout pushed users to `runBlocking` and made them ask for `goContext()` to reach a Go call. With `ctx` explicit the Go call and the Kotlin function look the same.
+* **The generated Go is what a Go developer writes.** `ctx, cancel := context.WithTimeout(...)`, `case <-ctx.Done():`, `g.Go(func() { ... })`. A reader of the Go output sees Go idioms, not a runtime.
+* **Nothing breaks.** The DSL only adds. `go`, `defer`, `Chan` and `select` did not move, coroutine programs compile to the same Go as before, and the two tracks meet at the channel (`ch.asGo()` and `chan.asChannel()` are free).
+
+## The four decisions (owner, 2026-12-07)
+
+[Section titled “The four decisions (owner, 2026-12-07)”](#the-four-decisions-owner-2026-12-07)
+
+1. **An exception in a bare `go { }` crashes the process**, as a panic does in Go. Structured failure handling is `group { }`: it recovers each goroutine, cancels the group context and rethrows the first failure after the wait.
+2. **The package is `gokotlin.concurrent`.**
+3. **`go`, `select` and `Chan` stay in `kotlin`.** The new names are imported; the old ones never need an import.
+4. **`ctx` is passed explicitly.** `group(ctx) { gctx -> }` and `fun f(ctx: Context)`, no hidden receiver context.
+
+## How `group` is built
+
+[Section titled “How group is built”](#how-group-is-built)
+
+`group` needs `go { }` in its block to mean the group’s goroutine, and a place for the first failure. A local function value `go` would work in Kotlin but turn every call into a closure call; `sync.WaitGroup` as the receiver cannot recover; a Kotlin class would emit Go of its own. The one small runtime type is `rt.Group` (about 30 lines): `sync.WaitGroup.Go` with a `recover` per goroutine, the first failure stored once, the cancel of a child context. Its `go` member is chosen by Kotlin before the top-level `go`, because members of the block’s receiver win over top-level functions. The raw goroutine inside a group is `kotlin.go { }`.
+
+## Why a bridge into suspend code, and why no `suspend` in the DSL
+
+[Section titled “Why a bridge into suspend code, and why no suspend in the DSL”](#why-a-bridge-into-suspend-code-and-why-no-suspend-in-the-dsl)
+
+The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`), but the crossing was one-sided: `goContext()` goes from suspend to Go, and the only way back was `runBlocking`, which starts a new root from `context.Background()` and drops the caller’s deadline and cancellation. `runSuspending(ctx) { }` is the way back: a call of the block with the context, no scope, no `rt` call. `suspend` itself stays out of the DSL, because decision 4 (explicit `ctx`) would end where a function silently got a context. The name is not `withContext` (taken by `kotlinx.coroutines` with other semantics), and the block has no scope by default (`coroutineScope { }` inside gives one, rooted at the same context). The Go is a func literal called with the context; the plain `F(gctx, id)` would need a lowering that substitutes the implicit `ctx` (open question Q443).
+
+## Alternatives considered
+
+[Section titled “Alternatives considered”](#alternatives-considered)
+
+* **Everything in `kotlin`, no import:** the new names (`seconds`, `group`, `withLock`) would shadow user names.
+* **`golang.org/x/sync/errgroup`:** an external dependency for 30 lines, and it returns `error` values, not Kotlin exceptions.
+* **`group` on `coroutineScope`:** it drags the coroutine runtime into the Go-native track and hides the context again.
+* **A `select` case written as an inline wrapper over `onReceive(ctx.done())`:** inlined before the compiler reads the `select`, so the cases would not be cases.
+* **Making coroutines the default and Go-native the escape hatch:** the reverse of what a Go reader of the output expects.
+
+## What it costs you
+
+[Section titled “What it costs you”](#what-it-costs-you)
+
+* Two ways to do concurrency, with names that overlap (`Mutex`, `withLock`, `Chan` and `Channel`). The guide says which is which; the two are not mixed in one scope except through channels.
+* `5.seconds` is a `go.time.Duration`; it is also in `gokotlin.http`, so `import gokotlin.http.*` and `import gokotlin.concurrent.*` together make it ambiguous until one is imported explicitly. `background()` is also in `go.context`.
+* `mu.withLock { }` is a `try` / `finally`, so its Go has a func literal with `defer Unlock()` and a small `for { ... break }` shell, not two plain statements (Q439).
+* `ctx.err()` throws a `GoError` when the context is done; there is no way to read the `error` value without `try` / `catch` (Q440).
+* The first failure of a group wins; later failures are dropped, as in errgroup.
+* No `fanOut` / `merge` pipeline helpers yet, and no `x/sync` semaphore (`Chan<Unit>(n)` does it).
+
+## Sources
+
+[Section titled “Sources”](#sources)
+
+* Rule: D18 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md), chapter “Concurrency (Go-native)”
+* ADR: [0039](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0039-go-native-concurrency-dsl.md), [0029](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0029-coroutines-on-goroutines.md), [0038](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0038-stdlib-ext-sources.md)
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q439, Q440, Q441, Q442
+
 # Coroutines on goroutines
 
 > Why suspend functions take a context.Context and block, instead of being compiled to state machines.
+
+Note
+
+Since ADR-0039 the translation of Kotlin coroutines to goroutines described here is the Kotlin escape hatch, not the recommended way. New code uses goroutines directly: see [Go-native concurrency first](/gokotlin/decisions/concurrency/).
 
 ## The rule
 
@@ -1480,7 +1572,7 @@ Kotlin syntax, Go semantics. Where the two disagree, Go wins:
 * A class is a Go struct used through a pointer.
 * Exceptions are `panic` and `recover`.
 * `Map` and `Set` are Go maps: iteration order is not insertion order.
-* Coroutines are goroutines.
+* Concurrency is Go’s own: goroutines, channels, `select` and `context.Context`. The recommended way to write it is the Go-native DSL `gokotlin.concurrent`; coroutines are goroutines too and stay as the Kotlin escape hatch.
 
 The full list is the [dialect rules](/gokotlin/reference/dialect-rules/) (D1 to D22). The reasons are on the [design decisions](/gokotlin/decisions/) pages.
 
@@ -1522,7 +1614,9 @@ The full list is the [dialect rules](/gokotlin/reference/dialect-rules/) (D1 to 
 
 [Exceptions](/gokotlin/guide/exceptions/)try, catch, finally, Result, stack traces.
 
-[Coroutines](/gokotlin/guide/coroutines/)suspend, launch, async, channels, flows.
+[Concurrency (Go-native, recommended)](/gokotlin/guide/concurrency/)go, group, select, context, locks.
+
+[Coroutines (Kotlin track)](/gokotlin/guide/coroutines/)suspend, launch, async, channels, flows; for ported kotlinx code.
 
 [Testing](/gokotlin/guide/testing/)kotlin.test and gokt test.
 
@@ -2166,6 +2260,274 @@ Why: [Collections](/gokotlin/decisions/collections/).
 * [Data classes](/gokotlin/guide/data-classes/)
 * [Generics](/gokotlin/guide/generics/)
 
+# Concurrency (Go-native)
+
+> Goroutines, channels, select and context.Context first: go, group, deadlines, locks and the first failure of a group.
+
+gokotlin has two ways to run things concurrently. This page is the first one: Go’s own model, **goroutines, channels, `select` and `context.Context`**. They are part of the Go language and runtime, every Go library already speaks them, and the Go that gokotlin writes for them is what you would write by hand. The second way is [coroutines](/gokotlin/guide/coroutines/), `kotlinx.coroutines` on top of goroutines, for Kotlin developers and for ported kotlinx code.
+
+Recommended
+
+Write new concurrent code with this Go-native track and `import gokotlin.concurrent.*`: `go { }`, `group(ctx) { }`, `select` and an explicit `context.Context`. Use goroutines directly instead of relying on the translation of Kotlin coroutines to goroutines: the DSL is Go’s own model with Kotlin syntax, while coroutines are a Kotlin library emulated on top of it. Use coroutines only when you port existing `kotlinx.coroutines` code or need a `Flow`.
+
+The primitives need no import: `go { }`, `defer { }`, `Chan<T>`, `select { }`. `import gokotlin.concurrent.*` adds a small layer on top (durations, context constructors, `group`, the `select` cases `onDone` / `onAfter` / `onTick`, locks with a block). It is a compiler-shipped extension: every declaration is `inline`, so a program without the import is unchanged and the layer emits no Go of its own, with one exception, the 30-line `rt.Group` behind `group`.
+
+## Example
+
+[Section titled “Example”](#example)
+
+The program is run as shown. A job waits for its turn or for the context, whichever comes first; a group waits for all its jobs; the first failure of a group cancels the others.
+
+```kotlin
+import go.context.Context
+import go.sync.Mutex
+import gokotlin.concurrent.*
+
+
+// waits for its turn (id * 10 ms) or for the context, whichever comes first
+fun work(ctx: Context, id: Int, notes: Chan<String>): String {
+    var status = ""
+    select {
+        onAfter((id * 10).milliseconds) { status = "job $id finished" }
+        onDone(ctx) { status = "job $id stopped early" }
+    }
+    notes.send(status)
+    check(id != 13) { "job 13 failed" }
+    return status
+}
+
+
+fun main() {
+    val (ctx, cancel) = background().withTimeout(2.seconds)
+    defer { cancel() }
+
+
+    // a group waits for all its goroutines
+    val results = Chan<String>(3)
+    val notes = Chan<String>(10)
+    group(ctx) { gctx ->
+        for (id in 1..3) go { results.send(work(gctx, id, notes)) }
+    }
+    results.close()
+    val all = mutableListOf<String>()
+    for (r in results) all.add(r)
+    println(all.sorted())
+
+
+    // the first failure cancels the others and is thrown by group
+    try {
+        group(ctx) { gctx ->
+            go { work(gctx, 13, notes) }
+            go { work(gctx, 100, notes) }
+        }
+    } catch (e: IllegalStateException) {
+        println("group failed: ${e.message}")
+    }
+    notes.close()
+    val seen = mutableListOf<String>()
+    for (n in notes) seen.add(n)
+    println(seen.sorted())
+
+
+    // select on a timer
+    val quiet = Chan<String>()
+    select {
+        onReceive(quiet) { println("got $it") }
+        onAfter(20.milliseconds) { println("nothing within 20ms") }
+    }
+
+
+    // a lock and an atomic counter
+    val mu = Mutex()
+    val hits = AtomicLong()
+    var total = 0
+    group {
+        for (i in 1..100) go {
+            hits.add(1L)
+            mu.withLock { total += i }
+        }
+    }
+    println("hits=${hits.load()} total=$total")
+}
+```
+
+Output:
+
+```text
+[job 1 finished, job 2 finished, job 3 finished]
+group failed: job 13 failed
+[job 1 finished, job 100 stopped early, job 13 finished, job 2 finished, job 3 finished]
+nothing within 20ms
+hits=100 total=5050
+```
+
+## Generated Go
+
+[Section titled “Generated Go”](#generated-go)
+
+The context constructors, `select` cases and `group` become the code a Go developer writes:
+
+```go
+func Work(ctx context.Context, id int, notes chan string) string {
+  status := ""
+  {
+    _t1 := id * 10
+    select {
+    case <-time.After(time.Millisecond * time.Duration(_t1)):
+      status = "job " + strconv.Itoa(id) + " finished"
+    case <-ctx.Done():
+      status = "job " + strconv.Itoa(id) + " stopped early"
+    }
+  }
+  notes <- status
+  // ...
+}
+
+
+func main() {
+  defer rt.Uncaught()
+  _t1 := context.Background()
+  _t2 := time.Second * 2
+  ctx, cancel := context.WithTimeout(_t1, _t2)
+  defer func() {
+    cancel()
+  }()
+  // ...
+  {
+    _this_group := rt.NewGroup(ctx)
+    gctx := _this_group.Context()
+    for id := 1; id <= 3; id++ {
+      _this_group.Go(func() {
+        results <- Work(gctx, id, notes)
+      })
+    }
+    _this_group.Wait()
+  }
+  // ...
+}
+```
+
+`rt.Group` is `sync.WaitGroup.Go` (Go 1.25+) with a `recover` per goroutine, the first failure stored once, and the cancel of the context. It is errgroup for Kotlin exceptions, on the standard library only.
+
+## Calling suspend code
+
+[Section titled “Calling suspend code”](#calling-suspend-code)
+
+A `suspend fun f(a)` already is a Go function `F(ctx context.Context, a)`, so goroutine code can call suspend code (a ported kotlinx-style module) with the context it has. `runSuspending(ctx) { }` calls its block with that context: the deadline and the first-failure cancellation of a `group` reach `delay` and the Go calls the suspend code makes with `goContext()`, and an exception of the suspend code is thrown by the call, so `group` rethrows it. It is the pair of `goContext()`, which goes the other way (suspend to Go).
+
+```kotlin
+import gokotlin.concurrent.*
+import kotlinx.coroutines.delay
+
+
+// a suspend function from a library: it takes the context first in Go
+suspend fun fetchUser(id: Int): String {
+    delay(10)
+    check(id != 3) { "user $id not found" }
+    return "user-$id"
+}
+
+
+suspend fun slowReport(): String {
+    delay(10_000)
+    return "report"
+}
+
+
+fun main() {
+    val users = Chan<String>(2)
+    group(background()) { gctx ->
+        for (id in 1..2) go { users.send(runSuspending(gctx) { fetchUser(id) }) }
+    }
+    users.close()
+    for (u in users) println(u)
+
+
+    // the first failure of the group cancels the other suspend call
+    try {
+        group(background()) { gctx ->
+            go { println(runSuspending(gctx) { slowReport() }) }
+            go { runSuspending(gctx) { fetchUser(3) } }
+        }
+    } catch (e: IllegalStateException) {
+        println("group failed: ${e.message}")
+    }
+}
+```
+
+Run, it prints:
+
+```text
+user-1
+user-2
+group failed: user 3 not found
+```
+
+The block is a func literal that is called with the context, in the generated Go (`rt.Scope` and `rt.RunBlocking` are not used):
+
+```go
+users <- func(ctx context.Context) string {
+  return FetchUser(ctx, id)
+}(gctx)
+```
+
+The block is `suspend () -> T` without a coroutine scope; write `coroutineScope { }` inside it when it needs `launch` or `async`. Do not use `runBlocking` here: it starts a new root from `context.Background()` and the caller’s deadline and cancellation are lost. `suspend` is not added to the DSL itself: the context stays explicit.
+
+## API
+
+[Section titled “API”](#api)
+
+| Kotlin                                                                                         | Go                                                                                                 |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                  |
+| `background()`, `todo()`                                                                       | `context.Background()`, `context.TODO()`                                                           |
+| `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)` |
+| `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                            |
+| `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                            |
+| `group { go { } }`                                                                             | the same, with `context.Background()`                                                              |
+| `runSuspending(ctx) { f(id) }`                                                                 | `func(ctx context.Context) T { return F(ctx, id) }(ctx)`: calls suspend code with a Go context     |
+| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select`                        | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`                                  |
+| `ticker(d)`                                                                                    | `time.NewTicker(d)`                                                                                |
+| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }`                                     | `Lock()`, a func literal with `defer Unlock()`; `RLock()` / `RUnlock()`                            |
+| `once.doOnce { }`                                                                              | `once.Do(func() { })`                                                                              |
+| `wg.go { }`                                                                                    | `wg.Go(func() { })`                                                                                |
+| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>`                                                  | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`                                                 |
+
+`Mutex`, `RWMutex`, `Once`, `WaitGroup`, `Context` and the atomic types are the bound Go types (`import go.sync.Mutex`, `import go.context.Context`), not new ones.
+
+## Rules that matter
+
+[Section titled “Rules that matter”](#rules-that-matter)
+
+* **`ctx` is explicit.** A function that waits or calls a Go library takes `ctx: Context` first, like in Go. `group(ctx) { gctx -> }` hands the context of the group to the block; pass `gctx` to the Go calls in the goroutines, and a failed sibling stops them.
+* **A bare `go { }` is Go’s `go`.** An exception that nothing catches in it ends the process. Use `group` when failures matter.
+* **`group` waits for every goroutine, then throws the first failure** (the same exception object, with its stack) in the caller, so `try` / `catch` around `group` sees it. The first failure cancels `gctx`; later failures are dropped. A Go `error` that a stub call threw is a `GoError` failure like any other. After the group ends its context is cancelled.
+* **Inside `group { }`, `go { }` is the group’s goroutine.** The raw goroutine, not waited for and not recovered, is `kotlin.go { }`.
+* **`onDone`, `onAfter`, `onTick` are `select` cases** like `onReceive`, with the same jump rules: `break`, `continue`, `return` and `return@onDone` work in them. Go evaluates the arguments of all cases once when the `select` is reached, and so does the generated code.
+* **A `select` whose cases all `return` is a terminating statement in Go**, so `go vet` reports the `return` you need after it in Kotlin as unreachable. Assign to a variable in the cases and return after the `select`.
+* **`ctx.err()` throws.** The Go `error` of a done context is thrown as a `GoError` (`context canceled`, `context deadline exceeded`) and returns when the context is not done: `try { ctx.err() } catch (e: GoError) { }`.
+* **Race detector.** Run the generated program with `go run -race` or `go test -race`; the golden cases and the e2e fan-out of the compiler do.
+
+## Differs from JVM Kotlin
+
+[Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
+
+* Nothing here is `kotlinx.coroutines`: there are no `suspend` functions, scopes or dispatchers. A function that waits takes a `Context` parameter.
+* `5.seconds` is a `go.time.Duration` (`time.Second * 5`), not `kotlin.time.Duration`. It is also in `gokotlin.http`: importing both with `*` makes it ambiguous, an explicit import resolves it. `background()` is also in `go.context` (with a nullable result): import one of the two.
+* `Mutex` here is `sync.Mutex` (`go.sync.Mutex`), not `kotlinx.coroutines.sync.Mutex`; `withLock` exists on both.
+* The two tracks meet at the channel: `ch.asGo()` and `chan.asChannel()` convert a `Channel` and a `Chan` for free, so a coroutine can feed a group of goroutines and the other way round.
+
+Why: [Concurrency](/gokotlin/decisions/concurrency/).
+
+## See also
+
+[Section titled “See also”](#see-also)
+
+* [Channels and select](/gokotlin/interop/channels/)
+* [Coroutines](/gokotlin/guide/coroutines/) (the Kotlin track)
+* [net/http DSL](/gokotlin/interop/http-dsl/)
+* [Calling Go](/gokotlin/interop/calling-go/)
+
 # Control flow
 
 > if, when, loops, ranges and labels.
@@ -2312,7 +2674,13 @@ func Label(n int) string {
 
 # Coroutines
 
-> suspend functions, launch, async, cancellation, channels, Mutex and Flow on goroutines.
+> The Kotlin track of concurrency: suspend functions, launch, async, cancellation, channels, Mutex and Flow on goroutines.
+
+Prefer the Go-native DSL
+
+This page describes how Kotlin coroutines are translated to goroutines. For new code, do not rely on that translation: use goroutines directly with [Concurrency (Go-native)](/gokotlin/guide/concurrency/) (`import gokotlin.concurrent.*`). Coroutines stay supported as an escape hatch for Kotlin developers and ported kotlinx code.
+
+This page is the **Kotlin track** of concurrency, for Kotlin developers and for ported kotlinx code. The Go-native way, goroutines with `go { }`, `group`, `select` and an explicit `context.Context`, comes first and is the one to reach for in new code: [Concurrency (Go-native)](/gokotlin/guide/concurrency/). The two meet at the channel (`asGo()` and `asChannel()` are free), so a program can use both.
 
 Coroutines are goroutines with structured scopes. A `suspend` function is an ordinary blocking Go function that takes a `context.Context` first, `launch` and `async` start a goroutine in a scope, and cancellation is the cancellation of the context. There is no state machine and no continuation. The API has the names of `kotlinx.coroutines` and is written in gokotlin’s own stdlib.
 
@@ -2447,17 +2815,19 @@ A call of a suspend function inside a suspend body passes the innermost `ctx`. `
 
 [Section titled “Which tool for what”](#which-tool-for-what)
 
-| You want                                | Use                                                            |
-| --------------------------------------- | -------------------------------------------------------------- |
-| a function that waits                   | `suspend fun`, with `runBlocking` as the bridge from `main`    |
-| concurrent work with a result           | `coroutineScope { async { } }`, `awaitAll`                     |
-| concurrent work without a result        | `launch`                                                       |
-| a failure that must not cancel siblings | `supervisorScope`                                              |
-| give up                                 | `withTimeout`, `withTimeoutOrNull`, `job.cancel()`, `isActive` |
-| mutual exclusion                        | `Mutex().withLock { }`                                         |
-| talk between coroutines                 | `Channel<E>`, `produce`, `for (x in ch)`                       |
-| a stream                                | `flow { emit(x) }` with `map`, `filter`, `take`, `collect`     |
-| a Go call that blocks                   | pass `goContext()` to the Go function                          |
+| You want                                                                                                                   | Use                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Go-native first:** goroutines, a deadline that reaches Go libraries, `select` on a context, the first failure of a group | `go { }`, `group(ctx) { }`, `background().withTimeout(d)`, `select { onDone(ctx) { } }`: [Concurrency (Go-native)](/gokotlin/guide/concurrency/) |
+| a function that waits                                                                                                      | `suspend fun`, with `runBlocking` as the bridge from `main`                                                                                      |
+| concurrent work with a result                                                                                              | `coroutineScope { async { } }`, `awaitAll`                                                                                                       |
+| concurrent work without a result                                                                                           | `launch`                                                                                                                                         |
+| a failure that must not cancel siblings                                                                                    | `supervisorScope`                                                                                                                                |
+| give up                                                                                                                    | `withTimeout`, `withTimeoutOrNull`, `job.cancel()`, `isActive`                                                                                   |
+| mutual exclusion                                                                                                           | `Mutex().withLock { }`                                                                                                                           |
+| talk between coroutines                                                                                                    | `Channel<E>`, `produce`, `for (x in ch)`                                                                                                         |
+| a stream                                                                                                                   | `flow { emit(x) }` with `map`, `filter`, `take`, `collect`                                                                                       |
+| a Go call that blocks                                                                                                      | pass `goContext()` to the Go function                                                                                                            |
+| suspend code from goroutine code (a `group`)                                                                               | `runSuspending(gctx) { f() }` of `gokotlin.concurrent`: [Calling suspend code](/gokotlin/guide/concurrency/#calling-suspend-code)                |
 
 ## Rules that matter
 
@@ -2491,6 +2861,7 @@ Why: [Coroutines](/gokotlin/decisions/coroutines/).
 
 [Section titled “See also”](#see-also)
 
+* [Concurrency (Go-native)](/gokotlin/guide/concurrency/) (the first track)
 * [Channels and select](/gokotlin/interop/channels/)
 * [net/http DSL](/gokotlin/interop/http-dsl/)
 * [Exceptions](/gokotlin/guide/exceptions/)
@@ -2798,6 +3169,7 @@ Why: [Exceptions](/gokotlin/decisions/exceptions/).
 
 [Section titled “See also”](#see-also)
 
+* [Concurrency (Go-native)](/gokotlin/guide/concurrency/)
 * [Coroutines](/gokotlin/guide/coroutines/)
 * [Calling Go](/gokotlin/interop/calling-go/) for Go errors
 * [Debugging](/gokotlin/start/debugging/)
@@ -4233,6 +4605,7 @@ The test classes become `<File>_test.go` in the Go package of the code they test
 [Section titled “See also”](#see-also)
 
 * [Commands](/gokotlin/start/commands/)
+* [Concurrency (Go-native)](/gokotlin/guide/concurrency/)
 * [Coroutines](/gokotlin/guide/coroutines/)
 
 # Go interop
@@ -4473,7 +4846,7 @@ A Go iterator `iter.Seq[V]` is a Kotlin `Sequence<V>`, and `iter.Seq2[K, V]` is 
 
 [Section titled “Context for blocking calls”](#context-for-blocking-calls)
 
-A Go function that blocks takes a `context.Context`. Inside a `suspend` function, pass the coroutine’s context explicitly: `newRequestWithContext(goContext(), "GET", url, null)`. Cancelling the coroutine then cancels the request. See [Coroutines](/gokotlin/guide/coroutines/).
+A Go function that blocks takes a `context.Context`. The recommended way is to pass one explicitly, as in Go: `background().withTimeout(d)` or the `gctx` of a `group(ctx) { gctx -> }` from [Concurrency (Go-native)](/gokotlin/guide/concurrency/). Inside a `suspend` function, pass the coroutine’s context explicitly: `newRequestWithContext(goContext(), "GET", url, null)`. Cancelling the coroutine then cancels the request. See [Coroutines](/gokotlin/guide/coroutines/).
 
 ## Differs from JVM Kotlin
 
@@ -4599,7 +4972,7 @@ deferred
 
 [Section titled “Chan or Channel”](#chan-or-channel)
 
-`Chan<T>` is the raw Go channel: `send` and `receive` block without looking at a context. `Channel<E>` from `kotlinx.coroutines.channels` is the same `chan E` with cancellable operations and exceptions on a closed channel. Use `Chan` with `go` and `select`, use `Channel` in coroutines. See [Coroutines](/gokotlin/guide/coroutines/).
+`Chan<T>` is the raw Go channel: `send` and `receive` block without looking at a context. `Channel<E>` from `kotlinx.coroutines.channels` is the same `chan E` with cancellable operations and exceptions on a closed channel. Use `Chan` with `go` and `select`, use `Channel` in coroutines. See [Concurrency (Go-native)](/gokotlin/guide/concurrency/) for `group`, `onDone`, `onAfter` and `onTick` on top of `select`, and [Coroutines](/gokotlin/guide/coroutines/).
 
 ## Differs from JVM Kotlin
 
@@ -4614,6 +4987,7 @@ deferred
 
 [Section titled “See also”](#see-also)
 
+* [Concurrency (Go-native)](/gokotlin/guide/concurrency/)
 * [Coroutines](/gokotlin/guide/coroutines/)
 * [Calling Go](/gokotlin/interop/calling-go/)
 
@@ -5033,7 +5407,7 @@ The block receiver of `server { }` is the bound `go.net.http.Server`, so every f
 [Section titled “See also”](#see-also)
 
 * [Calling Go](/gokotlin/interop/calling-go/)
-* [Coroutines](/gokotlin/guide/coroutines/) for handlers that block
+* [Concurrency (Go-native)](/gokotlin/guide/concurrency/) for handlers that fan out or wait (recommended), `r.context()` is the request’s `Context`
 
 # Struct tags
 
@@ -5233,8 +5607,11 @@ fun String.shout() = uppercase() + "!"
 fun <T : Comparable<T>> max2(a: T, b: T) = if (a > b) a else b
 val r = runCatching { risky() }.getOrDefault(0)
 try { f() } catch (e: IllegalStateException) { } finally { }
-suspend fun both() = coroutineScope { val a = async { f(1) }; val b = async { f(2) }; a.await() + b.await() }
-fun main() = runBlocking { launch { delay(10) } }
+val (ctx, cancel) = background().withTimeout(2.seconds); defer { cancel() }   // recommended: gokotlin.concurrent
+group(ctx) { gctx -> for (u in urls) go { results.send(fetch(gctx, u)) } }  // waits, first failure cancels gctx and is rethrown
+val user = runSuspending(gctx) { api.fetchUser(id) }                          // call a suspend fun from goroutine code with the Go context (not runBlocking)
+select { onReceive(results) { r -> println(r) }; onDone(ctx) { println("timeout") } }
+suspend fun both() = coroutineScope { async { f(1) }.await() }                // coroutines: only for ported kotlinx code
 import go.strings.toUpper                         // Go: strings.ToUpper
 val n2 = atoi("42")                                // throws GoError on failure; atoiResult("x") returns Result
 val (before, after, found) = cut("a=b", "=")       // Go multiple results
@@ -5245,7 +5622,8 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface`, operator overloading, `@GoName`.
 * Tests: `kotlin.test` (`@Test`, `@BeforeTest`, `assertEquals`, `assertFailsWith<T> { }`), run by `gokt test`.
 * Go imports: `import go.<package path with dots>.*`; third-party modules need `go get` first. Names are lowerCamel.
-* Concurrency without coroutines: `go { }`, `defer { }`, `Chan<T>(n)`, `select { onReceive(ch) { v -> } ; default { } }`, `WaitGroup()` from `gokotlin.sync`.
+* Concurrency, **Go-native first** (`import gokotlin.concurrent.*`, [guide](/gokotlin/guide/concurrency/)): `go { }`, `defer { }`, `Chan<T>(n)`, `select { onReceive(ch) { v -> }; onDone(ctx) { }; onAfter(100.milliseconds) { }; default { } }`; `val (ctx, cancel) = background().withTimeout(2.seconds)`; `group(ctx) { gctx -> go { fetch(gctx, u) } }` waits, cancels `gctx` on the first failure and rethrows it; `mu.withLock { }`, `AtomicLong()`; `runSuspending(gctx) { suspendFun() }` calls suspend code with that context (the pair of `goContext()`); `ctx` is passed explicitly. Coroutines (`suspend`, `launch`) are the Kotlin track, for ported kotlinx code only. **Agents: default to `gokotlin.concurrent` and write goroutines directly instead of Kotlin coroutines that the compiler translates to goroutines; do not introduce `kotlinx.coroutines` into a project that does not already use it.**
+* Raw primitives: `WaitGroup()` from `gokotlin.sync` or `go.sync.WaitGroup` (`wg.go { }`).
 * HTTP: `import gokotlin.http.*` then `listenAndServe(":8080") { routes { get("/x") { w, r -> w.text("ok") } } }`.
 * JSON: `@GoTags("json") data class X(var a: Int = 0)` then `import go.encoding.json.*`, `marshal(x)`, `unmarshal(bytes, obj)`.
 
@@ -5253,22 +5631,23 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 
 [Section titled “What differs from JVM Kotlin (the surprises)”](#what-differs-from-jvm-kotlin-the-surprises)
 
-| Topic                        | Rule                                                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` size                   | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                 |
-| String length                | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                         |
-| Map/Set order                | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                    |
-| Class equality               | `==` on a class without `equals` compares pointers; data classes generate `equals`                                                |
-| `toString` default           | `Name@hash`, hash differs per run                                                                                                 |
-| Top-level init order         | Go dependency order, not textual                                                                                                  |
-| Enum init blocks             | run at program start before `main`                                                                                                |
-| Doubles                      | print like Kotlin (`1.0`, `1.0E10`)                                                                                               |
-| `hashCode`                   | Kotlin’s formulas for data classes, identity hash otherwise                                                                       |
-| Exceptions                   | catching works; the stack shows Go function names; `GoError.cause` is always null                                                 |
-| Coroutines                   | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException` |
-| Ranges                       | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                       |
-| `MutableList` kept as `List` | a snapshot, later `add` is not seen                                                                                               |
-| Generic members              | only on final members of final classes                                                                                            |
+| Topic                        | Rule                                                                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Int` size                   | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                      |
+| String length                | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                              |
+| Map/Set order                | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                         |
+| Class equality               | `==` on a class without `equals` compares pointers; data classes generate `equals`                                                                                     |
+| `toString` default           | `Name@hash`, hash differs per run                                                                                                                                      |
+| Top-level init order         | Go dependency order, not textual                                                                                                                                       |
+| Enum init blocks             | run at program start before `main`                                                                                                                                     |
+| Doubles                      | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                    |
+| `hashCode`                   | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                            |
+| Exceptions                   | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                      |
+| Concurrency                  | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting |
+| Coroutines                   | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                      |
+| Ranges                       | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                            |
+| `MutableList` kept as `List` | a snapshot, later `add` is not seen                                                                                                                                    |
+| Generic members              | only on final members of final classes                                                                                                                                 |
 
 ## What fails and what to write instead
 
@@ -5322,30 +5701,30 @@ A library is a project without `fun main`. Add `@Throws(E::class)` for `(T, erro
 
 The rules are fixed. Changing one requires an architecture decision record. Where Kotlin and Go semantics differ, the Go semantics win.
 
-| #   | Kotlin                                | Go                                                                              | Notes                                                                                                                                                                                                              | Guide                                                           | Why                                                                     |
-| --- | ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| D1  | `Int`                                 | `int`                                                                           | 64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates `const val` with 64-bit semantics. | [Basics](/gokotlin/guide/basics/)                               | [Numbers](/gokotlin/decisions/numbers/)                                 |
-| D2  | `Long` / `Short` / `Byte`             | `int64` / `int16` / `int8`                                                      |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                               | [Numbers](/gokotlin/decisions/numbers/)                                 |
-| D3  | `UByte` / `UShort` / `UInt` / `ULong` | `byte` / `uint16` / `uint` / `uint64`                                           | `UInt` is 64-bit like `Int` (D1).                                                                                                                                                                                  | [Basics](/gokotlin/guide/basics/)                               | [Numbers](/gokotlin/decisions/numbers/)                                 |
-| D4  | `Float` / `Double`                    | `float32` / `float64`                                                           |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                               | [Numbers](/gokotlin/decisions/numbers/)                                 |
-| D5  | `Boolean`                             | `bool`                                                                          |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                               | [Numbers](/gokotlin/decisions/numbers/)                                 |
-| D6  | `Char`                                | `rune`                                                                          |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                               | [Strings](/gokotlin/decisions/strings/)                                 |
-| D7  | `String`                              | `string` (UTF-8)                                                                | `length` is the byte length (`len`). `.runeCount()`, `.runes()`, `.bytes()` exist. `s[i]` returns the `Char` that starts at byte `i`.                                                                              | [Strings](/gokotlin/guide/strings/)                             | [Strings](/gokotlin/decisions/strings/)                                 |
-| D8  | `Any` / `Any?`                        | `any`                                                                           |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                               | [Casts](/gokotlin/decisions/casts/)                                     |
-| D9  | `Unit`                                | no return value                                                                 | `struct{}` only where a value is required (generics, lambdas returning `Unit`).                                                                                                                                    | [Functions and lambdas](/gokotlin/guide/functions-and-lambdas/) | [Generics](/gokotlin/decisions/generics/)                               |
-| D10 | `Nothing`                             | function ends with `panic`                                                      |                                                                                                                                                                                                                    | [Exceptions](/gokotlin/guide/exceptions/)                       | [Exceptions](/gokotlin/decisions/exceptions/)                           |
-| D11 | `T?` (reference)                      | `*T` or interface value, `nil`                                                  |                                                                                                                                                                                                                    | [Null safety](/gokotlin/guide/null-safety/)                     | [Nullability](/gokotlin/decisions/nullability/)                         |
-| D12 | `T?` (primitive)                      | `*T`                                                                            | `Int?` is `*int`.                                                                                                                                                                                                  | [Null safety](/gokotlin/guide/null-safety/)                     | [Nullability](/gokotlin/decisions/nullability/)                         |
-| D13 | `List<T>` / `MutableList<T>`          | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach)                 | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder.                                                                             | [Collections](/gokotlin/guide/collections/)                     | [Collections](/gokotlin/decisions/collections/)                         |
-| D14 | `Map<K,V>` / `MutableMap<K,V>`        | `map[K]V`                                                                       | Iteration order is not insertion order (Go semantics). Printing and `keys.sorted()` are ordered.                                                                                                                   | [Collections](/gokotlin/guide/collections/)                     | [Collections](/gokotlin/decisions/collections/)                         |
-| D15 | `Set<T>`                              | `map[T]struct{}`                                                                |                                                                                                                                                                                                                    | [Collections](/gokotlin/guide/collections/)                     | [Collections](/gokotlin/decisions/collections/)                         |
-| D16 | class                                 | `struct` plus pointer receiver; reference is `*T`                               |                                                                                                                                                                                                                    | [Classes](/gokotlin/guide/classes/)                             | [Classes and inheritance](/gokotlin/decisions/classes-and-inheritance/) |
-| D17 | Exceptions                            | `panic` carrying `*rt.Throwable`; `try` is `defer` and `recover`                | Go `error` returns convert at the boundary.                                                                                                                                                                        | [Exceptions](/gokotlin/guide/exceptions/)                       | [Exceptions](/gokotlin/decisions/exceptions/)                           |
-| D18 | `suspend` / coroutines                | blocking functions on goroutines; cancellation through `context.Context`        | No continuation-passing transform.                                                                                                                                                                                 | [Coroutines](/gokotlin/guide/coroutines/)                       | [Coroutines](/gokotlin/decisions/coroutines/)                           |
-| D19 | Reflection                            | not supported beyond `::class.simpleName` and `is` checks                       |                                                                                                                                                                                                                    | [Not supported](/gokotlin/reference/not-supported/)             | [Reflection](/gokotlin/decisions/reflection/)                           |
-| D20 | `==`                                  | primitives and strings: `==`; classes: `Equals` method; data classes: generated | `===` is pointer equality.                                                                                                                                                                                         | [Data classes](/gokotlin/guide/data-classes/)                   | [Equality](/gokotlin/decisions/equality/)                               |
-| D21 | `hashCode` identity semantics         | not guaranteed                                                                  | The identity hash of a class without an override differs per run.                                                                                                                                                  | [Classes](/gokotlin/guide/classes/)                             | [Equality](/gokotlin/decisions/equality/)                               |
-| D22 | Visibility                            | `public` is exported (capitalized); `internal` and `private` are unexported     | `internal` is exported when the project has several Kotlin packages.                                                                                                                                               | [Basics](/gokotlin/guide/basics/)                               | [Names and visibility](/gokotlin/decisions/names-and-visibility/)       |
+| #   | Kotlin                                | Go                                                                              | Notes                                                                                                                                                                                                              | Guide                                                                                              | Why                                                                                                      |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| D1  | `Int`                                 | `int`                                                                           | 64-bit on 64-bit targets. Deliberately differs from the JVM, avoids conversions at every Go call. Constant folding assumes 32-bit in the frontend, so the compiler re-evaluates `const val` with 64-bit semantics. | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D2  | `Long` / `Short` / `Byte`             | `int64` / `int16` / `int8`                                                      |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D3  | `UByte` / `UShort` / `UInt` / `ULong` | `byte` / `uint16` / `uint` / `uint64`                                           | `UInt` is 64-bit like `Int` (D1).                                                                                                                                                                                  | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D4  | `Float` / `Double`                    | `float32` / `float64`                                                           |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D5  | `Boolean`                             | `bool`                                                                          |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Numbers](/gokotlin/decisions/numbers/)                                                                  |
+| D6  | `Char`                                | `rune`                                                                          |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Strings](/gokotlin/decisions/strings/)                                                                  |
+| D7  | `String`                              | `string` (UTF-8)                                                                | `length` is the byte length (`len`). `.runeCount()`, `.runes()`, `.bytes()` exist. `s[i]` returns the `Char` that starts at byte `i`.                                                                              | [Strings](/gokotlin/guide/strings/)                                                                | [Strings](/gokotlin/decisions/strings/)                                                                  |
+| D8  | `Any` / `Any?`                        | `any`                                                                           |                                                                                                                                                                                                                    | [Basics](/gokotlin/guide/basics/)                                                                  | [Casts](/gokotlin/decisions/casts/)                                                                      |
+| D9  | `Unit`                                | no return value                                                                 | `struct{}` only where a value is required (generics, lambdas returning `Unit`).                                                                                                                                    | [Functions and lambdas](/gokotlin/guide/functions-and-lambdas/)                                    | [Generics](/gokotlin/decisions/generics/)                                                                |
+| D10 | `Nothing`                             | function ends with `panic`                                                      |                                                                                                                                                                                                                    | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
+| D11 | `T?` (reference)                      | `*T` or interface value, `nil`                                                  |                                                                                                                                                                                                                    | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
+| D12 | `T?` (primitive)                      | `*T`                                                                            | `Int?` is `*int`.                                                                                                                                                                                                  | [Null safety](/gokotlin/guide/null-safety/)                                                        | [Nullability](/gokotlin/decisions/nullability/)                                                          |
+| D13 | `List<T>` / `MutableList<T>`          | `[]T` / `*[]T` (a bare `[]T` for a local nobody else can reach)                 | Mutability is enforced by the Kotlin type checker only. A `MutableList` is a pointer to a slice so that `add` is seen by every holder.                                                                             | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D14 | `Map<K,V>` / `MutableMap<K,V>`        | `map[K]V`                                                                       | Iteration order is not insertion order (Go semantics). Printing and `keys.sorted()` are ordered.                                                                                                                   | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D15 | `Set<T>`                              | `map[T]struct{}`                                                                |                                                                                                                                                                                                                    | [Collections](/gokotlin/guide/collections/)                                                        | [Collections](/gokotlin/decisions/collections/)                                                          |
+| D16 | class                                 | `struct` plus pointer receiver; reference is `*T`                               |                                                                                                                                                                                                                    | [Classes](/gokotlin/guide/classes/)                                                                | [Classes and inheritance](/gokotlin/decisions/classes-and-inheritance/)                                  |
+| D17 | Exceptions                            | `panic` carrying `*rt.Throwable`; `try` is `defer` and `recover`                | Go `error` returns convert at the boundary.                                                                                                                                                                        | [Exceptions](/gokotlin/guide/exceptions/)                                                          | [Exceptions](/gokotlin/decisions/exceptions/)                                                            |
+| D18 | `suspend` / coroutines                | blocking functions on goroutines; cancellation through `context.Context`        | No continuation-passing transform. The Go-native way (goroutines, `group`, `select`, explicit `ctx`) comes first; coroutines are the Kotlin track.                                                                 | [Concurrency (Go-native)](/gokotlin/guide/concurrency/), [Coroutines](/gokotlin/guide/coroutines/) | [Go-native concurrency](/gokotlin/decisions/concurrency/), [Coroutines](/gokotlin/decisions/coroutines/) |
+| D19 | Reflection                            | not supported beyond `::class.simpleName` and `is` checks                       |                                                                                                                                                                                                                    | [Not supported](/gokotlin/reference/not-supported/)                                                | [Reflection](/gokotlin/decisions/reflection/)                                                            |
+| D20 | `==`                                  | primitives and strings: `==`; classes: `Equals` method; data classes: generated | `===` is pointer equality.                                                                                                                                                                                         | [Data classes](/gokotlin/guide/data-classes/)                                                      | [Equality](/gokotlin/decisions/equality/)                                                                |
+| D21 | `hashCode` identity semantics         | not guaranteed                                                                  | The identity hash of a class without an override differs per run.                                                                                                                                                  | [Classes](/gokotlin/guide/classes/)                                                                | [Equality](/gokotlin/decisions/equality/)                                                                |
+| D22 | Visibility                            | `public` is exported (capitalized); `internal` and `private` are unexported     | `internal` is exported when the project has several Kotlin packages.                                                                                                                                               | [Basics](/gokotlin/guide/basics/)                                                                  | [Names and visibility](/gokotlin/decisions/names-and-visibility/)                                        |
 
 # Not supported
 
@@ -5455,7 +5834,7 @@ The build is skipped when no input changed since the last successful one.
 
 [Section titled “Status”](#status)
 
-gokotlin is alpha. The language, Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work and are covered by tests. Expect breaking changes before 1.0.
+gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended) and coroutines, export to Go, the Gradle plugin and the IntelliJ support work and are covered by tests. Expect breaking changes before 1.0.
 
 # Commands
 
