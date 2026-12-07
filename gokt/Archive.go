@@ -57,7 +57,7 @@ func ExtractTarGz(archive string, root string) {
 //line src/main/kotlin/Archive.kt:44:5
 		}()
 		gz := rt.NotNil(rt.Must(gzip.NewReader(f)))
-		tr := rt.NotNil(tar.NewReader(gz))
+		tr := tar.NewReader(gz)
 		for {
 			var _t1 *tar.Header
 //line src/main/kotlin/Archive.kt:48:21

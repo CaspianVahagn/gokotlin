@@ -63,7 +63,6 @@ class RosePine(
         val dk = dark ?: isDark
         val s = themeBase(dk)!!
         val pick = lightDark(dk)
-        // Q451: every style assignment of a value-receiver builder chain is a statement of its own
         val iris = pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!)
         val love = pick(color(Palette.LOVE_DAWN)!!, color(Palette.LOVE_MAIN)!!)
         val pine = pick(color(Palette.PINE_DAWN)!!, color(Palette.PINE_MAIN)!!)

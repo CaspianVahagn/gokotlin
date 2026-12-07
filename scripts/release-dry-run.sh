@@ -54,7 +54,7 @@ echo "== 2/6 Go proxy with rt, bind and gokt at $version"
 echo "== 3/6 go install gokt@$version and bind@$version"
 (cd "$work" && goenv go install "github.com/CaspianVahagn/gokotlin/gokt@$version" && goenv go install "github.com/CaspianVahagn/gokotlin/bind@$version")
 # a pre-release shaped version: gokt/go.mod must require rt at exactly this tag, or `go install` of a tag like v0.2.0-alpha.2 would look for a release that does not exist
-grep -qx "require github.com/CaspianVahagn/gokotlin/rt $version" "$work/launcher-repo/gokt/go.mod" || { echo "release-dry-run: gokt/go.mod does not require rt $version" >&2; exit 1; }
+grep -Eqx "(require )?[[:space:]]*github.com/CaspianVahagn/gokotlin/rt $version" "$work/launcher-repo/gokt/go.mod" || { echo "release-dry-run: gokt/go.mod does not require rt $version" >&2; exit 1; }
 [ -x "$gobin/bind" ] && [ -x "$gobin/gokt" ] || { echo "release-dry-run: go install produced no binary" >&2; exit 1; }
 gokt=$gobin/gokt
 (cd "$repo" && go build -o "$gobin/launcher-mirror" scripts/launcher-mirror.go)

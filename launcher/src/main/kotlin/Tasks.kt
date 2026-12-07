@@ -17,19 +17,15 @@ fun entriesOf(commands: List<Command>, tasks: List<GradleTask>): List<Entry> {
 }
 
 /** The plugin's `gokotlin` group first, the others by name, `other` last. */
-private fun orderedGroups(groups: List<String>): List<String> { // Q468: no sortedWith
-    val out = ArrayList<String>()
-    if (groups.contains("gokotlin")) out.add("gokotlin")
-    for (g in groups.sorted()) if (g != "gokotlin" && g != "other") out.add(g)
-    if (groups.contains("other")) out.add("other")
-    return out
+private fun orderedGroups(groups: List<String>): List<String> {
+    fun rank(g: String): Int = if (g == "gokotlin") 0 else if (g == "other") 2 else 1
+    return groups.sortedWith(Comparator { a, b -> if (rank(a) != rank(b)) rank(a) - rank(b) else a.compareTo(b) })
 }
 
 /** `gokt tasks`: the commands and the Gradle tasks, grouped, one line per entry (the plain text that agents read). */
 fun tasksText(entries: List<Entry>, source: String): String {
     val sb = StringBuilder()
-    var width = 0 // Q468: no maxOfOrNull
-    for (e in entries) if (e.name.length > width) width = e.name.length
+    val width = entries.maxOfOrNull { it.name.length } ?: 0
     var group = ""
     for (e in entries) {
         if (e.group != group) {

@@ -17,7 +17,7 @@ class ArchiveTest {
     private fun tarGz(path: String, entries: List<Entry>) {
         val f = create(path)!!
         val gz = go.compress.gzip.newWriter(f)!!
-        val tw = go.archive.tar.newWriter(gz)!!
+        val tw = go.archive.tar.newWriter(gz)
         for (e in entries) {
             val h = Header()
             h.name = e.name

@@ -24,7 +24,7 @@ type Lines struct {
 func NewLines(input io.Reader, out io.Writer) *Lines {
 //line src/main/kotlin/tui/Lines.kt:15:12
 	l := &Lines{out: out}
-	l.scanner = rt.NotNil(bufio.NewScanner(input))
+	l.scanner = bufio.NewScanner(input)
 //line src/main/kotlin/tui/Lines.kt:15:12
 	return l
 }

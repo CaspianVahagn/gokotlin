@@ -43,7 +43,7 @@ fun extractTarGz(archive: String, root: String) {
     val f = open(archive)!!
     try {
         val gz = go.compress.gzip.newReader(f)!!
-        val tr = go.archive.tar.newReader(gz)!!
+        val tr = go.archive.tar.newReader(gz)
         while (true) {
             val h = try {
                 tr.next()

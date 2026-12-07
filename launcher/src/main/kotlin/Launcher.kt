@@ -180,10 +180,8 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (command == null) {
             // a Gradle task of the project that the cache knows (gokt goktSync): run through the wrapper
             val root = findProjectRoot(cwd())
-            // Q467: no `computed == nullable` comparison, so the cache is read into a value first
             val known = if (root == null) null else cachedTasks(root)
-            val wanted: String = first
-            if (root != null && known != null && known.tasks.any { wanted == it.name }) {
+            if (root != null && known != null && known.tasks.any { first == it.name }) {
                 return runInherited(gradlew(root), argv, gradleEnvironment(javaHome(root)), root)
             }
             note("unknown command '$first'")

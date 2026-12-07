@@ -61,7 +61,7 @@ private fun readJsonString(text: String, start: Int): Pair<String, Int> {
             else if (n == 't') sb.append('\t')
             else if (n == 'r') sb.append('\r')
             else if (n == 'u' && i + 5 < text.length) {
-                sb.append(hexValue(text.substring(i + 2, i + 6)).toChar())
+                sb.append((text.substring(i + 2, i + 6).toIntOrNull(16) ?: 63).toChar())
                 i += 4
             } else sb.append(n)
             i += 2
@@ -71,16 +71,6 @@ private fun readJsonString(text: String, start: Int): Pair<String, Int> {
         }
     }
     return Pair(sb.toString(), i + 1)
-}
-
-/** The number of four hex digits (`00e9`), 63 (`?`) when it is none. */
-private fun hexValue(hex: String): Int { // Q468: no toIntOrNull(16)
-    var n = 0
-    for (c in hex) {
-        val d = if (c in '0'..'9') c.code - 48 else if (c in 'a'..'f') c.code - 87 else if (c in 'A'..'F') c.code - 55 else return 63
-        n = n * 16 + d
-    }
-    return n
 }
 
 /**
@@ -140,8 +130,7 @@ fun writeTaskCache(root: String, tasks: List<GradleTask>) {
 
 /** [tasks] as the JSON line of `goktTasks`. */
 fun taskJson(tasks: List<GradleTask>): String {
-    val sb = StringBuilder() // Q468: no StringBuilder(String)
-    sb.append("[")
+    val sb = StringBuilder("[")
     var first = true
     for (t in tasks) {
         if (!first) sb.append(',')

@@ -3715,23 +3715,22 @@ Pin the versions exactly and commit `go.sum`. `gokt build` binds the packages yo
 
 ```kotlin
 public external class Input : Field {
-    public fun title(title: String): Input?
-    public fun validate(validate: (String) -> GoError?): Input?
-    public fun value(value: String?): Input?
+    public fun title(title: String): Input
+    public fun validate(validate: (String) -> GoError?): Input
+    public fun value(value: String?): Input
     public override fun run()
 }
-public external fun newInput(): Input?
+public external fun newInput(): Input
 public external class Select<T> : Field {
-    public fun options(vararg options: Option<T>): Select<T>?
-    public fun accessor(accessor: Accessor<T>?): Select<T>?
+    public fun options(vararg options: Option<T>): Select<T>
+    public fun accessor(accessor: Accessor<T>?): Select<T>
 }
 ```
 
-* A Go function is a lowerCamel function (`NewInput` is `newInput`), a method is a member, `*Input` is `Input?`.
+* A Go function is a lowerCamel function (`NewInput` is `newInput`), a method is a member. A `*Input` result is `Input?` in general, but a constructor (`New*`) and a fluent method (a method with parameters that returns its own type) are non-null, so a builder chain needs no `!!`. A doc comment that mentions `nil` keeps the `?`.
 * `value(value: String?)` is Go’s `Value(*string)`. A non-null `var` that you pass is its address (`&name`): the form writes into your variable. A `val` is a compile error, because Go would write through it.
 * `run()` returns an `error` in Go, so it throws `GoError`; `runResult()` returns a `Result<Unit>` instead.
 * `Select<T>` is a generic Go struct. It is a `Field`, so it goes into a group.
-* Every fluent method returns `X?`, so a chain needs `!!` at each link (Q456).
 
 ## Before: the raw stubs
 
@@ -3779,13 +3778,13 @@ fun main() {
     var ok = false
     newForm(
         newGroup(
-            newSelect<Jdk>()!!.title("Which JDK?")!!
-                .options(newOption("Temurin 25", Jdk("download", "25")), newOption("System 21", Jdk("/usr/lib/jvm/java-21", "21")))!!
-                .accessor(jdk)!!,
-            newInput()!!.title("Name")!!.validate { s -> required(s) }!!.value(name)!!,
-            newConfirm()!!.title("Go on?")!!.value(ok)!!,
-        )!!,
-    )!!.run()
+            newSelect<Jdk>().title("Which JDK?")
+                .options(newOption("Temurin 25", Jdk("download", "25")), newOption("System 21", Jdk("/usr/lib/jvm/java-21", "21")))
+                .accessor(jdk),
+            newInput().title("Name").validate { s -> required(s) }.value(name),
+            newConfirm().title("Go on?").value(ok),
+        ),
+    ).run()
     println("jdk=${jdk.picked.path} name=$name ok=$ok")
 }
 ```
@@ -3796,11 +3795,10 @@ On a terminal, choosing the second JDK, leaving the name empty once (the form sh
 jdk=/usr/lib/jvm/java-21 name=bob ok=true
 ```
 
-It works, and the typed values reach `name` and `ok` because they are `var`s. What it costs:
+It works, and the typed values reach `name` and `ok` because they are `var`s. The chain reads like the Go original. What is left of the cost:
 
 | Pattern                               | Why                                                                                                                                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `!!` at every link                    | The stubs return `X?` for every builder method, so the chain is noisy (Q456, ticket P-111)                                                                                           |
 | a validator returns `errors.New(...)` | A thrown exception inside a Go callback is a panic of the whole form, not a validation error. Call `errors.New` through its stub and catch the `GoError` that the stub throws (Q461) |
 | `Accessor<T>` for a class             | `Select<T>` with a Kotlin class as `T` cannot take `value(&x)`; the answer comes back through a class that implements `Accessor<T>` (P-108)                                          |
 
@@ -3856,7 +3854,7 @@ confirm=false
 name=abc
 ```
 
-The DSL hides the three patterns above in `launcher/src/main/kotlin/tui/Fields.kt`, each with a `// Qnnn` comment, so removing one after a compiler fix is a search.
+The DSL hides the two patterns above in `launcher/src/main/kotlin/tui/Fields.kt`; the validator keeps its `// Q461` comment with the reason.
 
 ### One question, without a form
 
@@ -3919,14 +3917,14 @@ Project name [demo]:
 
 [Section titled “What is still open”](#what-is-still-open)
 
-Each of these is a workaround in the DSL with a Q number and, where it matters, a ticket:
+Each of these is a limit of the DSL with a Q number; none of them is planned to change:
 
-| Q    | Gap                                                    | Workaround                                                                                       |
-| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Q456 | every builder method returns `X?`                      | `!!` at each link (ticket P-111)                                                                 |
-| Q466 | `Unit` as a type argument of a function type           | two functions, `withSpinner` and `withSpinnerResult`                                             |
-| Q462 | huh has no progress bar                                | a `\r` line with Bubbles `progress.viewAs`                                                       |
-| Q463 | accessible mode makes a new `bufio.Scanner` per prompt | one line per read (a terminal does); a pipe with all lines at once answers only the first prompt |
+| Q    | Gap                                                                                         | Workaround                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Q461 | a validator has to return Go’s `errors.New(...)`, a thrown exception is a panic of the form | `goError(message)` in `Fields.kt`                                                                |
+| Q466 | `Unit` as a type argument of a function type                                                | two functions, `withSpinner` and `withSpinnerResult`                                             |
+| Q462 | huh has no progress bar                                                                     | a `\r` line with Bubbles `progress.viewAs`                                                       |
+| Q463 | accessible mode makes a new `bufio.Scanner` per prompt                                      | one line per read (a terminal does); a pipe with all lines at once answers only the first prompt |
 
 ## A larger example: the Bubble Tea showcase
 

@@ -1,0 +1,11 @@
+plugins {
+    id("io.github.caspianvahagn.gokotlin")
+}
+
+repositories { mavenCentral() }
+
+// LOCAL SETUP (gokt init --local-rt): the compiler distribution and the bind module of the gokotlin checkout
+gokotlin {
+    goktHome = file("@@REPO@@/cli/build/install/gokt")
+    bindDir = file("@@REPO@@/bind")
+}

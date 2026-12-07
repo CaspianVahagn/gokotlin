@@ -1,0 +1,8 @@
+import go.strings.toUpper
+import kotlin.test.*
+
+// `gokt test` (and `./gradlew goktTest`) runs this with `go test`; Kotlin tests are compiled next to the code they test (P-45)
+@Test
+fun greetingIsUpperCase() {
+    assertEquals("HELLO, GOKOTLIN", toUpper("hello, gokotlin"))
+}

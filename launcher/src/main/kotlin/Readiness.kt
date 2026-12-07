@@ -40,9 +40,7 @@ fun versionNumbers(text: String): String {
     if (start < 0) return ""
     var end = start
     while (end < text.length && (text[end] in '0'..'9' || text[end] == '.')) end++
-    var v = text.substring(start, end)
-    while (v.endsWith(".")) v = v.substring(0, v.length - 1) // Q468: no trimEnd(char)
-    return v
+    return text.substring(start, end).trimEnd('.')
 }
 
 private fun numbersOf(version: String): List<Int> {
@@ -104,7 +102,7 @@ fun readRtRequire(goMod: String): RtRequire {
     var replaced = false
     for (raw in goMod.lines()) {
         val line = raw.substringBefore("//").trim()
-        val tokens = line.replace("\t", " ").split(" ").filter { it.isNotEmpty() } // Q468: no split with several delimiters
+        val tokens = line.split(" ", "\t").filter { it.isNotEmpty() }
         if (tokens.isEmpty()) continue
         if (tokens[0] == "replace" && tokens.size >= 2 && tokens[1] == RT_MODULE) replaced = true
         if (tokens[0] == "require" && tokens.size >= 3 && tokens[1] == RT_MODULE) version = tokens[2]
@@ -158,12 +156,12 @@ fun wrapperVersion(root: String): String? {
 
 /** The `import go.*` lines of the Kotlin sources below [dir], as the dotted name after `import `, without an alias; sorted, no duplicates. */
 fun goImports(dir: String): List<String> {
-    val found = ArrayList<String>() // Q468: no HashSet, so a list and contains
+    val found = HashSet<String>()
     collectGoImports(dir, found)
     return found.sorted()
 }
 
-private fun collectGoImports(dir: String, into: MutableList<String>) {
+private fun collectGoImports(dir: String, into: MutableSet<String>) {
     for (name in listNames(dir)) {
         val p = join(dir, name)
         if (isDirectory(p)) {
@@ -173,7 +171,7 @@ private fun collectGoImports(dir: String, into: MutableList<String>) {
                 val line = raw.trim()
                 if (line.startsWith("import go.")) {
                     val name = line.removePrefix("import ").substringBefore(" as ").trim()
-                    if (!into.contains(name)) into.add(name)
+                    into.add(name)
                 }
             }
         }
@@ -304,7 +302,6 @@ private fun checkTools(root: String, env: ReadinessEnv, out: MutableList<Finding
     if (gradle != null) {
         val wrapper = wrapperVersion(root)
         val pinned = versionNumbers(gradle)
-        // Q467: `computed != nullable` is not supported, hence the value first
         if (wrapper != null && pinned != "" && !wrapper.startsWith(pinned) && !pinned.startsWith(wrapper)) {
             out.add(Finding(Level.WARN, "mise gradle", "pins gradle $gradle, the wrapper is $wrapper", "mise use gradle@$wrapper, or ./gradlew wrapper --gradle-version ${versionNumbers(gradle)}"))
         } else {
@@ -431,22 +428,15 @@ fun applyFix(root: String, fix: Fix, run: (String, List<String>, String) -> Int)
 fun withPluginVersion(text: String, version: String): String? {
     val id = text.indexOf("id(\"$PLUGIN_ID\")")
     if (id < 0) return null
-    val keyword = indexFrom(text, "version", id + 1)
+    val keyword = text.indexOf("version", id + 1)
     if (keyword < 0) return null
-    val open = indexFrom(text, "\"", keyword)
+    val open = text.indexOf("\"", keyword)
     if (open < 0) return null
-    val close = indexFrom(text, "\"", open + 1)
+    val close = text.indexOf("\"", open + 1)
     if (close < 0) return null
     val old = text.substring(open + 1, close)
     val next = if (old.startsWith("v")) normalizeVersion(version) else version.removePrefix("v")
     return text.substring(0, open + 1) + next + text.substring(close)
-}
-
-/** The index of [needle] in [text] at or after [from], -1 when there is none. */
-private fun indexFrom(text: String, needle: String, from: Int): Int {
-    if (from > text.length) return -1
-    val at = text.substring(from).indexOf(needle) // Q468: no indexOf(x, startIndex)
-    return if (at < 0) -1 else at + from
 }
 
 /** `ok` / `info` / `warn` / `FAIL`: the status column of a doctor line. */

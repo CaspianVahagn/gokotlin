@@ -1,0 +1,11 @@
+rootProject.name = "@@NAME@@"
+
+// LOCAL SETUP (gokt init --local-rt): the gokotlin Gradle plugin comes from a checkout of the gokotlin repository, as an included build.
+// This project only builds while @@REPO@@ exists and `./gradlew :cli:installDist` has been run there.
+pluginManagement {
+    includeBuild("@@REPO@@/gradle-plugin")
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}

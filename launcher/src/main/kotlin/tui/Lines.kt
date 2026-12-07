@@ -13,7 +13,7 @@ import go.io.Writer
  * Reading ends at the end of the input: the default is taken, so a prompt never blocks a script.
  */
 class Lines(input: Reader?, private val out: Writer?) {
-    private val scanner: Scanner = newScanner(input)!!
+    private val scanner: Scanner = newScanner(input)
 
     /** Prints one line. */
     fun say(text: String) {

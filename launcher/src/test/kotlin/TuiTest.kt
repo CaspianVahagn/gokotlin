@@ -8,6 +8,7 @@ import gokotlin.tui.Tui
 import gokotlin.tui.Ui
 import gokotlin.tui.UiFlags
 import gokotlin.tui.UiKind
+import gokotlin.tui.abortMessage
 import gokotlin.tui.uiMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -199,8 +200,16 @@ class TuiTest {
     }
 
     @Test
+    fun `Ctrl+C in a spinner or a form is the same user aborted`() {
+        assertEquals("user aborted", abortMessage(RuntimeException("program was killed: program was interrupted")))
+        assertEquals("user aborted", abortMessage(RuntimeException("user aborted")))
+        assertEquals("other", abortMessage(RuntimeException("other")))
+        assertEquals("the form was cancelled", abortMessage(RuntimeException()))
+    }
+
+    @Test
     fun `huh in accessible mode writes the typed values into the holders`() {
-        // a headless run of the real huh fields: accessible mode reads lines from the reader. A copy of the holder (Q457) would leave the defaults.
+        // a headless run of the real huh fields: accessible mode reads lines from the reader. A copy of the holder would leave the defaults.
         val r = accessible(listOf("1", "3", "1", "3", "0", "y", "bad", "bob"))
         val a = form(r.tui)
         val text = r.out.string()

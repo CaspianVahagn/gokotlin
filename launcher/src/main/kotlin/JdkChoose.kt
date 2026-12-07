@@ -97,7 +97,7 @@ fun storeJdk(s: Settings, home: String) {
 fun jdkLines(candidates: List<JdkInfo>, used: String?, userHome: String): List<String> {
     val lines = ArrayList<String>()
     for (j in candidates) {
-        val mark = if (used == j.home) "*" else " " // Q467: the nullable operand first
+        val mark = if (used == j.home) "*" else " "
         val note = if (usable(j)) "" else " - too old, needs JDK $REQUIRED_JAVA"
         lines.add("$mark ${jdkLabel(j, userHome)}$note")
     }

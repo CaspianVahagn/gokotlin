@@ -102,14 +102,9 @@ private fun jdksBelow(parent: String, source: String, accept: (String) -> Boolea
     for (name in listNames(parent)) {
         if (!accept(name)) continue
         val jdk = readJdk(join(parent, name), source) ?: continue
-        found.add(jdk) // Q467: no add(index, element), insert by swapping
-        var at = found.size - 1
-        while (at > 0 && newerVersion(found[at].version, found[at - 1].version)) {
-            val above = found[at - 1]
-            found[at - 1] = found[at]
-            found[at] = above
-            at--
-        }
+        var at = found.size
+        while (at > 0 && newerVersion(jdk.version, found[at - 1].version)) at--
+        found.add(at, jdk)
     }
     return found
 }
@@ -231,14 +226,11 @@ fun discoverJdks(s: Settings, env: JdkEnv): List<JdkInfo> {
     all.addAll(jdksBelow(join(env.userHome, ".jdks"), "IntelliJ (~/.jdks)", ::everyName))
     all.addAll(jdksBelow(gradleDir(env), "Gradle toolchain", ::everyName))
     all.addAll(systemJdks(env))
-    val seen = HashMap<String, Boolean>() // Q467: no HashSet
+    val seen = HashSet<String>()
     val unique = ArrayList<JdkInfo>()
     for (j in all) {
         val real = evalSymlinksResult(j.home).getOrNull() ?: j.home
-        if (seen[real] == null) {
-            seen[real] = true
-            unique.add(j)
-        }
+        if (seen.add(real)) unique.add(j)
     }
     return unique
 }

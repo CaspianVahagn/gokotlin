@@ -73,7 +73,6 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	dk := _t2
 	s := rt.NotNil(huh.ThemeBase(dk))
 	pick := lipgloss.LightDark(dk)
-//line src/main/kotlin/tui/Theme.kt:67:9
 	iris := pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
 	love := pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
 	pine := pick(rt.NotNil(lipgloss.Color("#286983")), rt.NotNil(lipgloss.Color("#31748f")))
@@ -123,16 +122,16 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 //line src/main/kotlin/tui/Theme.kt:57:1
 var _ huh.Theme = (*RosePine)(nil)
 
-//line src/main/kotlin/tui/Theme.kt:118:1
+//line src/main/kotlin/tui/Theme.kt:117:1
 type NoColorTheme struct{}
 
-//line src/main/kotlin/tui/Theme.kt:118:1
+//line src/main/kotlin/tui/Theme.kt:117:1
 func NewNoColorTheme() *NoColorTheme {
-//line src/main/kotlin/tui/Theme.kt:118:1
+//line src/main/kotlin/tui/Theme.kt:117:1
 	return &NoColorTheme{}
 }
 
-//line src/main/kotlin/tui/Theme.kt:120:14
+//line src/main/kotlin/tui/Theme.kt:119:14
 func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	s := rt.NotNil(huh.ThemeBase(isDark))
 	f := &s.Focused
@@ -143,5 +142,5 @@ func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	return s
 }
 
-//line src/main/kotlin/tui/Theme.kt:118:1
+//line src/main/kotlin/tui/Theme.kt:117:1
 var _ huh.Theme = (*NoColorTheme)(nil)

@@ -27,6 +27,12 @@ enum class Role { OK, WARNING, ERROR, INFO, ACCENT, MUTED }
 /** A prompt was cancelled (Ctrl+C) or the terminal failed: the form did not complete. */
 class TuiException(message: String) : Exception(message)
 
+/** What a failed huh run says to the user: Ctrl+C is huh's `user aborted` in a form and `program was killed: program was interrupted` in a spinner, both are "user aborted". */
+fun abortMessage(e: Exception): String {
+    val m = e.message ?: return "the form was cancelled"
+    return if (m.contains("interrupted") || m.contains("killed")) "user aborted" else m
+}
+
 /** The groups of a form; fill it with [group]. */
 class FormBuilder {
     /** The groups in the order they were declared. */
@@ -188,16 +194,16 @@ class Tui(
         for (g in builder.groups) {
             val fields = ArrayList<Field>()
             for (item in g.items) fields.add(item.field())
-            groups.add(newGroup(*fields.toTypedArray())!!.title(g.title)!!.description(g.description)!!) // Q456
+            groups.add(newGroup(*fields.toTypedArray()).title(g.title).description(g.description))
         }
-        var form = newForm(*groups.toTypedArray())!!.withTheme(theme())!!.withAccessible(ui.kind == UiKind.ACCESSIBLE)!! // Q456, Q463
-        if (input != null) form = form.withInput(input)!!
-        if (output != null) form = form.withOutput(output)!!
+        var form = newForm(*groups.toTypedArray()).withTheme(theme()).withAccessible(ui.kind == UiKind.ACCESSIBLE) // Q463
+        if (input != null) form = form.withInput(input)
+        if (output != null) form = form.withOutput(output)
         try {
             form.run()
             for (g in builder.groups) for (item in g.items) item.finish()
         } catch (e: Exception) {
-            throw TuiException(e.message ?: "the form was cancelled")
+            throw TuiException(abortMessage(e))
         }
     }
 
@@ -239,16 +245,20 @@ class Tui(
             return
         }
         var failure: Throwable? = null
-        var spinner = newSpinner()!!.title(label)!!.type(dots)!!.withTheme(SpinnerTheme(ui.colors, darkOverride()))!!.withAccessible(ui.kind == UiKind.ACCESSIBLE)!! // Q456, Q463
-        if (output != null) spinner = spinner.withOutput(output)!!
+        var spinner = newSpinner().title(label).type(dots).withTheme(SpinnerTheme(ui.colors, darkOverride())).withAccessible(ui.kind == UiKind.ACCESSIBLE) // Q463
+        if (output != null) spinner = spinner.withOutput(output)
         spinner = spinner.action {
             try {
                 work()
             } catch (e: Throwable) {
                 failure = e
             }
-        }!!
-        spinner.run()
+        }
+        try {
+            spinner.run()
+        } catch (e: Exception) {
+            throw TuiException(abortMessage(e)) // Ctrl+C: the same end as in a form
+        }
         val failed = failure
         if (failed != null) throw failed
     }

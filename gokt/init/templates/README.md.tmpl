@@ -1,0 +1,19 @@
+# @@NAME@@
+
+A gokotlin project: Kotlin sources in `src/main/kotlin`, compiled to Go below `gen/`.
+
+```bash
+./gradlew goktRun               # compile to Go, build and run (arguments: --args="a b")
+./gradlew goktBuild             # compile to Go only
+./gradlew goktSync              # bring the project up to date: stdlib sources, go.* stubs for the IDE, gen/ (run after a version bump or a changed `import go.*`)
+./gradlew goktStubs             # only the go.* stubs the IDE reads
+./gradlew goktDebug --break=Main.kt:5   # headless Delve on 127.0.0.1:2345, attach from the IDE
+```
+
+Project settings (source directory, `bind.transitive`, `bind.extra`) are in `gokt.yaml`; the `gokt` command line and the Gradle tasks read the same file.
+
+Needs: JDK 25 for Gradle, Go 1.26, Delve for debugging (`dlv`); Go and Delve are looked up on PATH.
+
+Open the directory in IntelliJ IDEA (File | Open, import as a Gradle project); the gokotlin IntelliJ plugin runs `goktSync` after each sync, without it run `./gradlew goktSync` once and sync again. Never click "Configure Kotlin in project"; it edits the build files.
+`.run/` has shared run configurations (`goktRun`, `goktDebug`).
+@@SETUP@@

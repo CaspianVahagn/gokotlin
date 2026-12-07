@@ -39,7 +39,7 @@ abstract class Item {
 
 /** A text that is shown, not asked (huh `Note`). */
 class NoteItem(private val title: String, private val body: String) : Item() {
-    override fun field(): Field = newNote()!!.title(title)!!.description(body)!! // Q456
+    override fun field(): Field = newNote().title(title).description(body)
 
     override fun ask(lines: Lines) {
         lines.say(title)
@@ -112,9 +112,7 @@ class SelectItem<T>(
     private val picked = Answer(builder.choices[builder.defaultIndex])
 
     override fun field(): Field {
-        // Q456: every builder method returns X?, hence the !!
-        val sel = newSelect<Choice<T>>()!!.title(title)!!.description(description)!!.options(*optionsOf(builder))!!.filtering(builder.filterable)!!
-        return sel.accessor(picked)!!
+        return newSelect<Choice<T>>().title(title).description(description).options(*optionsOf(builder)).filtering(builder.filterable).accessor(picked)
     }
 
     override fun finish() {
@@ -145,10 +143,7 @@ class MultiSelectItem<T>(
     }
 
     override fun field(): Field {
-        var sel = newMultiSelect<Choice<T>>()!!.title(title)!!.description(description)!! // Q456
-        sel = sel.options(*optionsOf(builder))!!
-        sel = sel.filterable(builder.filterable)!!.limit(builder.maxChosen)!!
-        return sel.accessor(picked)!!
+        return newMultiSelect<Choice<T>>().title(title).description(description).options(*optionsOf(builder)).filterable(builder.filterable).limit(builder.maxChosen).accessor(picked)
     }
 
     override fun finish() {
@@ -172,7 +167,7 @@ class MultiSelectItem<T>(
 
 /** A yes / no question (huh `Confirm`). */
 class ConfirmItem(private val title: String, private val description: String, private val answer: Answer<Boolean>) : Item() {
-    override fun field(): Field = newConfirm()!!.title(title)!!.description(description)!!.value(answer.value)!! // Q456; Value(&answer.value), P-107
+    override fun field(): Field = newConfirm().title(title).description(description).value(answer.value) // Value(&answer.value), P-107
 
     override fun ask(lines: Lines) {
         answer.value = lines.yesNo(title, answer.value)
@@ -215,15 +210,15 @@ class InputItem(
 ) : Item() {
     override fun field(): Field {
         val check = builder.check
-        var input = newInput()!!.title(title)!!.description(description)!!.placeholder(builder.placeholder)!!.password(builder.password)!! // Q456
+        var input = newInput().title(title).description(description).placeholder(builder.placeholder).password(builder.password)
         if (check != null) {
             // Q461: a thrown exception in a validator is a panic of the form, not an error: the validator returns Go's errors.New(message) instead
             input = input.validate { s ->
                 val message = check(s)
                 if (message != null) goError(message) else null
-            }!!
+            }
         }
-        return input.value(answer.value)!! // Value(&answer.value), P-107
+        return input.value(answer.value) // Value(&answer.value), P-107
     }
 
     override fun ask(lines: Lines) {

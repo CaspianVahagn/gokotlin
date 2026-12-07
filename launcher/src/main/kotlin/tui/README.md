@@ -47,16 +47,16 @@ tui.progress(total, "Downloading", "gokt: downloading") { p -> download { done -
 
 `--yes` is separate: every prompt takes its default and shows nothing, whatever the kind.
 
-## Workarounds that carry a Q number
+## Limits that carry a Q number
 
-Each one is a search away from removal when the compiler gap is fixed (`docs/open-questions.md`):
+What stays after the gap tickets (P-103..P-120) fixed the rest: each one is a won't-fix of the compiler or a limit of huh (`docs/open-questions.md`). The builder chains, `Answer<T>`, `&answer.value`, the option spread and the value-receiver style chains of this package are written the way a Go user writes them.
 
 | Q | Where | What |
 |---|---|---|
-| Q456 | every `!!` / `rt.NotNil` in `Fields.kt`, `Tui.kt` | fluent builder methods return `X?` |
-| Q461 | `goError` in `Fields.kt` | a validator returns Go's `errors.New(message)`; a thrown exception would be a panic |
-| Q463 | `runForm`, `withSpinner` | accessible mode: one line per read, colourless theme |
-| Q466 | `withSpinnerResult`, `progressResult` | `Unit` as a type argument of a function type |
+| Q461 | `goError` in `Fields.kt` | a validator returns Go's `errors.New(message)`; a thrown exception would be a panic of the form |
+| Q462 | `progress` in `Tui.kt` | huh has no progress bar: a `\r` line with the Bubbles bar instead of a Bubble Tea program |
+| Q463 | `runForm`, `withSpinner` | accessible mode: one line per read, and huh writes its theme's colours even there, hence the colourless theme |
+| Q466 | `withSpinnerResult`, `progressResult` | `Unit` as a type argument of a function type is unsupported, so a second function |
 
 ## Export
 

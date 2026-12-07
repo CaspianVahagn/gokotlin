@@ -1,4 +1,4 @@
-import go.encoding.base64.stdEncoding
+import go.embed.FS
 import go.io.fs.FileMode
 import go.os.chmod
 import go.os.create
@@ -9,6 +9,8 @@ import go.path.filepath.base
 import go.path.filepath.clean
 import go.path.filepath.dir
 import go.path.filepath.join
+import gokotlin.GoEmbed
+import gokotlin.embedded
 
 /** `gokt init` arguments (a port of cli/.../Init.kt: the same files, the same texts). */
 class InitOptions(
@@ -26,11 +28,12 @@ class InitOptions(
     val mavenLocal: Boolean,
 )
 
-/** The bytes of an embedded file of the scaffold (resources of cli/src/main/resources/init, generated into Resources.kt). */
-private fun resource(path: String): List<Byte> {
-    val chunks = initResourceTable[path] ?: throw GoktException("gokt init: resource init/$path is missing from this gokt")
-    return stdEncoding!!.decodeString(chunks.joinToString(""))
-}
+/** The files of `gokt init` (src/main/resources/init, copied from cli/src/main/resources/init and the Gradle wrapper by scripts/launcher-gen.go). */
+@GoEmbed("init")
+val initFiles: FS = embedded()
+
+/** The bytes of an embedded file of the scaffold, by path below the scaffold. */
+private fun resource(path: String): List<Byte> = initFiles.readFile("init/$path")
 
 private fun template(name: String, vars: List<Pair<String, String>>): String {
     var text = resource("templates/$name").toByteArray().decodeToString()

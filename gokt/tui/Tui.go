@@ -90,131 +90,160 @@ func (t *TuiException) Kind() string {
 	return "TuiException"
 }
 
+//line src/main/kotlin/tui/Tui.kt:31:1
+func AbortMessage(e rt.Exception) string {
+	_t1 := e.Message()
+//line src/main/kotlin/tui/Tui.kt:32:13
+	var _t2 string
+//line src/main/kotlin/tui/Tui.kt:32:13
+	if _t1 == nil {
+//line src/main/kotlin/tui/Tui.kt:32:26
+		return "the form was cancelled"
+	} else {
+//line src/main/kotlin/tui/Tui.kt:32:13
+		_t2 = *_t1
+	}
+//line src/main/kotlin/tui/Tui.kt:32:5
+	m := _t2
+	var _t3 string
+//line src/main/kotlin/tui/Tui.kt:33:16
+	if strings.Contains(m, "interrupted") || strings.Contains(m, "killed") {
+//line src/main/kotlin/tui/Tui.kt:33:67
+		_t3 = "user aborted"
+	} else {
+//line src/main/kotlin/tui/Tui.kt:33:87
+		_t3 = m
+	}
+//line src/main/kotlin/tui/Tui.kt:33:5
+	return _t3
+}
+
+//line src/main/kotlin/tui/Tui.kt:37:1
 type FormBuilder struct {
 	Groups      *[]*GroupBuilder
 	DefaultLine *string
 }
 
-//line src/main/kotlin/tui/Tui.kt:31:1
+//line src/main/kotlin/tui/Tui.kt:37:1
 func NewFormBuilder() *FormBuilder {
-//line src/main/kotlin/tui/Tui.kt:31:1
+//line src/main/kotlin/tui/Tui.kt:37:1
 	f := &FormBuilder{}
-//line src/main/kotlin/tui/Tui.kt:33:5
+//line src/main/kotlin/tui/Tui.kt:39:5
 	f.Groups = &[]*GroupBuilder{}
-//line src/main/kotlin/tui/Tui.kt:36:5
+//line src/main/kotlin/tui/Tui.kt:42:5
 	f.DefaultLine = nil
-//line src/main/kotlin/tui/Tui.kt:31:1
+//line src/main/kotlin/tui/Tui.kt:37:1
 	return f
 }
 
-//line src/main/kotlin/tui/Tui.kt:39:5
+//line src/main/kotlin/tui/Tui.kt:45:5
 func FormBuilder_group[R any](f *FormBuilder, title string, description string, init_ func(*GroupBuilder) R) R {
 	g := NewGroupBuilder(title, description)
 	result := init_(g)
 	_t1 := f.Groups
-//line src/main/kotlin/tui/Tui.kt:42:16
+//line src/main/kotlin/tui/Tui.kt:48:16
 	*_t1 = append(*_t1, g)
 	return result
 }
 
-//line src/main/kotlin/tui/Tui.kt:47:5
+//line src/main/kotlin/tui/Tui.kt:53:5
 func (f *FormBuilder) OnDefault(line string) {
 	f.DefaultLine = rt.Ptr(line)
 }
 
-//line src/main/kotlin/tui/Tui.kt:53:1
+//line src/main/kotlin/tui/Tui.kt:59:1
 type GroupBuilder struct {
 	Title       string
 	Description string
 	Items       *[]Item
 }
 
-//line src/main/kotlin/tui/Tui.kt:53:19
+//line src/main/kotlin/tui/Tui.kt:59:19
 func NewGroupBuilder(title string, description string) *GroupBuilder {
-//line src/main/kotlin/tui/Tui.kt:53:19
+//line src/main/kotlin/tui/Tui.kt:59:19
 	g := &GroupBuilder{Title: title, Description: description}
-//line src/main/kotlin/tui/Tui.kt:60:5
+//line src/main/kotlin/tui/Tui.kt:66:5
 	g.Items = &[]Item{}
-//line src/main/kotlin/tui/Tui.kt:53:19
+//line src/main/kotlin/tui/Tui.kt:59:19
 	return g
 }
 
-//line src/main/kotlin/tui/Tui.kt:63:5
+//line src/main/kotlin/tui/Tui.kt:69:5
 func (g *GroupBuilder) Note(title string, body string) {
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:64:19
+//line src/main/kotlin/tui/Tui.kt:70:19
 	_t2 := NewNoteItem(title, body)
-//line src/main/kotlin/tui/Tui.kt:64:15
+//line src/main/kotlin/tui/Tui.kt:70:15
 	*_t1 = append(*_t1, _t2)
 }
 
-//line src/main/kotlin/tui/Tui.kt:68:5
+//line src/main/kotlin/tui/Tui.kt:74:5
 func GroupBuilder_select[T any](g *GroupBuilder, title string, description string, init_ func(*SelectBuilder[T])) *Answer[T] {
 	builder := NewSelectBuilder[T]()
 	init_(builder)
 	if len(*builder.Choices) == 0 {
-//line src/main/kotlin/tui/Tui.kt:71:40
+//line src/main/kotlin/tui/Tui.kt:77:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr("select \""+title+"\" has no option"), nil))
 	}
-//line src/main/kotlin/tui/Tui.kt:72:9
+//line src/main/kotlin/tui/Tui.kt:78:9
 	answer := NewAnswer((*builder.Choices)[builder.DefaultIndex].Value)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:73:19
+//line src/main/kotlin/tui/Tui.kt:79:19
 	_t2 := NewSelectItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:73:15
+//line src/main/kotlin/tui/Tui.kt:79:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
-//line src/main/kotlin/tui/Tui.kt:78:5
+//line src/main/kotlin/tui/Tui.kt:84:5
 func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description string, init_ func(*SelectBuilder[T])) *Answer[[]T] {
 	builder := NewSelectBuilder[T]()
 	init_(builder)
 	if len(*builder.Choices) == 0 {
-//line src/main/kotlin/tui/Tui.kt:81:40
+//line src/main/kotlin/tui/Tui.kt:87:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr("multiSelect \""+title+"\" has no option"), nil))
 	}
-//line src/main/kotlin/tui/Tui.kt:82:9
+//line src/main/kotlin/tui/Tui.kt:88:9
 	first := &[]T{}
 	for _, i := range *builder.Defaults {
-//line src/main/kotlin/tui/Tui.kt:83:43
+//line src/main/kotlin/tui/Tui.kt:89:43
 		*first = append(*first, (*builder.Choices)[i].Value)
 	}
-//line src/main/kotlin/tui/Tui.kt:84:9
+//line src/main/kotlin/tui/Tui.kt:90:9
 	answer := NewAnswer[[]T](*first)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:85:19
+//line src/main/kotlin/tui/Tui.kt:91:19
 	_t2 := NewMultiSelectItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:85:15
+//line src/main/kotlin/tui/Tui.kt:91:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
-//line src/main/kotlin/tui/Tui.kt:90:5
+//line src/main/kotlin/tui/Tui.kt:96:5
 func (g *GroupBuilder) Confirm(title string, default_ bool, description string) *Answer[bool] {
 	answer := NewAnswer(default_)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:92:19
+//line src/main/kotlin/tui/Tui.kt:98:19
 	_t2 := NewConfirmItem(title, description, answer)
-//line src/main/kotlin/tui/Tui.kt:92:15
+//line src/main/kotlin/tui/Tui.kt:98:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
-//line src/main/kotlin/tui/Tui.kt:97:5
+//line src/main/kotlin/tui/Tui.kt:103:5
 func (g *GroupBuilder) Input(title string, default_ string, description string, init_ func(*InputBuilder)) *Answer[string] {
 	builder := NewInputBuilder()
 	init_(builder)
 	answer := NewAnswer(default_)
 	_t1 := g.Items
-//line src/main/kotlin/tui/Tui.kt:101:19
+//line src/main/kotlin/tui/Tui.kt:107:19
 	_t2 := NewInputItem(title, description, builder, answer)
-//line src/main/kotlin/tui/Tui.kt:101:15
+//line src/main/kotlin/tui/Tui.kt:107:15
 	*_t1 = append(*_t1, _t2)
 	return answer
 }
 
-//line src/main/kotlin/tui/Tui.kt:113:1
+//line src/main/kotlin/tui/Tui.kt:119:1
 type Tui struct {
 	Ui     *Ui
 	Env    map[string]string
@@ -223,439 +252,447 @@ type Tui struct {
 	lines_ *rt.Lazy[*Lines]
 }
 
-//line src/main/kotlin/tui/Tui.kt:113:10
+//line src/main/kotlin/tui/Tui.kt:119:10
 func NewTui(ui *Ui, env map[string]string, input io.Reader, output io.Writer) *Tui {
-//line src/main/kotlin/tui/Tui.kt:113:10
+//line src/main/kotlin/tui/Tui.kt:119:10
 	t := &Tui{Ui: ui, Env: env, input: input, output: output}
-//line src/main/kotlin/tui/Tui.kt:129:13
+//line src/main/kotlin/tui/Tui.kt:135:13
 	t.lines_ = rt.NewLazy(func() *Lines {
-//line src/main/kotlin/tui/Tui.kt:129:46
+//line src/main/kotlin/tui/Tui.kt:135:46
 		_t1 := t.input
-//line src/main/kotlin/tui/Tui.kt:129:46
+//line src/main/kotlin/tui/Tui.kt:135:46
 		var _t2 io.Reader
-//line src/main/kotlin/tui/Tui.kt:129:46
+//line src/main/kotlin/tui/Tui.kt:135:46
 		if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:129:55
+//line src/main/kotlin/tui/Tui.kt:135:55
 			_t2 = rt.IfaceOrNil[io.Reader](os.Stdin)
 		} else {
-//line src/main/kotlin/tui/Tui.kt:129:46
+//line src/main/kotlin/tui/Tui.kt:135:46
 			_t2 = _t1
 		}
-//line src/main/kotlin/tui/Tui.kt:129:62
+//line src/main/kotlin/tui/Tui.kt:135:62
 		_t3 := t.output
-//line src/main/kotlin/tui/Tui.kt:129:62
+//line src/main/kotlin/tui/Tui.kt:135:62
 		var _t4 io.Writer
-//line src/main/kotlin/tui/Tui.kt:129:62
+//line src/main/kotlin/tui/Tui.kt:135:62
 		if _t3 == nil {
-//line src/main/kotlin/tui/Tui.kt:129:72
+//line src/main/kotlin/tui/Tui.kt:135:72
 			_t4 = rt.IfaceOrNil[io.Writer](os.Stdout)
 		} else {
-//line src/main/kotlin/tui/Tui.kt:129:62
+//line src/main/kotlin/tui/Tui.kt:135:62
 			_t4 = _t3
 		}
-//line src/main/kotlin/tui/Tui.kt:129:79
+//line src/main/kotlin/tui/Tui.kt:135:79
 		return NewLines(_t2, _t4)
 	})
-//line src/main/kotlin/tui/Tui.kt:113:10
+//line src/main/kotlin/tui/Tui.kt:119:10
 	return t
 }
 
-//line src/main/kotlin/tui/Tui.kt:129:13
+//line src/main/kotlin/tui/Tui.kt:135:13
 func (t *Tui) lines() *Lines {
-//line src/main/kotlin/tui/Tui.kt:129:33
+//line src/main/kotlin/tui/Tui.kt:135:33
 	return t.lines_.Get()
 }
 
-//line src/main/kotlin/tui/Tui.kt:131:13
+//line src/main/kotlin/tui/Tui.kt:137:13
 func (t *Tui) writer() io.Writer {
-//line src/main/kotlin/tui/Tui.kt:131:37
+//line src/main/kotlin/tui/Tui.kt:137:37
 	_t1 := t.output
-//line src/main/kotlin/tui/Tui.kt:131:37
+//line src/main/kotlin/tui/Tui.kt:137:37
 	var _t2 io.Writer
-//line src/main/kotlin/tui/Tui.kt:131:37
+//line src/main/kotlin/tui/Tui.kt:137:37
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:131:47
+//line src/main/kotlin/tui/Tui.kt:137:47
 		_t2 = rt.IfaceOrNil[io.Writer](os.Stdout)
 	} else {
-//line src/main/kotlin/tui/Tui.kt:131:37
+//line src/main/kotlin/tui/Tui.kt:137:37
 		_t2 = _t1
 	}
-//line src/main/kotlin/tui/Tui.kt:131:53
+//line src/main/kotlin/tui/Tui.kt:137:53
 	return _t2
 }
 
-//line src/main/kotlin/tui/Tui.kt:133:13
+//line src/main/kotlin/tui/Tui.kt:139:13
 func (t *Tui) theme() huh.Theme {
-//line src/main/kotlin/tui/Tui.kt:133:34
+//line src/main/kotlin/tui/Tui.kt:139:34
 	var _t1 huh.Theme
-//line src/main/kotlin/tui/Tui.kt:133:38
+//line src/main/kotlin/tui/Tui.kt:139:38
 	if !t.Ui.Colors {
-//line src/main/kotlin/tui/Tui.kt:133:50
+//line src/main/kotlin/tui/Tui.kt:139:50
 		_t1 = NewNoColorTheme()
 	} else {
-//line src/main/kotlin/tui/Tui.kt:133:70
+//line src/main/kotlin/tui/Tui.kt:139:70
 		_t1 = NewRosePine(t.darkOverride())
 	}
-//line src/main/kotlin/tui/Tui.kt:133:94
+//line src/main/kotlin/tui/Tui.kt:139:94
 	return _t1
 }
 
-//line src/main/kotlin/tui/Tui.kt:135:13
+//line src/main/kotlin/tui/Tui.kt:141:13
 func (t *Tui) darkOverride() *bool {
 	_t1 := rt.Lookup(t.Env, "GOKT_THEME")
-//line src/main/kotlin/tui/Tui.kt:136:20
+//line src/main/kotlin/tui/Tui.kt:142:20
 	var _t2 string
-//line src/main/kotlin/tui/Tui.kt:136:20
+//line src/main/kotlin/tui/Tui.kt:142:20
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:136:41
+//line src/main/kotlin/tui/Tui.kt:142:41
 		_t2 = ""
 	} else {
-//line src/main/kotlin/tui/Tui.kt:136:20
+//line src/main/kotlin/tui/Tui.kt:142:20
 		_t2 = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:136:9
+//line src/main/kotlin/tui/Tui.kt:142:9
 	name := _t2
 	var _t3 *bool
-//line src/main/kotlin/tui/Tui.kt:137:20
+//line src/main/kotlin/tui/Tui.kt:143:20
 	if name == "dark" {
-//line src/main/kotlin/tui/Tui.kt:137:36
+//line src/main/kotlin/tui/Tui.kt:143:36
 		_t3 = rt.Ptr(true)
 	} else if name == "light" {
-//line src/main/kotlin/tui/Tui.kt:137:67
+//line src/main/kotlin/tui/Tui.kt:143:67
 		_t3 = rt.Ptr(false)
 	} else {
-//line src/main/kotlin/tui/Tui.kt:137:78
+//line src/main/kotlin/tui/Tui.kt:143:78
 		_t3 = nil
 	}
-//line src/main/kotlin/tui/Tui.kt:137:9
+//line src/main/kotlin/tui/Tui.kt:143:9
 	return _t3
 }
 
-//line src/main/kotlin/tui/Tui.kt:144:5
+//line src/main/kotlin/tui/Tui.kt:150:5
 func (t *Tui) Paint(role Role, text string) string {
 	if !t.Ui.Colors {
-//line src/main/kotlin/tui/Tui.kt:145:25
+//line src/main/kotlin/tui/Tui.kt:151:25
 		return text
 	}
-//line src/main/kotlin/tui/Tui.kt:146:30
+//line src/main/kotlin/tui/Tui.kt:152:30
 	_t1 := t.darkOverride()
-//line src/main/kotlin/tui/Tui.kt:146:30
+//line src/main/kotlin/tui/Tui.kt:152:30
 	var _t2 bool
-//line src/main/kotlin/tui/Tui.kt:146:30
+//line src/main/kotlin/tui/Tui.kt:152:30
 	if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:146:48
+//line src/main/kotlin/tui/Tui.kt:152:48
 		_t2 = true
 	} else {
-//line src/main/kotlin/tui/Tui.kt:146:30
+//line src/main/kotlin/tui/Tui.kt:152:30
 		_t2 = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:146:9
+//line src/main/kotlin/tui/Tui.kt:152:9
 	pick := lipgloss.LightDark(_t2)
 	var _t3 color.Color
-//line src/main/kotlin/tui/Tui.kt:147:20
+//line src/main/kotlin/tui/Tui.kt:153:20
 	switch role {
 	case RoleOk:
-//line src/main/kotlin/tui/Tui.kt:148:24
+//line src/main/kotlin/tui/Tui.kt:154:24
 		_t3 = pick(rt.NotNil(lipgloss.Color("#286983")), rt.NotNil(lipgloss.Color("#31748f")))
 	case RoleWarning:
-//line src/main/kotlin/tui/Tui.kt:149:29
+//line src/main/kotlin/tui/Tui.kt:155:29
 		_t3 = pick(rt.NotNil(lipgloss.Color("#ea9d34")), rt.NotNil(lipgloss.Color("#f6c177")))
 	case RoleError:
-//line src/main/kotlin/tui/Tui.kt:150:27
+//line src/main/kotlin/tui/Tui.kt:156:27
 		_t3 = pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
 	case RoleInfo:
-//line src/main/kotlin/tui/Tui.kt:151:26
+//line src/main/kotlin/tui/Tui.kt:157:26
 		_t3 = pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8")))
 	case RoleAccent:
-//line src/main/kotlin/tui/Tui.kt:152:28
+//line src/main/kotlin/tui/Tui.kt:158:28
 		_t3 = pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
 	default:
-//line src/main/kotlin/tui/Tui.kt:153:27
+//line src/main/kotlin/tui/Tui.kt:159:27
 		_t3 = pick(rt.NotNil(lipgloss.Color("#9893a5")), rt.NotNil(lipgloss.Color("#6e6a86")))
 	}
-//line src/main/kotlin/tui/Tui.kt:147:9
+//line src/main/kotlin/tui/Tui.kt:153:9
 	tone := _t3
-//line src/main/kotlin/tui/Tui.kt:155:9
+//line src/main/kotlin/tui/Tui.kt:161:9
 	style := rt.Ptr(lipgloss.NewStyle().Foreground(tone))
 	return style.Render(text)
 }
 
-//line src/main/kotlin/tui/Tui.kt:160:5
+//line src/main/kotlin/tui/Tui.kt:166:5
 func (t *Tui) Say(text string) {
 	rt.Must(fmt.Fprintln(t.writer(), text))
 }
 
-//line src/main/kotlin/tui/Tui.kt:169:5
+//line src/main/kotlin/tui/Tui.kt:175:5
 func Tui_form[R any](t *Tui, init_ func(*FormBuilder) R) R {
 	builder := NewFormBuilder()
 	result := init_(builder)
 	if t.Ui.Yes || t.Ui.Kind == UiKindPlain && !t.Ui.LinePrompts {
 		line := builder.DefaultLine
 		if line != nil {
-//line src/main/kotlin/tui/Tui.kt:174:31
+//line src/main/kotlin/tui/Tui.kt:180:31
 			t.Say(*line)
 		}
 	} else if t.Ui.Kind == UiKindPlain {
-//line src/main/kotlin/tui/Tui.kt:176:13
+//line src/main/kotlin/tui/Tui.kt:182:13
 		for _, g := range *builder.Groups {
 			if len(g.Title) != 0 {
-//line src/main/kotlin/tui/Tui.kt:177:49
+//line src/main/kotlin/tui/Tui.kt:183:49
 				t.lines().Say(g.Title)
 			}
-//line src/main/kotlin/tui/Tui.kt:178:17
+//line src/main/kotlin/tui/Tui.kt:184:17
 			for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:178:44
+//line src/main/kotlin/tui/Tui.kt:184:44
 				item.Ask(t.lines())
 			}
 		}
 	} else {
-//line src/main/kotlin/tui/Tui.kt:181:13
+//line src/main/kotlin/tui/Tui.kt:187:13
 		t.runForm(builder)
 	}
 	return result
 }
 
-//line src/main/kotlin/tui/Tui.kt:186:13
+//line src/main/kotlin/tui/Tui.kt:192:13
 func (t *Tui) runForm(builder *FormBuilder) {
 	groups := []*huh.Group{}
 	for _, g := range *builder.Groups {
 		fields := []huh.Field{}
 		for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:190:42
+//line src/main/kotlin/tui/Tui.kt:196:42
 			fields = append(fields, item.Field())
 		}
-//line src/main/kotlin/tui/Tui.kt:191:20
-		groups = append(groups, rt.NotNil(rt.NotNil(rt.NotNil(huh.NewGroup(slices.Clone(fields)...)).Title(g.Title)).Description(g.Description)))
+//line src/main/kotlin/tui/Tui.kt:197:20
+		groups = append(groups, huh.NewGroup(slices.Clone(fields)...).Title(g.Title).Description(g.Description))
 	}
-	form := rt.NotNil(rt.NotNil(rt.NotNil(huh.NewForm(slices.Clone(groups)...)).WithTheme(t.theme())).WithAccessible(t.Ui.Kind == UiKindAccessible))
+	form := huh.NewForm(slices.Clone(groups)...).WithTheme(t.theme()).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.input != nil {
-//line src/main/kotlin/tui/Tui.kt:194:28
-		form = rt.NotNil(form.WithInput(t.input))
+//line src/main/kotlin/tui/Tui.kt:200:28
+		form = form.WithInput(t.input)
 	}
-//line src/main/kotlin/tui/Tui.kt:195:13
+//line src/main/kotlin/tui/Tui.kt:201:13
 	if t.output != nil {
-//line src/main/kotlin/tui/Tui.kt:195:29
-		form = rt.NotNil(form.WithOutput(t.output))
+//line src/main/kotlin/tui/Tui.kt:201:29
+		form = form.WithOutput(t.output)
 	}
-//line src/main/kotlin/tui/Tui.kt:196:9
+//line src/main/kotlin/tui/Tui.kt:202:9
 	func() {
-//line src/main/kotlin/tui/Tui.kt:196:9
+//line src/main/kotlin/tui/Tui.kt:202:9
 		defer func() {
-//line src/main/kotlin/tui/Tui.kt:196:9
-			if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/tui/Tui.kt:196:9
-				switch e := rt.ToThrowable(_t3).(type) {
+//line src/main/kotlin/tui/Tui.kt:202:9
+			if _t1 := recover(); _t1 != nil {
+//line src/main/kotlin/tui/Tui.kt:202:9
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.Exception:
-//line src/main/kotlin/tui/Tui.kt:200:32
-					_t1 := e.Message()
-//line src/main/kotlin/tui/Tui.kt:200:32
-					var _t2 string
-//line src/main/kotlin/tui/Tui.kt:200:32
-					if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:200:45
-						_t2 = "the form was cancelled"
-					} else {
-//line src/main/kotlin/tui/Tui.kt:200:32
-						_t2 = *_t1
-					}
-//line src/main/kotlin/tui/Tui.kt:200:13
-					panic(NewTuiException(_t2))
+//line src/main/kotlin/tui/Tui.kt:206:13
+					panic(NewTuiException(AbortMessage(e)))
 				default:
-//line src/main/kotlin/tui/Tui.kt:196:9
-					panic(_t3)
+//line src/main/kotlin/tui/Tui.kt:202:9
+					panic(_t1)
 				}
 			}
-//line src/main/kotlin/tui/Tui.kt:196:9
+//line src/main/kotlin/tui/Tui.kt:202:9
 		}()
 		rt.Check(form.Run())
 		for _, g := range *builder.Groups {
-//line src/main/kotlin/tui/Tui.kt:198:39
+//line src/main/kotlin/tui/Tui.kt:204:39
 			for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:198:66
+//line src/main/kotlin/tui/Tui.kt:204:66
 				item.Finish()
 			}
 		}
-//line src/main/kotlin/tui/Tui.kt:196:9
+//line src/main/kotlin/tui/Tui.kt:202:9
 	}()
 }
 
-//line src/main/kotlin/tui/Tui.kt:205:5
+//line src/main/kotlin/tui/Tui.kt:211:5
 func Tui_select[T any](t *Tui, title string, onDefault *string, init_ func(*SelectBuilder[T])) T {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[T] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:207:36
+//line src/main/kotlin/tui/Tui.kt:213:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:208:46
+//line src/main/kotlin/tui/Tui.kt:214:46
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[T] {
-//line src/main/kotlin/tui/Tui.kt:208:44
+//line src/main/kotlin/tui/Tui.kt:214:44
 			return GroupBuilder_select(_this1, title, "", init_)
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:210:9
+//line src/main/kotlin/tui/Tui.kt:216:9
 	return answer.Value
 }
 
-//line src/main/kotlin/tui/Tui.kt:214:5
+//line src/main/kotlin/tui/Tui.kt:220:5
 func (t *Tui) Confirm(title string, default_ bool, onDefault *string) bool {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[bool] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:216:36
+//line src/main/kotlin/tui/Tui.kt:222:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:217:46
+//line src/main/kotlin/tui/Tui.kt:223:46
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[bool] {
-//line src/main/kotlin/tui/Tui.kt:217:44
+//line src/main/kotlin/tui/Tui.kt:223:44
 			return _this1.Confirm(title, default_, "")
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:219:9
+//line src/main/kotlin/tui/Tui.kt:225:9
 	return answer.Value
 }
 
-//line src/main/kotlin/tui/Tui.kt:223:5
+//line src/main/kotlin/tui/Tui.kt:229:5
 func (t *Tui) Input(title string, default_ string, onDefault *string, init_ func(*InputBuilder)) string {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[string] {
 		if onDefault != nil {
-//line src/main/kotlin/tui/Tui.kt:225:36
+//line src/main/kotlin/tui/Tui.kt:231:36
 			this.OnDefault(*onDefault)
 		}
-//line src/main/kotlin/tui/Tui.kt:226:54
+//line src/main/kotlin/tui/Tui.kt:232:54
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[string] {
-//line src/main/kotlin/tui/Tui.kt:226:52
+//line src/main/kotlin/tui/Tui.kt:232:52
 			return _this1.Input(title, default_, "", init_)
 		})
 	})
-//line src/main/kotlin/tui/Tui.kt:228:9
+//line src/main/kotlin/tui/Tui.kt:234:9
 	return answer.Value
 }
 
-//line src/main/kotlin/tui/Tui.kt:235:5
+//line src/main/kotlin/tui/Tui.kt:241:5
 func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	if t.Ui.Kind == UiKindPlain {
 		if plainLine != nil {
-//line src/main/kotlin/tui/Tui.kt:237:36
+//line src/main/kotlin/tui/Tui.kt:243:36
 			t.Say(*plainLine)
 		}
-//line src/main/kotlin/tui/Tui.kt:238:13
+//line src/main/kotlin/tui/Tui.kt:244:13
 		work()
 		return
 	}
 	var failure rt.Throwable = nil
-	_t1 := rt.NotNil(rt.NotNil(rt.NotNil(spinner.New()).Title(label)).Type(*&spinner.Dots))
-//line src/main/kotlin/tui/Tui.kt:242:9
-	spinner_ := rt.NotNil(rt.NotNil(_t1.WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride()))).WithAccessible(t.Ui.Kind == UiKindAccessible))
+	_t1 := spinner.New().Title(label).Type(*&spinner.Dots)
+//line src/main/kotlin/tui/Tui.kt:248:9
+	spinner_ := _t1.WithTheme(NewSpinnerTheme(t.Ui.Colors, t.darkOverride())).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.output != nil {
-//line src/main/kotlin/tui/Tui.kt:243:29
-		spinner_ = rt.NotNil(spinner_.WithOutput(t.output))
+//line src/main/kotlin/tui/Tui.kt:249:29
+		spinner_ = spinner_.WithOutput(t.output)
 	}
-//line src/main/kotlin/tui/Tui.kt:244:9
-	spinner_ = rt.NotNil(spinner_.Action(func() {
+//line src/main/kotlin/tui/Tui.kt:250:9
+	spinner_ = spinner_.Action(func() {
 		func() {
-//line src/main/kotlin/tui/Tui.kt:245:13
+//line src/main/kotlin/tui/Tui.kt:251:13
 			defer func() {
-//line src/main/kotlin/tui/Tui.kt:245:13
+//line src/main/kotlin/tui/Tui.kt:251:13
 				if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/tui/Tui.kt:245:13
+//line src/main/kotlin/tui/Tui.kt:251:13
 					switch e := rt.ToThrowable(_t2).(type) {
 					case rt.Throwable:
-//line src/main/kotlin/tui/Tui.kt:248:17
+//line src/main/kotlin/tui/Tui.kt:254:17
 						failure = e
 					}
 				}
-//line src/main/kotlin/tui/Tui.kt:245:13
+//line src/main/kotlin/tui/Tui.kt:251:13
 			}()
 			work()
-//line src/main/kotlin/tui/Tui.kt:245:13
+//line src/main/kotlin/tui/Tui.kt:251:13
 		}()
-	}))
-//line src/main/kotlin/tui/Tui.kt:251:17
-	rt.Check(spinner_.Run())
+	})
+//line src/main/kotlin/tui/Tui.kt:257:9
+	func() {
+//line src/main/kotlin/tui/Tui.kt:257:9
+		defer func() {
+//line src/main/kotlin/tui/Tui.kt:257:9
+			if _t2 := recover(); _t2 != nil {
+//line src/main/kotlin/tui/Tui.kt:257:9
+				switch e := rt.ToThrowable(_t2).(type) {
+				case rt.Exception:
+//line src/main/kotlin/tui/Tui.kt:260:13
+					panic(NewTuiException(AbortMessage(e)))
+				default:
+//line src/main/kotlin/tui/Tui.kt:257:9
+					panic(_t2)
+				}
+			}
+//line src/main/kotlin/tui/Tui.kt:257:9
+		}()
+		rt.Check(spinner_.Run())
+//line src/main/kotlin/tui/Tui.kt:257:9
+	}()
+//line src/main/kotlin/tui/Tui.kt:262:9
 	failed := failure
 	if failed != nil {
-//line src/main/kotlin/tui/Tui.kt:253:29
+//line src/main/kotlin/tui/Tui.kt:263:29
 		panic(failed)
 	}
 }
 
-//line src/main/kotlin/tui/Tui.kt:257:5
+//line src/main/kotlin/tui/Tui.kt:267:5
 func Tui_withSpinnerResult[T any](t *Tui, label string, plainLine *string, work func() T) T {
 	box := []T{}
 	t.WithSpinner(label, plainLine, func() {
-//line src/main/kotlin/tui/Tui.kt:259:45
+//line src/main/kotlin/tui/Tui.kt:269:45
 		box = append(box, work())
 	})
-//line src/main/kotlin/tui/Tui.kt:260:9
+//line src/main/kotlin/tui/Tui.kt:270:9
 	return box[0]
 }
 
-//line src/main/kotlin/tui/Tui.kt:267:5
+//line src/main/kotlin/tui/Tui.kt:277:5
 func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*Progress)) {
 	if t.Ui.Kind != UiKindFull {
 		if plainLine != nil {
-//line src/main/kotlin/tui/Tui.kt:269:36
+//line src/main/kotlin/tui/Tui.kt:279:36
 			t.Say(*plainLine)
 		}
-//line src/main/kotlin/tui/Tui.kt:270:13
+//line src/main/kotlin/tui/Tui.kt:280:13
 		work(NewProgress(false, nil, total, label, t.writer()))
 		return
 	}
 	var _t1 *progress.Model
-//line src/main/kotlin/tui/Tui.kt:273:23
+//line src/main/kotlin/tui/Tui.kt:283:23
 	if t.Ui.Colors {
 		_t2 := t.darkOverride()
-//line src/main/kotlin/tui/Tui.kt:274:34
+//line src/main/kotlin/tui/Tui.kt:284:34
 		var _t3 bool
-//line src/main/kotlin/tui/Tui.kt:274:34
+//line src/main/kotlin/tui/Tui.kt:284:34
 		if _t2 == nil {
-//line src/main/kotlin/tui/Tui.kt:274:52
+//line src/main/kotlin/tui/Tui.kt:284:52
 			_t3 = true
 		} else {
-//line src/main/kotlin/tui/Tui.kt:274:34
+//line src/main/kotlin/tui/Tui.kt:284:34
 			_t3 = *_t2
 		}
-//line src/main/kotlin/tui/Tui.kt:274:13
+//line src/main/kotlin/tui/Tui.kt:284:13
 		pick := lipgloss.LightDark(_t3)
 		_t1 = rt.Ptr(progress.New(progress.WithWidth(30), progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8"))))))
 	} else {
 		_t1 = nil
 	}
-//line src/main/kotlin/tui/Tui.kt:273:9
+//line src/main/kotlin/tui/Tui.kt:283:9
 	bar := _t1
-//line src/main/kotlin/tui/Tui.kt:279:9
+//line src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
 	func() {
-//line src/main/kotlin/tui/Tui.kt:280:9
+//line src/main/kotlin/tui/Tui.kt:290:9
 		defer func() {
-//line src/main/kotlin/tui/Tui.kt:283:15
+//line src/main/kotlin/tui/Tui.kt:293:15
 			p.Finish()
-//line src/main/kotlin/tui/Tui.kt:280:9
+//line src/main/kotlin/tui/Tui.kt:290:9
 		}()
 		work(p)
-//line src/main/kotlin/tui/Tui.kt:280:9
+//line src/main/kotlin/tui/Tui.kt:290:9
 	}()
 }
 
-//line src/main/kotlin/tui/Tui.kt:288:5
+//line src/main/kotlin/tui/Tui.kt:298:5
 func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *string, work func(*Progress) T) T {
 	box := []T{}
 	t.Progress(total, label, plainLine, func(it *Progress) {
-//line src/main/kotlin/tui/Tui.kt:290:49
+//line src/main/kotlin/tui/Tui.kt:300:49
 		box = append(box, work(it))
 	})
-//line src/main/kotlin/tui/Tui.kt:291:9
+//line src/main/kotlin/tui/Tui.kt:301:9
 	return box[0]
 }
 
-//line src/main/kotlin/tui/Tui.kt:123:9
+//line src/main/kotlin/tui/Tui.kt:129:9
 func TuiProcess(flags *UiFlags, out *os.File) *Tui {
 	env := ProcessEnv()
 	_t1 := ProcessStream(os.Stdin)
-//line src/main/kotlin/tui/Tui.kt:125:13
+//line src/main/kotlin/tui/Tui.kt:131:13
 	return NewTui(UiMode(env, _t1, ProcessStream(out), flags), env, nil, rt.IfaceOrNil[io.Writer](out))
 }
 
-//line src/main/kotlin/tui/Tui.kt:296:1
+//line src/main/kotlin/tui/Tui.kt:306:1
 type Progress struct {
 	draw   bool
 	bar    *progress.Model
@@ -667,103 +704,103 @@ type Progress struct {
 	active bool
 }
 
-//line src/main/kotlin/tui/Tui.kt:296:15
+//line src/main/kotlin/tui/Tui.kt:306:15
 func NewProgress(draw bool, bar *progress.Model, total int64, label string, out io.Writer) *Progress {
-//line src/main/kotlin/tui/Tui.kt:296:15
+//line src/main/kotlin/tui/Tui.kt:306:15
 	return &Progress{draw: draw, bar: bar, total: total, label: label, out: out, done: 0, drawn: -1, active: false}
 }
 
-//line src/main/kotlin/tui/Tui.kt:308:5
+//line src/main/kotlin/tui/Tui.kt:318:5
 func (p *Progress) Set(units int64) {
 	var _t1 int64
-//line src/main/kotlin/tui/Tui.kt:309:20
+//line src/main/kotlin/tui/Tui.kt:319:20
 	if units > p.total {
-//line src/main/kotlin/tui/Tui.kt:309:35
+//line src/main/kotlin/tui/Tui.kt:319:35
 		_t1 = p.total
 	} else {
-//line src/main/kotlin/tui/Tui.kt:309:46
+//line src/main/kotlin/tui/Tui.kt:319:46
 		_t1 = units
 	}
-//line src/main/kotlin/tui/Tui.kt:309:9
+//line src/main/kotlin/tui/Tui.kt:319:9
 	p.done = _t1
 	if !p.draw {
-//line src/main/kotlin/tui/Tui.kt:310:20
+//line src/main/kotlin/tui/Tui.kt:320:20
 		return
 	}
-//line src/main/kotlin/tui/Tui.kt:311:23
+//line src/main/kotlin/tui/Tui.kt:321:23
 	var _t2 int
-//line src/main/kotlin/tui/Tui.kt:311:27
+//line src/main/kotlin/tui/Tui.kt:321:27
 	if p.total <= 0 {
-//line src/main/kotlin/tui/Tui.kt:311:40
+//line src/main/kotlin/tui/Tui.kt:321:40
 		_t2 = 100
 	} else {
-//line src/main/kotlin/tui/Tui.kt:311:71
+//line src/main/kotlin/tui/Tui.kt:321:71
 		_t2 = int(p.done * 100 / p.total)
 	}
-//line src/main/kotlin/tui/Tui.kt:311:9
+//line src/main/kotlin/tui/Tui.kt:321:9
 	percent := _t2
 	if percent == p.drawn {
-//line src/main/kotlin/tui/Tui.kt:312:31
+//line src/main/kotlin/tui/Tui.kt:322:31
 		return
 	}
-//line src/main/kotlin/tui/Tui.kt:313:9
+//line src/main/kotlin/tui/Tui.kt:323:9
 	p.drawn = percent
 	p.active = true
 	rt.Must(fmt.Fprint(p.out, "\r"+p.label+"  "+p.view(percent)))
 }
 
-//line src/main/kotlin/tui/Tui.kt:319:5
+//line src/main/kotlin/tui/Tui.kt:329:5
 func (p *Progress) Advance(units int64) {
 	p.Set(p.done + units)
 }
 
-//line src/main/kotlin/tui/Tui.kt:324:13
+//line src/main/kotlin/tui/Tui.kt:334:13
 func (p *Progress) view(percent int) string {
 	if p.bar != nil {
-//line src/main/kotlin/tui/Tui.kt:325:26
+//line src/main/kotlin/tui/Tui.kt:335:26
 		return p.bar.ViewAs(float64(percent) / 100.0)
 	}
-//line src/main/kotlin/tui/Tui.kt:326:9
+//line src/main/kotlin/tui/Tui.kt:336:9
 	filled := percent * 30 / 100
 	return "[" + strings.Repeat("#", filled) + strings.Repeat("-", 30-filled) + "] " + strconv.Itoa(percent) + "%"
 }
 
-//line src/main/kotlin/tui/Tui.kt:331:5
+//line src/main/kotlin/tui/Tui.kt:341:5
 func (p *Progress) Finish() {
 	if p.active {
-//line src/main/kotlin/tui/Tui.kt:332:21
+//line src/main/kotlin/tui/Tui.kt:342:21
 		rt.Must(fmt.Fprintln(p.out))
 	}
 }
 
-//line src/main/kotlin/tui/Tui.kt:337:1
+//line src/main/kotlin/tui/Tui.kt:347:1
 type SpinnerTheme struct {
 	colors bool
 	dark   *bool
 }
 
-//line src/main/kotlin/tui/Tui.kt:337:19
+//line src/main/kotlin/tui/Tui.kt:347:19
 func NewSpinnerTheme(colors bool, dark *bool) *SpinnerTheme {
-//line src/main/kotlin/tui/Tui.kt:337:19
+//line src/main/kotlin/tui/Tui.kt:347:19
 	return &SpinnerTheme{colors: colors, dark: dark}
 }
 
-//line src/main/kotlin/tui/Tui.kt:339:14
+//line src/main/kotlin/tui/Tui.kt:349:14
 func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 	s_ := &spinner.Styles{}
 	if s.colors {
 		_t1 := s.dark
-//line src/main/kotlin/tui/Tui.kt:342:34
+//line src/main/kotlin/tui/Tui.kt:352:34
 		var _t2 bool
-//line src/main/kotlin/tui/Tui.kt:342:34
+//line src/main/kotlin/tui/Tui.kt:352:34
 		if _t1 == nil {
-//line src/main/kotlin/tui/Tui.kt:342:42
+//line src/main/kotlin/tui/Tui.kt:352:42
 			_t2 = isDark
 		} else {
-//line src/main/kotlin/tui/Tui.kt:342:34
+//line src/main/kotlin/tui/Tui.kt:352:34
 			_t2 = *_t1
 		}
-//line src/main/kotlin/tui/Tui.kt:342:13
+//line src/main/kotlin/tui/Tui.kt:352:13
 		pick := lipgloss.LightDark(_t2)
 		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))))
 		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4"))))
@@ -771,5 +808,5 @@ func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 	return s_
 }
 
-//line src/main/kotlin/tui/Tui.kt:337:1
+//line src/main/kotlin/tui/Tui.kt:347:1
 var _ spinner.Theme = (*SpinnerTheme)(nil)

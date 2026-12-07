@@ -1,0 +1,9 @@
+plugins {
+    id("io.github.caspianvahagn.gokotlin") version "@@VERSION@@"
+}
+
+// the gokt compiler (com.github.CaspianVahagn.gokotlin:cli) and the Kotlin build tools resolve from here
+repositories {
+@@MAVEN_LOCAL@@    mavenCentral()
+    maven("https://jitpack.io") { content { includeGroupAndSubgroups("com.github.CaspianVahagn") } }
+}
