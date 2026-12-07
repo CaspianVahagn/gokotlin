@@ -342,7 +342,7 @@ plain Go loop, the lambda is inlined (no closure) and the result is a new list. 
 - `filterNotNull()` and `mapNotNull { }` (S3-09) keep the elements that are not `null`; `List<Int?>` is `[]*int`, the result `[]int`.
 - `zip` (with or without a `transform`), `associate`, `partition`, `unzip` and `Map.toList()` (S2-08) build or read `Pair`s, see [Pair, Triple and destructuring](#pair-triple-and-destructuring-s2-08);
   `Map.filter { }`, `mapValues { }` and `mapKeys { }` take a `Map.Entry` lambda (`it.key`, `it.value`, or `{ (k, v) -> }`).
-- **Not in this section yet:** `Set`, array, `Iterable` and `Sequence` receivers; `sortedWith` and comparators.
+- **Not in this section yet:** `Set`, array, `Iterable` and `Sequence` receivers; comparators beyond `sortedWith(compareBy { })` (P-114).
 
 ### Aggregates and search (S2-05)
 
@@ -405,6 +405,14 @@ count code points (`Char` is a Go `rune`, D5). `"h√©llo".length` is `6` and `"h√
 | `s.replace(a, b)` | `strings.ReplaceAll(s, a, b)` |
 | `s.substring(a, b)`, `s.substring(a)` | `s[a:b]`, `s[a:]` (bytes) |
 | `s.indexOf("x")`, `s.indexOf('c')` | `strings.Index(s, "x")`, `strings.IndexRune(s, 'c')` |
+| `s.indexOf(x, from)` (P-114) | `strutil.IndexFrom(s, x, from)` (a negative start is 0, a start past the end finds only `""`, at the end) |
+| `s.split(',', ';')`, `s.split("a", "b")` (P-114) | `strutil.SplitAnyRunes(s, []rune{',', ';'})`, `strutil.SplitAny(s, []string{...})`: the first listed delimiter that matches at a place ends the piece; an empty delimiter is ignored |
+| `s.trimEnd('.')`, `trimStart('-', '+')` (P-114) | `strings.TrimRight(s, ".")`, `strings.TrimLeft(s, "-+")` |
+| `s.toIntOrNull(16)`, `n.toString(16)` (P-114) | `strutil.ToIntOrNilRadix(s, 16)`, `strutil.FormatRadix(int64(n), 16)`: radix 2..36, else `IllegalArgumentException` |
+| `StringBuilder("ab")` (P-114) | `strutil.NewBuilder("ab")` |
+| `arr.contains(x)`, `x in arr` (P-114) | `slices.Contains(arr, x)` |
+| `xs.maxOfOrNull { }` (P-114) | the `maxOf` loop with `nil` for an empty list (`Int`, `Long`, `Double`) |
+| `xs.sortedWith(cmp)`, `compareBy { }`, `compareByDescending { }`, `Comparator<T> { a, b -> }` (P-114) | a `Comparator<T>` is the function value `func(a, b T) int`; `sortedWith` is the stable insertion sort of `sortedBy` over it. No `thenBy`, `reversed()`, `naturalOrder()` yet |
 | `s.repeat(n)`, `s.isBlank()`, `s.isNotBlank()`, `s.isNotEmpty()` | `strings.Repeat(s, n)`, `strutil.IsBlank(s)`, `strutil.IsNotBlank(s)`, `len(s) != 0` |
 | `a < b`, `a >= b` on `String` | the Go comparison of the strings (UTF-8 byte order; it differs from the JVM's UTF-16 order only between a supplementary character and U+E000..U+FFFF) |
 | `a.compareTo(b)` on `String` | `rt.CompareStrings(a, b)`: the JVM value, the difference of the first differing UTF-16 code units or of the lengths (`"a".compareTo("c")` is -2) |

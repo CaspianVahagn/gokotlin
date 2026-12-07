@@ -181,6 +181,10 @@ public fun <T> Array<T>.contentToString(): String
 @GoIntrinsic("slices.Clone(\$0)")
 public fun <T> Array<T>.toList(): List<T>
 
+/** `x in array` (P-114, Q453): [element] equals one of the elements (`slices.Contains`, `==` of Go like `List.contains`). */
+@GoIntrinsic("slices.Contains(\$0, \$1)")
+public operator fun <T> Array<T>.contains(element: T): Boolean
+
 public inline fun BooleanArray(size: Int, init: (Int) -> Boolean): BooleanArray {
     val result = BooleanArray(size)
     for (i in 0 until size) result[i] = init(i)

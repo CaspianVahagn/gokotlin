@@ -2236,7 +2236,7 @@ for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 
 [Section titled “What is available”](#what-is-available)
 
-* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `sorted`, `sortedBy`, `sortedDescending`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
+* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
 * Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `min`, `max`, `joinToString`, and the `...OrNull` forms.
 * Maps: `getOrPut`, `getValue`, `getOrDefault`, `mapValues`, `mapKeys`, `filter`, `filterKeys`.
 * Builders: `listOf`, `mutableListOf`, `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
@@ -2251,7 +2251,7 @@ for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 * An out-of-range index throws `IndexOutOfBoundsException` (`Index 5 out of bounds for length 2`), and `first()` on an empty list throws `NoSuchElementException` (`List is empty.`), both catchable.
 * A `List` that you keep does not follow later `add` calls on the `MutableList` it came from: it is a snapshot. Keep the `MutableList`.
 * `Float`/`Double` map keys and set elements are not supported.
-* Not available: `withIndex().map { }` (use `for ((i, x) in xs.withIndex())`), `range.toList()` and `range.map { }` (use `asSequence()`), `sortedWith`/`compareBy`, `subList`, `HashSet`/`LinkedHashSet`, and `+=` on a `val` list (use `add`).
+* Not available: `withIndex().map { }` (use `for ((i, x) in xs.withIndex())`), `range.toList()` and `range.map { }` (use `asSequence()`), `subList`, `HashSet`/`LinkedHashSet`, and `+=` on a `val` list (use `add`).
 * Keys of a `Map` must be simple types, enums, data classes of simple fields or `Pair`/`Triple` of those, see [Data classes](/gokotlin/guide/data-classes/).
 
 Why: [Collections](/gokotlin/decisions/collections/).
@@ -4687,20 +4687,20 @@ Adjacent literals merge at compile time, and `strconv` and `rt` are imported onl
 
 [Section titled “Number conversion”](#number-conversion)
 
-`toInt()`, `toLong()`, `toDouble()` throw `NumberFormatException` (message `For input string: "x"`). `toIntOrNull()` and `toDoubleOrNull()` return `null`.
+`toInt()`, `toLong()`, `toDouble()` throw `NumberFormatException` (message `For input string: "x"`). `toIntOrNull()` and `toDoubleOrNull()` return `null`; `toIntOrNull(radix)` and `n.toString(radix)` take a base from 2 to 36 (another one is an `IllegalArgumentException`).
 
 ## Available API
 
 [Section titled “Available API”](#available-api)
 
-Members: `length`, `isEmpty`, `isNotEmpty`, `isBlank`, `trim`, `trimStart`, `trimEnd`, `split(String)`, `lines`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `substringBefore`, `substringAfter`, `indexOf`, `lastIndexOf`, `repeat`, `reversed`, `uppercase`, `lowercase`, `padStart`, `padEnd`, `take`, `drop`, `removePrefix`, `removeSuffix`, `ifEmpty`, `ifBlank`, `first`, `last`, `toCharArray`, `any`, `all`, `count { }`, `compareTo`, and `Char` functions `isLetter`, `isDigit`, `isWhitespace`, `isUpperCase`, `code`.
+Members: `length`, `isEmpty`, `isNotEmpty`, `isBlank`, `trim`, `trimStart`, `trimEnd` (also with characters: `trimEnd('.')`), `trim('-')`, `split(String)`, `split(vararg String)`, `split(vararg Char)`, `lines`, `startsWith`, `endsWith`, `contains`, `replace`, `substring`, `substringBefore`, `substringAfter`, `indexOf` (also `indexOf(x, startIndex)`), `lastIndexOf`, `repeat`, `reversed`, `uppercase`, `lowercase`, `padStart`, `padEnd`, `take`, `drop`, `removePrefix`, `removeSuffix`, `ifEmpty`, `ifBlank`, `first`, `last`, `toCharArray`, `any`, `all`, `count { }`, `compareTo`, and `Char` functions `isLetter`, `isDigit`, `isWhitespace`, `isUpperCase`, `code`.
 
 ## Differs from JVM Kotlin
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * `length` is the byte length (D7). Code that counts characters uses `runeCount()`.
-* Not provided: regular expressions (`Regex`, `toRegex`), `String.format`, `split` with several delimiters, `ignoreCase` parameters, `count()` without a predicate (use `runeCount()`).
+* Not provided: regular expressions (`Regex`, `toRegex`), `String.format`, `split` with a `limit` (several delimiters work; an empty delimiter is ignored), `ignoreCase` parameters, `count()` without a predicate (use `runeCount()`).
 * A negative `repeat` count or an out-of-range `substring` is a Go slice panic, converted to `IndexOutOfBoundsException` when caught.
 * `Double` and `Float` print like Kotlin (`1.0`, `1.0E10`), not like Go.
 * String comparison `<` is UTF-8 byte order. It differs from the JVM’s UTF-16 order only between supplementary characters and U+E000 to U+FFFF.
@@ -5175,6 +5175,7 @@ A Go function that blocks takes a `context.Context`. The recommended way is to p
 * `===` on a Go `error` is rejected, because every read wraps the error. `==` compares the errors.
 * A `*int32` and other pointers to Go integer types that Kotlin has no type for are rejected: use the typed values of `sync/atomic` (`atomic.Int32`).
 * A lambda assigned to a Go function field converts its arguments and result at the boundary.
+* A Go package variable of a pointer type is nullable like every pointer: `go.os.stdout` is `File?`, write `stdout!!.fd()`.
 * A lambda where Go takes a function with a struct by value (`tea.Tick(d, func(time.Time) Msg)`) is written `{ t: Time -> ... }`: Go passes the value, the lambda gets the pointer Kotlin holds (a copy, so changes inside do not reach Go). A struct result is returned the same way.
 * Assigning a `MutableList` to a Go slice field copies the slice at that moment; later `add` calls are not seen by Go.
 * A generic Go function that uses a class type parameter both as `*T` and bare in one signature is reported, and so is a member of a generic Go struct that takes `*T` when the type argument is a class.
@@ -6196,7 +6197,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 | `class Local(val x: Int)` inside a function               | `unsupported: local class Local (a class declared in a function; only anonymous objects are lifted)` | a top-level class, or `object : Interface { }`                      |
 | `@JvmInline value class UserId(...)`                      | `Unresolved reference 'JvmInline'`                                                                   | `value class UserId(...)` without the annotation                    |
 | `Regex("a+")`, `"%d".format(3)`                           | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                          | `strings`/`regexp` from Go (`import go.regexp.*`), string templates |
-| `xs.sortedWith(compareBy { })`, `xs.subList(0, 1)`        | `Unresolved reference 'sortedWith'`, `'subList'`                                                     | `sortedBy { }`, `take`/`drop`                                       |
+| `xs.subList(0, 1)`                                        | `Unresolved reference 'subList'`                                                                     | `take`/`drop`                                                       |
 | `HashSet<Int>()`                                          | `Unresolved reference 'HashSet'`                                                                     | `mutableSetOf<Int>()`                                               |
 | `(1..5).toList()`, `(1..5).map { }`                       | `Unresolved reference 'toList'`, `'map'` on `IntRange`                                               | `(1..5).asSequence().toList()`, or a `for` loop                     |
 | `xs.withIndex().map { (i, v) -> }`                        | `Unresolved reference 'map' on receiver of type 'Iterable<IndexedValue<Int>>'`                       | `for ((i, v) in xs.withIndex())` or `mapIndexed`                    |
@@ -6208,8 +6209,8 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 
 [Section titled “Limits listed in the guide”](#limits-listed-in-the-guide)
 
-* Collections: no `LinkedHashSet`, `HashSet`, `subList`, `sortedWith`, `toSortedMap`, no `Float`/`Double` keys, no insertion order of maps and sets, no `ConcurrentModificationException`.
-* Strings: no `Regex`, `String.format`, `split` with several delimiters, `ignoreCase` parameters.
+* Collections: no `LinkedHashSet`, `HashSet`, `subList`, `toSortedMap`, `thenBy` / `reversed()` on a comparator, no `Float`/`Double` keys, no insertion order of maps and sets, no `ConcurrentModificationException`.
+* Strings: no `Regex`, `String.format`, `split` with a `limit`, `ignoreCase` parameters.
 * Sequences: no `sequence { yield() }`, no `iterator { }`, no custom `Sequence` classes.
 * Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with several properties, no context parameters.
 * Coroutines: no `GlobalScope`, `CoroutineScope(...)`, `SharedFlow`, `StateFlow`, `Semaphore`, virtual time or `runTest`; `Channel.UNLIMITED` and `Channel.CONFLATED`; callable references to suspend functions; a `suspend operator fun`.

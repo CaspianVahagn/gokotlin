@@ -183,6 +183,27 @@ public inline fun <T, K : Comparable<K>> List<T>.sortedBy(selector: (T) -> K): L
     return result
 }
 
+/**
+ * The elements ordered by [comparator] (P-114, Q468); elements it calls equal keep their order (a stable insertion sort of the indices, like [sortedBy]).
+ */
+public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
+    val order = IntArray(size)
+    for (i in 0 until size) {
+        var j = i
+        while (j > 0 && comparator(this[order[j - 1]], this[i]) > 0) {
+            order[j] = order[j - 1]
+            j--
+        }
+        order[j] = i
+    }
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (i in 0 until size) {
+        result.add(this[order[i]])
+    }
+    return result
+}
+
 /** As [sortedBy], with the elements of larger keys first; equal keys keep their order. */
 public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(selector: (T) -> K): List<T> {
     val keys = mutableListOf<K>()

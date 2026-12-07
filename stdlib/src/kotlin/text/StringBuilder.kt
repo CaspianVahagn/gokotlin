@@ -11,6 +11,10 @@ public class StringBuilder {
     @GoIntrinsic("new(strings.Builder)")
     public constructor()
 
+    /** A builder that holds [content] already (P-114, Q453); `StringBuilder(String)` of Kotlin, a copy of the text. */
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.NewBuilder(\$0)")
+    public constructor(content: String)
+
     @GoIntrinsic("\$0.WriteString(\$1)", statement = true)
     public fun append(value: String): StringBuilder
 

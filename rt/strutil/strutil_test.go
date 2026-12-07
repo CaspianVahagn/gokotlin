@@ -260,3 +260,95 @@ func TestCharAt(t *testing.T) {
 		}()
 	}
 }
+
+func TestIndexFrom(t *testing.T) {
+	tests := []struct {
+		s, sub string
+		start  int
+		want   int
+	}{
+		{"abcabc", "b", 2, 4},
+		{"abcabc", "b", 5, -1},
+		{"abcabc", "b", -3, 1},
+		{"abc", "", 5, 3},
+		{"abc", "a", 5, -1},
+		{"", "", 0, 0},
+	}
+	for _, tt := range tests {
+		if got := IndexFrom(tt.s, tt.sub, tt.start); got != tt.want {
+			t.Errorf("IndexFrom(%q, %q, %d) = %d, want %d", tt.s, tt.sub, tt.start, got, tt.want)
+		}
+	}
+}
+
+func TestSplitAny(t *testing.T) {
+	tests := []struct {
+		s      string
+		delims []string
+		want   []string
+	}{
+		{"a,b;c", []string{",", ";"}, []string{"a", "b", "c"}},
+		{"", []string{","}, []string{""}},
+		{"abc", nil, []string{"abc"}},
+		{",a,,b,", []string{","}, []string{"", "a", "", "b", ""}},
+		{"a--b-c", []string{"-", "--"}, []string{"a", "", "b", "c"}},
+		{"a--b-c", []string{"--", "-"}, []string{"a", "b", "c"}},
+		{"a b", []string{"", " "}, []string{"a", "b"}},
+	}
+	for _, tt := range tests {
+		if got := SplitAny(tt.s, tt.delims); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("SplitAny(%q, %q) = %q, want %q", tt.s, tt.delims, got, tt.want)
+		}
+	}
+}
+
+func TestToIntOrNilRadix(t *testing.T) {
+	tests := []struct {
+		s     string
+		radix int
+		want  int
+		ok    bool
+	}{
+		{"ff", 16, 255, true},
+		{"-FF", 16, -255, true},
+		{"+7", 10, 7, true},
+		{"zz", 36, 1295, true},
+		{"12", 2, 0, false},
+		{"", 10, 0, false},
+		{"-", 10, 0, false},
+		{"1_0", 10, 0, false},
+	}
+	for _, tt := range tests {
+		got := ToIntOrNilRadix(tt.s, tt.radix)
+		if (got != nil) != tt.ok || (got != nil && *got != tt.want) {
+			t.Errorf("ToIntOrNilRadix(%q, %d) = %v", tt.s, tt.radix, got)
+		}
+	}
+	for _, radix := range []int{1, 37, 0, -2} {
+		func() {
+			defer func() {
+				if r := recover(); r == nil {
+					t.Errorf("radix %d did not panic", radix)
+				}
+			}()
+			ToIntOrNilRadix("1", radix)
+		}()
+	}
+}
+
+func TestFormatRadix(t *testing.T) {
+	if got := FormatRadix(255, 16); got != "ff" {
+		t.Errorf("FormatRadix = %q", got)
+	}
+	if got := FormatRadix(-5, 2); got != "-101" {
+		t.Errorf("FormatRadix = %q", got)
+	}
+}
+
+func TestNewBuilder(t *testing.T) {
+	b := NewBuilder("ab")
+	b.WriteString("c")
+	if b.String() != "abc" {
+		t.Errorf("builder = %q", b.String())
+	}
+}

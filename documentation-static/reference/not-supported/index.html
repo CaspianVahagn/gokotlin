@@ -104,9 +104,9 @@
 <td><code dir="auto">strings</code>/<code dir="auto">regexp</code> from Go (<code dir="auto">import go.regexp.*</code>), string templates</td>
 </tr>
 <tr>
-<td><code dir="auto">xs.sortedWith(compareBy { })</code>, <code dir="auto">xs.subList(0, 1)</code></td>
-<td><code dir="auto">Unresolved reference 'sortedWith'</code>, <code dir="auto">'subList'</code></td>
-<td><code dir="auto">sortedBy { }</code>, <code dir="auto">take</code>/<code dir="auto">drop</code></td>
+<td><code dir="auto">xs.subList(0, 1)</code></td>
+<td><code dir="auto">Unresolved reference 'subList'</code></td>
+<td><code dir="auto">take</code>/<code dir="auto">drop</code></td>
 </tr>
 <tr>
 <td><code dir="auto">HashSet&lt;Int&gt;()</code></td>
@@ -142,8 +142,8 @@
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="limits-listed-in-the-guide">Limits listed in the guide</h2><a class="sl-anchor-link" href="#limits-listed-in-the-guide"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Limits listed in the guide”</span></a></div>
 <ul>
-<li>Collections: no <code dir="auto">LinkedHashSet</code>, <code dir="auto">HashSet</code>, <code dir="auto">subList</code>, <code dir="auto">sortedWith</code>, <code dir="auto">toSortedMap</code>, no <code dir="auto">Float</code>/<code dir="auto">Double</code> keys, no insertion order of maps and sets, no <code dir="auto">ConcurrentModificationException</code>.</li>
-<li>Strings: no <code dir="auto">Regex</code>, <code dir="auto">String.format</code>, <code dir="auto">split</code> with several delimiters, <code dir="auto">ignoreCase</code> parameters.</li>
+<li>Collections: no <code dir="auto">LinkedHashSet</code>, <code dir="auto">HashSet</code>, <code dir="auto">subList</code>, <code dir="auto">toSortedMap</code>, <code dir="auto">thenBy</code> / <code dir="auto">reversed()</code> on a comparator, no <code dir="auto">Float</code>/<code dir="auto">Double</code> keys, no insertion order of maps and sets, no <code dir="auto">ConcurrentModificationException</code>.</li>
+<li>Strings: no <code dir="auto">Regex</code>, <code dir="auto">String.format</code>, <code dir="auto">split</code> with a <code dir="auto">limit</code>, <code dir="auto">ignoreCase</code> parameters.</li>
 <li>Sequences: no <code dir="auto">sequence { yield() }</code>, no <code dir="auto">iterator { }</code>, no custom <code dir="auto">Sequence</code> classes.</li>
 <li>Classes: no <code dir="auto">inner class</code>, no local classes, no delegated properties other than <code dir="auto">by lazy</code>, no companion object that extends a class, no covariant override results, no <code dir="auto">value class</code> with several properties, no context parameters.</li>
 <li>Coroutines: no <code dir="auto">GlobalScope</code>, <code dir="auto">CoroutineScope(...)</code>, <code dir="auto">SharedFlow</code>, <code dir="auto">StateFlow</code>, <code dir="auto">Semaphore</code>, virtual time or <code dir="auto">runTest</code>; <code dir="auto">Channel.UNLIMITED</code> and <code dir="auto">Channel.CONFLATED</code>; callable references to suspend functions; a <code dir="auto">suspend operator fun</code>.</li>

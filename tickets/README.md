@@ -250,7 +250,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-111 | Stubs: a method that returns its own receiver type is non-null (fluent builders without `!!` / `rt.NotNil`, Q456) | S5-04 | drone |
 | [x] | P-112 | Optimisation: value-receiver builder chains without `rt.Ptr` copies (Q451) | S5-07 | scout |
 | [x] | P-113 | Optimisation: `Pair`-returning overrides of Go interface methods without `rt.Pair` (Q452) | S5-08 | scout |
-| [ ] | P-114 | Small stdlib gaps: `Array.contains`, `StringBuilder(String)` (Q453), `split` with several delimiters, `trimEnd(char)`, `toIntOrNull(radix)`, `maxOfOrNull`, `sortedWith`, `indexOf(x, from)` (Q468) | S2 | drone |
+| [x] | P-114 | Small stdlib gaps: `Array.contains`, `StringBuilder(String)` (Q453), `split` with several delimiters, `trimEnd(char)`, `toIntOrNull(radix)`, `maxOfOrNull`, `sortedWith`, `indexOf(x, from)` (Q468) | S2 | drone |
 | [x] | P-115 | Spread of Go struct values into a Go variadic, generic Kotlin class implementing a generic Go interface (Q464, Q465) | P-108 | scout |
 | [ ] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
 | [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |

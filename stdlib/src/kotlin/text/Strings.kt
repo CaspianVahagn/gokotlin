@@ -22,6 +22,43 @@ public fun String.trimEnd(): String
 @GoIntrinsic("strings.Split(\$0, \$1)")
 public fun String.split(delimiter: String): List<String>
 
+/**
+ * Splits at every occurrence of one of [delimiters] (P-114, Q468): at each position the first delimiter of the list that matches there ends the piece, matches do not overlap, no
+ * match is the string itself. An empty delimiter is ignored (Kotlin splits between every character for it).
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.SplitAny(\$0, []string{\$1})")
+public fun String.split(vararg delimiters: String): List<String>
+
+/** As the `String` form, the delimiters are characters. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.SplitAnyRunes(\$0, []rune{\$1})")
+public fun String.split(vararg delimiters: Char): List<String>
+
+/** Without the trailing code points that are one of [chars] (P-114, Q468); no chars trim nothing. */
+@GoIntrinsic("strings.TrimRight(\$0, string([]rune{\$1}))")
+public fun String.trimEnd(vararg chars: Char): String
+
+/** Without the leading code points that are one of [chars] (P-114). */
+@GoIntrinsic("strings.TrimLeft(\$0, string([]rune{\$1}))")
+public fun String.trimStart(vararg chars: Char): String
+
+/** The byte index of the first occurrence of [string] at or after [startIndex] (a negative one counts as 0), or -1 (P-114, Q468). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexFrom(\$0, \$1, \$2)")
+public fun String.indexOf(string: String, startIndex: Int): Int
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.IndexFrom(\$0, string(\$1), \$2)")
+public fun String.indexOf(char: Char, startIndex: Int): Int
+
+/** The `Int` of the digits in base [radix] (2..36, else an `IllegalArgumentException`), a leading `-` or `+` allowed, or `null` (P-114, Q468). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ToIntOrNilRadix(\$0, \$1)")
+public fun String.toIntOrNull(radix: Int): Int?
+
+/** The digits of the number in base [radix] (2..36, else an `IllegalArgumentException`), lower case, `-` for a negative number (P-114, Q468). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.FormatRadix(int64(\$0), \$1)")
+public fun Int.toString(radix: Int): String
+
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.FormatRadix(\$0, \$1)")
+public fun Long.toString(radix: Int): String
+
 /** Splits on `\r\n`, `\n` and `\r` as Kotlin does (Q81); a trailing line break gives a last empty line. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Lines(\$0)")
 public fun String.lines(): List<String>

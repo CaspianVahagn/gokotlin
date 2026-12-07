@@ -147,3 +147,84 @@ func Bytes(s string) []int8 {
 func numberFormatError(s string) rt.Throwable {
 	return rt.NewNumberFormatException(rt.Ptr("For input string: \""+s+"\""), nil)
 }
+
+// NewBuilder is Kotlin's StringBuilder(String): a builder that holds s.
+func NewBuilder(s string) *strings.Builder {
+	b := new(strings.Builder)
+	b.WriteString(s)
+	return b
+}
+
+// IndexFrom is Kotlin's String.indexOf(string, startIndex): the byte index of sub at or after start (a negative start is 0), or -1. A start beyond the end finds only the empty string, at the end.
+func IndexFrom(s, sub string, start int) int {
+	if start < 0 {
+		start = 0
+	}
+	if start > len(s) {
+		if sub == "" {
+			return len(s)
+		}
+		return -1
+	}
+	i := strings.Index(s[start:], sub)
+	if i < 0 {
+		return -1
+	}
+	return i + start
+}
+
+// SplitAny is Kotlin's String.split(vararg delimiters: String) without a limit: the pieces between the matches of the delimiters, scanned from the left, the first delimiter of the list that
+// matches at a position wins. Empty delimiters are ignored.
+func SplitAny(s string, delims []string) []string {
+	var out []string
+	from := 0
+	for i := 0; i < len(s); {
+		matched := 0
+		for _, d := range delims {
+			if d != "" && strings.HasPrefix(s[i:], d) {
+				matched = len(d)
+				break
+			}
+		}
+		if matched == 0 {
+			i++
+			continue
+		}
+		out = append(out, s[from:i])
+		i += matched
+		from = i
+	}
+	return append(out, s[from:])
+}
+
+// SplitAnyRunes is Kotlin's String.split(vararg delimiters: Char).
+func SplitAnyRunes(s string, delims []rune) []string {
+	strs := make([]string, len(delims))
+	for i, r := range delims {
+		strs[i] = string(r)
+	}
+	return SplitAny(s, strs)
+}
+
+func checkRadix(radix int) {
+	if radix < 2 || radix > 36 {
+		panic(rt.NewIllegalArgumentException(rt.Ptr("radix "+strconv.Itoa(radix)+" was not in valid range 2..36"), nil))
+	}
+}
+
+// ToIntOrNilRadix is Kotlin's String.toIntOrNull(radix): the box of the number, or nil. A radix outside 2..36 panics with an IllegalArgumentException.
+func ToIntOrNilRadix(s string, radix int) *int {
+	checkRadix(radix)
+	n, err := strconv.ParseInt(s, radix, 64)
+	if err != nil {
+		return nil
+	}
+	v := int(n)
+	return &v
+}
+
+// FormatRadix is Kotlin's Int.toString(radix) / Long.toString(radix).
+func FormatRadix(n int64, radix int) string {
+	checkRadix(radix)
+	return strconv.FormatInt(n, radix)
+}
