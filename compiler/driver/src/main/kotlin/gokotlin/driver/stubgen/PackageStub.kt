@@ -143,7 +143,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             for (f in t.fields) body += field(f, scope, "")
             for (p in promoted(t)) p.field?.let { body += field(it, scope, p.via) }
         }
-        for (m in t.methods) body += method(m, scope, if (isInterface) "interface" else if (m.pointerRecv) "pointer" else "value", superMethods[m.name], "", twin = !isInterface)
+        for (m in t.methods) body += method(m, scope, if (isInterface) "interface" else if (m.pointerRecv) "pointer" else "value", superMethods[m.name], "", twin = !isInterface, owner = t.takeIf { it.kind == "struct" })
         if (!isInterface) for (p in promoted(t)) p.method?.let { body += method(it, scope, if (p.fromInterface) "interface" else if (it.pointerRecv) "pointer" else "value", superMethods[it.name], p.via, twin = true) }
         // a named function type (`CancelFunc`, `HandlerFunc`) is a class that can be called: `cancel()`
         t.underlying?.takeIf { t.kind == "named" && it.kind == "func" }?.let { f -> body += callOperator(f, scope); funcConversion(t, f)?.let { body += it } }
@@ -258,7 +258,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     /** [overridden] is the method of a supertype that this one implements: it is an `override` and takes the parameter names of the original (Kotlin warns about others). */
-    private fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean): String {
+    private fun method(m: BindMethod, scope: NameScope, recv: String, overridden: BindMethod?, via: String, twin: Boolean, owner: BindType? = null): String {
         val override = overridden != null
         val params = if (overridden != null && overridden.params.size == m.params.size) m.params.mapIndexed { i, p -> BindParam(overridden.params[i].name, p.type) } else m.params
         // the doc of the overridden method decides what `appendStyle` sees: an override keeps the nullable slice of the method it implements
@@ -267,7 +267,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             val name = scope.claim(m.name, NameMapper.lowerCamel(m.name))
             kotlinNames[m] = name
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
-            val sig = signature(call, received = recv == "interface" || override)
+            val sig = signature(call, received = recv == "interface" || override, nonNull = owner != null && !override && isFluent(owner, m))
             val sb = StringBuilder()
             kdoc(m.doc, "", sb)
             sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
@@ -330,12 +330,30 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
 
     // ------------------------------------------------------------ functions
 
+    /** P-111 (Q456): [t].[m] is a builder step of the Go convention: a pointer-receiver method of a struct with parameters whose only result is `*T` of the same type, and whose doc does not say that it can be nil. Its result is non-null in Kotlin. */
+    private fun isFluent(t: BindType, m: BindMethod): Boolean {
+        if (!m.pointerRecv || m.params.isEmpty() || m.results.size != 1 || mentionsNil(m.doc)) return false
+        val r = m.results[0].type
+        val e = r.elem?.takeIf { r.kind == "pointer" } ?: return false
+        return e.kind == "named" && e.pkg == pkg.path && e.name == t.name
+    }
+
+    /** P-111: a `New...` function of this package whose only result is a pointer to one of its structs (`huh.NewInput() *Input`) never returns nil unless its doc says so. */
+    private fun isConstructor(f: BindFunc): Boolean {
+        if (!f.name.startsWith("New") || f.results.size != 1 || mentionsNil(f.doc)) return false
+        val r = f.results[0].type
+        val e = r.elem?.takeIf { r.kind == "pointer" } ?: return false
+        return e.kind == "named" && e.pkg == pkg.path && index.type(e.pkg, e.name)?.kind == "struct"
+    }
+
+    private fun mentionsNil(doc: String): Boolean = Regex("""\bnil\b""", RegexOption.IGNORE_CASE).containsMatchIn(doc)
+
     private class Callable(val goName: String, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val variadic: Boolean, val results: List<BindParam>)
 
     /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
     private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "", val names: List<String> = emptyList(), val variadic: Boolean = false)
 
-    private fun signature(c: Callable, received: Boolean = false): Signature {
+    private fun signature(c: Callable, received: Boolean = false, nonNull: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
         val used = HashSet<String>() // lookups only
         // P-68: the leading slice of an append-style function takes `null` (Go `nil`: `h.sum(null)`)
@@ -352,7 +370,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         }.joinToString(", ")
         val error = c.results.lastOrNull()?.type?.isError == true
         val values = if (error) c.results.dropLast(1) else c.results
-        val valueType = types.tuple(values.map { types.map(it.type, Pos.RESULT) })
+        val valueType = types.tuple(values.mapIndexed { i, v -> types.map(v.type, if (nonNull && i == 0) Pos.ELEMENT else Pos.RESULT) })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
         return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic)
@@ -382,7 +400,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             types.substitutions = cores
             val kept = f.typeParams.filter { it.name !in cores }
             val tps = typeParameters(kept)
-            val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results))
+            val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results), nonNull = isConstructor(f))
             val tokens = typeTokens(f.typeParams, f.params.map { it.type } + f.results.map { it.type }, cores)
             val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
             val sb = StringBuilder()

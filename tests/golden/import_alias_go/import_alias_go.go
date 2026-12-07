@@ -23,7 +23,7 @@ func main() {
 	gz := rt.NotNil(gzip.NewWriter(buf))
 	rt.Must(gz.Write([]byte("hello, gzip")))
 	rt.Check(gz.Close())
-	back := rt.NotNil(rt.Must(gzip.NewReader(rt.IfaceOrNil[io.Reader](bytes.NewBufferString(buf.String())))))
+	back := rt.NotNil(rt.Must(gzip.NewReader(bytes.NewBufferString(buf.String()))))
 	plain := rt.Int8s(rt.Must(io.ReadAll(back)))
 	fmt.Println(rt.DecodeToString(slices.Clone(plain)))
 //line import_alias_go.kt:19:5

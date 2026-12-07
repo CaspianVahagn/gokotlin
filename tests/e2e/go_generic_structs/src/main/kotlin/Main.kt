@@ -29,30 +29,30 @@ class Answer<T>(var value: T) : Accessor<T> {
 fun main() {
     // a generic Go struct as a value with a class as its type argument: `NewSelect[*Jdk]()` and the builder chain on it
     val jdks = JdkCell()
-    val jdk = newSelect<Jdk>()!!
-        .title("Which JDK?")!!
-        .options(newOption("Temurin 25", Jdk("/a", "25")), newOption("SDKMAN 25.0.1", Jdk("/b", "25.0.1")))!!
-        .pick(1)!!
+    val jdk = newSelect<Jdk>()
+        .title("Which JDK?")
+        .options(newOption("Temurin 25", Jdk("/a", "25")), newOption("SDKMAN 25.0.1", Jdk("/b", "25.0.1")))
+        .pick(1)
         .accessor(jdks)
 
     // a String type argument: the variable is bound with its address (P-107), the validator is a lambda
     var name = ""
-    val flavor = newSelect<String>()!!
-        .title("Flavor")!!
-        .options(newOption("Sweet", "s"), newOption("Salty", "t"))!!
-        .value(name)!!
+    val flavor = newSelect<String>()
+        .title("Flavor")
+        .options(newOption("Sweet", "s"), newOption("Salty", "t"))
+        .value(name)
         .validate { v -> if (v == "x") throw IllegalArgumentException("no x") else null }
 
     // Select[T] is a Field for every T: it goes where the non-generic interface is expected, next to a Text
     val cell = Cell("")
-    val viaAccessor = newSelect<String>()!!.title("Accessor")!!.options(newOption("A", "a"))!!.accessor(cell)
-    newForm(newText("Welcome"), jdk, flavor, viaAccessor)!!.run()
+    val viaAccessor = newSelect<String>().title("Accessor").options(newOption("A", "a")).accessor(cell)
+    newForm(newText("Welcome"), jdk, flavor, viaAccessor).run()
     println(name + " " + cell.text + " " + jdks.picked!!.path + " " + jdks.picked!!.version)
 
     // an option that does not exist fails in Go: the error comes back as a Result
-    val broken = newSelect<String>()!!.title("Broken")!!.pick(3)
-    println(newForm(broken)!!.runResult().isFailure)
-    println(jdk!!.getTitle() + " / " + viaAccessor!!.getTitle())
+    val broken = newSelect<String>().title("Broken").pick(3)
+    println(newForm(broken).runResult().isFailure)
+    println(jdk.getTitle() + " / " + viaAccessor.getTitle())
 
     // the value of an option is a field of the generic struct
     val option = newOption("k", "v")
@@ -63,10 +63,10 @@ fun main() {
     val list = ArrayList<Option<Int>>()
     for (i in labels.indices) list.add(newOption(labels[i], i))
     val answer = Answer(0)
-    val many = newSelect<Int>()!!.title("Many")!!.options(*list.toTypedArray())!!.pick(17)!!.accessor(answer)
-    println(many!!.count())
-    val fromFunc = newSelect<String>()!!.title("Func")!!.optionsFunc { newOptions("a", "b", "c") }!!.pick(2)!!.accessor(cell)
-    newForm(many, fromFunc)!!.run()
+    val many = newSelect<Int>().title("Many").options(*list.toTypedArray()).pick(17).accessor(answer)
+    println(many.count())
+    val fromFunc = newSelect<String>().title("Func").optionsFunc { newOptions("a", "b", "c") }!!.pick(2).accessor(cell)
+    newForm(many, fromFunc).run()
     println("${answer.value} ${cell.text} ${fromFunc!!.count()}")
     val generated = newOptions(7, 8, 9)
     println(generated.size.toString() + " " + generated[1].key + " " + generated[2].value)

@@ -243,7 +243,7 @@ func main() {
 //line use_go_closer.kt:24:5
 	}()
 //line use_go_closer.kt:30:5
-	rc := rt.NotNil(io.NopCloser(rt.IfaceOrNil[io.Reader](strings.NewReader("abc"))))
+	rc := rt.NotNil(io.NopCloser(strings.NewReader("abc")))
 	var _t2 int
 //line use_go_closer.kt:31:16
 	for {

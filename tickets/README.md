@@ -247,7 +247,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-106 | Bind numeric and named-type Go constants (`lipgloss.Left`, `time.Millisecond`) (Q450); layout helpers of P-109 | S5-04 | scout |
 | [ ] | P-109 | Bubble Tea showcase: a full interactive TUI in gokotlin with a small DSL (interop sandbox and `e2eTest` regression gate, not part of the launcher) | P-103, P-104, P-105, P-106 | scout |
 | [x] | P-110 | Go func parameters whose own parameter is a struct by value (`tea.Tick(d, func(time.Time) Msg)`, Q449) | S5-07 | scout |
-| [ ] | P-111 | Stubs: a method that returns its own receiver type is non-null (fluent builders without `!!` / `rt.NotNil`, Q456) | S5-04 | drone |
+| [x] | P-111 | Stubs: a method that returns its own receiver type is non-null (fluent builders without `!!` / `rt.NotNil`, Q456) | S5-04 | drone |
 | [ ] | P-112 | Optimisation: value-receiver builder chains without `rt.Ptr` copies (Q451) | S5-07 | scout |
 | [ ] | P-113 | Optimisation: `Pair`-returning overrides of Go interface methods without `rt.Pair` (Q452) | S5-08 | scout |
 | [ ] | P-114 | Small stdlib gaps: `Array.contains`, `StringBuilder(String)` (Q453), `split` with several delimiters, `trimEnd(char)`, `toIntOrNull(radix)`, `maxOfOrNull`, `sortedWith`, `indexOf(x, from)` (Q468) | S2 | drone |

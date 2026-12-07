@@ -27,8 +27,8 @@ class BindingCache(
         /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
         const val SCHEMA_VERSION = 1
 
-        /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168; 3: the stub set of a binding includes the transitive packages, P-19; 4: `implementedBy` of interfaces, P-66; 5: structs in `implementedBy`, P-75; 6: `iter.Seq` / `iter.Seq2` as `Sequence` in the stubs, P-80; 7: `pkgName` of a named type reference, P-103). */
-        const val DATA_REVISION = 7
+        /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168; 3: the stub set of a binding includes the transitive packages, P-19; 4: `implementedBy` of interfaces, P-66; 5: structs in `implementedBy`, P-75; 6: `iter.Seq` / `iter.Seq2` as `Sequence` in the stubs, P-80; 7: `pkgName` of a named type reference, P-103; 8: non-null results of fluent methods and `New*` constructors, P-111). */
+        const val DATA_REVISION = 8
 
         /** The environment variables that change the resolution of `go list` (Q36); `GOWORK` is forced off by the callers. */
         val ENV_KEYS = listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY")
