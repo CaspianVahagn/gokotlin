@@ -29,3 +29,8 @@ A Go struct that Kotlin holds reaches Go code through an `interface{}` (or named
 - Deviations from ticket/spec (+ ADR link):
 - Findings / open questions added to docs/open-questions.md:
 - Verification:
+- Date: 2026-12-07
+- Summary: Q470: a stub struct held as `*T` is sent as the value `*p` where Go expects an empty interface: an `Any` argument of a Go function/method (`callArgs`), any value that `exprAs` converts to a named empty interface (`@GoNamedType` Any: fields, `() -> Msg` lambda results), `listOf(...)` literals and `List<Key>` widened to `[]Msg` (`rt.WidenStructList`). Nullable: `rt.StructValue[I](p)` (null is the nil interface). Structs with a `recv = "pointer"` member stay pointers; Kotlin classes stay pointers. Q471: the annotation already survives in written types (`List<Msg>`, `() -> []Msg`, variables), the e2e covers them; the one real failure, `Pair<Int, List<Tick>>` as `Pair<Int, List<Msg>>` (a run-time ClassCastException from `rt.WidenPair`), is now a diagnostic (golden `pair_list_widen_unsupported`).
+- Deviations from ticket/spec (+ ADR link): rule documented in the ADR-0009 P-119 amendment. Decision by static type: a struct stored as `Any` first, and Go variadic `...any` arguments, are unchanged.
+- Findings / open questions added to docs/open-questions.md: Q470, Q471 resolved.
+- Verification: `:cli:installDist`; `e2eTest -Pcase=go_value_structs`; `check e2eTest --continue` (BUILD SUCCESSFUL, 16 e2e passed, no golden changed); `(cd rt && go vet ./... && go test ./...)`; docs republished.

@@ -254,7 +254,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-115 | Spread of Go struct values into a Go variadic, generic Kotlin class implementing a generic Go interface (Q464, Q465) | P-108 | scout |
 | [x] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
 | [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
-| [ ] | P-119 | Go struct values held in Kotlin passed into Go empty interfaces in Go's form; named empty interfaces kept through type arguments (Q470, Q471) | P-105 | scout |
+| [x] | P-119 | Go struct values held in Kotlin passed into Go empty interfaces in Go's form; named empty interfaces kept through type arguments (Q470, Q471) | P-105 | scout |
 | [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117, P-119 | scout |
 
 ## DOC · Documentation site

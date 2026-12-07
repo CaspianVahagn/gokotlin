@@ -39,4 +39,39 @@ fun main() {
     three.n = 3
     println(describe(pass(three)))
     println(classify(Custom("c")))
+    more()
+}
+
+fun more() {
+    val key = Key()
+    key.code = "k1"
+    val tick = Tick()
+    tick.n = 5
+    val rune = Rune()
+    rune.r = "q"
+    // a struct that is passed to an empty interface is the value, as Go code sends it; a struct with a pointer-receiver method stays the pointer
+    println(describe(key))
+    println(describe(tick))
+    println(describe(rune))
+    val maybe: Key? = if (key.code == "k1") null else key
+    println(describe(maybe))
+    val some: Key? = key
+    println(describe(some))
+    println(describe(Custom("c")))
+    println(describe(pass(key)))
+    // a list of Msg into a []Msg parameter, a func type that returns a Msg or a list of them
+    val msgs: List<Msg> = listOf(key, tick, rune, "s")
+    println(names(msgs))
+    val cmd: () -> Msg = { key }
+    println(run(cmd))
+    println(run { tick })
+    println(batch { listOf(key, rune) })
+    val keys: List<Key> = listOf(key, key)
+    println(names(keys))
+    val anys: List<Any> = listOf(key, "t")
+    println(names(anys))
+    // a field of an empty interface type
+    val h = Holder()
+    h.last = key
+    println(h.say())
 }

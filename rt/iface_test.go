@@ -76,3 +76,26 @@ func TestAnyOrNil(t *testing.T) {
 		t.Fatalf("AnyOrNil(nil) = %v, want nil", got)
 	}
 }
+
+type pt struct{ n int }
+
+func TestStructValue(t *testing.T) {
+	if got := StructValue[any, pt](nil); got != nil {
+		t.Fatalf("StructValue(nil) = %v, want the nil interface", got)
+	}
+	switch v := StructValue[any](&pt{3}).(type) {
+	case pt:
+		if v.n != 3 {
+			t.Fatalf("n = %d", v.n)
+		}
+	default:
+		t.Fatalf("StructValue gave %T, want pt", v)
+	}
+	got := WidenStructList[any]([]*pt{{1}, nil})
+	if _, ok := got[0].(pt); !ok || got[1] != nil || len(got) != 2 {
+		t.Fatalf("WidenStructList = %#v", got)
+	}
+	if WidenStructList[any, pt](nil) != nil {
+		t.Fatal("nil list must stay nil")
+	}
+}

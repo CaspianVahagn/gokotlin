@@ -8,9 +8,23 @@ not Tick
 z
 null
 z
-other key direct
-other &{7}
+Key direct
+Tick 7
 *Rune r
 other &{9}
-other &{3}
+Tick 3
 other
+Key k1
+Tick 5
+*Rune q
+other <nil>
+Key k1
+other &{c}
+Key k1
+[Key k1, Tick 5, *Rune q, other s]
+Key k1
+Tick 5
+[Key k1, *Rune q]
+[Key k1, Key k1]
+[other key k1, other t]
+Key k1

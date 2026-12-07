@@ -76,6 +76,8 @@ object TypeMapper {
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
      * `() -> Msg` is `func() uv.Event`, which `tea.Cmd` needs (Go does not convert `func() any` to it). Null for any other type.
      */
+    fun isGoEmptyInterface(type: IrType): Boolean = goEmptyInterface(type) != null
+
     private fun goEmptyInterface(type: IrType): GoType? {
         if (type.classFqName?.asString() != "kotlin.Any") return null
         val ann = type.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoNamedType" } ?: return null

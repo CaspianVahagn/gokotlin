@@ -1,0 +1,1 @@
+pair_list_widen_unsupported.kt:7:42: error: unsupported: kotlin.Pair as kotlin.Pair: the list inside the tuple has another Go element type (build it with the target type, `listOf<...>(...)` or `map { }`; Q471)

@@ -46,3 +46,24 @@ func NewKey(code string) Msg { return Key{code} }
 
 // Pass hands a message back.
 func Pass(m Msg) Msg { return m }
+
+// Names describes every message of a slice (a []Msg parameter, Q471).
+func Names(ms []Msg) []string {
+	out := make([]string, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, Describe(m))
+	}
+	return out
+}
+
+// Run calls a command, a func() Msg (tea.Cmd), and describes what it returns.
+func Run(cmd func() Msg) string { return Describe(cmd()) }
+
+// Batch is what a program returns: a func that produces several messages.
+func Batch(cmd func() []Msg) []string { return Names(cmd()) }
+
+// Holder keeps a message in a field of the empty interface type.
+type Holder struct{ Last Msg }
+
+// Say describes the held message.
+func (h *Holder) Say() string { return Describe(h.Last) }

@@ -1737,6 +1737,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * P-105 (Q446): the Go struct of a binding-stub class that a type test names. Kotlin holds such a class as a pointer, but Go code puts a struct into an interface
          * value by value (`tea.KeyPressMsg`) or as a pointer: a test matches both, the Kotlin side reads a pointer (to the value's copy). Null for any other type.
          */
+        /**
+         * P-119 (Q470): [e], a Go struct class held as a pointer, as the value that Go code puts into an empty interface (`*p`; `rt.StructValue` for a nullable one, whose null is the
+         * nil interface). Null when [e] is not such a struct, or when its type has pointer-receiver methods (Go then sends the pointer: `*Rune` in the P-105 e2e).
+         */
+        private fun sendsStructValue(e: IrExpression): Boolean {
+            val c = TypeMapper.goClass(e.type) ?: return false
+            return structTarget(e.type) != null && c.declarations.none { it is IrSimpleFunction && GoStub.of(it)?.recv == "pointer" }
+        }
+
+        private fun structValue(e: IrExpression, expected: IrType): GoExpr? {
+            if (!sendsStructValue(e)) return null
+            val x = expr(e) ?: return null
+            if (!e.type.isMarkedNullable()) return Star(x, pos(e))
+            val target = goType(e, expected) ?: return null
+            return Call(Selector(Ident(imports.use(Templates.RT)), "StructValue"), listOf(x), targs = listOf(target), pos = pos(e))
+        }
+
         private fun structTarget(t: IrType): GoType.Named? {
             val c = TypeMapper.goClass(t) ?: return null
             if (GoStub.isInterface(c) || GoStub.isValue(c)) return null
@@ -2379,6 +2396,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // P-105: the smart cast of an interface value to a Go struct class that goes on where an `Any` is expected is the interface value itself: the struct that Go put in it, by value or
             // as a pointer, is what the callee (`spinner.Model.Update(msg)`, which switches on the value type) must get back
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isAny(expected) && structTarget(e.typeOperand) != null && TypeMapper.isAny(e.argument.type)) exprAs(e.argument, expected)
+            // P-119 (Q470): a Go struct class (a pointer in Kotlin) that goes where a Go empty interface is named is the struct value, as Go code sends it
+            else if (expected != null && TypeMapper.isGoEmptyInterface(expected) && sendsStructValue(e)) structValue(e, expected)
             // the `this` of a `produce` block (`*rt.ProducerScope[T]`) where a `CoroutineScope` (its embedded `*rt.Scope`) or a channel (its `Ch`) is expected (P-30)
             else if (expected != null && TypeMapper.isProducerScope(e.type) && (TypeMapper.isCoroutineScope(expected) || TypeMapper.isChan(expected)))
                 expr(e)?.let { Selector(it, if (TypeMapper.isChan(expected)) "Ch" else "Scope", pos(e)) }
@@ -2515,12 +2534,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val to = listElem(expected)!!
             if (TypeMapper.isBoxed(from) || TypeMapper.isTuple(from)) { unsupported(e, "a list of ${TypeMapper.describe(from)} as ${TypeMapper.describe(expected)} (copy it with map { })"); return null }
             val target = goType(e, to) ?: return null
+            // P-119 (Q470): the elements of a list that goes where Go has a slice of an empty interface are the values that Go code sends: `listOf(key, tick)` is the literal of them
+            if (TypeMapper.isGoEmptyInterface(to) && e is IrCall && e.symbol.owner.name.asString() == "listOf") {
+                val v = e.arguments.singleOrNull() as? IrVararg
+                if (v != null && v.elements.none { it is IrSpreadElement }) {
+                    val items = ArrayList<GoExpr>()
+                    for (it in v.elements) items += exprAs(it as IrExpression, to) ?: return null
+                    return CompositeLit(GoType.Slice(target), items, pos(e))
+                }
+            }
             val src: GoExpr = when {
                 TypeMapper.isMutableList(e.type) -> listValue(e)
                 TypeMapper.isMutableListOrNullable(e.type) -> expr(e)?.let { Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(it), pos = pos(e)) }
                 else -> expr(e)
             } ?: return null
-            return Call(Selector(Ident(imports.use(Templates.RT)), "WidenList"), listOf(src), targs = listOf(target), pos = pos(e))
+            // P-119 (Q470): a list of Go structs (pointers) as a slice of an empty interface: the values
+            val structs = TypeMapper.isGoEmptyInterface(to) && TypeMapper.goClass(from)?.let { c -> structTarget(from) != null && c.declarations.none { it is IrSimpleFunction && GoStub.of(it)?.recv == "pointer" } } == true
+            return Call(Selector(Ident(imports.use(Templates.RT)), if (structs) "WidenStructList" else "WidenList"), listOf(src), targs = listOf(target), pos = pos(e))
         }
 
         /**
@@ -2529,6 +2559,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          */
         private fun tupleWiden(e: IrExpression, expected: IrType): GoExpr? {
             val target = (TypeMapper.map(expected) as? GoType.Pointer)?.elem as? GoType.Named ?: return null
+            // Q471 (P-119): the widening is a type assertion per component, which a slice of another element type (`[]*Tick` as `[]Msg`) does not pass: no Go compile error, a panic
+            val from = (e.type as? IrSimpleType)?.arguments.orEmpty().mapNotNull { (it as? IrTypeProjection)?.type }
+            val to = (expected as? IrSimpleType)?.arguments.orEmpty().mapNotNull { (it as? IrTypeProjection)?.type }
+            if (from.size == to.size && from.indices.any { listWidens(from[it], to[it]) }) {
+                unsupported(e, "${TypeMapper.describe(e.type)} as ${TypeMapper.describe(expected)}: the list inside the tuple has another Go element type (build it with the target type, `listOf<...>(...)` or `map { }`; Q471)")
+                return null
+            }
             val x = expr(e) ?: return null
             return Call(Selector(Ident(imports.use(Templates.RT)), "Widen" + target.name), listOf(x), targs = target.targs, pos = pos(e))
         }
@@ -2701,6 +2738,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val elem = param.varargElementType
                 if (elem == null) {
                     if (a == null) { omitted(c, callee, i); return null }
+                    // P-119 (Q470): a struct of a Go package that goes to an `any` parameter of a Go function is the value, as Go code passes it
+                    if (TypeMapper.isAny(param.type) && (GoStub.ofFunction(callee) != null || GoStub.of(callee) != null) && sendsStructValue(a)) { args += structValue(a, param.type) ?: return null; continue }
                     args += argAs(a, param.type, subst, optCallee(callee)) ?: return null
                     continue
                 }

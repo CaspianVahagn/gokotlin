@@ -66,3 +66,25 @@ func AsStruct[T any](x any, to string) *T {
 	}
 	return As[*T](x, to)
 }
+
+// StructValue is a Go struct that Kotlin holds as a pointer, passed where Go expects an empty interface (P-119, Q470): the value, the form in which Go
+// code puts a message struct into an interface (`tea.KeyPressMsg`), so that its type switch matches. A nil pointer (Kotlin's null) is the nil interface.
+func StructValue[I any, T any](p *T) I {
+	var none I
+	if p == nil {
+		return none
+	}
+	return any(*p).(I)
+}
+
+// WidenStructList is a list of Go structs, held as pointers, as a slice of an empty interface type: every element as StructValue (P-119, Q470).
+func WidenStructList[S, T any](xs []*T) []S {
+	if xs == nil {
+		return nil
+	}
+	out := make([]S, len(xs))
+	for i, x := range xs {
+		out[i] = StructValue[S](x)
+	}
+	return out
+}
