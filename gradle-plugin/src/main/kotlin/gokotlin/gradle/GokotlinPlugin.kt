@@ -101,6 +101,8 @@ class GokotlinPlugin : Plugin<Project> {
             if (!ext.addStdlib.get()) emptyList() else listOf(if (ext.stdlibDir.isPresent) ext.stdlibDir.get().asFile else stdlibTask.get().outputDir.get().asFile)
         })
         project.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).forEach { set -> set.java.setSrcDirs(emptyList<Any>()); set.resources.setSrcDirs(emptyList<Any>()) }
+        // the resources root of the IDE (P-117): the files `@GoEmbed` embeds; processResources is disabled below, nothing is copied by Gradle
+        kotlin.sourceSets.getByName("main").resources.srcDir(layout.projectDirectory.dir(ProjectConfig.RESOURCES))
         val probe = project.providers.gradleProperty("ideProbe").isPresent
         project.tasks.configureEach { t ->
             if (!probe && (t.name.startsWith("compile") || t.name == "jar" || t.name == "test" || t.name.startsWith("process"))) t.enabled = false
@@ -139,6 +141,7 @@ class GokotlinPlugin : Plugin<Project> {
             subcommand.set(command)
             this.toolchain.from(toolchain)
             sources.from(project.provider { project.fileTree(ext.sourceDir) { it.include("**/*.kt") } })
+            resources.from(project.provider { project.fileTree(layout.projectDirectory.dir(ProjectConfig.RESOURCES)) })
             goMod.from(layout.projectDirectory.file("go.mod"))
             goSum.from(layout.projectDirectory.file("go.sum"))
             config.from(layout.projectDirectory.file(ProjectConfig.FILE))

@@ -24,11 +24,11 @@ A gokotlin program ships files inside its binary the way a Go program does, thro
 - out: resources from dependencies / other modules; Java-style `ClassLoader.getResource` emulation; **the launcher migration (`Resources.kt` → `@GoEmbed`) is P-118** (owner: the launcher is fixed in one follow-up after all gap tickets)
 
 ## Acceptance criteria
-- [ ] ADR-0041 written (annotation vs. convention, path resolution, where the files go in `gen/`)
-- [ ] golden or e2e: `@GoEmbed` of a `String`, a `ByteArray` and an `FS` builds and prints the embedded content; diagnostics case green
-- [ ] an e2e project built with `go install`-style module packaging (or `releaseDryRun`-like check) still contains the embedded files
-- [ ] changing a resource file makes `gokt build` and `goktBuild` rebuild
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] ADR-0041 written (annotation vs. convention, path resolution, where the files go in `gen/`)
+- [x] golden or e2e: `@GoEmbed` of a `String`, a `ByteArray` and an `FS` builds and prints the embedded content; diagnostics case green
+- [x] an e2e project built with `go install`-style module packaging (or `releaseDryRun`-like check) still contains the embedded files
+- [x] changing a resource file makes `gokt build` and `goktBuild` rebuild
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Go restricts `//go:embed` to files in the package directory or below, no `..`, no symlinks, and hidden files only with `all:`; the copy into `gen/` is what makes this work.
@@ -37,8 +37,8 @@ A gokotlin program ships files inside its binary the way a Go program does, thro
 
 <!-- On completion: append the section below, then `git mv` the file to tickets/done/ and tick it in tickets/README.md -->
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-07
+- Summary: `@GoEmbed("pattern", ...)` on a top-level `val` of `String`, `ByteArray` or `go.embed.FS` with the placeholder initializer `embedded()` (`stdlib/src/gokotlin/GoEmbed.kt`) is `//go:embed` on a package variable (`IrToGo.embedVariable`; `VarDecl.directives` in goast; a `ByteArray` is `[]byte` + `rt.Int8s`, an `FS` is a value + `&`, `import _ "embed"` for String/ByteArray). The driver (`Embeds.kt`, `Driver.compile(resources = ...)`) resolves the patterns with Go's rules against `src/main/resources/` and copies the matched files into the Go package directory (also for `gokt export`); diagnostics with `.kt:line:col`. `src/main/resources` is part of the build digest (format 4) and an input of the Gradle tasks (plus IDE resources root). ADR-0041, `docs/dialect.md`, docs site page `interop/embedding-files`, `reference/agents.md`, decisions pages, republished.
+- Deviations from ticket/spec (+ ADR link): the docs page is in `interop/` (next to Struct tags) instead of `guide/`; the initializer must be `embedded()` (ADR-0041 section 2); a matched `.go` file and a multi-file `String`/`ByteArray` are errors (ADR-0041 section 5); no stdlib `FS` helper (section 8). Golden cases may hold a `resources/` directory (`GoldenRunner`).
+- Findings / open questions added to docs/open-questions.md: Q469 (raw `FS` API: `List<Byte>`, no `String(bytes)`).
+- Verification: `./gradlew :cli:installDist`; `goldenTest -Pcase=embed_files|embed_errors|embed_pattern_errors` PASS; `e2eTest -Pcase=embedded_resources` PASS (all 12 e2e PASS); `-p gradle-plugin check` BUILD SUCCESSFUL (new TestKit test for resource changes); `./gradlew check` BUILD SUCCESSFUL (320 golden/debug PASS, new unit tests EmbedsTest, CliTest and ExportTest cases).

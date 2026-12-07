@@ -253,7 +253,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-114 | Small stdlib gaps: `Array.contains`, `StringBuilder(String)` (Q453), `split` with several delimiters, `trimEnd(char)`, `toIntOrNull(radix)`, `maxOfOrNull`, `sortedWith`, `indexOf(x, from)` (Q468) | S2 | drone |
 | [x] | P-115 | Spread of Go struct values into a Go variadic, generic Kotlin class implementing a generic Go interface (Q464, Q465) | P-108 | scout |
 | [ ] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
-| [ ] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
+| [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
 | [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117 | scout |
 
 ## DOC · Documentation site

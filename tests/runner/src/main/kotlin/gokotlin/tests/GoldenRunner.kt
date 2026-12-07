@@ -60,7 +60,7 @@ class GoldenRunner(
 
         // compile -> out/<case>/*.go
         val stubs = bindings?.stubsFor(c.name, c.sources).orEmpty()
-        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null) }
+        val compiled = synchronized(compileLock) { Driver.compile(c.sources, out, c.dir, stubs = stubs, packages = packageTargets(c, out), exportCheck = c.file("export") != null, resources = c.dir.resolve("resources")) }
         val errExpected = c.text("err")
         if (compiled.exitCode == 1) {
             val expected = errExpected ?: return fail(c, FailKind.COMPILE, "compile", compiled.diagnostics.joinToString("\n"))

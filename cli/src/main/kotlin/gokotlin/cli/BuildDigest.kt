@@ -2,6 +2,7 @@ package gokotlin.cli
 
 import gokotlin.driver.BindException
 import gokotlin.driver.BindingCache
+import gokotlin.driver.Embeds
 import gokotlin.driver.LocalReplaces
 import java.nio.file.Files
 import java.nio.file.Path
@@ -12,7 +13,7 @@ import java.security.MessageDigest
  * The next build with the same digest and an untouched `gen/` does nothing.
  *
  * Inputs ([parts], each is a sha256 of its own): the Kotlin sources (path and content), `go.mod`, `go.sum`, the files of the local `replace` targets ([LocalReplaces]),
- * `gokt.yaml`, whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
+ * `gokt.yaml`, the files below `src/main/resources` (P-117), whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
  * transitive binding) and the `go` environment that changes `go list` (`GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, Q36).
  */
 class BuildDigest private constructor(val parts: Map<String, String>) {
@@ -21,7 +22,7 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
 
     companion object {
         /** Bump when the set of inputs changes: an old `last-build` then never matches. */
-        private const val FORMAT = 3
+        private const val FORMAT = 4
 
         /** The file below the work directory (`build/gokt`) that holds the digest of the last successful build. */
         const val FILE = "last-build"
@@ -41,6 +42,8 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
                 "flags" to "debug=$debug transitive=$bindTransitive tests=$tests export=$exportCheck",
                 "env" to sha256(BindingCache.ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }.toByteArray()),
                 "sources" to sha256(sources.toByteArray()),
+                // the files `@GoEmbed` embeds (P-117): a changed, added or removed resource changes the program
+                "resources" to treeDigest(root.resolve(Embeds.DIR)),
                 "go.mod" to fileHash("go.mod"),
                 "go.sum" to fileHash("go.sum"),
                 "gokt.yaml" to fileHash("gokt.yaml"),

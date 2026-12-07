@@ -125,6 +125,8 @@ abstract class GoktStdlibTask : DefaultTask() {
 abstract class GoktCommandTask : DefaultTask() {
     @get:Classpath abstract val toolchain: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    /** The files below `src/main/resources` (P-117): what `@GoEmbed` embeds. A changed, added or removed one reruns the task. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val resources: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goMod: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goSum: ConfigurableFileCollection
     /** `gokt.yaml` (may be absent): the settings that the CLI reads, `bind.transitive` and `bind.extra` among them (P-03). */

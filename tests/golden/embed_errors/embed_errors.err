@@ -1,0 +1,8 @@
+embed_errors.kt:7:1: error: @GoEmbed needs a plain top-level 'val' without 'by', 'lateinit', 'const' or an accessor
+embed_errors.kt:10:1: error: @GoEmbed needs a property of type String, ByteArray or go.embed.FS (not null), 'wrongType' has type kotlin.Int
+embed_errors.kt:13:1: error: @GoEmbed needs a property of type String, ByteArray or go.embed.FS (not null), 'nullable' has type kotlin.String?
+embed_errors.kt:16:1: error: the initializer of a @GoEmbed property is 'embedded()' (the file is the value, there is nothing to compute)
+embed_errors.kt:18:1: error: @GoEmbed of a String embeds one file, 2 patterns need go.embed.FS
+embed_errors.kt:21:1: error: @GoEmbed needs at least one pattern
+embed_errors.kt:26:5: error: @GoEmbed is for a top-level property, 'member' is a member of Holder
+embed_errors.kt:26:26: error: unsupported: call to embedded outside user code

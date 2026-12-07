@@ -60,6 +60,24 @@ class ExportTest {
     }
 
     @Test
+    fun `an exported library carries its embedded files next to the Go file, so go build of the tree embeds them (P-117)`(@TempDir dir: Path, @TempDir out: Path) {
+        project(dir, "shapes/Shapes.kt" to shapes, "docs/Docs.kt" to "package docs\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"docs/hello.txt\")\nval hello: String = embedded()\n\nfun text(): String = hello\n")
+        Files.createDirectories(dir.resolve("src/main/resources/docs"))
+        Files.writeString(dir.resolve("src/main/resources/docs/hello.txt"), "hi from the export\n")
+        val r = gokt(dir, "export", "--out", out.toString())
+        assertEquals(0, r.code, r.err)
+        assertEquals("hi from the export\n", Files.readString(out.resolve("docs/docs/hello.txt")), tree(out).keys.toString())
+        assertTrue(Files.readString(out.resolve("docs/Docs.go")).contains("//go:embed docs/hello.txt"))
+        assertEquals(0, gokt(dir, "export", "--out", out.toString(), "--check").code, "the embedded file is part of the tree --check compares")
+
+        // the exported module compiles and embeds the file (rt resolved to the checkout)
+        Files.writeString(out.resolve("go.mod"), Files.readString(out.resolve("go.mod")) + "\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val build = ProcessBuilder("go", "build", "./...").directory(out.toFile()).redirectErrorStream(true).also { it.environment()["GOFLAGS"] = "-mod=mod"; it.environment()["GOPROXY"] = "off"; it.environment()["GOWORK"] = "off" }.start()
+        val log = build.inputStream.readBytes().decodeToString()
+        assertEquals(0, build.waitFor(), log)
+    }
+
+    @Test
     fun `--out the staging directory of the export is an error, not an empty tree with exit 0 (Q420)`(@TempDir dir: Path) {
         project(dir, "shapes/Shapes.kt" to shapes)
         for (out in listOf("build/gokt/export", dir.resolve("build/gokt/export").toString(), "build/gokt/export/sub")) {

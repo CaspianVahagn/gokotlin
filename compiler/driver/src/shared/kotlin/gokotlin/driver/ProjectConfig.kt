@@ -39,6 +39,8 @@ class ProjectConfig(
         const val FILE = "gokt.yaml"
         const val DEFAULT_SOURCE = "src/main/kotlin"
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
+        /** The resources directory that `@GoEmbed` patterns are resolved against (P-117, ADR-0041); a convention, not a setting. */
+        const val RESOURCES = "src/main/resources"
         val KEYS = listOf("source", "test", "bind.transitive", "bind.extra")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */

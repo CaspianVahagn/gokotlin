@@ -42,7 +42,7 @@ object Gokt {
         BuildDigest.forget(work)
         val stubs = bindStubs(layout, err, bindDir, transitive, env) ?: return BuildOutcome(1, layout)
         layout.root.resolve("gen").toFile().deleteRecursively()
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen)
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {

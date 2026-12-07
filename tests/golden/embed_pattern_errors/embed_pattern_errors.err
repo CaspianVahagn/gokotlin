@@ -1,0 +1,8 @@
+embed_pattern_errors.kt:8:1: error: @GoEmbed pattern 'missing.txt' matches no files: nothing below src/main/resources matches
+embed_pattern_errors.kt:11:1: error: invalid @GoEmbed pattern '../outside.txt': it must not leave src/main/resources ('..')
+embed_pattern_errors.kt:14:1: error: invalid @GoEmbed pattern '/etc/passwd': it must be relative to src/main/resources, not absolute
+embed_pattern_errors.kt:17:1: error: @GoEmbed pattern 'docs/*.nothing' matches no files: nothing below src/main/resources matches
+embed_pattern_errors.kt:20:1: error: @GoEmbed pattern 'hidden' matches no files: the directory has no embeddable file (names that start with '.' or '_' need the prefix all:)
+embed_pattern_errors.kt:23:1: error: @GoEmbed would embed 'gosrc/src.go': a .go file next to the generated code is compiled as Go source, rename the resource
+embed_pattern_errors.kt:26:1: error: invalid @GoEmbed pattern 'docs//a.txt': it has an empty or '.' path element
+embed_pattern_errors.kt:29:1: error: @GoEmbed of a String embeds one file, 'docs/*' matches 2: docs/ok.txt, docs/two.txt (go.embed.FS embeds several)

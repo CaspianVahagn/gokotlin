@@ -141,6 +141,11 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     private fun decl(d: GoDecl) {
         // a function's first //line precedes `func` even when the implied position already matches (spec 02: Delve frames show the .kt name)
         if (d is FuncDecl && d.pos != null) lastPos = null
+        // directives (`//go:embed`) come first and directly above the declaration; they shift the implied line, so the next //line is always written
+        if (d is VarDecl && d.directives.isNotEmpty()) {
+            d.directives.forEach { w("//$it"); nl() }
+            lastPos = null
+        }
         mark(d.pos)
         when (d) {
             is FuncDecl -> {

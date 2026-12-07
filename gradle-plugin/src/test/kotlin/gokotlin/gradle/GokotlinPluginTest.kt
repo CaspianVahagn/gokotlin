@@ -167,6 +167,32 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktBuild reruns when a file below src_main_resources changes, is added or removed, and copies it next to the Go file (P-117)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val resources = project.resolve("src/main/resources")
+        resources.mkdirs()
+        resources.resolve("greeting.txt").writeText("one\n")
+        project.resolve("src/main/kotlin/Main.kt").writeText(
+            "import gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"greeting.txt\")\nval greeting: String = embedded()\n\nfun main() {\n    print(greeting)\n}\n",
+        )
+        build(project, TaskOutcome.SUCCESS, "first build")
+        assertEquals("one\n", project.resolve("gen/cmd/sample/greeting.txt").readText())
+        build(project, TaskOutcome.UP_TO_DATE, "nothing changed")
+
+        resources.resolve("greeting.txt").writeText("two\n")
+        build(project, TaskOutcome.SUCCESS, "an edited resource")
+        assertEquals("two\n", project.resolve("gen/cmd/sample/greeting.txt").readText())
+        build(project, TaskOutcome.UP_TO_DATE, "settled")
+
+        resources.resolve("unused.txt").writeText("x")
+        build(project, TaskOutcome.SUCCESS, "an added resource")
+        resources.resolve("unused.txt").delete()
+        build(project, TaskOutcome.SUCCESS, "a removed resource")
+        build(project, TaskOutcome.UP_TO_DATE, "settled again")
+    }
+
+    @Test
     fun `goktBuild reruns when a replaced local module changes, which go_mod does not show (P-48, Q36)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)

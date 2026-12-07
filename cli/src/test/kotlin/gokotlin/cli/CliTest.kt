@@ -606,6 +606,37 @@ class CliTest {
     }
 
     @Test
+    fun `a changed, added or removed resource file rebuilds, an unchanged one does not, and a pattern without a file is an exit 1 (P-117)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val main = project.resolve("src/main/kotlin/hello/Main.kt")
+        Files.writeString(main, "package hello\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"msg.txt\")\nval msg: String = embedded()\n\nfun main() {\n    println(msg)\n}\n")
+        val res = project.resolve("src/main/resources")
+        Files.createDirectories(res)
+        Files.writeString(res.resolve("msg.txt"), "one\n")
+        val first = Gokt.build(project, Captured().stream, bindDir)
+        assertEquals(0, first.exitCode)
+        val copy = project.resolve("gen/cmd/hello/msg.txt")
+        assertEquals("one\n", Files.readString(copy))
+        assertTrue(Gokt.build(project, Captured().stream, bindDir).skipped, "nothing changed")
+
+        Files.writeString(res.resolve("msg.txt"), "two\n")
+        val edited = Gokt.build(project, Captured().stream, bindDir)
+        assertEquals(0, edited.exitCode)
+        assertFalse(edited.skipped, "the resource is an input of the digest")
+        assertEquals("two\n", Files.readString(copy))
+
+        // an unrelated resource is an input too: the digest takes the whole directory
+        Files.writeString(res.resolve("other.txt"), "x")
+        assertFalse(Gokt.build(project, Captured().stream, bindDir).skipped)
+
+        Files.delete(res.resolve("msg.txt"))
+        val log = Captured()
+        val removed = Gokt.build(project, log.stream, bindDir)
+        assertEquals(1, removed.exitCode, log.toString())
+        assertTrue(log.toString().contains("Main.kt:7:1: error: @GoEmbed pattern 'msg.txt' matches no files"), log.toString())
+    }
+
+    @Test
     fun `bind extra binds a package two levels away, so that its members resolve (P-03, Q156, Q220)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         val main = project.resolve("src/main/kotlin/hello/Main.kt")

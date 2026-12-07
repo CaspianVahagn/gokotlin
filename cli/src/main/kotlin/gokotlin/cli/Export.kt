@@ -100,7 +100,7 @@ object Export {
         Files.createDirectories(stage)
         val transitive = Gokt.resolveBindTransitive(bindTransitive, layout.config) { env[it] }
         val stubs = Gokt.bindStubs(layout, err, null, transitive, env) ?: return 1
-        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage)
+        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) return if (result.exitCode == 1) 1 else 2

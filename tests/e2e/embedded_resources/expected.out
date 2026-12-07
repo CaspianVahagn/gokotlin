@@ -1,0 +1,9 @@
+gokotlin embeds files the Go way.
+Second line, with ümlaut and 日本.
+banner has 72 bytes, 2 lines
+logo: 12 bytes, first 137, last 254
+<h1>{{.Title}}</h1>
+<footer>bye</footer>
+templates/index.html false
+templates/partials true
+with all: 3

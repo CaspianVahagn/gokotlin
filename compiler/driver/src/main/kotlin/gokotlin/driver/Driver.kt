@@ -71,8 +71,9 @@ object Driver {
      * [exportCheck] (P-37, ADR-0030 #3): the program is a library whose exported Go names are a promise; an exported overload or an exported name that the compiler had to number
      * (`Show_Int`, `Counter_2`) is an error with `@GoName` as the fix. Off for a normal build (the mangling stays, no error).
      * [marksDir] (P-43): where [MARKS_FILE] is written when the packages have `internal` or `protected` exports (`gen/` of the project; default [outDir]).
+     * [resources] (P-117, ADR-0041): the directory the patterns of `@GoEmbed` are resolved against; the matched files are copied below the directory of the Go package of the declaration. Null: no resources (a pattern matches nothing).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null): CompileResult {
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }
@@ -105,6 +106,17 @@ object Driver {
             val file = goFileName(f.fileEntry.name, g.test)
             if (!outNames.add(dirOf(f).resolve(file).toString())) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$file'", emptyList())
         }
+        // `@GoEmbed` (P-117): the patterns must match; the files are copied after the Go files are written
+        val embedCopies = java.util.TreeMap<String, Pair<Path, java.util.TreeSet<String>>>()
+        val embedProblems = ArrayList<String>()
+        for (e in toGo.embeds) {
+            val found = Embeds.resolve(resources, e.patterns)
+            if (found.problem != null) { embedProblems += "${rel(e.file)}:${e.line}:${e.col}: error: ${found.problem}"; continue }
+            if (e.kind != "fs" && found.files.size != 1) { embedProblems += "${rel(e.file)}:${e.line}:${e.col}: error: @GoEmbed of a ${if (e.kind == "string") "String" else "ByteArray"} embeds one file, '${e.patterns.single()}' matches ${found.files.size}: ${found.files.joinToString()} (go.embed.FS embeds several)"; continue }
+            val dir = packages?.invoke(e.kotlinPackage)?.dir ?: outDir
+            embedCopies.getOrPut(dir.toString()) { dir to java.util.TreeSet() }.second += found.files
+        }
+        if (embedProblems.isNotEmpty()) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() } + embedProblems, emptyList())
         fun linePath(f: String): String {
             val abs = runCatching { Path.of(f).toAbsolutePath().normalize() }.getOrNull() ?: return f
             val shown = if (linePaths == LinePaths.RELATIVE && root != null && abs.startsWith(root.toAbsolutePath().normalize())) root.toAbsolutePath().normalize().relativize(abs) else abs
@@ -127,6 +139,7 @@ object Driver {
             written.add(target)
         }
         if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)
+        for ((dir, files) in embedCopies.values) Embeds.copy(resources!!, files, dir)
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
     }
 

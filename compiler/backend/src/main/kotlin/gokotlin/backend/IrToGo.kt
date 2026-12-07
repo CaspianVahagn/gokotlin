@@ -85,6 +85,12 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
  * [exportCheck] (P-37, ADR-0030 #3): the naming pass reports as errors an exported overload (`Show_Int`, `Show_String`) and an exported name that only got free by a number (`Counter_2`).
  * `gokt export`, `api-dump` and `api-check` switch it on (P-43, P-44), as does `gokt build --export-check`; a normal build keeps the mangling without an error.
  */
+/** A `@GoEmbed` property (P-117): where it is, its [patterns] as written, and whether the value is a `string`, `bytes` or an `fs`. */
+class EmbedUse(val kotlinPackage: String, val file: String, val line: Int, val col: Int, val patterns: List<String>, val kind: String)
+
+/** The annotation of the embedded files (`stdlib/src/gokotlin/GoEmbed.kt`). */
+const val EMBED_ANNOTATION = "gokotlin.GoEmbed"
+
 class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null, private val testFiles: Set<String> = emptySet(), private val exportCheck: Boolean = false) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
@@ -108,6 +114,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     /** True for a test file: one of [testFiles] or one with a generated `TestX` function. */
     private fun isTestFile(file: IrFile): Boolean =
         file.fileEntry.name in testFiles || file.declarations.any { it.origin == GoktOrigins.TEST_ENTRY || it.origin == GoktOrigins.TEST_IGNORED }
+
+    /** The `@GoEmbed` declarations of the program in file order (P-117, ADR-0041), known after [generate]: the driver resolves the patterns against the resources directory and copies the files next to the Go file. */
+    val embeds: List<EmbedUse> get() = embedUses
+    private val embedUses = ArrayList<EmbedUse>()
 
     /** What `gokt api-dump` marks `// internal` / `// protected` (P-43), known after [generate]. */
     var apiMarks: List<GoNaming.ApiMark> = emptyList()
@@ -202,6 +212,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private val loopIterators = HashMap<IrSymbol, String>()
         /** The induction variable of a counting loop, declared by its `for` header instead of a statement of its own. */
         private var inductionVar: IrVariable? = null
+        /** True when this file has a `@GoEmbed` String or ByteArray: it imports `embed` for its side effect. */
+        private var embedBlank = false
 
         fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { names.inFile(file, { imports.use(it.importPath, it.name) }) { generateFile() } }
 
@@ -212,14 +224,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     // a body-less function is an intrinsic (S2-06, nothing to emit) or reported where it is called
                     is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it; throwsWrapper(d)?.let { w -> decls += w } }
                     is IrProperty -> property(d, decls)
-                    is IrClass -> classes.declare(d, decls)
+                    is IrClass -> { embedInClass(d); classes.declare(d, decls) }
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
             }
             // a Go package that a type was mapped to and nothing wrote (S5-07) is not imported
             val named = imports.toImports(Qualifiers.used(decls))
             // `@file:GoBlankImport("path")`: `import _ "path"` for the side effects of the package's `init` (ADR-0013)
-            val blank = file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }
+            // a String or ByteArray `//go:embed` needs `import _ "embed"`
+            val embedImport = if (embedBlank && named.none { it.path == "embed" }) listOf(GoImport("embed", "_")) else emptyList()
+            val blank = embedImport + file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBlankImport" }
                 .mapNotNull { a -> ((a.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String) ?: run { unsupported(a, "@GoBlankImport needs a string literal"); null } }
                 .distinct().filter { p -> named.none { it.path == p } }.map { GoImport(it, "_") }
             val all = (named + blank).sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
@@ -293,6 +307,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val type = goType(p, field.type) ?: return
             // a top-level `lateinit var` is the holder `rt.Lateinit[T]`: its reads and writes check and mark it (P-21, Q193)
             if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p)); return }
+            embedAnnotation(p)?.let { embedVariable(p, it, field, name, type, decls); return }
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
@@ -301,6 +316,63 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p))
             else VarDecl(name, goType, init, pos(p))
         }
+
+        /** `@GoEmbed` is for a top-level property: the Go directive has no place on a field. */
+        private fun embedInClass(c: IrClass) {
+            for (m in c.declarations) when (m) {
+                is IrProperty -> if (embedAnnotation(m) != null) problem(m, "@GoEmbed is for a top-level property, '${m.name}' is a member of ${c.name}")
+                is IrClass -> embedInClass(m)
+                else -> {}
+            }
+        }
+
+        private fun embedAnnotation(p: IrProperty): org.jetbrains.kotlin.ir.expressions.IrConstructorCall? =
+            p.annotations.firstOrNull { it.type.classFqName?.asString() == EMBED_ANNOTATION }
+
+        /**
+         * P-117, ADR-0041: `@GoEmbed("a.txt", "dir") val x: String = embedded()` is `//go:embed a.txt dir` on `var x string`. The initializer is only the placeholder `embedded()` that Kotlin needs
+         * (a `val` has to be initialized), no Go is written for it. The driver finds the files ([embeds]); problems of the declaration are reported here, those of the patterns by the driver.
+         */
+        private fun embedVariable(p: IrProperty, ann: org.jetbrains.kotlin.ir.expressions.IrConstructorCall, field: org.jetbrains.kotlin.ir.declarations.IrField, name: String, type: GoType, decls: MutableList<GoDecl>) {
+            val fq = TypeMapper.fqName(field.type)
+            val kind = when {
+                field.type.isMarkedNullable() -> null
+                fq == "kotlin.String" -> "string"
+                fq == "kotlin.ByteArray" -> "bytes"
+                fq == "go.embed.FS" -> "fs"
+                else -> null
+            }
+            if (kind == null) { problem(p, "@GoEmbed needs a property of type String, ByteArray or go.embed.FS (not null), '${p.name}' has type ${TypeMapper.describe(field.type)}"); return }
+            if (p.isVar || p.isConst || p.isLateinit || p.isDelegated || p.getter?.origin?.let { it != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR } == true) {
+                problem(p, "@GoEmbed needs a plain top-level 'val' without 'by', 'lateinit', 'const' or an accessor"); return
+            }
+            val call = field.initializer?.expression as? org.jetbrains.kotlin.ir.expressions.IrCall
+            if (call?.symbol?.owner?.kotlinFqName?.asString() != "gokotlin.embedded") { problem(p, "the initializer of a @GoEmbed property is 'embedded()' (the file is the value, there is nothing to compute)"); return }
+            val patterns = ((ann.arguments.getOrNull(0) as? IrVararg)?.elements ?: emptyList()).map { (it as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String ?: run { problem(ann, "@GoEmbed needs string literals as patterns"); return } }
+            if (patterns.isEmpty()) { problem(ann, "@GoEmbed needs at least one pattern"); return }
+            if (kind != "fs" && patterns.size > 1) { problem(ann, "@GoEmbed of a ${if (kind == "string") "String" else "ByteArray"} embeds one file, ${patterns.size} patterns need go.embed.FS"); return }
+            embedBlank = embedBlank || kind != "fs"
+            val at = pos(p)
+            embedUses += EmbedUse(file.packageFqName.asString(), file.fileEntry.name, at?.line ?: 0, at?.col ?: 0, patterns, kind)
+            val directive = listOf("go:embed " + patterns.joinToString(" ") { embedQuote(it) })
+            when (kind) {
+                "string" -> decls += VarDecl(name, type, null, at, directive)
+                // Kotlin's ByteArray is `[]int8` and an FS is passed as a pointer: the file variable has Go's type, the property is a view of it (the same memory)
+                "bytes" -> {
+                    val raw = "_embed_$name"
+                    decls += VarDecl(raw, GoType.Slice(GoType.Named(null, "byte")), null, at, directive)
+                    decls += VarDecl(name, null, Call(Selector(Ident(imports.use(Templates.RT), at), "Int8s", at), listOf(Ident(raw, at)), pos = at), at)
+                }
+                else -> {
+                    val raw = "_embed_$name"
+                    decls += VarDecl(raw, (type as? GoType.Pointer)?.elem ?: type, null, at, directive)
+                    decls += VarDecl(name, null, Unary("&", Ident(raw, at), at), at)
+                }
+            }
+        }
+
+        /** Go's pattern syntax: a pattern with a space is quoted. */
+        private fun embedQuote(p: String): String = if (p.any { it == ' ' || it == '"' || it == '`' || it == '\\' }) BasicLit.quote(p) else p
 
         /** `rt.Lateinit[T]`: the Go type of a top-level or local `lateinit var` of the Go type [t] (P-21, Q193). */
         private fun lateinitType(t: GoType): GoType = GoType.Named(imports.use(Templates.RT), "Lateinit", listOf(t))

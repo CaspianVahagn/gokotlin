@@ -1650,6 +1650,37 @@ fun openDb(path: String): DB = open("sqlite", path)!!   // the driver "sqlite" i
 - The annotation is repeatable and goes before `package`; `path` is a string literal naming a package of the standard library or of a module in `go.mod` (`go get` it as for any Go code). The Go file generated from this Kotlin file gets `import _ "modernc.org/sqlite"`. Any other path is `file.kt:line:col: error: @GoBlankImport("...") ...` from `gokt build`, nothing generated. The package is not bound: nothing in it can be called.
 - Example: `tests/e2e/gin_sqlite` (gin + SQLite, several Kotlin packages), golden `blank_import`. ADR-0013.
 
+### Embedded files: `@GoEmbed` (P-117, [ADR-0041](adr/0041-embedded-resources-go-embed.md))
+
+Files are embedded the Go way, with `//go:embed`. A top-level `val` of type `String`, `ByteArray` or `go.embed.FS` with `@GoEmbed` and the placeholder initializer `embedded()`:
+
+```kotlin
+import go.embed.FS
+import gokotlin.GoEmbed
+import gokotlin.embedded
+
+@GoEmbed("banner.txt")
+val banner: String = embedded()          // one file as text
+
+@GoEmbed("data/logo.bin")
+val logo: ByteArray = embedded()         // one file as bytes
+
+@GoEmbed("templates", "static/*.css")
+val files: FS = embedded()               // any number of files and directories
+
+fun main() {
+    print(banner)
+    println(files.readFile("templates/index.html").toByteArray().decodeToString())
+    for (e in files.readDir("templates")) println(e!!.name())
+}
+```
+
+- The patterns are Go's: relative, `*`, `?`, `[a-z]`, a directory embeds its whole tree except names that start with `.` or `_` (prefix `all:` keeps them). They are resolved against `src/main/resources/` of the project (a convention, no setting).
+- `gokt build` copies the matched files below the Go package directory of the Kotlin file (`gen/cmd/app/banner.txt`, `gen/assets/templates/...`; `gokt export` writes them into the exported package), because Go embeds only files below the package directory. The files are inputs of the build digest and of the Gradle task `goktBuild`: a changed, added or removed resource rebuilds.
+- Generated Go: `//go:embed banner.txt` on `var Banner string`; a `ByteArray` is `var _embed_Logo []byte` plus `var Logo = rt.Int8s(_embed_Logo)`, an `FS` is `var _embed_Files embed.FS` plus `var Files = &_embed_Files`; a `String` or `ByteArray` imports `embed` blank.
+- Errors with `.kt:line:col`: a pattern that matches no file or is absolute or contains `..`, an empty element, a matched `.go` file (Go would compile it), several files for a `String` or `ByteArray`, a `var`, `lateinit`, `const`, nullable, member or other-typed property, an initializer other than `embedded()`.
+- Not included: resources of dependencies, `getResource`. Goldens `embed_files`, `embed_errors`, `embed_pattern_errors` (a case directory may hold `resources/`), e2e `embedded_resources`.
+
 ### Kotlin classes that implement Go interfaces (S5-08)
 
 A class names a Go interface of a stub as a supertype and implements its members; Go then sees an ordinary Go type that satisfies the interface.

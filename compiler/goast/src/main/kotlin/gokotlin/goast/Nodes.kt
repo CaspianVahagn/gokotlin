@@ -106,6 +106,8 @@ data class VarDecl(
     val type: GoType? = null,
     val init: GoExpr? = null,
     override val pos: SourcePos? = null,
+    /** Compiler directives written on the lines before the declaration, without the `//` (`go:embed notes.txt`, P-117, ADR-0041). */
+    val directives: List<String> = emptyList(),
 ) : GoDecl {
     init {
         GoNames.requireIdentifier(name, "variable name")
