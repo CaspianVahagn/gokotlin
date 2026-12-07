@@ -45,7 +45,14 @@ class PackageIndex(packages: List<BindPackage>) {
 class OpaqueTypes {
     private val found = java.util.TreeMap<Pair<String, String>, Int>(compareBy({ it.first }, { it.second }))
 
-    fun add(pkg: String, name: String, typeArgs: Int) { found.merge(pkg to name, typeArgs, ::maxOf) }
+    private val names = java.util.TreeMap<String, String>()
+
+    fun add(pkg: String, name: String, typeArgs: Int, pkgName: String = "") {
+        found.merge(pkg to name, typeArgs, ::maxOf)
+        if (pkgName.isNotEmpty()) names[pkg] = pkgName
+    }
+    /** The package clause name of an unbound package that the bind data of a reference carried (empty: what the import path suggests). */
+    fun packageName(pkg: String): String = names[pkg].orEmpty()
     fun inPackage(pkg: String): List<Pair<String, Int>> = found.filterKeys { it.first == pkg }.map { (k, v) -> k.second to v }
     val packages: List<String> get() = found.keys.map { it.first }.distinct()
 }
@@ -131,7 +138,7 @@ class TypeMapper(
             return "${std("Sequence", "kotlin.sequences")}<${if (args.size == 2) "${std("Pair")}<${args[0]}, ${args[1]}>" else args[0]}>"
         }
         val decl = index.type(t.pkg, t.name)
-        if (decl == null) opaque.add(t.pkg, t.name, t.args.size)
+        if (decl == null) opaque.add(t.pkg, t.name, t.args.size, t.pkgName)
         val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.ELEMENT) }
         val text = NameMapper.qualified(t.pkg, t.name, pkg) + args
         return if (decl != null && isNilable(decl) && pos != Pos.RECEIVED) "$text?" else text

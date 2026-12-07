@@ -26,8 +26,8 @@ Spike evidence: Q444. The spike patched the import lines by hand (`patch-and-bui
 huh itself compiles (`huh`, `spinner`, `lipgloss` are named like their paths); the alias only matters when a Bubble Tea type (`tea`, `uv`) is written in generated Go, i.e. when user code implements `tea.Model` / `huh.Field` or names `Msg`. Standalone fix; dependency of P-109.
 
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-07
+- Summary: the generated Go qualifies a package with its package clause name, not the last element of the import path. `gokt-bind` writes `pkgName` on a named `TypeRef` (only when it differs from the path's last element, a `/vN` element skipped; additive optional key, no schema bump, `DATA_REVISION` 7 invalidates cached bindings). The stubs carry it as `@GoName(pkgName = ...)` / `@GoNamedType(pkgName = ...)` (own package from `BindPackage.name`, unbound packages from the reference; emitted only where it differs from `ImportRegistry.defaultName(path)`, so existing stubs and goldens are byte-identical). The backend (`GoStub.pkgName`, `GoCalls`, `TypeMapper.withGoQualifier`, `goQualifiers`) passes it to `ImportRegistry.use(path, name)`; the import line has no alias (Go resolves the path to the package clause name); an alias appears only on a collision (`name2`), as before. Tests: e2e `go_package_names` (`tui-go` is `tui`, `clock-go/v2` is `clock`: Kotlin classes implementing Go interfaces, calls, a typed value), `StubGeneratorTest` (annotation, opaque package, agreeing names add nothing), `TestPackageNameOfReferencedType` in `bind/internal/walk`.
+- Deviations from ticket/spec (+ ADR link): none; no schema version bump because the JSON change is an additive optional key (noted in spec 06). No new ADR.
+- Findings / open questions added to docs/open-questions.md: Q444 resolved. Spike (`tui`, regenerated): `tea.Model` / `uv.Event` now compile-resolve; what remains is Q445 (`Init() func() uv.Event` vs `tea.Cmd`, P-104) and Q446/Q447 (P-105).
+- Verification: `./gradlew :cli:installDist`; `./gradlew e2eTest -Pcase=go_package_names` (pass); `./gradlew check` (pass, includes goldenTest and launcherCheck: `gokt/` unchanged); `./gradlew e2eTest` (13 passed); `(cd bind && go vet ./... && go test ./...)` pass; docs site republished.

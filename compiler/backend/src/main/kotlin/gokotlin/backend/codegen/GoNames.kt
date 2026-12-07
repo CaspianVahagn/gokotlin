@@ -914,7 +914,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     private fun checkExplicit(d: IrDeclaration, ann: IrConstructorCall, visible: Boolean): String? {
         fun bad(message: String): String? { problem(d, "@GoName$message", offset = ann.startOffset.takeIf { it >= 0 }); return null }
-        val stubOnly = listOf("pkg", "recv", "via", "params", "returns").filter { (GoStub.argument(ann, it) as? String).orEmpty().isNotEmpty() } +
+        val stubOnly = listOf("pkg", "pkgName", "recv", "via", "params", "returns").filter { (GoStub.argument(ann, it) as? String).orEmpty().isNotEmpty() } +
             listOf("error", "asResult").filter { GoStub.argument(ann, it) == true } + (if (((GoStub.argument(ann, "results") as? Int) ?: 0) != 0) listOf("results") else emptyList())
         if (stubOnly.isNotEmpty()) return bad(": ${stubOnly.joinToString(", ")} ${if (stubOnly.size == 1) "is" else "are"} for the generated Go binding stubs; user code writes only the name: @GoName(\"ParseUser\")")
         val name = (GoStub.argument(ann, "name") as? String).orEmpty()

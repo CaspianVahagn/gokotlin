@@ -4940,6 +4940,12 @@ Functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHT
 
 A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit`, and `gin.H` is `Map<String, Any?>`. The alias keeps the Go type where Go needs it: a value declared as `val h: H = mapOf(...)` that you pass to a Go `any` parameter is converted back to `gin.H`.
 
+## Package names that differ from the import path
+
+[Section titled “Package names that differ from the import path”](#package-names-that-differ-from-the-import-path)
+
+The generated Go writes a package with its real name, the one in its `package` clause, and not with the last element of its import path. `import go.charm.land.bubbletea.v2.*` gives `tea.Model` in the Go output, `gopkg.in/yaml.v3` gives `yaml.`, and `github.com/charmbracelet/ultraviolet` gives `uv.`. The import line itself stays the plain path, which Go resolves to the package name. An alias is written only when two packages of one file would get the same name (`rand` and `rand2`).
+
 ## Transitive packages
 
 [Section titled “Transitive packages”](#transitive-packages)

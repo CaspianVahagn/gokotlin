@@ -78,7 +78,8 @@ interface ClassHost {
     fun exprAs(e: IrExpression, expected: IrType?): GoExpr?
 
     /** The local qualifier of the Go package [path] in this file (the import is added). */
-    fun importPkg(path: String): String
+    /** The local qualifier of the Go package [path]; [packageName] is its package clause name when the import path does not suggest it (P-103). */
+    fun importPkg(path: String, packageName: String? = null): String
 
     /** The Go expression that reads the local or parameter [d] at [at] in the function being generated (IrToGo's `local`). */
     fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr?

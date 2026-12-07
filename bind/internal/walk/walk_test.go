@@ -154,3 +154,25 @@ func TestTypeRefKinds(t *testing.T) {
 		t.Errorf("Sum = %+v", fn)
 	}
 }
+
+// P-103: a named type of a package whose clause name differs from the last element of its path carries that name.
+func TestPackageNameOfReferencedType(t *testing.T) {
+	p := loadPkg(t, "example.com/gomod/useren")
+	var got model.TypeRef
+	for _, f := range p.Funcs {
+		if f.Name == "Make" {
+			got = *f.Results[0].Type.Elem
+		}
+	}
+	if got.Pkg != "example.com/gomod/rename-go/v2" || got.PkgName != "rename" {
+		t.Errorf("ref = %+v, want pkg example.com/gomod/rename-go/v2 named rename", got)
+	}
+	std := loadPkg(t, "strings")
+	for _, f := range std.Funcs {
+		for _, r := range f.Results {
+			if r.Type.PkgName != "" {
+				t.Errorf("strings.%s: pkgName %q for an agreeing name", f.Name, r.Type.PkgName)
+			}
+		}
+	}
+}

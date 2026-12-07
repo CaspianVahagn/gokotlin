@@ -32,6 +32,8 @@ class GoStub(
     val returns: List<String>,
     /** One token per Go type parameter (see `GoName.typeParams`), empty when all are plain. */
     val typeParams: List<String> = emptyList(),
+    /** The package clause name of [pkg] when it is not what the import path suggests (`tea` for `charm.land/bubbletea/v2`, P-103); empty otherwise. */
+    val pkgName: String = "",
 ) {
     companion object {
         private const val GO_NAME = "gokotlin.GoName"
@@ -60,7 +62,7 @@ class GoStub(
             fun str(name: String) = arg(name) as? String ?: ""
             fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
             return GoStub(
-                str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"), list("typeParams"),
+                str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"), list("typeParams"), str("pkgName"),
             )
         }
 
@@ -72,6 +74,9 @@ class GoStub(
         }
 
         /** The import path of the stub class [c] or, for a member, of its class: the package of the Go declaration. */
+        /** The package clause name of the Go package of [f] (see [packageOf]) when it differs from the import path's suggestion, else null: what `ImportRegistry.use` takes. */
+        fun packageNameOf(f: IrFunction): String? = (ofFunction(f)?.takeIf { it.pkg.isNotEmpty() } ?: (f.parent as? IrClass)?.let { of(it) })?.pkgName?.takeIf { it.isNotEmpty() }
+
         fun packageOf(f: IrFunction): String? = ofFunction(f)?.pkg?.takeIf { it.isNotEmpty() } ?: (f.parent as? IrClass)?.let { of(it)?.pkg }?.takeIf { it.isNotEmpty() }
 
         /** True when [c] is a class of a Go binding stub (`external`, annotated with its Go package). */

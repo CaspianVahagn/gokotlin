@@ -55,19 +55,23 @@ object StubGenerator {
             // opaque types go to the file of their package, a package that was not bound gets a file of its own
             val files = ArrayList<StubFile>()
             val done = HashSet<String>() // lookups only
-            for ((path, body) in bodies) { files += StubFile(fileName(path), body.render(opaqueIn(path))); done += path }
-            for (path in opaque.packages.filter { it !in done }) files += StubFile(fileName(path), PackageBody(path, "", "", emptyList()).render(opaqueIn(path)))
+            for ((path, body) in bodies) { files += StubFile(fileName(path), body.render(opaqueIn(path), opaque.packageName(path))); done += path }
+            for (path in opaque.packages.filter { it !in done }) files += StubFile(fileName(path), PackageBody(path, "", "", emptyList()).render(opaqueIn(path), opaque.packageName(path)))
             return Result(files.sortedBy { it.path }, opaque)
         }
 
         private fun opaqueIn(path: String): List<Pair<String, Int>> = opaque.inPackage(path)
     }
 
+    /** `, pkgName = "tea"` when the package clause name of [path] is not the one its import path suggests (P-103); the backend writes the qualifier with it. */
+    fun pkgNameArgument(path: String, name: String): String =
+        if (name.isEmpty() || name == gokotlin.goast.ImportRegistry.defaultName(path)) "" else ", pkgName = \"$name\"" 
+
     fun fileName(importPath: String): String = "go/$importPath.kt"
 
     /** The declarations of one package, and what is needed to write its file. */
     class PackageBody(val path: String, val module: String, val source: String, val members: List<String>) {
-        fun render(opaque: List<Pair<String, Int>>): String {
+        fun render(opaque: List<Pair<String, Int>>, opaquePackageName: String = ""): String {
             val sb = StringBuilder()
             sb.append(HEADER).append('\n')
             sb.append("// Go package ").append(path).append(if (module.isEmpty()) "" else " ($source)").append('\n')
@@ -75,14 +79,14 @@ object StubGenerator {
             sb.append(FILE_SUPPRESS).append('\n')
             sb.append("package ").append(NameMapper.kotlinPackage(path)).append('\n')
             for (m in members) sb.append('\n').append(m).append('\n')
-            for ((name, args) in opaque) sb.append('\n').append(opaqueClass(path, name, args)).append('\n')
+            for ((name, args) in opaque) sb.append('\n').append(opaqueClass(path, name, args, opaquePackageName)).append('\n')
             return sb.toString()
         }
 
-        private fun opaqueClass(pkg: String, name: String, typeArgs: Int): String {
+        private fun opaqueClass(pkg: String, name: String, typeArgs: Int, pkgName: String): String {
             val tps = if (typeArgs == 0) "" else (0 until typeArgs).joinToString(", ", "<", ">") { "T$it" }
             return "// opaque: a Go type that the stubs mention but that is not part of the bound packages\n" +
-                "@gokotlin.GoName(name = \"$name\", pkg = \"$pkg\")\npublic external class ${NameMapper.escape(name)}$tps"
+                "@gokotlin.GoName(name = \"$name\", pkg = \"$pkg\"${pkgNameArgument(pkg, pkgName)})\npublic external class ${NameMapper.escape(name)}$tps"
         }
     }
 }

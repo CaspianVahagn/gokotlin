@@ -6,8 +6,10 @@ import (
 	"go/token"
 	"go/types"
 	"go/version"
+	"regexp"
 	"runtime"
 	"sort"
+	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/bind/internal/model"
 	"golang.org/x/tools/go/packages"
@@ -261,10 +263,25 @@ func (w *walker) elem(kind string, e types.Type) model.TypeRef {
 	return model.TypeRef{Kind: kind, Elem: &r}
 }
 
+// conventional is the package name that an import path suggests: its last element, or the one before a major-version element (`v2`).
+func conventional(path string) string {
+	parts := strings.Split(path, "/")
+	last := parts[len(parts)-1]
+	if len(parts) > 1 && majorVersion.MatchString(last) {
+		last = parts[len(parts)-2]
+	}
+	return last
+}
+
+var majorVersion = regexp.MustCompile(`^v[0-9]+$`)
+
 func (w *walker) namedRef(o *types.TypeName, args *types.TypeList) model.TypeRef {
 	r := model.TypeRef{Kind: "named", Name: o.Name()}
 	if o.Pkg() != nil {
 		r.Pkg = o.Pkg().Path()
+		if conventional(r.Pkg) != o.Pkg().Name() {
+			r.PkgName = o.Pkg().Name()
+		}
 	}
 	for i := 0; args != nil && i < args.Len(); i++ {
 		r.Args = append(r.Args, w.ref(args.At(i)))

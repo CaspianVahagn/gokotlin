@@ -241,7 +241,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-102a | Launcher setup UI on huh: Kotlin DSL `gokotlin.tui` (forms, select / confirm / input / note, spinner, progress line, Rosé Pine huh Theme, plain mode, size budget in `launcherCheck`, launcher-sync for dependencies, docs guide "Using a large Go library: huh") | P-102, P-107, P-108 | scout |
 | [x] | P-102b | Launcher JDK discovery with the JDK choice as a huh select form, remembered in ~/.gokt/config before any download | P-102a | scout |
 | [x] | P-102c | Launcher project readiness checks, Gradle task discovery incl. custom tasks, command palette as a (filterable) select with descriptions, delegation to goktStubs / goktSync | P-102a, P-102b, P-101 | scout |
-| [ ] | P-103 | Go imports whose package name differs from the last path element (`tea`, `uv`) get an alias in generated Go (Q444); dependency of P-109 | S5-04 | scout |
+| [x] | P-103 | Go imports whose package name differs from the last path element (`tea`, `uv`) get an alias in generated Go (Q444); dependency of P-109 | S5-04 | scout |
 | [ ] | P-104 | Methods implementing a Go interface keep defined Go func types (`tea.Cmd`) in their signatures; nilable named func results (Q445, Q448); dependency of P-109 | S5-08 | scout |
 | [ ] | P-105 | `is` / `when` on Go structs held by value in interfaces (`tea.KeyPressMsg`) and named empty interfaces as `Any` (Q446, Q447); silent wrong match, correctness; dependency of P-109 | S3-08, S5-07 | scout |
 | [ ] | P-106 | Bind numeric and named-type Go constants (`lipgloss.Left`, `time.Millisecond`) (Q450); layout helpers of P-109 | S5-04 | scout |

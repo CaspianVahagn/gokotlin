@@ -69,7 +69,7 @@ class GoCalls(private val host: ClassHost) {
         val fn: GoExpr = when {
             stub.recv == "call" -> receiver ?: return null
             receiver != null -> Selector(promoted(receiver, stub, p), stub.name, p)
-            else -> Selector(Ident(host.importPkg(stub.pkg), p), stub.name, p)
+            else -> Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         }
         if (mixedUse(c, callee, stub)) return null
         val args = arguments(c, callee, stub) ?: return null
@@ -151,7 +151,7 @@ class GoCalls(private val host: ClassHost) {
         val arg = c.arguments[argIndex] ?: run { host.unsupported(c, "call of ${callee.name} without an argument"); return null }
         val rhs = host.expr(arg) ?: return null
         val own = callee.parameters[argIndex].type.let { TypeMapper.classOf(it) != null }
-        val converted = if (own || arg is IrConst || stub.name == "<<" || stub.name == ">>") rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg), it.name), rhs, p) } ?: rhs
+        val converted = if (own || arg is IrConst || stub.name == "<<" || stub.name == ">>") rhs else (callee.parent as? IrClass)?.let { GoStub.of(it) }?.let { Conversion(GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name), rhs, p) } ?: rhs
         return gokotlin.goast.Binary(stub.name, receiver, converted, p)
     }
 
@@ -163,7 +163,7 @@ class GoCalls(private val host: ClassHost) {
         if (stub != null && stub.recv == "convert") {
             val named = GoStub.of(cls) ?: run { host.unsupported(c, "constructor of ${cls.name}: a class without its @GoName"); return null }
             val arg = c.arguments.firstOrNull() ?: run { host.unsupported(c, "constructor of ${cls.name} without a value"); return null }
-            return Conversion(GoType.Named(host.importPkg(named.pkg), named.name), host.expr(arg) ?: return null, host.pos(c))
+            return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), host.expr(arg) ?: return null, host.pos(c))
         }
         if (stub == null || stub.recv != "zero") { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
         val tokens = GoStub.of(cls)?.typeParams.orEmpty()
@@ -195,7 +195,7 @@ class GoCalls(private val host: ClassHost) {
         val fn: GoExpr = when {
             stub.recv == "call" -> receiver ?: return null
             receiver != null -> Selector(promoted(receiver, stub, p), stub.name, p)
-            else -> Selector(Ident(host.importPkg(stub.pkg), p), stub.name, p)
+            else -> Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         }
         val args = arguments(c, callee, stub) ?: return null
         return MultiValue(Call(fn, args.args, ellipsis = args.ellipsis, pos = p), stub.results, stub.error)
@@ -243,7 +243,7 @@ class GoCalls(private val host: ClassHost) {
         val p = host.pos(c)
         val receiver = receiver(c, callee)
         if (callee.dispatchReceiverParameter != null) return Selector(promoted(receiver ?: return null, stub, p), stub.name, p)
-        return Selector(Ident(host.importPkg(stub.pkg), p), stub.name, p)
+        return Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
     }
 
     /** P-76: the Go place of a read of a function field / variable (`client.CheckRedirect`) without the wrapper, for `== nil`; null for anything else. */
@@ -385,7 +385,7 @@ class GoCalls(private val host: ClassHost) {
     private fun aliasConverted(go: GoExpr, arg: IrExpression, paramType: IrType, token: String, at: IrElement): GoExpr {
         if (token.isNotEmpty() || goAlias(paramType) != null) return go
         val alias = goAlias(arg.type) ?: ((arg as? IrGetValue)?.symbol?.owner)?.type?.let { goAlias(it) } ?: return go
-        return Conversion(GoType.Named(host.importPkg(alias.pkg), alias.name), go, host.pos(at))
+        return Conversion(GoType.Named(host.importPkg(alias.pkg, alias.pkgName.ifEmpty { null }), alias.name), go, host.pos(at))
     }
 
     /** The Go type that the type annotation `@GoNamedType` of [t] names (the expansion of a stub alias such as `gin.H`), or null. */
@@ -393,10 +393,10 @@ class GoCalls(private val host: ClassHost) {
         val ann = t.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoNamedType" } ?: return null
         val callee = ann.symbol.owner
         fun str(name: String) = callee.parameters.indexOfFirst { it.name.asString() == name }.takeIf { it >= 0 }?.let { (ann.arguments.getOrNull(it) as? IrConst)?.value as? String }.orEmpty()
-        return GoNamed(str("pkg"), str("name")).takeIf { it.pkg.isNotEmpty() && it.name.isNotEmpty() }
+        return GoNamed(str("pkg"), str("name"), str("pkgName")).takeIf { it.pkg.isNotEmpty() && it.name.isNotEmpty() }
     }
 
-    private class GoNamed(val pkg: String, val name: String)
+    private class GoNamed(val pkg: String, val name: String, val pkgName: String = "")
 
     private fun convertArgument(arg: GoExpr, token: String, at: IrElement, stub: GoStub, kotlinType: IrType? = null): GoExpr? = when {
         token.startsWith("fn:") -> funcWrapper(arg, token, kotlinType, at, stub)

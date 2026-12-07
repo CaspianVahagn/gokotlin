@@ -537,6 +537,18 @@ class StubGeneratorTest {
         assertHas(gen.getValue("go/time.kt"), "package go.time", "@gokotlin.GoName(name = \"Time\", pkg = \"time\")\npublic external class Time")
     }
 
+    @Test fun `the package name of a package that differs from its import path is in the annotations (P-103)`() {
+        val bound = pkg("charm.land/bubbletea/v2", types = struct("Program"), funcs = fn("Run")).replace("\"name\":\"v2\"", "\"name\":\"tea\"")
+        val text = gen(bound).getValue("go/charm.land/bubbletea/v2.kt")
+        assertHas(text, "@gokotlin.GoName(name = \"Program\", pkg = \"charm.land/bubbletea/v2\", pkgName = \"tea\")", "pkg = \"charm.land/bubbletea/v2\", pkgName = \"tea\")\npublic external fun run()")
+        // an unbound package: the name comes with the reference
+        val ref = """{"kind":"named","name":"Event","pkg":"github.com/charmbracelet/ultraviolet","pkgName":"uv"}"""
+        val opaque = gen(pkg("p", funcs = fn("F", results = p("", ref)))).getValue("go/github.com/charmbracelet/ultraviolet.kt")
+        assertHas(opaque, "@gokotlin.GoName(name = \"Event\", pkg = \"github.com/charmbracelet/ultraviolet\", pkgName = \"uv\")")
+        // agreeing names (also past a `/vN` element) add nothing
+        assertLacks(gen(pkg("example.com/x/v2", types = struct("T")).replace("\"name\":\"v2\"", "\"name\":\"x\"")).getValue("go/example.com/x/v2.kt"), "pkgName")
+    }
+
     @Test fun `a type that the package mentions but does not declare is opaque in the package itself`() {
         val text = one("p", funcs = fn("F", results = p("", named("hidden", "p"))))
         assertHas(text, "fun f(): hidden", "public external class hidden")

@@ -123,6 +123,10 @@ type TypeRef struct {
 	Name string `json:"name,omitempty"`
 	// Pkg: import path of a named type; empty for universe types (error, any).
 	Pkg string `json:"pkg,omitempty"`
+	// PkgName: package clause name of Pkg, only when it differs from the last
+	// element of the import path (a major-version element "v2" is skipped):
+	// "charm.land/bubbletea/v2" is "tea", "gopkg.in/yaml.v3" is "yaml" (P-103).
+	PkgName string `json:"pkgName,omitempty"`
 	// Args: type arguments of an instantiated named type.
 	Args []TypeRef `json:"args,omitempty"`
 	// Elem: pointer, slice, array, chan element; map value.

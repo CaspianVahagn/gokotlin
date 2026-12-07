@@ -59,7 +59,7 @@ class BindPackage(
 
         @Suppress("UNCHECKED_CAST")
         private fun ref(m: Map<String, Any?>): TypeRef = TypeRef(
-            kind = m.str("kind"), name = m.str("name"), pkg = m.str("pkg"),
+            kind = m.str("kind"), name = m.str("name"), pkg = m.str("pkg"), pkgName = m.str("pkgName"),
             args = m.list("args").map(::ref),
             elem = (m["elem"] as? Map<String, Any?>)?.let(::ref), key = (m["key"] as? Map<String, Any?>)?.let(::ref),
             len = m["len"] as? Long, dir = m.str("dir"), variadic = m.bool("variadic"),
@@ -131,6 +131,8 @@ class TypeRef(
     val kind: String,
     val name: String = "",
     val pkg: String = "",
+    /** The package clause name of [pkg] when it differs from what the import path suggests (`tea` for `charm.land/bubbletea/v2`, P-103); empty otherwise. */
+    val pkgName: String = "",
     val args: List<TypeRef> = emptyList(),
     val elem: TypeRef? = null,
     val key: TypeRef? = null,

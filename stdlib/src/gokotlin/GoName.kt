@@ -27,6 +27,7 @@ package gokotlin
  *   argument (a class is its pointer `*Config`: the Go signature uses the parameter bare, `slices.SortFunc[[]*Config, *Config]`); `*` a class is written as the struct `Config` (the signature uses the parameter only
  *   as `*T`: `atomic.Pointer[Config]`, Kotlin's `Config?` is that `*Config`); `!` both uses in one signature (a class argument is reported); `[]E` / `map[K]V` a type parameter with a core type
  *   (`S ~[]E`) that the Kotlin signature does not have: the slice / map type of the Go type arguments of E / K and V. Only the plain and `*` / `!` tokens stand for a Kotlin type parameter, in order.
+ * - [pkgName]: the package clause name of [pkg] when it is not what the import path suggests (its last element, a `/vN` element skipped): `tea` for `charm.land/bubbletea/v2`, `yaml` for `gopkg.in/yaml.v3` (P-103). It is the qualifier the generated Go writes.
  * - [via]: the embedded field (`Reader`) through which a method or field is promoted, empty when it is declared by the type itself.
  */
 @Target(
@@ -43,6 +44,7 @@ public annotation class GoName(
     val params: String = "",
     val returns: String = "",
     val typeParams: String = "",
+    val pkgName: String = "",
 )
 
 /**
@@ -51,4 +53,4 @@ public annotation class GoName(
  * `MarshalJSON`) are found (Q186, ADR-0018). The IR keeps no typealias abbreviation, a type annotation is what survives. User code does not write it.
  */
 @Target(AnnotationTarget.TYPE)
-public annotation class GoNamedType(val name: String, val pkg: String)
+public annotation class GoNamedType(val name: String, val pkg: String, val pkgName: String = "")

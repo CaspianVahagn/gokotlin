@@ -147,17 +147,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         val found = java.util.TreeSet<String>()
         fun type(t: org.jetbrains.kotlin.ir.types.IrType) {
             val simple = t as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: return
-            (simple.classifier.owner as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { c -> GoStub.of(c)?.pkg?.takeIf { it.isNotEmpty() }?.let { found += ImportRegistry.defaultName(it) } }
+            (simple.classifier.owner as? org.jetbrains.kotlin.ir.declarations.IrClass)?.let { c -> GoStub.of(c)?.takeIf { it.pkg.isNotEmpty() }?.let { found += it.pkgName.ifEmpty { ImportRegistry.defaultName(it.pkg) } } }
             for (a in simple.arguments) (a as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.let { type(it.type) }
         }
         for (f in files) f.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitCall(expression: IrCall) {
-                GoStub.packageOf(expression.symbol.owner)?.let { found += ImportRegistry.defaultName(it) }
+                GoStub.packageOf(expression.symbol.owner)?.let { found += GoStub.packageNameOf(expression.symbol.owner) ?: ImportRegistry.defaultName(it) }
                 super.visitCall(expression)
             }
             override fun visitConstructorCall(expression: org.jetbrains.kotlin.ir.expressions.IrConstructorCall) {
-                GoStub.packageOf(expression.symbol.owner)?.let { found += ImportRegistry.defaultName(it) }
+                GoStub.packageOf(expression.symbol.owner)?.let { found += GoStub.packageNameOf(expression.symbol.owner) ?: ImportRegistry.defaultName(it) }
                 super.visitConstructorCall(expression)
             }
             override fun visitVariable(declaration: org.jetbrains.kotlin.ir.declarations.IrVariable) { type(declaration.type); super.visitVariable(declaration) }
@@ -243,7 +243,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         // ------------------------------------------------------------ positions and diagnostics
 
-        override fun importPkg(path: String): String = imports.use(path)
+        override fun importPkg(path: String, packageName: String?): String = imports.use(path, packageName)
 
         override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { Ident(it, pos(at)) }
 

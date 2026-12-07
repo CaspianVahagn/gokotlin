@@ -112,7 +112,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val target = types.map(t.underlying ?: throw Unmappable("alias without a target"), Pos.ELEMENT)
         val sb = StringBuilder()
         kdoc(t.doc, "", sb)
-        sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${if (t.kind == "named") "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\") " else ""}${target.removeSuffix("?").ifEmpty { target }}")
+        sb.append("public typealias ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)} = ${if (t.kind == "named") "@gokotlin.GoNamedType(name = \"${t.name}\", pkg = \"${pkg.path}\"${StubGenerator.pkgNameArgument(pkg.path, pkg.name)}) " else ""}${target.removeSuffix("?").ifEmpty { target }}")
         if (t.kind == "named" && t.methods.isNotEmpty()) sb.append("\n// omitted: methods of ${t.name} (${t.methods.joinToString(", ") { it.name }}): the program does not call them; Go does, on a ${t.name} value: the compiler converts a Kotlin-built ${t.name} where it is passed as an `any` (a value that comes from Go keeps them)")
         return sb.toString()
     }
@@ -140,7 +140,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         kdoc(t.doc, "", sb)
         // a named type that is not a struct is the Go value itself in Kotlin, not a pointer to one (S5-07)
         val tokens = typeTokens(t.typeParams, typeRefsOf(t), emptyMap())
-        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${if (t.kind == "named") ", recv = \"value\"" else ""}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
+        sb.append("@gokotlin.GoName(name = \"${t.name}\", pkg = \"${pkg.path}\"${StubGenerator.pkgNameArgument(pkg.path, pkg.name)}${if (t.kind == "named") ", recv = \"value\"" else ""}${if (tokens.isEmpty()) "" else ", typeParams = " + kotlinString(tokens)})\n")
         sb.append("public external ${if (isInterface) "interface" else "class"} ${NameMapper.escape(t.name)}${typeParameters(t.typeParams)}")
         if (superNames.isNotEmpty()) sb.append(" : ").append(superNames.joinToString(", "))
         if (body.isNotEmpty()) {
@@ -561,7 +561,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = "", typeParams: String = ""): String {
         val args = ArrayList<String>()
         if (name.isNotEmpty()) args += "name = ${kotlinString(name)}"
-        if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}"
+        if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}" + StubGenerator.pkgNameArgument(pkg, this.pkg.name)
         if (recv.isNotEmpty()) args += "recv = ${kotlinString(recv)}"
         if (error) args += "error = true"
         if (asResult) args += "asResult = true"

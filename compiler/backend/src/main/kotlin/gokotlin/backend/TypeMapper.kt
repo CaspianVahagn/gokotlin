@@ -302,13 +302,13 @@ object TypeMapper {
     // ------------------------------------------------------------ the classes of the Go binding stubs (S5-07, ADR-0009)
 
     /** `context.Context`, the first parameter of every suspend function and function value (ADR-0029, P-27). */
-    fun contextType(): GoType = GoType.Named(goQualifier.get()?.invoke("context") ?: "context", "Context")
+    fun contextType(): GoType = GoType.Named(goQualifier.get()?.invoke("context", null) ?: "context", "Context")
 
     /** The local qualifier of a Go package (its import is added to the file being generated), set by the generator of a file; null outside of one. */
-    private val goQualifier = ThreadLocal<((String) -> String)?>()
+    private val goQualifier = ThreadLocal<((String, String?) -> String)?>()
 
     /** Runs [body] with [qualifier] naming the Go packages of the stub classes that are mapped meanwhile. */
-    fun <T> withGoQualifier(qualifier: (String) -> String, body: () -> T): T {
+    fun <T> withGoQualifier(qualifier: (String, String?) -> String, body: () -> T): T {
         val saved = goQualifier.get()
         goQualifier.set(qualifier)
         try { return body() } finally { goQualifier.set(saved) }
@@ -327,7 +327,7 @@ object TypeMapper {
         val qualifier = goQualifier.get() ?: return null
         // P-26 (Q159): a class argument is the struct where the Go type uses the parameter only as `*T` (`atomic.Pointer[Config]`), the pointer where it uses it bare; a mixed use has no form
         val targs = if (c.typeParameters.isEmpty()) emptyList() else (type as IrSimpleType).arguments.mapIndexed { i, a -> goTypeArgument((a as? IrTypeProjection)?.type ?: return null, stub.typeParams.getOrNull(i).orEmpty()) ?: return null }
-        val named = GoType.Named(qualifier(stub.pkg), stub.name, targs)
+        val named = GoType.Named(qualifier(stub.pkg, stub.pkgName.ifEmpty { null }), stub.name, targs)
         return when {
             GoStub.isInterface(c) -> named
             GoStub.isValue(c) -> if (type.isMarkedNullable()) null else named
@@ -461,7 +461,7 @@ object TypeMapper {
         if (!isSequence(type)) return null
         val arg = ((type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return null
         val qualifier = goQualifier.get() ?: return null
-        return GoType.Named(qualifier("iter"), "Seq", listOf(typeArgument(arg) ?: return null))
+        return GoType.Named(qualifier("iter", null), "Seq", listOf(typeArgument(arg) ?: return null))
     }
 
     /** True for `kotlin.sequences.Sequence`, nullable or not: Go's `iter.Seq`. */
