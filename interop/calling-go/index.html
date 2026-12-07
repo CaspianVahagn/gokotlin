@@ -116,6 +116,7 @@
 <li><code dir="auto">===</code> on a Go <code dir="auto">error</code> is rejected, because every read wraps the error. <code dir="auto">==</code> compares the errors.</li>
 <li>A <code dir="auto">*int32</code> and other pointers to Go integer types that Kotlin has no type for are rejected: use the typed values of <code dir="auto">sync/atomic</code> (<code dir="auto">atomic.Int32</code>).</li>
 <li>A lambda assigned to a Go function field converts its arguments and result at the boundary.</li>
+<li>A Go package variable of a pointer type is nullable like every pointer: <code dir="auto">go.os.stdout</code> is <code dir="auto">File?</code>, write <code dir="auto">stdout!!.fd()</code>.</li>
 <li>A lambda where Go takes a function with a struct by value (<code dir="auto">tea.Tick(d, func(time.Time) Msg)</code>) is written <code dir="auto">{ t: Time -&gt; ... }</code>: Go passes the value, the lambda gets the pointer Kotlin holds (a copy, so changes inside do not reach Go). A struct result is returned the same way.</li>
 <li>Assigning a <code dir="auto">MutableList</code> to a Go slice field copies the slice at that moment; later <code dir="auto">add</code> calls are not seen by Go.</li>
 <li>A generic Go function that uses a class type parameter both as <code dir="auto">*T</code> and bare in one signature is reported, and so is a member of a generic Go struct that takes <code dir="auto">*T</code> when the type argument is a class.</li>
