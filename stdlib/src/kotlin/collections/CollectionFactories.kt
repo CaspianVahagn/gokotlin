@@ -25,6 +25,10 @@ public fun <T> emptySet(): Set<T>
 @GoIntrinsic("\$R{\$0: {}}")
 public fun <T> mutableSetOf(vararg elements: T): MutableSet<T>
 
+/** A set is a Go map: `HashSet` is the same set as `mutableSetOf`, with the order of a Go map (Q197: sort what you print; P-116). */
+@GoIntrinsic("\$R{\$0: {}}")
+public fun <T> hashSetOf(vararg elements: T): MutableSet<T>
+
 @GoIntrinsic("\$R{\$0}")
 public fun <K, V> mapOf(vararg pairs: Pair<K, V>): Map<K, V>
 
@@ -55,6 +59,18 @@ public inline fun <K, V> buildMap(builderAction: MutableMap<K, V>.() -> Unit): M
 public typealias ArrayList<E> = MutableList<E>
 public typealias HashMap<K, V> = MutableMap<K, V>
 public typealias LinkedHashMap<K, V> = MutableMap<K, V>
+public typealias HashSet<E> = MutableSet<E>
+
+@GoIntrinsic("\$R{}")
+public fun <E> HashSet(): MutableSet<E>
+
+public inline fun <E> HashSet(elements: Collection<E>): MutableSet<E> {
+    val result = mutableSetOf<E>()
+    for (x in elements) {
+        result.add(x)
+    }
+    return result
+}
 
 @GoIntrinsic("&[]\$T0{}")
 public fun <E> ArrayList(): MutableList<E>

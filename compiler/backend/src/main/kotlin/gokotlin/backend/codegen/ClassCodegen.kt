@@ -1883,6 +1883,36 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return goCall
     }
 
+    /**
+     * P-116 (Q467): a callable reference to a member function of a class of the program. A bound one (`this::f`, `::f` inside the class, `obj::f`) is the Go method value `obj.F` (the
+     * receiver is evaluated once, when the reference is made, as in Kotlin); an unbound one (`Box::f`, the receiver is the first parameter) is the method expression `(*Box).F`.
+     * Null after a diagnostic: a member extension, a generic member, a member of a value class, and a member that is the Go method with several results ([GoImplements.directMulti]:
+     * its Go method returns the values, not the Kotlin `Pair` that the function type has).
+     */
+    fun memberReference(e: org.jetbrains.kotlin.ir.expressions.IrFunctionReference, target: IrSimpleFunction): GoExpr? {
+        val p = host.pos(e)
+        fun no(why: String): GoExpr? { host.unsupported(e, "callable reference to the member ${target.name}: $why"); return null }
+        val owner = target.parent as? IrClass ?: return no("not a member of a class")
+        if (owner.isValue) return no("a member of a value class")
+        if (target.typeParameters.isNotEmpty()) return no("a generic member (call it in a lambda, `{ x -> obj.${target.name}(x) }`)")
+        if (target.parameters.any { it.kind == IrParameterKind.ExtensionReceiver }) return no("a member extension (call it in a lambda)")
+        GoImplements.stubMethod(target)?.takeIf { GoImplements.directMulti(target, it) }?.let { return no("it is the Go method with several results, which returns the values and not the `Pair` of the function type (call it in a lambda, `{ m -> obj.${target.name}(m) }`, P-113)") }
+        val name = names.throwsBody(target)?.also { if (!names.inCurrentPackage(target)) return no("a @Throws member of another package (its Go method returns an error: call it in a lambda)") } ?: names.method(target) ?: return no("it has no Go name")
+        val dispatch = target.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }
+        if (dispatch < 0) return no("it has no receiver")
+        if (e.arguments.withIndex().any { (i, a) -> a != null && i != dispatch }) return no("a bound extension receiver")
+        val bound = e.arguments.getOrNull(dispatch)
+        if (bound != null) {
+            // as a call: inside an open class a virtual member is reached through `self`, so that the override of a subclass runs (ADR-0002)
+            val ownThis = thisClassOf(bound)
+            val receiver = (if (ownThis != null && TypeMapper.isOpenClass(ownThis) && target.modality != Modality.FINAL) host.expr(bound) else receiverExpr(bound)) ?: return null
+            return Selector(receiver, name, p)
+        }
+        val receiverType = ((e.type as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return no("the type of the receiver is not known")
+        val go = host.goType(e, receiverType) ?: return null
+        return Selector(if (go is GoType.Pointer) Paren(TypeExpr(go, p), p) else TypeExpr(go, p), name, p)
+    }
+
     // ------------------------------------------------------------ star projection (Q113, ADR-0021)
 
     /** True when [t] mentions a type parameter of [c] (`T`, `List<T>`, `(T) -> R`). */

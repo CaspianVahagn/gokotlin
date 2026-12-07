@@ -1,1 +1,1 @@
-go_multi_override_unsupported.kt:12:13: error: unsupported: callable reference to width (only unbound references to user functions)
+go_multi_override_unsupported.kt:12:13: error: unsupported: callable reference to the member width: it is the Go method with several results, which returns the values and not the `Pair` of the function type (call it in a lambda, `{ m -> obj.width(m) }`, P-113)

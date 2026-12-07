@@ -104,6 +104,14 @@
 <td>the function value <code dir="auto">square</code></td>
 </tr>
 <tr>
+<td><code dir="auto">this::f</code>, <code dir="auto">::f</code> inside a class, <code dir="auto">obj::f</code></td>
+<td>the Go method value <code dir="auto">obj.F</code> (the receiver is evaluated once, when the reference is made)</td>
+</tr>
+<tr>
+<td><code dir="auto">Type::f</code></td>
+<td>the Go method expression <code dir="auto">(*Type).F</code>; the receiver is the first argument</td>
+</tr>
+<tr>
 <td><code dir="auto">suspend (A) -&gt; R</code></td>
 <td><code dir="auto">func(context.Context, A) R</code></td>
 </tr>
@@ -112,6 +120,7 @@
 <p>Local functions are supported, also recursive ones.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="differs-from-jvm-kotlin">Differs from JVM Kotlin</h2><a class="sl-anchor-link" href="#differs-from-jvm-kotlin"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Differs from JVM Kotlin”</span></a></div>
 <ul>
+<li>A reference to a member needs a member of a class of your program: <code dir="auto">String::uppercase</code> or a function of a Go package is an error (write the lambda), and so are a generic member, a member extension and a member that implements a Go method with several results.</li>
 <li>A function value is a plain Go <code dir="auto">func</code> with no name. <code dir="auto">::f.name</code> and other reflection on functions are not supported.</li>
 <li>Generic lambdas and generic local functions are not supported (a Go function literal cannot have type parameters). Declare a top-level generic function instead.</li>
 <li>A <code dir="auto">vararg</code> parameter must be the last parameter.</li>

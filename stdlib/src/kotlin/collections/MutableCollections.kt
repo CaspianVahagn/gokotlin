@@ -15,6 +15,10 @@ public interface MutableList<E> : List<E>, MutableCollection<E> {
     @GoIntrinsic("append(\$0, \$1)", into = "\$0")
     public fun add(element: E): Boolean
 
+    /** Inserts [element] before the one at [index] (0..size, else a Go panic: Kotlin throws `IndexOutOfBoundsException`, P-116). */
+    @GoIntrinsic("slices.Insert(\$0, \$1, \$2)", into = "\$0")
+    public fun add(index: Int, element: E)
+
     @GoIntrinsic("append(\$0, \$1...)", into = "\$0")
     public fun addAll(elements: Collection<E>): Boolean
 

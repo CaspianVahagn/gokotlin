@@ -2251,7 +2251,7 @@ for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 * An out-of-range index throws `IndexOutOfBoundsException` (`Index 5 out of bounds for length 2`), and `first()` on an empty list throws `NoSuchElementException` (`List is empty.`), both catchable.
 * A `List` that you keep does not follow later `add` calls on the `MutableList` it came from: it is a snapshot. Keep the `MutableList`.
 * `Float`/`Double` map keys and set elements are not supported.
-* Not available: `withIndex().map { }` (use `for ((i, x) in xs.withIndex())`), `range.toList()` and `range.map { }` (use `asSequence()`), `subList`, `HashSet`/`LinkedHashSet`, and `+=` on a `val` list (use `add`).
+* Not available: `withIndex().map { }` (use `for ((i, x) in xs.withIndex())`), `range.toList()` and `range.map { }` (use `asSequence()`), `subList`, `LinkedHashSet`, and `+=` on a `val` list (use `add`).
 * Keys of a `Map` must be simple types, enums, data classes of simple fields or `Pair`/`Triple` of those, see [Data classes](/gokotlin/guide/data-classes/).
 
 Why: [Collections](/gokotlin/decisions/collections/).
@@ -3400,13 +3400,15 @@ func Greet(name string, greeting string) string {
 
 [Section titled “Function types”](#function-types)
 
-| Kotlin             | Go                           |
-| ------------------ | ---------------------------- |
-| `(Int) -> Int`     | `func(int) int`              |
-| `() -> Unit`       | `func()`                     |
-| `((Int) -> Int)?`  | a nilable `func(int) int`    |
-| `::square`         | the function value `square`  |
-| `suspend (A) -> R` | `func(context.Context, A) R` |
+| Kotlin                                    | Go                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `(Int) -> Int`                            | `func(int) int`                                                                          |
+| `() -> Unit`                              | `func()`                                                                                 |
+| `((Int) -> Int)?`                         | a nilable `func(int) int`                                                                |
+| `::square`                                | the function value `square`                                                              |
+| `this::f`, `::f` inside a class, `obj::f` | the Go method value `obj.F` (the receiver is evaluated once, when the reference is made) |
+| `Type::f`                                 | the Go method expression `(*Type).F`; the receiver is the first argument                 |
+| `suspend (A) -> R`                        | `func(context.Context, A) R`                                                             |
 
 Local functions are supported, also recursive ones.
 
@@ -3414,6 +3416,7 @@ Local functions are supported, also recursive ones.
 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
+* A reference to a member needs a member of a class of your program: `String::uppercase` or a function of a Go package is an error (write the lambda), and so are a generic member, a member extension and a member that implements a Go method with several results.
 * A function value is a plain Go `func` with no name. `::f.name` and other reflection on functions are not supported.
 * Generic lambdas and generic local functions are not supported (a Go function literal cannot have type parameters). Declare a top-level generic function instead.
 * A `vararg` parameter must be the last parameter.
@@ -6101,7 +6104,7 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 | `val r = 1..5` then `r.first`, `r.toList()`                                         | the range inline, or `(1..5).asSequence().toList()`                                      |
 | `xs.withIndex().map { }`                                                            | `for ((i, x) in xs.withIndex())`, `mapIndexed`                                           |
 | `val ms = mutableListOf(); ms += 1`                                                 | `ms.add(1)`                                                                              |
-| `HashSet`, `LinkedHashSet`, `subList`, `sortedWith`, `compareBy`, `toSortedMap`     | `mutableSetOf`, `take`/`drop`, `sortedBy`, `keys.sorted()`                               |
+| `LinkedHashSet`, `subList`, `toSortedMap`                                           | `mutableSetOf`, `take`/`drop`, `keys.sorted()`                                           |
 | `Regex`, `String.format`                                                            | Go packages (`go.regexp.*`, `go.fmt.*`), templates                                       |
 | `@JvmInline`, `java.*`, `kotlinx.*` except coroutines                               | plain `value class`, Go packages                                                         |
 | reflection (`::f.name`, `KClass`)                                                   | none; `::class.simpleName` and `is` only                                                 |
@@ -6198,7 +6201,6 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 | `@JvmInline value class UserId(...)`                      | `Unresolved reference 'JvmInline'`                                                                   | `value class UserId(...)` without the annotation                    |
 | `Regex("a+")`, `"%d".format(3)`                           | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                          | `strings`/`regexp` from Go (`import go.regexp.*`), string templates |
 | `xs.subList(0, 1)`                                        | `Unresolved reference 'subList'`                                                                     | `take`/`drop`                                                       |
-| `HashSet<Int>()`                                          | `Unresolved reference 'HashSet'`                                                                     | `mutableSetOf<Int>()`                                               |
 | `(1..5).toList()`, `(1..5).map { }`                       | `Unresolved reference 'toList'`, `'map'` on `IntRange`                                               | `(1..5).asSequence().toList()`, or a `for` loop                     |
 | `xs.withIndex().map { (i, v) -> }`                        | `Unresolved reference 'map' on receiver of type 'Iterable<IndexedValue<Int>>'`                       | `for ((i, v) in xs.withIndex())` or `mapIndexed`                    |
 | `val ms = mutableListOf(1); ms += 2`                      | `'val' cannot be reassigned`                                                                         | `ms.add(2)`                                                         |
@@ -6209,7 +6211,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 
 [Section titled “Limits listed in the guide”](#limits-listed-in-the-guide)
 
-* Collections: no `LinkedHashSet`, `HashSet`, `subList`, `toSortedMap`, `thenBy` / `reversed()` on a comparator, no `Float`/`Double` keys, no insertion order of maps and sets, no `ConcurrentModificationException`.
+* Collections: no `LinkedHashSet`, `subList`, `toSortedMap`, `thenBy` / `reversed()` on a comparator, no `Float`/`Double` keys, no insertion order of maps and sets, no `ConcurrentModificationException`.
 * Strings: no `Regex`, `String.format`, `split` with a `limit`, `ignoreCase` parameters.
 * Sequences: no `sequence { yield() }`, no `iterator { }`, no custom `Sequence` classes.
 * Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with several properties, no context parameters.

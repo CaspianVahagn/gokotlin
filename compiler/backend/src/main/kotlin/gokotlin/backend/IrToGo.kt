@@ -742,12 +742,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun functionReference(e: IrFunctionReference): GoExpr? {
             val target = e.symbol.owner as? IrSimpleFunction
             if (target?.isSuspend == true || FuncTypes.isSuspendReference(e.type)) { unsuspendedReference(e, target?.name?.asString() ?: "a suspend function"); return null }
+            if (target != null && classes.isMember(target)) return classes.memberReference(e, target)
             val ok = target != null && e.arguments.all { it == null } && when (Builtins.classify(target, 0)) {
                 CalleeKind.UserFunction -> target.fileOrNull in userFiles
                 CalleeKind.LocalFunction -> true
                 else -> false
             }
-            if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only unbound references to user functions)"); return null }
+            if (!ok) { unsupported(e, "callable reference to ${e.symbol.owner.name} (only references to functions and members of the program; a function of the standard library or of a Go package: write a lambda)"); return null }
             if (target.parent !is IrFile) classes.capturedRead(e, target)?.let { return it }
             // `::parse` of a `@Throws` function is its body in the Go package of the function; another package would get the wrapper, whose type is another one (P-39)
             names.throwsBody(target)?.let { body ->
@@ -3155,7 +3156,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 boxed[0] -> Call(Selector(rt, "EqVal"), listOf(expr(args[0]) ?: return null, expr(args[1]) ?: return null), pos = p)
                 // `3 == n`: the box first; the value is written first in Kotlin, so only a value without effects can move
                 (args[0] is IrConst || args[0] is IrGetValue) -> Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
-                else -> { unsupported(c, "`==` with a computed value on the left of a nullable value (write the nullable operand first)"); return null }
+                // P-116 (Q467): `computed() == n`: `rt.EqVal` takes the box first, but Kotlin computes the left operand first. A right operand that cannot change (a `val`, a parameter) is read
+                // after it either way; any other is read inside a function literal that is called with the computed value
+                args[1].let { it is IrGetValue && (it.symbol.owner as? IrVariable)?.isVar != true } -> Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, expr(args[0]) ?: return null), pos = p)
+                else -> {
+                    val valueType = TypeMapper.map(args[0].type) ?: run { unsupported(c, "operator ${c.symbol.owner.name} on ${args.joinToString { TypeMapper.describe(it.type) }}"); return null }
+                    val value = Ident("_v", p)
+                    val body = Block(listOf(Return(listOf(Call(Selector(rt, "EqVal"), listOf(expr(args[1]) ?: return null, value), pos = p)), p)), p)
+                    Call(FuncLit(Signature(listOf(Param("_v", valueType)), listOf(Param(null, GoType.Named(null, "bool")))), body, p), listOf(expr(args[0]) ?: return null), pos = p)
+                }
             }
             return if (op == "!=") Unary("!", call, p) else call
         }
