@@ -230,7 +230,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 	show := func(status string, what string, text string) {
 		row(status, what, text, tui_)
 	}
-	fmt.Println("gokt v0.2.0-alpha.7 (Kotlin 2.4.21), home " + s.Home)
+	fmt.Println("gokt v0.2.0-alpha.8 (Kotlin 2.4.21), home " + s.Home)
 	root := FindProjectRoot(cwd)
 	var _t1 *string
 //line src/main/kotlin/Doctor.kt:66:22
@@ -249,7 +249,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 //line src/main/kotlin/Doctor.kt:67:19
 	if _t2 == nil {
 //line src/main/kotlin/Doctor.kt:67:29
-		_t3 = "v0.2.0-alpha.7"
+		_t3 = "v0.2.0-alpha.8"
 	} else {
 //line src/main/kotlin/Doctor.kt:67:19
 		_t3 = *_t2
@@ -544,7 +544,7 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 			_t32 = rt.Ptr(_t31.Major)
 		}
 //line src/main/kotlin/Doctor.kt:135:9
-		readiness := NewReadinessEnv(_t30, _t32, "v0.2.0-alpha.7")
+		readiness := NewReadinessEnv(_t30, _t32, "v0.2.0-alpha.8")
 		findings := CheckProject(*root, readiness)
 		fmt.Println("  project readiness (" + *root + "):")
 		for _, f := range findings {

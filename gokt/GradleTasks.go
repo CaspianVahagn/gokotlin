@@ -361,7 +361,7 @@ func ParseTasksText(text string) []*GradleTask {
 //line src/main/kotlin/GradleTasks.kt:104:1
 func TaskFingerprint(root string) string {
 	sb := new(strings.Builder)
-	sb.WriteString("v0.2.0-alpha.7")
+	sb.WriteString("v0.2.0-alpha.8")
 //line src/main/kotlin/GradleTasks.kt:106:29
 	sb.WriteRune('\n')
 	for _, rel := range []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle", "gradle.properties", "gradle/wrapper/gradle-wrapper.properties", "gokt.yaml", "go.mod"} {
