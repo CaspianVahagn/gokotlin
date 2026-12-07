@@ -117,17 +117,20 @@ object GoImplements {
      * The Go interfaces that [c] has to satisfy by itself (P-46): the direct ones and those reached through Kotlin interfaces, which have no methods of their own
      * struct. With [viaSuperclass] the ones of its superclasses count too: those are what the assertion `var _ io.Writer = (*Loud)(nil)` names.
      */
-    fun reachable(c: IrClass, viaSuperclass: Boolean = false): List<IrClass> {
-        val out = LinkedHashSet<IrClass>()
+    fun reachable(c: IrClass, viaSuperclass: Boolean = false): List<IrClass> = reachableTypes(c, viaSuperclass).mapNotNull { TypeMapper.goClass(it) }.distinct()
+
+    /** [reachable] as the supertypes that name them, with their type arguments (`Accessor<String>`, P-108), in order and without duplicates. */
+    fun reachableTypes(c: IrClass, viaSuperclass: Boolean = false): List<org.jetbrains.kotlin.ir.types.IrType> {
+        val out = ArrayList<org.jetbrains.kotlin.ir.types.IrType>()
         fun walk(k: IrClass) {
             for (t in k.superTypes) {
                 val go = TypeMapper.goClass(t)
-                if (go != null) { if (GoStub.isInterface(go)) out += go; continue }
+                if (go != null) { if (GoStub.isInterface(go) && out.none { it == t }) out += t; continue }
                 val u = TypeMapper.userClass(t) ?: continue
                 if (u.kind == ClassKind.INTERFACE || viaSuperclass) walk(u)
             }
         }
         walk(c)
-        return out.toList()
+        return out
     }
 }

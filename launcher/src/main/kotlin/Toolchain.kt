@@ -1,3 +1,4 @@
+import gokotlin.tui.Tui
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -48,41 +49,33 @@ fun jdkHomeIn(dir: String): String {
 /** Where the JDK 25 that this launcher downloaded lives (`~/.gokt/jdk/temurin-25`). */
 fun downloadedJdk(s: Settings): String = join(s.home, "jdk", "temurin-25")
 
-/** Where a JDK 25 is found without downloading, and why that one: GOKT_JAVA_HOME, JAVA_HOME, `java` on PATH, the JDK downloaded earlier. Null when there is none. */
+/** The JDK that is used and why (`source`): see [resolveJdk]. */
 class JdkChoice(val home: String, val source: String, val major: Int)
 
-fun findJdk(s: Settings): JdkChoice? {
-    if (s.javaHome != null) {
-        val m = javaMajor(s.javaHome)
-        if (m < REQUIRED_JAVA) throw GoktException("GOKT_JAVA_HOME=${s.javaHome} is not a JDK $REQUIRED_JAVA or newer" + if (m == 0) " (no bin/java and release file there)" else " (it is JDK $m)")
-        return JdkChoice(s.javaHome, "GOKT_JAVA_HOME", m)
-    }
-    val javaHome = getenv("JAVA_HOME")
-    if (javaHome.isNotEmpty()) {
-        val m = javaMajor(javaHome)
-        if (m >= REQUIRED_JAVA) return JdkChoice(javaHome, "JAVA_HOME", m)
-    }
-    val onPath = lookPathResult(javaExecutable()).getOrNull()
-    if (onPath != null) {
-        val real = evalSymlinksResult(onPath).getOrNull() ?: onPath
-        val home = dir(dir(real))
-        val m = javaMajor(home)
-        if (m >= REQUIRED_JAVA) return JdkChoice(home, "java on PATH", m)
-    }
-    val cached = downloadedJdk(s)
-    if (isFile(join(cached, ".gokt-complete"))) {
-        val home = jdkHomeIn(cached)
-        val m = javaMajor(home)
-        if (m >= REQUIRED_JAVA) return JdkChoice(home, "downloaded to ${s.home}", m)
-    }
-    return null
-}
+/** The JDK 25 that is used without asking and without downloading, or null when there is none (or one of the managers' JDKs is the first found and a person should choose: [resolveJdk]). */
+fun findJdk(s: Settings, env: JdkEnv = JdkEnv.process(go.os.getwd())): JdkChoice? = resolveJdk(s, env).choice
 
-/** A JDK 25: a found one, else the Temurin 25 download (unless downloads are off). */
-fun ensureJdk(s: Settings): JdkChoice {
-    val found = findJdk(s)
-    if (found != null) return found
-    if (s.noDownload) throw GoktException("no JDK $REQUIRED_JAVA found (GOKT_JAVA_HOME, JAVA_HOME, java on PATH) and downloads are off (--no-download / GOKT_NO_DOWNLOAD): install a JDK $REQUIRED_JAVA or unset the option")
+/** The message of a missing JDK when downloads are off. */
+fun noJdkMessage(): String =
+    "no JDK $REQUIRED_JAVA found (GOKT_JAVA_HOME, JAVA_HOME, java on PATH) and downloads are off (--no-download / GOKT_NO_DOWNLOAD): install a JDK $REQUIRED_JAVA or unset the option"
+
+/**
+ * A JDK 25: the stored or pinned or environment one, else (with a terminal) the one the user picks from the JDKs found, else (no terminal, `--yes`, CI) the first found,
+ * else the Temurin 25 download (unless downloads are off).
+ */
+fun ensureJdk(s: Settings, tui: Tui? = null, env: JdkEnv = JdkEnv.process(go.os.getwd())): JdkChoice {
+    val r = resolveJdk(s, env)
+    val found = r.choice
+    if (found != null && !r.needsChoice) return found
+    if (tui != null && canAsk(tui)) {
+        val picked = chooseJdk(s, tui, r.candidates)
+        if (picked != null) return picked
+    }
+    if (found != null) {
+        note("using JDK ${found.major} at ${found.home} (non-interactive)")
+        return found
+    }
+    if (s.noDownload) throw GoktException(noJdkMessage())
     return downloadJdk(s)
 }
 

@@ -51,6 +51,17 @@ Two programs answer to `gokt` (P-51, [ADR-0033](adr/0033-native-gokt-launcher.md
 (cd gokt && go vet ./... && go build -o /dev/null ./...)   # go build ./... in gokt/ would leave a binary there
 ```
 
+The launcher's setup UI is the DSL `gokotlin.tui` (`launcher/src/main/kotlin/tui/`, README there) over `charm.land/huh/v2` (P-102a, ADR-0040). Its Go is generated into `gokt/tui/`, its modules and `go.sum` are in `launcher/go.mod` and `gokt/go.mod`, and `launcherCheck` enforces a 15 MB stripped size. Manual check of every widget (select with a Kotlin class and with a `String`, multi-select, confirm, input with a validator, note, spinner, progress line):
+
+```bash
+go build -o /tmp/gokt ./gokt && /tmp/gokt tui-demo        # on a terminal; GOKT_THEME=light for a light terminal, NO_COLOR=1 for no colours
+/tmp/gokt --plain tui-demo                                  # numbered line prompts
+/tmp/gokt --yes tui-demo </dev/null                          # defaults, no prompt, plain lines
+/tmp/gokt --accessible tui-demo                              # huh accessible mode (line prompts, no cursor movement)
+```
+
+Headless tests (`launcher/src/test/kotlin/TuiTest.kt`) run the real huh fields in accessible mode over an `io.Pipe` with one line per write: huh makes a new `bufio.Scanner` per prompt, so a reader that returns all lines at once answers only the first prompt (Q463).
+
 `gokt` (either one):
 
 ```

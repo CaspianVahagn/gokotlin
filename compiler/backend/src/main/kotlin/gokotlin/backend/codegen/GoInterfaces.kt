@@ -103,6 +103,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
         "error" -> GoType.Named(null, "error")
         "val" -> (mapped as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "a Go struct passed by value that Kotlin does not hold as a pointer"); null }
+        "vals" -> ((mapped as? GoType.Slice)?.elem as? GoType.Pointer)?.elem?.let { GoType.Slice(it) } ?: run { host.unsupported(at, "a list of Go structs by value that Kotlin does not hold as pointers"); null }
         else -> GoType.Named(null, token)
     }
 
@@ -112,6 +113,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "bytes" -> Call(Selector(rt(), "Int8s", at), listOf(v), pos = at)
         "error" -> Call(Selector(rt(), "WrapError", at), listOf(v), pos = at)
         "val" -> Call(Selector(rt(), "Ptr", at), listOf(v), pos = at)
+        "vals" -> Call(Selector(rt(), "PtrAll", at), listOf(v), pos = at)
         else -> Conversion(kotlin, v, at)
     }
 
@@ -121,6 +123,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         "bytes" -> Call(Selector(rt(), "Bytes", at), listOf(v), pos = at)
         "error" -> Call(Selector(rt(), "ErrorOf", at), listOf(v), pos = at)
         "val" -> Star(v, at)
+        "vals" -> Call(Selector(rt(), "DerefAll", at), listOf(v), pos = at)
         else -> Conversion(GoType.Named(null, token), v, at)
     }
 }

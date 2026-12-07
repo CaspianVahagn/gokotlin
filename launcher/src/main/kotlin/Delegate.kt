@@ -1,3 +1,4 @@
+import gokotlin.tui.Tui
 import go.bytes.Buffer
 import go.os.interrupt
 import go.os.Signal
@@ -83,8 +84,8 @@ fun bindEnvironment(s: Settings, version: String): List<String> {
  * Hands [argv] to the JVM compiler (ADR-0033 #4): `java -cp <jars> gokotlin.cli.MainKt <argv>`, the arguments, the stdio and the exit code unchanged, signals forwarded.
  * [version] selects the jars; the JDK is a found JDK 25 or the downloaded Temurin.
  */
-fun delegate(s: Settings, version: String, argv: List<String>): Int {
-    val jdk = ensureJdk(s)
+fun delegate(s: Settings, version: String, argv: List<String>, tui: Tui? = null): Int {
+    val jdk = ensureJdk(s, tui)
     val classpath = ensureCompiler(s, version)
     val env = bindEnvironment(s, version)
     val java = join(jdk.home, "bin", javaExecutable())

@@ -88,14 +88,20 @@ object GoktModuleSdk {
 
 /** After a Gradle (external system) import the SDK is set again: clear it once the import data is applied. */
 class GoktSdkImportListener : ProjectDataImportListener {
-    override fun onImportFinished(projectPath: String?) = clearAll(projectPath)
+    override fun onImportFinished(projectPath: String?) {
+        clearAll(projectPath)
+        // P-101: only here, not in onFinalTasksFinished (which follows the same import)
+        openFor(projectPath).forEach { GoktSyncRunner.afterImport(it) }
+    }
     override fun onFinalTasksFinished(projectPath: String?) = clearAll(projectPath)
 
     private fun clearAll(projectPath: String?) {
         // the listener is registered per project (<projectListeners>), but the topic is also published for the application: match by base path
-        ProjectManager.getInstance().openProjects.filter { projectPath == null || it.basePath == projectPath || projectPath.startsWith(it.basePath ?: "\u0000") }
-            .forEach { GoktModuleSdk.clear(it) }
+        openFor(projectPath).forEach { GoktModuleSdk.clear(it) }
     }
+
+    private fun openFor(projectPath: String?): List<Project> =
+        ProjectManager.getInstance().openProjects.filter { projectPath == null || it.basePath == projectPath || projectPath.startsWith(it.basePath ?: "\u0000") }
 }
 
 /** A project that was opened (not imported) keeps the persisted SDK of the last import: clear it there as well. */

@@ -152,7 +152,7 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 | `gokt clean` | remove `gen/` and `build/gokt` |
 | `gokt doctor` | check Go, JDK, compiler cache, Delve and network |
 
-`gokt <command> --help` lists the options. Gradle tasks: `goktBuild`, `goktRun`, `goktTest`, `goktDebug`, `goktStubs`, `goktExport`.
+`gokt <command> --help` lists the options. Gradle tasks: `goktBuild`, `goktRun`, `goktTest`, `goktDebug`, `goktSync`, `goktStubs`, `goktExport`.
 
 ## Status
 

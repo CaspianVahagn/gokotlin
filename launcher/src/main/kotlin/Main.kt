@@ -2,6 +2,9 @@ import go.fmt.fprintln
 import go.os.exit
 import go.os.getenv
 import go.os.stderr
+import gokotlin.tui.Tui
+import gokotlin.tui.TuiException
+import gokotlin.tui.UiFlags
 
 /** An error that ends `gokt` with a message and an exit code (1: the project or the machine is wrong, 2: usage). */
 class GoktException(message: String, val exitCode: Int = 1) : Exception(message)
@@ -30,13 +33,39 @@ fun main(args: Array<String>) {
     exit(run(args.toList()))
 }
 
+/** The switches before the command (`gokt --plain --yes build`): they belong to the front end, the command and its arguments reach the JVM compiler unchanged. */
+class GlobalFlags(val noDownload: Boolean, val ui: UiFlags, val rest: List<String>)
+
+/** Takes `--no-download`, `--plain`, `--yes` / `-y` and `--accessible` off the front of [argv], in any order. */
+fun parseGlobalFlags(argv: List<String>): GlobalFlags {
+    var noDownload = false
+    var plain = false
+    var yes = false
+    var accessible = false
+    var i = 0
+    while (i < argv.size) {
+        val a = argv[i]
+        if (a == "--no-download") noDownload = true
+        else if (a == "--plain") plain = true
+        else if (a == "--yes" || a == "-y") yes = true
+        else if (a == "--accessible") accessible = true
+        else break
+        i++
+    }
+    return GlobalFlags(noDownload, UiFlags(plain, yes, accessible), argv.drop(i))
+}
+
 fun run(argv: List<String>): Int {
     try {
-        // --no-download is the one option of the front end itself: it comes before the command, so the command's arguments reach the JVM compiler unchanged
-        val noDownload = argv.firstOrNull() == "--no-download"
-        return Launcher(Settings.fromEnvironment(noDownload)).execute(if (noDownload) argv.drop(1) else argv)
+        val flags = parseGlobalFlags(argv)
+        // the interface draws on stderr: stdout carries the output of the commands (P-102a, ADR-0040)
+        return Launcher(Settings.fromEnvironment(flags.noDownload), Tui.process(flags.ui, stderr)).execute(flags.rest)
     } catch (e: GoktException) {
         note(e.message ?: "failed")
         return e.exitCode
+    } catch (e: TuiException) {
+        // Ctrl+C in a prompt: no stack trace, the exit code of an interrupt
+        note(e.message ?: "cancelled")
+        return 130
     }
 }

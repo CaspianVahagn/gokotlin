@@ -47,7 +47,7 @@ type Impl struct{}
 
 func (Impl) sealed() {}
 
-// Box is generic and skipped.
+// Box is generic; its method set does not mention T beyond Get, so it satisfies no interface here.
 type Box[T any] struct{ V T }
 
 func (b Box[T]) Get() T { return b.V }
@@ -68,3 +68,16 @@ func Sum[T Number](xs ...T) T {
 	}
 	return s
 }
+
+// Pen is generic and speaks through a pointer receiver for every T: it is a Speaker, via the pointer (P-108).
+type Pen[T comparable] struct{ v T }
+
+func (p *Pen[T]) Speak() string { return "pen" }
+
+// Set mentions T, which does not matter for Speaker.
+func (p *Pen[T]) Set(v T) *Pen[T] { p.v = v; return p }
+
+// Slot is generic and Speaks with a value receiver; Speak returns T's string for T = string only, so no interface is satisfied by every T.
+type Slot[T any] struct{ v T }
+
+func (s Slot[T]) Speak() T { return s.v }

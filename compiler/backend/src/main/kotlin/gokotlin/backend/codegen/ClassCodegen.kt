@@ -257,8 +257,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         registerClassName(c, structName, decls)
         // `var _ io.Writer = (*Upper)(nil)`: Go checks that the method set is the interface's (S5-08)
         // for an open class, its subclasses and the implementers of a Kotlin interface that extends a Go one too (P-46); an abstract class has no complete method set
-        if (c.modality != Modality.ABSTRACT) for (go in GoImplements.reachable(c, viaSuperclass = true)) {
-            decls += VarDecl("_", host.goType(c, go.defaultType) ?: return, Conversion(self, Ident("nil", host.pos(c)), host.pos(c)), host.pos(c))
+        if (c.modality != Modality.ABSTRACT) for (go in GoImplements.reachableTypes(c, viaSuperclass = true)) {
+            val check = Conversion(self, Ident("nil", host.pos(c)), host.pos(c))
+            val type = host.goType(c, go) ?: return
+            // P-115: a package level variable cannot name a type parameter: the assertion of a generic class is a function that is never called, `func _[T any]() { var _ I[T] = (*C[T])(nil) }`
+            decls += if (tps.isEmpty()) VarDecl("_", type, check, host.pos(c))
+            else FuncDecl(null, "_", tparams = tps, body = Block(listOf(VarStmt("_", type, check, host.pos(c))), host.pos(c)), pos = host.pos(c))
         }
         if (isException(c)) decls += FuncDecl(Receiver(recv, self), "Kind", sig = Signature(emptyList(), listOf(Param(null, GoType.Named(null, "string")))),
             body = Block(listOf(Return(listOf(BasicLit.string(c.name.asString(), host.pos(c))), host.pos(c))), host.pos(c)), pos = host.pos(c))
@@ -1391,6 +1395,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return ok
     }
 
+    /** P-115: [c] is final, has no Kotlin superclass of the Go interface, and every method of the Go interfaces that it reaches is [GoImplements.isDirect] (no wrapper is needed). */
+    private fun genericImplementsDirectly(c: IrClass): Boolean {
+        if (c.modality != Modality.FINAL || TypeMapper.isOpenClass(c)) return false
+        val reached = GoImplements.reachable(c, viaSuperclass = true)
+        if (reached != GoImplements.reachable(c)) return false
+        return reached.all { iface -> iface.declarations.filterIsInstance<IrSimpleFunction>().mapNotNull { GoStub.of(it)?.takeIf { s -> s.recv == "interface" } }.all { GoImplements.isDirect(it) } }
+    }
+
     private fun supported(c: IrClass): Boolean {
         fun no(what: String): Boolean { host.unsupported(c, what); return false }
         if (c.isValue) valueProblem(c)?.let { return no(it) }
@@ -1404,8 +1416,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind != ClassKind.CLASS && c.declarations.any { it is IrClass && it.isCompanion } -> no("companion object of ${c.kind.name.lowercase().replace('_', ' ')} ${c.name} (S3-03 follow-up)")
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
             // a Go interface of a binding stub (S5-08, P-46): an open class has the wrappers on its base struct, which call through `self`; a generic class has none
-            c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() ->
-                no("generic class ${c.name} that implements a Go interface (S5-08: only a class that is not generic does)")
+            // P-115: a final generic class whose members have the Go signatures themselves (`class Answer<T> : Accessor<T>`, `Get() T`) needs no wrapper, which is what the generic receiver lacks
+            c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() && !genericImplementsDirectly(c) ->
+                no("generic class ${c.name} that implements a Go interface (S5-08, P-115: only a final generic class whose members have the Go signatures of the interface's methods does, `class Answer<T> : Accessor<T>`)")
             // an `object` is a final class with one instance (P-19, Q164): its pointer is the value that Go sees
             c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && c.kind != ClassKind.INTERFACE && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class, an object or an interface does)")
             c.superTypes.any { it.classFqName?.asString() !in LIBRARY_SUPERTYPES && !TypeMapper.isException(it) && !(c.kind == ClassKind.ENUM_CLASS && it.classFqName?.asString() == "kotlin.Enum") && userInterface(it) == null && userSuperclass(it) == null && TypeMapper.goClass(it)?.let { g -> GoStub.isInterface(g) } != true } ->

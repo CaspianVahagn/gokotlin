@@ -49,7 +49,9 @@ func TestImplements(t *testing.T) {
 		{"Both", []model.Implements{{Iface: s + "Closer", ViaPointer: true}, {Iface: s + "Speaker"}}},
 		{"Impl", []model.Implements{{Iface: s + "Sealed"}}},
 		{"Name", []model.Implements{{Iface: s + "Speaker"}}},
-		{"Box", nil},     // generic: skipped
+		{"Box", nil}, // generic, no method of an interface
+		{"Pen", []model.Implements{{Iface: s + "Speaker", ViaPointer: true}}}, // generic: checked over its own type parameters (P-108)
+		{"Slot", nil},    // generic: Speak() T is not Speak() string for every T
 		{"Speaker", nil}, // interfaces do not get IMPLEMENTS
 		{"Empty", nil},
 		{"Number", nil},

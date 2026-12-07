@@ -26,7 +26,9 @@ import (
 //   - generic (would need instantiation),
 //   - sealed (has unexported methods) and declared in another package than T.
 //
-// Generic named types T are skipped as well (no canonical instantiation).
+// A generic non-interface type T (P-108: `huh.Select[T comparable]` is a `huh.Field`) is checked as its own instantiation `T[P1, ..., Pn]` over its type
+// parameters: the interface is recorded when its (non-generic) methods are satisfied for every type argument, which a method set that does not mention
+// the parameters does. A generic interface type is skipped (no canonical instantiation).
 //
 // An interface type T records the interfaces with strictly fewer methods that it
 // includes (`net/http.ResponseWriter` is an `io.Writer`), the interface-to-interface
@@ -42,15 +44,22 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 	scope := pkg.Types.Scope()
 	for i := range out.Types {
 		t := &out.Types[i]
-		if t.Kind != "named" && t.Kind != "struct" && t.Kind != "interface" || len(t.TypeParams) > 0 {
+		if t.Kind != "named" && t.Kind != "struct" && t.Kind != "interface" || len(t.TypeParams) > 0 && t.Kind == "interface" {
 			continue
 		}
-		named, ok := scope.Lookup(t.Name).Type().(*types.Named)
+		declared, ok := scope.Lookup(t.Name).Type().(*types.Named)
 		if !ok {
 			continue
 		}
+		var named types.Type = declared
+		if declared.TypeParams().Len() > 0 {
+			named = overOwnParams(declared)
+			if named == nil {
+				continue
+			}
+		}
 		ptr := types.NewPointer(named)
-		self, _ := named.Underlying().(*types.Interface)
+		self, _ := declared.Underlying().(*types.Interface)
 		for _, in := range ifaces {
 			if in.sealed && in.pkgPath != pkg.PkgPath {
 				continue
@@ -66,6 +75,20 @@ func addImplements(out *model.Package, pkg *packages.Package) {
 			}
 		}
 	}
+}
+
+// overOwnParams is the generic type [named] instantiated with its own type parameters (`Select[T]`), nil when Go refuses it.
+func overOwnParams(named *types.Named) types.Type {
+	tps := named.TypeParams()
+	args := make([]types.Type, tps.Len())
+	for i := range args {
+		args[i] = tps.At(i)
+	}
+	inst, err := types.Instantiate(nil, named, args, false)
+	if err != nil {
+		return nil
+	}
+	return inst
 }
 
 // addImplementedBy records, on each exported non-generic interface I of P that has

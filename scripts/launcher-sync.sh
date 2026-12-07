@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # The native `gokt` launcher (P-51, ADR-0033): the committed Go module gokt/ is generated from the gokotlin project launcher/ by the JVM compiler.
 #
-#   scripts/launcher-sync.sh                    regenerate launcher/src/main/kotlin/{Build,Resources}.kt, gokt/ and the rt replace of go.work in place
+#   scripts/launcher-sync.sh                    regenerate launcher/src/main/kotlin/{Build,Resources}.kt, gokt/ (with go.mod, go.sum, tui/) and the rt replace of go.work in place
 #   scripts/launcher-sync.sh --check            regenerate into a temporary directory and fail when the committed Build.kt, Resources.kt or gokt/ differ (the gate)
 #   scripts/launcher-sync.sh --out DIR [--version vX.Y.Z]   write the module to DIR instead (the release dry run: version vX.Y.Z, rt required at vX.Y.Z)
 #
 # Needs :cli:installDist (the compiler: GOKT_JVM_HOME or cli/build/install/gokt), Go 1.26 and a JDK 25 (JAVA_HOME or PATH).
-# gokt/ holds the generated Go of one Kotlin project: the files of gen/cmd/gokt/ plus a go.mod that requires rt at the release version (the checkout resolves it through go.work).
+# gokt/ holds the generated Go of one Kotlin project (P-102a, Q455):
+#   the files of gen/cmd/gokt/            package main
+#   gen/gokotlin/tui/*.go -> gokt/tui/    the DSL package gokotlin.tui, its import path rewritten to github.com/CaspianVahagn/gokotlin/gokt/tui
+#   go.mod                                the `require`s of launcher/go.mod (the pinned Charm modules), rt at the release version (the checkout resolves it through go.work)
+#   go.sum                                launcher/go.sum, verbatim
+# launcher/go.mod and go.sum must be what `go mod tidy` leaves: the sync fails (--check) or rewrites them (write mode) when the build changed them.
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -29,6 +34,7 @@ trap 'rm -rf "$work"' EXIT
 # a copy of the project, so that the generated sources of another version and the build output never touch launcher/
 mkdir -p "$work/launcher"
 cp -R "$repo/launcher/src" "$repo/launcher/go.mod" "$work/launcher/"
+[ -f "$repo/launcher/go.sum" ] && cp "$repo/launcher/go.sum" "$work/launcher/"
 [ -f "$repo/launcher/gokt.yaml" ] && cp "$repo/launcher/gokt.yaml" "$work/launcher/"
 (cd "$repo" && go run scripts/launcher-gen.go "$repo" "$work/launcher" $version)
 resolved=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$work/launcher/src/main/kotlin/Build.kt")
@@ -38,10 +44,31 @@ sed -i.bak "s#=> \.\./rt#=> $repo/rt#" "$work/launcher/go.mod" && rm -f "$work/l
   || { cat "$work/build.log" >&2; echo "launcher-sync: the launcher does not compile" >&2; exit 1; }
 cat "$work/build.log" >&2
 
+# the pins: launcher/go.mod without its rt replace (a checkout path), the same file after the build; a difference means go.mod / go.sum are not tidy
+norm() { sed -e '/^replace /d' "$1" | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}'; }
+norm "$work/launcher/go.mod" > "$work/go.mod.built"
+norm "$repo/launcher/go.mod" > "$work/go.mod.committed"
+untidy=0
+cmp -s "$work/go.mod.built" "$work/go.mod.committed" || untidy=1
+[ ! -f "$work/launcher/go.sum" ] || cmp -s "$work/launcher/go.sum" "$repo/launcher/go.sum" || untidy=1
+[ $untidy -eq 0 ] || [ $mode = write ] || { diff "$work/go.mod.committed" "$work/go.mod.built" >&2 || true; echo "launcher-sync: launcher/go.mod or go.sum is not what the build needs: run scripts/launcher-sync.sh (and go mod tidy in launcher/) and commit them" >&2; exit 1; }
+
 mod=$work/module
-mkdir -p "$mod"
+mkdir -p "$mod/tui"
 cp "$work/launcher/gen/cmd/gokt/"*.go "$mod/"
-printf 'module github.com/CaspianVahagn/gokotlin/gokt\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt %s\n' "$resolved" > "$mod/go.mod"
+# the DSL package: generated next to the program, copied under the module with the import path of its new home
+if [ -d "$work/launcher/gen/gokotlin/tui" ]; then
+  cp "$work/launcher/gen/gokotlin/tui/"*.go "$mod/tui/"
+  gen_path=$(sed -n 's/^module //p' "$work/launcher/go.mod")/gen/gokotlin/tui
+  sed -i.bak "s#\"$gen_path\"#\"github.com/CaspianVahagn/gokotlin/gokt/tui\"#" "$mod/"*.go && rm -f "$mod/"*.go.bak
+  ! grep -rl "/gen/gokotlin/" "$mod" >/dev/null || { echo "launcher-sync: a generated file still imports gen/gokotlin" >&2; exit 1; }
+else
+  rmdir "$mod/tui"
+fi
+# go.mod: the pins of launcher/go.mod, rt at the release version (the replace of a checkout does not belong in the published module)
+sed -e '/^replace /d' -e "s#^\(\s*github.com/CaspianVahagn/gokotlin/rt\) v0.0.0\$#\1 $resolved#" "$work/launcher/go.mod" | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' > "$mod/go.mod"
+grep -q "gokotlin/rt $resolved" "$mod/go.mod" || { echo "launcher-sync: launcher/go.mod does not require rt v0.0.0 (a replace to ../rt)" >&2; exit 1; }
+[ ! -f "$work/launcher/go.sum" ] || cp "$work/launcher/go.sum" "$mod/go.sum"
 cp "$repo/LICENSE" "$mod/LICENSE" # each Go module carries the license: the module zip of the Go proxy holds only its own directory
 (cd "$mod" && gofmt -l . | sed 's/^/launcher-sync: not gofmt-clean: /' | { grep . && exit 1 || true; })
 
@@ -53,10 +80,16 @@ case $mode in
   write)
     cp "$work/go.work" "$repo/go.work"
     cp "$work/launcher/src/main/kotlin/Build.kt" "$work/launcher/src/main/kotlin/Resources.kt" "$repo/launcher/src/main/kotlin/"
-    rm -rf "$out" && mkdir -p "$out" && cp "$mod"/* "$out/"
-    echo "launcher-sync: $resolved written to launcher/src/main/kotlin/{Build,Resources}.kt and gokt/ ($(ls "$out" | wc -l | tr -d ' ') files)";;
+    # the tidied go.mod / go.sum of the build go back to launcher/ (rt replace as it is committed)
+    if [ $untidy -eq 1 ]; then
+      { cat "$work/go.mod.built"; printf '\nreplace github.com/CaspianVahagn/gokotlin/rt => ../rt\n'; } > "$repo/launcher/go.mod"
+      [ ! -f "$work/launcher/go.sum" ] || cp "$work/launcher/go.sum" "$repo/launcher/go.sum"
+      echo "launcher-sync: launcher/go.mod and go.sum updated (the build changed them)"
+    fi
+    rm -rf "$out" && mkdir -p "$out" && cp -R "$mod"/. "$out/"
+    echo "launcher-sync: $resolved written to launcher/src/main/kotlin/{Build,Resources}.kt and gokt/ ($(find "$out" -type f | wc -l | tr -d ' ') files)";;
   out)
-    rm -rf "$out" && mkdir -p "$out" && cp "$mod"/* "$out/"
+    rm -rf "$out" && mkdir -p "$out" && cp -R "$mod"/. "$out/"
     echo "launcher-sync: $resolved written to $out";;
   check)
     stale=0

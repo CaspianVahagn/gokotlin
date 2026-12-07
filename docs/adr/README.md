@@ -52,3 +52,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0037 | release-tag-scheme-go-root-module | Proposed | P-89 |
 | 0038 | stdlib-ext-sources | Accepted | P-98 |
 | 0039 | go-native-concurrency-dsl | Accepted | P-99 |
+| 0040 | launcher-tui-bubbletea | Accepted | P-102 |

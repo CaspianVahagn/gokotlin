@@ -1,9 +1,13 @@
+import gokotlin.tui.Role
+import gokotlin.tui.Tui
+import gokotlin.tui.UiKind
 import go.fmt.fprint
 import go.os.getwd
 import go.os.stderr
+import go.path.filepath.join
 
 /** The command line of the native `gokt` (ADR-0033): the table of cli/.../CommandTable.kt, the commands that need no JVM here, the rest handed to the JVM compiler. */
-class Launcher(private val s: Settings) {
+class Launcher(private val s: Settings, private val tui: Tui) {
     private fun cwd(): String = getwd()
 
     private fun usageError(c: Command, message: String): Int {
@@ -55,12 +59,110 @@ class Launcher(private val s: Settings) {
 
     fun versionLine(): String = "gokt $GOKT_VERSION (Kotlin $KOTLIN_VERSION)"
 
+    private fun gradlew(root: String): String = join(root, if (go.runtime.GOOS == "windows") "gradlew.bat" else "gradlew")
+
+    /** The JDK 25 that gokt found (never downloads), for `JAVA_HOME` of `./gradlew`; null when there is none or it cannot be told. */
+    private fun javaHome(root: String): String? = try {
+        resolveJdk(s, JdkEnv.process(root)).choice?.home
+    } catch (e: GoktException) {
+        null
+    }
+
+    /** The Gradle tasks of the project at [root]: the cache while the build files are unchanged and not [refresh], else Gradle's answer behind a spinner. */
+    private fun loadTasks(root: String, refresh: Boolean): TaskList {
+        if (!refresh) {
+            val cached = cachedTasks(root)
+            if (cached != null) return cached
+        }
+        if (!isFile(join(root, "gradlew"))) return TaskList(emptyList(), "no Gradle wrapper")
+        val env = gradleEnvironment(javaHome(root))
+        val gradle = { args: List<String> -> captureIn(root, env, gradlew(root), args) }
+        return tui.withSpinnerResult("Reading the Gradle tasks", "gokt: reading the Gradle tasks (./gradlew goktTasks)") { fetchTasks(root, gradle) }
+    }
+
+    /** `gokt tasks`: the commands and the Gradle tasks as lines on stdout, or one JSON line with `--json`. */
+    private fun tasksCommand(flags: Map<String, String>): Int {
+        val root = findProjectRoot(cwd())
+        val list = if (root == null) TaskList(emptyList(), "no project") else loadTasks(root, flags.containsKey("--refresh"))
+        val entries = entriesOf(CommandTable.commands, list.tasks)
+        if (flags.containsKey("--json")) println(tasksJson(entries)) else print(tasksText(entries, list.source))
+        if (root != null && list.tasks.isEmpty()) eprintln("gokt: no Gradle tasks (${list.source})")
+        return 0
+    }
+
+    /** `gokt help <name>`: the help of a command (as `gokt <name> --help`), else the text of a Gradle task of the project. */
+    private fun helpTopic(name: String): Int {
+        val command = CommandTable.find(name)
+        if (command != null) {
+            print(CommandTable.help(command))
+            return 0
+        }
+        val root = findProjectRoot(cwd())
+        if (root != null) {
+            val task = loadTasks(root, false).tasks.firstOrNull { it.name == name }
+            if (task != null) {
+                print(taskHelp(task))
+                if (isFile(join(root, "gradlew"))) {
+                    val detail = captureIn(root, gradleEnvironment(javaHome(root)), gradlew(root), listOf("-q", "--console=plain", "help", "--task", name))
+                    if (detail != null && detail.trim().isNotEmpty()) print("\ngradle help --task $name:\n" + detail)
+                }
+                return 0
+            }
+        }
+        note("no command or task named '$name': gokt tasks lists them")
+        return 2
+    }
+
+    /** Runs a palette entry: a Gradle task through the wrapper (its output streamed as it is), a command of this front end as if it was typed, with arguments asked for where it needs them. */
+    private fun runEntry(root: String, e: Entry): Int {
+        if (e.gradle) {
+            note("./gradlew ${e.name}")
+            return runInherited(gradlew(root), listOf(e.name), gradleEnvironment(javaHome(root)), root)
+        }
+        val c = CommandTable.find(e.name) ?: return 2
+        var args: List<String> = emptyList()
+        if (asksForArguments(c)) args = tui.input("Arguments for gokt ${c.name} ${c.synopsis}").trim().split(" ").filter { it.isNotEmpty() }
+        return execute(listOf(c.name) + args)
+    }
+
+    /** `gokt` without arguments on a terminal in a project: the palette of the commands and the Gradle tasks. */
+    private fun palette(root: String): Int {
+        val list = loadTasks(root, false)
+        val entry = pickEntry(tui, entriesOf(CommandTable.commands, list.tasks)) ?: return 2
+        return runEntry(root, entry)
+    }
+
+    /** `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. */
+    private fun syncCommand(): Int {
+        val root = findProjectRoot(cwd()) ?: throw GoktException("gokt sync: no go.mod here or above")
+        if (isFile(join(root, "gradlew")) && pinnedVersion(root) != null) {
+            note("./gradlew goktSync")
+            return runInherited(gradlew(root), listOf("goktSync"), gradleEnvironment(javaHome(root)), root)
+        }
+        val version = versionFor(cwd())
+        val bound = delegate(s, version, listOf("bind"), tui)
+        if (bound != 0) return bound
+        return delegate(s, version, listOf("build"), tui)
+    }
+
+    /** Before `build` / `run` on a terminal: the problems of the project readiness, a few lines on stderr (plain mode says nothing: its output stays the JVM compiler's). */
+    private fun readinessNote() {
+        val root = findProjectRoot(cwd()) ?: return
+        val go = if (go.os.exec.lookPathResult("go").isSuccess) capture("go", listOf("env", "GOVERSION")) else null
+        val lines = readinessSummary(checkProject(root, ReadinessEnv(go, null, GOKT_VERSION)))
+        for (line in lines) eprintln(tui.paint(Role.WARNING, "gokt: $line"))
+    }
+
     fun execute(argv: List<String>): Int {
         val first = argv.firstOrNull()
         if (first == null) {
+            // the palette only where someone looks at it: a terminal (or accessible) interface, no --yes, inside a project (ADR-0040 section 2)
+            val root = findProjectRoot(cwd())
+            if (root != null && tui.ui.kind != UiKind.PLAIN && !tui.ui.yes) return palette(root)
             fprint(stderr, CommandTable.usage())
             return 2
         }
+        if (first == "help" && argv.size > 1) return helpTopic(argv[1])
         if (first == "--help" || first == "-h" || first == "help") {
             print(CommandTable.usage())
             return 0
@@ -72,8 +174,18 @@ class Launcher(private val s: Settings) {
             if (pinned != null && pinned != GOKT_VERSION) println("this project uses gokotlin $pinned (build.gradle.kts); its commands run that version")
             return 0
         }
+        // hidden: the manual check of the interface (docs/dev-setup.md), not in the command table, so the usage is unchanged
+        if (first == "tui-demo") return tuiDemo(tui)
         val command = CommandTable.find(first)
         if (command == null) {
+            // a Gradle task of the project that the cache knows (gokt goktSync): run through the wrapper
+            val root = findProjectRoot(cwd())
+            // Q467: no `computed == nullable` comparison, so the cache is read into a value first
+            val known = if (root == null) null else cachedTasks(root)
+            val wanted: String = first
+            if (root != null && known != null && known.tasks.any { wanted == it.name }) {
+                return runInherited(gradlew(root), argv, gradleEnvironment(javaHome(root)), root)
+            }
             note("unknown command '$first'")
             fprint(stderr, CommandTable.usage())
             return 2
@@ -97,20 +209,33 @@ class Launcher(private val s: Settings) {
             return clean(cwd(), flags.containsKey("--all"))
         }
         if (command.name == "doctor") {
+            val flags = parseFlags(command, rest) ?: return 2
+            return doctor(s, cwd(), JdkEnv.process(cwd()), tui, flags.containsKey("--fix"))
+        }
+        if (command.name == "tasks") {
+            val flags = parseFlags(command, rest) ?: return 2
+            return tasksCommand(flags)
+        }
+        if (command.name == "sync") {
             parseFlags(command, rest) ?: return 2
-            return doctor(s, cwd())
+            return syncCommand()
+        }
+        if (command.name == "jdk") {
+            val flags = parseFlags(command, rest) ?: return 2
+            return jdkCommand(s, tui, JdkEnv.process(cwd()), flags)
         }
         if (command.name == "setup") {
             val flags = parseFlags(command, rest) ?: return 2
-            return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()))
+            return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
         }
-        return delegate(s, versionFor(cwd()), argv)
+        if (tui.ui.kind != UiKind.PLAIN && !tui.ui.yes && (command.name == "build" || command.name == "run" || command.name == "test" || command.name == "debug")) readinessNote()
+        return delegate(s, versionFor(cwd()), argv, tui)
     }
 }
 
 /** `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing. */
-fun setup(s: Settings, version: String): Int {
-    val jdk = ensureJdk(s)
+fun setup(s: Settings, version: String, tui: Tui? = null): Int {
+    val jdk = ensureJdk(s, tui)
     println("gokt: JDK ${jdk.major} at ${jdk.home} (${jdk.source})")
     ensureCompiler(s, version)
     println("gokt: compiler $version ready" + if (s.jvmHome != null) " (GOKT_JVM_HOME)" else " in ${jarsDir(s, version)}")

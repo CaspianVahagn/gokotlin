@@ -234,11 +234,27 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-98 | Builtin `net/http` DSL `gokotlin.http` in `stdlib/ext/http`: `listenAndServe(addr) { readTimeout = 5.seconds; tlsConfig { }; routes { get("/x") { w, r -> } } }`, every `http.Server` option in the block, all-inline over the bound stubs, added on `import gokotlin.http.*` (new ADR) | — | scout |
 | [x] | P-99 | Go-native concurrency DSL `gokotlin.concurrent` in `stdlib/ext/concurrent`: `group(ctx) { go { } }` with first-failure cancel, context helpers, `select` cases `onDone(ctx)` / `onAfter(d)`, `Mutex.withLock`, atomics; docs make goroutines the primary track, coroutines the Kotlin escape hatch (new ADR-0039) | — | research -> scout |
 | [x] | P-100 | Bridge from goroutine code into suspend code: `runSuspending(gctx) { api.fetchUser(id) }` calls a suspend function with an explicit Go `Context` (group deadline and cancellation reach it, exceptions reach the group); no `suspend` in the DSL itself (ADR-0039 amendment) | P-99 | scout |
-| [ ] | P-101 | `goktSync`: one Gradle task (stdlib, stubs, build, api check) registered by the plugin, and run by the IntelliJ plugin after every Gradle sync (setting, no sync loop); docs and init template (Q223) | — | scout |
-| [ ] | P-102 | Native `gokt` launcher as a Bubble Tea TUI (proof of concept): spike, ADR-0040 (Charm deps in the `gokt` module, plain mode for no-TTY / launcherCheck, DSL package, Rosé Pine theme) | P-51 | research |
-| [ ] | P-102a | Kotlin DSL over Bubble Tea / Lip Gloss / Bubbles (`gokotlin.tui`, exportable later), prompts, spinner, progress, lists, Rosé Pine theme, plain-mode fallbacks | P-102 | scout |
-| [ ] | P-102b | Launcher JDK discovery (JAVA_HOME, PATH, SDKMAN, mise, asdf, jenv, ~/.jdks, Gradle toolchains, system) with an interactive choice remembered in ~/.gokt/config before any download | P-102a | scout |
-| [ ] | P-102c | Launcher project readiness checks (wrapper, mise, plugin / rt versions, Go, stubs) with fixes, Gradle task discovery incl. custom tasks, command palette with docs, delegation to goktStubs / goktSync | P-102a, P-102b, P-101 | scout |
+| [x] | P-101 | `goktSync`: one Gradle task (stdlib, stubs, build, api check) registered by the plugin, and run by the IntelliJ plugin after every Gradle sync (setting, no sync loop); docs and init template (Q223) | — | scout |
+| [x] | P-102 | Native `gokt` launcher setup UI on charmbracelet huh (proof of concept): spike, ADR-0040 (huh deps in the `gokt` module, plain mode, DSL `gokotlin.tui`, Rosé Pine theme, size budget); the Bubble Tea path moved to P-109 | P-51 | research |
+| [x] | P-107 | A Go `*T` parameter that receives a Kotlin `var` gets its address, not a copy (`huh.Input.Value(&name)`; Q457, silent today) | S5-07 | scout |
+| [x] | P-108 | Generic Go struct types as values: `huh.NewSelect[T]()`, `Select[T]` as a `Field`, `Accessor[T]` parameters (Q458-Q460) | S5-04, S5-07, P-80 | scout |
+| [x] | P-102a | Launcher setup UI on huh: Kotlin DSL `gokotlin.tui` (forms, select / confirm / input / note, spinner, progress line, Rosé Pine huh Theme, plain mode, size budget in `launcherCheck`, launcher-sync for dependencies, docs guide "Using a large Go library: huh") | P-102, P-107, P-108 | scout |
+| [x] | P-102b | Launcher JDK discovery with the JDK choice as a huh select form, remembered in ~/.gokt/config before any download | P-102a | scout |
+| [x] | P-102c | Launcher project readiness checks, Gradle task discovery incl. custom tasks, command palette as a (filterable) select with descriptions, delegation to goktStubs / goktSync | P-102a, P-102b, P-101 | scout |
+| [ ] | P-103 | Go imports whose package name differs from the last path element (`tea`, `uv`) get an alias in generated Go (Q444); dependency of P-109 | S5-04 | scout |
+| [ ] | P-104 | Methods implementing a Go interface keep defined Go func types (`tea.Cmd`) in their signatures; nilable named func results (Q445, Q448); dependency of P-109 | S5-08 | scout |
+| [ ] | P-105 | `is` / `when` on Go structs held by value in interfaces (`tea.KeyPressMsg`) and named empty interfaces as `Any` (Q446, Q447); silent wrong match, correctness; dependency of P-109 | S3-08, S5-07 | scout |
+| [ ] | P-106 | Bind numeric and named-type Go constants (`lipgloss.Left`, `time.Millisecond`) (Q450); layout helpers of P-109 | S5-04 | scout |
+| [ ] | P-109 | Bubble Tea showcase: a full interactive TUI in gokotlin with a small DSL (interop sandbox and `e2eTest` regression gate, not part of the launcher) | P-103, P-104, P-105, P-106 | scout |
+| [ ] | P-110 | Go func parameters whose own parameter is a struct by value (`tea.Tick(d, func(time.Time) Msg)`, Q449) | S5-07 | scout |
+| [ ] | P-111 | Stubs: a method that returns its own receiver type is non-null (fluent builders without `!!` / `rt.NotNil`, Q456) | S5-04 | drone |
+| [ ] | P-112 | Optimisation: value-receiver builder chains without `rt.Ptr` copies (Q451) | S5-07 | scout |
+| [ ] | P-113 | Optimisation: `Pair`-returning overrides of Go interface methods without `rt.Pair` (Q452) | S5-08 | scout |
+| [ ] | P-114 | Small stdlib gaps: `Array.contains`, `StringBuilder(String)` (Q453), `split` with several delimiters, `trimEnd(char)`, `toIntOrNull(radix)`, `maxOfOrNull`, `sortedWith`, `indexOf(x, from)` (Q468) | S2 | drone |
+| [x] | P-115 | Spread of Go struct values into a Go variadic, generic Kotlin class implementing a generic Go interface (Q464, Q465) | P-108 | scout |
+| [ ] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
+| [ ] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
+| [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

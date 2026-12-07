@@ -281,3 +281,28 @@ func Try3[A, B, C any](body func() (A, B, C)) (a A, b B, c C, err error) {
 	a, b, c = body()
 	return a, b, c, nil
 }
+
+// DerefAll is the Go `[]T` of the Kotlin list `[]*T` of Go structs held by pointer (P-115): each element is copied out of its pointer, a
+// nil slice stays nil. It is what a spread `options(*list)` and a `List<Option<T>>` parameter become where Go takes `...Option[T]` / `[]Option[T]`.
+func DerefAll[T any](p []*T) []T {
+	if p == nil {
+		return nil
+	}
+	out := make([]T, len(p))
+	for i, x := range p {
+		out[i] = Deref(x)
+	}
+	return out
+}
+
+// PtrAll is the Kotlin list `[]*T` of the Go `[]T` of structs by value (P-115): each element is boxed (a copy), a nil slice stays nil.
+func PtrAll[T any](v []T) []*T {
+	if v == nil {
+		return nil
+	}
+	out := make([]*T, len(v))
+	for i, x := range v {
+		out[i] = &x
+	}
+	return out
+}

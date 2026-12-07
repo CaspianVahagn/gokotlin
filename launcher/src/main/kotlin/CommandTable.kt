@@ -102,8 +102,30 @@ object CommandTable {
     /** The commands only this front end has. */
     val nativeCommands: List<Command> = listOf(
         Command(
-            "doctor", emptyList(), "", "check the toolchain: Go, Delve, JDK 25, the cached compiler of the project's version, the network",
-            emptyList(), exit = "0 when Go is usable, 1 when it is missing or too old", native = true,
+            "doctor", emptyList(), "[--fix]", "check the toolchain (Go, Delve, JDK 25, the compiler of the project's version, the network) and, in a project, its readiness: go.mod rt version, plugin, Gradle wrapper, mise pins, stubs",
+            listOf(Flag("--fix", null, "apply the safe fixes (go get rt, the plugin version line, gradle.properties, gradlew mode, stubs), each after a confirm on a terminal; --yes asks nothing")),
+            exit = "0 when Go is usable and the project has no error, 1 when Go is missing or too old or the project has an error", native = true,
+        ),
+        Command(
+            "tasks", emptyList(), "[--refresh] [--json]", "list the commands of gokt and, in a project with a Gradle wrapper, the Gradle tasks (the plugin's and the ones the build registered) with their descriptions",
+            listOf(
+                Flag("--refresh", null, "ask Gradle again (default: the list cached in build/gokt/tasks.json while the build files are unchanged)"),
+                Flag("--json", null, "one JSON line, [{name, kind, group, description}], for scripts and agents"),
+            ),
+            native = true,
+        ),
+        Command(
+            "sync", emptyList(), "", "bring the project up to date: ./gradlew goktSync when there is a wrapper (stdlib sources, stubs, build, api check), else gokt bind and gokt build",
+            emptyList(), exit = "0 ok, 1 the project does not build", native = true,
+        ),
+        Command(
+            "jdk", emptyList(), "[--choose | --set <path> | --unset]", "show the JDK 25 that gokt uses and every JDK it found; pick another, store a path or forget the choice",
+            listOf(
+                Flag("--choose", null, "pick from the JDKs found (needs a terminal); the choice is stored in ~/.gokt/config"),
+                Flag("--set", "<path>", "use the JDK 25 at <path> from now on (stored in ~/.gokt/config)"),
+                Flag("--unset", null, "forget the stored choice"),
+            ),
+            native = true,
         ),
         Command(
             "setup", emptyList(), "[--version <vX.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version now (what the first build does anyway)",

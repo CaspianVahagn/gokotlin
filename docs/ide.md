@@ -54,7 +54,9 @@ repositories { mavenCentral() /* + JitPack for the toolchain, see docs/release.m
 
 | Task | Does |
 |---|---|
-| `goktStubs` | `gokt bind` (alias `gokt stubs`, which the task calls): writes the `go.*` stubs to `build/gokt/bindings`, a source root of the analysis. Run it once, sync Gradle, and after changing an `import go.*` (a sync does not run tasks, Q223) |
+| `goktTasks` | P-102c: prints every task of the project (the plugin's, Gradle's, and the ones the build script registered) with group and description as **one JSON line**, `[{"name":"deployDocs","group":"publishing","description":"..."}]`; run it with `-q` (`./gradlew -q goktTasks`). The native `gokt` reads it for `gokt tasks` and the palette (below). The listing is an input computed when the task graph is built, so the task is configuration-cache compatible; never up to date |
+| `goktSync` | P-101: `goktStdlib`, `goktStubs`, `goktBuild` (when `runTasks` is on) and, when `api.txt` exists, `goktApiCheck`: the one task that brings a project up to date after a version bump or a changed `import go.*`. Up to date when nothing changed, configuration-cache safe. The IntelliJ plugin runs it after each Gradle sync (below) |
+| `goktStubs` | `gokt bind` (alias `gokt stubs`, which the task calls): writes the `go.*` stubs to `build/gokt/bindings`, a source root of the analysis. A Gradle sync runs no task (Q223): run `goktSync` (the IntelliJ plugin does) after changing an `import go.*` |
 | `goktBuild` | `gokt build`: Kotlin to Go below `gen/`. Up to date when no input changed (P-48), and a cacheable task of the Gradle build cache; `goktStubs` too. `goktRun` and `goktDebug` never are. `goktBuild` and `goktStubs` run in a warm compiler process that the Gradle daemon keeps between builds (P-49, below) |
 | `goktRun` | `gokt run`; program arguments `--args="a b"` |
 | `goktTest` | `gokt test` (P-45): compiles `src/test/kotlin` with the sources (in the warm process, as `goktBuild`) and runs `go test ./...`; flags `--args="-run TestX -v"`; never up to date. The IDE analysis includes the test directory (`test` of `gokt.yaml`) |
@@ -78,10 +80,37 @@ The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note 
 
 1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
 2. IntelliJ: File | Open `/tmp/gk-sample`, import as a Gradle project with the Gradle JVM = Temurin 25. Do not click "Configure Kotlin in project".
-3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. Run **goktStubs** once and sync Gradle.
+3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. With the gokotlin IntelliJ plugin nothing else is needed (see "goktSync after a sync" below); without it run `./gradlew goktSync` and sync Gradle.
 4. Project Structure | Modules: `gk-sample.main` shows Module SDK `<No SDK>` (the plugin clears it, P-97); `listOf(1).isEmpty()` and `1 !in listOf(2)` show no red.
 5. Open `src/main/kotlin/Main.kt`: no red code; Ctrl+click `toUpper` opens `build/gokt/bindings/go/strings.kt`; Ctrl+click `println` opens a file below `build/gokt/stdlib/kotlin/`. Put `val x: Int = "x"` at the end: the error shows. Undo.
 6. Record the result (and whether step 4 was needed) in the S8-06 ticket and Q224.
+
+## The native `gokt` next to Gradle (P-102c)
+
+Inside a project `gokt` knows about the Gradle build. It is an addition: every command typed with arguments (`gokt build`, `gokt run`) still passes the output of the JVM CLI through unchanged.
+
+- **`gokt` without arguments on a terminal** opens the palette: a filterable list (type to filter) of the commands of `gokt` and of the Gradle tasks of the project, `gokotlin` group first, custom tasks included, each with its description; Enter runs it (a Gradle task through `./gradlew`, its output streamed; a command that needs arguments asks for them). Without a terminal (`--plain`, `CI`, a pipe) or under `--yes`, and outside a project, it prints the usage and exits 2 as before.
+- **`gokt tasks [--refresh] [--json]`** prints the same list as lines (`--json`: one JSON line, `[{name, kind, group, description}]`, for scripts and agents); **`gokt help <command|task>`** prints the help of a command (`gokt <command> --help`) or the description of a task and Gradle's `help --task` text; a Gradle task can be typed directly (`gokt goktSync`) once it is in the list.
+- **Where the list comes from:** `./gradlew -q goktTasks` (the plugin task above); a project whose plugin has no `goktTasks` is read from `./gradlew tasks --all`. The answer is cached in `build/gokt/tasks.json` and used while `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, the wrapper properties, `gokt.yaml` and `go.mod` (size and modification time) are unchanged and the `gokt` version is the same; `--refresh` asks again. A project without a `gradlew` has no Gradle tasks, only the commands.
+- **`gokt sync`** runs `./gradlew goktSync` when there is a wrapper and the plugin line, else `gokt bind` and `gokt build`, which write the same `build/gokt/bindings` and `gen/` (the Gradle path also extracts the stdlib sources and runs the API check). `gokt stubs` / `gokt bind` stay the JVM compiler's command (their output is compared byte for byte with the JVM CLI); `gokt doctor --fix` repairs stale stubs through `./gradlew goktStubs` when there is a wrapper, else through `gokt bind`.
+- **`gokt doctor`** in a project adds a readiness section (below the toolchain lines), each line `ok` (pine) / `warn` (gold) / `FAIL` (love) with a fix or a todo: Go on PATH (1.26 or newer); the plugin line of `build.gradle.kts` against this `gokt`; `rt` in `go.mod` against the plugin version (a `replace` with a checkout is fine); `gokt.yaml`; the Gradle wrapper (present, executable, version 8.x to 9.5, the range of the Kotlin Gradle plugin 2.4.21); `gradle.properties` (`org.gradle.configuration-cache=true`); `mise.toml` / `.tool-versions` pins of `java`, `gradle` and `go` against the JDK `gokt` uses, the wrapper and `go env GOVERSION`; the stubs (every `import go.*` of the sources has a stub in `build/gokt/bindings`). **`--fix`** applies the safe fixes, each after a confirm on a terminal: `go get ...rt@<plugin version>`, the version of the plugin line, the configuration cache line, `chmod +x gradlew`, regenerating the stubs; it checks again after each round (a new plugin version makes the `rt` version a finding). `--yes` applies them without asking; plain mode without either only reports. Mise pins and a missing wrapper have a todo, no fix.
+- Before `build`, `run`, `test` and `debug` on a terminal a short summary (at most three lines, on stderr) names the problems and points to `gokt doctor`; in plain mode nothing is added.
+
+## goktSync after a sync (P-101, Q223)
+
+A Gradle sync runs no task, so after a version bump or a changed `import go.*` the IDE showed stale or missing `go.*` stubs until someone ran `goktStubs`. `./gradlew goktSync` is the one task for that (stdlib sources, stubs, `gen/`, `goktApiCheck` with `api.txt`). The IntelliJ plugin runs it after each Gradle sync of a project with gokotlin modules, through the external-system task API: in the background, visible and cancellable in the Build tool window, then it refreshes `build/gokt/bindings`, `build/gokt/stdlib` and `gen/` in the VFS. Settings | Tools | gokotlin | "Run goktSync after Gradle sync" (default on) turns it off.
+
+- No loop: the task itself triggers no sync. When `build/gokt/bindings` or `build/gokt/stdlib` did not exist at sync time (first open of a fresh clone: the import saw no source roots), the plugin asks for exactly one more import after `goktSync`; the import it triggered never runs `goktSync` again. The decision is `GoktSyncPlan.decide` (unit tests in `GoktSyncRunnerTest`).
+- Without the IntelliJ plugin: run `./gradlew goktSync` yourself, or let IntelliJ do it: Gradle tool window | right-click `goktSync` | Execute After Sync, or the third-party gradle-idea-ext plugin (`afterSync(tasks["goktSync"])` in `idea.project.settings`). Neither is required in a user build, the gokotlin Gradle plugin does not depend on gradle-idea-ext.
+- A hand-written `goktSync` in a `build.gradle.kts` (e.g. the playground's) clashes with the plugin task: delete it.
+
+Manual check (pending owner verification, P-101), IntelliJ IDEA 2026.2.3 with the plugin installed:
+
+1. `gokt init /tmp/gk-fresh` (or a fresh clone of a scaffolded project: no `build/`, no `gen/`), File | Open, import as a Gradle project.
+2. After the sync the Build tool window shows a `goktSync` run, then a second, shorter import. `Main.kt` ends with no red `go.*` imports and no manual task run.
+3. Another sync: `goktSync` runs once (up to date, seconds), no second import, no loop.
+4. Settings | Tools | gokotlin: turn "Run goktSync after Gradle sync" off, change an `import go.*`, sync: no task runs.
+5. Record the result in the P-101 ticket and Q223.
 
 ## Checking the setup without the IDE
 

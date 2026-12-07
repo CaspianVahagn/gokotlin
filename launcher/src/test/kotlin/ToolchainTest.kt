@@ -39,13 +39,12 @@ class ToolchainTest {
 
     @Test
     fun `without a JDK and with downloads off the error says what to do`() {
-        // an empty PATH-independent check: ensureJdk with no GOKT_JAVA_HOME may find the machine's JDK, so only the message of the failing branch is checked through findJdk == null
+        // a fake home, an empty environment and a fake root: nothing of this machine is looked at
+        val e = JdkEnv(tempDir(), emptyMap(), "linux", tempDir(), tempDir()) { _, _ -> null }
         val s = testSettings(tempDir())
-        val found = findJdk(s)
-        if (found == null) {
-            val e = assertFailsWith<GoktException> { ensureJdk(s) }
-            assertTrue(e.message!!.contains("downloads are off"))
-        }
+        assertNull(findJdk(s, e))
+        val ex = assertFailsWith<GoktException> { ensureJdk(s, null, e) }
+        assertTrue(ex.message!!.contains("downloads are off"))
     }
 
     @Test

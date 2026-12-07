@@ -22,7 +22,7 @@ class CommandTableTest {
     fun `the usage of the launcher lists the JVM commands and its own`() {
         val usage = CommandTable.usage()
         for (c in CommandTable.jvmCommands) assertTrue(usage.contains("gokt ${c.name}"), usage)
-        assertTrue(usage.contains("gokt doctor") && usage.contains("gokt setup"), usage)
+        assertTrue(usage.contains("gokt doctor") && usage.contains("gokt jdk") && usage.contains("gokt setup"), usage)
         assertNotNull(CommandTable.find("stubs"), "stubs is an alias of bind")
         assertEquals("bind", CommandTable.find("stubs")!!.name)
     }
@@ -30,6 +30,6 @@ class CommandTableTest {
     @Test
     fun `the commands that go to the JVM are exactly the ones that are not native`() {
         val native = CommandTable.commands.filter { it.native }.map { it.name }
-        assertEquals(listOf("doctor", "setup"), native)
+        assertEquals(listOf("doctor", "tasks", "sync", "jdk", "setup"), native)
     }
 }

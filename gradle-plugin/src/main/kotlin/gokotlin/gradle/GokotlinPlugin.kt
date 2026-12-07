@@ -25,6 +25,7 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
  * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
  *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe).
  * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
+ * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher. `goktSync` (P-101): `goktStdlib` + `goktStubs` + `goktBuild` (+ `goktApiCheck` when `api.txt` exists), the one task that brings a project up to date; the IntelliJ plugin runs it after a Gradle sync.
  *
  * No Kotlin compiler internals: only the Kotlin Gradle plugin's public API.
  */
@@ -161,6 +162,19 @@ class GokotlinPlugin : Plugin<Project> {
             t.stubs.convention(layout.buildDirectory.dir("gokt/bindings"))
         }
         if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stubs) }
+        // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them
+        val sync = project.tasks.register("goktSync") { t ->
+            t.group = "gokotlin"
+            t.description = "Brings the project up to date: goktStdlib, goktStubs, goktBuild (and goktApiCheck when api.txt exists); run after a version bump or a changed `import go.*`"
+            t.dependsOn(stdlibTask, stubs)
+        }
+        // P-102c: the listing that the native gokt shows next to its own commands, custom tasks of the build script included
+        project.tasks.register("goktTasks", GoktTasksTask::class.java) { t ->
+            t.group = "gokotlin"
+            t.description = "Prints all tasks of this project, with group and description, as one JSON line (what gokt tasks and the gokt palette read); run with -q"
+            t.listing.set(project.provider { GoktTasksTask.listing(project) })
+            t.outputs.upToDateWhen { false }
+        }
         project.afterEvaluate {
             if (!ext.runTasks.get()) return@afterEvaluate
             project.tasks.register("goktBuild", GoktBuildTask::class.java) { t ->
@@ -208,7 +222,11 @@ class GokotlinPlugin : Plugin<Project> {
                 t.noLine.convention(ext.exportNoLine)
                 t.marker.convention(layout.buildDirectory.file("gokt/export-check.ok"))
             }
-            if (ext.apiFile.get().asFile.isFile) project.tasks.named("check").configure { it.dependsOn(apiCheck) }
+            sync.configure { it.dependsOn(project.tasks.named("goktBuild")) }
+            if (ext.apiFile.get().asFile.isFile) {
+                project.tasks.named("check").configure { it.dependsOn(apiCheck) }
+                sync.configure { it.dependsOn(apiCheck) }
+            }
             project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
                 t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")
                 t.outputs.upToDateWhen { false }

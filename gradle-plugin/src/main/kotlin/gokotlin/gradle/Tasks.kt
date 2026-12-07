@@ -286,6 +286,45 @@ abstract class GoktExportCheckTask : GoktCommandTask(), UsesApiTool {
     override fun afterCommand() { marker.get().asFile.let { it.parentFile.mkdirs(); it.writeText("ok\n") } }
 }
 
+/**
+ * `goktTasks` (P-102c, ADR-0040 amendment): prints every task of the project, its own and the ones the build script registered, as one JSON line (`[{"name": ..., "group": ..., "description": ...}, ...]`),
+ * which the native `gokt` lists and runs. The listing is an input computed when the task graph is built, so the task is configuration cache compatible and never reads the project at execution.
+ */
+@DisableCachingByDefault(because = "prints to the console")
+abstract class GoktTasksTask : DefaultTask() {
+    /** The JSON text of the listing. */
+    @get:Input abstract val listing: Property<String>
+
+    @TaskAction
+    fun print() {
+        println(listing.get())
+    }
+
+    internal companion object {
+        /** The tasks of [project] by name as JSON, a task without a group in `other` (like `gradle tasks --all`); the realised tasks only, no hidden ones (a name that starts with a dot). */
+        fun listing(project: org.gradle.api.Project): String {
+            val entries = project.tasks.names.sorted().mapNotNull { name -> project.tasks.findByName(name) }.filter { !it.name.startsWith(".") }
+            return entries.joinToString(",", "[", "]") { t ->
+                """{"name":${json(t.name)},"group":${json(t.group ?: "other")},"description":${json(t.description ?: "")}}"""
+            }
+        }
+
+        private fun json(text: String): String = buildString {
+            append('"')
+            for (c in text) when {
+                c == '"' -> append("\\\"")
+                c == '\\' -> append("\\\\")
+                c == '\n' -> append("\\n")
+                c == '\r' -> append("\\r")
+                c == '\t' -> append("\\t")
+                c < ' ' -> append("\\u%04x".format(c.code))
+                else -> append(c)
+            }
+            append('"')
+        }
+    }
+}
+
 /** `build/gokt/bindings` is a function of the inputs of [GoktCommandTask]: cacheable (P-48). */
 @CacheableTask
 abstract class GoktStubsTask : GoktCommandTask() {

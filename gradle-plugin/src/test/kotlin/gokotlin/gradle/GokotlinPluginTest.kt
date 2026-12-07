@@ -541,6 +541,27 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktSync runs stdlib, stubs and build, adds goktApiCheck only with api_txt, is up to date and reuses the configuration cache (P-101)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = libSample(dir)
+        val plan = runner(project, "goktSync", "--dry-run").build().output
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild", ":goktSync").forEach { assertTrue(plan.contains(it), "$it in the plan:\n$plan") }
+        assertFalse(plan.contains(":goktApiCheck"), plan)
+
+        val first = runner(project, "goktSync", "--configuration-cache").build()
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.SUCCESS, outcome(first, it), "$it:\n${first.output}") }
+        assertTrue(project.resolve("build/gokt/bindings").isDirectory && project.resolve("build/gokt/stdlib").isDirectory && project.resolve("gen").isDirectory)
+        val second = runner(project, "goktSync", "--configuration-cache").build()
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.UP_TO_DATE, outcome(second, it), "$it:\n${second.output}") }
+        assertTrue(second.output.contains("Reusing configuration cache."), second.output)
+
+        // with api.txt the check joins the sync
+        runner(project, "goktApiDump").build()
+        val withApi = runner(project, "goktSync", "--dry-run").build().output
+        assertTrue(withApi.contains(":goktApiCheck"), withApi)
+    }
+
+    @Test
     fun `goktExport twice writes the same bytes, is up to date, and goktExportCheck fails for a stale tree (P-82)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = libSample(dir)
@@ -562,5 +583,47 @@ class GokotlinPluginTest {
         assertTrue(stale.output.contains("is not what gokt export writes now"), stale.output)
         assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktExport").build(), ":goktExport"))
         assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktExportCheck").build(), ":goktExportCheck"))
+    }
+
+    @Test
+    fun `goktTasks prints every task as JSON, custom tasks and escapes included, and reuses the configuration cache (P-102c)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        project.resolve("build.gradle.kts").appendText(
+            """
+
+            tasks.register("deployDocs") {
+                group = "publishing"
+                description = "Publishes the docs: a \"quoted\" word and a backslash \\"
+                doLast { println("deployed") }
+            }
+            tasks.register("undocumented")
+            """.trimIndent(),
+        )
+        val first = runner(project, "goktTasks", "-q", "--console=plain", "--configuration-cache").build()
+        val line = first.output.lines().first { it.startsWith("[{") }
+        val tasks = parseListing(line)
+        assertEquals("publishing", tasks["deployDocs"]?.first, line)
+        assertEquals("Publishes the docs: a \"quoted\" word and a backslash \\", tasks["deployDocs"]?.second, line)
+        assertEquals("other" to "", tasks["undocumented"], line)
+        // the plugin's own tasks, with their group and description
+        listOf("goktBuild", "goktStubs", "goktSync", "goktTasks", "goktApiCheck").forEach { assertEquals("gokotlin", tasks[it]?.first, "$it in $line") }
+        assertTrue(tasks["goktSync"]!!.second.contains("Brings the project up to date"), line)
+        assertTrue(tasks.containsKey("build") && tasks.containsKey("tasks"), line)
+        // a second run is served from the configuration cache and prints the same
+        val second = runner(project, "goktTasks", "-q", "--console=plain", "--configuration-cache").build()
+        assertEquals(line, second.output.lines().first { it.startsWith("[{") })
+        val verbose = runner(project, "goktTasks", "--configuration-cache").build()
+        assertTrue(verbose.output.contains("Reusing configuration cache."), verbose.output)
+    }
+
+    /** name -> (group, description) of the one-line JSON listing (flat objects of three string members). */
+    private fun parseListing(line: String): Map<String, Pair<String, String>> {
+        val str = Regex(""""((?:[^"\\]|\\.)*)"""")
+        fun unescape(t: String) = t.replace(Regex("""\\(.)""")) { m -> when (val c = m.groupValues[1]) { "n" -> "\n"; "t" -> "\t"; else -> c } }
+        return Regex("""\{[^{}]*\}""").findAll(line).associate { o ->
+            val parts = str.findAll(o.value).map { unescape(it.groupValues[1]) }.toList() // name, <name>, group, <group>, description, <description>
+            parts[1] to (parts[3] to parts[5])
+        }
     }
 }

@@ -2,7 +2,8 @@
 # The gate check of the native gokt launcher (P-51, ADR-0033): `./gradlew launcherCheck`, or this script after `./gradlew :cli:installDist :cli:classpathManifestJar`.
 #
 #  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
-#  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass
+#  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass; the stripped binary is at most 15 MB (ADR-0040 section 5,
+#     the unstripped size is printed; GOKT_SIZE_BUDGET_MB=<n> lowers or raises the limit for a scratch run that proves the gate fails: it is not a way to lift the limit, change SIZE_BUDGET_MB below with a note in the ADR)
 #  3. `gokt init` of the launcher writes the same files and prints the same text as the JVM CLI
 #  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
@@ -42,6 +43,14 @@ step "2/5 the workspace: rt, bind and gokt build together; gokt/ vets and builds
 mkdir -p "$work/bin"
 (cd "$repo" && go build -o "$work/bin/gokt" ./gokt && go build -o "$work/bin/mirror" scripts/launcher-mirror.go)
 gokt=$work/bin/gokt
+# the size budget (P-102a, ADR-0040 section 5): the stripped launcher, measured with exactly this command
+SIZE_BUDGET_MB=15
+budget_mb=${GOKT_SIZE_BUDGET_MB:-$SIZE_BUDGET_MB}
+size_of() { stat -c %s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' '; } # linux; wc -c on macOS
+(cd "$repo/gokt" && go build -ldflags='-s -w' -o "$work/bin/gokt-stripped" .)
+stripped=$(size_of "$work/bin/gokt-stripped"); unstripped=$(size_of "$gokt")
+echo "   size: stripped $stripped bytes ($((stripped / 1000000)).$((stripped / 100000 % 10)) MB), unstripped $unstripped bytes ($((unstripped / 1000000)).$((unstripped / 100000 % 10)) MB), budget ${budget_mb} MB stripped"
+[ "$stripped" -le $((budget_mb * 1000000)) ] || die "the stripped launcher is $stripped bytes, over the budget of $budget_mb MB (ADR-0040 section 5)"
 # the tests run on the JVM compiler, independent of the launcher that is under test
 (cd "$repo/launcher" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" test 2>&1 | tail -3)
 
@@ -112,6 +121,20 @@ run_both broken build
 [ "$(cat "$work/broken.nat.rc")" = 1 ] || die "a compile error must exit 1"
 run_both clean clean
 [ ! -e "$work/p/native/gen" ] || die "clean left gen/"
+
+# P-102c: plain mode (no terminal here) keeps the usage of `gokt` without arguments, and `tasks` / `help <x>` / `doctor` keep line output; none of them needs the JVM
+# a copy without the Gradle wrapper: `tasks` must not start a Gradle (which would download a distribution), the check stays offline
+cp -R "$work/p/native" "$work/p/nowrap"; rm -f "$work/p/nowrap/gradlew"
+set +e
+(cd "$work/p/nowrap" && env GOWORK=off "$gokt" >"$work/noargs.out" 2>"$work/noargs.err"); noargs_rc=$?
+set -e
+[ "$noargs_rc" = 2 ] && [ ! -s "$work/noargs.out" ] && grep -q '^usage: gokt <command> \[options\]' "$work/noargs.err" || die "gokt without arguments must print the usage on stderr and exit 2 without a terminal"
+(cd "$work/p/nowrap" && env GOWORK=off "$gokt" tasks >"$work/tasks.out") && grep -q '^gokt commands:' "$work/tasks.out" && grep -q '^  build ' "$work/tasks.out" || die "gokt tasks must list the commands as lines"
+(cd "$work/p/nowrap" && env GOWORK=off "$gokt" tasks --json >"$work/tasks.json") && grep -q '^\[{"name":"init","kind":"command"' "$work/tasks.json" || die "gokt tasks --json must print one JSON line"
+(cd "$work/p/nowrap" && env GOWORK=off "$gokt" help build >"$work/help.nat") && (cd "$work/p/nowrap" && env GOWORK=off "$gokt" build --help >"$work/help.cmd") && cmp -s "$work/help.nat" "$work/help.cmd" || die "gokt help build must print what gokt build --help prints"
+(cd "$work/p/nowrap" && env GOWORK=off "$gokt" doctor >"$work/doctor.proj" 2>&1) || true
+grep -q 'project readiness' "$work/doctor.proj" && ! grep -q $'\033' "$work/doctor.proj" || die "gokt doctor in a project must list the readiness lines, without colours in plain mode"
+echo "   gokt, tasks, help <command>, doctor: plain output"
 
 # a fake JDK 25 whose java prints how it was started and ends on a signal: `gokt debug` (and with it every delegated command) hands the arguments, the environment and the signals on
 fake=$work/fakejdk; mkdir -p "$fake/bin" "$work/jvmhome/lib"

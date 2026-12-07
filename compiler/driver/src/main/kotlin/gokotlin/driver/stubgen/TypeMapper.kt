@@ -216,6 +216,8 @@ class TypeMapper(
             val e = t.elem!!
             when {
                 e.kind == "named" && e.pkg.isNotEmpty() && e.args.isEmpty() -> index.type(e.pkg, e.name).let { d -> if (d == null || d.kind == "struct") "" else "!" }
+                // P-108: `*Select[T]`, a pointer to an instance of a generic struct, is the pointer a stub class is (a result or a receiver); the type arguments must be ones that Kotlin writes the same way
+                e.kind == "named" && e.pkg.isNotEmpty() && isGenericStruct(e) && plainArguments(e) -> ""
                 // P-47: `*int32` (`atomic.AddInt32`) has no Kotlin form (`Int?` is a `*int`): `!*int32` names the reason in the diagnostic
                 e.kind == "basic" -> conv(e).let { if (it.isEmpty()) "" else "!*" + e.name }
                 e.kind == "slice" -> if (conv(e).isEmpty()) "" else "!"
@@ -231,6 +233,8 @@ class TypeMapper(
                 // `[][]byte` (`bytes.Join`): the list of byte lists, converted element by element
                 e.kind == "slice" && isByte(e.elem!!) -> "bytes2"
                 conv(e).isEmpty() -> ""
+                // P-115: `[]Option[T]` / `[]Point`, structs by value: Kotlin holds a `List` of pointers (`[]*Option[T]`), converted element by element (`rt.DerefAll` / `rt.PtrAll`)
+                conv(e) == "val" -> "vals"
                 else -> "!"
             }
         }
@@ -255,7 +259,7 @@ class TypeMapper(
         val rs = t.results.map { conv(it.type) }
         // two or three results are a `Pair` / `Triple` in Kotlin: the function value always needs the wrapper (P-47)
         if (t.results.size < 2 && ps.all { it.isEmpty() } && rs.all { it.isEmpty() }) return ""
-        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" && it != "bytes" }) return "!"
+        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" && it != "bytes" && it != "vals" }) return "!"
         return "fn:" + ps.joinToString(";") + ">" + rs.joinToString(";")
     }
 
@@ -266,13 +270,33 @@ class TypeMapper(
         if (t.pkg.isEmpty()) return if (t.name == "error") "error" else ""
         // P-80: `Sequence<V>` is the Go `iter.Seq[V]` itself (no conversion) when the element needs none; `iter.Seq2[K, V]` is converted to and from `iter.Seq[*rt.Pair[K, V]]` (`seq2`)
         if (isIterator(t)) return if (t.args.any { conv(it).isNotEmpty() }) "!" else if (t.name == "Seq2") "seq2" else ""
-        if (t.args.isNotEmpty()) return "!"
+        // P-108: a generic struct by value (`Option[T]`) is held as a pointer like any struct (`val`); a generic interface (`Accessor[T]`) is the interface itself
+        if (t.args.isNotEmpty()) return if (plainArguments(t)) index.type(t.pkg, t.name)?.let { d -> if (d.kind == "struct") "val" else if (d.kind == "interface") "" else null } ?: "!" else "!"
         // P-47: a type of a package that is not bound (it is not reached by the transitive binding either): `!?pkg.Name` names it in the diagnostic
         val decl = index.type(t.pkg, t.name) ?: return "!?${t.pkg}.${t.name}"
         return when (decl.kind) {
             "struct" -> "val"
             "alias" -> decl.underlying?.let(::conv) ?: "!"
             else -> ""
+        }
+    }
+
+    private fun isGenericStruct(t: TypeRef): Boolean = t.args.isNotEmpty() && index.type(t.pkg, t.name)?.kind == "struct"
+
+    /**
+     * P-108: the type arguments of the instance [t] of a generic Go type are ones whose Kotlin type is the same Go type as the argument: a type parameter, a type without conversion
+     * (`string`, a class that is a pointer to a struct, an interface, a named non-struct type). A struct by value (`Option[image.Point]`, Kotlin holds `*Point`) or an argument that is itself
+     * converted is not.
+     */
+    private fun plainArguments(t: TypeRef): Boolean = t.args.all { a ->
+        when (a.kind) {
+            "typeparam" -> true
+            // P-115: `Accessor[[]T]` (huh's `MultiSelect.Accessor`) is a `List<T>` in Kotlin, the same Go slice when the element needs no conversion
+            "slice" -> conv(a).isEmpty()
+            "basic" -> conv(a).isEmpty()
+            "pointer" -> a.elem?.kind == "named" && a.elem.args.isEmpty() && a.elem.pkg.isNotEmpty() && conv(a).isEmpty()
+            "named" -> a.args.isEmpty() && (a.pkg.isEmpty() || index.type(a.pkg, a.name)?.kind?.let { it != "struct" } == true) && conv(a).isEmpty()
+            else -> false
         }
     }
 

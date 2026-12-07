@@ -71,6 +71,7 @@ class GoCalls(private val host: ClassHost) {
             receiver != null -> Selector(promoted(receiver, stub, p), stub.name, p)
             else -> Selector(Ident(host.importPkg(stub.pkg), p), stub.name, p)
         }
+        if (mixedUse(c, callee, stub)) return null
         val args = arguments(c, callee, stub) ?: return null
         val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
         return results(c, callee, stub, goCall)
@@ -278,6 +279,67 @@ class GoCalls(private val host: ClassHost) {
         return map
     }
 
+    /** What a non-null Kotlin value that goes to a Go pointer parameter (`*string`, bound as `String?`) is (P-107). */
+    private sealed interface PointerArg {
+        /** A `var` (local, property, field): the Go argument is its address `&place`, so that the Go function writes into it. */
+        class Address(val place: GoExpr) : PointerArg
+        /** A `val` of the program: no address, a write through the pointer would be lost. */
+        class Immutable(val what: String) : PointerArg
+        /** A constant, a call, any other expression: a pointer to a copy (`rt.Ptr(v)`). */
+        data object Copy : PointerArg
+    }
+
+    /**
+     * P-107: the argument [a] of a pointer parameter (`String?` for `*string`). A non-null `var` is passed by address (`flag.StringVar(&name, ...)`, the variable
+     * lives on the heap as Go's escape analysis decides), a non-null `val` is reported (the write would go into a copy and be lost, silently), everything else is boxed as before.
+     * A nullable argument is the box itself and not looked at.
+     */
+    private fun pointerArgument(a: IrExpression): PointerArg {
+        if (a.type.isMarkedNullable() || TypeMapper.isBoxed(a.type)) return PointerArg.Copy
+        if (a is IrGetValue) {
+            val v = a.symbol.owner
+            if ((v as? org.jetbrains.kotlin.ir.declarations.IrVariable)?.isVar == true) return host.expr(a)?.let { PointerArg.Address(it) } ?: PointerArg.Copy
+            return PointerArg.Immutable("the value `${v.name}` (a val or a parameter)")
+        }
+        val getter = (a as? IrCall)?.symbol?.owner ?: return PointerArg.Copy
+        val property = getter.correspondingPropertySymbol?.owner ?: return PointerArg.Copy
+        if (property.getter !== getter) return PointerArg.Copy
+        val goStub = GoStub.ofFunction(getter)
+        if (goStub != null) {
+            // a field of a Go struct that Kotlin writes: its address
+            if (!property.isVar || goStub.returns.firstOrNull().orEmpty().isNotEmpty()) return PointerArg.Copy
+            return place(a, getter, goStub)?.let { PointerArg.Address(it) } ?: PointerArg.Copy
+        }
+        if (property.backingField == null || getter.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR) return PointerArg.Copy
+        if (!property.isVar) return PointerArg.Immutable("the `val` property `${property.name}`")
+        val g = host.expr(a)
+        return if (g is Selector || g is Ident) PointerArg.Address(g) else PointerArg.Copy
+    }
+
+    /**
+     * P-108: a member of a generic Go struct whose type parameter `T` the Go type uses both as `*T` and bare (`Select[T].Value(*T)` with `Options(...Option[T])`): with a class as the type
+     * argument Go's `T` is the pointer `*Jdk` (what Kotlin holds) and `*T` is `**Jdk`, which Kotlin has no value for. Reported where such a member is called (true after the diagnostic).
+     */
+    private fun mixedUse(c: IrCall, callee: IrSimpleFunction, stub: GoStub): Boolean {
+        val owner = callee.parent as? IrClass ?: return false
+        val tokens = GoStub.of(owner)?.typeParams ?: return false
+        if (tokens.none { it == "!" }) return false
+        val subst = substitution(c, callee)
+        val declared = callee.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.type } + callee.returnType
+        for (t in declared) {
+            if (!t.isMarkedNullable()) continue
+            val tp = (t as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.classifier as? org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol ?: continue
+            val index = owner.typeParameters.indexOfFirst { it.symbol == tp }
+            if (index < 0 || tokens.getOrNull(index) != "!") continue
+            val arg = subst[tp] ?: continue
+            if (TypeMapper.classOf(arg) != null) {
+                host.unsupported(c, "call of the Go ${describe(callee, stub)} with the class ${TypeMapper.describe(arg)} as type argument: the Go type uses its type parameter ${owner.typeParameters[index].name} both as `*${owner.typeParameters[index].name}` and bare, and for a class (a pointer in Kotlin) that would be a `**` which Kotlin has no value for (bind the value with an `Accessor`, or use a String, a number, an interface; P-108)")
+                return true
+            }
+        }
+        return false
+    }
+
     /** The Go arguments of [c]: the conversions of the stub applied, a vararg as a Go variadic. */
     private fun arguments(c: IrCall, callee: IrSimpleFunction, stub: GoStub): GoArgs? {
         val subst = substitution(c, callee)
@@ -291,6 +353,13 @@ class GoCalls(private val host: ClassHost) {
             if (param.varargElementType == null) {
                 if (a == null) { host.unsupported(c, "call of ${callee.name} without an argument for '${param.name}'"); return null }
                 val type = if (subst.isEmpty()) param.type else param.type.substitute(subst)
+                if (token.isEmpty() && TypeMapper.isBoxed(type)) {
+                    when (val kind = pointerArgument(a)) {
+                        is PointerArg.Address -> { args += Unary("&", kind.place, host.pos(a)); continue }
+                        is PointerArg.Immutable -> { host.unsupported(a, "${kind.what} is passed to the pointer parameter '${param.name}' of the Go ${describe(callee, stub)}, which may write through it: a `val` has no address (declare it `var`, or pass a copy as a value of the nullable type `${TypeMapper.describe(type)}`; ADR-0009 amendment, P-107)"); return null }
+                        PointerArg.Copy -> {}
+                    }
+                }
                 args += aliasConverted(convertArgument(host.exprAs(a, type) ?: return null, token, c, stub, type) ?: return null, a, type, token, c)
                 continue
             }
@@ -298,8 +367,10 @@ class GoCalls(private val host: ClassHost) {
             if (a !is IrVararg) { host.unsupported(c, "vararg argument of ${callee.name}"); return null }
             val parts = a.elements.map { if (it is IrSpreadElement) it.expression to true else (it as IrExpression) to false }
             if (parts.any { it.second }) {
-                if (parts.size != 1 || token.isNotEmpty()) { host.unsupported(c, "a spread argument mixed with others, or of a type that needs a conversion, in the call of the Go function ${callee.name}"); return null }
-                args += host.expr(parts[0].first) ?: return null
+                // P-115: a spread of Go structs by value (token `val`) is converted as a slice, `rt.DerefAll(list)...`
+                if (parts.size != 1 || (token.isNotEmpty() && token != "val")) { host.unsupported(c, "a spread argument mixed with others, or of a type that needs a conversion, in the call of the Go function ${callee.name}"); return null }
+                val spread = host.expr(parts[0].first) ?: return null
+                args += if (token == "val") rtCall("DerefAll", spread, pos = host.pos(parts[0].first)) else spread
                 ellipsis = true
             } else for ((e, _) in parts) args += convertArgument(host.expr(e) ?: return null, token, c, stub) ?: return null
         }
@@ -351,6 +422,13 @@ class GoCalls(private val host: ClassHost) {
 
     private val pairFields = listOf("First", "Second", "Third")
 
+    /** P-115: the Go slice of structs by value (`[]Option[T]`) of the Kotlin list [list] of pointers (`[]*Option[T]`); null after a diagnostic. */
+    private fun valsType(at: IrElement, list: IrType): GoType? {
+        val mapped = host.goType(at, list) as? GoType.Slice ?: run { host.unsupported(at, "a list of Go structs by value that Kotlin does not hold as a slice"); return null }
+        val elem = (mapped.elem as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "a list of Go structs by value whose elements Kotlin does not hold as pointers"); return null }
+        return GoType.Slice(elem)
+    }
+
     /**
      * P-47: the results of a function value from the result part of its `fn:` token: none for a `Unit` lambda, one, or two / three (a `Pair` / `Triple` in Kotlin, the tokens separated by `;`).
      * Null after a diagnostic.
@@ -366,6 +444,7 @@ class GoCalls(private val host: ClassHost) {
                 "" -> host.goType(at, parts[i]) ?: return null
                 "error" -> GoType.Named(null, "error")
                 "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+                "vals" -> valsType(at, parts[i]) ?: return null
                 else -> { host.unsupported(at, "the Go ${stub.name}: a function result that has no conversion yet"); return null }
             }
             FuncResult(tok, go)
@@ -409,7 +488,7 @@ class GoCalls(private val host: ClassHost) {
         val kotlinSig = gokotlin.goast.Signature(kotlinParams.map { gokotlin.goast.Param(null, host.goType(at, it) ?: return null) }, if (unit) emptyList() else listOf(gokotlin.goast.Param(null, host.goType(at, kotlinResult) ?: return null)))
         fun wrapper(f: GoExpr): GoExpr {
             val call = Call(f, values, pos = p)
-            fun back(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("ErrorOf", x, pos = p); "bytes" -> rtCall("Bytes", x, pos = p); else -> x }
+            fun back(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("ErrorOf", x, pos = p); "bytes" -> rtCall("Bytes", x, pos = p); "vals" -> rtCall("DerefAll", x, pos = p); else -> x }
             val body: List<GoStmt> = when (results.size) {
                 0 -> listOf(gokotlin.goast.ExprStmt(call, p))
                 1 -> listOf(gokotlin.goast.Return(listOf(back(call, results[0])), p))
@@ -509,6 +588,7 @@ class GoCalls(private val host: ClassHost) {
         "val" -> ((arg as? Call)?.takeIf { (it.fn as? Selector)?.sel == "Ptr" && it.args.size == 1 && (((it.fn as Selector).x as? Ident)?.name == rt().name) }?.args?.single()) ?: Star(arg, host.pos(at))
         "bytes" -> bytesOf(arg, host.pos(at))
         "bytes2" -> rtCall("BytesList", arg, pos = host.pos(at))
+        "vals" -> rtCall("DerefAll", arg, pos = host.pos(at)) // P-115: `[]*Option[T]` that Kotlin holds is the `[]Option[T]` that Go takes
         "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
         else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else Conversion(GoType.Named(null, token), arg, host.pos(at))
@@ -558,6 +638,7 @@ class GoCalls(private val host: ClassHost) {
         "val" -> rtCall("Ptr", value, pos = host.pos(at))
         "bytes" -> rtCall("Int8s", value, pos = host.pos(at))
         "bytes2" -> rtCall("Int8sList", value, pos = host.pos(at))
+        "vals" -> rtCall("PtrAll", value, pos = host.pos(at)) // P-115: the `[]Option[T]` of Go is the list of pointers that Kotlin holds
         "seq2" -> rtCall("Seq2ToPairs", value, pos = host.pos(at)) // P-80: the `iter.Seq2[K, V]` of Go is a `Sequence<Pair<K, V>>`
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }

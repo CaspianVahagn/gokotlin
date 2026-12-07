@@ -117,7 +117,7 @@ object TypeMapper {
     fun goTypeArgument(type: IrType, token: String): GoType? {
         val go = typeArgument(type) ?: return null
         if (token == "*" && isInterface(type)) return null
-        if (go is GoType.Pointer && classOf(type) != null) return when (token) { "*" -> go.elem; "!" -> null; else -> go }
+        if (go is GoType.Pointer && classOf(type) != null) return when (token) { "*" -> go.elem; else -> go }
         return go
     }
 

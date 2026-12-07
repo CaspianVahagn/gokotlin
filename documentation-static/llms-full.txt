@@ -967,7 +967,8 @@ The mapping (ADR-0009, plus later amendments):
 * A Go struct is held as a pointer and passed by value as a copy; `===` of a Go `error` is reported (a new wrapper per read, Q162).
 * `[]byte` is `List<Byte>`, not `String`; convert with `encodeToByteArray()` / `decodeToString()`.
 * A named Go type as a typealias loses its Go-side hooks for a Kotlin-built value (Q186).
-* Pointer results with `*int32` cannot be called: Kotlin has no address-of for a plain variable.
+* Pointer results with `*int32` cannot be called: Kotlin has no address-of for a plain variable. A non-null `var` that goes to a `*string`, `*bool`, `*int` parameter is passed as `&x` (P-107); a `val` there is reported instead of written into a copy.
+* A class as the type argument of a generic Go struct is its pointer (`NewSelect[*Jdk]()`); a member that takes `*T` of such a struct is reported, use an `Accessor` (P-108).
 * An untyped Go integer constant is `Int` in the stubs, so `tls.VersionTLS13` needs `.toUShort()` where the field is `UShort` (Q429).
 * A package that is not bound is reported as such at the use, not as `Unresolved reference 'go'` (P-60).
 
@@ -1619,6 +1620,8 @@ The full list is the [dialect rules](/gokotlin/reference/dialect-rules/) (D1 to 
 [Coroutines (Kotlin track)](/gokotlin/guide/coroutines/)suspend, launch, async, channels, flows; for ported kotlinx code.
 
 [Testing](/gokotlin/guide/testing/)kotlin.test and gokt test.
+
+[Using a large Go library: huh](/gokotlin/guide/large-go-library-huh/)Raw stubs against a small Kotlin DSL, on a real terminal UI library.
 
 ## How the pages are laid out
 
@@ -3680,6 +3683,254 @@ Why: [Interfaces](/gokotlin/decisions/interfaces/), [Classes and inheritance](/g
 * [Generics](/gokotlin/guide/generics/)
 * [Implementing Go interfaces](/gokotlin/interop/go-interfaces/)
 
+# Using a large Go library: huh
+
+> Raw binding stubs against a small Kotlin DSL, shown on Charm's huh (forms, prompts, spinner), with the workarounds and the open gaps.
+
+A large Go library has hundreds of declarations and a builder style (`NewInput().Title("Name").Value(&name)`). gokotlin binds it without wrapper code, so you can call it as it is. This page does that with [`charm.land/huh/v2`](https://github.com/charmbracelet/huh) (forms and prompts for a terminal), and then shows the small Kotlin DSL that the native `gokt` launcher puts on top of it, `gokotlin.tui`. Both programs were built with the gokotlin compiler and run on a terminal; the output is what they printed. The DSL is the setup interface of `gokt` itself (`launcher/src/main/kotlin/tui/` in the repository, ADR-0040).
+
+## Set up
+
+[Section titled “Set up”](#set-up)
+
+go.mod
+
+```text
+require (
+  charm.land/bubbles/v2 v2.2.2
+  charm.land/huh/v2 v2.0.3
+  charm.land/lipgloss/v2 v2.1.1
+)
+```
+
+Pin the versions exactly and commit `go.sum`. `gokt build` binds the packages you import (and the types their API names, one level deep) and writes the stubs to `build/gokt/bindings/go/charm.land/huh/v2.kt`. That file is the documentation: open it. A stale `build/gokt` hides a bind change, so delete it when the stubs look old.
+
+## How to read a stub
+
+[Section titled “How to read a stub”](#how-to-read-a-stub)
+
+```kotlin
+public external class Input : Field {
+    public fun title(title: String): Input?
+    public fun validate(validate: (String) -> GoError?): Input?
+    public fun value(value: String?): Input?
+    public override fun run()
+}
+public external fun newInput(): Input?
+public external class Select<T> : Field {
+    public fun options(vararg options: Option<T>): Select<T>?
+    public fun accessor(accessor: Accessor<T>?): Select<T>?
+}
+```
+
+* A Go function is a lowerCamel function (`NewInput` is `newInput`), a method is a member, `*Input` is `Input?`.
+* `value(value: String?)` is Go’s `Value(*string)`. A non-null `var` that you pass is its address (`&name`): the form writes into your variable. A `val` is a compile error, because Go would write through it.
+* `run()` returns an `error` in Go, so it throws `GoError`; `runResult()` returns a `Result<Unit>` instead.
+* `Select<T>` is a generic Go struct. It is a `Field`, so it goes into a group.
+* Every fluent method returns `X?`, so a chain needs `!!` at each link (Q456).
+
+## Before: the raw stubs
+
+[Section titled “Before: the raw stubs”](#before-the-raw-stubs)
+
+```kotlin
+import go.charm.land.huh.v2.Accessor
+import go.charm.land.huh.v2.newConfirm
+import go.charm.land.huh.v2.newForm
+import go.charm.land.huh.v2.newGroup
+import go.charm.land.huh.v2.newInput
+import go.charm.land.huh.v2.newOption
+import go.charm.land.huh.v2.newSelect
+import go.errors.new as errorsNew
+
+
+class Jdk(val path: String, val version: String)
+
+
+// Accessor<T> is how a select hands its value back when T is a Kotlin class (Value(*T) would be a **Jdk)
+class JdkCell : Accessor<Jdk> {
+    var picked = Jdk("", "")
+    override fun get(): Jdk = picked
+    override fun set(value: Jdk) {
+        picked = value
+    }
+}
+
+
+// a validator returns a Go error; a thrown exception would be a panic of the form
+fun required(s: String): GoError? {
+    if (s.isNotEmpty()) return null
+    try {
+        errorsNew("required")
+    } catch (e: GoError) {
+        return e
+    }
+    return null
+}
+
+
+fun main() {
+    val jdk = JdkCell()
+    var name = ""
+    var ok = false
+    newForm(
+        newGroup(
+            newSelect<Jdk>()!!.title("Which JDK?")!!
+                .options(newOption("Temurin 25", Jdk("download", "25")), newOption("System 21", Jdk("/usr/lib/jvm/java-21", "21")))!!
+                .accessor(jdk)!!,
+            newInput()!!.title("Name")!!.validate { s -> required(s) }!!.value(name)!!,
+            newConfirm()!!.title("Go on?")!!.value(ok)!!,
+        )!!,
+    )!!.run()
+    println("jdk=${jdk.picked.path} name=$name ok=$ok")
+}
+```
+
+On a terminal, choosing the second JDK, leaving the name empty once (the form shows `* required`), typing `bob` and answering `y`:
+
+```text
+jdk=/usr/lib/jvm/java-21 name=bob ok=true
+```
+
+It works, and the typed values reach `name` and `ok` because they are `var`s. What it costs:
+
+| Pattern                               | Why                                                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `!!` at every link                    | The stubs return `X?` for every builder method, so the chain is noisy (Q456, ticket P-111)                                                                                           |
+| a validator returns `errors.New(...)` | A thrown exception inside a Go callback is a panic of the whole form, not a validation error. Call `errors.New` through its stub and catch the `GoError` that the stub throws (Q461) |
+| `Accessor<T>` for a class             | `Select<T>` with a Kotlin class as `T` cannot take `value(&x)`; the answer comes back through a class that implements `Accessor<T>` (P-108)                                          |
+
+## After: the DSL
+
+[Section titled “After: the DSL”](#after-the-dsl)
+
+```kotlin
+val tui = Tui.process(UiFlags(), out = stderr)
+
+
+val a = tui.form {
+    onDefault("gokt: tui-demo took the defaults (non-interactive)")
+    group("gokt tui-demo", "every widget of gokotlin.tui") {
+        note("Setup", "A Kotlin class and a String as the type of a select, a multi-select, a confirm and a validated input.")
+        val jdk = select<Jdk>("Which JDK?", "a Kotlin class as T") {
+            option("Temurin 25 (download)", Jdk("download", "25"), default = true)
+            option("SDKMAN 25.0.1", Jdk("/home/user/.sdkman/candidates/java/25.0.1", "25.0.1"))
+            option("System 21", Jdk("/usr/lib/jvm/java-21", "21"))
+        }
+        val shell = select<String>("Which shell?") {
+            option("bash", "bash")
+            option("zsh", "zsh", default = true)
+            option("fish", "fish")
+        }
+        val tools = multiSelect<String>("Which tools?") {
+            option("Go", "go", default = true)
+            option("Delve", "dlv")
+            option("Gradle", "gradle", default = true)
+        }
+        val ok = confirm("Download 190 MB?", default = true)
+        val name = input("Project name", "demo") {
+            placeholder = "demo"
+            validate { if (it.isEmpty()) "a name is required" else null }
+        }
+        DemoAnswers(jdk, shell, tools, ok, name)
+    }
+}
+tui.withSpinner("Unpacking the JDK", "gokt: unpacking the JDK") { sleep(900.milliseconds) }
+tui.progress(100L, "Downloading", "gokt: downloading") { p ->
+    for (i in 1..100) { p.set(i.toLong()); sleep(12.milliseconds) }
+}
+println("jdk=" + a.jdk.value.path + " " + a.jdk.value.version)
+```
+
+`select`, `confirm`, `input` and `multiSelect` return an `Answer<T>` holder; `.value` is the default before the form ran and the answer after it. The block returns whatever you want to read afterwards. This is the real `gokt tui-demo`. Run on a terminal, with the second JDK, `fish`, Delve added to the tools, `n` at the question and `abc` after the validator refused an empty name:
+
+```text
+jdk=/home/user/.sdkman/candidates/java/25.0.1 25.0.1
+shell=fish
+tools=go,dlv,gradle
+confirm=false
+name=abc
+```
+
+The DSL hides the three patterns above in `launcher/src/main/kotlin/tui/Fields.kt`, each with a `// Qnnn` comment, so removing one after a compiler fix is a search.
+
+### One question, without a form
+
+[Section titled “One question, without a form”](#one-question-without-a-form)
+
+```kotlin
+val shell = tui.select<String>("Which shell?") { option("bash", "bash"); option("zsh", "zsh") }
+val ok = tui.confirm("Download 190 MB?", default = true, onDefault = "gokt: downloading (non-interactive)")
+val name = tui.input("Name", "demo") { validate { if (it == "bad") "not that name" else null } }
+```
+
+## Plain mode: the interface is an addition
+
+[Section titled “Plain mode: the interface is an addition”](#plain-mode-the-interface-is-an-addition)
+
+Every helper has its fallback inside, and `uiMode(env, stdin, stdout, flags)` is the only place that looks at the terminal:
+
+| Situation                                   | What you get                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| terminals on stdin and stdout               | the huh forms, spinner and progress bar in the Rose Pine theme (`GOKT_THEME=dark` or `light` forces the variant, `NO_COLOR=1` drops the colours) |
+| `--plain` on a terminal                     | numbered line prompts, no escape sequence                                                                                                        |
+| a pipe, `CI`, `--plain` without a terminal  | no prompt: the defaults are taken, `onDefault` is printed, `withSpinner` and `progress` print their plain line                                   |
+| `--yes`                                     | the defaults, no prompt shown, whatever the rest says; the spinner and the progress bar stay                                                     |
+| `--accessible`, `TERM=dumb` with a terminal | huh’s accessible mode: numbered prompts, no cursor movement, a colourless theme                                                                  |
+
+The same program in the three non-UI modes (the real output of `gokt tui-demo`):
+
+```text
+$ gokt --yes tui-demo </dev/null
+gokt: tui-demo took the defaults (non-interactive)
+gokt: unpacking the JDK
+gokt: downloading
+jdk=download 25
+shell=zsh
+tools=go,gradle
+confirm=true
+name=demo
+```
+
+`gokt --plain tui-demo` on a terminal prints the questions as lines and no escape byte:
+
+```text
+Which JDK?
+  1) Temurin 25 (download)
+  2) SDKMAN 25.0.1
+  3) System 21
+Choose 1-3 [1]: 2
+Which shell?
+  1) bash
+  2) zsh
+  3) fish
+Choose 1-3 [2]: 3
+Which tools?
+...
+Download 190 MB? [Y/n]: n
+Project name [demo]:
+```
+
+## What is still open
+
+[Section titled “What is still open”](#what-is-still-open)
+
+Each of these is a workaround in the DSL with a Q number and, where it matters, a ticket:
+
+| Q    | Gap                                                    | Workaround                                                                                       |
+| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Q456 | every builder method returns `X?`                      | `!!` at each link (ticket P-111)                                                                 |
+| Q466 | `Unit` as a type argument of a function type           | two functions, `withSpinner` and `withSpinnerResult`                                             |
+| Q462 | huh has no progress bar                                | a `\r` line with Bubbles `progress.viewAs`                                                       |
+| Q463 | accessible mode makes a new `bufio.Scanner` per prompt | one line per read (a terminal does); a pipe with all lines at once answers only the first prompt |
+
+## See also
+
+[Section titled “See also”](#see-also)
+
+* [Binding stubs](/gokotlin/interop/bindings/) and [Calling Go](/gokotlin/interop/calling-go/) for the type mapping and the pointer rules.
+* [Builders](/gokotlin/guide/builders/) for lambdas with receiver, which the DSL is made of.
+
 # Null safety
 
 > Nullable types, safe calls, elvis, smart casts and how null maps to Go.
@@ -4704,7 +4955,7 @@ An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than thr
 
 * Go function values and types follow Go rules: a `HandlerFunc` is a class that can be called, a lambda converts to it.
 * Calling a binding that needs an unsupported conversion is a compile error with a position, never wrong Go.
-* Stubs must be regenerated after changing an `import go.*` line (`gokt bind` or the `goktStubs` task) for the IDE; `gokt build` does it itself.
+* Stubs must be regenerated after changing an `import go.*` line (`gokt bind`, or `./gradlew goktSync`, which the IntelliJ plugin runs after each sync) for the IDE; `gokt build` does it itself.
 
 ## See also
 
@@ -4833,6 +5084,44 @@ Generic Go functions work: `onceValue { 42 }`, `cmp.or("", "x")`, `slices.sort(l
 
 A Go iterator `iter.Seq[V]` is a Kotlin `Sequence<V>`, and `iter.Seq2[K, V]` is a `Sequence<Pair<K, V>>`: `for (x in slices.values(list))`, `slices.collect(sequenceOf(1, 2, 3))`.
 
+## A variable that Go writes into
+
+[Section titled “A variable that Go writes into”](#a-variable-that-go-writes-into)
+
+A Go function that takes a pointer (`flag.StringVar(p *string, ...)`, huh’s `Value(&name)`) writes into the variable you pass. A non-null `var` is passed by its address:
+
+```kotlin
+import go.flag.*
+
+
+var name = ""
+stringVar(name, "n", "from-go", "name")   // flag.StringVar(&name, "n", "from-go", "name")
+println(name)                             // from-go
+```
+
+This works for a local `var` (also one that a closure captures), a `var` property of your own class (`&s.name`) and a field of a Go struct. A `val` or a parameter is an error, because the write would go into a copy and be lost. A constant or a call result is passed as a pointer to a copy. A nullable value (`String?`) already is the pointer and is passed as it is.
+
+## Generic Go structs
+
+[Section titled “Generic Go structs”](#generic-go-structs)
+
+Builder libraries such as `charm.land/huh` use generic structs as values. They work like any other stub class:
+
+```kotlin
+val jdk = newSelect<Jdk>()!!
+    .title("Which JDK?")!!
+    .options(newOption("Temurin 25", Jdk("/a", "25")))!!
+    .accessor(cell)
+newForm(newText("Welcome"), jdk)!!.run()
+```
+
+* `newSelect<String>()` is `widgets.NewSelect[string]()`. With a class, the type argument is its pointer: `NewSelect[*Jdk]()`.
+* A generic struct is a `Field` where its Go method set says so (`class Select<T> : Field`), so it goes where the interface is expected.
+* A Kotlin class that implements a generic Go interface (`class Cell : Accessor<String>`) is accepted where the interface is expected.
+* A generic Kotlin class can implement a generic Go interface when it is final and its members have the Go signatures (`class Answer<T>(var value: T) : Accessor<T>`).
+* A spread of Go structs by value into a variadic works, any number of them: `select.options(*list.toTypedArray())` with a `List<Option<T>>`. A `[]Option[T]` result (`newOptions(...)`) is a `List<Option<T>>`, and a callback may return one (`optionsFunc { list }`).
+* A member that takes `*T` of a class type argument (`Select<Jdk>.value(...)`) is reported: Go would need a pointer to the pointer. Bind the value with an `Accessor<Jdk>` instead.
+
 ## Importing
 
 [Section titled “Importing”](#importing)
@@ -4857,7 +5146,7 @@ A Go function that blocks takes a `context.Context`. The recommended way is to p
 * A `*int32` and other pointers to Go integer types that Kotlin has no type for are rejected: use the typed values of `sync/atomic` (`atomic.Int32`).
 * A lambda assigned to a Go function field converts its arguments and result at the boundary.
 * Assigning a `MutableList` to a Go slice field copies the slice at that moment; later `add` calls are not seen by Go.
-* A generic Go function that uses a class type parameter both as `*T` and bare in one signature is reported.
+* A generic Go function that uses a class type parameter both as `*T` and bare in one signature is reported, and so is a member of a generic Go struct that takes `*T` when the type argument is a class.
 
 ## See also
 
@@ -5547,7 +5836,11 @@ gokt debug --break Main.kt:20
 gokt export --out ../lib-go ; gokt api-dump ; gokt api-check
 ```
 
-Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Run `gokt build` after every edit; fix the first diagnostic, they come with positions. Read `gen/**/*.go` to see what a construct compiles to.
+Global switches of the native `gokt`, given **before** the command (`gokt --yes setup`): `--plain` (no UI library, no colours, plain lines), `--yes` / `-y` (take every default, ask nothing), `--accessible` (numbered line prompts, no cursor movement), `--no-download` (never fetch a JDK). The JDK is chosen without a prompt in every non-interactive case: `--yes`, no terminal and `CI` take the first JDK 25 found (`GOKT_JAVA_HOME`, project pin, stored choice, `JAVA_HOME`, `java` on `PATH`, the downloaded one, SDKMAN, mise, asdf, jenv, `~/.jdks`, Gradle, system; it prints `gokt: using JDK 25 at <path> (non-interactive)` on stderr) and download Temurin only when no JDK 25 exists and `--no-download` is not given; pin one with `gokt jdk --set <path>` or `GOKT_JAVA_HOME`. The same through `GOKT_PLAIN=1`, `GOKT_YES=1`, `GOKT_ACCESSIBLE=1`. Plain output is chosen automatically when stdin or stdout is not a terminal, when `CI` is set (not `false` / `0`) and for `TERM=dumb`; `NO_COLOR` keeps the UI and drops the colours, `GOKT_THEME=dark|light` forces the Rose Pine variant. A script or an agent never needs them: without a terminal `gokt` is plain and never waits for an answer, and a command with arguments (`gokt build`, `gokt run`) passes the output of the compiler through unchanged in every mode. The commands, their output and exit codes do not depend on the switches.
+
+Agents: `gokt tasks --json` lists the commands and the Gradle tasks of the project (custom ones too) as one JSON line, `gokt help <command|task>` prints the full text of one, `gokt doctor` reports the readiness of the project line by line (no colours without a terminal; exit 1 when Go is missing or the project has an error), and `gokt --yes doctor --fix` applies its safe fixes without asking. `gokt` alone prints the usage and exits 2 without a terminal (the palette only opens on one).
+
+Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Run `gokt build` after every edit; fix the first diagnostic, they come with positions. Read `gen/**/*.go` to see what a construct compiles to. In a Gradle project `./gradlew goktSync` brings stdlib, `go.*` stubs and `gen/` up to date (run it after a version bump or a changed `import go.*`).
 
 ## Type mapping
 
@@ -5571,6 +5864,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | `object`                                       | unexported struct + one value; companion members are `<Class><Member>`        |
 | `T?` of a class or interface                   | same type, `nil`                                                              |
 | `Int?`, `String?`, enum `?`                    | `*int`, `*string`, `*E` (`rt.Ptr(v)`)                                         |
+| a non-null `var` passed to a Go `*T` parameter | `&x` (Go writes into the variable); a `val` there is an error (P-107)         |
 | `List<T>` / `MutableList<T>`                   | `[]T` / `*[]T`                                                                |
 | `Map<K,V>` / `Set<T>`                          | `map[K]V` / `map[T]struct{}`                                                  |
 | `Sequence<T>`                                  | `iter.Seq[T]`                                                                 |
@@ -5840,21 +6134,46 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 
 > The gokt commands and their options.
 
-| Command                           | Does                                                                       |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| `gokt init [dir]`                 | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test |
-| `gokt build`                      | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed |
-| `gokt run [-- args]`              | build, then `go run` the program                                           |
-| `gokt test [-- go test flags]`    | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`         |
-| `gokt debug`                      | build with absolute `//line` paths and start Delve                         |
-| `gokt bind`                       | write the Kotlin stubs of the imported Go packages (what the IDE reads)    |
-| `gokt export --out <dir>`         | write a Kotlin library as a Go module that Go users `go get` without a JDK |
-| `gokt api-dump`, `gokt api-check` | record and check the exported Go API in `api.txt`                          |
-| `gokt clean [--all]`              | remove `gen/` and `build/gokt`                                             |
-| `gokt doctor`                     | check Go, JDK, compiler cache, Delve and network                           |
-| `gokt setup`                      | fetch the JDK, compiler and `gokt-bind` without building                   |
+| Command                                            | Does                                                                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `gokt init [dir]`                                  | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                     |
+| `gokt build`                                       | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                     |
+| `gokt run [-- args]`                               | build, then `go run` the program                                                                               |
+| `gokt test [-- go test flags]`                     | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                             |
+| `gokt debug`                                       | build with absolute `//line` paths and start Delve                                                             |
+| `gokt bind`                                        | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                        |
+| `gokt export --out <dir>`                          | write a Kotlin library as a Go module that Go users `go get` without a JDK                                     |
+| `gokt api-dump`, `gokt api-check`                  | record and check the exported Go API in `api.txt`                                                              |
+| `gokt clean [--all]`                               | remove `gen/` and `build/gokt`                                                                                 |
+| `gokt` (no arguments, on a terminal, in a project) | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                        |
+| `gokt tasks [--refresh] [--json]`                  | list the commands and the Gradle tasks with their descriptions                                                 |
+| `gokt help <command\|task>`                        | the help of a command, or the description of a Gradle task                                                     |
+| `gokt sync`                                        | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper          |
+| `gokt doctor [--fix]`                              | check Go, JDK, compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes |
+| `gokt jdk [--choose \| --set <path> \| --unset]`   | show the JDK 25 in use and every JDK found; pick another or store a path                                       |
+| `gokt setup`                                       | fetch the JDK, compiler and `gokt-bind` without building                                                       |
 
 `gokt <command> --help` lists the options.
+
+## The palette, tasks and doctor
+
+[Section titled “The palette, tasks and doctor”](#the-palette-tasks-and-doctor)
+
+Inside a project `gokt` knows the Gradle build (it needs the wrapper, `gradlew`, the `gokotlin` plugin task `goktTasks` lists the tasks):
+
+* `gokt` without arguments on a terminal opens a list of the commands and the Gradle tasks of the project, each with its description. Type to filter, Enter runs the line (a Gradle task through `./gradlew`, its output streamed; a command that needs arguments asks for them). Without a terminal, in CI, with `--plain` or `--yes`, or outside a project, it prints the usage as before.
+
+* `gokt tasks` prints the same list as lines, `gokt tasks --json` as one JSON line (`name`, `kind` `command` or `gradle`, `group`, `description`). The Gradle part is read from `./gradlew goktTasks` once and cached in `build/gokt/tasks.json` until a build file changes; `--refresh` asks again. Tasks you register in `build.gradle.kts` are included:
+
+  ```kotlin
+  tasks.register("deployDocs") { group = "publishing"; description = "Publishes the docs" }
+  ```
+
+  `gokt help deployDocs` prints the task description and Gradle’s help text; `gokt deployDocs` runs it.
+
+* `gokt doctor` in a project also checks: Go 1.26+, the plugin version line of `build.gradle.kts` against `gokt`, the `rt` version in `go.mod`, `gokt.yaml`, the Gradle wrapper (present, executable, a supported version), `gradle.properties` (configuration cache), the `java`, `gradle` and `go` pins of `mise.toml` / `.tool-versions`, and the stubs against the `import go.*` lines. `gokt doctor --fix` repairs the safe ones (`go get` of `rt`, the plugin version line, `gradle.properties`, `chmod +x gradlew`, stubs), asking for each on a terminal; `gokt --yes doctor` applies them without asking.
+
+* On a terminal, `gokt build`, `run`, `test` and `debug` print a few lines on stderr first when the project is not ready. The output of the compiler itself is never changed.
 
 ## `gokt init`
 
@@ -5904,7 +6223,7 @@ Everything after `--` goes to `go test`. See [Testing](/gokotlin/guide/testing/)
 
 [Section titled “Gradle”](#gradle)
 
-With JDK 25 installed, the same project builds with the Gradle plugin: `./gradlew goktBuild`, `goktRun`, `goktTest`, `goktDebug`, `goktStubs`, `goktExport`. See [IDE setup](/gokotlin/start/ide/).
+With JDK 25 installed, the same project builds with the Gradle plugin: `./gradlew goktBuild`, `goktRun`, `goktTest`, `goktDebug`, `goktSync` (stdlib, stubs and build in one go; the IntelliJ plugin runs it after a sync), `goktStubs`, `goktExport`. See [IDE setup](/gokotlin/start/ide/).
 
 # Debugging
 
@@ -6077,14 +6396,16 @@ plugins { id("io.github.caspianvahagn.gokotlin") version "vX.Y.Z" }
 
 The plugin models the project for the IDE (stdlib sources, Go stubs) and adds tasks:
 
-| Task                                                           | Does                                                                 |
-| -------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs to `build/gokt/bindings`         |
-| `goktBuild`                                                    | `gokt build`; up to date when no input changed                       |
-| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                    |
-| `goktTest`                                                     | `gokt test`; flags with `--args="-run TestX -v"`                     |
-| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                  |
-| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/) |
+| Task                                                           | Does                                                                                                                                                                        |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it |
+| `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                           |
+| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs to `build/gokt/bindings`                                                                                                                |
+| `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                              |
+| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                           |
+| `goktTest`                                                     | `gokt test`; flags with `--args="-run TestX -v"`                                                                                                                            |
+| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                         |
+| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                        |
 
 Gradle itself must run on JDK 25. The plugin keeps one warm compiler JVM per Gradle daemon, so repeated builds are fast.
 
@@ -6094,7 +6415,7 @@ Gradle itself must run on JDK 25. The plugin keeps one warm compiler JVM per Gra
 
 1. Open the project directory (File, Open) and import it as a Gradle project. Set the Gradle JVM to a JDK 25.
 2. Do not click “Configure Kotlin in project”. It edits the build files and breaks them.
-3. Run the `goktStubs` task once and sync Gradle. Repeat it after you add or change an `import go.*` line.
+3. Sync Gradle. The gokotlin IntelliJ plugin then runs `goktSync` in the background (stdlib sources, Go stubs, `gen/`), so a version bump or a changed `import go.*` needs no manual task; it re-imports once when a fresh clone had no stubs yet. Without the plugin run `./gradlew goktSync` and sync again, or put it on the Gradle tool window’s right-click menu, Execute After Sync.
 4. The modules of a gokotlin project have no module SDK on purpose, so the IDE uses the gokotlin stdlib instead of the JDK classes. The plugin clears it after each sync. If `isEmpty` or `!in` show up red, set Project Structure, Modules, `<project>.main`, Module SDK to `<No SDK>`. Ignore the “Project JDK is not defined” banner and do not click “Setup SDK”.
 
 Ctrl+click on `toUpper` opens the generated stub `build/gokt/bindings/go/strings.kt` with the Go doc comments as KDoc. Ctrl+click on `println` opens the gokotlin stdlib source.
@@ -6103,14 +6424,14 @@ Ctrl+click on `toUpper` opens the generated stub `build/gokt/bindings/go/strings
 
 [Section titled “The IntelliJ plugin”](#the-intellij-plugin)
 
-The gokotlin IntelliJ plugin adds a Run icon on `fun main`, a Debug action, and breakpoints in `.kt` files that stop the Go program. It targets IntelliJ IDEA 2026.2.x and needs the bundled Kotlin plugin (K2 mode), `gokt`, `go` and `dlv` on the IDE’s `PATH`. Under Settings, Tools, gokotlin you can set the paths of `gokt`, `go` and `dlv`; an empty field means detect. See [Debugging](/gokotlin/start/debugging/).
+The gokotlin IntelliJ plugin adds a Run icon on `fun main`, a Debug action, and breakpoints in `.kt` files that stop the Go program. It targets IntelliJ IDEA 2026.2.x and needs the bundled Kotlin plugin (K2 mode), `gokt`, `go` and `dlv` on the IDE’s `PATH`. Under Settings, Tools, gokotlin you can set the paths of `gokt`, `go` and `dlv` (an empty field means detect) and turn off “Run goktSync after Gradle sync”. See [Debugging](/gokotlin/start/debugging/).
 
 ## What the IDE does not do
 
 [Section titled “What the IDE does not do”](#what-the-ide-does-not-do)
 
 * It does not report constructs the compiler rejects. An unsupported construct is only reported by `gokt build`, with `file.kt:line:col`.
-* It does not regenerate stubs automatically after you change an import.
+* It does not regenerate stubs between syncs: after you change an import, sync Gradle (the plugin runs `goktSync`) or run `./gradlew goktSync`.
 
 ## See also
 
@@ -6150,7 +6471,7 @@ go install github.com/CaspianVahagn/gokotlin/gokt@latest
 gokt doctor
 ```
 
-`gokt doctor` lists Go, Delve, the JDK, the cached compiler and whether the download host answers.
+`gokt doctor` lists Go, Delve, the JDK, every JDK it found, the cached compiler and whether the download host answers.
 
 ## What `gokt` downloads
 
@@ -6158,11 +6479,51 @@ gokt doctor
 
 The first build downloads, into `~/.gokt`:
 
-* Temurin JDK 25, when no JDK 25 is found (looked up through `GOKT_JAVA_HOME`, `JAVA_HOME`, then `java` on `PATH`). The download is checksum-verified. `--no-download` or `GOKT_NO_DOWNLOAD=1` turns it off.
+* Temurin JDK 25, when no JDK 25 is found (see below). The download is checksum-verified. `--no-download` or `GOKT_NO_DOWNLOAD=1` turns it off.
 * the compiler jars of the version your project pins, verified against the checksum of the release,
 * `gokt-bind`, installed with `go install`.
 
+## How `gokt` finds a JDK
+
+[Section titled “How gokt finds a JDK”](#how-gokt-finds-a-jdk)
+
+The compiler needs a JDK 25 (or newer). `gokt` reads the `release` file of every JDK it can find, it does not start them: `GOKT_JAVA_HOME`, `JAVA_HOME`, `java` on `PATH`, the JDK it downloaded earlier, then SDKMAN, mise, asdf, jenv, IntelliJ (`~/.jdks`), Gradle toolchains and the system locations (`/usr/lib/jvm`, `/Library/Java/JavaVirtualMachines`, Homebrew, `Program Files`).
+
+The one that is used, first match wins:
+
+1. `GOKT_JAVA_HOME` (an error when it is not a JDK 25),
+2. the JDK your project pins in `.sdkmanrc`, `mise.toml` or `.tool-versions`, when it is installed and is 25 or newer,
+3. the JDK you chose before (stored in `~/.gokt/config`),
+4. `JAVA_HOME`, then `java` on `PATH`,
+5. the JDK `gokt` downloaded earlier,
+6. a JDK 25 that a version manager or the system has. With a terminal `gokt` asks which one, with “Download Temurin 25 into \~/.gokt” and “Enter a path” as the other choices, and remembers the answer. It downloads only when you say so, or when there is nothing else. Without a terminal, with `--yes` or in CI it takes the first JDK 25 it found (and says so on stderr) and downloads Temurin only when nothing is installed.
+
+```bash
+gokt jdk                  # the JDK in use and every JDK found
+gokt jdk --choose         # pick again
+gokt jdk --set ~/.sdkman/candidates/java/25.0.1-tem
+gokt jdk --unset          # forget the choice
+```
+
+`gokt` never installs a JDK through SDKMAN, mise or asdf. When it finds none it shows the command (`sdk install java 25-tem`, `mise use -g java@temurin-25`).
+
 Later builds start straight away. `gokt setup` fetches everything without building, and `GOKT_HOME` moves the cache.
+
+## Prompts and colours
+
+[Section titled “Prompts and colours”](#prompts-and-colours)
+
+On a terminal `gokt` can ask and show progress as a small interface (forms, a spinner, a progress line in Rose Pine colours). It is an addition, never the only path:
+
+| You want                                                | Use                                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| plain lines, no colours, no prompts                     | `gokt --plain ...` or `GOKT_PLAIN=1`; automatic in a pipe, in `CI` and with `TERM=dumb` and no terminal |
+| every question answered with its default, nothing asked | `gokt --yes ...` or `GOKT_YES=1`                                                                        |
+| prompts as numbered lines for a screen reader           | `gokt --accessible ...` or `GOKT_ACCESSIBLE=1`                                                          |
+| no colours, same interface                              | `NO_COLOR=1`                                                                                            |
+| the light or dark variant whatever the terminal says    | `GOKT_THEME=light` or `dark`                                                                            |
+
+The switches go before the command. The output of `gokt build`, `gokt run` and the other commands that the compiler runs is never changed by them. `gokt tui-demo` (hidden) shows every widget once.
 
 Differs from a plain Go or JVM install
 

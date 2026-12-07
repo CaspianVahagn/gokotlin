@@ -32,6 +32,8 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
         var dlvPath: String = ""
         /** S8-11: show the Go runtime, rt and library frames and stop in them while stepping (off: step filters and collapsed frames, ADR-0027) */
         var showLibraryFrames: Boolean = false
+        /** P-101: run `goktSync` after a Gradle sync of a gokotlin project (stdlib, stubs, gen/) */
+        var runSyncAfterImport: Boolean = true
     }
 
     private var state = State()
@@ -53,6 +55,10 @@ class GoktSettings : PersistentStateComponent<GoktSettings.State> {
     var showLibraryFrames: Boolean
         get() = state.showLibraryFrames
         set(value) { state.showLibraryFrames = value }
+
+    var runSyncAfterImport: Boolean
+        get() = state.runSyncAfterImport
+        set(value) { state.runSyncAfterImport = value }
 
     companion object {
         fun getInstance(): GoktSettings = ApplicationManager.getApplication().getService(GoktSettings::class.java)
@@ -79,6 +85,10 @@ class GoktSettingsConfigurable : BoundConfigurable("gokotlin") {
             row {
                 checkBox("Show library frames and step into them (Go runtime, rt, standard library)").bindSelected(settings::showLibraryFrames)
                     .comment("Off (default): the frames view lists the Kotlin frames only, and Step Into / Over / Out never stop in generated glue or library code (S8-11).")
+            }
+            row {
+                checkBox("Run goktSync after Gradle sync").bindSelected(settings::runSyncAfterImport)
+                    .comment("On (default): after each Gradle sync of a gokotlin project the gokotlin Gradle task goktSync runs in the background (stdlib, Go binding stubs, gen/), so a version bump or a changed `import go.*` needs no manual task (P-101).")
             }
         }
     }

@@ -9,162 +9,201 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/CaspianVahagn/gokotlin/gokt/tui"
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line src/main/kotlin/Main.kt:7:1
+//line src/main/kotlin/Main.kt:10:1
 type GoktException struct {
 	rt.ExceptionBase
 	ExitCode int
 }
 
-//line src/main/kotlin/Main.kt:7:20
+//line src/main/kotlin/Main.kt:10:20
 func NewGoktException(message string, exitCode int) *GoktException {
-//line src/main/kotlin/Main.kt:7:20
+//line src/main/kotlin/Main.kt:10:20
 	g := &GoktException{}
-//line src/main/kotlin/Main.kt:7:1
+//line src/main/kotlin/Main.kt:10:1
 	rt.InitThrowable(&g.ThrowableBase, g, rt.Ptr(message), nil)
-//line src/main/kotlin/Main.kt:7:38
+//line src/main/kotlin/Main.kt:10:38
 	g.ExitCode = exitCode
-//line src/main/kotlin/Main.kt:7:20
+//line src/main/kotlin/Main.kt:10:20
 	return g
 }
 
-//line src/main/kotlin/Main.kt:7:1
+//line src/main/kotlin/Main.kt:10:1
 func (g *GoktException) Kind() string {
-//line src/main/kotlin/Main.kt:7:1
+//line src/main/kotlin/Main.kt:10:1
 	return "GoktException"
 }
 
-//line src/main/kotlin/Main.kt:10:1
+//line src/main/kotlin/Main.kt:13:1
 func Eprintln(line string) {
 	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), line))
 }
 
-//line src/main/kotlin/Main.kt:15:1
+//line src/main/kotlin/Main.kt:18:1
 func Note(message string) {
 	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), "gokt: "+message))
 }
 
-//line src/main/kotlin/Main.kt:20:1
+//line src/main/kotlin/Main.kt:23:1
 func VerboseOutput() bool {
-//line src/main/kotlin/Main.kt:20:61
+//line src/main/kotlin/Main.kt:23:61
 	return os.Getenv("GOKT_VERBOSE") == "1"
 }
 
-//line src/main/kotlin/Main.kt:23:1
+//line src/main/kotlin/Main.kt:26:1
 func Megabytes(bytes_ int64) string {
-//line src/main/kotlin/Main.kt:23:72
+//line src/main/kotlin/Main.kt:26:72
 	return strconv.FormatInt((bytes_+500000)/1000000, 10) + " MB"
 }
 
-//line src/main/kotlin/Main.kt:29:1
+//line src/main/kotlin/Main.kt:32:1
 func main() {
-//line src/main/kotlin/Main.kt:29:1
+//line src/main/kotlin/Main.kt:32:1
 	defer rt.Uncaught()
-//line src/main/kotlin/Main.kt:29:1
+//line src/main/kotlin/Main.kt:32:1
 	args := os.Args[1:]
 	os.Exit(Run(slices.Clone(args)))
 }
 
-//line src/main/kotlin/Main.kt:33:1
-func Run(argv []string) int {
-	var _t9 int
-//line src/main/kotlin/Main.kt:34:5
-	func() {
-//line src/main/kotlin/Main.kt:34:5
-		defer func() {
-//line src/main/kotlin/Main.kt:34:5
-			if _t10 := recover(); _t10 != nil {
-//line src/main/kotlin/Main.kt:34:5
-				switch e := rt.ToThrowable(_t10).(type) {
-				case *GoktException:
-//line src/main/kotlin/Main.kt:39:14
-					_t7 := e.Message()
-//line src/main/kotlin/Main.kt:39:14
-					var _t8 string
-//line src/main/kotlin/Main.kt:39:14
-					if _t7 == nil {
-//line src/main/kotlin/Main.kt:39:27
-						_t8 = "failed"
-					} else {
-//line src/main/kotlin/Main.kt:39:14
-						_t8 = *_t7
-					}
-//line src/main/kotlin/Main.kt:39:9
-					Note(_t8)
-					_t9 = e.ExitCode
-				default:
-//line src/main/kotlin/Main.kt:34:5
-					panic(_t10)
-				}
-			}
-//line src/main/kotlin/Main.kt:34:5
-		}()
-//line src/main/kotlin/Main.kt:36:31
-		var _t1 *string
-//line src/main/kotlin/Main.kt:36:31
-		for {
-//line src/main/kotlin/Main.kt:36:31
-			if len(argv) == 0 {
-//line src/main/kotlin/Main.kt:36:31
-				_t1 = nil
-//line src/main/kotlin/Main.kt:36:31
-				break
-			}
-//line src/main/kotlin/Main.kt:36:31
-			_t1 = rt.Ptr(argv[0])
-//line src/main/kotlin/Main.kt:36:31
+//line src/main/kotlin/Main.kt:37:1
+type GlobalFlags struct {
+	NoDownload bool
+	Ui         *tui.UiFlags
+	Rest       []string
+}
+
+//line src/main/kotlin/Main.kt:37:18
+func NewGlobalFlags(noDownload bool, ui *tui.UiFlags, rest []string) *GlobalFlags {
+//line src/main/kotlin/Main.kt:37:18
+	return &GlobalFlags{NoDownload: noDownload, Ui: ui, Rest: rest}
+}
+
+//line src/main/kotlin/Main.kt:40:1
+func ParseGlobalFlags(argv []string) *GlobalFlags {
+	noDownload := false
+	plain := false
+	yes := false
+	accessible := false
+	i := 0
+	for i < len(argv) {
+		a := argv[i]
+		if a == "--no-download" {
+//line src/main/kotlin/Main.kt:48:35
+			noDownload = true
+		} else if a == "--plain" {
+//line src/main/kotlin/Main.kt:49:34
+			plain = true
+		} else if a == "--yes" || a == "-y" {
+//line src/main/kotlin/Main.kt:50:45
+			yes = true
+		} else if a == "--accessible" {
+//line src/main/kotlin/Main.kt:51:39
+			accessible = true
+		} else {
+//line src/main/kotlin/Main.kt:52:14
 			break
 		}
-//line src/main/kotlin/Main.kt:36:9
-		noDownload := rt.EqVal(_t1, "--no-download")
-		_t2 := NewLauncher(SettingsFromEnvironment(noDownload))
-//line src/main/kotlin/Main.kt:37:71
-		var _t3 []string
-//line src/main/kotlin/Main.kt:37:75
-		if noDownload {
-//line src/main/kotlin/Main.kt:37:92
-			var _t4 []string
-//line src/main/kotlin/Main.kt:37:92
-			{
-//line src/main/kotlin/Main.kt:37:92
-				var _t5 int
-//line src/main/kotlin/Main.kt:37:92
-				if 1 < 0 {
-//line src/main/kotlin/Main.kt:37:92
-					_t5 = 0
-				} else if 1 < len(argv) {
-//line src/main/kotlin/Main.kt:37:92
-					_t5 = 1
-				} else {
-//line src/main/kotlin/Main.kt:37:92
-					_t5 = len(argv)
-				}
-//line src/main/kotlin/Main.kt:37:92
-				start := _t5
-//line src/main/kotlin/Main.kt:37:92
-				result := make([]string, 0, len(argv)-start)
-//line src/main/kotlin/Main.kt:37:92
-				_t6 := len(argv)
-//line src/main/kotlin/Main.kt:37:92
-				for i := start; i < _t6; i++ {
-//line src/main/kotlin/Main.kt:37:92
-					result = append(result, argv[i])
-				}
-//line src/main/kotlin/Main.kt:37:92
-				_t4 = result
-			}
-//line src/main/kotlin/Main.kt:37:92
-			_t3 = _t4
+//line src/main/kotlin/Main.kt:53:9
+		i++
+	}
+	_t1 := tui.NewUiFlags(plain, yes, accessible)
+//line src/main/kotlin/Main.kt:55:74
+	_t2 := i
+//line src/main/kotlin/Main.kt:55:74
+	var _t3 []string
+//line src/main/kotlin/Main.kt:55:74
+	{
+//line src/main/kotlin/Main.kt:55:74
+		var _t4 int
+//line src/main/kotlin/Main.kt:55:74
+		if _t2 < 0 {
+//line src/main/kotlin/Main.kt:55:74
+			_t4 = 0
+		} else if _t2 < len(argv) {
+//line src/main/kotlin/Main.kt:55:74
+			_t4 = _t2
 		} else {
-//line src/main/kotlin/Main.kt:37:105
-			_t3 = argv
+//line src/main/kotlin/Main.kt:55:74
+			_t4 = len(argv)
 		}
-//line src/main/kotlin/Main.kt:37:9
-		_t9 = _t2.Execute(_t3)
-//line src/main/kotlin/Main.kt:34:5
+//line src/main/kotlin/Main.kt:55:74
+		start := _t4
+//line src/main/kotlin/Main.kt:55:74
+		result := make([]string, 0, len(argv)-start)
+//line src/main/kotlin/Main.kt:55:74
+		_t5 := len(argv)
+//line src/main/kotlin/Main.kt:55:74
+		for i_1 := start; i_1 < _t5; i_1++ {
+//line src/main/kotlin/Main.kt:55:74
+			result = append(result, argv[i_1])
+		}
+//line src/main/kotlin/Main.kt:55:74
+		_t3 = result
+	}
+//line src/main/kotlin/Main.kt:55:5
+	return NewGlobalFlags(noDownload, _t1, _t3)
+}
+
+//line src/main/kotlin/Main.kt:58:1
+func Run(argv []string) int {
+	var _t6 int
+//line src/main/kotlin/Main.kt:59:5
+	func() {
+//line src/main/kotlin/Main.kt:59:5
+		defer func() {
+//line src/main/kotlin/Main.kt:59:5
+			if _t7 := recover(); _t7 != nil {
+//line src/main/kotlin/Main.kt:59:5
+				switch e := rt.ToThrowable(_t7).(type) {
+				case *GoktException:
+//line src/main/kotlin/Main.kt:64:14
+					_t2 := e.Message()
+//line src/main/kotlin/Main.kt:64:14
+					var _t3 string
+//line src/main/kotlin/Main.kt:64:14
+					if _t2 == nil {
+//line src/main/kotlin/Main.kt:64:27
+						_t3 = "failed"
+					} else {
+//line src/main/kotlin/Main.kt:64:14
+						_t3 = *_t2
+					}
+//line src/main/kotlin/Main.kt:64:9
+					Note(_t3)
+					_t6 = e.ExitCode
+				case *tui.TuiException:
+//line src/main/kotlin/Main.kt:68:14
+					_t4 := e.Message()
+//line src/main/kotlin/Main.kt:68:14
+					var _t5 string
+//line src/main/kotlin/Main.kt:68:14
+					if _t4 == nil {
+//line src/main/kotlin/Main.kt:68:27
+						_t5 = "cancelled"
+					} else {
+//line src/main/kotlin/Main.kt:68:14
+						_t5 = *_t4
+					}
+//line src/main/kotlin/Main.kt:68:9
+					Note(_t5)
+					_t6 = 130
+				default:
+//line src/main/kotlin/Main.kt:59:5
+					panic(_t7)
+				}
+			}
+//line src/main/kotlin/Main.kt:59:5
+		}()
+		flags := ParseGlobalFlags(argv)
+//line src/main/kotlin/Main.kt:62:16
+		_t1 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, os.Stderr))
+//line src/main/kotlin/Main.kt:62:9
+		_t6 = _t1.Execute(flags.Rest)
+//line src/main/kotlin/Main.kt:59:5
 	}()
-//line src/main/kotlin/Main.kt:37:9
-	return _t9
+//line src/main/kotlin/Main.kt:62:9
+	return _t6
 }

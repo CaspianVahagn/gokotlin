@@ -349,3 +349,31 @@ func TestMustCtxThrowsCancellationAgain(t *testing.T) {
 		t.Error("CheckCtx did not throw")
 	}
 }
+
+type point struct{ X, Y int }
+
+func TestDerefAllPtrAll(t *testing.T) {
+	var none []*point
+	if DerefAll(none) != nil || PtrAll[point](nil) != nil {
+		t.Fatal("a nil slice stays nil")
+	}
+	in := []*point{{1, 2}, {3, 4}}
+	vals := DerefAll(in)
+	if len(vals) != 2 || vals[0] != (point{1, 2}) || vals[1] != (point{3, 4}) {
+		t.Fatalf("DerefAll = %v", vals)
+	}
+	in[0].X = 9 // a copy: the Go values do not change
+	if vals[0].X != 1 {
+		t.Fatal("DerefAll must copy")
+	}
+	ptrs := PtrAll([]point{{5, 6}, {7, 8}})
+	if len(ptrs) != 2 || *ptrs[0] != (point{5, 6}) || *ptrs[1] != (point{7, 8}) || ptrs[0] == ptrs[1] {
+		t.Fatalf("PtrAll = %v", ptrs)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a nil element is a NullPointerException")
+		}
+	}()
+	DerefAll([]*point{nil})
+}
