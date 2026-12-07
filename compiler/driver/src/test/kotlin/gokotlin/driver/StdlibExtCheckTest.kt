@@ -15,7 +15,7 @@ class StdlibExtCheckTest {
 
     @Test
     fun `the extensions are packaged and name their Go packages`() {
-        assertTrue("http" in ExtSources.names(), ExtSources.names().toString())
+        assertTrue("http" in ExtSources.names() && "concurrent" in ExtSources.names(), ExtSources.names().toString())
         for (s in ExtSources.sources()) assertTrue(s.goPackages.isNotEmpty(), "${s.path} has no '// gokt-ext-go:' header")
     }
 
@@ -28,6 +28,12 @@ class StdlibExtCheckTest {
     fun `the all-inline rule flags a plain function, a class and an object`() {
         val bad = "package gokotlin.x\n\nimport a.b\n\ninline fun ok() {}\nfun plain() {}\nclass C\nobject O\n\n/** doc\n * fun fake() */\ninline val Int.v: Int get() = this\nval p = 1\n"
         assertEquals(listOf("6: fun plain() {}", "7: class C", "8: object O", "13: val p = 1"), ExtSources.notInline(bad))
+    }
+
+    @Test
+    fun `the all-inline rule lets an external stub declaration through (P-99)`() {
+        val text = "package gokotlin.x\n\n@GoName(name = \"Background\", pkg = \"context\", results = 1)\nexternal fun background(): Context\n\n@GoName(name = \"G\", pkg = \"p\")\nexternal class G {\n    fun go()\n}\nclass Plain\n"
+        assertEquals(listOf("10: class Plain"), ExtSources.notInline(text))
     }
 
     @Test

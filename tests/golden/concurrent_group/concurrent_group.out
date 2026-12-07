@@ -1,0 +1,7 @@
+shards: [shard-1, shard-2, shard-3]
+sibling stopped early
+group failed: shard answered 500
+server: the client went away
+go error: strconv.Atoi: parsing "x": invalid syntax
+goroutine saw the cancellation
+a raw goroutine

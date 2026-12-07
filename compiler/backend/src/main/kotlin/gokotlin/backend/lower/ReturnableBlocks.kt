@@ -338,13 +338,13 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         }
     }
 
-    /** The only read of [s] is an argument of a call of an external Go function (the lambda is handed to Go, not called: `func() {...}()` would be worse Go than the call of a local; Kotlin callees keep their golden output). */
+    /** The only read of [s] is an argument of a call of an external Go function or of the P-100 bridge `callSuspending` (`func(ctx context.Context) T {...}(gctx)`) (the lambda is handed to Go, not called: `func() {...}()` would be worse Go than the call of a local; Kotlin callees keep their golden output). */
     private fun passedOnce(stmts: List<IrStatement>, s: IrValueSymbol): Boolean {
         var args = 0
         for (st in stmts) st.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitCall(expression: org.jetbrains.kotlin.ir.expressions.IrCall) {
-                if (expression.symbol.owner.let { it.isExternal && it.name.asString() != "invoke" }) args += expression.arguments.count { it is IrGetValue && it.symbol == s }
+                if (expression.symbol.owner.let { (it.isExternal && it.name.asString() != "invoke") || it.name.asString() == "callSuspending" && it.parent.let { p -> p is IrFile && p.packageFqName.asString() == "gokotlin.internal" } }) args += expression.arguments.count { it is IrGetValue && it.symbol == s }
                 super.visitCall(expression)
             }
         }, null)

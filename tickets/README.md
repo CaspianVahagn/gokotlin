@@ -232,6 +232,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-96 | `MutableList<T?>.add(expr)` of a value type emits an unboxed `append` (invalid Go, `go build` fails; found in the playground app) | — | drone |
 | [x] | P-97 | IntelliJ plugin clears the module SDK only of the repository's `ide-*` modules: user projects (`<root>.main`) get JDK-mapped builtins, false red on `isEmpty`, `withIndex`, `!in` (Q224, lost from S8-11) | S8-13 | drone |
 | [x] | P-98 | Builtin `net/http` DSL `gokotlin.http` in `stdlib/ext/http`: `listenAndServe(addr) { readTimeout = 5.seconds; tlsConfig { }; routes { get("/x") { w, r -> } } }`, every `http.Server` option in the block, all-inline over the bound stubs, added on `import gokotlin.http.*` (new ADR) | — | scout |
+| [x] | P-99 | Go-native concurrency DSL `gokotlin.concurrent` in `stdlib/ext/concurrent`: `group(ctx) { go { } }` with first-failure cancel, context helpers, `select` cases `onDone(ctx)` / `onAfter(d)`, `Mutex.withLock`, atomics; docs make goroutines the primary track, coroutines the Kotlin escape hatch (new ADR-0039) | — | research -> scout |
+| [x] | P-100 | Bridge from goroutine code into suspend code: `runSuspending(gctx) { api.fetchUser(id) }` calls a suspend function with an explicit Go `Context` (group deadline and cancellation reach it, exceptions reach the group); no `suspend` in the DSL itself (ADR-0039 amendment) | P-99 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

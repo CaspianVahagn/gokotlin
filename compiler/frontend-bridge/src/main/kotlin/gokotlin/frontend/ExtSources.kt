@@ -6,7 +6,8 @@ package gokotlin.frontend
  * Unlike `stdlib/src` an extension is analysed next to the Go binding stubs of the project, because it is written against them (`go.net.http`).
  *
  * Every file starts with a header line `// gokt-ext-go: net/http time` that names the Go packages the extension needs bound: the one place of the mapping.
- * Every top-level declaration must be `inline` ([notInline]), so an extension emits no Go of its own.
+ * Every top-level declaration must be `inline` ([notInline]), so an extension emits no Go of its own. The one other kind is an `external` declaration: a binding stub
+ * written by hand (`@GoName(...) external fun background(): Context`, P-99, ADR-0039), the call of a Go function or the type of a Go value, which emits nothing either.
  */
 object ExtSources {
     private const val ROOT = "gokotlin-ext/"
@@ -36,7 +37,7 @@ object ExtSources {
 
     /**
      * The all-inline rule: the top-level declarations of [text] (column 0) that are functions or properties without `inline`, as `line: declaration`. `typealias`, `import`,
-     * `package` and annotations are fine; classes and objects are not allowed (they would emit Go).
+     * `package`, annotations and `external` declarations (stubs of Go functions and types, which emit no Go) are fine; classes and objects are not allowed (they would emit Go).
      */
     fun notInline(text: String): List<String> {
         val problems = ArrayList<String>()
@@ -50,7 +51,7 @@ object ExtSources {
                 !line.startsWith("@") && !line.startsWith("import ") && !line.startsWith("package ") && !line.startsWith("typealias ") && !line.startsWith("public typealias ")
             ) {
                 val head = line.substringBefore('(').substringBefore('{').substringBefore('=')
-                if (!Regex("""\binline\b""").containsMatchIn(head)) problems += "${i + 1}: ${line.trim()}"
+                if (!Regex("""\b(inline|external)\b""").containsMatchIn(head)) problems += "${i + 1}: ${line.trim()}"
             }
             for (c in line.replace(STRING, "\"\"").substringBefore("//")) { if (c == '{') depth++ else if (c == '}') depth-- }
         }

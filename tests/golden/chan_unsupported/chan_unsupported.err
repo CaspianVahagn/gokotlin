@@ -1,4 +1,4 @@
-chan_unsupported.kt:4:9: error: unsupported: Call in a `select` block (only onReceive, onReceiveOk, onSend and default are allowed, S5-06)
+chan_unsupported.kt:4:9: error: unsupported: Call in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)
 chan_unsupported.kt:12:9: error: unsupported: `onReceive` with something other than a lambda literal as its block (S5-06)
 chan_unsupported.kt:19:9: error: unsupported: more than one `default` in a `select`
 chan_unsupported.kt:24:16: error: unsupported: `send` used as a value (it is a statement, S5-05)

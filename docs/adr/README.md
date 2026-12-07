@@ -51,3 +51,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0036 | bind-cache-key-without-go-sum | Accepted | P-87 |
 | 0037 | release-tag-scheme-go-root-module | Proposed | P-89 |
 | 0038 | stdlib-ext-sources | Accepted | P-98 |
+| 0039 | go-native-concurrency-dsl | Accepted | P-99 |

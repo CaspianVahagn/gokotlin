@@ -20,3 +20,10 @@ public fun <A> arrayCopyInto(source: A, destination: A, destinationOffset: Int, 
  */
 @GoIntrinsic("\$0")
 public fun <T> seq(producer: ((T) -> Boolean) -> Unit): kotlin.sequences.Sequence<T>
+
+/**
+ * Internal bridge, use `gokotlin.concurrent.runSuspending` (P-100, ADR-0039): calls the suspend [block] with the Go context [ctx] as its `ctx`, `block(ctx)` in Go.
+ * The type [C] is the one the value goes to, the bound stub's `go.context.Context` (this package cannot see the stubs, as for `goContext<C>()`).
+ */
+@GoIntrinsic("\$1(\$0)", unitTarget = "\$1(\$0)")
+public fun <C, T> callSuspending(ctx: C, block: suspend () -> T): T

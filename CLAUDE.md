@@ -14,6 +14,7 @@ Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, typ
 | Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC) |
 | ADRs | `docs/adr/NNNN-title.md` |
 | User-facing dialect reference | `docs/dialect.md` |
+| Docs site (GitHub Pages) | sources in `../gokotlinDocs` (Astro + Starlight), built output in `documentation-static/` (tracked), publishing in `docs/github-pages.md` |
 | IntelliJ setup (highlighting, run configs, stubs) | `docs/ide.md` |
 | Research notes (Kotlin internals, versions) | `docs/research/` |
 | Session handoffs (state, open owner decisions, traps) | `docs/handoff/` |
@@ -35,6 +36,7 @@ launcher/                 gokotlin sources of the native `gokt` launcher (P-51, 
 gradle-plugin/            gokotlin Gradle plugin (standalone build, included via pluginManagement; ADR-0026)
 scripts/                  release dry run, JitPack pre-warm, GitHub release (docs/release.md)
 tests/golden|debug|interop|e2e, tests/runner
+documentation-static/     built docs site (generated from ../gokotlinDocs, committed, served via the gh-pages branch); never edit by hand
 ```
 
 ## Toolchain
@@ -57,6 +59,8 @@ tests/golden|debug|interop|e2e, tests/runner
 ./gradlew :compiler:driver:irDump -Pfiles=path/to/x.kt   # IR dump for debugging (S0-02)
 (cd rt && go vet ./... && go test ./...)
 (cd bind && go vet ./... && go test ./...)
+(cd ../gokotlinDocs && NODE_USE_SYSTEM_CA=1 pnpm run publish)   # rebuild the docs site into documentation-static/
+scripts/publish-docs.sh         # push the committed documentation-static/ to gh-pages (outward-facing: only when asked)
 ```
 Commands that do not exist yet are introduced by the ticket named next to them; until then skip them and say so.
 
@@ -66,7 +70,7 @@ Commands that do not exist yet are introduced by the ticket named next to them; 
 2. Generated Go: `gofmt -l` prints nothing, `go vet` clean.
 3. Readable output: Kotlin local names kept, temporaries `_t<n>`, no dead code from lowerings, no leftover calls to inlined stdlib functions.
 4. Every generated statement with a Kotlin origin carries a correct `//line` mapping (from S0-07 on).
-5. `docs/dialect.md` updated if user-visible behaviour changed.
+5. `docs/dialect.md` updated if user-visible behaviour changed, **and the docs site too**: the matching pages in `../gokotlinDocs/src/content/docs/` (`guide/`, `interop/`, `start/`, `reference/` incl. `reference/agents.md`; `decisions/` when an ADR or a dialect rule changes the "why"), new examples verified by running them, then `pnpm run publish` so `documentation-static/` is current. A change with no user-visible effect needs no docs update.
 6. Output deterministic (same input → byte-identical files): no iteration over unordered hash maps in emitters.
 
 ## Ticket workflow

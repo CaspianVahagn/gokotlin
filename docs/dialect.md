@@ -1304,9 +1304,64 @@ The Go constructs that have no Kotlin form. They are in the `kotlin` package (no
 - The `select` functions are `inline`, so a case block may leave through the usual jumps (P-31, golden `select_jumps`): `return` returns from the function around the `select`, `break` / `continue` / `break@label` act on the loops around it, and `return@onReceive` ends just that case. Go's `break` inside a `select` would leave only the `select`, so the generated loop gets a label (`break loop`) exactly when a case breaks it, and `return@onReceive` is `break _sel1` of a labelled `select`; an unlabelled `break` is never written directly inside a case. Inside a `try` of a case the same jumps work (S4-02).
 - A `select` in a `while (true)` loop is the usual way to wait for several channels; end it with `break` in the case that sees the channel close (`onReceiveOk(ch) { v, ok -> if (!ok) break … }`).
 
+### Concurrency (Go-native) (P-99, [ADR-0039](adr/0039-go-native-concurrency-dsl.md))
+
+Goroutines, channels, `select` and `context.Context` are Go itself, so they are the first way to write concurrent gokotlin; [coroutines](#coroutines-overview-s7-adr-0029) are the second track for Kotlin developers and ported kotlinx code. The primitives are in the `kotlin` package and need no import ([`go { }`, `defer { }`](#interop-intrinsics-s5-05), [`Chan` and `select`](#channels-and-select-s5-06)); the stubs of `context`, `sync`, `sync/atomic` and `time` are bound on `import go.<pkg>`. `import gokotlin.concurrent.*` adds a small all-inline layer (a compiler-shipped extension, [ADR-0038](adr/0038-stdlib-ext-sources.md), `stdlib/ext/concurrent/Concurrent.kt`) that compiles to what a Go developer writes by hand. A project without the import is not affected.
+
+```kotlin
+import go.context.Context
+import gokotlin.concurrent.*
+
+fun fetchAll(ctx: Context, urls: List<String>): List<String> {
+    val results = Chan<String>(urls.size)
+    group(ctx) { gctx ->                                     // g := rt.NewGroup(ctx); gctx := g.Context()
+        for (u in urls) go { results.send(fetch(gctx, u)) }  // g.Go(func() { ... })
+    }                                                        // g.Wait(): waits, then throws the first failure
+    results.close()
+    val answers = mutableListOf<String>()
+    for (r in results) answers.add(r)
+    return answers
+}
+
+fun main() {
+    val (ctx, cancel) = background().withTimeout(2.seconds)  // ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+    defer { cancel() }
+    select {
+        onDone(ctx) { println("timed out") }                  // case <-ctx.Done():
+        onAfter(100.milliseconds) { println("quiet") }        // case <-time.After(100 * time.Millisecond):
+    }
+}
+```
+
+| Kotlin | Go |
+|---|---|
+| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second` (a `go.time.Duration`) |
+| `background()`, `todo()` | `context.Background()`, `context.TODO()` |
+| `val (ctx, cancel) = parent.withCancel()`, `.withTimeout(d)`, `.withDeadline(t)` | `ctx, cancel := context.WithCancel(parent)`, `WithTimeout(parent, d)`, `WithDeadline(parent, t)` |
+| `parent.withValue(key, value)` | `context.WithValue(parent, key, value)` |
+| `group(ctx) { gctx -> go { } }` | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()` |
+| `group { go { } }` | the same with `context.Background()` |
+| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select` | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:` |
+| `ticker(d)` | `time.NewTicker(d)` (stop it with `defer { t.stop() }`) |
+| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }` | `Lock()`, a func literal with `defer Unlock()`; `RLock()` / `RUnlock()` |
+| `once.doOnce { }` | `once.Do(func() { })` |
+| `wg.go { }` (`go.sync.WaitGroup`, the stub's `Go`) | `wg.Go(func() { })` (Go 1.25+) |
+| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>` | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]` |
+
+- **`ctx` is explicit.** A function that waits or calls a Go library takes `ctx: Context` first, as in Go. `go.context.Context` is the bound `context.Context`; `group(ctx) { gctx -> }` hands the context of the group to the block, pass `gctx` to the Go calls inside.
+- **A bare `go { }` is Go's `go`:** an exception that nothing catches in it ends the process. `group` is the structured form: every goroutine is recovered, the **first** failure (a Kotlin exception, a Go runtime panic as its Kotlin exception, a Go `error` that a stub call threw as `GoError`) is kept and cancels `gctx`, so the sibling's Go calls that have `gctx` return early (an HTTP request returns with an error, `onDone(gctx)` fires); the group waits for **all** goroutines and then throws the stored exception, the same object, in the caller (`try` / `catch` around `group` sees it). Later failures are dropped. After the end the group's context is cancelled.
+- **`go { }` inside `group { }` is the group's goroutine** (a member of the block's receiver `Group`, chosen before the top-level `go`); the raw goroutine, not waited for and not recovered, is `kotlin.go { }`. The one `rt` type of the DSL is `rt.Group` (about 30 lines, `rt/group.go`, errgroup semantics, `-race` tested); nothing else of the DSL emits an `rt` call.
+- **`onDone`, `onAfter`, `onTick` are `select` cases** like `onReceive`: they are read in place, and the jump rules of P-31 hold in them (`break`, `continue`, `return`, `return@onDone`). A `select` whose cases all `return` leaves Go's `vet` with "unreachable code" after it (Go knows the `select` terminates; Kotlin needs the `return`): assign to a variable in the cases and return after the `select`.
+- **Arguments of a case** are evaluated once when the `select` is reached (Go's rule): a case argument that needs a temporary (`onAfter((n * 10).milliseconds)`) gets it declared in a block before the `select`.
+- **Errors of a context.** `ctx.err()` of the stub throws a `GoError` (`context canceled`, `context deadline exceeded`) when the context is done and returns when it is not: `try { ctx.err() } catch (e: GoError) { }` (Q440).
+- **Names.** `seconds` and the other durations are also in `gokotlin.http`; importing both with `*` makes `5.seconds` ambiguous, an explicit import resolves it. `background()` is also in `go.context` (nullable result): import one of the two. `withLock` on `go.sync.Mutex` / `RWMutex` is the DSL; `kotlinx.coroutines.sync.Mutex.withLock` is the other track's.
+- **Gate.** Every construct has a golden case run under `-race` (`concurrent_context`, `concurrent_select`, `concurrent_sync`, `concurrent_group`, `concurrent_coroutine_interop`) and the e2e project `concurrent_fanout` (an HTTP fan-out against an `httptest` server: `group`, a deadline, a failing shard cancelling its sibling's request) under `go test -race`.
+- **Calling suspend code from a goroutine (P-100).** `runSuspending(gctx) { api.fetchUser(id) }` calls the suspend block with the Go context `gctx`: `func(ctx context.Context) User { return FetchUser(ctx, id) }(gctx)`. The block is `suspend () -> T` and scope-less (no `rt.Scope`, no `rt.RunBlocking`; use `coroutineScope { }` inside for `launch` / `async`). The deadline and the first-failure cancellation of the group reach `delay` and the Go calls given `goContext()` in the suspend code, and an exception of it is thrown by the call, so `group` rethrows it. It is the pair of `goContext()` (suspend to Go). `runBlocking` starts a new root from `context.Background()` and loses the caller's cancellation: do not use it from goroutine code. Golden `concurrent_suspend_bridge` (`-race`).
+- **Both tracks together.** `ch.asGo()` / `chan.asChannel()` are the identity (a `Channel` is the same Go `chan`), so a coroutine can feed a group of goroutines and the other way round (golden `concurrent_coroutine_interop`).
+
 ### Coroutines: overview (S7, [ADR-0029](adr/0029-coroutines-on-goroutines.md))
 
-Coroutines are **goroutines with structured scopes**: a `suspend` function is a blocking Go function that takes the `context.Context` first, `launch` / `async` start a goroutine in a scope, cancellation is the cancellation of the context, and the blocking operations (`delay`, `join`, `await`, `Channel.send` / `receive`, `Mutex.lock`'s waiting excepted) wake up when it is cancelled. There is no state machine, no dispatcher and no `Continuation`. The API is the `kotlinx.coroutines` names, written in our own stdlib (`import kotlinx.coroutines.*`, `kotlinx.coroutines.channels.*`, `kotlinx.coroutines.flow.*`, `kotlinx.coroutines.sync.*`).
+This is the **Kotlin track**: the Go-native way ([Concurrency (Go-native)](#concurrency-go-native-p-99-adr-0039)) comes first, coroutines are for Kotlin developers and ported kotlinx code. Coroutines are **goroutines with structured scopes**: a `suspend` function is a blocking Go function that takes the `context.Context` first, `launch` / `async` start a goroutine in a scope, cancellation is the cancellation of the context, and the blocking operations (`delay`, `join`, `await`, `Channel.send` / `receive`, `Mutex.lock`'s waiting excepted) wake up when it is cancelled. There is no state machine, no dispatcher and no `Continuation`. The API is the `kotlinx.coroutines` names, written in our own stdlib (`import kotlinx.coroutines.*`, `kotlinx.coroutines.channels.*`, `kotlinx.coroutines.flow.*`, `kotlinx.coroutines.sync.*`).
 
 ```kotlin
 suspend fun fetch(url: String): String { … goContext() … }
@@ -1320,6 +1375,7 @@ fun main() = runBlocking {
 
 | You want | Use | Details |
 |---|---|---|
+| **Go-native first:** goroutines, a deadline that reaches Go libraries, `select` on a context, the first failure of a group | `go { }`, `group(ctx) { }`, `background().withTimeout(d)`, `select { onDone(ctx) { } }`, `Chan<T>` | [Concurrency (Go-native)](#concurrency-go-native-p-99-adr-0039) |
 | a function that waits | `suspend fun`, `runBlocking` as the bridge from `main` | [`suspend` and `runBlocking`](#coroutines-suspend-and-runblocking-p-27-adr-0029) |
 | concurrent work, a result | `coroutineScope { async { … } }`, `awaitAll`; `launch` for no result; `supervisorScope` when a failure must not cancel the siblings | [scopes](#coroutines-scopes-launch-async-exceptions-p-28-adr-0029) |
 | give up, wait | `delay`, `withTimeout` / `withTimeoutOrNull`, `job.cancel()`, `isActive` / `ensureActive()` in a loop | [cancellation](#coroutines-cancellation-delay-timeouts-p-29-adr-0029) |
@@ -1368,7 +1424,7 @@ func main() {
 
 - A suspend function that never uses its context has the parameter anyway (a Go parameter may be unused, so `go vet` is quiet).
 - The name `ctx` (and `context`, the Go package) is reserved: a parameter, local or lambda parameter of that name in a suspend function is renamed (`ctx_`, `context_`).
-- Calling a suspend function from a function that is not suspend is an error of the Kotlin frontend (`Suspend function 'f' can only be called from a coroutine or another suspend function`); `runBlocking` is the bridge.
+- Calling a suspend function from a function that is not suspend is an error of the Kotlin frontend (`Suspend function 'f' can only be called from a coroutine or another suspend function`); `runBlocking` is the bridge from `main`; from goroutine code that has a `Context`, use `runSuspending(ctx) { }` of `gokotlin.concurrent`, which keeps the caller's cancellation ([Concurrency (Go-native)](#concurrency-go-native-p-99-adr-0039)).
 - Not supported (a diagnostic at the position, golden `suspend_unsupported`): a callable reference to a suspend function (`::f`; write the lambda `{ f(it) }`), a `suspend operator fun` (`plus`, `invoke`, `iterator`, ...: the conventions call it without a context; the frontend already rejects the delegate operators `getValue` / `setValue` as suspend), and the SAM conversion of a lambda to a `fun interface` whose method is suspend (write an `object : I { override suspend fun ... }`).
 - A suspend member of a class that a `Box<*>` star projection reaches is not part of the erased interface (it needs a context), so it cannot be called through the star projection.
 

@@ -1,0 +1,176 @@
+// gokt-ext-go: context sync sync/atomic time
+//
+// P-99 (ADR-0039): the Go-native concurrency DSL. A compiler-shipped extension source (ADR-0038): analysed next to the binding stubs of the Go packages above
+// when a program imports `gokotlin.concurrent`. It adds to what `kotlin` already has without an import (`go { }`, `defer { }`, `Chan<T>`, `select { }`) and to
+// the stubs of `context`, `sync`, `sync/atomic` and `time`: durations, context constructors that do not need `!!`, locks with a block, `group(ctx) { }`, and
+// the select cases `onDone`, `onAfter` and `onTick`. Everything is `inline` or a declaration of a Go function (`external`, as the binding stubs write them), so
+// it emits no Go of its own.
+@file:Suppress("NOTHING_TO_INLINE", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "NON_MEMBER_FUNCTION_NO_BODY")
+
+package gokotlin.concurrent
+
+import go.context.CancelFunc
+import go.context.Context
+import go.sync.Mutex
+import go.sync.Once
+import go.sync.RWMutex
+import go.time.Duration
+import go.time.Ticker
+import gokotlin.GoName
+
+// ---- durations (`2.seconds` is `2 * time.Second`)
+
+inline val Int.nanoseconds: Duration get() = go.time.Nanosecond * this
+inline val Int.microseconds: Duration get() = go.time.Microsecond * this
+inline val Int.milliseconds: Duration get() = go.time.Millisecond * this
+inline val Int.seconds: Duration get() = go.time.Second * this
+inline val Int.minutes: Duration get() = go.time.Minute * this
+inline val Int.hours: Duration get() = go.time.Hour * this
+inline val Long.nanoseconds: Duration get() = go.time.Nanosecond * this
+inline val Long.microseconds: Duration get() = go.time.Microsecond * this
+inline val Long.milliseconds: Duration get() = go.time.Millisecond * this
+inline val Long.seconds: Duration get() = go.time.Second * this
+inline val Long.minutes: Duration get() = go.time.Minute * this
+inline val Long.hours: Duration get() = go.time.Hour * this
+
+// ---- context: the functions of package context with a non-null Context, and the constructors as extensions of the parent
+
+/** `context.Background()`. */
+@GoName(name = "Background", pkg = "context", results = 1)
+external fun background(): Context
+
+/** `context.TODO()`. */
+@GoName(name = "TODO", pkg = "context", results = 1)
+external fun todo(): Context
+
+@GoName(name = "WithCancel", pkg = "context", results = 2)
+external fun contextWithCancel(parent: Context): Pair<Context, CancelFunc>
+
+@GoName(name = "WithTimeout", pkg = "context", results = 2)
+external fun contextWithTimeout(parent: Context, timeout: Duration): Pair<Context, CancelFunc>
+
+@GoName(name = "WithDeadline", pkg = "context", results = 2, params = ",val")
+external fun contextWithDeadline(parent: Context, deadline: go.time.Time): Pair<Context, CancelFunc>
+
+@GoName(name = "WithValue", pkg = "context", results = 1)
+external fun contextWithValue(parent: Context, key: Any?, value: Any?): Context
+
+/** `ctx, cancel := context.WithCancel(parent)`: `val (ctx, cancel) = parent.withCancel()`; call `cancel` (usually `defer { cancel() }`). */
+inline fun Context.withCancel(): Pair<Context, CancelFunc> = contextWithCancel(this)
+
+/** `ctx, cancel := context.WithTimeout(parent, d)`. */
+inline fun Context.withTimeout(timeout: Duration): Pair<Context, CancelFunc> = contextWithTimeout(this, timeout)
+
+/** `ctx, cancel := context.WithDeadline(parent, t)`. */
+inline fun Context.withDeadline(deadline: go.time.Time): Pair<Context, CancelFunc> = contextWithDeadline(this, deadline)
+
+/** `context.WithValue(parent, key, value)`. */
+inline fun Context.withValue(key: Any?, value: Any?): Context = contextWithValue(this, key, value)
+
+// ---- locks
+
+/** `mu.Lock()`, then [block], then `mu.Unlock()` on every way out (also a thrown exception). */
+inline fun <T> Mutex.withLock(block: () -> T): T {
+    lock()
+    try {
+        return block()
+    } finally {
+        unlock()
+    }
+}
+
+/** The write lock of a `sync.RWMutex`: `Lock()` ... `Unlock()`. */
+inline fun <T> RWMutex.withLock(block: () -> T): T {
+    lock()
+    try {
+        return block()
+    } finally {
+        unlock()
+    }
+}
+
+/** The read lock of a `sync.RWMutex`: `RLock()` ... `RUnlock()`. */
+inline fun <T> RWMutex.withRLock(block: () -> T): T {
+    rLock()
+    try {
+        return block()
+    } finally {
+        rUnlock()
+    }
+}
+
+/** `once.Do(f)`: [block] runs the first time only, however many goroutines call it. */
+inline fun Once.doOnce(noinline block: () -> Unit) = `do`(block)
+
+// ---- atomics: the types of package sync/atomic under shorter names
+
+typealias AtomicLong = go.sync.atomic.Int64
+typealias AtomicBoolean = go.sync.atomic.Bool
+typealias AtomicRef<T> = go.sync.atomic.Pointer<T>
+
+// ---- ticker
+
+/** `time.NewTicker(period)`: stop it with `defer { ticker.stop() }`, wait for it with `onTick(ticker)` in a `select`. */
+@GoName(name = "NewTicker", pkg = "time", results = 1)
+external fun ticker(period: Duration): Ticker
+
+// ---- group
+
+/**
+ * A goroutine group (`rt.Group`, ADR-0039): the semantics of errgroup for Kotlin exceptions. [go] starts a goroutine of the group, the first exception
+ * (also a Go error that a call threw as a `GoError`) cancels [context] and is thrown again by the end of `group { }`.
+ */
+@GoName(name = "Group", pkg = "github.com/CaspianVahagn/gokotlin/rt")
+external class Group {
+    /** `g.Go(func() { ... })`: a goroutine of the group; an exception that it does not catch is the failure of the group. */
+    @GoName(name = "Go", recv = "pointer")
+    fun go(block: () -> Unit)
+
+    /** The context of the group: cancelled by the first failure, when the group ends, or when its parent is. Hand it to the calls of the goroutines. */
+    @GoName(name = "Context", recv = "pointer", results = 1)
+    fun context(): Context
+
+    @GoName(name = "Wait", recv = "pointer")
+    fun wait()
+}
+
+@GoName(name = "NewGroup", pkg = "github.com/CaspianVahagn/gokotlin/rt", results = 1)
+external fun newGroup(parent: Context): Group
+
+/**
+ * `group(ctx) { gctx -> go { ... } }`: runs the block, whose `go { }` starts goroutines of the group, then waits for all of them. The first goroutine that fails
+ * cancels `gctx` (the other goroutines see it in the Go libraries they call and in `onDone(gctx)`) and its exception is thrown after the wait.
+ */
+inline fun group(ctx: Context, block: Group.(Context) -> Unit) {
+    val g = newGroup(ctx)
+    val gctx = g.context()
+    g.block(gctx)
+    g.wait()
+}
+
+/** `group(background()) { }`: structured joining and the first failure, without a context of the caller. */
+inline fun group(block: Group.() -> Unit) {
+    val g = newGroup(background())
+    g.block()
+    g.wait()
+}
+
+// ---- select cases: read by the compiler like the members of SelectScope (the Go `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`)
+
+/** `case <-ctx.Done():`: [block] runs when [ctx] is cancelled or its deadline passed. Without a body, like the members of `SelectScope`: the compiler reads the call in place. */
+inline fun SelectScope.onDone(ctx: Context, block: () -> Unit): Unit
+
+/** `case <-time.After(d):`: [block] runs when [d] has passed. */
+inline fun SelectScope.onAfter(d: Duration, block: () -> Unit): Unit
+
+/** `case <-ticker.C:`: [block] runs at every tick of [ticker]. */
+inline fun SelectScope.onTick(ticker: Ticker, block: () -> Unit): Unit
+
+// ---- bridge into suspend code (P-100)
+
+/**
+ * Calls the suspend [block] with [ctx] as the Go context of the suspend calls in it (`api.FetchUser(gctx, id)`), so that the deadline and the first-failure
+ * cancellation of a `group` reach the suspend code and its exceptions reach the group. The scope-less bridge: no coroutine scope is started (write
+ * `coroutineScope { }` in the block for `launch` / `async`). The opposite direction of `goContext()`.
+ */
+inline fun <T> runSuspending(ctx: Context, noinline block: suspend () -> T): T = gokotlin.internal.callSuspending(ctx, block)

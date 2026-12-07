@@ -1936,24 +1936,41 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 ?: run { unsupported(c, "`select` with something other than a lambda literal: the Go `select` is written in place (S5-06)"); return null }
             val body = lambda.function.body as? IrBlockBody ?: run { unsupported(lambda, "`select` without a block body"); return null }
             // a Go `break` in a case leaves the select: a jump to a loop around it is labelled (P-31)
-            val select = within(c) { selectClauses(c, lambda, body, p) } ?: return null
-            return if (labels.selectUsed(c)) Labeled(labels.selectFor(c), select, p) else select
+            val before = ArrayList<GoStmt>()
+            val select = within(c) { selectClauses(c, lambda, body, p, before) } ?: return null
+            val stmt = if (labels.selectUsed(c)) Labeled(labels.selectFor(c), select, p) else select
+            return if (before.isEmpty()) stmt else Block(before + stmt, p)
         }
 
         /** `select { }` or one of the case calls of [SelectScope]: the calls whose lambdas are read in place (P-31). */
         private fun isSelectPart(c: IrCall): Boolean =
-            kotlinFunction(c) == "select" || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope"
+            kotlinFunction(c) == "select" || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" || selectCaseExtension(c.symbol.owner) != null
 
-        private fun selectClauses(c: IrCall, lambda: IrFunctionExpression, body: IrBlockBody, p: SourcePos?): GoStmt? {
+        /**
+         * The case functions of `gokotlin.concurrent` (P-99, ADR-0039): extensions of `SelectScope` that are read in place like its members, `onDone(ctx)` is
+         * `case <-ctx.Done():`, `onAfter(d)` is `case <-time.After(d):`, `onTick(ticker)` is `case <-ticker.C:`. Their Kotlin bodies are never run.
+         */
+        private fun selectCaseExtension(f: IrSimpleFunction): String? {
+            if ((f.parent as? IrPackageFragment)?.packageFqName?.asString() != "gokotlin.concurrent") return null
+            val name = f.name.asString()
+            if (name != "onDone" && name != "onAfter" && name != "onTick") return null
+            val receiver = f.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.type?.classFqName?.asString()
+            return name.takeIf { receiver == "kotlin.SelectScope" }
+        }
+
+        private fun selectClauses(c: IrCall, lambda: IrFunctionExpression, body: IrBlockBody, p: SourcePos?, before: MutableList<GoStmt>): GoStmt? {
             val scope = lambda.function.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.symbol
             val clauses = ArrayList<CommClause>()
             var failed = false
             var seenDefault = false
             for (s in body.statements) {
+                // the temporaries of an inlined argument of a case (`onAfter((n * 10).milliseconds)`): Go evaluates the channels and values of all cases once, when the `select`
+                // is reached, so the variable is declared before the `select` (P-99)
+                if (s is IrVariable) { statement(s, before); continue }
                 val call = (s as? IrCall) ?: ((s as? IrTypeOperatorCall)?.takeIf { it.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT }?.argument as? IrCall)
                 val owner = call?.symbol?.owner
-                val isCase = owner != null && (owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" && (call.arguments[0] as? IrGetValue)?.symbol == scope
-                if (!isCase) { unsupported(s, "${describe(s)} in a `select` block (only onReceive, onReceiveOk, onSend and default are allowed, S5-06)"); failed = true; continue }
+                val isCase = owner != null && ((owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" || selectCaseExtension(owner) != null) && (call.arguments[0] as? IrGetValue)?.symbol == scope
+                if (!isCase) { unsupported(s, "${describe(s)} in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)"); failed = true; continue }
                 val name = owner.name.asString()
                 val block = call.arguments.last() as? IrFunctionExpression
                 if (block == null) { unsupported(call, "`$name` with something other than a lambda literal as its block (S5-06)"); failed = true; continue }
@@ -1965,8 +1982,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     caseBody(fn)?.let { clauses += CommClause(null, it) } ?: run { failed = true }
                     continue
                 }
-                val chan = expr(call.arguments[1] ?: continue) ?: run { failed = true; null } ?: continue
                 val cp = pos(call)
+                val chan = (if (selectCaseExtension(owner) != null) caseChannel(name, call.arguments[1] ?: continue, cp) else expr(call.arguments[1] ?: continue)) ?: run { failed = true; null } ?: continue
                 val comm: GoStmt = when (name) {
                     "onSend" -> Send(chan, exprAs(call.arguments[2]!!, call.typeArguments.first()!!) ?: run { failed = true; null } ?: continue, cp)
                     "onReceive", "onReceiveOk" -> {
@@ -1976,11 +1993,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                         if (bound.all { it.name == "_" }) ExprStmt(Unary("<-", chan, cp), cp)
                         else Assign(bound, ":=", listOf(Unary("<-", chan, cp)), cp)
                     }
+                    // P-99: the cases of gokotlin.concurrent receive a value that nobody reads (a `struct{}` or a time)
+                    "onDone", "onAfter", "onTick" -> ExprStmt(Unary("<-", chan, cp), cp)
                     else -> { unsupported(call, "select case $name"); failed = true; continue }
                 }
                 caseBody(fn)?.let { clauses += CommClause(comm, it) } ?: run { failed = true }
             }
             return if (failed) null else Select(clauses, p)
+        }
+
+        /** The channel of a case of gokotlin.concurrent: `ctx.Done()`, `time.After(d)` or `ticker.C`; [arg] is the Kotlin argument of the case. */
+        private fun caseChannel(name: String, arg: IrExpression, p: SourcePos?): GoExpr? {
+            val value = expr(arg) ?: return null
+            return when (name) {
+                "onDone" -> Call(Selector(value, "Done", p), emptyList(), pos = p)
+                "onAfter" -> Call(Selector(Ident(imports.use("time"), p), "After", p), listOf(value), pos = p)
+                else -> Selector(value, "C", p)
+            }
         }
 
         /** The statements of a case's lambda in the function around it; null when something in it was reported. */
