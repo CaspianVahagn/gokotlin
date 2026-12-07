@@ -52,12 +52,16 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
             host.unsupported(f, "member ${f.name} implements the Go method ${stub.name} whose signature has a type that no conversion handles yet (S5-08 follow-up)"); return null
         }
         if (sig.variadic && stub.params.lastOrNull().orEmpty().isNotEmpty()) { host.unsupported(f, "variadic Go method ${stub.name} with a conversion of its parameters"); return null }
+        // P-104: a defined Go type in the signature of the interface method (`tea.Cmd`) is written as that type, the member keeps the plain Kotlin one
+        val m = GoImplements.stubFunction(f)
+        val paramTypes = m?.parameters?.filter { it.kind == IrParameterKind.Regular }?.map { it.type }.orEmpty()
+        val resultNamed = if (m == null) emptyList() else GoImplements.resultTypes(m, stub)
         val params = ArrayList<Param>()
         val args = ArrayList<GoExpr>()
         for ((i, p) in sig.params.withIndex()) {
             val token = stub.params.getOrNull(i).orEmpty()
             val name = p.name ?: "p$i"
-            params += Param(name, goFrom(f, p.type, token) ?: return null)
+            params += Param(name, (named(paramTypes.getOrNull(i)) ?: goFrom(f, p.type, token)) ?: return null)
             args += toKotlin(Ident(name, at), token, p.type, at) ?: return null
         }
         val target: GoExpr = if (viaSelf) selfRead(Ident(recv, at), at) else Ident(recv, at)
@@ -65,7 +69,7 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
 
         // the values of the member, as Go's types and as the Go expressions that read them from [value]
         val valueTypes = valueTypes(f, stub)
-        val goResults = valueTypes.mapIndexed { i, t -> goFrom(f, host.goType(f, t) ?: return null, stub.returns.getOrNull(i).orEmpty()) ?: return null }
+        val goResults = valueTypes.mapIndexed { i, t -> (named(resultNamed.getOrNull(i)) ?: goFrom(f, host.goType(f, t) ?: return null, stub.returns.getOrNull(i).orEmpty())) ?: return null }
         fun converted(v: GoExpr, i: Int): GoExpr = toGo(v, stub.returns.getOrNull(i).orEmpty(), at)
         val results = goResults.map { Param(null, it) } + if (stub.error) listOf(Param(null, GoType.Named(null, "error"))) else emptyList()
 
@@ -89,6 +93,9 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         }
         return FuncDecl(Receiver(recv, self), stub.name, sig = Signature(params, results, sig.variadic), body = Block(body, at), pos = at)
     }
+
+    /** The defined Go type (`tea.Cmd`) that the interface method's Kotlin type [t] stands for, or null. */
+    private fun named(t: IrType?): GoType? = t?.let { GoImplements.namedType(it) }?.let { GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name) }
 
     /** The Kotlin types of the values of the Go method: the result of the member, or the arguments of its `Pair` / `Triple`. */
     private fun valueTypes(f: IrSimpleFunction, stub: GoStub): List<IrType> = when (stub.results) {

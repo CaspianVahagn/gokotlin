@@ -5,9 +5,12 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.isEffectivelyExternal
@@ -35,6 +38,9 @@ class GoStub(
     /** The package clause name of [pkg] when it is not what the import path suggests (`tea` for `charm.land/bubbletea/v2`, P-103); empty otherwise. */
     val pkgName: String = "",
 ) {
+    /** A defined Go type that a stub names (`@GoNamedType`): import path, name, package clause name (empty when the path suggests it). */
+    class NamedType(val pkg: String, val name: String, val pkgName: String)
+
     companion object {
         private const val GO_NAME = "gokotlin.GoName"
 
@@ -113,6 +119,41 @@ object GoImplements {
      * True when the Kotlin member already has the Go signature: no `error` to return, no conversion, at most one result. Its Go name is the Go name then and
      * no wrapper is written (`Len() int` of `sort.Interface`).
      */
+    /**
+     * The interface method of a binding stub that [f] overrides (or [f] itself when it is one), with its Kotlin types: they carry `@GoNamedType` where the Go method
+     * names a defined func / map / slice type (`tea.Cmd`, P-104); null when [f] overrides no Go interface method.
+     */
+    fun stubFunction(f: IrSimpleFunction): IrSimpleFunction? {
+        val parent = f.parent as? IrClass
+        if (parent != null && GoStub.isStubClass(parent) && GoStub.isInterface(parent) && GoStub.of(f)?.recv == "interface") return f
+        for (o in f.overriddenSymbols) stubFunction(o.owner)?.let { return it }
+        return null
+    }
+
+    /** The Go type that the type annotation `@GoNamedType` of [t] names (`tea.Cmd` for the alias `Cmd`), or null. */
+    fun namedType(t: org.jetbrains.kotlin.ir.types.IrType): GoStub.NamedType? {
+        val ann = t.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoNamedType" } ?: return null
+        fun str(name: String) = (GoStub.argument(ann, name) as? String).orEmpty()
+        return GoStub.NamedType(str("pkg"), str("name"), str("pkgName")).takeIf { it.pkg.isNotEmpty() && it.name.isNotEmpty() }
+    }
+
+    /** The types of the values of the Go method [m] (one result, or the arguments of the `Pair` / `Triple` of several), as Kotlin's types. */
+    fun resultTypes(m: IrSimpleFunction, stub: GoStub): List<org.jetbrains.kotlin.ir.types.IrType> = when (stub.results) {
+        0 -> emptyList()
+        1 -> listOf(m.returnType)
+        else -> (m.returnType as? IrSimpleType)?.arguments?.mapNotNull { (it as? IrTypeProjection)?.type }.orEmpty()
+    }
+
+    /** True when a parameter or a value of the Go interface method [f] is a defined Go func / map / slice type: the Go method then has that type in its signature (P-104). */
+    fun hasNamedType(f: IrSimpleFunction): Boolean {
+        val m = stubFunction(f) ?: return false
+        val stub = GoStub.of(m) ?: return false
+        return m.parameters.any { it.kind == IrParameterKind.Regular && namedType(it.type) != null } || resultTypes(m, stub).any { namedType(it) != null }
+    }
+
+    /** [isDirect] of the stub, and no defined Go type in the signature of the interface method that [f] is or overrides: such a member has a wrapper that writes the type (P-104). */
+    fun isDirect(f: IrSimpleFunction, stub: GoStub): Boolean = isDirect(stub) && !hasNamedType(f)
+
     fun isDirect(stub: GoStub): Boolean = !stub.error && stub.results <= 1 && stub.params.all { it.isEmpty() } && stub.returns.all { it.isEmpty() }
 
     /** The Go interfaces (stub interfaces) among the direct supertypes of [c]. */

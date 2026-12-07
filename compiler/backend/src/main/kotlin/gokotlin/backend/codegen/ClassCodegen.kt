@@ -1401,7 +1401,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (c.modality != Modality.FINAL || TypeMapper.isOpenClass(c)) return false
         val reached = GoImplements.reachable(c, viaSuperclass = true)
         if (reached != GoImplements.reachable(c)) return false
-        return reached.all { iface -> iface.declarations.filterIsInstance<IrSimpleFunction>().mapNotNull { GoStub.of(it)?.takeIf { s -> s.recv == "interface" } }.all { GoImplements.isDirect(it) } }
+        return reached.all { iface -> iface.declarations.filterIsInstance<IrSimpleFunction>().mapNotNull { GoStub.of(it)?.takeIf { s -> s.recv == "interface" } }.all { GoImplements.isDirect(it) } && iface.declarations.filterIsInstance<IrSimpleFunction>().none { GoImplements.hasNamedType(it) } }
     }
 
     private fun supported(c: IrClass): Boolean {
@@ -1448,11 +1448,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
         // the method that Go calls, next to the member (S5-08): written after the members of the class
         // the member of the Kotlin supertype has its exported Go name (`Write`, its own signature), which the wrapper of the Go interface would have to share
-        if (goMethod != null && !GoImplements.isDirect(goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
+        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
             host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
         }
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
-        if (goMethod != null && !GoImplements.isDirect(goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
+        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)

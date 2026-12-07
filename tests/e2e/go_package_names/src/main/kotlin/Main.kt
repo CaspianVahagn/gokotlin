@@ -14,6 +14,23 @@ class Twos : Ticker {
     }
 }
 
+// P-104: a class that implements a Go interface with a defined func type (`Cmd`) in its methods; `null` is the nil command
+class Counter(var n: Int) : Program {
+    override fun init(): Cmd = { newMsg("start")!! }
+    override fun update(msg: Msg): Pair<Program?, Cmd?> {
+        n++
+        return if (n < 3) Pair(this, null) else Pair(this, { quit()!! })
+    }
+    override fun show(): String = "n=" + n
+}
+
+// a nil command is `null`: the stub types the result of `Init` and the second value of `Update` as `Cmd?`
+class Idle : Program {
+    override fun init(): Cmd? = null
+    override fun update(msg: Msg): Pair<Program?, Cmd?> = Pair(this, { msg })
+    override fun show(): String = "idle"
+}
+
 fun main() {
     println(render(Greeting("go")))
     println(render(newBanner("banner")!!))
@@ -24,4 +41,6 @@ fun main() {
     println(count(step))
     val model: Model = newBanner("typed")!!
     println(model.view())
+    println(drive(Counter(0), newMsg("a")!!, newMsg("b")!!, newMsg("c")!!))
+    println(drive(Idle(), newMsg("x")!!))
 }

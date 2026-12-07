@@ -26,8 +26,8 @@ Q445 and Q448 hold the evidence and the error messages.
 The huh path implements `huh.Theme` (an interface method with plain types) and never overrides a method with `tea.Cmd`; not needed by P-109. Standalone; dependency of P-109.
 
 ## Completion note
-- Date:
-- Summary:
-- Deviations from ticket/spec (+ ADR link):
-- Findings / open questions added to docs/open-questions.md:
-- Verification:
+- Date: 2026-12-07
+- Summary: a member that overrides a Go interface method whose Go types name a defined func / map / slice type (`@GoNamedType` on the stub's Kotlin type) is no longer "direct": it gets the wrapper, whose Go signature uses the named type (`func (a *App) Init() tea.Cmd`, `Update(msg *tui.Msg) (tui.Program, tui.Cmd)`; `GoImplements.stubFunction` / `namedType` / `hasNamedType`, `isDirect(f, stub)` used by `GoNames`, `ClassCodegen`, and `GoInterfaces.wrapper`). The member keeps the Kotlin types (`init_`, `update`); the wrapper's `return` assigns the func to the named type. Nil side (Q448): the stubs already write `Cmd?` for interface results and `Pair` members, so `null` is the nil command and a lambda the command; the mismatch of `quit(): Msg?` against `() -> Msg` stays and is documented (`{ quit()!! }`). Test: e2e `go_package_names` (a `Program` interface with `Init() Cmd`, `Update(*Msg) (Program, Cmd)`; a lambda command, `::`-less `{ quit()!! }`, a `null` result in a direct and a pair position; Go drives them through the interface).
+- Deviations from ticket/spec (+ ADR link): no golden (a golden cannot import a local module and std has no such interface); the e2e project is the test. The `::quit` case from the ticket is not made to compile (decision recorded in Q448).
+- Findings / open questions added to docs/open-questions.md: Q445 resolved, Q448 decided.
+- Verification: `./gradlew :cli:installDist`; `e2eTest -Pcase=go_package_names`; `./gradlew check` (incl. 320 golden/debug cases and `launcherCheck`, `gokt/` unchanged); `./gradlew e2eTest` (13 passed); spike `tui` regenerated: `go vet` clean and `go build` ok without the `Cmd` patch.

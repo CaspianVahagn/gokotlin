@@ -4,3 +4,5 @@
 0
 15
 typed
+cmd:start <nil> <nil> cmd:quit n=3
+<nil> cmd:x idle
