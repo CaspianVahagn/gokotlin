@@ -14,6 +14,8 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.constructors
 import org.jetbrains.kotlin.ir.util.isEffectivelyExternal
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 
 /**
  * What the Go binding stubs (S5-04, `stdlib/src/gokotlin/GoName.kt`) say about a declaration: the `@gokotlin.GoName` of a function, method, property, constructor
@@ -153,6 +155,27 @@ object GoImplements {
 
     /** [isDirect] of the stub, and no defined Go type in the signature of the interface method that [f] is or overrides: such a member has a wrapper that writes the type (P-104). */
     fun isDirect(f: IrSimpleFunction, stub: GoStub): Boolean = isDirect(stub) && !hasNamedType(f)
+
+    /**
+     * P-113 (Q452): a member of a final class that implements a Go method with two or three results and no `error` (`Update(msg) (Model, Cmd)`) and returns the `Pair` / `Triple` is the
+     * Go method itself, with the results of Go: no `rt.Pair`, no wrapper (`return Pair(a, b)` is `return a, b`). Needs no conversion of the values, no `try` in the body (a `return` in
+     * its closure could not return several values), no `@Throws`, no suspend, nothing that overrides a member of the user's code. Kotlin callers get the `Pair` back (`rt.MakePair`).
+     */
+    fun directMulti(f: IrSimpleFunction, stub: GoStub): Boolean {
+        if (stub.results !in 2..3 || stub.error || stub.params.any { it.isNotEmpty() } || stub.returns.any { it.isNotEmpty() }) return false
+        val c = f.parent as? IrClass ?: return false
+        if ((c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT) || TypeMapper.isOpenClass(c) || c.typeParameters.isNotEmpty() || f.typeParameters.isNotEmpty() || f.isSuspend || f.isFakeOverride) return false
+        if (f.parameters.any { it.kind == IrParameterKind.ExtensionReceiver || it.varargElementType != null }) return false
+        if (f.annotations.any { it.type.classFqName?.asString() == "kotlin.Throws" }) return false
+        if (f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let { !GoStub.isStubClass(it) } == true }) return false
+        val body = f.body as? org.jetbrains.kotlin.ir.expressions.IrBlockBody ?: return false
+        var tries = false
+        body.acceptVoid(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+            override fun visitElement(element: org.jetbrains.kotlin.ir.IrElement) { if (!tries) element.acceptChildrenVoid(this) }
+            override fun visitTry(aTry: org.jetbrains.kotlin.ir.expressions.IrTry) { tries = true }
+        })
+        return !tries
+    }
 
     fun isDirect(stub: GoStub): Boolean = !stub.error && stub.results <= 1 && stub.params.all { it.isEmpty() } && stub.returns.all { it.isEmpty() }
 

@@ -1,5 +1,6 @@
 package gokotlin.backend.lower
 
+import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
@@ -172,7 +173,44 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         for (s in body.statements) { statement(s, out); if (terminates(s)) break }
         body.statements.clear()
         body.statements.addAll(out)
+        if (fn is IrSimpleFunction && GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true) returnInBranches(body)
         numberTemporaries(body)
+    }
+
+    /**
+     * P-113: `return if (c) Pair(a, b) else Pair(x, y)` of a member that is the Go method with several results was lowered to `val t; if (c) t = Pair(a, b) else t = Pair(x, y); return t`. The
+     * Go method returns the values, not the pair, so the `return` goes into the branches (`return a, b`) and the temporary is dropped. Only when the last two statements are that `when` and
+     * the `return` of the temporary, every branch ends in an assignment to it, and nothing else uses it.
+     */
+    private fun returnInBranches(body: IrBlockBody) {
+        val st = body.statements
+        if (st.size < 3) return
+        val ret = st.last() as? IrReturn ?: return
+        val v = ((ret.value as? IrGetValue)?.symbol?.owner as? IrVariable)?.takeIf { it.initializer == null && it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE } ?: return
+        val w = st[st.size - 2] as? IrWhen ?: return
+        var sets = 0
+        fun can(e: IrExpression): Boolean = when {
+            e is IrSetValue && e.symbol == v.symbol -> { sets++; true }
+            e is IrWhen -> e.branches.isNotEmpty() && e.branches.last() is IrElseBranch && e.branches.all { can(it.result) }
+            e is IrContainerExpression && e.statements.isNotEmpty() -> (e.statements.last() as? IrExpression)?.let(::can) == true
+            else -> false
+        }
+        if (!can(w)) return
+        var uses = 0
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == v.symbol) uses++ }
+        }, null)
+        if (uses != 1) return
+        fun convert(e: IrExpression): IrExpression = when (e) {
+            is IrSetValue -> IrReturnImpl(e.startOffset, e.endOffset, builtIns.nothingType, fn.symbol, e.value)
+            is IrWhen -> { for (b in e.branches) b.result = convert(b.result); e }
+            is IrContainerExpression -> { e.statements[e.statements.lastIndex] = convert(e.statements.last() as IrExpression); e }
+            else -> e
+        }
+        convert(w)
+        st.removeAt(st.size - 1)
+        st.remove(v)
     }
 
     /** Lambdas and local functions inside [body] are lowered as functions of their own (each recursion handles the literals nested deeper). */

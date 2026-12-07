@@ -13,6 +13,7 @@ import gokotlin.backend.codegen.GoCalls
 import gokotlin.backend.codegen.GoNaming
 import gokotlin.backend.codegen.PackageMap
 import gokotlin.backend.codegen.GoStub
+import gokotlin.backend.codegen.GoImplements
 import gokotlin.backend.codegen.IntrinsicCodegen
 import gokotlin.backend.codegen.IntrinsicException
 import gokotlin.backend.codegen.IntrinsicHoles
@@ -1088,12 +1089,37 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 constructorReturn(r, out)
                 return
             }
+            // P-113: the member that is the Go method with several results returns them as they are
+            if (target is IrSimpleFunction && GoImplements.stubMethod(target)?.let { GoImplements.directMulti(target, it) } == true) { multiReturn(r, target, out); return }
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
             if (TypeMapper.isNoResult(target.returnType) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
             val value = if (TypeMapper.isNoResult(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
             returnValue(r, value, out)
+        }
+
+        /**
+         * P-113: `return Pair(a, b)` of a [GoImplements.directMulti] member is `return a, b`; any other `Pair`-valued expression is unpacked through a temporary
+         * (`_t1 := f(); return _t1.First, _t1.Second`).
+         */
+        private fun multiReturn(r: IrReturn, target: IrSimpleFunction, out: MutableList<GoStmt>) {
+            val p = pos(r)
+            val types = (target.returnType as? IrSimpleType)?.arguments?.map { (it as? IrTypeProjection)?.type ?: run { unsupported(r, "a Pair result with a projection"); return } } ?: return
+            var v = r.value
+            while (v is IrTypeOperatorCall && v.operator == IrTypeOperator.IMPLICIT_CAST) v = v.argument
+            // `a to b` is `Pair(a, b)`
+            val args = ((v as? IrConstructorCall)?.takeIf { it.type.classFqName?.asString().let { n -> n == "kotlin.Pair" || n == "kotlin.Triple" } && it.arguments.size == types.size }
+                ?: (v as? IrCall)?.takeIf { types.size == 2 && it.arguments.size == 2 && it.symbol.owner.kotlinFqName.asString() == "kotlin.to" })?.arguments
+            if (args != null && args.all { it != null }) {
+                val values = args.mapIndexed { i, a -> exprAs(a!!, types[i]) ?: return }
+                out += Return(values, p)
+                return
+            }
+            val value = exprAs(r.value, target.returnType) ?: return
+            // a variable that holds the pair already (the result temporary of an `if`) is unpacked as it is
+            val tmp = (value as? Ident)?.name ?: freshTemp().also { out += Assign(listOf(Ident(it, p)), ":=", listOf(value), p) }
+            out += Return(types.indices.map { Selector(Ident(tmp, p), listOf("First", "Second", "Third")[it], p) }, p)
         }
 
         /** A `return` in a constructor: the constructor function returns the new object, an `init` function nothing; inside a `try` closure the closure is left first. */

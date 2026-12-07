@@ -1002,7 +1002,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val params = f.parameters.filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.ExtensionReceiver }.map { typeName(it.type) }
             // a member that implements a method of a Go interface (S5-08) has the exact Go name when its signature is the Go one; otherwise a wrapper has it
             val goMethod = GoImplements.stubMethod(f)
-            val wrapped = goMethod != null && !GoImplements.isDirect(f, goMethod)
+            val wrapped = goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod)
             val e = Entry(f, true, base, GoNameRules.withCase(base, exported && !wrapped), params)
             e.fixed = if (goMethod != null && !wrapped) goMethod.name else f.overriddenSymbols.firstNotNullOfOrNull { method(it.owner) }
             if (wrapped) wrapperNames += goMethod.name

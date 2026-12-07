@@ -1448,16 +1448,21 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
         // the method that Go calls, next to the member (S5-08): written after the members of the class
         // the member of the Kotlin supertype has its exported Go name (`Write`, its own signature), which the wrapper of the Go interface would have to share
-        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
+        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod) && f.overriddenSymbols.any { o -> (o.owner.parent as? IrClass)?.let(::isUserClass) == true && GoImplements.stubMethod(o.owner) == null }) {
             host.unsupported(f, "member ${f.name} overrides a member of a Kotlin supertype and the Go method ${goMethod.name}, which needs a wrapper of the Go signature: the Go name ${goMethod.name} cannot have both signatures (P-46: let the supertype implement the Go interface)"); return null
         }
         // an override of a member whose class has the wrapper needs none: the wrapper calls through `self` (P-46)
-        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
+        if (goMethod != null && !GoImplements.isDirect(f, goMethod) && !GoImplements.directMulti(f, goMethod) && !wrapperInherited(f)) wrappers += interfaces.wrapper(f, goMethod, recv, self, name, viaSelf = TypeMapper.isOpenClass(f.parent as IrClass)) ?: return null
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)
             wrappers += FuncDecl(Receiver(recv, self), name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(host.importPkg(Templates.RT), Selector(Ident(recv, at), bodyName, at), sig, at, f.isSuspend), pos = at)
             return FuncDecl(Receiver(recv, self), bodyName, sig = sig, body = host.functionBody(f, body), pos = at)
+        }
+        // P-113: the member is the Go method with several results
+        if (goMethod != null && GoImplements.directMulti(f, goMethod)) {
+            val direct = interfaces.directSignature(f, goMethod) ?: return null
+            return FuncDecl(Receiver(recv, self), name, sig = direct, body = host.functionBody(f, body), pos = host.pos(f))
         }
         return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f))
     }
@@ -1869,7 +1874,13 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (names.inCurrentPackage(callee)) return Call(Selector(receiver ?: return null, bodyName, p), args.args, args.ellipsis, pos = p)
             return GoThrows.rethrow(host.importPkg(Templates.RT), Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p), TypeMapper.isNoResult(callee.returnType), p, if (callee.isSuspend) host.signature(callee) else null)
         }
-        return Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
+        val goCall = Call(Selector(receiver ?: return null, name, p), args.args, args.ellipsis, pos = p)
+        // P-113: the member has the several results of the Go method; Kotlin code gets the `Pair` / `Triple` back
+        GoImplements.stubMethod(callee)?.takeIf { GoImplements.directMulti(callee, it) }?.let {
+            val values = (callee.returnType as? IrSimpleType)?.arguments?.map { a -> host.goType(c, (a as? IrTypeProjection)?.type ?: return null) ?: return null } ?: return null
+            return Call(Selector(Ident(host.importPkg(Templates.RT), p), if (values.size == 2) "MakePair" else "MakeTriple", p), listOf(goCall), targs = values, pos = p)
+        }
+        return goCall
     }
 
     // ------------------------------------------------------------ star projection (Q113, ADR-0021)

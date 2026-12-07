@@ -94,6 +94,17 @@ class GoInterfaces(private val host: ClassHost, private val selfRead: (GoExpr, g
         return FuncDecl(Receiver(recv, self), stub.name, sig = Signature(params, results, sig.variadic), body = Block(body, at), pos = at)
     }
 
+    /** P-113: the Go signature of [f], a [GoImplements.directMulti] member: the parameters and the results of the Go method (`(tea.Model, tea.Cmd)`). */
+    fun directSignature(f: IrSimpleFunction, stub: GoStub): Signature? {
+        val sig = host.signature(f)
+        val m = GoImplements.stubFunction(f)
+        val paramTypes = m?.parameters?.filter { it.kind == IrParameterKind.Regular }?.map { it.type }.orEmpty()
+        val resultNamed = if (m == null) emptyList() else GoImplements.resultTypes(m, stub)
+        val params = sig.params.mapIndexed { i, p -> Param(p.name ?: "p$i", named(paramTypes.getOrNull(i)) ?: p.type) }
+        val results = valueTypes(f, stub).mapIndexed { i, t -> Param(null, named(resultNamed.getOrNull(i)) ?: host.goType(f, t) ?: return null) }
+        return Signature(params, results, sig.variadic)
+    }
+
     /** The defined Go type (`tea.Cmd`) that the interface method's Kotlin type [t] stands for, or null. */
     private fun named(t: IrType?): GoType? = t?.let { GoImplements.namedType(it) }?.let { GoType.Named(host.importPkg(it.pkg, it.pkgName.ifEmpty { null }), it.name) }
 
