@@ -4946,6 +4946,12 @@ A named function, map or slice type that Kotlin sees as the plain Kotlin type be
 
 The generated Go writes a package with its real name, the one in its `package` clause, and not with the last element of its import path. `import go.charm.land.bubbletea.v2.*` gives `tea.Model` in the Go output, `gopkg.in/yaml.v3` gives `yaml.`, and `github.com/charmbracelet/ultraviolet` gives `uv.`. The import line itself stays the plain path, which Go resolves to the package name. An alias is written only when two packages of one file would get the same name (`rand` and `rand2`).
 
+## Defined func types in implemented interfaces
+
+[Section titled “Defined func types in implemented interfaces”](#defined-func-types-in-implemented-interfaces)
+
+A class can implement a Go interface whose methods use a defined type such as Bubble Tea’s `type Cmd func() Msg`. In Kotlin the member keeps the plain types (`Cmd` is `() -> Msg`, a nil command is `null` on a `Cmd?`), and the generated Go method has the type of the interface (`func (a *App) Init() tea.Cmd`), so the class satisfies the interface. A Go function that returns a pointer is nullable in Kotlin and does not fit `() -> Msg`: write `{ quit()!! }`.
+
 ## Transitive packages
 
 [Section titled “Transitive packages”](#transitive-packages)
