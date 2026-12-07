@@ -234,6 +234,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-98 | Builtin `net/http` DSL `gokotlin.http` in `stdlib/ext/http`: `listenAndServe(addr) { readTimeout = 5.seconds; tlsConfig { }; routes { get("/x") { w, r -> } } }`, every `http.Server` option in the block, all-inline over the bound stubs, added on `import gokotlin.http.*` (new ADR) | — | scout |
 | [x] | P-99 | Go-native concurrency DSL `gokotlin.concurrent` in `stdlib/ext/concurrent`: `group(ctx) { go { } }` with first-failure cancel, context helpers, `select` cases `onDone(ctx)` / `onAfter(d)`, `Mutex.withLock`, atomics; docs make goroutines the primary track, coroutines the Kotlin escape hatch (new ADR-0039) | — | research -> scout |
 | [x] | P-100 | Bridge from goroutine code into suspend code: `runSuspending(gctx) { api.fetchUser(id) }` calls a suspend function with an explicit Go `Context` (group deadline and cancellation reach it, exceptions reach the group); no `suspend` in the DSL itself (ADR-0039 amendment) | P-99 | scout |
+| [ ] | P-101 | `goktSync`: one Gradle task (stdlib, stubs, build, api check) registered by the plugin, and run by the IntelliJ plugin after every Gradle sync (setting, no sync loop); docs and init template (Q223) | — | scout |
+| [ ] | P-102 | Native `gokt` launcher as a Bubble Tea TUI (proof of concept): spike, ADR-0040 (Charm deps in the `gokt` module, plain mode for no-TTY / launcherCheck, DSL package, Rosé Pine theme) | P-51 | research |
+| [ ] | P-102a | Kotlin DSL over Bubble Tea / Lip Gloss / Bubbles (`gokotlin.tui`, exportable later), prompts, spinner, progress, lists, Rosé Pine theme, plain-mode fallbacks | P-102 | scout |
+| [ ] | P-102b | Launcher JDK discovery (JAVA_HOME, PATH, SDKMAN, mise, asdf, jenv, ~/.jdks, Gradle toolchains, system) with an interactive choice remembered in ~/.gokt/config before any download | P-102a | scout |
+| [ ] | P-102c | Launcher project readiness checks (wrapper, mise, plugin / rt versions, Go, stubs) with fixes, Gradle task discovery incl. custom tasks, command palette with docs, delegation to goktStubs / goktSync | P-102a, P-102b, P-101 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
