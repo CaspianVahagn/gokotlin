@@ -86,8 +86,8 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	f := &s.Focused
 	f.Base = f.Base.BorderForeground(iris)
 	f.Card = *&f.Base
-	f.Title = rt.Ptr(f.Title.Foreground(iris)).Bold(true)
-	f.NoteTitle = rt.Ptr(rt.Ptr(f.NoteTitle.Foreground(iris)).Bold(true)).MarginBottom(1)
+	f.Title = f.Title.Foreground(iris).Bold(true)
+	f.NoteTitle = f.NoteTitle.Foreground(iris).Bold(true).MarginBottom(1)
 	f.Directory = f.Directory.Foreground(iris)
 	f.Description = f.Description.Foreground(muted)
 	f.ErrorIndicator = f.ErrorIndicator.Foreground(love)
@@ -98,12 +98,12 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	f.Option = f.Option.Foreground(text)
 	f.MultiSelectSelector = f.MultiSelectSelector.Foreground(gold)
 	f.SelectedOption = f.SelectedOption.Foreground(foam)
-	f.SelectedPrefix = rt.Ptr(rt.Ptr(lipgloss.NewStyle()).Foreground(pine)).SetString("\u2713 ")
-	f.UnselectedPrefix = rt.Ptr(rt.Ptr(lipgloss.NewStyle()).Foreground(muted)).SetString("\u2022 ")
+	f.SelectedPrefix = lipgloss.NewStyle().Foreground(pine).SetString("\u2713 ")
+	f.UnselectedPrefix = lipgloss.NewStyle().Foreground(muted).SetString("\u2022 ")
 	f.UnselectedOption = f.UnselectedOption.Foreground(text)
-	f.FocusedButton = rt.Ptr(f.FocusedButton.Foreground(text)).Background(iris)
+	f.FocusedButton = f.FocusedButton.Foreground(text).Background(iris)
 	f.Next = *&f.FocusedButton
-	f.BlurredButton = rt.Ptr(f.BlurredButton.Foreground(text)).Background(highlight)
+	f.BlurredButton = f.BlurredButton.Foreground(text).Background(highlight)
 	f.TextInput.Cursor = f.TextInput.Cursor.Foreground(foam)
 	f.TextInput.Placeholder = f.TextInput.Placeholder.Foreground(muted)
 	f.TextInput.Prompt = f.TextInput.Prompt.Foreground(gold)
@@ -111,7 +111,7 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	b := rt.Ptr(*f)
 	b.Base = f.Base.BorderStyle(lipgloss.HiddenBorder())
 	b.Card = *&b.Base
-	b.Title = rt.Ptr(f.Title.Foreground(subtle)).Bold(false)
+	b.Title = f.Title.Foreground(subtle).Bold(false)
 	b.NextIndicator = lipgloss.NewStyle()
 	b.PrevIndicator = lipgloss.NewStyle()
 	s.Blurred = *b
@@ -136,8 +136,8 @@ func NewNoColorTheme() *NoColorTheme {
 func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	s := rt.NotNil(huh.ThemeBase(isDark))
 	f := &s.Focused
-	f.FocusedButton = rt.Ptr(rt.Ptr(rt.Ptr(lipgloss.NewStyle()).Padding(0, 2)).MarginRight(1)).Reverse(true)
-	f.BlurredButton = rt.Ptr(rt.Ptr(lipgloss.NewStyle()).Padding(0, 2)).MarginRight(1)
+	f.FocusedButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1).Reverse(true)
+	f.BlurredButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1)
 	f.TextInput.Placeholder = lipgloss.NewStyle()
 	s.Blurred = *f
 	return s

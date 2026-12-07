@@ -92,7 +92,7 @@ func main() {
 //line concurrent_context.kt:40:11
 	}()
 	fmt.Println("timeout: " + Describe(timed))
-	_t6 := rt.Ptr(rt.Ptr(time.Now()).Add(time.Hour * 1))
+	_t6 := rt.Ptr(time.Now().Add(time.Hour * 1))
 //line concurrent_context.kt:42:5
 	dated, stopDated := context.WithDeadline(root, *_t6)
 	defer func() {

@@ -3,3 +3,6 @@ tail
 tail
 true
 true
+bold=true width=8
+bold=false width=0
+bold=true width=3

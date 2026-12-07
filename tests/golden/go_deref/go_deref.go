@@ -28,7 +28,7 @@ func main() {
 	r := rt.Ptr(image.Rect(0, 0, 4, 3))
 	r.Min.X = 1
 	fmt.Println(strconv.Itoa(r.Min.X) + " " + strconv.Itoa(r.Dx()) + " " + strconv.Itoa(r.Dy()))
-	fmt.Println(rt.Ptr(r.Size()).String())
+	fmt.Println(r.Size().String())
 	fmt.Println(p.Eq(*c))
 //line go_deref.kt:24:5
 	b := &strings.Builder{}

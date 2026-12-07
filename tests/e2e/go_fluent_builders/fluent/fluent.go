@@ -1,7 +1,10 @@
 // Package fluent has the builder convention (P-111, Q456): methods that return their receiver, a constructor, and the methods that can return nil.
 package fluent
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // Builder collects words.
 type Builder struct {
@@ -40,3 +43,21 @@ func NewMaybe(ok bool) *Builder {
 	}
 	return &Builder{}
 }
+
+// Style is a lipgloss-shaped value type (P-112, Q451): the builder methods have value receivers and return a copy.
+type Style struct {
+	bold  bool
+	width int
+}
+
+// NewStyle returns an empty style.
+func NewStyle() Style { return Style{} }
+
+// Bold returns a copy that is bold.
+func (s Style) Bold(b bool) Style { s.bold = b; return s }
+
+// Width returns a copy with a width.
+func (s Style) Width(w int) Style { s.width = w; return s }
+
+// Render shows the style.
+func (s Style) Render() string { return fmt.Sprintf("bold=%v width=%d", s.bold, s.width) }

@@ -68,7 +68,7 @@ class GoCalls(private val host: ClassHost) {
         if (stub.recv == "copy") return rtCall("Ptr", Star(receiver ?: return null, p), pos = p)
         val fn: GoExpr = when {
             stub.recv == "call" -> receiver ?: return null
-            receiver != null -> Selector(promoted(receiver, stub, p), stub.name, p)
+            receiver != null -> Selector(promoted(if (stub.recv == "value") unboxed(receiver) else receiver, stub, p), stub.name, p)
             else -> Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         }
         if (mixedUse(c, callee, stub)) return null
@@ -232,6 +232,16 @@ class GoCalls(private val host: ClassHost) {
         val stub = getter?.let { GoStub.ofFunction(it) }
         if (getter != null && stub != null && getter.correspondingPropertySymbol?.owner?.getter === getter && stub.returns.firstOrNull() == "val" && !isGeneric(getter)) return place(r, getter, stub)
         return host.expr(r)
+    }
+
+    /**
+     * P-112 (Q451): a method with a value receiver called on `rt.Ptr(f())`, the box that Kotlin's pointer to a struct that a call returned is, is called on `f()` itself: Go copies the receiver
+     * either way, so the chain `style.Foreground(c).Bold(true)` keeps the value and only its end is boxed (`rt.Ptr(lipgloss.NewStyle().Foreground(c).Bold(true))`).
+     */
+    private fun unboxed(x: GoExpr): GoExpr {
+        val call = x as? Call ?: return x
+        val fn = call.fn as? Selector ?: return x
+        return if (fn.sel == "Ptr" && call.args.size == 1 && (fn.x as? Ident)?.name == rt().name) call.args.single() else x
     }
 
     /** The receiver [x] with the embedded fields that a promoted member comes through (`x.Reader.Read`). */

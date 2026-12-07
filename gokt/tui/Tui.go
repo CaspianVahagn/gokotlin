@@ -376,7 +376,7 @@ func (t *Tui) Paint(role Role, text string) string {
 //line src/main/kotlin/tui/Tui.kt:147:9
 	tone := _t3
 //line src/main/kotlin/tui/Tui.kt:155:9
-	style := rt.Ptr(rt.Ptr(lipgloss.NewStyle()).Foreground(tone))
+	style := rt.Ptr(lipgloss.NewStyle().Foreground(tone))
 	return style.Render(text)
 }
 
@@ -765,8 +765,8 @@ func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 		}
 //line src/main/kotlin/tui/Tui.kt:342:13
 		pick := lipgloss.LightDark(_t2)
-		s_.Spinner = rt.Ptr(lipgloss.NewStyle()).Foreground(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))))
-		s_.Title = rt.Ptr(lipgloss.NewStyle()).Foreground(pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4"))))
+		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))))
+		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4"))))
 	}
 	return s_
 }

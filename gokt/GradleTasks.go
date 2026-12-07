@@ -412,7 +412,7 @@ func TaskFingerprint(root string) string {
 //line src/main/kotlin/GradleTasks.kt:119:67
 		sb.WriteRune(' ')
 //line src/main/kotlin/GradleTasks.kt:119:112
-		_t6 := strconv.FormatInt(rt.Ptr(info.ModTime()).UnixNano(), 10)
+		_t6 := strconv.FormatInt(info.ModTime().UnixNano(), 10)
 //line src/main/kotlin/GradleTasks.kt:119:79
 		sb.WriteString(_t6)
 //line src/main/kotlin/GradleTasks.kt:119:124

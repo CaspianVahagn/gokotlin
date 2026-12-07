@@ -11,4 +11,10 @@ fun main() {
     println(b.parent()?.string())
     println(find("x") == null)
     println(newMaybe(false) == null)
+    // P-112: a chain of value-receiver methods keeps the Go value; the receiver of each link is a copy
+    val base = newStyle()
+    val loud = base.bold(true).width(8)
+    println(loud.render())
+    println(base.render())
+    println(newStyle().width(3).bold(true).render())
 }
