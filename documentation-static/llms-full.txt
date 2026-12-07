@@ -5174,6 +5174,7 @@ A Go function that blocks takes a `context.Context`. The recommended way is to p
 * `===` on a Go `error` is rejected, because every read wraps the error. `==` compares the errors.
 * A `*int32` and other pointers to Go integer types that Kotlin has no type for are rejected: use the typed values of `sync/atomic` (`atomic.Int32`).
 * A lambda assigned to a Go function field converts its arguments and result at the boundary.
+* A lambda where Go takes a function with a struct by value (`tea.Tick(d, func(time.Time) Msg)`) is written `{ t: Time -> ... }`: Go passes the value, the lambda gets the pointer Kotlin holds (a copy, so changes inside do not reach Go). A struct result is returned the same way.
 * Assigning a `MutableList` to a Go slice field copies the slice at that moment; later `add` calls are not seen by Go.
 * A generic Go function that uses a class type parameter both as `*T` and bare in one signature is reported, and so is a member of a generic Go struct that takes `*T` when the type argument is a class.
 

@@ -260,8 +260,8 @@ class TypeMapper(
 
     /**
      * A Go function type: `""` when Kotlin's function type is the same Go type, `fn:<params>><result>` (P-65) when a Kotlin lambda needs a wrapper (`http.Client.CheckRedirect`,
-     * `func(req *Request, via []*Request) error`): one token per parameter separated by `;`, then `>` and the token of the result. A parameter may be an `error` or a `[]byte`, a result an `error`
-     * or a `[]byte`; two or three results (P-47, a `Pair` / `Triple` in Kotlin) are separated by `;` as well (`fn:>;error`). The wrapper converts the Go values that Go passes to the Kotlin ones
+     * `func(req *Request, via []*Request) error`): one token per parameter separated by `;`, then `>` and the token of the result. A parameter may be an `error`, a `[]byte` or a struct by value (`val`, P-110: `func(time.Time) Msg`), a result an `error`,
+     * a `[]byte` or a struct by value; two or three results (P-47, a `Pair` / `Triple` in Kotlin) are separated by `;` as well (`fn:>;error`). The wrapper converts the Go values that Go passes to the Kotlin ones
      * and the results back. Anything else is `!`.
      */
     private fun funcConv(t: TypeRef): String {
@@ -270,7 +270,7 @@ class TypeMapper(
         val rs = t.results.map { conv(it.type) }
         // two or three results are a `Pair` / `Triple` in Kotlin: the function value always needs the wrapper (P-47)
         if (t.results.size < 2 && ps.all { it.isEmpty() } && rs.all { it.isEmpty() }) return ""
-        if (ps.any { it != "" && it != "error" && it != "bytes" } || rs.any { it != "" && it != "error" && it != "bytes" && it != "vals" }) return "!"
+        if (ps.any { it != "" && it != "error" && it != "bytes" && it != "val" } || rs.any { it != "" && it != "error" && it != "bytes" && it != "vals" && it != "val" }) return "!"
         return "fn:" + ps.joinToString(";") + ">" + rs.joinToString(";")
     }
 

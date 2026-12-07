@@ -445,6 +445,8 @@ class GoCalls(private val host: ClassHost) {
                 "error" -> GoType.Named(null, "error")
                 "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
                 "vals" -> valsType(at, parts[i]) ?: return null
+                // P-110: a struct by value; Kotlin holds the pointer
+                "val" -> (host.goType(at, parts[i]) as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "the Go ${stub.name}: a function result that is a Go struct by value that Kotlin does not hold as a pointer"); return null }
                 else -> { host.unsupported(at, "the Go ${stub.name}: a function result that has no conversion yet"); return null }
             }
             FuncResult(tok, go)
@@ -479,16 +481,18 @@ class GoCalls(private val host: ClassHost) {
                 "" -> host.goType(at, kt) ?: return null
                 "error" -> GoType.Named(null, "error")
                 "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+                // P-110: Go passes the struct by value, the lambda takes the pointer that Kotlin holds: `&p0`
+                "val" -> (host.goType(at, kt) as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "call of the Go ${stub.name}: a function parameter that is a Go struct by value that Kotlin does not hold as a pointer"); return null }
                 else -> { host.unsupported(at, "call of the Go ${stub.name}: a function parameter that has no conversion yet"); return null }
             }
             goParams += gokotlin.goast.Param(name, goType)
-            values += when (tokens[i]) { "error" -> rtCall("WrapError", Ident(name, p), pos = p); "bytes" -> rtCall("Int8s", Ident(name, p), pos = p); else -> Ident(name, p) }
+            values += when (tokens[i]) { "error" -> rtCall("WrapError", Ident(name, p), pos = p); "bytes" -> rtCall("Int8s", Ident(name, p), pos = p); "val" -> Unary("&", Ident(name, p), p); else -> Ident(name, p) }
         }
         val results = funcResults(resultToken, kotlinResult, at, stub) ?: return null
         val kotlinSig = gokotlin.goast.Signature(kotlinParams.map { gokotlin.goast.Param(null, host.goType(at, it) ?: return null) }, if (unit) emptyList() else listOf(gokotlin.goast.Param(null, host.goType(at, kotlinResult) ?: return null)))
         fun wrapper(f: GoExpr): GoExpr {
             val call = Call(f, values, pos = p)
-            fun back(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("ErrorOf", x, pos = p); "bytes" -> rtCall("Bytes", x, pos = p); "vals" -> rtCall("DerefAll", x, pos = p); else -> x }
+            fun back(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("ErrorOf", x, pos = p); "bytes" -> rtCall("Bytes", x, pos = p); "vals" -> rtCall("DerefAll", x, pos = p); "val" -> Star(x, p); else -> x }
             val body: List<GoStmt> = when (results.size) {
                 0 -> listOf(gokotlin.goast.ExprStmt(call, p))
                 1 -> listOf(gokotlin.goast.Return(listOf(back(call, results[0])), p))
@@ -543,16 +547,17 @@ class GoCalls(private val host: ClassHost) {
                 "" -> kotlinGo
                 "error" -> GoType.Named(null, "error")
                 "bytes" -> GoType.Slice(GoType.Named(null, "byte"))
+                "val" -> (kotlinGo as? GoType.Pointer)?.elem ?: run { host.unsupported(at, "the Go ${stub.name}: a function parameter that is a Go struct by value that Kotlin does not hold as a pointer"); return null }
                 else -> { host.unsupported(at, "the Go ${stub.name}: a function parameter that has no conversion yet"); return null }
             }
             goParams += gokotlin.goast.Param(null, goType)
             kotlinParamList += gokotlin.goast.Param(name, kotlinGo)
-            args += when (tokens[i]) { "error" -> rtCall("ErrorOf", Ident(name, p), pos = p); "bytes" -> rtCall("Bytes", Ident(name, p), pos = p); else -> Ident(name, p) }
+            args += when (tokens[i]) { "error" -> rtCall("ErrorOf", Ident(name, p), pos = p); "bytes" -> rtCall("Bytes", Ident(name, p), pos = p); "val" -> Star(Ident(name, p), p); else -> Ident(name, p) }
         }
         val results = funcResults(resultToken, kotlinResult, at, stub) ?: return null
         val kotlinResultType = if (unit) null else host.goType(at, kotlinResult) ?: return null
         val call = Call(Ident(f, p), args, pos = p)
-        fun forward(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("WrapError", x, pos = p); "bytes" -> rtCall("Int8s", x, pos = p); else -> x }
+        fun forward(x: GoExpr, r: FuncResult): GoExpr = when (r.token) { "error" -> rtCall("WrapError", x, pos = p); "bytes" -> rtCall("Int8s", x, pos = p); "val" -> rtCall("Ptr", x, pos = p); else -> x }
         val body: List<GoStmt> = when (results.size) {
             0 -> listOf(gokotlin.goast.ExprStmt(call, p))
             1 -> listOf(gokotlin.goast.Return(listOf(forward(call, results[0])), p))
