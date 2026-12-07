@@ -5137,13 +5137,14 @@ This works for a local `var` (also one that a closure captures), a `var` propert
 Builder libraries such as `charm.land/huh` use generic structs as values. They work like any other stub class:
 
 ```kotlin
-val jdk = newSelect<Jdk>()!!
-    .title("Which JDK?")!!
-    .options(newOption("Temurin 25", Jdk("/a", "25")))!!
+val jdk = newSelect<Jdk>()
+    .title("Which JDK?")
+    .options(newOption("Temurin 25", Jdk("/a", "25")))
     .accessor(cell)
-newForm(newText("Welcome"), jdk)!!.run()
+newForm(newText("Welcome"), jdk).run()
 ```
 
+* Builder steps need no `!!`: a method that takes arguments and returns its own type (`Title(s) *Select[T]`) and a `New...` function that returns a struct pointer are non-null. A doc comment that mentions `nil`, or a method without parameters, stays nullable.
 * `newSelect<String>()` is `widgets.NewSelect[string]()`. With a class, the type argument is its pointer: `NewSelect[*Jdk]()`.
 * A generic struct is a `Field` where its Go method set says so (`class Select<T> : Field`), so it goes where the interface is expected.
 * A Kotlin class that implements a generic Go interface (`class Cell : Accessor<String>`) is accepted where the interface is expected.
