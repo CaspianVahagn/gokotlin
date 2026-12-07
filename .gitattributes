@@ -1,0 +1,3 @@
+# gokt init files are embedded byte for byte (P-118): keep CRLF of gradlew.bat and the wrapper jar untouched
+gokt/init/** -text
+launcher/src/main/resources/init/** -text
