@@ -4963,6 +4963,8 @@ Go code puts a struct into an interface value either by value (Bubble Tea’s `t
 
 A named empty interface (`type Msg = uv.Event`, `type Event any`) is `Any?` in Kotlin: it takes every value, and `is` and `when` work on it. A class cannot name it as a supertype; just write the class. A Kotlin class that you hand to Go is a pointer, so a Go `case Key:` does not match it.
 
+The other direction: a Go struct that you hold (a pointer in Kotlin) and pass where Go expects an empty interface (`describe(key)` with `func Describe(m Msg)`, a field of that type, the result of a `() -> Msg` lambda, a `listOf(a, b)` or a `List<Key>` for a `[]Msg`) is sent as the value, the form Go code uses, so `switch v.(type) { case Key: }` matches it. A nullable struct is the nil interface when it is `null`. A struct with a pointer-receiver method stays the pointer, since the value does not have the method. The decision uses the static type: a struct that you stored as `Any` first is passed as it is. A `Pair` whose list component needs another Go element type (`Pair<Int, List<Tick>>` as `Pair<Int, List<Msg>>`) is a compile error; build the list with the target type.
+
 ## Go constants
 
 [Section titled “Go constants”](#go-constants)
