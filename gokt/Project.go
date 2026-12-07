@@ -72,7 +72,7 @@ func VersionFor(cwd string) string {
 //line src/main/kotlin/Project.kt:35:16
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:35:40
-		return "v0.2.0-alpha.6"
+		return "v0.2.0-alpha.7"
 	} else {
 //line src/main/kotlin/Project.kt:35:16
 		_t2 = *_t1
@@ -85,7 +85,7 @@ func VersionFor(cwd string) string {
 //line src/main/kotlin/Project.kt:36:12
 	if _t3 == nil {
 //line src/main/kotlin/Project.kt:36:35
-		_t4 = "v0.2.0-alpha.6"
+		_t4 = "v0.2.0-alpha.7"
 	} else {
 //line src/main/kotlin/Project.kt:36:12
 		_t4 = *_t3
