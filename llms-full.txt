@@ -4960,6 +4960,12 @@ Go code puts a struct into an interface value either by value (Bubble Tea’s `t
 
 A named empty interface (`type Msg = uv.Event`, `type Event any`) is `Any?` in Kotlin: it takes every value, and `is` and `when` work on it. A class cannot name it as a supertype; just write the class. A Kotlin class that you hand to Go is a pointer, so a Go `case Key:` does not match it.
 
+## Go constants
+
+[Section titled “Go constants”](#go-constants)
+
+A constant of a basic type is a Kotlin `const val` (`MaxInt32`, `StatusOK`). A constant of a named Go type is read as the Go identifier, so Go keeps its type: `Millisecond * 5`, `2 * Second`, `lipgloss.Center`, `tea.ModCtrl`. A number times such a value works from either side, and the values compare with `==`, `<` and the like. A named floating point type such as `lipgloss.Position` can be made from a number (`Position(0.25)`), read back with `toDouble()`, and added, subtracted and scaled. Constants keep their Go spelling (`Center`, not `center`).
+
 ## Transitive packages
 
 [Section titled “Transitive packages”](#transitive-packages)
