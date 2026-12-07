@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetEnumValueImpl
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -80,6 +81,12 @@ interface ClassHost {
     /** The local qualifier of the Go package [path] in this file (the import is added). */
     /** The local qualifier of the Go package [path]; [packageName] is its package clause name when the import path does not suggest it (P-103). */
     fun importPkg(path: String, packageName: String? = null): String
+
+    /** True when [d] is generated into the Go package of the code being generated (P-120: an unexported Go name is reachable there only). */
+    fun inThisPackage(d: IrDeclaration): Boolean
+
+    /** The Go expression of the call [c] of the Go binding method [stubFn] with the arguments of [c] (a call of a Go method through a Kotlin member that implements it, P-120). */
+    fun stubCall(c: IrCall, stubFn: IrSimpleFunction): GoExpr?
 
     /** The Go expression that reads the local or parameter [d] at [at] in the function being generated (IrToGo's `local`). */
     fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr?
@@ -1396,6 +1403,18 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         return ok
     }
 
+    /**
+     * P-120 (Q474): a generic class whose Go interface comes only from a superclass that is not generic (`class TuiApp<S> : TuiModel()`, `TuiModel : tea.Model`): the wrappers sit on
+     * the base struct, which the generic struct embeds, and its `self` dispatch reaches the generic class through the interface. The class must not implement a Go method itself
+     * (that wrapper would need the generic receiver): the Go method set then does not depend on the type parameters.
+     */
+    private fun genericOnlyInherits(c: IrClass): Boolean {
+        if (GoImplements.reachable(c).isNotEmpty()) return false
+        val supers = c.superTypes.mapNotNull { userSuperclass(it) }
+        if (supers.isEmpty() || supers.any { it.typeParameters.isNotEmpty() }) return false
+        return c.declarations.filterIsInstance<IrSimpleFunction>().none { !it.isFakeOverride && GoImplements.stubMethod(it) != null }
+    }
+
     /** P-115: [c] is final, has no Kotlin superclass of the Go interface, and every method of the Go interfaces that it reaches is [GoImplements.isDirect] (no wrapper is needed). */
     private fun genericImplementsDirectly(c: IrClass): Boolean {
         if (c.modality != Modality.FINAL || TypeMapper.isOpenClass(c)) return false
@@ -1418,7 +1437,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             c.kind == ClassKind.INTERFACE && c.declarations.any { it is IrProperty && it.backingField != null } -> no("interface ${c.name} with a property that has a backing field")
             // a Go interface of a binding stub (S5-08, P-46): an open class has the wrappers on its base struct, which call through `self`; a generic class has none
             // P-115: a final generic class whose members have the Go signatures themselves (`class Answer<T> : Accessor<T>`, `Get() T`) needs no wrapper, which is what the generic receiver lacks
-            c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() && !genericImplementsDirectly(c) ->
+            c.kind == ClassKind.CLASS && c.typeParameters.isNotEmpty() && GoImplements.reachable(c, viaSuperclass = true).isNotEmpty() && !genericImplementsDirectly(c) && !genericOnlyInherits(c) ->
                 no("generic class ${c.name} that implements a Go interface (S5-08, P-115: only a final generic class whose members have the Go signatures of the interface's methods does, `class Answer<T> : Accessor<T>`)")
             // an `object` is a final class with one instance (P-19, Q164): its pointer is the value that Go sees
             c.kind != ClassKind.CLASS && c.kind != ClassKind.OBJECT && c.kind != ClassKind.INTERFACE && GoImplements.interfaces(c).isNotEmpty() -> no("${c.kind.name.lowercase().replace('_', ' ')} ${c.name} that implements a Go interface (S5-08: only a class, an object or an interface does)")
@@ -1840,6 +1859,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (isEnumBuiltin(callee)) return enumCall(c, callee)
         if (!callee.isFakeOverride && (callee.parent as? IrClass)?.let(::isEntryClass) == true) return entryCall(c, callee, p)
         if (callee.typeParameters.isNotEmpty()) return liftedCall(c, callee, p)
+        // P-120 (Q476): a member that implements a Go interface method through a wrapper is unexported next to the wrapper (`update`, `Update`); another Go package calls the Go method
+        if (c.superQualifierSymbol == null) GoImplements.stubFunction(callee)?.takeIf { _ -> GoImplements.isWrapped(callee) && !host.inThisPackage(callee.resolveFakeOverride() ?: callee) }?.let { return host.stubCall(c, it) }
         val name = names.method(callee)
         if (name == null) {
             if (StdlibMembers.overridesAny(callee)) return anyMemberCall(c, callee)

@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"errors"
+	"reflect"
 	"runtime"
 	"unsafe"
 )
@@ -291,6 +292,22 @@ func DerefAll[T any](p []*T) []T {
 	out := make([]T, len(p))
 	for i, x := range p {
 		out[i] = Deref(x)
+	}
+	return out
+}
+
+// ConvertAll converts every element of xs to the type To, where Go has no conversion between the two slice types: a Kotlin `Array<Cmd>` is `[]func() uv.Event`
+// and `tea.Batch(cmds ...tea.Cmd)` needs `[]tea.Cmd` (P-120, Q475). A nil slice stays nil.
+func ConvertAll[To, From any](xs []From) []To {
+	if xs == nil {
+		return nil
+	}
+	to := reflect.TypeFor[To]()
+	out := make([]To, len(xs))
+	for i, x := range xs {
+		if v := reflect.ValueOf(x); v.IsValid() {
+			out[i] = v.Convert(to).Interface().(To)
+		}
 	}
 	return out
 }

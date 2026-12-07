@@ -40,34 +40,34 @@ fun runHeadless() {
     println()
 
     // KeyPressMsg: the cursor moves
-    board.send(key("j"))
-    board.send(key("j"))
-    board.send(key("k"))
+    board.update(key("j"))
+    board.update(key("j"))
+    board.update(key("k"))
     check(board.tasks.cursor == 1, "j j k leaves the cursor on 'run'")
     check(board.tasks.selected() == "run", "the selection is 'run'")
 
     // TickMsg: the spinner advances (the command is the real Bubbles tick of this spinner)
     val before = board.spinner.render()
     val tick = board.spinner.start()()
-    val next1 = board.send(tick)
+    val next1 = board.update(tick).second
     check(board.spinner.render() != before, "a TickMsg advances the spinner")
     check(next1 != null, "the spinner asks for the next tick")
 
     // enter starts the task; StepMsg moves the step
-    val started = board.send(key("enter"))
+    val started = board.update(key("enter")).second
     check(board.running == "run", "enter starts the selected task")
     check(started != null, "enter returns the work timer and the bar command")
     println(board.plain())
     println()
-    for (n in 0 until STEPS) board.send(StepMsg(n))
+    for (n in 0 until STEPS) board.update(StepMsg(n))
     check(board.step == STEPS && board.running == "" && board.done == "run", "five StepMsg finish the task")
 
     // FrameMsg: the bar animates to 100 percent (each update returns the command of the next frame, nil when the spring has settled)
     var c: Cmd? = board.bar.setPercent(1.0)
     var frames = 0
     while (c != null) {
-        val next = board.send(c())
-        c = next
+        val next = board.update(c())
+        c = next.second
         frames++
     }
     check(frames > 1, "FrameMsg animates the bar over several frames")
@@ -76,14 +76,14 @@ fun runHeadless() {
     check(board.plain().contains("100%"), "the bar ends at 100%")
 
     // q quits
-    val q = board.send(key("q"))
+    val q = board.update(key("q")).second
     check(q!!() is QuitMsg, "q returns the quit command")
 
     // layer 2: a state object and lambdas
     val counter = counterApp(Palette(false))
-    counter.send(key("+"))
-    counter.send(key("+"))
-    counter.send(key("-"))
+    counter.update(key("+"))
+    counter.update(key("+"))
+    counter.update(key("-"))
     check(counter.plain() == "count: 1", "counterApp counts 1")
     println(counter.plain())
 

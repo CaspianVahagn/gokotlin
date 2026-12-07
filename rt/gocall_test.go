@@ -377,3 +377,17 @@ func TestDerefAllPtrAll(t *testing.T) {
 	}()
 	DerefAll([]*point{nil})
 }
+
+type convEvent any
+type convCmd func() convEvent
+
+func TestConvertAll(t *testing.T) {
+	fs := []func() convEvent{func() convEvent { return 1 }, nil}
+	got := ConvertAll[convCmd](fs)
+	if len(got) != 2 || got[0]() != 1 || got[1] != nil {
+		t.Fatalf("ConvertAll = %v", got)
+	}
+	if ConvertAll[convCmd, func() convEvent](nil) != nil {
+		t.Fatal("a nil slice must stay nil")
+	}
+}

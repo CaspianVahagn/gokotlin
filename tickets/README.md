@@ -255,7 +255,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-116 | Small gaps from the JDK discovery: member callable references, `ArrayList.add(index, e)`, `HashSet`, `computed == nullable` (Q467) | — | scout |
 | [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
 | [x] | P-119 | Go struct values held in Kotlin passed into Go empty interfaces in Go's form; named empty interfaces kept through type arguments (Q470, Q471) | P-105 | scout |
-| [ ] | P-120 | Gaps from the Bubble Tea showcase: cross-package calls of Go-method members, vararg of a defined func type, generic class implementing a Go interface, small nullability items (Q474..Q477) | P-109 | scout |
+| [x] | P-120 | Gaps from the Bubble Tea showcase: cross-package calls of Go-method members, vararg of a defined func type, generic class implementing a Go interface, small nullability items (Q474..Q477) | P-109 | scout |
 | [ ] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117, P-119, P-120 | scout |
 
 ## DOC · Documentation site

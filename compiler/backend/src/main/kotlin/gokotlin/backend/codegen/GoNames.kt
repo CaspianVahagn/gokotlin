@@ -232,6 +232,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /** True when [a] and [b] are generated into the same Go package. */
     fun samePackage(a: IrDeclaration, b: IrDeclaration): Boolean = a.fileOrNull?.let(::goPackageOf) == b.fileOrNull?.let(::goPackageOf)
 
+    /** True when [d] is generated into the same Go package as [file] (the code that refers to it). */
+    fun samePackage(file: IrFile, d: IrDeclaration): Boolean = goPackageOf(file) == d.fileOrNull?.let(::goPackageOf)
+
     private class Current(val pkg: String, val qualifier: (GoPackage) -> String)
 
     private var current: Current? = null

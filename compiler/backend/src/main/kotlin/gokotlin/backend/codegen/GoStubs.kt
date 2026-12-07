@@ -132,6 +132,9 @@ object GoImplements {
         return null
     }
 
+    /** True when the member [f] implements a Go interface method through a wrapper (its own Go name is unexported, the Go method is the wrapper). */
+    fun isWrapped(f: IrSimpleFunction): Boolean = stubMethod(f)?.let { !isDirect(f, it) && !directMulti(f, it) } == true
+
     /** The Go type that the type annotation `@GoNamedType` of [t] names (`tea.Cmd` for the alias `Cmd`), or null. */
     fun namedType(t: org.jetbrains.kotlin.ir.types.IrType): GoStub.NamedType? {
         val ann = t.annotations.firstOrNull { it.type.classFqName?.asString() == "gokotlin.GoNamedType" } ?: return null

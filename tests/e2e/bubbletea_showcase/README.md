@@ -9,19 +9,18 @@ library (Bubble Tea, Bubbles, Lip Gloss, Ultraviolet) and the regression gate fo
 | File | What |
 |---|---|
 | `src/main/kotlin/showcase/tui/Palette.kt` | Rose Pine (main on dark, Dawn on light) as `lightDark` colours; copied from the launcher's `Theme.kt` on purpose (the launcher must not import the showcase) |
-| `src/main/kotlin/showcase/tui/Dsl.kt` | layer 1: `TuiModel` (`start`, `onKey`, `onMessage`, `render`), `quitCmd()`, `noCmd()`, `after(d) { msg }`, `cmds(a, b)`, `style { }`; layer 2: `tuiApp(initial) { onKey { s, k -> }; render { s -> } }` |
+| `src/main/kotlin/showcase/tui/Dsl.kt` | layer 1: `TuiModel` (`start`, `onKey`, `onMessage`, `render`), `quitCmd()`, `noCmd()`, `after(d) { msg }`, `cmds(vararg)`, `style { }`; layer 2: `tuiApp(initial) { onKey { s, k -> }; render { s -> } }` over the generic `StateModel<S>` (Q474) |
 | `src/main/kotlin/showcase/tui/Views.kt` | component views: `SpinnerView`, `ProgressView` (Bubbles), `SelectView` (a key-driven list) |
 | `src/main/kotlin/showcase/app/Board.kt` | the task board: list, spinner, progress bar, a Lip Gloss layout; layer 1 |
 | `src/main/kotlin/showcase/app/Counter.kt` | the same idea in layer 2: a state object and two lambdas |
 | `src/main/kotlin/showcase/app/Headless.kt` | the check: drives the models without a terminal and prints frames |
 
-Not in it: Bubbles text input and viewport (the huh-based launcher has forms; here the point is the message loop). Gaps that the showcase hit are
-marked in the code with their Q number (Q474 to Q477, Q451 where `rt.Ptr` is left).
+Not in it: Bubbles text input and viewport (the huh-based launcher has forms; here the point is the message loop). The gaps that the showcase found (Q474 to Q477) are fixed by P-120, so no workaround is left; the one `rt.Ptr` that remains in the Go of `style { }` is the Go struct `Style` that a Kotlin class holds as a pointer (ADR-0009).
 
 ## The check
 
 `./gradlew e2eTest -Pcase=bubbletea_showcase` builds the project and runs it without arguments. `Headless.kt` sends the messages Bubble Tea would deliver
-straight to `update` (through `TuiModel.send`) and prints plain-text frames (`TuiModel.plain` strips the Lip Gloss escape sequences) and `ok:` lines;
+straight to `update` (`board.update(msg)`, called from another package: Q476) and prints plain-text frames (`TuiModel.plain` strips the Lip Gloss escape sequences) and `ok:` lines;
 the output is compared with `expected.out`:
 
 - `KeyPressMsg` (`j`, `j`, `k`, `enter`, `q`): the cursor moves, the task starts, `q` returns the quit command. On the compiler before P-105 these never matched.

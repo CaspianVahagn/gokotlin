@@ -43,7 +43,7 @@ class StyleScope(var s: Style) {
     fun padding(v: Int, h: Int) { s = s.padding(v, h) }
 }
 
-/** `style { fg(p.accent); bold() }` is a Lip Gloss `Style`. (Q451 / Q477: a `Style` stored in a Kotlin class is still `rt.Ptr(s.Foreground(c))` in the Go.) */
+/** `style { fg(p.accent); bold() }` is a Lip Gloss `Style`. (The Go has `rt.Ptr(s.S.Foreground(c))`: a Kotlin class holds the Go struct `Style` by pointer.) */
 inline fun style(block: StyleScope.() -> Unit): Style {
     val sc = StyleScope(newStyle())
     sc.block()
@@ -80,20 +80,12 @@ abstract class TuiModel : Model {
         return v
     }
 
-    /**
-     * For tests without a terminal: delivers [msg] as the Bubble Tea loop would and returns the command. A method of this package, because `update` is the Go
-     * method `Update` and a call from another package is written `update` (Q476).
-     */
-    fun send(msg: Any?): Cmd? = update(msg).second
-
     /** The current view as plain text: the Lip Gloss escape sequences are stripped, so a frame does not depend on the colour profile. */
     fun plain(): String = strip(view().content)
 }
 
-/**
- * Runs two commands. Two parameters and not a `vararg`: a vararg of the Go func type `Cmd` handed on to `tea.Batch` is `[]func() uv.Event`, not `[]tea.Cmd` (Q475).
- */
-fun cmds(a: Cmd, b: Cmd): Cmd? = batch(a, b)
+/** Runs the commands together (`tea.Batch`). */
+fun cmds(vararg c: Cmd): Cmd? = batch(*c)
 
 // ---- layer 2: a state and four lambdas ----
 
@@ -110,20 +102,12 @@ class TuiAppBuilder<S> {
     fun render(f: (S) -> String) { renderFn = f }
 }
 
-/**
- * The model of [tuiApp]: the four callbacks with the state already bound. It is not generic, because a generic class cannot implement a Go interface
- * (Q474); the generic part is [tuiApp], which closes over the state.
- */
-class LambdaModel(
-    val startFn: () -> Cmd?,
-    val keyFn: (String) -> Cmd?,
-    val messageFn: (Any?) -> Cmd?,
-    val renderFn: () -> String,
-) : TuiModel() {
-    override fun start(): Cmd? = startFn()
-    override fun onKey(key: String): Cmd? = keyFn(key)
-    override fun onMessage(msg: Any?): Cmd? = messageFn(msg)
-    override fun render(): String = renderFn()
+/** The model of [tuiApp]: [TuiModel] over a state of type [S]. */
+class StateModel<S>(val state: S, val b: TuiAppBuilder<S>) : TuiModel() {
+    override fun start(): Cmd? = b.startFn(state)
+    override fun onKey(key: String): Cmd? = b.keyFn(state, key)
+    override fun onMessage(msg: Any?): Cmd? = b.messageFn(state, msg)
+    override fun render(): String = b.renderFn(state)
 }
 
 /**
@@ -132,10 +116,5 @@ class LambdaModel(
 fun <S> tuiApp(initial: S, block: TuiAppBuilder<S>.() -> Unit): TuiModel {
     val b = TuiAppBuilder<S>()
     b.block()
-    return LambdaModel(
-        { b.startFn(initial) },
-        { k -> b.keyFn(initial, k) },
-        { m -> b.messageFn(initial, m) },
-        { b.renderFn(initial) },
-    )
+    return StateModel(initial, b)
 }

@@ -380,7 +380,11 @@ class GoCalls(private val host: ClassHost) {
                 // P-115: a spread of Go structs by value (token `val`) is converted as a slice, `rt.DerefAll(list)...`
                 if (parts.size != 1 || (token.isNotEmpty() && token != "val")) { host.unsupported(c, "a spread argument mixed with others, or of a type that needs a conversion, in the call of the Go function ${callee.name}"); return null }
                 val spread = host.expr(parts[0].first) ?: return null
-                args += if (token == "val") rtCall("DerefAll", spread, pos = host.pos(parts[0].first)) else spread
+                // P-120 (Q475): a variadic of a defined Go func type (`...tea.Cmd`) takes `[]tea.Cmd`; the Kotlin array is `[]func() uv.Event`, which Go does not convert, so `rt.ConvertAll[tea.Cmd](xs)...`
+                val named = param.varargElementType?.let { GoImplements.namedType(it) }
+                args += if (token == "val") rtCall("DerefAll", spread, pos = host.pos(parts[0].first))
+                    else if (named != null) Call(Selector(Ident(host.importPkg(Templates.RT), host.pos(parts[0].first)), "ConvertAll", host.pos(parts[0].first)), listOf(spread), targs = listOf(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name)), pos = host.pos(parts[0].first))
+                    else spread
                 ellipsis = true
             } else for ((e, _) in parts) args += convertArgument(host.expr(e) ?: return null, token, c, stub) ?: return null
         }

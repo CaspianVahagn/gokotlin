@@ -2726,6 +2726,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return if (inferred && targs.none { TypeMapper.isUnit(it) }) emptyList() else goTargs
         }
 
+        override fun inThisPackage(d: IrDeclaration): Boolean = names.samePackage(file, d)
+
+        override fun stubCall(c: IrCall, stubFn: IrSimpleFunction): GoExpr? = goCalls.call(c, stubFn)
+
         override fun callArgs(c: IrFunctionAccessExpression, callee: IrFunction, p: SourcePos?): GoArgs? {
             val args = ArrayList<GoExpr>()
             if (callee is IrSimpleFunction && callee.isSuspend) args += suspendContext(c)

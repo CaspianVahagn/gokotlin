@@ -456,6 +456,17 @@ public inline fun <T : Any> List<T?>.filterNotNull(): List<T> {
     return result
 }
 
+/** P-120 (Q477): the elements of an array that are not `null`, in order (`Array<Int?>` is `[]*int`, the result `[]int`). */
+public inline fun <T : Any> Array<out T?>.filterNotNull(): List<T> {
+    val result = mutableListOf<T>()
+    for (element in this) {
+        if (element != null) {
+            result.add(element!!)
+        }
+    }
+    return result
+}
+
 /** The results of [transform] that are not `null`, in order. */
 public inline fun <T, R : Any> List<T>.mapNotNull(transform: (T) -> R?): List<R> {
     val result = mutableListOf<R>()
