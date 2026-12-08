@@ -5111,22 +5111,24 @@ A named function, map or slice type that Kotlin sees as the plain Kotlin type be
 A Go result that is a pointer to a struct is `T?`, so you write `!!` (or `?:`) to use it. The stub decides this from the Go signature and its doc comment, not from the call site. The rules, in order:
 
 1. A pointer to a struct is `T?`. A struct by value (`time.Time`) is `T`. An interface result is `T?` (`GoError?`, `Any?`); a function value is `(...)?`; a channel is `Chan<T>?`. A slice or a map is never `null` in a result.
-2. A pointer result is `T` only for a `New...` function of its package whose only result is that pointer (no `error`), or for a method with parameters that returns its own type (a builder step, `Input.Title(s)`), and only when the doc comment does not say `nil`.
-3. A doc that says `nil` keeps `T?`, even for a `New...` function (`os.NewFile`).
+2. A pointer result is `T` only for a function of its package whose only result is a pointer to one of its structs (no `error`), whatever its name (`New...`, `Must...`, `Default`), or for a method with parameters that returns its own type (a builder step, `Input.Title(s)`), and only when the doc comment does not say `nil`.
+3. A doc that says `nil` keeps `T?` (`os.NewFile`).
 
-| Go                                           | Kotlin stub | Rule                                         |
-| -------------------------------------------- | ----------- | -------------------------------------------- |
-| `sql.Open(driver, dsn) (*DB, error)`         | `DB?`       | a function, `error` result                   |
-| `(*DB).Query(query, args...) (*Rows, error)` | `Rows?`     | `error` result                               |
-| `(*DB).Begin() (*Tx, error)`                 | `Tx?`       | `error` result                               |
-| `time.LoadLocation(name) (*Location, error)` | `Location?` | `error` result                               |
-| `(*Client).Get(url) (*Response, error)`      | `Response?` | `error` result                               |
-| `http.NewServeMux() *ServeMux`               | `ServeMux`  | `New...`, one pointer result                 |
-| `json.NewDecoder(r) *Decoder`                | `Decoder`   | `New...`, one pointer result                 |
-| `httptest.NewServer(handler) *Server`        | `Server`    | `New...`, one pointer result                 |
-| `os.NewFile(fd, name) *File`                 | `File?`     | the doc says `nil` for an invalid descriptor |
+| Go                                           | Kotlin stub | Rule                                                     |
+| -------------------------------------------- | ----------- | -------------------------------------------------------- |
+| `sql.Open(driver, dsn) (*DB, error)`         | `DB?`       | a function, `error` result                               |
+| `(*DB).Query(query, args...) (*Rows, error)` | `Rows?`     | `error` result                                           |
+| `(*DB).Begin() (*Tx, error)`                 | `Tx?`       | `error` result                                           |
+| `time.LoadLocation(name) (*Location, error)` | `Location?` | `error` result                                           |
+| `(*Client).Get(url) (*Response, error)`      | `Response?` | `error` result                                           |
+| `http.NewServeMux() *ServeMux`               | `ServeMux`  | one pointer result, no `error`                           |
+| `json.NewDecoder(r) *Decoder`                | `Decoder`   | one pointer result, no `error`                           |
+| `httptest.NewServer(handler) *Server`        | `Server`    | one pointer result, no `error`                           |
+| `os.NewFile(fd, name) *File`                 | `File?`     | the doc says `nil` for an invalid descriptor             |
+| `regexp.MustCompile(s) *Regexp`              | `Regexp`    | one pointer result, no `error`, the name does not matter |
+| `regexp.Compile(s) (*Regexp, error)`         | `Regexp?`   | `error` result                                           |
 
-The name is part of the rule, and that gives one known inconsistency: `regexp.MustCompile(s) *Regexp` is `Regexp?` (it does not start with `New`), while `strings.NewReplacer(...) *Replacer` is `Replacer`. Use `!!` only where the stub says `T?`: the compiler reports a `!!` on a non-null result as unnecessary, and that warning is the stub’s answer.
+The signature decides, not the name: `regexp.MustCompile`, `strings.NewReplacer` and `exec.Command` are all non-null. Use `!!` only where the stub says `T?`: the compiler reports a `!!` on a non-null result as unnecessary, and that warning is the stub’s answer.
 
 ## Package names that differ from the import path
 
@@ -5242,7 +5244,26 @@ For a real `database/sql` driver put `@file:GoBlankImport("modernc.org/sqlite")`
 
 [Section titled “What the compiler does”](#what-the-compiler-does)
 
-Kotlin does not allow two files to declare `driver()`. The compiler therefore compiles every combination of files that a Go build can select (a build has one operating system and one architecture; `cgo` and custom tags are free) as a program of its own, and writes all the files. `gen/` is the same for every tag set. The tags are given to `go build`, not to `gokt`. Code that uses `driver()` is checked against each variant.
+Kotlin does not allow two files to declare `driver()`. The compiler therefore compiles every combination of files that a Go build can select (a build has one operating system and one architecture; `cgo` and custom tags are free) as a program of its own, and writes all the files. `gen/` is the same for every tag set. The tags you pass to `go build` choose the file there. Code that uses `driver()` is checked against each variant.
+
+## Tags for the Go packages you import
+
+[Section titled “Tags for the Go packages you import”](#tags-for-the-go-packages-you-import)
+
+`gen/` does not depend on tags, but a Go package that you import can: one file `//go:build fast`, another `//go:build !fast`, each with its own exported functions. The binder reads the package for the tags you give, so the stub has the functions of that variant:
+
+```bash
+gokt build --tags fast        # or: gokt run --tags fast, gokt test --tags fast
+```
+
+gokt.yaml
+
+```yaml
+build:
+  tags: [fast]
+```
+
+`GOKT_TAGS=fast` does the same; the order is the flag, then `GOKT_TAGS`, then `gokt.yaml` (`--tags ""` means no tags). The tags are part of the bind cache key and of the build digest, so a new tag set rebinds and rebuilds, and `gokt run` and `gokt test` pass `-tags` on to `go run` and `go test`. A plain `go build` of `gen/` takes its own `-tags`.
 
 ## Limits
 
@@ -5252,7 +5273,7 @@ Kotlin does not allow two files to declare `driver()`. The compiler therefore co
 * Two constrained files must have different names (they produce `Name.go`).
 * A malformed expression is `file.kt:line:col: error: @GoBuild("..."): ...`.
 * At most 256 combinations of the tags that occur.
-* The Kotlin IDE sees all files at once and may flag the repeated name; the compiler does not.
+* The Kotlin IDE sees all files at once and flags the repeated name (`Conflicting overloads` on the declarations, `Overload resolution ambiguity` at the callers); the compiler does not. Add `@file:Suppress("CONFLICTING_OVERLOADS", "REDECLARATION")` to the constrained files to hide the first kind, or accept the markers.
 
 The reason for this design is in [ADR-0042](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0042-go-build-constraints.md).
 
@@ -6247,7 +6268,7 @@ gokotlin is Kotlin syntax with Go semantics, compiled to Go source. This page is
 ```text
 myapp/
   go.mod                 Go module, requires github.com/CaspianVahagn/gokotlin/rt
-  gokt.yaml              source: src/main/kotlin, bind.transitive, bind.extra
+  gokt.yaml              source: src/main/kotlin, bind.transitive, bind.extra, build.tags
   src/main/kotlin/*.kt   sources (Kotlin package = Go package; the one with fun main = package main)
   src/test/kotlin/*.kt   kotlin.test tests
   gen/                   generated Go, never edit, never commit
@@ -6347,7 +6368,7 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 * Raw primitives: `WaitGroup()` from `gokotlin.sync` or `go.sync.WaitGroup` (`wg.go { }`).
 * HTTP: `import gokotlin.http.*` then `listenAndServe(":8080") { routes { get("/x") { w, r -> w.text("ok") } } }`.
 * Embedded files: `@GoEmbed("banner.txt") val banner: String = embedded()` (also `ByteArray`, `go.embed.FS`), patterns relative to `src/main/resources/`, copied into `gen/`; a resource change rebuilds.
-* Build constraints: `@file:GoBuild("cgo")` is a `//go:build cgo` line on the generated file (Go expression: tags, `!`, `&&`, `||`, parentheses); files with excluding constraints may declare the same name (`cgo` / `!cgo`), all are written, `gen/` does not depend on tags, Go picks at `go build` (`CGO_ENABLED`, `-tags`, `GOOS`). No `--tags` option; one annotation per file.
+* Build constraints: `@file:GoBuild("cgo")` is a `//go:build cgo` line on the generated file (Go expression: tags, `!`, `&&`, `||`, parentheses); files with excluding constraints may declare the same name (`cgo` / `!cgo`), all are written, `gen/` does not depend on tags, Go picks at `go build` (`CGO_ENABLED`, `-tags`, `GOOS`). One annotation per file. `--tags a,b` (or `GOKT_TAGS`, `build.tags` in `gokt.yaml`) does not change `gen/`: it binds imported Go packages per tag (`go list -tags`) and is passed as `-tags` to `go run` / `go test`; the tags are part of the bind cache key and the build digest.
 * JSON: `@GoTags("json") data class X(var a: Int = 0)` then `import go.encoding.json.*`, `marshal(x)`, `unmarshal(bytes, obj)`.
 
 ## What differs from JVM Kotlin (the surprises)
@@ -7011,6 +7032,8 @@ source: src/main/kotlin     # the Kotlin sources, relative to this directory
 bind:
   transitive: true          # also bind the packages that the API of the imported ones names (one level)
   extra: [crypto/x509]      # more Go import paths to bind completely
+build:
+  tags: [fast]              # Go build tags for the binder, go run and go test (also --tags, GOKT_TAGS)
 ```
 
 An unknown key is an error with the line number. `test:` moves the test directory.
