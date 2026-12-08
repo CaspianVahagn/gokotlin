@@ -94,12 +94,12 @@
 <tr>
 <td>5</td>
 <td>Errors</td>
-<td>A <code dir="auto">@Throws</code> function is <code dir="auto">(T, error)</code> for Go: the exported name is the wrapper, the unexported body panics. The error <strong>is</strong> the Kotlin exception, so <code dir="auto">errors.As</code> and the cause chain work. Allowed on public top-level functions and public methods of final classes only. Without <code dir="auto">@Throws</code> a function panics.</td>
+<td>A <code dir="auto">@Throws</code> function is <code dir="auto">(T, error)</code> for Go (also a generic one, with the same type parameters): the exported name is the wrapper, the unexported body panics. The error <strong>is</strong> the Kotlin exception, so <code dir="auto">errors.As</code> and the cause chain work. Allowed on public top-level functions and public methods of final classes only. Without <code dir="auto">@Throws</code> a function panics.</td>
 </tr>
 <tr>
 <td>6</td>
 <td><code dir="auto">suspend</code> and cancellation</td>
-<td><code dir="auto">suspend fun</code> is <code dir="auto">F(ctx, ...)</code>; a <code dir="auto">@Throws suspend</code> wrapper maps <code dir="auto">CancellationException</code> to the context error so <code dir="auto">errors.Is(err, context.Canceled)</code> works.</td>
+<td><code dir="auto">suspend fun</code> is <code dir="auto">F(ctx, ...)</code>; a <code dir="auto">@Throws suspend</code> wrapper maps <code dir="auto">CancellationException</code> to the context error so <code dir="auto">errors.Is(err, context.Canceled)</code> works. A cancellation the body raises itself (<code dir="auto">withTimeout</code>, a cancelled inner job) is an error that unwraps to the exception and is <code dir="auto">context.DeadlineExceeded</code> / <code dir="auto">context.Canceled</code> for <code dir="auto">errors.Is</code> (P-139).</td>
 </tr>
 <tr>
 <td>7</td>
