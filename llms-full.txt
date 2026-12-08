@@ -63,11 +63,11 @@ fun main() {
 
 > Why the gokotlin dialect looks the way it does. One page per theme, with the rule, the reasons, the alternatives and the cost.
 
-gokotlin accepts Kotlin syntax and compiles it to Go source. The design principle is **idiomatic, readable Go first**: the generated Go should look like Go that a person could have written, and the Kotlin syntax stays as it is. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed as a rule of the dialect. These differences are deliberate. Each one was decided in the implementation plan (rules D1 to D22), in a decision record (an ADR), or in an open question that was answered later.
+gokotlin accepts Kotlin syntax and compiles it to Go source. The design principle is **idiomatic, readable Go first**: the generated Go should look like Go that a person could have written, and the Kotlin syntax stays as it is. Where Kotlin and Go semantics differ, the Go semantics win and the difference is listed as a rule of the dialect. These differences are deliberate. Each one is a dialect rule (D1 to D22), a decision record (an ADR), or the answer to an open question.
 
 These pages explain **why**. The rules themselves are in the [dialect reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md). A reader who has never seen the repository should be able to tell from here why `Int` is 64 bit, why `String.length` counts bytes, or why a `MutableList` is a pointer to a slice, and what each choice costs.
 
-Every page has the same shape: **The rule**, **Why**, **Alternatives considered**, **What it costs you**, **Sources**. Sources link to the ADRs and to rows of the [open questions](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md) (named `Q<number>`). Where the sources record no reason, the page says “not recorded” instead of guessing.
+Every page has the same shape: **The rule**, **Why**, **Alternatives considered**, **What it costs you**, **Sources**. Sources link to the ADRs and to rows of the [open questions](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md) (named `Q<number>`).
 
 ## Principles that explain most decisions
 
@@ -83,31 +83,31 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 
 [Section titled “Overview”](#overview)
 
-| Rule or decision                                                                      | Why in one line                                                            | Page                                                                             |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| D1 `Int` is 64 bit                                                                    | no conversion at every Go call; constant folding is re-evaluated to match  | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D2 `Long`, `Short`, `Byte` are `int64`, `int16`, `int8`                               | the Go type of the same width                                              | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D3 unsigned types are `uint8`, `uint16`, `uint`, `uint64`                             | `UInt` is the Go `uint`, so Go APIs need no conversion                     | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D4 `Float`, `Double` are `float32`, `float64`                                         | direct mapping; IEEE `==` for typed operands, bits for boxed               | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D5 `Boolean` is `bool`                                                                | direct mapping                                                             | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D6 `Char` is `rune`                                                                   | a `Char` is a code point                                                   | [Numbers](/gokotlin/decisions/numbers/), [Strings](/gokotlin/decisions/strings/) |
-| D7 `String` is a UTF-8 `string`, `length` counts bytes; `s[i]` is a `Char` (ADR-0020) | `len(s)` and `s[a:b]` are O(1); one unit for all indexes                   | [Strings](/gokotlin/decisions/strings/)                                          |
-| D8 `Any` is `any`                                                                     | direct mapping                                                             | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D9 `Unit` has no return value                                                         | idiomatic Go; `struct{}` only where a value is required                    | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D10 `Nothing` ends in `panic`                                                         | Go requires a terminating statement                                        | [Numbers](/gokotlin/decisions/numbers/)                                          |
-| D11 nullable reference is `*T` or an interface, `nil`                                 | Go already has `nil` for these                                             | [Nullability](/gokotlin/decisions/nullability/)                                  |
-| D12 nullable primitive is `*T` (`Int?` is `*int`)                                     | minimal box; matches Go APIs                                               | [Nullability](/gokotlin/decisions/nullability/)                                  |
-| D13 `List` is `[]T`, `MutableList` is `*[]T` (ADR-0004)                               | `append` returns a new header, so a shared list needs a pointer            | [Collections](/gokotlin/decisions/collections/)                                  |
-| D14 `Map` is `map[K]V`, no insertion order                                            | plain Go maps; owner decision                                              | [Collections](/gokotlin/decisions/collections/)                                  |
-| D15 `Set` is `map[T]struct{}`                                                         | the Go idiom for a set                                                     | [Collections](/gokotlin/decisions/collections/)                                  |
-| D16 class is a struct with pointer receivers (ADR-0002)                               | final classes stay plain; open classes get a `self` field and an interface | [Classes](/gokotlin/decisions/classes-and-inheritance/)                          |
-| D17 exceptions are panics, `try` is `defer` and `recover` (ADR-0006, ADR-0008)        | no `error` in every signature; stack for free                              | [Exceptions](/gokotlin/decisions/exceptions/)                                    |
-| D18 `suspend` is a blocking function with `ctx` first (ADR-0029)                      | goroutines already are cheap; no CPS                                       | [Coroutines](/gokotlin/decisions/coroutines/)                                    |
-| Go-native concurrency first, coroutines the Kotlin track (ADR-0039)                   | goroutines and `context` are Go itself; every Go library speaks them       | [Go-native concurrency](/gokotlin/decisions/concurrency/)                        |
-| D19 no reflection beyond `::class.simpleName` and `is`                                | not recorded beyond the rule; function reflection ruled out by the owner   | [Reflection](/gokotlin/decisions/reflection/)                                    |
-| D20 `==` by static type, `Equals` for classes                                         | pointer equality is Kotlin’s default; overrides honoured                   | [Equality](/gokotlin/decisions/equality/)                                        |
-| D21 `hashCode` identity is not guaranteed                                             | default hash is an address                                                 | [Equality](/gokotlin/decisions/equality/)                                        |
-| D22 `public` is exported, `internal` and `private` unexported                         | capitalisation is Go’s visibility                                          | [Names](/gokotlin/decisions/names-and-visibility/)                               |
+| Rule or decision                                                                      | Why in one line                                                                          | Page                                                                             |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| D1 `Int` is 64 bit                                                                    | no conversion at every Go call; constant folding is re-evaluated to match                | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D2 `Long`, `Short`, `Byte` are `int64`, `int16`, `int8`                               | the Go type of the same width                                                            | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D3 unsigned types are `uint8`, `uint16`, `uint`, `uint64`                             | `UInt` is the Go `uint`, so Go APIs need no conversion                                   | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D4 `Float`, `Double` are `float32`, `float64`                                         | direct mapping; IEEE `==` for typed operands, bits for boxed                             | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D5 `Boolean` is `bool`                                                                | direct mapping                                                                           | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D6 `Char` is `rune`                                                                   | a `Char` is a code point                                                                 | [Numbers](/gokotlin/decisions/numbers/), [Strings](/gokotlin/decisions/strings/) |
+| D7 `String` is a UTF-8 `string`, `length` counts bytes; `s[i]` is a `Char` (ADR-0020) | `len(s)` and `s[a:b]` are O(1); one unit for all indexes                                 | [Strings](/gokotlin/decisions/strings/)                                          |
+| D8 `Any` is `any`                                                                     | direct mapping                                                                           | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D9 `Unit` has no return value                                                         | idiomatic Go; `struct{}` only where a value is required                                  | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D10 `Nothing` ends in `panic`                                                         | Go requires a terminating statement                                                      | [Numbers](/gokotlin/decisions/numbers/)                                          |
+| D11 nullable reference is `*T` or an interface, `nil`                                 | Go already has `nil` for these                                                           | [Nullability](/gokotlin/decisions/nullability/)                                  |
+| D12 nullable primitive is `*T` (`Int?` is `*int`)                                     | minimal box; matches Go APIs                                                             | [Nullability](/gokotlin/decisions/nullability/)                                  |
+| D13 `List` is `[]T`, `MutableList` is `*[]T` (ADR-0004)                               | `append` returns a new header, so a shared list needs a pointer                          | [Collections](/gokotlin/decisions/collections/)                                  |
+| D14 `Map` is `map[K]V`, no insertion order                                            | plain Go maps, the type every Go API takes                                               | [Collections](/gokotlin/decisions/collections/)                                  |
+| D15 `Set` is `map[T]struct{}`                                                         | the Go idiom for a set                                                                   | [Collections](/gokotlin/decisions/collections/)                                  |
+| D16 class is a struct with pointer receivers (ADR-0002)                               | final classes stay plain; open classes get a `self` field and an interface               | [Classes](/gokotlin/decisions/classes-and-inheritance/)                          |
+| D17 exceptions are panics, `try` is `defer` and `recover` (ADR-0006, ADR-0008)        | no `error` in every signature; stack for free                                            | [Exceptions](/gokotlin/decisions/exceptions/)                                    |
+| D18 `suspend` is a blocking function with `ctx` first (ADR-0029)                      | goroutines already are cheap; no CPS                                                     | [Coroutines](/gokotlin/decisions/coroutines/)                                    |
+| Go-native concurrency first, coroutines the Kotlin track (ADR-0039)                   | goroutines and `context` are Go itself; every Go library speaks them                     | [Go-native concurrency](/gokotlin/decisions/concurrency/)                        |
+| D19 no reflection beyond `::class.simpleName` and `is`                                | Go output carries no Kotlin metadata; Go’s `reflect` and struct tags cover the real uses | [Reflection](/gokotlin/decisions/reflection/)                                    |
+| D20 `==` by static type, `Equals` for classes                                         | pointer equality is Kotlin’s default; overrides honoured                                 | [Equality](/gokotlin/decisions/equality/)                                        |
+| D21 `hashCode` identity is not guaranteed                                             | default hash is an address                                                               | [Equality](/gokotlin/decisions/equality/)                                        |
+| D22 `public` is exported, `internal` and `private` unexported                         | capitalisation is Go’s visibility                                                        | [Names](/gokotlin/decisions/names-and-visibility/)                               |
 
 | ADR                                           | Decision                                                                     | Page                                                                                         |
 | --------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -147,7 +147,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | 0034 Go version range                         | Go 1.26 or newer                                                             | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0035 licence                                  | Apache 2.0                                                                   | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0036 bind cache key                           | `go.sum` is not part of the key                                              | [Go interop](/gokotlin/decisions/go-interop/)                                                |
-| 0037 release tag scheme                       | **proposed**, owner decides                                                  | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0037 release tag scheme                       | **proposed**                                                                 | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0038 stdlib ext sources                       | all-inline DSL sources added on import                                       | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0039 Go-native concurrency DSL                | `group`, context helpers, select cases, `rt.Group`                           | [Go-native concurrency](/gokotlin/decisions/concurrency/)                                    |
 | 0041 embedded resources                       | `@GoEmbed` is `//go:embed`; files of `src/main/resources` copied into `gen/` | [Go interop](/gokotlin/decisions/go-interop/)                                                |
@@ -189,7 +189,7 @@ This program prints `string cannot be cast to Point`: the message names the Go t
 
 [Section titled “Why”](#why)
 
-[ADR-0005](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0005-casts.md) records the path. The first lowering of `x as T` was the bare Go assertion `x.(T)`, which panics with the Go runtime message `interface conversion: ...`, carrying no Kotlin type names. S3-08 asked for Kotlin’s `ClassCastException` message, so a generic helper `rt.As[T](x, "T")` returns `x.(T)` when the assertion holds and panics with `rt.CCE(from, to)` otherwise. From S4 on the panic is a catchable exception ([Exceptions](/gokotlin/decisions/exceptions/); Q100).
+The bare Go assertion `x.(T)` panics with the Go runtime message `interface conversion: ...`, which carries no Kotlin type names and is not a Kotlin exception. So `x as T` is a generic helper ([ADR-0005](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0005-casts.md)): `rt.As[T](x, "T")` returns `x.(T)` when the assertion holds and panics with `rt.CCE(from, to)` otherwise, a catchable `ClassCastException` ([Exceptions](/gokotlin/decisions/exceptions/); Q100).
 
 Only the explicit operator changes. A **smart cast** stays the plain assertion, because it cannot fail: the frontend already checked the type. `x as? T` for a primitive is a pointer helper because `T?` of a primitive is `*T` ([Nullability](/gokotlin/decisions/nullability/)).
 
@@ -199,7 +199,7 @@ For an open class the check is against the Go **interface**, which has an unexpo
 
 [Section titled “Alternatives considered”](#alternatives-considered)
 
-* Keep `x.(T)` and convert the Go runtime panic in S4-03: the runtime error does not carry the Kotlin type names.
+* Keep `x.(T)` and convert the Go runtime panic afterwards: the runtime error does not carry the Kotlin type names.
 * A `func() T { ... }()` closure per cast: a generic helper is one name, readable, and inlined by the Go compiler.
 
 ## What it costs you
@@ -207,10 +207,9 @@ For an open class the check is against the Go **interface**, which has an unexpo
 [Section titled “What it costs you”](#what-it-costs-you)
 
 * The explicit `as` is a function call in the generated Go, not the bare assertion.
-* `is` and `as` are only supported where the operand is `Any` or an interface or open class of the program and the target a primitive, `Any`, or a class or interface of the program. Other combinations are `unsupported:` diagnostics naming both types (Q96).
+* `is` and `as` work from `Any`, an interface or an open class to a primitive, `Any`, a class or interface of the program, a nullable form of those, or an instantiation such as `Pair<Int, Int>` (unchecked, as in Kotlin). Other targets (`is List<*>`, `is Color`) are `unsupported:` diagnostics naming both types (Q96).
 * A cast whose value is discarded (`a as Int` alone as a statement) is reported as unsupported rather than generated.
 * `is List<Int>`-style generic tests are impossible, as on the JVM (`is Box<Int>` is an erased-type error, [Generics](/gokotlin/decisions/generics/)).
-* A comparison on a smart-cast `Any` (`x is Int && x > 2`) was unsupported until the fix of Q102.
 
 ## Sources
 
@@ -252,7 +251,7 @@ Every Kotlin value of type `Shape` is a Go `Shape` (parameters, fields, `[]Shape
 Go has struct embedding, which promotes fields and methods, but a promoted method is **not virtual**: a method of the base struct that calls `b.Area()` runs the base `Area`, never the override of the embedding struct. Kotlin needs dynamic dispatch from base class bodies, from base constructors and initialisers, and `x is Shape` against the class. [ADR-0002](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0002-inheritance-lowering.md) solves this with three ingredients:
 
 1. **A `self` field per open class level.** It holds the most-derived object under the level’s own interface type. A virtual call inside the base is `s.self.Area()`. A `final` or `private` member and any call in a final class are static Go calls.
-2. **The Kotlin name is the interface.** A user of a value always writes the Kotlin name, whether the class is final or open. The sketch in the spec used `Shape_vt` for the interface, which would put a non-idiomatic name in every signature the Go programmer reads.
+2. **The Kotlin name is the interface.** A user of a value always writes the Kotlin name, whether the class is final or open. A separate name such as `Shape_vt` for the interface would put a non-idiomatic name in every signature the Go programmer reads.
 3. **Constructors in two steps.** The most-derived class allocates the struct, sets `self` of every open level, and only then runs the constructors from the base class down. This is why a base initialiser that calls an open method reaches the override, as in Kotlin.
 
 ```
@@ -265,7 +264,7 @@ flowchart TD
 
 `super.f()` is a static call on the embedded base struct (`c.ShapeBase.Describe()`), so there is no recursion into the override. `is` and `as` against an open class check the interface; an unexported marker method `isShape()` that only `ShapeBase` defines keeps the check sound, so a type with the same methods by accident is not a `Shape`.
 
-The plan listed the cost explicitly: the inheritance lowering makes the output less idiomatic, so classes stay final by default (Kotlin’s default) and the cost of `open` is documented (“Inheritance and its cost” in the dialect reference).
+The inheritance lowering makes the output less idiomatic, so classes stay final by default (Kotlin’s default) and only `open` pays for it.
 
 ## Alternatives considered
 
@@ -284,7 +283,7 @@ The plan listed the cost explicitly: the inheritance lowering makes the output l
 * A subclass field reads its Go zero value while the base constructor runs (`""`, not `null`; Q95).
 * `protected` is unexported like `private` (D22).
 * Go has no covariance, so an override whose Go signature differs from the overridden member (a narrower return type) is reported as unsupported.
-* A generic class cannot be `open`, `abstract` or `sealed`. See [Generics](/gokotlin/decisions/generics/).
+* A generic `open`, `abstract` or `sealed` class gets the same scheme with type parameters (`Wrapper[T]` and `WrapperBase[T]`); a generic *member* of an open class is reported, because a Go method cannot have type parameters. See [Generics](/gokotlin/decisions/generics/).
 * A Go program cannot implement or extend these types outside the generated package unless the export rules say so (see [Export to Go](/gokotlin/decisions/export-to-go/), Q174, Q283).
 
 ## Related class decisions
@@ -295,7 +294,7 @@ The plan listed the cost explicitly: the inheritance lowering makes the output l
 
 **Class model gaps** ([ADR-0017](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0017-class-model-gaps.md)):
 
-* *Enums with entry bodies* keep `type Op int`, so `switch`, `==` and map keys keep working. A member that an entry overrides is a method that switches on the receiver (Q13, Q89). Enum constructor logic runs in a Go `func init()` at **program start**, not at first use as in Kotlin. The owner accepted this divergence (Q191).
+* *Enums with entry bodies* keep `type Op int`, so `switch`, `==` and map keys keep working. A member that an entry overrides is a method that switches on the receiver (Q13, Q89). Enum constructor logic runs in a Go `func init()` at **program start**, not at first use as in Kotlin: enum entries are Go constants, and lazy initialisation would put a check in front of every use (Q191).
 * *Companions and objects that run program code* are lazy, behind `rt.ClassInit`. A failed initialiser throws `ExceptionInInitializerError` once and `NoClassDefFoundError` afterwards, as on the JVM (Q92, Q93, Q192). Initialisers that are constants or library calls stay eager package variables.
 * *`lateinit`* gets a checked getter that throws `UninitializedPropertyAccessException` (Q85).
 * *`fun interface` SAM conversion* is a generated func type with a method that calls the func value (Q87, Q193).
@@ -339,7 +338,7 @@ fun fill(l: MutableList<Int>) { l.add(1) }
 fun main() { val xs = mutableListOf<Int>(); fill(xs); println(xs.size) }   // 1
 ```
 
-[ADR-0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md) answers plan question Q4: a `MutableList<E>` is `*[]E`, and a local variable that nobody else can reach stays a bare slice. The compiler decides this with a privacy analysis: a local is *private* when every value stored into it is a fresh list and every read is a borrow (receiver of an intrinsic such as `xs.add(1)`, argument for a read-only `List` parameter, loop source). Anything else boxes it. So the common case `val xs = mutableListOf(1, 2); xs.add(3)` is plain Go (`xs = append(xs, 3)`) and pointers appear only where Kotlin’s reference semantics need them. A wrong analysis costs readability, not correctness.
+[ADR-0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md) settles it (Q4): a `MutableList<E>` is `*[]E`, and a local variable that nobody else can reach stays a bare slice. The compiler decides this with a privacy analysis: a local is *private* when every value stored into it is a fresh list and every read is a borrow (receiver of an intrinsic such as `xs.add(1)`, argument for a read-only `List` parameter, loop source). Anything else boxes it. So the common case `val xs = mutableListOf(1, 2); xs.add(3)` is plain Go (`xs = append(xs, 3)`) and pointers appear only where Kotlin’s reference semantics need them. A wrong analysis costs readability, not correctness.
 
 A `MutableList` given where a `List` is expected is dereferenced (`Total(*xs)`). This is a snapshot of the slice at that moment: later element writes show through until an `append` reallocates, later appends do not (Q198).
 
@@ -347,13 +346,13 @@ A `MutableList` given where a `List` is expected is dereferenced (`Total(*xs)`).
 
 [Section titled “Why maps are not ordered”](#why-maps-are-not-ordered)
 
-D14 maps `Map` to the Go map, and Go’s `range` over a map starts at a random entry. Kotlin’s `LinkedHashMap` order is not kept. The owner decided on 2026-12-02 to keep plain Go maps and not to build an ordered map (Q197). Only two things are ordered: `keys.sorted()` / `set.sorted()`, and the printed text of a map or set, which lists entries in key order so one map always prints the same. Everything else that walks a map is unspecified and differs between runs (`for ((k, v) in m)`, `values`, `groupBy`, `filter`).
+D14 maps `Map` to the Go map, and Go’s `range` over a map starts at a random entry. Kotlin’s `LinkedHashMap` order is not kept: a plain Go map is what Go code expects and what every Go API takes, and an ordered map would be a second map type at every boundary (Q197). Only two things are ordered: `keys.sorted()` / `set.sorted()`, and the printed text of a map or set, which lists entries in key order so one map always prints the same. Everything else that walks a map is unspecified and differs between runs (`for ((k, v) in m)`, `values`, `groupBy`, `filter`).
 
 ## Why data classes can be map keys
 
 [Section titled “Why data classes can be map keys”](#why-data-classes-can-be-map-keys)
 
-A Go map compares keys with `==`. For primitives, strings, enums and value classes that is Kotlin’s `equals`. For a class it is wrong: a class is a pointer, so two equal data class instances would be two keys. Until P-18 every class-typed key was reported (Q11). The owner chose “a value key only” ([ADR-0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md)): a data class used as a key anywhere in the program gets a generated key struct.
+A Go map compares keys with `==`. For primitives, strings, enums and value classes that is Kotlin’s `equals`. For a class it is wrong: a class is a pointer, so two equal data class instances would be two keys (Q11). The answer is a value key ([ADR-0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md)): a data class used as a key anywhere in the program gets a generated key struct.
 
 ```go
 type PointKey struct { X int; Y int }
@@ -385,9 +384,9 @@ Rules from the same ADR:
 * **`*[]T` everywhere**: always correct, but every list is `&[]int{...}` and `len(*xs)` even where nothing is shared.
 * **A named struct `MutableList[T]`**: a receiver pointer is needed anyway, and every Go boundary converts. It remains the natural step if `MutableList` ever needs real methods.
 * **Copy-in/copy-out** of the header around calls: cannot express aliases or properties.
-* **An insertion-ordered map**: decided against (Q197).
+* **An insertion-ordered map**: a second map type that every Go boundary would have to convert (Q197).
 * **The data class struct by value as the key**: nested data class fields are pointers, so the key struct would be needed anyway.
-* **A hash-bucket map (`hashCode` / `equals`)**: the general answer, but a second map representation that every collection operation would have to know. Kept as a possible later ticket (P-25).
+* **A hash-bucket map (`hashCode` / `equals`)**: the general answer, but a second map representation that every collection operation would have to know.
 
 ## What it costs you
 
@@ -404,13 +403,13 @@ Rules from the same ADR:
 
 [Section titled “Sources”](#sources)
 
-* Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); the current text of D13 (`*[]T`) supersedes the plan table
+* Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); D13 as amended by ADR-0004 (`*[]T`)
 * ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219
 
 # Go-native concurrency first
 
-> Why goroutines, channels, select and context come first, and coroutines are the Kotlin escape hatch.
+> Why goroutines, channels, select and context come first, and coroutines are the Kotlin track.
 
 ## The rule
 
@@ -438,17 +437,17 @@ g.Wait()
 [Section titled “Why”](#why)
 
 * **Goroutines and channels are the language; coroutines are a library on top of Kotlin.** Every Go library already takes a `context.Context`, returns on its cancellation and talks over channels. Code written in that model needs no bridge.
-* **Coroutines hid the context.** A `suspend` function gets its `ctx` from the compiler; anything with a deadline, an error that cancels siblings or a timeout pushed users to `runBlocking` and made them ask for `goContext()` to reach a Go call. With `ctx` explicit the Go call and the Kotlin function look the same.
+* **The context stays visible.** A `suspend` function gets its `ctx` from the compiler, so a deadline, a timeout or an error that cancels siblings needs `runBlocking` or `goContext()` to reach a Go call. With `ctx` explicit, the Go call and the Kotlin function look the same.
 * **The generated Go is what a Go developer writes.** `ctx, cancel := context.WithTimeout(...)`, `case <-ctx.Done():`, `g.Go(func() { ... })`. A reader of the Go output sees Go idioms, not a runtime.
-* **Nothing breaks.** The DSL only adds. `go`, `defer`, `Chan` and `select` did not move, coroutine programs compile to the same Go as before, and the two tracks meet at the channel (`ch.asGo()` and `chan.asChannel()` are free).
+* **The two tracks coexist.** The DSL only adds names. `go`, `defer`, `Chan` and `select` live in `kotlin`, coroutine programs compile unchanged, and the two tracks meet at the channel (`ch.asGo()` and `chan.asChannel()` are free).
 
-## The four decisions (owner, 2026-12-07)
+## Four design rules
 
-[Section titled “The four decisions (owner, 2026-12-07)”](#the-four-decisions-owner-2026-12-07)
+[Section titled “Four design rules”](#four-design-rules)
 
 1. **An exception in a bare `go { }` crashes the process**, as a panic does in Go. Structured failure handling is `group { }`: it recovers each goroutine, cancels the group context and rethrows the first failure after the wait.
 2. **The package is `gokotlin.concurrent`.**
-3. **`go`, `select` and `Chan` stay in `kotlin`.** The new names are imported; the old ones never need an import.
+3. **`go`, `select` and `Chan` are in `kotlin`.** They never need an import; the DSL names do.
 4. **`ctx` is passed explicitly.** `group(ctx) { gctx -> }` and `fun f(ctx: Context)`, no hidden receiver context.
 
 ## How `group` is built
@@ -461,7 +460,7 @@ g.Wait()
 
 [Section titled “Why a bridge into suspend code, and why no suspend in the DSL”](#why-a-bridge-into-suspend-code-and-why-no-suspend-in-the-dsl)
 
-The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`), but the crossing was one-sided: `goContext()` goes from suspend to Go, and the only way back was `runBlocking`, which starts a new root from `context.Background()` and drops the caller’s deadline and cancellation. `runSuspending(ctx) { }` is the way back: a call of the block with the context, no scope, no `rt` call. `suspend` itself stays out of the DSL, because decision 4 (explicit `ctx`) would end where a function silently got a context. The name is not `withContext` (taken by `kotlinx.coroutines` with other semantics), and the block has no scope by default (`coroutineScope { }` inside gives one, rooted at the same context). The Go is a func literal called with the context; the plain `F(gctx, id)` would need a lowering that substitutes the implicit `ctx` (open question Q443).
+The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`). `goContext()` goes from suspend code to Go. `runBlocking` would be a way back, but it starts a new root from `context.Background()` and drops the caller’s deadline and cancellation. `runSuspending(ctx) { }` is the way back: a call of the block with the context, no scope, no `rt` call. `suspend` itself stays out of the DSL, because rule 4 (explicit `ctx`) would end where a function silently got a context. The name is not `withContext` (taken by `kotlinx.coroutines` with other semantics), and the block has no scope by default (`coroutineScope { }` inside gives one, rooted at the same context). The Go is a func literal called with the context; the plain `F(gctx, id)` would need a lowering that substitutes the implicit `ctx` (open question Q443).
 
 ## Alternatives considered
 
@@ -482,7 +481,7 @@ The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`), but the c
 * `mu.withLock { }` is a `try` / `finally`, so its Go has a func literal with `defer Unlock()` and a small `for { ... break }` shell, not two plain statements (Q439).
 * `ctx.err()` throws a `GoError` when the context is done; there is no way to read the `error` value without `try` / `catch` (Q440).
 * The first failure of a group wins; later failures are dropped, as in errgroup.
-* No `fanOut` / `merge` pipeline helpers yet, and no `x/sync` semaphore (`Chan<Unit>(n)` does it).
+* No `fanOut` / `merge` pipeline helpers and no `x/sync` semaphore: write them with `go { }` and channels (`Chan<Unit>(n)` is a semaphore).
 
 ## Sources
 
@@ -498,7 +497,7 @@ The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`), but the c
 
 Note
 
-Since ADR-0039 the translation of Kotlin coroutines to goroutines described here is the Kotlin escape hatch, not the recommended way. New code uses goroutines directly: see [Go-native concurrency first](/gokotlin/decisions/concurrency/).
+New code uses the Go-native track: see [Go-native concurrency first](/gokotlin/decisions/concurrency/) (ADR-0039). This page explains the coroutine track, for ported `kotlinx.coroutines` code.
 
 ## The rule
 
@@ -533,7 +532,7 @@ func main() {
 
 [Section titled “Why”](#why)
 
-D18 fixes the direction: goroutines are already cheap blocking threads, so the Kotlin CPS transform would add unreadable Go for no gain. Spikes recorded in the ADR support it:
+Goroutines are already cheap blocking threads, so the Kotlin CPS transform would add unreadable Go for no gain (D18). Three facts make the direct mapping work:
 
 * The Kotlin frontend leaves the body of a `suspend fun` untouched (no `Continuation` parameter, no state machine); function types arrive as `SuspendFunctionN`. So gokotlin’s stdlib needs no `kotlin.coroutines` declarations.
 * Calling a suspend function from a non-suspend function is already a frontend diagnostic with `.kt:line:col`. The “colour” rule costs nothing.
@@ -541,7 +540,7 @@ D18 fixes the direction: goroutines are already cheap blocking threads, so the K
 
 **`ctx` first** is one representation rule that covers functions, lambdas, methods and the export to Go: the exported API of a suspend function is natural Go, `F(ctx, ...)`. A goroutine-local context was rejected, because Go has none.
 
-**Structured scopes.** `coroutineScope` and `runBlocking` return only when every child has finished. The first child failure cancels the scope, is stored (later ones go to suppressed), and is re-panicked in the parent goroutine as the same object, so its stack shows the child’s frames. `supervisorScope` lets a failing child be printed as uncaught and the program continue. `GlobalScope`, `CoroutineScope(...)` factories and a free `Job()` are not provided (owner decision 3): unstructured work is a plain `go { }`, which keeps the leak-free guarantee.
+**Structured scopes.** `coroutineScope` and `runBlocking` return only when every child has finished. The first child failure cancels the scope, is stored (later ones go to suppressed), and is re-panicked in the parent goroutine as the same object, so its stack shows the child’s frames. `supervisorScope` lets a failing child be printed as uncaught and the program continue. `GlobalScope`, `CoroutineScope(...)` factories and a free `Job()` are not provided: unstructured work is a plain `go { }`, which keeps every scope leak-free.
 
 **Package names are `kotlinx.coroutines`** so code and tutorials read the same, written in Kotlin in the stdlib with `@GoIntrinsic` calls into `rt`. This is the only `kotlinx.*` library supported.
 
@@ -549,7 +548,7 @@ D18 fixes the direction: goroutines are already cheap blocking threads, so the K
 
 **Dispatchers are ignored.** Every coroutine is a goroutine and the Go scheduler decides. `Dispatchers.Default`, `.IO` and `.Unconfined` are accepted constants so ported code compiles, `Dispatchers.Main` is absent, `flowOn` is a no-op.
 
-**Context in Go calls is explicit.** `goContext()` in a suspend function is `ctx` itself and is passed where a Go function wants it (owner decision 4(a)). The alternative, bind stubs that turn context-taking Go functions into suspend functions automatically, waits until real programs ask.
+**Context in Go calls is explicit.** `goContext()` in a suspend function is `ctx` itself and is passed where a Go function wants it. Stubs that turn context-taking Go functions into suspend functions automatically would hide which call can be cancelled.
 
 ```
 flowchart LR
@@ -568,8 +567,8 @@ flowchart LR
 * **A `gokotlin.coroutines` package**: not portable.
 * **`Channel<T>` replacing `Chan<T>`**: would break users of the raw channel (zero value on a closed channel, no cancellation). Two views of one Go type cost nothing.
 * **`rt.Scope` on `errgroup`**: no third-party dependencies in `rt`, and errgroup cannot hold suppressed failures or supervisor semantics.
-* **A cancellable `Mutex.lock()`** via a channel: rejected for speed; `lock()` is `sync.Mutex` and not cancellable (owner decision 7).
-* **`UNLIMITED` and `CONFLATED` channel capacity**: diagnostics, because they have no Go channel (owner decision 6).
+* **A cancellable `Mutex.lock()`** via a channel: rejected for speed; `lock()` is `sync.Mutex` and not cancellable.
+* **`UNLIMITED` and `CONFLATED` channel capacity**: diagnostics, because they have no Go channel.
 * **Virtual time**: none; tests synchronise with `join`, `await` and channels.
 
 ## What it costs you
@@ -638,7 +637,7 @@ Go’s `==` on pointers compares addresses, which is exactly Kotlin’s default 
 [Section titled “Alternatives considered”](#alternatives-considered)
 
 * Generating `String()`, `Equals`, `HashCode` on every class: rejected, it would add a method to every method set (open classes’ interfaces included) and a name to every class. A registry (`rt.RegisterClassName`) names an instance without a `toString` only when it is printed (Q194).
-* Reporting `toString` / `hashCode` of a class without override as unsupported (the first POC behaviour, Q107, Q108): replaced by the defaults above in P-09 and S3-20.
+* Reporting `toString` / `hashCode` of a class without override as unsupported: rejected, because printing and hashing any object is everyday Kotlin (Q107, Q108).
 
 ## What it costs you
 
@@ -727,7 +726,7 @@ An uncaught exception ends in `defer rt.Uncaught()` at the start of every `main`
 [Section titled “What it costs you”](#what-it-costs-you)
 
 * Each `try` allocates a closure and registers one or two defers; a loop with a `try` allocates per iteration.
-* A `return`, `break` or `continue` out of a `finally` block (which cancels the exception in Kotlin) is reported unsupported (Q134). `defer { }` directly inside a `try` block was a diagnostic (Q151).
+* A `return`, `break` or `continue` out of a `finally` block (which cancels the exception in Kotlin) is reported unsupported (Q134).
 * A new stdlib exception needs entries in three places by hand: the stdlib declaration, `rt`, and the type mapper.
 * A Go `fatal error` (stack overflow, concurrent map write, deadlock) is not recoverable by any `catch`.
 * The stack of a converted Go panic is the recovery site, not the panic site.
@@ -765,7 +764,7 @@ v, err := core.ParseUser("42")   // func ParseUser(s string) (int, error)
 
 [Section titled “Why”](#why)
 
-Most of the export was already true by accident: D22 gives exported names, `NewX` constructors exist, enums, `suspend` and multi-package output work. A spike built a library of about 20 constructs and called it from plain Go. What was missing was the **contract**: which names are promised, what is an error, how a change of the API is noticed, how the Go is shipped. ADR-0030 decides the following. The owner accepted the recommendations on 2026-12-03, with decision 3 changed.
+The generated Go is already callable from Go: D22 gives exported names, and `NewX` constructors, enums, `suspend` and multi-package output work. A library needs a **contract** on top: which names are promised, what is an error, how a change of the API is noticed, how the Go is shipped. ADR-0030 decides:
 
 | #  | Question                                                      | Decision and reason                                                                                                                                                                                                                                                                                                                 |
 | -- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -859,7 +858,7 @@ A generic Kotlin class, function or interface is a Go generic with the same type
 
 [Section titled “Conversion at the boundary”](#conversion-at-the-boundary)
 
-The owner’s guiding principle for ADR-0021 is **convert at the boundary**. Go types stay concrete and idiomatic (`[]int`, `[]*Circle`, `func() Shape`). There is no uniform `any` representation. Where Kotlin widens a type implicitly, the generated Go converts the value at that point ([ADR-0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md)):
+The guiding principle of ADR-0021 is **convert at the boundary**. Go types stay concrete and idiomatic (`[]int`, `[]*Circle`, `func() Shape`). There is no uniform `any` representation. Where Kotlin widens a type implicitly, the generated Go converts the value at that point ([ADR-0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md)):
 
 * **`List<Circle>` as `List<Shape>`** (Q88). Slices `[]*Circle` and `[]Shape` are unrelated in Go, so a copy is made: `rt.WidenList[Shape](cs)`. It is emitted only when the Go slice types differ.
 * **Function types** (Q47). `() -> Circle` where `() -> Shape` is expected is an adapter closure `func() Shape { return f() }`.
@@ -871,7 +870,7 @@ The owner’s guiding principle for ADR-0021 is **convert at the boundary**. Go 
 
 [Section titled “Go generics seen from Kotlin”](#go-generics-seen-from-kotlin)
 
-[ADR-0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md) lets Kotlin call generic Go functions and types: the compiler writes the Go type arguments explicitly in the order of the Go type parameters (`sync.OnceValue[int](f)`). A class as a type argument is reported at first, because Kotlin holds a Go struct as a pointer while Go instantiates by value; later work (P-26) added the cases that are safe (Q159).
+[ADR-0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md) lets Kotlin call generic Go functions and types: the compiler writes the Go type arguments explicitly in the order of the Go type parameters (`sync.OnceValue[int](f)`). A class as a type argument is its pointer (`NewSelect[*Jdk]()`), because Kotlin holds a class as a pointer. A Go signature that uses the type parameter both as `*T` and bare would need a pointer to the pointer and is reported (Q159).
 
 ## Alternatives considered
 
@@ -879,17 +878,17 @@ The owner’s guiding principle for ADR-0021 is **convert at the boundary**. Go 
 
 * **`*T` for `T?`**: rejected, double pointers (above).
 * **A constraint of the methods alone** for `Comparable`: rejected, `max(3, 9)` would need wrapper types for every primitive.
-* **A uniform `any` representation** with casts at use: rejected by the owner principle in ADR-0021.
+* **A uniform `any` representation** with casts at use: Go signatures would lose their concrete types, against the convert-at-the-boundary principle (ADR-0021).
 * **`[T interface{ *Fixed }]` for a final class as a bound**: reported, because the type parameter has no methods of its core type.
 
 ## What it costs you
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* A `List<Circle>` passed as `List<Shape>` is a **snapshot copy**: a later change of the `MutableList` it came from is not seen. Kotlin’s `List` is a view. Document, not fixed (ADR-0021).
+* A `List<Circle>` passed as `List<Shape>` is a **snapshot copy**: a later change of the `MutableList` it came from is not seen. Kotlin’s `List` is a view (ADR-0021).
 * A widened function value is a new closure, so identity is lost (function values have no identity in Kotlin either).
 * Variance is lost for `Pair` and a user generic interface: `Pair<Int, Dog>` is not a `Pair<Any, Animal>` in Go (Q125); `Source<Circle>` is not a `Source<Shape>`.
-* A generic class cannot be `open`, `abstract` or `sealed`. A generic sealed *interface* works.
+* A generic `open`, `abstract` or `sealed` class follows the inheritance scheme with type parameters (`Wrapper[T]` and `WrapperBase[T]`), but its members cannot be generic themselves.
 * A type parameter can never be a map key or set element in a generic declaration ([Collections](/gokotlin/decisions/collections/), Q219).
 * `Unit` as a type argument is `struct{}`; a function type that mentions `Unit` for `R` is reported.
 * `rt.Opt[T]` is visible to Go callers of a generic declaration that uses `T?`. A `T?` inside another type (`List<T?>`) keeps the older form, where the instantiation needs a nullable type argument.
@@ -917,7 +916,7 @@ val n = atoi("42")            // rt.Must(strconv.Atoi("42")): a Go error is a Go
 val r = atoiResult("x")       // a Result, nothing thrown
 ```
 
-The mapping (ADR-0009, plus later amendments):
+The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md) and its amendments):
 
 | Go                                                   | Kotlin                                                                      |
 | ---------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -935,17 +934,17 @@ The mapping (ADR-0009, plus later amendments):
 
 [Section titled “Why”](#why)
 
-**Stubs as Kotlin source.** The plan (T13 to T15) fixed the transport: a Go tool using `go/types` knows exactly what a package exports, writes JSON to disk (cached per package under `build/gokt/bind/`), and the compiler generates `.kt` stubs. Real source files mean the Kotlin frontend does name resolution, overloads and diagnostics for Go calls, and the IDE highlights them (stubs are generated into a module the IDE reads, see [Tooling](/gokotlin/decisions/tooling/)). The stubs carry a `@GoName` annotation per declaration with the Go name, import path, receiver kind and conversions, which the call codegen reads.
+**Stubs as Kotlin source.** A Go tool using `go/types` knows exactly what a package exports, writes JSON to disk (cached per package under `build/gokt/bind/`), and the compiler generates `.kt` stubs. Real source files mean the Kotlin frontend does name resolution, overloads and diagnostics for Go calls, and the IDE highlights them (stubs are generated into a module the IDE reads, see [Tooling](/gokotlin/decisions/tooling/)). The stubs carry a `@GoName` annotation per declaration with the Go name, import path, receiver kind and conversions, which the call codegen reads.
 
 **Errors as exceptions.** Kotlin has one error style. A function that fails throws `GoError`; code that prefers values calls the `fResult` twin. A method of a Go interface has no twin, because a Kotlin class implementing the interface would have to implement it; an extension function is provided instead (Q157).
 
-**Nullability from Go’s conventions.** Q7 and Q158: pointer parameters were first heuristically non-null and interfaces nullable. The owner reversed the pointer-parameter rule for called functions (P-19), because Go accepts `nil` more often than a heuristic can know (`big.Int.Exp` with no modulus, `tls.Config` of a transport). A `nil` that Go cannot take is a Go run-time panic, which becomes a Kotlin exception.
+**Nullability from Go’s conventions.** A pointer parameter of a function that Kotlin calls is nullable, because Go accepts `nil` in many places that no signature marks (`big.Int.Exp` with no modulus, `tls.Config` of a transport), and a non-null argument needs no check. A `nil` that Go cannot take is a Go run-time panic, which becomes a Kotlin exception (Q7, Q158).
 
-**Unsigned types.** The first mapping used the signed type of the same width, so a value above the signed range read negative and `byte` became `Byte` (Q155). P-07 added the unsigned Kotlin types. Because `UInt` is 64 bit like `Int`, `uint` and `UInt` are the same Go type and need no conversion ([Numbers](/gokotlin/decisions/numbers/)).
+**Unsigned types.** Go’s unsigned integers are Kotlin’s unsigned types, so a value above the signed range keeps its value and `byte` is `UByte` (Q155). Because `UInt` is 64 bit like `Int`, `uint` and `UInt` are the same Go type and need no conversion ([Numbers](/gokotlin/decisions/numbers/)).
 
-**Transitive binding, one level deep** ([ADR-0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), owner decision, Q156). A package whose exported API names a type from a package the program does not import (`net.Conn` in `net/http`) used to give an opaque class. Now every package named by the exported API of the bound packages is bound too. Their own dependencies stay opaque. The cost is more stubs and a slower frontend.
+**Transitive binding, one level deep** ([ADR-0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), Q156). A package whose exported API names a type from a package the program does not import (`net.Conn` in `net/http`) has that package bound too, so the type has its members. The dependencies of those packages stay opaque classes. The cost is more stubs and a slower frontend.
 
-**Bind cache key without `go.sum`** ([ADR-0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md)). `gokt-bind` runs `go list -mod=mod`, which adds checksums to `go.sum`, so a key that included `go.sum` changed during the first build and never converged. With `go.mod` fixed, versions and the package set are fixed; `go.sum` only holds checksums. The key is `go.mod` plus Go version plus environment plus the data revision.
+**Bind cache key without `go.sum`** ([ADR-0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md)). `gokt-bind` runs `go list -mod=mod`, which adds checksums to `go.sum`, so a key that included `go.sum` would change during every first build and never settle. With `go.mod` fixed, versions and the package set are fixed; `go.sum` only holds checksums. The key is `go.mod` plus Go version plus environment plus the data revision.
 
 **Go-specific annotations.** `@file:GoBlankImport("path")` is `import _ "path"` for packages used only for `init` (a `database/sql` driver) (ADR-0013). `@GoTag` and friends build struct tags (`key:"value"` text) so a missing `\"` cannot silently break a tag; the compiler builds the quoted text and diagnoses duplicates ([ADR-0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md)). `@GoEmbed("file") val x: String = embedded()` is `//go:embed` on a package variable, with the files of `src/main/resources/` copied next to the generated Go file so that `go build` embeds them ([ADR-0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md), [guide](/gokotlin/interop/embedding-files/)). Plain named types and interface supertypes are in [Interfaces](/gokotlin/decisions/interfaces/).
 
@@ -957,8 +956,8 @@ The mapping (ADR-0009, plus later amendments):
 
 * A `Tuple2` / `Tuple3` class for multiple results: `Pair` and `Triple` exist and are Go `rt` types (ADR-0007).
 * `MutableList` for every `[]T` result: boxes the slice at every call; most results are read only.
-* Nullable pointer parameters everywhere (first rejected, later accepted for called functions).
-* `UInt` mapped to signed types: replaced by real unsigned types.
+* Non-null pointer parameters chosen by a heuristic: too often wrong, since Go accepts `nil` in more places than a heuristic can know (Q158).
+* Signed Kotlin types for Go’s unsigned integers: values above the signed range would read negative (Q155).
 
 ## What it costs you
 
@@ -967,19 +966,17 @@ The mapping (ADR-0009, plus later amendments):
 * A class as a type argument of a Go generic where the Go signature uses the type parameter both as `*T` and bare (`weak.Make`) is reported (Q159).
 * A Go struct is held as a pointer and passed by value as a copy; `===` of a Go `error` is reported (a new wrapper per read, Q162).
 * `[]byte` is `List<Byte>`, not `String`; convert with `encodeToByteArray()` / `decodeToString()`.
-* A named Go type as a typealias loses its Go-side hooks for a Kotlin-built value (Q186).
-* Pointer results with `*int32` cannot be called: Kotlin has no address-of for a plain variable. A non-null `var` that goes to a `*string`, `*bool`, `*int` parameter is passed as `&x` (P-107); a `val` there is reported instead of written into a copy.
-* A class as the type argument of a generic Go struct is its pointer (`NewSelect[*Jdk]()`); a member that takes `*T` of such a struct is reported, use an `Accessor` (P-108).
+* A non-null `var` that goes to a `*string`, `*bool`, `*int` parameter is passed as `&x`; a `val` there is reported instead of written into a copy. A `*int32` and other pointers to Go integer types that Kotlin has no type for are reported: use `sync/atomic`’s typed values.
+* A class as the type argument of a generic Go struct is its pointer (`NewSelect[*Jdk]()`); a member that takes `*T` of such a struct is reported, use an `Accessor`.
 * An untyped Go integer constant is `Int` in the stubs, so `tls.VersionTLS13` needs `.toUShort()` where the field is `UShort` (Q429).
-* A package that is not bound is reported as such at the use, not as `Unresolved reference 'go'` (P-60).
 
 ## Sources
 
 [Section titled “Sources”](#sources)
 
-* Plan T13 to T15 in [decisions](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md), spec [06 Go interop](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/06-go-interop.md)
+* Spec decisions T13 to T15 in [00-decisions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md), spec [06 Go interop](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/06-go-interop.md)
 * ADRs: [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md), [0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md), [0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md), [0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md), [0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), [0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md), [0038](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0038-stdlib-ext-sources.md), [0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md)
-* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q7, Q155, Q156, Q157, Q158, Q159, Q162, Q186, Q429
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q7, Q155, Q156, Q157, Q158, Q159, Q162, Q429
 
 # Interfaces and Go interfaces
 
@@ -1012,13 +1009,13 @@ Go interfaces already are the dispatch mechanism Kotlin needs. Using them direct
 
 **A nil pointer in an interface is not a nil interface.** A nullable class reference stored into an interface type goes through `rt.IfaceOrNil[Shape](p)`, otherwise a nil `*Circle` inside a `Shape` would compare non-nil. The same trap is why exceptions are constructed as interface values ([Exceptions](/gokotlin/decisions/exceptions/)).
 
-**Kotlin is nominal, Go is structural.** The plan listed this as a risk and chose to use satisfaction data from `gokt-bind` (the bind tool records which Go types implement which interfaces) so the stubs can give Go types the right Kotlin supertypes. [ADR-0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md) extends this: `gokt-bind` records `implements` for interface types too, so `http.ResponseWriter` is an `io.Writer` and `fprintf(w, ...)` type checks (Q168). A later amendment records the types of imported packages that satisfy an interface across packages (`syscall.Signal` as `os.Signal`, Q381).
+**Kotlin is nominal, Go is structural.** The stubs bridge the two with satisfaction data from `gokt-bind` (the bind tool records which Go types implement which interfaces) so the stubs can give Go types the right Kotlin supertypes. `gokt-bind` records `implements` for interface types too, so `http.ResponseWriter` is an `io.Writer` and `fprintf(w, ...)` type checks ([ADR-0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md), Q168), and across packages (`syscall.Signal` as `os.Signal`, Q381).
 
 ## Go named types as typealiases
 
 [Section titled “Go named types as typealiases”](#go-named-types-as-typealiases)
 
-Some named Go types are plain functions, maps or slices: `gin.HandlerFunc`, `gin.H`. They were opaque classes that no Kotlin value could be assigned to. [ADR-0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md) makes a named func, map or slice type with no methods Kotlin could call a Kotlin `typealias`:
+Some named Go types are plain functions, maps or slices: `gin.HandlerFunc`, `gin.H`. As opaque classes, no Kotlin value could be assigned to them. [ADR-0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md) makes a named func, map or slice type with no methods Kotlin could call a Kotlin `typealias`:
 
 ```kotlin
 typealias HandlerFunc = (Context) -> Unit
@@ -1027,7 +1024,7 @@ typealias H = Map<String, Any?>
 
 A type that has methods Kotlin could call (`http.Header.Get`, `http.HandlerFunc.ServeHTTP`) stays a class.
 
-The accepted cost: a value built in Kotlin as an aliased type is a plain `map[string]any` at run time, so the Go-side hooks (`MarshalXML`) are not found (Q186). ADR-0018 partly repairs this. The stub writes the alias with a type annotation `@GoNamedType(name, pkg)`, because the Kotlin 2.4 IR keeps no typealias abbreviation. Where a value whose declared type is the alias goes to a Go parameter that is not the alias, the compiler writes the Go conversion `gin.H(h)`, which is free and keeps the value. This works for the declared type only: `val h: H = mapOf(...)` is converted, a bare `mapOf(...)` argument is not.
+A typealias alone would make a Kotlin-built value a plain `map[string]any` at run time, so Go-side methods of the named type (`MarshalXML`) would not be found (Q186). The stub therefore writes the alias with a type annotation `@GoNamedType(name, pkg)`, because the Kotlin IR keeps no typealias abbreviation. Where a value whose declared type is the alias goes to a Go parameter that is not the alias, the compiler writes the Go conversion `gin.H(h)`, which is free and keeps the value. This uses the declared type: `val h: H = mapOf(...)` is converted, a bare `mapOf(...)` argument is not.
 
 ## Alternatives considered
 
@@ -1042,7 +1039,7 @@ The accepted cost: a value built in Kotlin as an aliased type is a plain `map[st
 [Section titled “What it costs you”](#what-it-costs-you)
 
 * Two interfaces with the same default body need an explicit override in the class, as in Kotlin.
-* A class or `object` can implement a Go interface (Q164); an open class implementing one needed extra work in later amendments.
+* A class or `object` can implement a Go interface (Q164). A generic class can when it is final and its members have the Go signatures of the interface methods.
 * A `fun interface` is converted from a lambda by a generated func type, see [Classes](/gokotlin/decisions/classes-and-inheritance/).
 * A `Close() error` Go value gets a per-type `use` extension, because a Go `Close() error` is not the `rt.Closeable`.
 * An interface implemented from Go outside the generated package works when it has no unexported marker (a plain interface); sealed interfaces and open classes cannot be implemented from Go ([Export to Go](/gokotlin/decisions/export-to-go/)).
@@ -1053,7 +1050,7 @@ The accepted cost: a value built in Kotlin as an aliased type is a plain `map[st
 
 * ADRs: [0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md), [0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md), [0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q157, Q164, Q165, Q168, Q186, Q381
-* Plan risk table: [implementation plan section 5](https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md)
+* Risk table: [implementation plan section 5](https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md)
 
 # Names, visibility and exports
 
@@ -1104,7 +1101,7 @@ All Go names come from one place (`GoNaming`), so a declaration and each referen
 
 [Section titled “Export mode is stricter”](#export-mode-is-stricter)
 
-A normal `gokt build` keeps mangling, so an application never needs `@GoName`. When a library is built for Go consumers (`gokt export`, `gokt api-dump`, `gokt api-check`), a public overload or an exported name that only got free by a number (`Show_Int`, `Counter_2`) is a compile error with `.kt:line:col`. A name that changes when someone adds a declaration is the opposite of a stable API. The owner chose to key the check on the export command rather than on `fun main` (Q55, Q86, [ADR-0030](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0030-export-to-go.md) #3). See [Export to Go](/gokotlin/decisions/export-to-go/).
+A normal `gokt build` keeps mangling, so an application never needs `@GoName`. When a library is built for Go consumers (`gokt export`, `gokt api-dump`, `gokt api-check`), a public overload or an exported name that only got free by a number (`Show_Int`, `Counter_2`) is a compile error with `.kt:line:col`. A name that changes when someone adds a declaration is the opposite of a stable API. The check is keyed on the export command rather than on `fun main`, so an application never meets it (Q55, Q86, [ADR-0030](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0030-export-to-go.md) #3). See [Export to Go](/gokotlin/decisions/export-to-go/).
 
 ### `internal` is exported in multi-package output
 
@@ -1172,7 +1169,7 @@ A box is made by `rt.Ptr(v)` and is never written afterwards, so copying the poi
 
 Go already has `nil` for pointers, interfaces, slices, maps and functions. Mapping `T?` to those types means null checks are `== nil` and no wrapper type appears in signatures. Value types such as `int` have no `nil`, so a pointer to a box is the minimal representation, and it is also what Go APIs use for optional values (`*string` in `encoding/json`, `sql`).
 
-Smart casts of `Int?` read the box (`*n + 1`) without a `*` in Kotlin source. `x == 3` of an `Int?` is `rt.EqVal(n, 3)`, never an address comparison. `x!!` is `rt.Deref(n)` or `rt.NotNil(c)` and a `nil` panics with a `NullPointerException`. When the compiler knows the value is not null, `x!!` is only a warning and the value itself in Go (P-67).
+Smart casts of `Int?` read the box (`*n + 1`) without a `*` in Kotlin source. `x == 3` of an `Int?` is `rt.EqVal(n, 3)`, never an address comparison. `x!!` is `rt.Deref(n)` or `rt.NotNil(c)` and a `nil` panics with a `NullPointerException`. When the compiler knows the value is not null, `x!!` is only a warning and the value itself in Go.
 
 ### Why nullable collections are not pointers
 
@@ -1186,7 +1183,7 @@ Values that come from Go: a nil slice or map is `null` where the Kotlin type is 
 
 [Section titled “Pointers that come from Go”](#pointers-that-come-from-go)
 
-For Go calls, a pointer result or field is `T?`, a pointer parameter of a function Kotlin calls is also nullable (amended in P-19: Go accepts `nil` more often than the heuristic knew, and a non-null argument needs no check). A Go interface is nullable everywhere, except in the parameters of Go callbacks and interface methods, where Go hands Kotlin a non-nil value (Q7, Q158, [ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md)).
+For Go calls, a pointer result or field is `T?`, and so is a pointer parameter of a function Kotlin calls: Go accepts `nil` in many places that no signature marks, and a non-null argument needs no check. A Go interface is nullable everywhere, except in the parameters of Go callbacks and interface methods, where Go hands Kotlin a non-nil value (Q7, Q158, [ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md)).
 
 ## Alternatives considered
 
@@ -1202,12 +1199,11 @@ For Go calls, a pointer result or field is `T?`, a pointer parameter of a functi
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* A nullable value type cannot go into `Any` without a conversion; such a conversion was reported as unsupported at first (Q103) because a stored `*int` would make `x is Int` false.
+* A nullable value type given to `Any` is converted to its value or `nil` (`rt.AnyOrNil`), so `x is Int` gives Kotlin’s answer (Q103). This is one more call at that point.
 * A stdlib or user function cannot return a collection that may be a nil slice (`slices.Sorted`, `slices.Collect`): use a helper that is never nil.
 * Go code that receives a `List<T>?` must test `xs == nil`; an empty `[]T{}` is an empty list, not null.
 * A nullable collection cannot be a `Set` or `Map` key.
 * In generic declarations `T?` has its own representation, see [Generics](/gokotlin/decisions/generics/).
-* A smart cast after `require(x != null)` does not work, because the stdlib has no `contract` support (Q138).
 
 ## Sources
 
@@ -1215,7 +1211,7 @@ For Go calls, a pointer result or field is `T?`, a pointer parameter of a functi
 
 * Rules: D11, D12 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md)
 * ADRs: [0019](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0019-nullable-collections.md), [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md)
-* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q7, Q98, Q103, Q138, Q158, Q199, Q292
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q7, Q98, Q103, Q158, Q199, Q292
 
 # Numbers and basic types
 
@@ -1239,9 +1235,9 @@ Code that relies on 32 bit overflow behaves differently from the JVM. This is th
 
 [Section titled “Why”](#why)
 
-The plan states the reason for D1 in one line: `Int` is deliberately different from the JVM so that no conversion is needed at every Go call. Go’s own APIs (`len`, indexes, `strconv.Atoi`, `strings.Index`) use `int`. With `Int` = `int32` every call into the Go standard library and every `len(x)` would carry an `int(...)` or `int32(...)` conversion in the generated code, which works against the main goal: Go that reads like Go.
+`Int` is deliberately different from the JVM so that no conversion is needed at every Go call. Go’s own APIs (`len`, indexes, `strconv.Atoi`, `strings.Index`) use `int`. With `Int` = `int32` every call into the Go standard library and every `len(x)` would carry an `int(...)` or `int32(...)` conversion in the generated code, which works against the main goal: Go that reads like Go.
 
-The price is that the Kotlin frontend assumes a 32 bit `Int`. The frontend folds constant expressions at compile time, so `const val K = 1 shl 40` would silently become `256`. The plan listed this as the main risk of D1 and reserved a fallback: `Int` = `int32` with automatic conversions at Go boundaries. Ticket S0-09 measured the real exposure and kept D1:
+The price is that the Kotlin frontend assumes a 32 bit `Int`. The frontend folds constant expressions at compile time, so `const val K = 1 shl 40` would silently become `256`. The compiler closes that gap:
 
 * Only frontend-folded values wrap at 32 bit: `const val` initialisers, annotation arguments and the templates built from them. Everything else stays an IR call and gets 64 bit Go semantics (Q5, Q21).
 * The bridge re-evaluates every `const val` initialiser with 64 bit semantics before the IR is built (`IntConstRewriter`). If the evaluator does not know an expression that contains an `Int`, `Short` or `Byte` call, the compiler reports `INT_CONST_64BIT` instead of printing a silently wrong value (Q21, Q77).
@@ -1272,7 +1268,7 @@ flowchart LR
 
 [Section titled “Unsigned types”](#unsigned-types)
 
-D3 maps the unsigned types to Go’s unsigned types. `UInt` is the 64 bit Go `uint`, like `Int` (D1), so `UInt.MAX_VALUE` is `18446744073709551615` and `UInt` arithmetic wraps at 2^64 (Q213). `UShort` was added late in P-07. The unsigned types arrived in the stdlib with P-07 (Q40, Q155): before that, Go APIs with `uint8`, `uint32` or `uint64` were mapped to the signed Kotlin type of the same width, which made values above the signed range read negative.
+D3 maps the unsigned types to Go’s unsigned types. `UInt` is the 64 bit Go `uint`, like `Int` (D1), so `UInt.MAX_VALUE` is `18446744073709551615` and `UInt` arithmetic wraps at 2^64 (Q213). Go APIs with `uint8`, `uint16` or `uint64` take `UByte`, `UShort` and `ULong`, so values above the signed range keep their value (Q40, Q155).
 
 For Go interop, `uint` and `uint64` map without conversion; only `uint32`, `uintptr` and `int32` are converted at the call. Because `UInt` is 64 bit it is the same Go type as the Go `uint` ([Go interop](/gokotlin/decisions/go-interop/)).
 
@@ -1282,10 +1278,10 @@ For Go interop, `uint` and `uint64` map without conversion; only `uint32`, `uint
 
 | Rule                  | Mapping                                               | What the sources record                                                                                                                                                                         |
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D4 `Float` / `Double` | `float32` / `float64`                                 | Not recorded beyond the table. The IEEE rules of Go apply to `==` of statically typed operands, boxed equality compares bits (Q105, see [Equality](/gokotlin/decisions/equality/)).             |
-| D5 `Boolean`          | `bool`                                                | Not recorded. `and` / `or` become `&&` / \`                                                                                                                                                     |
+| D4 `Float` / `Double` | `float32` / `float64`                                 | Direct mapping. The IEEE rules of Go apply to `==` of statically typed operands, boxed equality compares bits (Q105, see [Equality](/gokotlin/decisions/equality/)).                            |
+| D5 `Boolean`          | `bool`                                                | Direct mapping. `and` / `or` become `&&` / \`                                                                                                                                                   |
 | D6 `Char`             | `rune`                                                | A `Char` is a code point. `c.code` is `int(c)`, `c - 'a'` is rune arithmetic. See [Strings](/gokotlin/decisions/strings/).                                                                      |
-| D8 `Any` / `Any?`     | `any`                                                 | Not recorded beyond the table. A nullable value type such as `Int?` is a box and cannot be stored in an `Any` without conversion (Q103, see [Nullability](/gokotlin/decisions/nullability/)).   |
+| D8 `Any` / `Any?`     | `any`                                                 | Direct mapping. A nullable value type such as `Int?` is a box; given to `Any` it is converted to the value or `nil` (Q103, see [Nullability](/gokotlin/decisions/nullability/)).                |
 | D9 `Unit`             | no return value; `struct{}` where a value is required | A Go function with no result is the idiomatic form. `struct{}` is used in generics and lambdas that return `Unit` (`Box<Unit>` is `*Box[struct{}]`, [Generics](/gokotlin/decisions/generics/)). |
 | D10 `Nothing`         | a function that ends with `panic`                     | Go requires a terminating statement. A `try` of type `Nothing` ends with `panic(rt.Unreachable())` (ADR-0008, [Exceptions](/gokotlin/decisions/exceptions/)).                                   |
 
@@ -1293,7 +1289,7 @@ For Go interop, `uint` and `uint64` map without conversion; only `uint32`, `uint
 
 [Section titled “Alternatives considered”](#alternatives-considered)
 
-* `Int` = `int32` (Kotlin/JVM behaviour). Rejected in the plan: D1 is locked and the decision table lists it as a rejected alternative. It remains the documented fallback if S0-09 had failed. It did not.
+* `Int` = `int32` (Kotlin/JVM behaviour) with conversions at every Go boundary: every `len(x)` and every Go call would carry an `int(...)` conversion. Rejected because the constant-folding exposure is closed by the re-evaluation above.
 * Reject `const val` arithmetic that would differ. Not needed: the re-evaluation covers the operators `+ - * / % shl shr ushr and or xor inv`, conversions, references to other constants, templates and comparisons. Only unknown expressions with `Int`-typed calls are errors.
 
 ## What it costs you
@@ -1310,7 +1306,7 @@ For Go interop, `uint` and `uint64` map without conversion; only `uint32`, `uint
 [Section titled “Sources”](#sources)
 
 * Plan D1 to D6, D8 to D10: [implementation plan section 2](https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md), [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md)
-* Research: [Int folding spike (S0-09)](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/research/s0-09-int-folding.md)
+* Research: [Int constant folding](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/research/s0-09-int-folding.md)
 * ADR: [ADR-0008 try/catch closure](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0008-try-catch-closure.md) (for `Nothing`), [ADR-0009 Go binding stubs](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md) (unsigned amendment)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q5, Q21, Q32, Q33, Q37, Q38, Q39, Q40, Q44, Q75, Q76, Q77, Q155, Q213
 
@@ -1328,11 +1324,11 @@ Reflection is not supported beyond `::class.simpleName` and `is` checks (D19). B
 
 [Section titled “Why”](#why)
 
-The plan fixes D19 as a rule and does not give a reason beyond the table row. The sources record the following related facts:
+Reflection needs run-time metadata about the Kotlin program, and the point of gokotlin is Go output without a runtime layer of its own:
 
 * **Generated Go has no runtime metadata of the Kotlin program.** A Kotlin class becomes a plain struct (or an interface plus a base struct, see [Classes](/gokotlin/decisions/classes-and-inheritance/)). `is` checks are Go type assertions, which is what D19 keeps.
-* **Function reflection was ruled out by the owner.** In [ADR-0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md): “Reflection on functions (`KFunction.name` and friends) is **not a goal** (owner: it brings a load of other problems)”. The frontend then reports `Unresolved reference 'name'` at the position of `::f.name` (golden `function_type_unsupported`).
-* **Go has its own reflection and metadata mechanisms**, and the dialect uses them where a real use exists. JSON and similar encoders read struct tags through Go’s `reflect`, so [`@GoTag`](/gokotlin/decisions/go-interop/) writes the tags at compile time ([ADR-0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md)). The plan’s risk table lists the answer for `kotlinx.*`: “Provide gokotlin equivalents for the essentials (coroutines subset S7, JSON via `encoding/json` + `@GoTag`)”.
+* **Function reflection is not a goal** ([ADR-0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md)). `KFunction.name` and its relatives would need a metadata object behind every function value, which Go function values do not have. `::f.name` is reported as `Unresolved reference 'name'` at its position.
+* **Go has its own reflection and metadata mechanisms**, and the dialect uses them where a real use exists. JSON and similar encoders read struct tags through Go’s `reflect`, so [`@GoTag`](/gokotlin/decisions/go-interop/) writes the tags at compile time ([ADR-0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md)). For `kotlinx.*` the answer is gokotlin equivalents of the essentials: coroutines in the stdlib, JSON through `encoding/json` and `@GoTag`.
 * **JVM and `kotlinx` libraries cannot work as they are**, because the stdlib is compiled from gokotlin’s own sources with no JVM classes (`-Xstdlib-compilation`, [ADR-0001](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0001-frontend-configuration.md)).
 * Where the same generic construct has no run-time form in Go, the compiler reports the limit. For example `is Box<Int>` is impossible, as on the JVM, because the type argument is erased ([Generics](/gokotlin/decisions/generics/)).
 
@@ -1342,7 +1338,7 @@ For the default `toString` the compiler registers class names where the Go struc
 
 [Section titled “Alternatives considered”](#alternatives-considered)
 
-Not recorded for D19 as a whole. For function reflection: not a goal (owner). A general Kotlin reflection layer was not proposed in any ADR.
+* **A Kotlin reflection layer** generated next to the program: metadata for every class and function in every binary, for a feature that Go programs solve with `reflect`, struct tags and code generation.
 
 ## What it costs you
 
@@ -1358,7 +1354,7 @@ Not recorded for D19 as a whole. For function reflection: not a goal (owner). A 
 
 * Rule: D19 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md), “Not supported”
 * ADRs: [0001](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0001-frontend-configuration.md), [0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md), [0021](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0021-generics-representation-p17.md)
-* Plan risk table: [implementation plan section 5](https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md)
+* Risk table: [implementation plan section 5](https://github.com/CaspianVahagn/gokotlin/blob/master/gokotlin-implementation-plan.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q75, Q194
 
 # Sequences as iter.Seq
@@ -1382,7 +1378,7 @@ println(powers.filter { it > 10 }.map { it - 1 }.take(3).toList())   // [15, 31,
 
 [Section titled “Why”](#why)
 
-Kotlin’s `Sequence` is a lazy pipeline: each operator wraps its source, nothing runs until a terminal operation, elements travel through the whole chain one at a time, so side effects interleave and an infinite source ends with `take`. Go 1.23 added exactly this shape to the language, including `break` ending the iteration (the `yield` returns false and the source stops). Sequences were out of the 0.1.0 POC (T17) and came in with P-06 because the mapping is direct.
+Kotlin’s `Sequence` is a lazy pipeline: each operator wraps its source, nothing runs until a terminal operation, elements travel through the whole chain one at a time, so side effects interleave and an infinite source ends with `take`. Go 1.23 added exactly this shape to the language, including `break` ending the iteration (the `yield` returns false and the source stops). The mapping is direct.
 
 The operators live in two forms, chosen by what an operator must know about an element:
 
@@ -1392,7 +1388,7 @@ The operators live in two forms, chosen by what an operator must know about an e
 
 Laziness is checked by goldens (`sequences_lazy`): building runs nothing, each terminal operation iterates the chain again, `take(0)` never touches the source, `zip` asks the first sequence before the second, and `generateSequence { }` is consumed once (a second iteration throws `IllegalStateException`, as Kotlin’s `constrainOnce`).
 
-Go iterators map the other way as well: `iter.Seq[V]` is `Sequence<V>` and `iter.Seq2[K,V]` is `Sequence<Pair<K,V>>` in stubs (P-80).
+Go iterators map the other way as well: `iter.Seq[V]` is `Sequence<V>` and `iter.Seq2[K,V]` is `Sequence<Pair<K,V>>` in stubs.
 
 ## Alternatives considered
 
@@ -1409,7 +1405,7 @@ Go iterators map the other way as well: `iter.Seq[V]` is `Sequence<V>` and `iter
 
 * The builders `sequence { yield(x) }` and `iterator { }` need suspend lambdas. They are declared `@Deprecated(level = ERROR)` with the reason, so the program fails at the call with `.kt:line:col` (Q214).
 * A class of the program cannot implement `Sequence` (the type has a private constructor), `seq.iterator()` by hand has no Go form, and `Sequence<Int>` is not a `Sequence<Any>` (a function type does not widen).
-* `max()`, `min()`, `last()`, `reduce` read the whole sequence into a list. Operators such as `windowed`, `groupBy`, `associate` are not provided yet (Q214).
+* `max()`, `min()`, `last()`, `reduce` read the whole sequence into a list. Operators such as `windowed`, `groupBy` and `associate` exist for `List`, not for `Sequence`: call `toList()` first (Q214).
 * The order of a set or map source is Go’s map order ([Collections](/gokotlin/decisions/collections/)).
 * A side effect in `map` runs again for each terminal operation, as in Kotlin.
 
@@ -1418,7 +1414,7 @@ Go iterators map the other way as well: `iter.Seq[V]` is `Sequence<V>` and `iter
 [Section titled “Sources”](#sources)
 
 * ADR: [0023](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0023-sequences.md)
-* Plan decision T17 in [decisions](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md)
+* Spec decision T17 in [00-decisions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q214
 
 # Strings and Char
@@ -1445,13 +1441,13 @@ For counting characters use `s.runeCount`, `s.runes` (code points) and `s.bytes`
 
 A Go string is a byte sequence. Making `length` a byte count lets it be Go’s `len(s)` and `substring` a plain slice `s[a:b]`, both O(1) and allocation free, and it keeps `length`, `substring` and `indexOf` in one unit. The alternative, UTF-16 indexing as on the JVM, would need a conversion of every string operation or a second representation, and no Go API uses it.
 
-Q68 records the consistency requirement that drove the rest: `for (c in s)` iterates Go runes, so `length`, `s[i]` and `substring` must use one defined unit, otherwise a string with a character outside the BMP gives different counts in Go and Kotlin. The resolution was to document bytes as the unit.
+`for (c in s)` iterates Go runes, so `length`, `s[i]` and `substring` must use one defined unit, otherwise a string with a character outside the BMP gives different counts in Go and Kotlin. That unit is the byte (Q68).
 
 ### Why `s[i]` is a `Char` and not a `Byte`
 
 [Section titled “Why s\[i\] is a Char and not a Byte”](#why-si-is-a-char-and-not-a-byte)
 
-D7 originally said `s[i]` is the byte. Two findings showed the cost: `s[i] == 'a'` did not type check and printing `s[i]` showed a number (Q80), and Kotlin idioms such as `val String.firstChar get() = this[0]` failed with `Return type mismatch: expected Char, actual Byte` (Q104). The API had two units in one type-safe surface. ADR-0020 changed `String.get` to return a `Char`: the code point at byte index `i`, via `strutil.CharAt`, which returns the byte directly when it is ASCII (one comparison for the common case) and U+FFFD for a continuation byte or an invalid sequence. An index out of range is still the Go runtime error that becomes `IndexOutOfBoundsException`.
+Returning the byte, as Go’s `s[i]` does, breaks ordinary Kotlin: `s[i] == 'a'` does not type check, printing `s[i]` shows a number (Q80), and `val String.firstChar get() = this[0]` fails with `Return type mismatch: expected Char, actual Byte` (Q104). So `String.get` returns a `Char` (ADR-0020): the code point at byte index `i`, via `strutil.CharAt`, which returns the byte directly when it is ASCII (one comparison for the common case) and U+FFFD for a continuation byte or an invalid sequence. An index out of range is still the Go runtime error that becomes `IndexOutOfBoundsException`.
 
 ## Alternatives considered
 
@@ -1498,7 +1494,7 @@ flowchart LR
 
 * **In-process FIR to IR, stdlib compiled from source** ([ADR-0001](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0001-frontend-configuration.md)). The alternative, compiling the stdlib to a klib and deserialising it, would give incremental stdlib builds, but needs the klib writer, descriptor loading, a mangler and a Gradle step, none of it needed for the first milestone. A Wasm-style session with no dependencies is used because the Wasm builtins need no JS stdlib. Kotlin compiler internals are touched in one module only (`frontend-bridge`), because they change every release; the version is pinned.
 * **Own Go AST printer, then the `gofmt` binary.** `go/format` cannot be called from the JVM, and generating Go from text templates gives no positions for `//line` and no structural guarantees (spec decisions T12, rejected alternatives).
-* **Apache 2.0 licence** ([ADR-0035](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0035-license-apache-2.md)). The owner wanted the same licence as Kotlin, which is Apache 2.0. A `LICENSE` is copied into each Go module because a module zip on the Go proxy holds only its own directory. Generated Go output belongs to the user.
+* **Apache 2.0 licence** ([ADR-0035](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0035-license-apache-2.md)). It is the licence of Kotlin itself. A `LICENSE` is copied into each Go module because a module zip on the Go proxy holds only its own directory. Generated Go output belongs to the user.
 
 ## `//line` and debugging
 
@@ -1514,7 +1510,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “Warm compiler, native launcher, Gradle plugin”](#warm-compiler-native-launcher-gradle-plugin)
 
-* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. The owner chose a persistent compiler process inside the Gradle plugin first. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 15 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build.
+* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. So the Gradle plugin keeps a persistent compiler process. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 15 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build.
 * **Gradle plugin** ([ADR-0026](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0026-gradle-plugin.md)). A standalone build, included with `pluginManagement`. It applies the Kotlin Gradle plugin itself at the pinned version and fails with a clear message when another version is loaded, because the embedded compiler and the plugin must match. Tasks are `goktBuild`, `goktRun`, `goktDebug`, `goktStubs`.
 * **Native `gokt` launcher** ([ADR-0033](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0033-native-gokt-launcher.md)). The compiler can never run as Go: it is the embedded Kotlin compiler, and a GraalVM native image is not practical (reflection, service loading, IntelliJ core). Commands that compile nothing (`init`, `doctor`, `clean`, `--version`) need no JVM. The launcher is a Go binary **written in gokotlin itself** (sources in `launcher/`, generated Go committed in `gokt/`), which downloads and verifies JDK 25 and the compiler jars. That makes installation `go install` or a release binary, and it is a dogfooding proof on `os`, `net/http`, `archive/zip`, `crypto/sha256`. The compiler jars come from a published classpath manifest with sha256 hashes rather than a hand-written Maven resolver. The JVM script is named `gokt-jvm` to avoid the name clash.
 * **`kotlin.test` and `gokt test`** ([ADR-0031](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0031-kotlin-test-and-gokt-test.md)). `@Test` functions become `func TestX(t *testing.T)` wrappers in a `*_test.go` file; assertions throw `AssertionError`. A hidden `*testing.T` parameter was rejected because it infects every signature.
@@ -1523,12 +1519,12 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “Versions, publishing and Go range”](#versions-publishing-and-go-range)
 
-* **Lockstep versions** ([ADR-0022](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0022-v02-tooling-scope-and-identifiers.md)). One version for compiler, stdlib, `rt`, `bind` and both plugins; Go modules are tagged `rt/vX.Y.Z` and `bind/vX.Y.Z`. The pinned Kotlin version is release metadata. The owner chose Woodpecker CI on his own Raspberry Pis, no GitHub Actions.
+* **Lockstep versions** ([ADR-0022](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0022-v02-tooling-scope-and-identifiers.md)). One version for compiler, stdlib, `rt`, `bind` and both plugins; Go modules are tagged `rt/vX.Y.Z` and `bind/vX.Y.Z`. The pinned Kotlin version is release metadata.
 * **JitPack during alpha** ([ADR-0028](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0028-publishing-via-jitpack.md)). JVM artifacts are built from the git tag. The publish build needs no Go (`jitpack.yml` installs a JDK only), and a local dry run proves the whole chain without pushing.
-* **Go 1.26 or newer** ([ADR-0034](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0034-go-version-range.md)). The language line was `go 1.27` everywhere although nothing checked what the code needs, and with `GOTOOLCHAIN=auto` an older `go` downloads 1.27, so a matrix tested 1.27 every time (Q305). The research ran `rt` and `bind` under Go 1.26.11: tests pass unchanged. So the supported range is 1.26 and newer, the two newest minors are tested, and `gokt build` stops with `Go 1.26 or newer required` on an older `go`.
+* **Go 1.26 or newer** ([ADR-0034](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0034-go-version-range.md)). `rt` and `bind` need nothing newer than Go 1.26, and their tests pass unchanged under it. The `go` lines say 1.26, so `GOTOOLCHAIN=auto` does not silently download a newer toolchain (Q305). The supported range is 1.26 and newer, the two newest minors are tested, and `gokt build` stops with `Go 1.26 or newer required` on an older `go`.
 * **Bind cache key without `go.sum`**: see [Go interop](/gokotlin/decisions/go-interop/) (ADR-0036).
 * **Stdlib extension sources**: see [Go interop](/gokotlin/decisions/go-interop/) (ADR-0038).
-* **Release tag scheme** ([ADR-0037](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0037-release-tag-scheme-go-root-module.md)) is **proposed, not accepted**. JitPack serves the git tag verbatim as the Maven version, and a root tag `vX.Y.Z` is also a valid Go version of the repository’s module path, so the Go proxy downloads the whole root zip on `go install`. The only way found to avoid it is a root tag that is not a Go semver. The owner decides.
+* **Release tag scheme** ([ADR-0037](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0037-release-tag-scheme-go-root-module.md)) is **proposed, not accepted**. JitPack serves the git tag verbatim as the Maven version, and a root tag `vX.Y.Z` is also a valid Go version of the repository’s module path, so the Go proxy downloads the whole root zip on `go install`. A root tag that is not a Go semver avoids it.
 
 ## Alternatives considered
 
@@ -1544,7 +1540,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* A cold CLI start is slow (seconds) unless the Gradle plugin keeps the compiler warm. A per-user daemon for the shell CLI is a follow-up, not built.
+* A cold CLI start is slow (seconds) unless the Gradle plugin keeps the compiler warm. The shell CLI starts a JVM per build.
 * JDK 25 is required by the compiler. The native launcher downloads it to `~/.gokt/jdk` when none is found (`--no-download` turns this off).
 * Stepping into inlined stdlib code in the debugger is not possible.
 * Exception breakpoints in the IDE rest on Go runtime internals that a Go release may change (Q240).
@@ -1574,7 +1570,7 @@ Kotlin syntax, Go semantics. Where the two disagree, Go wins:
 * A class is a Go struct used through a pointer.
 * Exceptions are `panic` and `recover`.
 * `Map` and `Set` are Go maps: iteration order is not insertion order.
-* Concurrency is Go’s own: goroutines, channels, `select` and `context.Context`. The recommended way to write it is the Go-native DSL `gokotlin.concurrent`; coroutines are goroutines too and stay as the Kotlin escape hatch.
+* Concurrency is Go’s own: goroutines, channels, `select` and `context.Context`. Write it with the Go-native DSL `gokotlin.concurrent`; `kotlinx.coroutines` code also runs, on goroutines.
 
 The full list is the [dialect rules](/gokotlin/reference/dialect-rules/) (D1 to D22). The reasons are on the [design decisions](/gokotlin/decisions/) pages.
 
@@ -1622,7 +1618,7 @@ The full list is the [dialect rules](/gokotlin/reference/dialect-rules/) (D1 to 
 
 [Testing](/gokotlin/guide/testing/)kotlin.test and gokt test.
 
-[Using a large Go library: huh](/gokotlin/guide/large-go-library-huh/)Raw stubs against a small Kotlin DSL, on a real terminal UI library.
+[Example: a Kotlin DSL over a Go library](/gokotlin/guide/large-go-library-huh/)Call Charm's huh through its stubs, then wrap it in a Kotlin DSL with a plain-terminal fallback.
 
 ## How the pages are laid out
 
@@ -2272,7 +2268,7 @@ gokotlin has two ways to run things concurrently. This page is the first one: Go
 
 Recommended
 
-Write new concurrent code with this Go-native track and `import gokotlin.concurrent.*`: `go { }`, `group(ctx) { }`, `select` and an explicit `context.Context`. Use goroutines directly instead of relying on the translation of Kotlin coroutines to goroutines: the DSL is Go’s own model with Kotlin syntax, while coroutines are a Kotlin library emulated on top of it. Use coroutines only when you port existing `kotlinx.coroutines` code or need a `Flow`.
+Write new concurrent code with `import gokotlin.concurrent.*`: `go { }`, `group(ctx) { }`, `select` and an explicit `context.Context`. It is Go’s own model with Kotlin syntax, so it composes directly with every Go library. Reach for coroutines when you port `kotlinx.coroutines` code or need a `Flow`.
 
 The primitives need no import: `go { }`, `defer { }`, `Chan<T>`, `select { }`. `import gokotlin.concurrent.*` adds a small layer on top (durations, context constructors, `group`, the `select` cases `onDone` / `onAfter` / `onTick`, locks with a block). It is a compiler-shipped extension: every declaration is `inline`, so a program without the import is unchanged and the layer emits no Go of its own, with one exception, the 30-line `rt.Group` behind `group`.
 
@@ -2680,11 +2676,9 @@ func Label(n int) string {
 
 > The Kotlin track of concurrency: suspend functions, launch, async, cancellation, channels, Mutex and Flow on goroutines.
 
-Prefer the Go-native DSL
+Which concurrency API to use
 
-This page describes how Kotlin coroutines are translated to goroutines. For new code, do not rely on that translation: use goroutines directly with [Concurrency (Go-native)](/gokotlin/guide/concurrency/) (`import gokotlin.concurrent.*`). Coroutines stay supported as an escape hatch for Kotlin developers and ported kotlinx code.
-
-This page is the **Kotlin track** of concurrency, for Kotlin developers and for ported kotlinx code. The Go-native way, goroutines with `go { }`, `group`, `select` and an explicit `context.Context`, comes first and is the one to reach for in new code: [Concurrency (Go-native)](/gokotlin/guide/concurrency/). The two meet at the channel (`asGo()` and `asChannel()` are free), so a program can use both.
+For new code, use [Concurrency (Go-native)](/gokotlin/guide/concurrency/) (`import gokotlin.concurrent.*`): goroutines, `group`, `select` and an explicit `context.Context`, the same model every Go library uses. Use coroutines when you port `kotlinx.coroutines` code or prefer its API. The two meet at the channel (`asGo()` and `asChannel()` are free), so one program can use both.
 
 Coroutines are goroutines with structured scopes. A `suspend` function is an ordinary blocking Go function that takes a `context.Context` first, `launch` and `async` start a goroutine in a scope, and cancellation is the cancellation of the context. There is no state machine and no continuation. The API has the names of `kotlinx.coroutines` and is written in gokotlin’s own stdlib.
 
@@ -3687,15 +3681,23 @@ Why: [Interfaces](/gokotlin/decisions/interfaces/), [Classes and inheritance](/g
 * [Generics](/gokotlin/guide/generics/)
 * [Implementing Go interfaces](/gokotlin/interop/go-interfaces/)
 
-# Using a large Go library: huh
+# Example: a Kotlin DSL over a Go library
 
-> Raw binding stubs against a small Kotlin DSL, shown on Charm's huh (forms, prompts, spinner), with the workarounds and the open gaps.
+> Use a large third-party Go library (Charm's huh) from gokotlin, first through its binding stubs, then through a small Kotlin DSL with a plain-terminal fallback.
 
-A large Go library has hundreds of declarations and a builder style (`NewInput().Title("Name").Value(&name)`). gokotlin binds it without wrapper code, so you can call it as it is. This page does that with [`charm.land/huh/v2`](https://github.com/charmbracelet/huh) (forms and prompts for a terminal), and then shows the small Kotlin DSL that the native `gokt` launcher puts on top of it, `gokotlin.tui`. Both programs were built with the gokotlin compiler and run on a terminal; the output is what they printed. The DSL is the setup interface of `gokt` itself (`launcher/src/main/kotlin/tui/` in the repository, ADR-0040).
+This page walks through a common use case: you want a Go library with a large builder-style API, and you want a Kotlin API on top of it. The library is [`charm.land/huh/v2`](https://github.com/charmbracelet/huh), which draws forms, prompts and spinners in a terminal.
 
-## Set up
+You will:
 
-[Section titled “Set up”](#set-up)
+1. add the library and read its generated stubs,
+2. call it directly from Kotlin,
+3. wrap it in a small DSL that reads like Kotlin and falls back to plain line prompts when there is no terminal.
+
+The DSL on this page is `gokotlin.tui`, the setup interface of the native `gokt` launcher. Its full source is in [`launcher/src/main/kotlin/tui/`](https://github.com/CaspianVahagn/gokotlin/tree/master/launcher/src/main/kotlin/tui) and is a good template for your own. Every program on this page was compiled with gokotlin and run in a terminal; the output shown is what it printed.
+
+## 1. Add the library
+
+[Section titled “1. Add the library”](#1-add-the-library)
 
 go.mod
 
@@ -3707,11 +3709,11 @@ require (
 )
 ```
 
-Pin the versions exactly and commit `go.sum`. `gokt build` binds the packages you import (and the types their API names, one level deep) and writes the stubs to `build/gokt/bindings/go/charm.land/huh/v2.kt`. That file is the documentation: open it. A stale `build/gokt` hides a bind change, so delete it when the stubs look old.
+Pin exact versions and commit `go.sum`. `gokt build` binds every package you import, plus the packages its API names (one level deep), and writes the stubs to `build/gokt/bindings/go/charm.land/huh/v2.kt`. Keep that file open while you write code: it is the API reference, with the Go doc comments as KDoc. After you change versions, delete `build/gokt` so the stubs are generated again.
 
-## How to read a stub
+## 2. Read the stubs
 
-[Section titled “How to read a stub”](#how-to-read-a-stub)
+[Section titled “2. Read the stubs”](#2-read-the-stubs)
 
 ```kotlin
 public external class Input : Field {
@@ -3727,14 +3729,19 @@ public external class Select<T> : Field {
 }
 ```
 
-* A Go function is a lowerCamel function (`NewInput` is `newInput`), a method is a member. A `*Input` result is `Input?` in general, but a constructor (`New*`) and a fluent method (a method with parameters that returns its own type) are non-null, so a builder chain needs no `!!`. A doc comment that mentions `nil` keeps the `?`.
-* `value(value: String?)` is Go’s `Value(*string)`. A non-null `var` that you pass is its address (`&name`): the form writes into your variable. A `val` is a compile error, because Go would write through it.
-* `run()` returns an `error` in Go, so it throws `GoError`; `runResult()` returns a `Result<Unit>` instead.
-* `Select<T>` is a generic Go struct. It is a `Field`, so it goes into a group.
+| Go                                     | Kotlin stub                       | What it means for you                                                                                                                                                                 |
+| -------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `func NewInput() *Input`               | `fun newInput(): Input`           | Functions are lowerCamel, methods are members.                                                                                                                                        |
+| `func (i *Input) Title(string) *Input` | `fun title(title: String): Input` | Constructors (`New*`) and fluent methods return non-null types, so a builder chain needs no `!!`. Other `*T` results are `T?`, and so is any result whose doc comment mentions `nil`. |
+| `Value(*string)`                       | `value(value: String?)`           | Pass a `var`: gokotlin passes its address (`&name`) and huh writes the answer into it. Passing a `val` is a compile error.                                                            |
+| `Run() error`                          | `run()` throws `GoError`          | Use `runResult()` to get a `Result<Unit>` instead.                                                                                                                                    |
+| `type Select[T comparable] struct`     | `class Select<T> : Field`         | A generic Go struct is a generic Kotlin class.                                                                                                                                        |
 
-## Before: the raw stubs
+See [Binding stubs](/gokotlin/interop/bindings/) for the full type mapping.
 
-[Section titled “Before: the raw stubs”](#before-the-raw-stubs)
+## 3. Call the library directly
+
+[Section titled “3. Call the library directly”](#3-call-the-library-directly)
 
 ```kotlin
 import go.charm.land.huh.v2.Accessor
@@ -3750,7 +3757,7 @@ import go.errors.new as errorsNew
 class Jdk(val path: String, val version: String)
 
 
-// Accessor<T> is how a select hands its value back when T is a Kotlin class (Value(*T) would be a **Jdk)
+// Receives the chosen value of a Select<Jdk>
 class JdkCell : Accessor<Jdk> {
     var picked = Jdk("", "")
     override fun get(): Jdk = picked
@@ -3760,7 +3767,7 @@ class JdkCell : Accessor<Jdk> {
 }
 
 
-// a validator returns a Go error; a thrown exception would be a panic of the form
+// Returns a Go error for huh to show next to the field
 fun required(s: String): GoError? {
     if (s.isNotEmpty()) return null
     try {
@@ -3789,22 +3796,22 @@ fun main() {
 }
 ```
 
-On a terminal, choosing the second JDK, leaving the name empty once (the form shows `* required`), typing `bob` and answering `y`:
+Choosing the second JDK, submitting an empty name once (the form shows `* required`), typing `bob` and answering `y`:
 
 ```text
 jdk=/usr/lib/jvm/java-21 name=bob ok=true
 ```
 
-It works, and the typed values reach `name` and `ok` because they are `var`s. The chain reads like the Go original. What is left of the cost:
+The chain reads like the Go original, and the answers land in `name` and `ok`. Two patterns are specific to calling Go:
 
-| Pattern                               | Why                                                                                                                                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| a validator returns `errors.New(...)` | A thrown exception inside a Go callback is a panic of the whole form, not a validation error. Call `errors.New` through its stub and catch the `GoError` that the stub throws (Q461) |
-| `Accessor<T>` for a class             | `Select<T>` with a Kotlin class as `T` cannot take `value(&x)`; the answer comes back through a class that implements `Accessor<T>` (P-108)                                          |
+* **Validators return an error, they do not throw.** huh calls the validator as a Go function and expects an `error` result. An exception thrown inside a Go callback is a Go panic and ends the whole form. Return a `GoError` instead: `errors.New` throws its result through the stub, so catching it gives you the value. Wrap this once in a helper such as `required` above.
+* **A select of a Kotlin class uses an `Accessor<T>`.** `value(&x)` works for strings, numbers and booleans. For a class as `T`, implement huh’s `Accessor<T>` interface (`get` and `set`) and pass it with `accessor(...)`. Any Kotlin class, generic ones included, can implement it.
 
-## After: the DSL
+## 4. Wrap it in a DSL
 
-[Section titled “After: the DSL”](#after-the-dsl)
+[Section titled “4. Wrap it in a DSL”](#4-wrap-it-in-a-dsl)
+
+The direct calls work, but every caller repeats the same patterns. A DSL moves them into one place and gives the caller a Kotlin-shaped API. The same form, written against `gokotlin.tui`:
 
 ```kotlin
 val tui = Tui.process(UiFlags(), out = stderr)
@@ -3844,7 +3851,7 @@ tui.progress(100L, "Downloading", "gokt: downloading") { p ->
 println("jdk=" + a.jdk.value.path + " " + a.jdk.value.version)
 ```
 
-`select`, `confirm`, `input` and `multiSelect` return an `Answer<T>` holder; `.value` is the default before the form ran and the answer after it. The block returns whatever you want to read afterwards. This is the real `gokt tui-demo`. Run on a terminal, with the second JDK, `fish`, Delve added to the tools, `n` at the question and `abc` after the validator refused an empty name:
+This is `gokt tui-demo`. Choosing the second JDK and `fish`, adding Delve, answering `n` and typing `abc` after the validator rejected an empty name:
 
 ```text
 jdk=/home/user/.sdkman/candidates/java/25.0.1 25.0.1
@@ -3854,11 +3861,22 @@ confirm=false
 name=abc
 ```
 
-The DSL hides the two patterns above in `launcher/src/main/kotlin/tui/Fields.kt`; the validator keeps its `// Q461` comment with the reason.
+| Call                                                            | Returns                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------- |
+| `tui.form { group(title, description) { ... } }`                | whatever the `group` block returns                          |
+| `select<T>(title) { option(label, value, default) }`            | `Answer<T>`; `filtering()` for long lists                   |
+| `multiSelect<T>(title) { ... }`                                 | `Answer<List<T>>`; `limit(n)` caps the number of choices    |
+| `confirm(title, default)`                                       | `Answer<Boolean>`                                           |
+| `input(title, default) { placeholder; password; validate { } }` | `Answer<String>`; the validator returns a message or `null` |
+| `note(title, body)`                                             | nothing; shows text                                         |
+| `tui.withSpinner(label, plainLine) { }`                         | `Unit`; `withSpinnerResult` returns the block’s value       |
+| `tui.progress(total, label, plainLine) { p -> p.set(n) }`       | `Unit`; `progressResult` returns the block’s value          |
 
-### One question, without a form
+`Answer<T>.value` holds the default before the form runs and the user’s answer after it.
 
-[Section titled “One question, without a form”](#one-question-without-a-form)
+### One question without a form
+
+[Section titled “One question without a form”](#one-question-without-a-form)
 
 ```kotlin
 val shell = tui.select<String>("Which shell?") { option("bash", "bash"); option("zsh", "zsh") }
@@ -3866,21 +3884,78 @@ val ok = tui.confirm("Download 190 MB?", default = true, onDefault = "gokt: down
 val name = tui.input("Name", "demo") { validate { if (it == "bad") "not that name" else null } }
 ```
 
-## Plain mode: the interface is an addition
+### How the DSL is built
 
-[Section titled “Plain mode: the interface is an addition”](#plain-mode-the-interface-is-an-addition)
+[Section titled “How the DSL is built”](#how-the-dsl-is-built)
 
-Every helper has its fallback inside, and `uiMode(env, stdin, stdout, flags)` is the only place that looks at the terminal:
+Three Kotlin features carry the whole DSL: a [lambda with receiver](/gokotlin/guide/builders/) per block, a generic holder class that implements the Go interface, and a builder that turns a Kotlin callback into the Go one. Abridged from `Fields.kt` and `Tui.kt`:
 
-| Situation                                   | What you get                                                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| terminals on stdin and stdout               | the huh forms, spinner and progress bar in the Rose Pine theme (`GOKT_THEME=dark` or `light` forces the variant, `NO_COLOR=1` drops the colours) |
-| `--plain` on a terminal                     | numbered line prompts, no escape sequence                                                                                                        |
-| a pipe, `CI`, `--plain` without a terminal  | no prompt: the defaults are taken, `onDefault` is printed, `withSpinner` and `progress` print their plain line                                   |
-| `--yes`                                     | the defaults, no prompt shown, whatever the rest says; the spinner and the progress bar stay                                                     |
-| `--accessible`, `TERM=dumb` with a terminal | huh’s accessible mode: numbered prompts, no cursor movement, a colourless theme                                                                  |
+```kotlin
+// The answer of one field. It implements huh's Accessor<T>, so a select of any T writes into it.
+class Answer<T>(var value: T) : Accessor<T> {
+    override fun get(): T = value
+    override fun set(value: T) {
+        this.value = value
+    }
+}
 
-The same program in the three non-UI modes (the real output of `gokt tui-demo`):
+
+class InputBuilder {
+    var placeholder = ""
+    var check: ((String) -> String?)? = null
+    fun validate(check: (String) -> String?) {
+        this.check = check
+    }
+}
+
+
+class GroupBuilder {
+    val items = ArrayList<Item>()
+
+
+    fun input(title: String, default: String = "", init: InputBuilder.() -> Unit = {}): Answer<String> {
+        val builder = InputBuilder()
+        builder.init()
+        val answer = Answer(default)
+        items.add(InputItem(title, builder, answer))
+        return answer
+    }
+}
+
+
+class InputItem(private val title: String, private val builder: InputBuilder, private val answer: Answer<String>) : Item() {
+    override fun field(): Field {
+        val check = builder.check
+        var input = newInput().title(title).placeholder(builder.placeholder)
+        if (check != null) {
+            // the Kotlin validator returns a message; huh gets a Go error
+            input = input.validate { s ->
+                val message = check(s)
+                if (message != null) goError(message) else null
+            }
+        }
+        return input.value(answer.value) // huh writes into answer.value
+    }
+}
+```
+
+`goError(message)` is the `required` helper from step 3 with the message as a parameter. Each `Item` also has an `ask(lines)` method that asks the same question as a numbered line prompt; that is the plain-mode fallback below.
+
+## 5. Add a fallback for pipes and CI
+
+[Section titled “5. Add a fallback for pipes and CI”](#5-add-a-fallback-for-pipes-and-ci)
+
+A terminal UI must not hang a script. Each `Tui` helper checks the mode once and picks the right behaviour, so calling code never tests for a terminal. `uiMode(env, stdin, stdout, flags)` makes the decision:
+
+| Situation                                         | Behaviour                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| terminals on stdin and stdout                     | huh forms, spinner and progress bar in the Rose Pine theme; `GOKT_THEME=dark` or `light` forces the variant, `NO_COLOR=1` turns colours off |
+| `--plain` on a terminal                           | numbered line prompts, no escape sequences                                                                                                  |
+| a pipe, `CI` set, or `--plain` without a terminal | no prompt: the defaults are taken, `onDefault` is printed, `withSpinner` and `progress` print their plain line                              |
+| `--yes`                                           | the defaults, no prompt, in every mode; spinner and progress bar are still shown                                                            |
+| `--accessible`, or `TERM=dumb` with a terminal    | huh’s accessible mode: numbered prompts, no cursor movement, no colours                                                                     |
+
+The same program without a terminal:
 
 ```text
 $ gokt --yes tui-demo </dev/null
@@ -3894,7 +3969,7 @@ confirm=true
 name=demo
 ```
 
-`gokt --plain tui-demo` on a terminal prints the questions as lines and no escape byte:
+`gokt --plain tui-demo` on a terminal asks with plain lines:
 
 ```text
 Which JDK?
@@ -3913,31 +3988,33 @@ Download 190 MB? [Y/n]: n
 Project name [demo]:
 ```
 
-## What is still open
+## Things to know when you write your own
 
-[Section titled “What is still open”](#what-is-still-open)
+[Section titled “Things to know when you write your own”](#things-to-know-when-you-write-your-own)
 
-Each of these is a limit of the DSL with a Q number; none of them is planned to change:
+* **Go callbacks report failure through their return value.** This applies to every Go callback, not just huh validators: an exception that leaves a Kotlin lambda called by Go is a Go panic. Catch inside the lambda and return the Go error, or `null` for success.
+* **A helper that takes `() -> T` needs a separate `() -> Unit` version.** `Unit` cannot be the type argument of a function type parameter, so the DSL has `withSpinner` for work without a result and `withSpinnerResult` for work with one. The same applies to `progress` and `progressResult`.
+* **huh has no progress bar.** `tui.progress` draws one line with the Bubbles bar (`progress.viewAs(fraction)`) and rewrites it with `\r`. No Bubble Tea program is needed for it.
+* **Accessible mode reads one line per prompt.** huh creates a new reader for every prompt, so this mode suits a person typing at a terminal. To script answers, use `--plain` or `--yes`.
 
-| Q    | Gap                                                                                         | Workaround                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Q461 | a validator has to return Go’s `errors.New(...)`, a thrown exception is a panic of the form | `goError(message)` in `Fields.kt`                                                                |
-| Q466 | `Unit` as a type argument of a function type                                                | two functions, `withSpinner` and `withSpinnerResult`                                             |
-| Q462 | huh has no progress bar                                                                     | a `\r` line with Bubbles `progress.viewAs`                                                       |
-| Q463 | accessible mode makes a new `bufio.Scanner` per prompt                                      | one line per read (a terminal does); a pipe with all lines at once answers only the first prompt |
+## A larger example: Bubble Tea
 
-## A larger example: the Bubble Tea showcase
+[Section titled “A larger example: Bubble Tea”](#a-larger-example-bubble-tea)
 
-[Section titled “A larger example: the Bubble Tea showcase”](#a-larger-example-the-bubble-tea-showcase)
+[`tests/e2e/bubbletea_showcase`](https://github.com/CaspianVahagn/gokotlin/tree/master/tests/e2e/bubbletea_showcase) builds a full [Bubble Tea v2](https://github.com/charmbracelet/bubbletea) application with Bubbles and Lip Gloss: a task board with a spinner, an animated progress bar and a key-driven list. It uses the same approach with two DSL layers:
 
-`tests/e2e/bubbletea_showcase` in the repository drives Bubble Tea v2, Bubbles and Lip Gloss from gokotlin: a task board with a spinner, an animated progress bar and a key-driven list, written against a small DSL (`TuiModel` with `onKey` / `onMessage` / `render`, and `tuiApp(initial) { ... }` for a state and lambdas). The end-to-end test drives it without a terminal and compares the frames with `expected.out`; its README lists the gaps it found, with their Q numbers.
+* `TuiModel` with `onKey`, `onMessage` and `render`, for a model class per screen,
+* `tuiApp(initial) { onKey { s, k -> }; render { s -> } }`, for a state object and two lambdas.
+
+Run it with `gokt run -- --tui` in that directory (`j` and `k` move, `enter` runs a task, `q` quits). Without arguments it drives the models headless and prints the frames, which is how its end-to-end test checks them against `expected.out`.
 
 ## See also
 
 [Section titled “See also”](#see-also)
 
 * [Binding stubs](/gokotlin/interop/bindings/) and [Calling Go](/gokotlin/interop/calling-go/) for the type mapping and the pointer rules.
-* [Builders](/gokotlin/guide/builders/) for lambdas with receiver, which the DSL is made of.
+* [Implementing Go interfaces](/gokotlin/interop/go-interfaces/) for `Accessor<T>` and other Go interfaces in Kotlin classes.
+* [Builders](/gokotlin/guide/builders/) for lambdas with receiver.
 
 # Null safety
 
@@ -5097,6 +5174,22 @@ func CutIt(s string) string {
 
 The `error` that a Go function returns last is thrown as a `GoError`. `e.message` is its text and `e.err` is the Go error itself, so `errors.Is` and `errors.As` work on the original. Every fallible function also has a twin `fResult` that returns a `Result` instead of throwing (`atoiResult`). On a Go interface, `reader.readResult(buf)` is an extension function after `import go.io.readResult`.
 
+A Kotlin lambda that Go calls (a validator, a handler, a callback) reports failure the Go way: through its `error` result. An exception that leaves the lambda is a Go panic in the calling Go code. Catch inside the lambda and return a `GoError`, or `null` for success. To get a `GoError` with your own message, catch the one that `errors.New` throws:
+
+```kotlin
+import go.errors.new as errorsNew
+
+
+fun goError(message: String): GoError? {
+    try {
+        errorsNew(message)
+    } catch (e: GoError) {
+        return e
+    }
+    return null
+}
+```
+
 ## Several results
 
 [Section titled “Several results”](#several-results)
@@ -6021,7 +6114,7 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 | `object`                                       | unexported struct + one value; companion members are `<Class><Member>`        |
 | `T?` of a class or interface                   | same type, `nil`                                                              |
 | `Int?`, `String?`, enum `?`                    | `*int`, `*string`, `*E` (`rt.Ptr(v)`)                                         |
-| a non-null `var` passed to a Go `*T` parameter | `&x` (Go writes into the variable); a `val` there is an error (P-107)         |
+| a non-null `var` passed to a Go `*T` parameter | `&x` (Go writes into the variable); a `val` there is an error                 |
 | `List<T>` / `MutableList<T>`                   | `[]T` / `*[]T`                                                                |
 | `Map<K,V>` / `Set<T>`                          | `map[K]V` / `map[T]struct{}`                                                  |
 | `Sequence<T>`                                  | `iter.Seq[T]`                                                                 |
@@ -6193,6 +6286,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 * `kotlinx.*` libraries other than `kotlinx.coroutines`.
 * Generic members that are not final members of a final class: Go methods and Go interface methods cannot have type parameters. A bound must be an interface or an open class of the program.
 * A type parameter as the key of a `Set` or `Map`.
+* `Unit` as the type argument of a generic function whose parameter is a function type (`fun <T> timed(work: () -> T)` called with a `Unit` lambda). Declare a second function for `() -> Unit`.
 * `@Throws` on a member of an interface, an open class or an abstract class.
 * `select` clauses other than `onReceive`, `onReceiveOk`, `onSend` and `default`, and a `select` with more than one `default`.
 * `defer` with something other than a lambda literal, `defer` used as a value, and `ptr` of an expression that is not addressable.
