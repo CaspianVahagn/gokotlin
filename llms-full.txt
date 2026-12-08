@@ -3627,6 +3627,7 @@ Go infers type arguments when it can. When it cannot, the compiler writes them (
 * A generic **member** is only supported on a final member of a final class. Generic members of interfaces, open or abstract classes, `abstract`, `open` and `override` generic members, and generic local functions or lambdas are reported with their position.
 * A bound that is a final class of the program is not supported.
 * A type parameter as the key of a `Map` or `Set` works (`fun <T> countDistinct(s: Set<T>)` is `[T comparable]`); a call that instantiates it with a data class or `Pair` is reported, because their keys are key structs in Go.
+* The same holds inside a generic class: a type parameter that its members use as a map key or set element, or in `contains` / `indexOf` / `in` of a list, is `comparable` on the struct and its methods (`type Registry[K comparable] struct`). `m[k] ?: default` with a type-parameter value type works in generic code.
 * `is Box<Int>` is impossible, the type argument is erased as on the JVM. `Box<*>` of a generic class works.
 * A `List<Circle>` given as `List<Shape>` is a copy (`rt.WidenList`). A `List<Double>` given as `List<Double?>` is a copy of the values’ addresses (`rt.PtrList`); the same for a `Map` is a diagnostic (use `mapValues { }`). Interfaces such as `Source<Circle>` are not widened.
 * `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is `false` and a warning.
@@ -5607,7 +5608,7 @@ deferred
 
 [Section titled “Channels of structs: time.After, Ticker.C”](#channels-of-structs-timeafter-tickerc)
 
-A Go channel of a struct by value, such as the `<-chan time.Time` of `time.After` and `Ticker.C`, is a `RecvValChan<Time>`. Kotlin holds a `Time` as a pointer, so the element is converted when you receive it, without a helper goroutine (`time.After` never closes its channel, so a bridge per call would leak). Go channel results can be nil, so write `!!`.
+A Go channel of a struct by value, such as the `<-chan time.Time` of `time.After` and `Ticker.C`, is a `RecvValChan<Time>`. Kotlin holds a `Time` as a pointer, so the element is converted when you receive it, without a helper goroutine (`time.After` never closes its channel, so a bridge per call would leak). A Go function that returns a channel and whose documentation does not mention nil (`time.After`), and a receive-only channel field (`Ticker.C`), is non-null, so no `!!` is needed. `ctx.done()` may be nil according to its documentation and stays nullable.
 
 ```kotlin
 import go.time.*
@@ -5616,18 +5617,22 @@ import gokotlin.concurrent.*
 
 fun main() {
     select {
-        onReceive(after(20.milliseconds)!!) { t -> println("after " + t.year()) }
+        onReceive(after(20.milliseconds)) { t -> println("after " + t.year()) }
     }
     val tick = ticker(5.milliseconds)
     defer { tick.stop() }
     select {
-        onReceive(tick.c!!) { t -> println("tick " + t.unixNano()) }
+        onReceive(tick.c) { t -> println("tick " + t.unixNano()) }
     }
-    val now = after(1.milliseconds)!!.receive()
+    val now = after(1.milliseconds).receive()
+    for (t in tick.c) {
+        println("loop " + t.unixNano())
+        break
+    }
 }
 ```
 
-The case body gets `t := &_t1` first, and `receive()` is `rt.Ptr(<-ch)`. `for (t in ch)` and sending are not available for such a channel; `onAfter(d)` and `onTick(ticker)` stay the shortest form when you do not need the time.
+The case body gets `t := &_t1` first, and `receive()` is `rt.Ptr(<-ch)`. `for (t in ch)` works too (`for _t2 := range ch { t := &_t2 ...`); sending to such a channel is not available; `onAfter(d)` and `onTick(ticker)` stay the shortest form when you do not need the time.
 
 ## Rules
 
