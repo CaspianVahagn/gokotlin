@@ -27,7 +27,7 @@ fun report(): String = runBlocking {
     val ended = Chan<String>(4)
     val entered = Chan<Unit>(4)
 
-    val mux = newServeMux()!!
+    val mux = newServeMux()
     for (n in 1..3) {
         mux.handleFunc("/shard/$n") { w, _ ->
             w.header().set("X-Shard", "shard-$n")
@@ -41,7 +41,7 @@ fun report(): String = runBlocking {
         r.context()!!.done()!!.receive()
         ended.send("the client went away")
     }
-    val server = newServer(mux)!!
+    val server = newServer(mux)
     try {
         val answers = listOf(1, 2, 3).map { n -> async { fetch(server.url + "/shard/$n") } }.awaitAll()
         lines.add("fan-out: $answers")

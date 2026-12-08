@@ -99,7 +99,8 @@ object Export {
         stage.toFile().deleteRecursively()
         Files.createDirectories(stage)
         val transitive = Gokt.resolveBindTransitive(bindTransitive, layout.config) { env[it] }
-        val stubs = Gokt.bindStubs(layout, err, null, transitive, env) ?: return 1
+        val tags = try { Gokt.resolveTags(null, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
+        val stubs = Gokt.bindStubs(layout, err, null, transitive, env, tags) ?: return 1
         val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)

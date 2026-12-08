@@ -17,6 +17,7 @@ class Command(
 object CommandTable {
     val noCache = Flag("--no-cache", null, "build even when no input changed since the last build (the digest in build/gokt/last-build)")
     val bindTransitive = Flag("--bind-transitive", "<0|1>", "bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)")
+    val tags = Flag("--tags", "<a,b>", "Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)")
 
     val jvmCommands: List<Command> = listOf(
         Command(
@@ -37,16 +38,16 @@ object CommandTable {
                 Flag("--debug", null, "write absolute //line paths (machine specific, for Delve and IDEs; never cached by Gradle)"),
                 Flag("--tests", null, "also compile the Kotlin tests (src/test/kotlin, test in gokt.yaml) to _test.go files, as gokt test does"),
                 Flag("--export-check", null, "build as a library whose exported Go names are a promise: an exported overload (Show_Int, Show_String) or an exported name that got a number (Counter_2) is an error, fix with @GoName (the checks of gokt export and api-check)"),
-                noCache, bindTransitive,
+                noCache, bindTransitive, tags,
             ),
         ),
         Command(
             "run", emptyList(), "[options] [-- args...]", "build, then go run the program",
-            listOf(noCache, bindTransitive), passthrough = true, exit = "the exit code of the program (1 when there is nothing to run, 127 when go is missing)",
+            listOf(noCache, bindTransitive, tags), passthrough = true, exit = "the exit code of the program (1 when there is nothing to run, 127 when go is missing)",
         ),
         Command(
             "test", emptyList(), "[options] [-- go test flags...]", "build with the Kotlin tests (src/test/kotlin), then go test ./...",
-            listOf(noCache, bindTransitive), passthrough = true,
+            listOf(noCache, bindTransitive, tags), passthrough = true,
             exit = "the exit code of go test (1 also when the project does not compile, 127 when go is missing)",
         ),
         Command(
@@ -54,7 +55,7 @@ object CommandTable {
             listOf(
                 Flag("--listen", "<host:port>", "the Delve API address (default 127.0.0.1:2345)"),
                 Flag("--break", "<File.kt:line>", "a breakpoint, repeatable"),
-                noCache, bindTransitive,
+                noCache, bindTransitive, tags,
             ),
             passthrough = true, exit = "the exit code of the debugged program",
         ),
@@ -63,7 +64,7 @@ object CommandTable {
             listOf(
                 Flag("--sources", "<dir>", "loose sources instead of a project (the repository's golden cases), repeatable; needs --work"),
                 Flag("--work", "<dir>", "the work directory of --sources: the offline module, the cache, the stubs"),
-                bindTransitive,
+                bindTransitive, tags,
             ),
         ),
         Command(

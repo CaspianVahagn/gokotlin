@@ -171,3 +171,48 @@ func TestUsage(t *testing.T) {
 		})
 	}
 }
+
+// TestTagsSelectTheAPI: a package whose exported API differs per build tag is bound per -tags (P-128).
+func TestTagsSelectTheAPI(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":          "module example.com/tagged\n\ngo 1.26\n",
+		"tagged/base.go":  "package tagged\n\nfunc Always() int { return 0 }\n",
+		"tagged/plain.go": "//go:build !fast\n\npackage tagged\n\nfunc Plain() int { return 1 }\n",
+		"tagged/fast.go":  "//go:build fast\n\npackage tagged\n\nfunc Fast() int { return 2 }\n",
+	}
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bind := func(args ...string) string {
+		out := t.TempDir()
+		var stderr bytes.Buffer
+		if code := Run(append(append([]string{"-dir", dir, "-out", out}, args...), "example.com/tagged/tagged"), testEnv(), &stderr); code != ExitOK {
+			t.Fatalf("exit %d: %s", code, stderr.String())
+		}
+		data, err := os.ReadFile(filepath.Join(out, FileName("example.com/tagged/tagged")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	for _, c := range []struct {
+		args       []string
+		has, lacks string
+	}{
+		{nil, `"Plain"`, `"Fast"`},
+		{[]string{"-tags", "fast"}, `"Fast"`, `"Plain"`},
+		{[]string{"-tags=fast,other"}, `"Fast"`, `"Plain"`},
+	} {
+		got := bind(c.args...)
+		if !strings.Contains(got, c.has) || strings.Contains(got, c.lacks) || !strings.Contains(got, `"Always"`) {
+			t.Errorf("args %v: want %s without %s, got:\n%s", c.args, c.has, c.lacks, got)
+		}
+	}
+}

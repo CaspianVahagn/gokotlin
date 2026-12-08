@@ -9,7 +9,7 @@ class Counter {
 }
 
 fun newRouter(store: TodoStore): Engine {
-    val r = new()!!
+    val r = new()
     val counter = Counter()
     r.use({ c ->
         counter.n++

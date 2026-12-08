@@ -663,6 +663,57 @@ class CliTest {
         assertTrue(Files.walk(stubs).use { s -> s.anyMatch { it.toString().contains("x509") } }, "the x509 stubs exist")
     }
 
+    // ---- build tags (P-128, ADR-0042)
+
+    /** The hello project with a local Go module `tagged` whose exported API differs per tag (`Mode` of both, `FastOnly` / `PlainOnly`) and a Main that prints `mode()`. */
+    private fun taggedProject(dir: Path, main: String): Path {
+        val project = helloProject(dir)
+        val tagged = project.resolve("tagged")
+        Files.createDirectories(tagged)
+        Files.writeString(tagged.resolve("go.mod"), "module example.com/tagged\n\ngo 1.26\n")
+        Files.writeString(tagged.resolve("plain.go"), "//go:build !fast\n\npackage tagged\n\nfunc Mode() string { return \"plain\" }\n\nfunc PlainOnly() int { return 1 }\n")
+        Files.writeString(tagged.resolve("fast.go"), "//go:build fast\n\npackage tagged\n\nfunc Mode() string { return \"fast\" }\n\nfunc FastOnly() int { return 2 }\n")
+        Files.writeString(project.resolve("go.mod"), Files.readString(project.resolve("go.mod")) + "\nrequire example.com/tagged v0.0.0\n\nreplace example.com/tagged => ./tagged\n")
+        Files.writeString(project.resolve("src/main/kotlin/hello/Main.kt"), "package hello\n\nimport go.example.com.tagged.*\n\n$main\n")
+        return project
+    }
+
+    private fun run(cwd: Path, vararg args: String): Tested {
+        val out = Captured(); val err = Captured(); val program = ByteArrayOutputStream()
+        val code = Cli.execute(args.toList(), cwd, out.stream, err.stream, program, verbose)
+        return Tested(code, program.toString(), err.toString())
+    }
+
+    @Test
+    fun `--tags binds a package per tag, passes -tags to go run, and the tags are part of the bind cache key and the build digest (P-128)`(@TempDir dir: Path) {
+        val project = taggedProject(dir, "fun main() { println(mode()); println(fastOnly()) }")
+        // without tags the binder sees plain.go: fastOnly does not exist
+        val plain = run(project, "build")
+        assertEquals(1, plain.code, plain.err)
+        assertTrue(plain.err.contains("fastOnly"), plain.err)
+
+        val fast = run(project, "run", "--tags", "fast")
+        assertEquals(0, fast.code, fast.err)
+        assertEquals("fast\n2\n", fast.program, "go run -tags fast")
+        assertTrue(fast.err.contains("bind cache miss example.com/tagged"), "another tag set is another cache entry: ${fast.err}")
+        val again = run(project, "build", "--tags=fast")
+        assertTrue(again.err.contains("up to date"), "the same tags are a skip: ${again.err}")
+        val keys = Files.walk(project.resolve("build/gokt/cache")).use { s -> s.filter { it.fileName.toString() == "example.com_tagged.json" }.map { it.parent.fileName.toString() }.toList() }
+        assertEquals(2, keys.distinct().size, "two tag sets, two cache keys: $keys")
+
+        // the tags of the flag win over gokt.yaml, GOKT_TAGS over gokt.yaml
+        Files.writeString(project.resolve("gokt.yaml"), "build:\n  tags: [fast]\n")
+        assertEquals("fast\n2\n", run(project, "run").program, "build.tags of gokt.yaml")
+        Files.writeString(project.resolve("src/main/kotlin/hello/Main.kt"), "package hello\n\nimport go.example.com.tagged.*\n\nfun main() { println(mode()); println(plainOnly()) }\n")
+        val flagWins = run(project, "run", "--tags", "")
+        assertEquals(0, flagWins.code, flagWins.err)
+        assertEquals("plain\n1\n", flagWins.program, "--tags= replaces build.tags")
+
+        val bad = run(project, "build", "--tags", "a!b")
+        assertEquals(2, bad.code)
+        assertTrue(bad.err.contains("--tags needs Go build tags"), bad.err)
+    }
+
     // ---- gokt test (P-45, ADR-0031)
 
     private class Tested(val code: Int, val program: String, val err: String)

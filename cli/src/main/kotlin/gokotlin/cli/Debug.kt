@@ -36,11 +36,11 @@ object Debugger {
      * `go build -gcflags=all=-N -l` (no optimisation and no inlining, so that every line can be stepped) of the program of an already generated [layout] (with absolute `//line` paths,
      * see [Gokt.build]). Returns the binary, or null after a message on [err].
      */
-    fun compile(layout: ProjectLayout, err: PrintStream = System.err): Path? {
+    fun compile(layout: ProjectLayout, err: PrintStream = System.err, tags: List<String> = emptyList()): Path? {
         if (!layout.isProgram) { err.println("gokt: nothing to debug: no file declares fun main"); return null }
         val bin = binary(layout)
         Files.createDirectories(bin.parent)
-        val pb = ProcessBuilder(listOf("go", "build", "-gcflags=all=-N -l", "-o", bin.toString(), layout.goTarget)).directory(layout.root.toFile()).redirectErrorStream(true)
+        val pb = ProcessBuilder(listOf("go", "build", "-gcflags=all=-N -l") + Gokt.tagArgs(tags) + listOf("-o", bin.toString(), layout.goTarget)).directory(layout.root.toFile()).redirectErrorStream(true)
         pb.environment().putIfAbsent("GOWORK", "off")
         pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
         return try {

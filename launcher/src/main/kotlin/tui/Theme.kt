@@ -61,7 +61,7 @@ class RosePine(
     /** The huh styles for a terminal with a dark ([isDark]) or light background. */
     override fun theme(isDark: Boolean): Styles? {
         val dk = dark ?: isDark
-        val s = themeBase(dk)!!
+        val s = themeBase(dk)
         val pick = lightDark(dk)
         val iris = pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!)
         val love = pick(color(Palette.LOVE_DAWN)!!, color(Palette.LOVE_MAIN)!!)
@@ -117,7 +117,7 @@ class RosePine(
 class NoColorTheme : Theme {
     /** The base styles, without colours. */
     override fun theme(isDark: Boolean): Styles? {
-        val s = themeBase(isDark)!!
+        val s = themeBase(isDark)
         val f = s.focused
         f.focusedButton = newStyle().padding(0, 2).marginRight(1).reverse(true)
         f.blurredButton = newStyle().padding(0, 2).marginRight(1)

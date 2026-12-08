@@ -23,3 +23,12 @@ A Go program picks code per platform or per tag with `//go:build` lines: `driver
 ## Consequences
 
 Golden `go_build_constraint` (header line, gofmt clean), `go_build_constraint_unsupported` (diagnostic), unit tests `BuildConstraintTest`, `BuildTagsTest`, e2e `build_tags` (`go build` with `CGO_ENABLED=0` and `=1`, `GOOS=windows`; different programs from one source). Compile time grows with the number of distinct selections, that is the number of mutually exclusive groups multiplied.
+
+## Amendment (P-128, 2026-12-08): `--tags` / `build.tags` reach the binder, `go run`, `go test`
+
+Point 4 stays true for `gen/` (it does not depend on tags) and is amended for what the tags still change: what the **binder sees** of Go packages and what the Go commands that gokt starts do.
+
+- `gokt build|run|test|debug|bind --tags a,b`, `GOKT_TAGS` and `build.tags` of `gokt.yaml` (a list); precedence: flag, `GOKT_TAGS`, `gokt.yaml`; sorted and distinct; `--tags ""` is none. A tag is letters, digits, `_` and `.`.
+- `gokt-bind -tags a,b` loads the packages with `packages.Config.BuildFlags = -tags=a,b`; the `go list` calls of `GoBindings` that decide whether a package exists get `-tags=` too. The tags are part of the bind cache key (`tags=` line) and of the build digest (`flags`), so a changed tag set rebinds and rebuilds. `gokt run` / `gokt test` pass `-tags=a,b` to `go run` / `go test`, `gokt debug` to `go build`.
+- The IDE: the Kotlin plugin analyses all files at once and reports the repeated name of files with excluding constraints (`CONFLICTING_OVERLOADS` on the declarations, `OVERLOAD_RESOLUTION_AMBIGUITY` at the callers). No plugin feature: `docs/ide.md` documents the markers and the `@file:Suppress` that hides the declaration ones.
+- E2E `build_tags_binder` (a local Go package with a different API per tag, `build.tags: [fast]`), unit test `CliTest` (flag, cache keys, digest), `bind` `TestTagsSelectTheAPI`. The flag `-tags` is passed to `gokt-bind` only when tags are set, so a prebuilt older `gokt-bind` keeps working without tags.

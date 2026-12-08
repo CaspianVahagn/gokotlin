@@ -7,7 +7,7 @@
 			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
 	})();
-</script><link rel="stylesheet" href="/gokotlin/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/gokotlin/_astro/common.CrL1DH5A.css"><style>@layer starlight.components.icon{svg[data-astro-cid-5pkqthxg]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</script><link rel="stylesheet" href="/gokotlin/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/gokotlin/_astro/common.ByUYRT1o.css"><style>@layer starlight.components.icon{svg[data-astro-cid-5pkqthxg]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
 </style><script type="module" src="/gokotlin/_astro/page.C8v2eOUg.js"></script></head><body data-astro-cid-3qlepjis><a class="sl-skip-link" href="#_top" data-astro-cid-ppuiedam>Skip to content</a><div class="page sl-flex" data-astro-cid-7zzcqp35><header class="header" data-astro-cid-7zzcqp35><div class="header" data-astro-cid-7b2z7fcs><div class="title-wrapper sl-flex" data-astro-cid-7b2z7fcs><a href="/gokotlin/" class="ng-site-title focus-ring" data-astro-cid-zewiggp3><span class="grid size-6 shrink-0 place-items-center bg-ink" aria-hidden="true" data-astro-cid-zewiggp3><span class="size-3 grad-primary" data-astro-cid-zewiggp3></span></span><span class="truncate" data-astro-cid-zewiggp3>gokotlin</span></a></div><div class="sl-flex print:hidden" data-astro-cid-7b2z7fcs><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-2umdvgpb="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-2umdvgpb><svg data-astro-cid-2umdvgpb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-5pkqthxg><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-2umdvgpb>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-2umdvgpb><kbd data-astro-cid-2umdvgpb>Ctrl</kbd><kbd data-astro-cid-2umdvgpb>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-2umdvgpb><div class="dialog-frame sl-flex" data-astro-cid-2umdvgpb><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-2umdvgpb>Cancel</button><div class="search-container" data-astro-cid-2umdvgpb><div id="starlight__search" data-astro-cid-2umdvgpb></div></div></div></dialog></site-search><script>
 	(() => {
 		const openBtn = document.querySelector('button[data-open-modal]');
@@ -169,8 +169,8 @@
 <p>A Go result that is a pointer to a struct is <code dir="auto">T?</code>, so you write <code dir="auto">!!</code> (or <code dir="auto">?:</code>) to use it. The stub decides this from the Go signature and its doc comment, not from the call site. The rules, in order:</p>
 <ol>
 <li>A pointer to a struct is <code dir="auto">T?</code>. A struct by value (<code dir="auto">time.Time</code>) is <code dir="auto">T</code>. An interface result is <code dir="auto">T?</code> (<code dir="auto">GoError?</code>, <code dir="auto">Any?</code>); a function value is <code dir="auto">(...)?</code>; a channel is <code dir="auto">Chan&lt;T&gt;?</code>. A slice or a map is never <code dir="auto">null</code> in a result.</li>
-<li>A pointer result is <code dir="auto">T</code> only for a <code dir="auto">New...</code> function of its package whose only result is that pointer (no <code dir="auto">error</code>), or for a method with parameters that returns its own type (a builder step, <code dir="auto">Input.Title(s)</code>), and only when the doc comment does not say <code dir="auto">nil</code>.</li>
-<li>A doc that says <code dir="auto">nil</code> keeps <code dir="auto">T?</code>, even for a <code dir="auto">New...</code> function (<code dir="auto">os.NewFile</code>).</li>
+<li>A pointer result is <code dir="auto">T</code> only for a function of its package whose only result is a pointer to one of its structs (no <code dir="auto">error</code>), whatever its name (<code dir="auto">New...</code>, <code dir="auto">Must...</code>, <code dir="auto">Default</code>), or for a method with parameters that returns its own type (a builder step, <code dir="auto">Input.Title(s)</code>), and only when the doc comment does not say <code dir="auto">nil</code>.</li>
+<li>A doc that says <code dir="auto">nil</code> keeps <code dir="auto">T?</code> (<code dir="auto">os.NewFile</code>).</li>
 </ol>
 <table>
 <thead>
@@ -209,26 +209,36 @@
 <tr>
 <td><code dir="auto">http.NewServeMux() *ServeMux</code></td>
 <td><code dir="auto">ServeMux</code></td>
-<td><code dir="auto">New...</code>, one pointer result</td>
+<td>one pointer result, no <code dir="auto">error</code></td>
 </tr>
 <tr>
 <td><code dir="auto">json.NewDecoder(r) *Decoder</code></td>
 <td><code dir="auto">Decoder</code></td>
-<td><code dir="auto">New...</code>, one pointer result</td>
+<td>one pointer result, no <code dir="auto">error</code></td>
 </tr>
 <tr>
 <td><code dir="auto">httptest.NewServer(handler) *Server</code></td>
 <td><code dir="auto">Server</code></td>
-<td><code dir="auto">New...</code>, one pointer result</td>
+<td>one pointer result, no <code dir="auto">error</code></td>
 </tr>
 <tr>
 <td><code dir="auto">os.NewFile(fd, name) *File</code></td>
 <td><code dir="auto">File?</code></td>
 <td>the doc says <code dir="auto">nil</code> for an invalid descriptor</td>
 </tr>
+<tr>
+<td><code dir="auto">regexp.MustCompile(s) *Regexp</code></td>
+<td><code dir="auto">Regexp</code></td>
+<td>one pointer result, no <code dir="auto">error</code>, the name does not matter</td>
+</tr>
+<tr>
+<td><code dir="auto">regexp.Compile(s) (*Regexp, error)</code></td>
+<td><code dir="auto">Regexp?</code></td>
+<td><code dir="auto">error</code> result</td>
+</tr>
 </tbody>
 </table>
-<p>The name is part of the rule, and that gives one known inconsistency: <code dir="auto">regexp.MustCompile(s) *Regexp</code> is <code dir="auto">Regexp?</code> (it does not start with <code dir="auto">New</code>), while <code dir="auto">strings.NewReplacer(...) *Replacer</code> is <code dir="auto">Replacer</code>. Use <code dir="auto">!!</code> only where the stub says <code dir="auto">T?</code>: the compiler reports a <code dir="auto">!!</code> on a non-null result as unnecessary, and that warning is the stub’s answer.</p>
+<p>The signature decides, not the name: <code dir="auto">regexp.MustCompile</code>, <code dir="auto">strings.NewReplacer</code> and <code dir="auto">exec.Command</code> are all non-null. Use <code dir="auto">!!</code> only where the stub says <code dir="auto">T?</code>: the compiler reports a <code dir="auto">!!</code> on a non-null result as unnecessary, and that warning is the stub’s answer.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="package-names-that-differ-from-the-import-path">Package names that differ from the import path</h2><a class="sl-anchor-link" href="#package-names-that-differ-from-the-import-path"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Package names that differ from the import path”</span></a></div>
 <p>The generated Go writes a package with its real name, the one in its <code dir="auto">package</code> clause, and not with the last element of its import path. <code dir="auto">import go.charm.land.bubbletea.v2.*</code> gives <code dir="auto">tea.Model</code> in the Go output, <code dir="auto">gopkg.in/yaml.v3</code> gives <code dir="auto">yaml.</code>, and <code dir="auto">github.com/charmbracelet/ultraviolet</code> gives <code dir="auto">uv.</code>. The import line itself stays the plain path, which Go resolves to the package name. An alias is written only when two packages of one file would get the same name (<code dir="auto">rand</code> and <code dir="auto">rand2</code>).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="defined-func-types-in-implemented-interfaces">Defined func types in implemented interfaces</h2><a class="sl-anchor-link" href="#defined-func-types-in-implemented-interfaces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Defined func types in implemented interfaces”</span></a></div>

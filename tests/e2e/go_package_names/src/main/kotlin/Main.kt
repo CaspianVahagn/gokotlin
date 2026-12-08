@@ -16,7 +16,7 @@ class Twos : Ticker {
 
 // P-104: a class that implements a Go interface with a defined func type (`Cmd`) in its methods; `null` is the nil command
 class Counter(var n: Int) : Program {
-    override fun init(): Cmd = { newMsg("start")!! }
+    override fun init(): Cmd = { newMsg("start") }
     override fun update(msg: Msg): Pair<Program?, Cmd?> {
         n++
         return if (n < 3) Pair(this, null) else Pair(this, { quit()!! })
@@ -48,16 +48,16 @@ class Shapes(var n: Int) : Program {
 
 fun main() {
     println(render(Greeting("go")))
-    println(render(newBanner("banner")!!))
+    println(render(newBanner("banner")))
     println(count(Twos()))
     println(count(Step()))
     val step = Step()
     step.by = 5
     println(count(step))
-    val model: Model = newBanner("typed")!!
+    val model: Model = newBanner("typed")
     println(model.view())
-    println(drive(Counter(0), newMsg("a")!!, newMsg("b")!!, newMsg("c")!!))
-    println(drive(Idle(), newMsg("x")!!))
+    println(drive(Counter(0), newMsg("a"), newMsg("b"), newMsg("c")))
+    println(drive(Idle(), newMsg("x")))
 
     // P-106: typed constants of a named float (`Position`) and of a named integer with iota flags (`Mod`); Go keeps the type
     println(align(Left, "ab") + "|" + align(Center, "ab") + "|" + align(Right, "ab"))
@@ -68,8 +68,8 @@ fun main() {
     println(mods(ModShift or ModCtrl) + " " + mods(ModAlt))
 
     // P-113: Go calls the member with its own results; Kotlin gets the Pair back
-    println(drive(Shapes(0), newMsg("p")!!, newMsg("q")!!, newMsg("r")!!))
+    println(drive(Shapes(0), newMsg("p"), newMsg("q"), newMsg("r")))
     val shapes = Shapes(5)
-    val (next, cmd) = shapes.update(newMsg("k")!!)
-    println(next!!.show() + " " + (cmd == null) + " " + shapes.update(newMsg("l")!!).first!!.show())
+    val (next, cmd) = shapes.update(newMsg("k"))
+    println(next!!.show() + " " + (cmd == null) + " " + shapes.update(newMsg("l")).first!!.show())
 }

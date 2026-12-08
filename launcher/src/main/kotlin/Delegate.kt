@@ -16,7 +16,7 @@ import go.syscall.SIGTERM
 
 /** Runs [name] with [args] to completion with this process' stdio, [extraEnv] added to the environment; the exit code, 127 when it cannot be started. */
 fun runInherited(name: String, args: List<String>, extraEnv: List<String>, workDir: String?): Int {
-    val cmd = command(name, *args.toTypedArray())!!
+    val cmd = command(name, *args.toTypedArray())
     if (workDir != null) cmd.dir = workDir
     cmd.env = (environ() + extraEnv).toMutableList()
     cmd.stdin = stdin
@@ -49,7 +49,7 @@ fun ensureBind(s: Settings, version: String): String {
     ensureDir(bin)
     note("installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
     // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
-    val cmd = command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version")!!
+    val cmd = command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version")
     cmd.env = (environ() + listOf("GOBIN=$bin", "GOWORK=off")).toMutableList()
     val out = Buffer()
     cmd.stdout = out

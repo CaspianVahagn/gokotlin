@@ -184,7 +184,7 @@ fun fetchTasks(root: String, gradle: (List<String>) -> String?): TaskList {
 
 /** The standard output of [name] with [args] in [dir] with [extraEnv] added, or null when it cannot be started or exits with an error. */
 fun captureIn(dir: String, extraEnv: List<String>, name: String, args: List<String>): String? {
-    val cmd = command(name, *args.toTypedArray())!!
+    val cmd = command(name, *args.toTypedArray())
     cmd.dir = dir
     cmd.env = (environ() + extraEnv).toMutableList()
     val out = cmd.outputResult().getOrNull() ?: return null

@@ -50,6 +50,9 @@ object Cli {
         else -> throw UsageError("--bind-transitive needs 0 or 1, got '$v'")
     }
 
+    /** `--tags a,b`; null when absent (then `GOKT_TAGS`, `build.tags` of `gokt.yaml`: [Gokt.resolveTags]). */
+    private fun tags(p: Parsed): List<String>? = p.last("--tags")?.let { v -> try { Gokt.parseTags(v, "--tags") } catch (e: ProjectException) { throw UsageError(e.message ?: "bad --tags") } }
+
     /**
      * Runs `gokt` with [args] in [cwd]: messages to [out], problems to [err]; the program of `run` writes to [programOut] (null: this process' stdout). Returns the exit code
      * (0 ok, 1 project or compile error, 2 usage or internal error; `run` and `debug` return the one of the program).
@@ -89,7 +92,7 @@ object Cli {
     private fun bind(p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, env: Map<String, String>): Int {
         val transitive = bindTransitive(p)
         val sources = p.all("--sources")
-        val dir = if (sources.isEmpty()) Gokt.stubs(cwd, err, bindTransitive = transitive, env = env) else {
+        val dir = if (sources.isEmpty()) Gokt.stubs(cwd, err, bindTransitive = transitive, env = env, tags = tags(p)) else {
             val work = p.last("--work") ?: throw UsageError("gokt bind --sources needs --work <dir>")
             Gokt.stubs(sources.map { cwd.resolve(it).toAbsolutePath() }, cwd.resolve(work).toAbsolutePath(), err, bindTransitive = transitive, env = env)
         } ?: return 1
@@ -100,26 +103,28 @@ object Cli {
     private fun buildCommand(name: String, p: Parsed, cwd: Path, out: PrintStream, err: PrintStream, programOut: OutputStream?, env: Map<String, String>): Int {
         val transitive = bindTransitive(p)
         val debug = name == "debug" || p.has("--debug")
-        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive, env = env, tests = name == "test" || p.has("--tests"), exportCheck = p.has("--export-check"))
+        val outcome = Gokt.build(cwd, err, debug = debug, noCache = p.has("--no-cache"), bindTransitive = transitive, env = env, tests = name == "test" || p.has("--tests"), exportCheck = p.has("--export-check"), tags = tags(p))
         if (outcome.exitCode != 0) return outcome.exitCode
         val layout = outcome.layout!!
         return when (name) {
-            "run" -> Gokt.run(layout, p.program, err, programOut)
-            "test" -> Gokt.test(layout, p.program, err, programOut)
-            "debug" -> debugCommand(layout, p.all("--listen"), p.all("--break"), p.program, out, err)
+            "run" -> Gokt.run(layout, p.program, err, programOut, tags(p), env)
+            "test" -> Gokt.test(layout, p.program, err, programOut, tags(p), env)
+            "debug" -> debugCommand(layout, p.all("--listen"), p.all("--break"), p.program, out, err, goTags(layout, tags(p), env))
             else -> {
                 if (debug) {
                     if (!layout.isProgram) { out.println("gokt: a library has no binary; the generated Go carries absolute //line paths"); return 0 }
-                    out.println(Debugger.compile(layout, err) ?: return 1)
+                    out.println(Debugger.compile(layout, err, goTags(layout, tags(p), env)) ?: return 1)
                 }
                 0
             }
         }
     }
 
+    private fun goTags(layout: ProjectLayout, flag: List<String>?, env: Map<String, String>): List<String> = Gokt.resolveTags(flag, layout.config) { env[it] }
+
     /** `gokt debug` (S8-08): the debug-path build is done; compile with `-N -l`, start headless Delve, print how to attach, stay until it ends. Returns the exit code. */
-    private fun debugCommand(layout: ProjectLayout, listens: List<String>, breaks: List<String>, args: List<String>, out: PrintStream, err: PrintStream): Int {
-        val bin = Debugger.compile(layout, err) ?: return 1
+    private fun debugCommand(layout: ProjectLayout, listens: List<String>, breaks: List<String>, args: List<String>, out: PrintStream, err: PrintStream, tags: List<String>): Int {
+        val bin = Debugger.compile(layout, err, tags) ?: return 1
         val session = Debugger.start(layout, bin, DebugOptions(listens.lastOrNull() ?: DebugOptions().listen, breaks, args), out, err) ?: return 1
         err.println(Debugger.attachInstructions(session))
         return session.awaitExit()

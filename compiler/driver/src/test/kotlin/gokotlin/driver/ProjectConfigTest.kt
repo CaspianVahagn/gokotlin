@@ -49,6 +49,9 @@ class ProjectConfigTest {
         assertEquals(listOf("crypto/x509", "net/url"), flow.bindExtra, "distinct")
         assertEquals(emptyList<String>(), ProjectConfig.parse("bind:\n  extra: []\n").bindExtra)
         assertEquals(emptyList<String>(), ProjectConfig.parse("bind:\n  extra:\n").bindExtra)
+        assertEquals(listOf("fast", "sqlite_fts5"), ProjectConfig.parse("build:\n  tags: [sqlite_fts5, fast, fast]\n").buildTags, "P-128: sorted and distinct")
+        assertEquals(listOf("a", "b.c"), ProjectConfig.parse("build:\n  tags:\n    - b.c\n    - a\n").buildTags)
+        assertEquals(emptyList<String>(), ProjectConfig.parse("source: a\n").buildTags)
         assertEquals("a#b", ProjectConfig.parse("source: \"a#b\"\n").source, "a # inside quotes is not a comment")
         assertEquals(true, ProjectConfig.parse("bind:\r\n  transitive: true\r\n").bindTransitive, "CRLF")
     }
@@ -56,7 +59,7 @@ class ProjectConfigTest {
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, build.tags)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -70,6 +73,8 @@ class ProjectConfigTest {
             "bind:\n\textra: []\n" to "gokt.yaml:2: tabs are not allowed",
             "bind:\n  extra: [a, b\n" to "gokt.yaml:2: a flow list must close with ']'",
             "bind:\n  extra: [[a]]\n" to "gokt.yaml:2: nested lists and maps are not supported",
+            "build:\n  tags: [a, b-c]\n" to "gokt.yaml:2: 'build.tags' needs Go build tags",
+            "build:\n  tag: [a]\n" to "gokt.yaml:2: unknown key 'build.tag'",
             "bind:\n  extra: net/http\n" to "gokt.yaml:2: 'bind.extra' needs a list",
             "bind:\n  extra:\n    - a b\n" to "gokt.yaml:2: 'bind.extra' needs Go import paths",
             "bind:\n  extra:\n    - a: b\n" to "gokt.yaml:3: maps inside lists are not supported",

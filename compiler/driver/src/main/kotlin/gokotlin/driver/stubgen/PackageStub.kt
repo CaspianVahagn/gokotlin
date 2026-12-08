@@ -338,9 +338,9 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return e.kind == "named" && e.pkg == pkg.path && e.name == t.name
     }
 
-    /** P-111: a `New...` function of this package whose only result is a pointer to one of its structs (`huh.NewInput() *Input`) never returns nil unless its doc says so. */
+    /** P-111 / P-127: a function of this package whose only result is a pointer to one of its structs and whose doc does not mention nil (`huh.NewInput() *Input`, `regexp.MustCompile(s) *Regexp`) is non-null: the signature decides, not the name. The `error` result of `regexp.Compile` is what makes its nil possible, so it has two results and stays nullable. */
     private fun isConstructor(f: BindFunc): Boolean {
-        if (!f.name.startsWith("New") || f.results.size != 1 || mentionsNil(f.doc)) return false
+        if (f.results.size != 1 || mentionsNil(f.doc)) return false
         val r = f.results[0].type
         val e = r.elem?.takeIf { r.kind == "pointer" } ?: return false
         return e.kind == "named" && e.pkg == pkg.path && index.type(e.pkg, e.name)?.kind == "struct"

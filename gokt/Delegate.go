@@ -20,7 +20,7 @@ import (
 
 //line src/main/kotlin/Delegate.kt:18:1
 func RunInherited(name string, args []string, extraEnv []string, workDir *string) int {
-	cmd := rt.NotNil(exec.Command(name, slices.Clone(args)...))
+	cmd := exec.Command(name, slices.Clone(args)...)
 	if workDir != nil {
 //line src/main/kotlin/Delegate.kt:20:30
 		cmd.Dir = *workDir
@@ -163,7 +163,7 @@ func EnsureBind(s *Settings, version string) string {
 	EnsureDir(bin)
 	Note("installing gokt-bind " + version + " (go install github.com/CaspianVahagn/gokotlin/bind@" + version + ")")
 //line src/main/kotlin/Delegate.kt:52:5
-	cmd := rt.NotNil(exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version))
+	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version)
 	_t3 := os.Environ()
 //line src/main/kotlin/Delegate.kt:53:16
 	_t4 := []string{"GOBIN=" + bin, "GOWORK=off"}

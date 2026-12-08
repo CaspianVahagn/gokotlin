@@ -15,6 +15,8 @@ class BindException(message: String) : RuntimeException(message)
 class BindRunner(
     private val binary: Path? = null,
     private val env: Map<String, String> = System.getenv(),
+    /** Go build tags (`-tags`, P-128): `gokt-bind` loads the packages with them, so the files that a tag selects are part of the bound API. */
+    private val tags: List<String> = emptyList(),
 ) {
     /** The binary to execute; throws [BindException] when none can be found. */
     fun resolveBinary(): Path {
@@ -32,7 +34,7 @@ class BindRunner(
      */
     fun run(moduleDir: Path, outDir: Path, packages: List<String>) {
         val exe = resolveBinary()
-        val command = listOf(exe.toString(), "-dir", moduleDir.toString(), "-out", outDir.toString()) + packages
+        val command = listOf(exe.toString(), "-dir", moduleDir.toString(), "-out", outDir.toString()) + (if (tags.isEmpty()) emptyList() else listOf("-tags", tags.joinToString(","))) + packages
         val process = try {
             // module mode without the go.work of the repository: a project below it is not one of its workspace modules
             val pb = gokotlin.goast.ToolEnv.apply(ProcessBuilder(command).directory(moduleDir.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD), env)

@@ -22,7 +22,7 @@ private val pluginLine = mustCompile("""id\("io\.github\.caspianvahagn\.gokotlin
 fun pinnedVersion(root: String): String? {
     val file = join(root, "build.gradle.kts")
     if (!isFile(file)) return null
-    val m = pluginLine!!.findStringSubmatch(readText(file))
+    val m = pluginLine.findStringSubmatch(readText(file))
     if (m.size < 2) return null
     return normalizeVersion(m[1])
 }

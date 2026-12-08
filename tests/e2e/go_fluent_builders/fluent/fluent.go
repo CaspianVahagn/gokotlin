@@ -36,6 +36,9 @@ func (b *Builder) String() string { return strings.Join(b.words, " ") }
 // Find returns the builder holding a word, or nil.
 func Find(w string) *Builder { return nil }
 
+// MustBuilder returns a builder with the words (P-127: the signature decides, not the `New` prefix).
+func MustBuilder(words ...string) *Builder { return &Builder{words: words} }
+
 // NewMaybe may return nil.
 func NewMaybe(ok bool) *Builder {
 	if !ok {

@@ -28,21 +28,22 @@ func FileName(importPath string) string {
 	return strings.ReplaceAll(importPath, "/", "_") + ".json"
 }
 
-// Run executes gokt-bind: gokt-bind [-dir <module>] -out <dir> <pkg>...
+// Run executes gokt-bind: gokt-bind [-dir <module>] [-tags a,b] -out <dir> <pkg>...
 // env is the full environment for the go command.
 func Run(args, env []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("gokt-bind", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dir := fs.String("dir", ".", "module directory packages are resolved in")
+	tags := fs.String("tags", "", "comma separated Go build tags (go build -tags) that select the files of the packages")
 	out := fs.String("out", "", "output directory for <pkg>.json files")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
 	if *out == "" || fs.NArg() == 0 {
-		fmt.Fprintln(stderr, "usage: gokt-bind [-dir <module>] -out <dir> <pkg>...")
+		fmt.Fprintln(stderr, "usage: gokt-bind [-dir <module>] [-tags a,b] -out <dir> <pkg>...")
 		return ExitUsage
 	}
-	pkgs, err := load.Packages(*dir, env, fs.Args()...)
+	pkgs, err := load.PackagesTags(*dir, env, *tags, fs.Args()...)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return ExitError

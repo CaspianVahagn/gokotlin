@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -20,94 +21,67 @@ func main() {
 //line map_iteration_api.kt:4:38
 	{
 //line map_iteration_api.kt:4:38
-		keys := make([]string, 0, len(_t1))
+		result := slices.Clone(_t1)
 //line map_iteration_api.kt:4:38
-		for _, it := range _t1 {
+		slices.SortStableFunc(result, func(a rt.Entry[string, int], b rt.Entry[string, int]) int {
 //line map_iteration_api.kt:4:38
-			keys = append(keys, it.Key)
-		}
+			x := a.Key
 //line map_iteration_api.kt:4:38
-		order := make([]int, len(_t1))
+			y := b.Key
 //line map_iteration_api.kt:4:38
-		_t3 := len(_t1)
+			var _t1 int
 //line map_iteration_api.kt:4:38
-		for i := 0; i < _t3; i++ {
+			if x < y {
 //line map_iteration_api.kt:4:38
-			j := i
+				_t1 = -1
+			} else if x > y {
 //line map_iteration_api.kt:4:38
-			for {
+				_t1 = 1
+			} else {
 //line map_iteration_api.kt:4:38
-				var _t4 bool
-//line map_iteration_api.kt:4:38
-				if j > 0 {
-//line map_iteration_api.kt:4:38
-					_t5 := keys[order[j-1]]
-//line map_iteration_api.kt:4:38
-					_t4 = _t5 > keys[i]
-				} else {
-//line map_iteration_api.kt:4:38
-					_t4 = false
-				}
-//line map_iteration_api.kt:4:38
-				if !_t4 {
-//line map_iteration_api.kt:4:38
-					break
-				}
-//line map_iteration_api.kt:4:38
-				order[j] = order[j-1]
-//line map_iteration_api.kt:4:38
-				j--
+				_t1 = 0
 			}
 //line map_iteration_api.kt:4:38
-			order[j] = i
-		}
-//line map_iteration_api.kt:4:38
-		result := make([]rt.Entry[string, int], 0, len(_t1))
-//line map_iteration_api.kt:4:38
-		_t6 := len(_t1)
-//line map_iteration_api.kt:4:38
-		for i_1 := 0; i_1 < _t6; i_1++ {
-//line map_iteration_api.kt:4:38
-			result = append(result, _t1[order[i_1]])
-		}
+			return _t1
+		})
 //line map_iteration_api.kt:4:38
 		_t2 = result
 	}
 //line map_iteration_api.kt:4:5
-	for _, _t8 := range _t2 {
+	for _, _t4 := range _t2 {
 //line map_iteration_api.kt:4:11
-		name := _t8.Key
+		name := _t4.Key
 //line map_iteration_api.kt:4:17
-		age := _t8.Value
+		age := _t4.Value
 		fmt.Println(name + "=" + strconv.Itoa(age))
 	}
 	fmt.Println(len(rt.Entries(ages)))
-	_t9 := rt.Entries(ages)
+	_t5 := rt.Entries(ages)
 //line map_iteration_api.kt:8:26
-	var _t10 []int
+	var _t6 []int
 //line map_iteration_api.kt:8:26
 	{
 //line map_iteration_api.kt:8:26
-		result := make([]int, 0, len(_t9))
+		result := make([]int, 0, len(_t5))
 //line map_iteration_api.kt:8:26
-		for _, it := range _t9 {
+		for _, it := range _t5 {
 //line map_iteration_api.kt:8:26
 			result = append(result, it.Value)
 		}
 //line map_iteration_api.kt:8:26
-		_t10 = result
+		_t6 = result
 	}
 //line map_iteration_api.kt:8:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t10)))
-	_t11 := rt.Entries(ages)
+	fmt.Println(rt.ToString(rt.SortedOrdered(_t6)))
+	_t7 := rt.Entries(ages)
 //line map_iteration_api.kt:9:26
-	var _t12 []rt.Entry[string, int]
+	var _t8 []rt.Entry[string, int]
 //line map_iteration_api.kt:9:26
 	{
 //line map_iteration_api.kt:9:26
 		result := []rt.Entry[string, int]{}
 //line map_iteration_api.kt:9:26
-		for _, it := range _t11 {
+		for _, it := range _t7 {
 //line map_iteration_api.kt:9:26
 			if it.Value > 26 {
 //line map_iteration_api.kt:9:26
@@ -115,32 +89,32 @@ func main() {
 			}
 		}
 //line map_iteration_api.kt:9:26
-		_t12 = result
+		_t8 = result
 	}
 //line map_iteration_api.kt:9:51
-	var _t14 []string
+	var _t10 []string
 //line map_iteration_api.kt:9:51
 	{
 //line map_iteration_api.kt:9:51
-		result := make([]string, 0, len(_t12))
+		result := make([]string, 0, len(_t8))
 //line map_iteration_api.kt:9:51
-		for _, it := range _t12 {
+		for _, it := range _t8 {
 //line map_iteration_api.kt:9:51
 			result = append(result, it.Key)
 		}
 //line map_iteration_api.kt:9:51
-		_t14 = result
+		_t10 = result
 	}
 //line map_iteration_api.kt:9:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t14)))
+	fmt.Println(rt.ToString(rt.SortedOrdered(_t10)))
 	lines := []string{}
 	for key, value := range ages {
 //line map_iteration_api.kt:11:10
-		_t15 := rt.Entry[string, int]{Key: key, Value: value}
+		_t11 := rt.Entry[string, int]{Key: key, Value: value}
 //line map_iteration_api.kt:11:21
-		k := _t15.Key
+		k := _t11.Key
 //line map_iteration_api.kt:11:24
-		v := _t15.Value
+		v := _t11.Value
 //line map_iteration_api.kt:11:36
 		lines = append(lines, k+":"+strconv.Itoa(v))
 	}
@@ -149,9 +123,9 @@ func main() {
 	sum := 0
 	for key, value := range ages {
 //line map_iteration_api.kt:14:10
-		_t16 := rt.Entry[string, int]{Key: key, Value: value}
+		_t12 := rt.Entry[string, int]{Key: key, Value: value}
 //line map_iteration_api.kt:14:25
-		sum += _t16.Value
+		sum += _t12.Value
 	}
 //line map_iteration_api.kt:15:5
 	fmt.Println(sum)
@@ -160,69 +134,69 @@ func main() {
 	nan := zero / zero
 	fmt.Println(len(rt.Values(ages)))
 	fmt.Println(rt.ToString(rt.SortedOrdered(rt.Values(ages))))
-	_t17 := rt.Values(ages)
+	_t13 := rt.Values(ages)
 //line map_iteration_api.kt:21:25
-	var _t18 []int
+	var _t14 []int
 //line map_iteration_api.kt:21:25
 	{
 //line map_iteration_api.kt:21:25
-		result := make([]int, 0, len(_t17))
+		result := make([]int, 0, len(_t13))
 //line map_iteration_api.kt:21:25
-		for _, element := range _t17 {
+		for _, element := range _t13 {
 //line map_iteration_api.kt:21:25
 			result = append(result, element)
 		}
 //line map_iteration_api.kt:21:25
-		_t18 = result
+		_t14 = result
 	}
 //line map_iteration_api.kt:21:43
-	_t19 := rt.SortedOrdered(_t18)
+	_t15 := rt.SortedOrdered(_t14)
 //line map_iteration_api.kt:21:43
-	var _t20 []int
+	var _t16 []int
 //line map_iteration_api.kt:21:43
 	{
 //line map_iteration_api.kt:21:43
-		result := make([]int, 0, len(_t19))
+		result := make([]int, 0, len(_t15))
 //line map_iteration_api.kt:21:43
-		_t21 := len(_t19)
+		_t17 := len(_t15)
 //line map_iteration_api.kt:21:43
-		for i := 0; i < _t21; i++ {
+		for i := 0; i < _t17; i++ {
 //line map_iteration_api.kt:21:43
-			result = append(result, _t19[len(_t19)-1-i])
+			result = append(result, _t15[len(_t15)-1-i])
 		}
 //line map_iteration_api.kt:21:43
-		_t20 = result
+		_t16 = result
 	}
 //line map_iteration_api.kt:21:5
-	fmt.Println(rt.ToString(_t20))
+	fmt.Println(rt.ToString(_t16))
 	fmt.Println(rt.ToString(rt.Sorted(rt.Values(map[string]float64{"x": 2.5, "y": nan, "z": -1.0}))))
 	fmt.Println(len(rt.Entries(map[string]int{})))
 	counts := map[string]int{}
 	for _, w := range []string{"a", "b", "a"} {
 //line map_iteration_api.kt:25:51
-		_t22 := rt.Lookup(counts, w)
+		_t18 := rt.Lookup(counts, w)
 //line map_iteration_api.kt:25:51
-		var _t23 int
+		var _t19 int
 //line map_iteration_api.kt:25:51
-		if _t22 == nil {
+		if _t18 == nil {
 //line map_iteration_api.kt:25:64
-			_t23 = 0
+			_t19 = 0
 		} else {
 //line map_iteration_api.kt:25:51
-			_t23 = *_t22
+			_t19 = *_t18
 		}
 //line map_iteration_api.kt:25:38
-		counts[w] = _t23 + 1
+		counts[w] = _t19 + 1
 	}
 //line map_iteration_api.kt:26:5
 	out := []string{}
 	for key, value := range counts {
 //line map_iteration_api.kt:27:12
-		_t24 := rt.Entry[string, int]{Key: key, Value: value}
+		_t20 := rt.Entry[string, int]{Key: key, Value: value}
 //line map_iteration_api.kt:27:23
-		k := _t24.Key
+		k := _t20.Key
 //line map_iteration_api.kt:27:26
-		v := _t24.Value
+		v := _t20.Value
 //line map_iteration_api.kt:27:36
 		out = append(out, k+" x"+strconv.Itoa(v))
 	}

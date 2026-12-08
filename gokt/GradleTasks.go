@@ -604,7 +604,7 @@ func FetchTasks(root string, gradle func([]string) *string) *TaskList {
 
 //line src/main/kotlin/GradleTasks.kt:186:1
 func CaptureIn(dir string, extraEnv []string, name string, args []string) *string {
-	cmd := rt.NotNil(exec.Command(name, slices.Clone(args)...))
+	cmd := exec.Command(name, slices.Clone(args)...)
 	cmd.Dir = dir
 	_t1 := os.Environ()
 //line src/main/kotlin/GradleTasks.kt:189:16

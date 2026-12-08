@@ -39,7 +39,7 @@ func PinnedVersion(root string) *string {
 		return nil
 	}
 //line src/main/kotlin/Project.kt:25:5
-	m := rt.NotNil(pluginLine).FindStringSubmatch(ReadText(file))
+	m := pluginLine.FindStringSubmatch(ReadText(file))
 	if len(m) < 2 {
 //line src/main/kotlin/Project.kt:26:21
 		return nil

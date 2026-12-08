@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -192,56 +193,29 @@ func SortKey[T, K any](xs []T, f func(T) K) []T {
 //line generics_stdlib.kt:20:76
 	{
 //line generics_stdlib.kt:20:76
-		keys := make([]K, 0, len(xs))
+		result := slices.Clone(xs)
 //line generics_stdlib.kt:20:76
-		for _, element := range xs {
+		slices.SortStableFunc(result, func(a T, b T) int {
 //line generics_stdlib.kt:20:76
-			keys = append(keys, f(element))
-		}
+			x := f(a)
 //line generics_stdlib.kt:20:76
-		order := make([]int, len(xs))
+			y := f(b)
 //line generics_stdlib.kt:20:76
-		_t2 := len(xs)
+			var _t1 int
 //line generics_stdlib.kt:20:76
-		for i := 0; i < _t2; i++ {
+			if rt.Compare(x, y) < 0 {
 //line generics_stdlib.kt:20:76
-			j := i
+				_t1 = -1
+			} else if rt.Compare(x, y) > 0 {
 //line generics_stdlib.kt:20:76
-			for {
+				_t1 = 1
+			} else {
 //line generics_stdlib.kt:20:76
-				var _t3 bool
-//line generics_stdlib.kt:20:76
-				if j > 0 {
-//line generics_stdlib.kt:20:76
-					_t4 := keys[order[j-1]]
-//line generics_stdlib.kt:20:76
-					_t3 = rt.Compare(_t4, keys[i]) > 0
-				} else {
-//line generics_stdlib.kt:20:76
-					_t3 = false
-				}
-//line generics_stdlib.kt:20:76
-				if !_t3 {
-//line generics_stdlib.kt:20:76
-					break
-				}
-//line generics_stdlib.kt:20:76
-				order[j] = order[j-1]
-//line generics_stdlib.kt:20:76
-				j--
+				_t1 = 0
 			}
 //line generics_stdlib.kt:20:76
-			order[j] = i
-		}
-//line generics_stdlib.kt:20:76
-		result := make([]T, 0, len(xs))
-//line generics_stdlib.kt:20:76
-		_t5 := len(xs)
-//line generics_stdlib.kt:20:76
-		for i_1 := 0; i_1 < _t5; i_1++ {
-//line generics_stdlib.kt:20:76
-			result = append(result, xs[order[i_1]])
-		}
+			return _t1
+		})
 //line generics_stdlib.kt:20:76
 		_t1 = result
 	}

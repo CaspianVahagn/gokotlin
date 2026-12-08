@@ -19,7 +19,17 @@ const Mode = packages.NeedName | packages.NeedFiles | packages.NeedImports |
 // package error (including those of dependencies) is returned as a single
 // error listing every message, one per line.
 func Packages(dir string, env []string, patterns ...string) ([]*packages.Package, error) {
+	return PackagesTags(dir, env, "", patterns...)
+}
+
+// PackagesTags is Packages with the Go build tags (comma separated, as for
+// go build -tags; "" for none) that select the files of every package, so a
+// package whose API differs per tag is bound for that tag set (P-128).
+func PackagesTags(dir string, env []string, tags string, patterns ...string) ([]*packages.Package, error) {
 	cfg := &packages.Config{Mode: Mode, Dir: dir, Env: env}
+	if tags != "" {
+		cfg.BuildFlags = []string{"-tags=" + tags}
+	}
 	pkgs, err := packages.Load(cfg, patterns...)
 	if err != nil {
 		return nil, err

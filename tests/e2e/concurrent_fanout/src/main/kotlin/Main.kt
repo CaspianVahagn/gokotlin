@@ -25,7 +25,7 @@ fun report(): String {
     val ended = Chan<String>(4)
     val entered = Chan<Unit>(4)
 
-    val mux = newServeMux()!!
+    val mux = newServeMux()
     for (n in 1..3) {
         mux.handleFunc("/shard/$n") { w, _ ->
             w.header().set("X-Shard", "shard-$n")
@@ -39,7 +39,7 @@ fun report(): String {
         r.context()!!.done()!!.receive()
         ended.send("the client went away")
     }
-    val server = newServer(mux)!!
+    val server = newServer(mux)
     defer { server.close() }
 
     val (ctx, cancel) = background().withTimeout(10.seconds)

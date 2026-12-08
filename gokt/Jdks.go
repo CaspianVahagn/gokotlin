@@ -94,7 +94,7 @@ func CaptureAll(name string, args []string) *string {
 		return nil
 	}
 //line src/main/kotlin/Jdks.kt:36:5
-	cmd := rt.NotNil(exec.Command(name, slices.Clone(args)...))
+	cmd := exec.Command(name, slices.Clone(args)...)
 	_t1 := rt.ResultOfBytes(cmd.CombinedOutput())
 //line src/main/kotlin/Jdks.kt:37:42
 	var _t2 []int8

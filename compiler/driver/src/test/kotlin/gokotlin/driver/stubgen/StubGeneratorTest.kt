@@ -147,6 +147,21 @@ class StubGeneratorTest {
 
     // ------------------------------------------------------------ results
 
+    @Test fun `P-127 a single pointer result of the package is non-null by signature, not by name`() {
+        val re = p("", ptr(named("Regexp", "regexp")))
+        val text = one(
+            "regexp", types = struct("Regexp"),
+            funcs = listOf(
+                fn("MustCompile", p("str", string), re),
+                fn("NewReplacer", p("s", string), re),
+                fn("Compile", p("expr", string), re + "," + p("", error)),
+                fn("NewFile", p("fd", int), re, doc = "NewFile returns a new File ... or nil if fd is not a valid file descriptor."),
+            ).joinToString(","),
+        )
+        assertHas(text, "fun mustCompile(str: String): Regexp\n", "fun newReplacer(s: String): Regexp\n", "fun newFile(fd: Int): Regexp?")
+        assertLacks(text, "fun mustCompile(str: String): Regexp?")
+    }
+
     @Test fun `no result and one result`() {
         val text = one("p", funcs = fn("A") + "," + fn("B", results = p("", string)))
         assertHas(text, "public external fun a()\n", "public external fun b(): String")
@@ -188,7 +203,7 @@ class StubGeneratorTest {
         val req = named("Request", "p")
         val text = one(
             "p", types = struct("Request", fields = field("Next", ptr(req)) + "," + field("Method", string)),
-            funcs = fn("Do", params = p("r", ptr(req)) + "," + p("rs", slice(ptr(req))) + "," + p("cb", func(params = p("x", ptr(req)))), results = p("", ptr(req))),
+            funcs = fn("Do", params = p("r", ptr(req)) + "," + p("rs", slice(ptr(req))) + "," + p("cb", func(params = p("x", ptr(req)))), results = p("", ptr(req)), doc = "Do returns nil if r is nil."),
         )
         assertHas(text, "public var next: Request?", "public var method: String", "fun `do`(r: Request?, rs: List<Request>, cb: (Request) -> Unit): Request?")
     }

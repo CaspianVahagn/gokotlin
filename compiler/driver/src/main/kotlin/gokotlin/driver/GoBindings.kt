@@ -27,8 +27,13 @@ class GoBindings(
     private val extraPackages: List<String> = emptyList(),
     /** The environment of the Go tools and of `GOKT_BIND`: the one of the caller, not of this JVM (a warm compiler serves several projects, P-49). */
     private val env: Map<String, String> = System.getenv(),
+    /** Go build tags (`build.tags`, `--tags`, P-128): the binder loads the packages with them (`go list -tags`) and the cache key holds them. Sorted and distinct by the caller. */
+    private val tags: List<String> = emptyList(),
 ) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
+
+    /** `-tags=a,b` for a `go list` that decides whether a package exists (a package whose files are all excluded by a tag does not), nothing without tags. */
+    private fun tagFlag(): Array<String> = if (tags.isEmpty()) emptyArray() else arrayOf("-tags=" + tags.joinToString(","))
 
     /** Runs a Go tool in [dir], module mode without a workspace. */
     private fun go(dir: Path, vararg cmd: String): Proc {
@@ -72,7 +77,7 @@ class GoBindings(
             // the scratch module of loose sources is ours: rewrite it when the `go` line moved (P-50), a project's go.mod (moduleDir) is never touched
             val scratch = "module goldencase\n\ngo 1.26\n"
             if (!Files.isRegularFile(goMod) || (moduleDir == null && Files.readString(goMod) != scratch)) Files.writeString(goMod, scratch)
-            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env), { BindingCache.goToolchainVersion(env) }, log = cacheLog, env = env)
+            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env, tags = tags), { BindingCache.goToolchainVersion(env) }, log = cacheLog, env = env, tags = tags)
             var json = cache.bind(module, packages)
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
             val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
@@ -136,7 +141,7 @@ class GoBindings(
             Files.readAllLines(source).forEachIndexed { i, line ->
                 val m = BLANK_IMPORT.find(line) ?: return@forEachIndexed
                 val path = m.groupValues[1]
-                val known = path in standardPackages() || moduleDir?.let { go(it, "go", "list", path).exit == 0 } == true
+                val known = path in standardPackages() || moduleDir?.let { go(it, "go", "list", *tagFlag(), path).exit == 0 } == true
                 if (!known) problems += "$shown:${i + 1}:${m.range.first + 1}: error: @GoBlankImport(\"$path\"): not a Go package of the standard library or of a module in go.mod"
             }
         }
@@ -178,11 +183,11 @@ class GoBindings(
         val parts = if (rest.isEmpty()) emptyList() else rest.split('.')
         for (n in parts.size downTo 1) {
             val candidate = (listOf(module) + parts.take(n)).joinToString("/")
-            if (go(dir, "go", "list", candidate).exit == 0) return candidate
+            if (go(dir, "go", "list", *tagFlag(), candidate).exit == 0) return candidate
         }
         if (parts.isNotEmpty()) {
             // a directory with a character that the Kotlin name replaced (`foo-bar` is `foo_bar`): match the packages of the module by their Kotlin name
-            val packages = go(dir, "go", "list", "-e", "$module/...").stdout.lines().filter { it.isNotBlank() }
+            val packages = go(dir, "go", "list", "-e", *tagFlag(), "$module/...").stdout.lines().filter { it.isNotBlank() }
             for (n in parts.size downTo 1) {
                 val wanted = dottedOf(module) + "." + parts.take(n).joinToString(".")
                 packages.firstOrNull { dottedOf(it) == wanted }?.let { return it }

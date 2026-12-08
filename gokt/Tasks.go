@@ -3,6 +3,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/gokt/tui"
@@ -93,56 +94,29 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 //line src/main/kotlin/Tasks.kt:14:50
 		{
 //line src/main/kotlin/Tasks.kt:14:50
-			keys := make([]string, 0, len(_t4))
+			result := slices.Clone(_t4)
 //line src/main/kotlin/Tasks.kt:14:50
-			for _, it := range _t4 {
+			slices.SortStableFunc(result, func(a *GradleTask, b *GradleTask) int {
 //line src/main/kotlin/Tasks.kt:14:50
-				keys = append(keys, it.Name)
-			}
+				x := a.Name
 //line src/main/kotlin/Tasks.kt:14:50
-			order := make([]int, len(_t4))
+				y := b.Name
 //line src/main/kotlin/Tasks.kt:14:50
-			_t7 := len(_t4)
+				var _t1 int
 //line src/main/kotlin/Tasks.kt:14:50
-			for i := 0; i < _t7; i++ {
+				if x < y {
 //line src/main/kotlin/Tasks.kt:14:50
-				j := i
+					_t1 = -1
+				} else if x > y {
 //line src/main/kotlin/Tasks.kt:14:50
-				for {
+					_t1 = 1
+				} else {
 //line src/main/kotlin/Tasks.kt:14:50
-					var _t8 bool
-//line src/main/kotlin/Tasks.kt:14:50
-					if j > 0 {
-//line src/main/kotlin/Tasks.kt:14:50
-						_t9 := keys[order[j-1]]
-//line src/main/kotlin/Tasks.kt:14:50
-						_t8 = _t9 > keys[i]
-					} else {
-//line src/main/kotlin/Tasks.kt:14:50
-						_t8 = false
-					}
-//line src/main/kotlin/Tasks.kt:14:50
-					if !_t8 {
-//line src/main/kotlin/Tasks.kt:14:50
-						break
-					}
-//line src/main/kotlin/Tasks.kt:14:50
-					order[j] = order[j-1]
-//line src/main/kotlin/Tasks.kt:14:50
-					j--
+					_t1 = 0
 				}
 //line src/main/kotlin/Tasks.kt:14:50
-				order[j] = i
-			}
-//line src/main/kotlin/Tasks.kt:14:50
-			result := make([]*GradleTask, 0, len(_t4))
-//line src/main/kotlin/Tasks.kt:14:50
-			_t10 := len(_t4)
-//line src/main/kotlin/Tasks.kt:14:50
-			for i_1 := 0; i_1 < _t10; i_1++ {
-//line src/main/kotlin/Tasks.kt:14:50
-				result = append(result, _t4[order[i_1]])
-			}
+				return _t1
+			})
 //line src/main/kotlin/Tasks.kt:14:50
 			_t6 = result
 		}
@@ -195,49 +169,9 @@ func orderedGroups(groups []string) []string {
 //line src/main/kotlin/Tasks.kt:22:19
 	{
 //line src/main/kotlin/Tasks.kt:22:19
-		order := make([]int, len(groups))
+		result := slices.Clone(groups)
 //line src/main/kotlin/Tasks.kt:22:19
-		_t3 := len(groups)
-//line src/main/kotlin/Tasks.kt:22:19
-		for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Tasks.kt:22:19
-			j := i
-//line src/main/kotlin/Tasks.kt:22:19
-			for {
-//line src/main/kotlin/Tasks.kt:22:19
-				var _t4 bool
-//line src/main/kotlin/Tasks.kt:22:19
-				if j > 0 {
-//line src/main/kotlin/Tasks.kt:22:19
-					_t5 := groups[order[j-1]]
-//line src/main/kotlin/Tasks.kt:22:19
-					_t4 = _t1(_t5, groups[i]) > 0
-				} else {
-//line src/main/kotlin/Tasks.kt:22:19
-					_t4 = false
-				}
-//line src/main/kotlin/Tasks.kt:22:19
-				if !_t4 {
-//line src/main/kotlin/Tasks.kt:22:19
-					break
-				}
-//line src/main/kotlin/Tasks.kt:22:19
-				order[j] = order[j-1]
-//line src/main/kotlin/Tasks.kt:22:19
-				j--
-			}
-//line src/main/kotlin/Tasks.kt:22:19
-			order[j] = i
-		}
-//line src/main/kotlin/Tasks.kt:22:19
-		result := make([]string, 0, len(groups))
-//line src/main/kotlin/Tasks.kt:22:19
-		_t6 := len(groups)
-//line src/main/kotlin/Tasks.kt:22:19
-		for i_1 := 0; i_1 < _t6; i_1++ {
-//line src/main/kotlin/Tasks.kt:22:19
-			result = append(result, groups[order[i_1]])
-		}
+		slices.SortStableFunc(result, _t1)
 //line src/main/kotlin/Tasks.kt:22:19
 		_t2 = result
 	}
@@ -250,34 +184,30 @@ func TasksText(entries []*Entry, source string) string {
 	sb := new(strings.Builder)
 	var _t1 *int
 //line src/main/kotlin/Tasks.kt:28:25
-	{
+	if len(entries) == 0 {
 //line src/main/kotlin/Tasks.kt:28:25
-		var result *int = nil
+		_t1 = nil
+	} else {
 //line src/main/kotlin/Tasks.kt:28:25
-		if len(entries) > 0 {
+		_t2 := entries[0]
 //line src/main/kotlin/Tasks.kt:28:25
-			_t2 := entries[0]
+		best := len(_t2.Name)
 //line src/main/kotlin/Tasks.kt:28:25
-			best := len(_t2.Name)
+		_t3 := len(entries)
 //line src/main/kotlin/Tasks.kt:28:25
-			_t3 := len(entries)
+		for i := 1; i < _t3; i++ {
 //line src/main/kotlin/Tasks.kt:28:25
-			for i := 1; i < _t3; i++ {
+			_t4 := entries[i]
 //line src/main/kotlin/Tasks.kt:28:25
-				_t4 := entries[i]
+			v := len(_t4.Name)
 //line src/main/kotlin/Tasks.kt:28:25
-				v := len(_t4.Name)
+			if v > best {
 //line src/main/kotlin/Tasks.kt:28:25
-				if v > best {
-//line src/main/kotlin/Tasks.kt:28:25
-					best = v
-				}
+				best = v
 			}
-//line src/main/kotlin/Tasks.kt:28:25
-			result = rt.Ptr(best)
 		}
 //line src/main/kotlin/Tasks.kt:28:25
-		_t1 = result
+		_t1 = rt.Ptr(best)
 	}
 //line src/main/kotlin/Tasks.kt:28:17
 	var _t6 int

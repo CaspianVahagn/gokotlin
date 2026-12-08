@@ -7,7 +7,7 @@ import gokotlin.tui.Tui
 
 /** The trimmed standard output of a command, or null when it cannot be run or fails. */
 fun capture(name: String, args: List<String>): String? {
-    val cmd = command(name, *args.toTypedArray())!!
+    val cmd = command(name, *args.toTypedArray())
     val out = cmd.outputResult().getOrNull() ?: return null
     return out.toByteArray().decodeToString().trim()
 }

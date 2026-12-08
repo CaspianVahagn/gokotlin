@@ -71,7 +71,7 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	}
 //line src/main/kotlin/tui/Theme.kt:63:9
 	dk := _t2
-	s := rt.NotNil(huh.ThemeBase(dk))
+	s := huh.ThemeBase(dk)
 	pick := lipgloss.LightDark(dk)
 	iris := pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
 	love := pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
@@ -133,7 +133,7 @@ func NewNoColorTheme() *NoColorTheme {
 
 //line src/main/kotlin/tui/Theme.kt:119:14
 func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
-	s := rt.NotNil(huh.ThemeBase(isDark))
+	s := huh.ThemeBase(isDark)
 	f := &s.Focused
 	f.FocusedButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1).Reverse(true)
 	f.BlurredButton = lipgloss.NewStyle().Padding(0, 2).MarginRight(1)

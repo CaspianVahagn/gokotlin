@@ -27,20 +27,21 @@ object Gokt {
         cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, debug: Boolean = false,
         noCache: Boolean = false, bindTransitive: Boolean? = null,
         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
-        goVersion: (() -> String)? = null,
+        goVersion: (() -> String)? = null, tags: List<String>? = null,
     ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd, tests) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
         val transitive = resolveBindTransitive(bindTransitive, layout.config) { env[it] }
-        val before = try { BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck) } catch (e: java.io.IOException) { null }
+        val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, layout) }
+        val before = try { BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck, tags = goTags) } catch (e: java.io.IOException) { null }
         if (!noCache && before != null && BuildDigest.upToDate(work, before, gen)) {
             err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
             return BuildOutcome(0, layout, skipped = true)
         }
         BuildDigest.forget(work)
-        val stubs = bindStubs(layout, err, bindDir, transitive, env) ?: return BuildOutcome(1, layout)
+        val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags) ?: return BuildOutcome(1, layout)
         layout.root.resolve("gen").toFile().deleteRecursively()
         val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
         result.diagnostics.forEach(err::println)
@@ -51,15 +52,15 @@ object Gokt {
         }
         // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
         runCatching {
-            val after = BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck)
+            val after = BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck, tags = goTags)
             if (before != null && after.parts["sources"] == before.parts["sources"]) BuildDigest.store(work, after, gen)
         }
         return BuildOutcome(0, layout)
     }
 
     /** The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. */
-    internal fun bindStubs(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>): List<Path>? {
-        val bindings = GoBindings(bindDir ?: defaultBindDir(env), layout.root.resolve("build/gokt"), layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env)
+    internal fun bindStubs(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String> = emptyList()): List<Path>? {
+        val bindings = GoBindings(bindDir ?: defaultBindDir(env), layout.root.resolve("build/gokt"), layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env, tags)
         return try {
             val blank = bindings.blankImportProblems(layout.sources, layout.root)
             if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
@@ -73,9 +74,10 @@ object Gokt {
      * `gokt stubs` (S8-03): writes the Go binding stubs of the project that contains [cwd] (the same files `build` hands to the frontend) without compiling,
      * so that an IDE sees the `go.*` packages. Returns the directory that holds `go/` (a source root), `build/gokt/bindings` of the project, or null on failure.
      */
-    fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, bindTransitive: Boolean? = null, env: Map<String, String> = System.getenv()): Path? {
+    fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, bindTransitive: Boolean? = null, env: Map<String, String> = System.getenv(), tags: List<String>? = null): Path? {
         val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
-        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, layout.config) { env[it] }, layout.config.bindExtra, env)
+        val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
+        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, layout.config) { env[it] }, layout.config.bindExtra, env, goTags)
     }
 
     /** The stubs of loose sources (the repository's golden cases, which have no go.mod): the offline standard-library module below [work]. */
@@ -84,8 +86,8 @@ object Gokt {
         return stubsOf(sources, work, null, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, ProjectConfig()) { env[it] }, emptyList(), env)
     }
 
-    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path, bindTransitive: Boolean, extra: List<String>, env: Map<String, String>): Path? = try {
-        GoBindings(bindDir, work, moduleDir, bindTransitive, { err.println("gokt: $it") }, extra, env).stubsFor("", sources)
+    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path, bindTransitive: Boolean, extra: List<String>, env: Map<String, String>, tags: List<String> = emptyList()): Path? = try {
+        GoBindings(bindDir, work, moduleDir, bindTransitive, { err.println("gokt: $it") }, extra, env, tags).stubsFor("", sources)
         work.resolve("bindings").also { java.nio.file.Files.createDirectories(it) }
     } catch (e: Exception) {
         err.println("gokt: cannot bind the Go packages: ${e.message}"); null
@@ -107,10 +109,11 @@ object Gokt {
     }
 
     /** `go run ./gen/cmd/<main> args`, stdio inherited (the program's stdout goes to [stdout] when given); returns the exit code of the program. */
-    fun run(layout: ProjectLayout, args: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null): Int {
+    fun run(layout: ProjectLayout, args: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null, tags: List<String>? = null, env: Map<String, String> = System.getenv()): Int {
         if (!layout.isProgram) { err.println("gokt: nothing to run: no file declares fun main"); return 1 }
         fetchModules(layout, err)
-        val pb = ProcessBuilder(listOf("go", "run", layout.goTarget) + args).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
+        val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
+        val pb = ProcessBuilder(listOf("go", "run") + tagArgs(goTags) + listOf(layout.goTarget) + args).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
         pb.environment().putIfAbsent("GOWORK", "off")
         pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
@@ -125,9 +128,10 @@ object Gokt {
      * `go test ./...` in the project, stdio inherited (the output goes to [stdout] when given): [goArgs] are the flags after `--` (`-run`, `-race`, `-v`, ...), `GOWORK=off`. Returns the exit code of `go test`
      * (P-45); `go` that cannot be started is 127. The Kotlin tests must have been compiled before ([build] with `tests`).
      */
-    fun test(layout: ProjectLayout, goArgs: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null): Int {
+    fun test(layout: ProjectLayout, goArgs: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null, tags: List<String>? = null, env: Map<String, String> = System.getenv()): Int {
         fetchModules(layout, err)
-        val pb = ProcessBuilder(listOf("go", "test") + goArgs + listOf("./...")).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
+        val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
+        val pb = ProcessBuilder(listOf("go", "test") + tagArgs(goTags) + goArgs + listOf("./...")).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
         pb.environment()["GOWORK"] = "off"
         pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
@@ -144,6 +148,21 @@ object Gokt {
      */
     fun resolveBindTransitive(flag: Boolean?, config: ProjectConfig, env: (String) -> String? = System::getenv): Boolean =
         flag ?: when (env("GOKT_BIND_TRANSITIVE")) { "0" -> false; "1" -> true; else -> null } ?: config.bindTransitive ?: true
+
+    /**
+     * The Go build tags (P-128), first that is set of: the command-line flag [flag] (`--tags a,b`), `GOKT_TAGS` (comma separated), `build.tags` of `gokt.yaml`, none. Sorted and distinct.
+     * They go to the binder (`go list -tags`, part of the bind cache key), into the build digest and to `go run` / `go test`; `gen/` itself does not depend on them (ADR-0042).
+     */
+    fun resolveTags(flag: List<String>?, config: ProjectConfig, env: (String) -> String? = System::getenv): List<String> =
+        (flag ?: env("GOKT_TAGS")?.takeIf { it.isNotBlank() }?.let { parseTags(it, "GOKT_TAGS") } ?: config.buildTags).distinct().sorted()
+
+    /** `a,b` -> `[a, b]`; a tag is letters, digits, `_` and `.`. [what] names the source in the message. */
+    fun parseTags(text: String, what: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.onEach { t ->
+        if (!t.all { it.isLetterOrDigit() || it == '_' || it == '.' }) throw ProjectException("$what needs Go build tags (letters, digits, _ and .) separated by commas, got '$t'")
+    }
+
+    /** `-tags=a,b` for `go run` / `go test` / `go build`, nothing without tags. */
+    internal fun tagArgs(tags: List<String>): List<String> = if (tags.isEmpty()) emptyList() else listOf("-tags=" + tags.joinToString(","))
 
     fun defaultBindDir(env: Map<String, String> = System.getenv()): Path {
         val p = env["GOKT_BIND_DIR"] ?: System.getProperty("gokt.bindDir")

@@ -256,15 +256,21 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-117 | Embedded resource files: `@GoEmbed` / `src/main/resources` as Go `//go:embed` (ADR-0041) | P-102c | scout |
 | [x] | P-119 | Go struct values held in Kotlin passed into Go empty interfaces in Go's form; named empty interfaces kept through type arguments (Q470, Q471) | P-105 | scout |
 | [x] | P-120 | Gaps from the Bubble Tea showcase: cross-package calls of Go-method members, vararg of a defined func type, generic class implementing a Go interface, small nullability items (Q474..Q477) | P-109 | scout |
-| [ ] | P-121 | Readable, fast Go for `sortedBy` / `sortedWith` (`slices.SortStableFunc`) and `maxOfOrNull` (Q473) | P-114 | scout |
+| [x] | P-121 | Readable, fast Go for `sortedBy` / `sortedWith` (`slices.SortStableFunc`) and `maxOfOrNull` (Q473) | P-114 | scout |
 | [x] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117, P-119, P-120 | scout |
 | [x] | P-122 | `List<Double>` widened to `List<Double?>` panics at run time (`rt.WidenList`, Q478) | — | scout |
 | [x] | P-123 | `List(n) { }` and `map` / `toList` / `filter` on range literals as loops (Q479, Q435) | — | scout |
 | [x] | P-124 | Warning-free `gokotlin.http` ext sources, documented stub nullability rule (Q480, Q481) | — | drone · scout |
 | [x] | P-125 | Readable Go for `const val` arguments and `Mutex.withLock` (Q482) | — | scout |
 | [x] | P-126 | Go build constraints on generated files: `@file:GoBuild("...")` (Q483, ADR-0042; `--tags` moved to P-128) | — | scout |
-| [ ] | P-127 | `New…`-only non-null results: `regexp.MustCompile` / `text/template.Must` bind as `T?` while `strings.NewReplacer` is `T` (the binder reads the name, Q481) | P-124 | scout |
-| [ ] | P-128 | Build tags for the binder and the IDE: `gokt build --tags`, `build.tags`, IDE view of constrained files (follow-up of P-126) | P-126 | scout |
+| [x] | P-127 | `New…`-only non-null results: `regexp.MustCompile` / `text/template.Must` bind as `T?` while `strings.NewReplacer` is `T` (the binder reads the name, Q481) | P-124 | scout |
+| [x] | P-128 | Build tags for the binder and the IDE: `gokt build --tags`, `build.tags`, IDE view of constrained files (follow-up of P-126) | P-126 | scout |
+| [ ] | P-129 | Everyday Kotlin gaps: `typealias`, `+=` on val MutableList, `Comparator`, generic map keys / set elements, `isType`, `withIndex().map` (Q287, Q434, Q216, Q219, Q437, Q435) | — | scout |
+| [ ] | P-130 | Idiomatic Go output pass: collection chains without `_t` blocks, middleware/receiver/wrapper temporaries (Q215, Q217, Q431, Q432, Q442, Q443) | — | scout |
+| [ ] | P-131 | Binder gaps: untyped constants, `ctx.err()`, `time.After`, iterator conversions, open classes as Go interface impls (Q429, Q440, Q441, Q418, Q164, Q201) | P-127 | scout |
+| [ ] | P-132 | Tooling robustness: bind cache key incl. gokt-bind version, JDK refresh, `--verbose`, go.mod rewrites (Q204, Q353, Q355, Q356, Q422, Q423) | P-128 | scout |
+| [ ] | P-133 | Export-to-Go polish: `internal`, extension/companion names, `api.txt` gaps, `@Throws`/`@GoOverloads` (Q282..Q417) | — | scout |
+| [ ] | P-134 | Docs hygiene + open-questions triage; owner decisions: `UInt` stays 64-bit, `split("")` keeps Go semantics (Q213, Q433, Q436, Q438, Q472) | — | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -121,8 +121,9 @@ public inline fun <T> List<T>.maxOf(selector: (T) -> Double): Double {
 /** The largest value of [selector], or `null` for an empty list (P-114, Q468). */
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Int): Int? {
-    var result: Int? = null
-    if (size > 0) {
+    return if (isEmpty()) {
+        null
+    } else {
         var best = selector(this[0])
         for (i in 1 until size) {
             val v = selector(this[i])
@@ -130,16 +131,16 @@ public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Int): Int? {
                 best = v
             }
         }
-        result = best
+        best
     }
-    return result
 }
 
 /** The largest value of [selector], or `null` for an empty list (P-114, Q468). */
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Long): Long? {
-    var result: Long? = null
-    if (size > 0) {
+    return if (isEmpty()) {
+        null
+    } else {
         var best = selector(this[0])
         for (i in 1 until size) {
             val v = selector(this[i])
@@ -147,16 +148,16 @@ public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Long): Long? {
                 best = v
             }
         }
-        result = best
+        best
     }
-    return result
 }
 
 /** The largest value of [selector], or `null` for an empty list (P-114, Q468). */
 @OverloadResolutionByLambdaReturnType
 public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Double): Double? {
-    var result: Double? = null
-    if (size > 0) {
+    return if (isEmpty()) {
+        null
+    } else {
         var best = selector(this[0])
         for (i in 1 until size) {
             val v = selector(this[i])
@@ -164,9 +165,8 @@ public inline fun <T> List<T>.maxOfOrNull(selector: (T) -> Double): Double? {
                 best = v
             }
         }
-        result = best
+        best
     }
-    return result
 }
 
 @OverloadResolutionByLambdaReturnType

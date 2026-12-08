@@ -112,6 +112,23 @@ Manual check (pending owner verification, P-101), IntelliJ IDEA 2026.2.3 with th
 4. Settings | Tools | gokotlin: turn "Run goktSync after Gradle sync" off, change an `import go.*`, sync: no task runs.
 5. Record the result in the P-101 ticket and Q223.
 
+## Files with excluding `@file:GoBuild` (P-128, ADR-0042)
+
+Two Kotlin files with constraints that exclude each other (`@file:GoBuild("cgo")` / `@file:GoBuild("!cgo")`) may declare the same top-level name; `gokt build` compiles each selection of files on its own, so it never sees the clash. The Kotlin plugin of the IDE analyses all files of the source root at once, so it reports what the Kotlin frontend reports for two functions with one signature in one package:
+
+- `Conflicting overloads` (`CONFLICTING_OVERLOADS`, `REDECLARATION` for a property or class) on **each** declaration, and
+- `Overload resolution ambiguity` (`OVERLOAD_RESOLUTION_AMBIGUITY`) at every call of the name from a file without a constraint.
+
+Finding (the diagnostics come from the Kotlin frontend that `gokt` embeds, checked there with two files that declare `fun mode()`; the IntelliJ rendering itself is **pending user verification**): the markers are IDE-only, the build is green. `@Suppress` hides them: `@file:Suppress("CONFLICTING_OVERLOADS", "REDECLARATION")` on the constrained files removes the declaration markers (it also silences the compiler, which has nothing to say there), `@Suppress("OVERLOAD_RESOLUTION_AMBIGUITY")` on the caller removes the ambiguity marker in the IDE; in the compiler that suppression only turns the error into an unresolved call, so use it for code that every selection compiles in the IDE alone and do not rely on it for a build that has two files in one selection.
+
+Recommended setup, no IDE plugin feature involved:
+
+1. Keep the constrained files **small**: only the leaf declarations that differ (`driver()`, `dsn()`), the rest of the program in unconstrained files. The markers then sit on a few lines.
+2. Either accept the red markers (the project builds and tests regardless), or add the file-level `@file:Suppress` above to the constrained files and `@Suppress("OVERLOAD_RESOLUTION_AMBIGUITY")` to the few callers.
+3. Where a name need not be shared, give the variants **distinct Kotlin names** and the same Go name: `@GoName("Driver") fun driverCgo()` in the `cgo` file and `@GoName("Driver") fun driverPure()` in the `!cgo` file; a caller that needs one of them must itself be in a constrained file. This gives no markers but only helps when the callers are constrained too.
+
+The tags for the Go packages that the program imports (`--tags`, `build.tags`) are separate: they change the stubs that `gokt bind` writes, so run `gokt bind --tags fast` (or the plugin's `goktStubs` task in a project with `build.tags` in `gokt.yaml`: the task runs `gokt`, which reads the file) to see the stubs of that variant in the IDE.
+
 ## Checking the setup without the IDE
 
 `./gradlew -PideProbe :ide-e2e-io_writer:compileKotlin` runs the same K2 frontend with the same arguments through the Kotlin Gradle plugin. Zero lines starting `e: file:` means no unresolved reference or type error; the final `Class kotlin/ranges/ClosedRange is not found` stack trace is the JVM backend giving up on the stdlib sources and is expected. Add `:stdlib:compileKotlin` for the stdlib.

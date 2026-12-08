@@ -65,11 +65,11 @@ fun main() {
     val answer = Answer(0)
     val many = newSelect<Int>().title("Many").options(*list.toTypedArray()).pick(17).accessor(answer)
     println(many.count())
-    val fromFunc = newSelect<String>().title("Func").optionsFunc { newOptions("a", "b", "c") }!!.pick(2).accessor(cell)
+    val fromFunc = newSelect<String>().title("Func").optionsFunc { newOptions("a", "b", "c") }.pick(2).accessor(cell)
     newForm(many, fromFunc).run()
-    println("${answer.value} ${cell.text} ${fromFunc!!.count()}")
+    println("${answer.value} ${cell.text} ${fromFunc.count()}")
     val generated = newOptions(7, 8, 9)
     println(generated.size.toString() + " " + generated[1].key + " " + generated[2].value)
-    val viaList = newSelect<String>()!!.options(*newOptions("x", "y").toTypedArray())!!
-    println(viaList!!.count())
+    val viaList = newSelect<String>().options(*newOptions("x", "y").toTypedArray())
+    println(viaList.count())
 }

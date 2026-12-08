@@ -33,7 +33,7 @@ class JdkEnv(
 /** The output of a command (standard output and standard error: `java_home -V` writes to stderr), or null when it cannot be run or fails. */
 fun captureAll(name: String, args: List<String>): String? {
     if (go.os.exec.lookPathResult(name).isFailure) return null
-    val cmd = go.os.exec.command(name, *args.toTypedArray())!!
+    val cmd = go.os.exec.command(name, *args.toTypedArray())
     val out = cmd.combinedOutputResult().getOrNull() ?: return null
     return out.toByteArray().decodeToString().trim()
 }

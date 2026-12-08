@@ -16,6 +16,8 @@ class ConfigException(message: String) : RuntimeException(message)
  * bind:
  *   transitive: true          # bind the packages that the API of the imported ones names (P-19); false: only the imported ones
  *   extra: [crypto/x509]      # more Go packages to bind completely (one per item); also as a block list
+ * build:
+ *   tags: [fast, sqlite_fts5] # Go build tags (P-128): the binder sees the files of the Go packages per tag, `go run` / `go test` get `-tags`
  * ```
  *
  * The file is a restricted YAML subset, parsed here without a library: `key: value`, nested keys by indentation (spaces), lists as `[a, b]` or as `- item` lines,
@@ -34,6 +36,8 @@ class ProjectConfig(
     val bindTransitive: Boolean? = null,
     /** `bind.extra`: Go import paths bound completely in addition to the imported packages and the transitive ones, sorted and distinct. */
     val bindExtra: List<String> = emptyList(),
+    /** `build.tags` (P-128): Go build tags, distinct and sorted; passed to the binder (`go list -tags`) and to `go run` / `go test`. */
+    val buildTags: List<String> = emptyList(),
 ) {
     companion object {
         const val FILE = "gokt.yaml"
@@ -41,7 +45,7 @@ class ProjectConfig(
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
         /** The resources directory that `@GoEmbed` patterns are resolved against (P-117, ADR-0041); a convention, not a setting. */
         const val RESOURCES = "src/main/resources"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "build.tags")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */
         fun load(root: Path): ProjectConfig {
@@ -58,6 +62,7 @@ class ProjectConfig(
             var test = DEFAULT_TEST_SOURCE
             var transitive: Boolean? = null
             var extra = emptyList<String>()
+            var tags = emptyList<String>()
             for ((key, entry) in tree.entries) {
                 val (line, value) = entry
                 when (key) {
@@ -73,11 +78,20 @@ class ProjectConfig(
                             }
                         }
                     }
+                    "build" -> {
+                        val build = value as? Node.Map ?: fail(line, "'build' needs nested keys (tags)")
+                        for ((k, e) in build.entries) {
+                            when (k) {
+                                "tags" -> tags = list(e.first, "build.tags", e.second).map { checkTag(e.first, it) }.distinct().sorted()
+                                else -> fail(e.first, "unknown key 'build.$k' (known: ${KEYS.joinToString()})")
+                            }
+                        }
+                    }
                     else -> fail(line, "unknown key '$key' (known: ${KEYS.joinToString()})")
                 }
             }
             if (test == source) fail(tree.entries.getValue("test").first, "'test' and 'source' are the same directory '$source'")
-            return ProjectConfig(source, test, transitive, extra)
+            return ProjectConfig(source, test, transitive, extra, tags)
         }
 
         private fun checkSource(line: Int, key: String, v: String): String {
@@ -90,6 +104,12 @@ class ProjectConfig(
             if (v.isBlank() || v.any { it.isWhitespace() || it == '"' || it == '\\' } || v.startsWith("/") || v.endsWith("/") || v.contains("//") || v.contains("..")) {
                 fail(line, "'bind.extra' needs Go import paths such as net/http or github.com/google/uuid, got '$v'")
             }
+            return v
+        }
+
+        /** A Go build tag: letters, digits, `_` and `.`, as `go build -tags` takes them (a `!` or a comma is not part of a tag). */
+        fun checkTag(line: Int, v: String): String {
+            if (v.isEmpty() || !v.all { it.isLetterOrDigit() || it == '_' || it == '.' }) fail(line, "'build.tags' needs Go build tags (letters, digits, _ and .), got '$v'")
             return v
         }
 

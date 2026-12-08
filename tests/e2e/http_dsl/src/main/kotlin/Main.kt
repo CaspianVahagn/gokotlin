@@ -122,7 +122,7 @@ val LINES: List<List<Int>> = listOf(
 /** Decodes the JSON body of [r] into [v]; false when it is not JSON of that shape (a Go decode error is a GoError). */
 fun decodeBody(r: Request, v: Any): Boolean {
     try {
-        newDecoder(r.body)!!.decode(v)
+        newDecoder(r.body).decode(v)
         return true
     } catch (e: GoError) {
         return false

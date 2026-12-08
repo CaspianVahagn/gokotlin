@@ -29,7 +29,7 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
 
         fun compute(
             layout: ProjectLayout, debug: Boolean, bindTransitive: Boolean,
-            toolchain: String = toolchainFingerprint(), env: Map<String, String> = System.getenv(), tests: Boolean = layout.testSources.isNotEmpty(), exportCheck: Boolean = false, goVersion: () -> String = { goVersion(env) },
+            toolchain: String = toolchainFingerprint(), env: Map<String, String> = System.getenv(), tests: Boolean = layout.testSources.isNotEmpty(), exportCheck: Boolean = false, tags: List<String> = emptyList(), goVersion: () -> String = { goVersion(env) },
         ): BuildDigest {
             val root = layout.root
             fun fileHash(name: String): String = root.resolve(name).let { if (Files.isRegularFile(it)) sha256(Files.readAllBytes(it)) else "absent" }
@@ -39,7 +39,7 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
                 "toolchain" to sha256(toolchain.toByteArray()),
                 "go" to sha256(goVersion().toByteArray()),
                 // `tests`: a build with the Kotlin tests (`gokt test`) and one without are different outputs of the same sources, so each one rebuilds after the other (P-45)
-                "flags" to "debug=$debug transitive=$bindTransitive tests=$tests export=$exportCheck",
+                "flags" to "debug=$debug transitive=$bindTransitive tests=$tests export=$exportCheck tags=${tags.joinToString(",")}",
                 "env" to sha256(BindingCache.ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }.toByteArray()),
                 "sources" to sha256(sources.toByteArray()),
                 // the files `@GoEmbed` embeds (P-117): a changed, added or removed resource changes the program

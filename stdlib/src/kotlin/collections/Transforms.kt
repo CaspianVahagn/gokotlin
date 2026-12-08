@@ -156,74 +156,39 @@ public inline fun <T> List<T>.distinct(): List<T> {
     return result
 }
 
-/**
- * Stable insertion sort of the indices by key: the elements with equal keys keep their order. O(n²) moves in the worst case
- * (a closure-free stable sort without a comparator closure; `slices.SortStableFunc` would need one).
- */
-public inline fun <T, K : Comparable<K>> List<T>.sortedBy(selector: (T) -> K): List<T> {
-    val keys = mutableListOf<K>()
-    keys.ensureCapacity(size)
-    for (element in this) {
-        keys.add(selector(element))
-    }
-    val order = IntArray(size)
-    for (i in 0 until size) {
-        var j = i
-        while (j > 0 && keys[order[j - 1]] > keys[i]) {
-            order[j] = order[j - 1]
-            j--
-        }
-        order[j] = i
-    }
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (i in 0 until size) {
-        result.add(this[order[i]])
-    }
+/** A copy of the list (`slices.Clone`). Stdlib-internal: the sorted* functions sort the copy. */
+@GoIntrinsic("slices.Clone(\$0)")
+public fun <T> List<T>.cloneForSort(): List<T>
+
+/** Sorts a list in place, stably (`slices.SortStableFunc`). Stdlib-internal: only ever called on a fresh copy, a `List` is read-only for the program. */
+@GoIntrinsic("slices.SortStableFunc(\$0, \$1)", statement = true)
+public fun <T> List<T>.sortStableInPlace(comparator: Comparator<T>)
+
+/** The elements ordered by [comparator] (P-114, Q468, P-121): a stable sort (`slices.SortStableFunc`) of a copy, so elements it calls equal keep their order and the receiver is unchanged. */
+public inline fun <T> List<T>.sortedWith(noinline comparator: Comparator<T>): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace(comparator)
     return result
 }
 
-/**
- * The elements ordered by [comparator] (P-114, Q468); elements it calls equal keep their order (a stable insertion sort of the indices, like [sortedBy]).
- */
-public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
-    val order = IntArray(size)
-    for (i in 0 until size) {
-        var j = i
-        while (j > 0 && comparator(this[order[j - 1]], this[i]) > 0) {
-            order[j] = order[j - 1]
-            j--
-        }
-        order[j] = i
-    }
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (i in 0 until size) {
-        result.add(this[order[i]])
+/** The elements ordered by the value of [selector], smallest first; stable (equal keys keep their order), the receiver is unchanged. */
+public inline fun <T, K : Comparable<K>> List<T>.sortedBy(crossinline selector: (T) -> K): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x < y) -1 else if (x > y) 1 else 0
     }
     return result
 }
 
 /** As [sortedBy], with the elements of larger keys first; equal keys keep their order. */
-public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(selector: (T) -> K): List<T> {
-    val keys = mutableListOf<K>()
-    keys.ensureCapacity(size)
-    for (element in this) {
-        keys.add(selector(element))
-    }
-    val order = IntArray(size)
-    for (i in 0 until size) {
-        var j = i
-        while (j > 0 && keys[order[j - 1]] < keys[i]) {
-            order[j] = order[j - 1]
-            j--
-        }
-        order[j] = i
-    }
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (i in 0 until size) {
-        result.add(this[order[i]])
+public inline fun <T, K : Comparable<K>> List<T>.sortedByDescending(crossinline selector: (T) -> K): List<T> {
+    val result = cloneForSort()
+    result.sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x > y) -1 else if (x < y) 1 else 0
     }
     return result
 }

@@ -18,7 +18,7 @@ import (
 
 //line src/main/kotlin/Doctor.kt:9:1
 func Capture(name string, args []string) *string {
-	cmd := rt.NotNil(exec.Command(name, slices.Clone(args)...))
+	cmd := exec.Command(name, slices.Clone(args)...)
 	_t1 := rt.ResultOfBytes(cmd.Output())
 //line src/main/kotlin/Doctor.kt:11:34
 	var _t2 []int8
