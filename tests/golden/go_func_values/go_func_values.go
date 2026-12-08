@@ -54,23 +54,16 @@ func main() {
 //line go_func_values.kt:13:18
 		return rt.Bytes(func(word []int8) []int8 {
 //line go_func_values.kt:13:89
-			var _t1 []int8
+			result := make([]int8, 0, len(word))
 //line go_func_values.kt:13:89
-			{
+			_t1 := len(word)
 //line go_func_values.kt:13:89
-				result := make([]int8, 0, len(word))
+			for i := 0; i < _t1; i++ {
 //line go_func_values.kt:13:89
-				_t2 := len(word)
-//line go_func_values.kt:13:89
-				for i := 0; i < _t2; i++ {
-//line go_func_values.kt:13:89
-					result = append(result, word[len(word)-1-i])
-				}
-//line go_func_values.kt:13:89
-				_t1 = result
+				result = append(result, word[len(word)-1-i])
 			}
 //line go_func_values.kt:13:99
-			return _t1
+			return result
 //line go_func_values.kt:13:74
 		}(rt.Int8s(p0)))
 	}))

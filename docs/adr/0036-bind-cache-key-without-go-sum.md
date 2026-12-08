@@ -26,6 +26,8 @@ Making the key follow the file during a build does not converge: a build has sev
 - `BindingCacheTest` asserts that a `go.sum` edit is a hit and a `go.mod` edit is a miss; a regression test covers a bind that writes `go.sum`.
 - The bind cache lines (`gokt: bind cache hit|miss <package>`) are printed only with `GOKT_VERBOSE=1` (P-87), one per package and build.
 
+- P-132 amendment (Q204, Q422): the key also holds the identity of the `gokt-bind` binary (`BindRunner.identity`, the SHA-256 of the file `GOKT_BIND` / `PATH` / the checkout build names), so an upgrade of the binder invalidates the entries and `DATA_REVISION` is no longer the only guard. If the bind rewrites `go.mod` itself (`go list -mod=mod`), the build logs `go.mod was rewritten by the Go tool while binding` and stores the entries under the key of the new `go.mod` as well, so the next build hits instead of missing once.
+
 ## Alternatives considered
 
 - Key on `go.sum` read after each bind pass: the second pass can change `go.sum` again, so the next build still misses.

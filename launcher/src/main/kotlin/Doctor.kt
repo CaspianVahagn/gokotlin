@@ -110,6 +110,19 @@ fun doctor(
             show("--", "jdk", "no JDK $REQUIRED_JAVA found: the first build downloads Temurin $REQUIRED_JAVA into ${join(s.home, "jdk")} (checksum verified)")
         }
     }
+    // P-132 (Q353): the downloaded JDK is whichever Temurin was current at the download; say when it is not any more, and refresh it with --fix
+    if (jdk != null && jdk.home == jdkHomeIn(downloadedJdk(s)) && !s.noDownload) {
+        val newer = newerJdkUrl(s)
+        if (newer != null) {
+            show("warn", "jdk", "a newer Temurin $REQUIRED_JAVA is available (${jdkArchiveName(newer)}); the one in use is ${jdkArchiveName(downloadedJdkUrl(s) ?: "")}")
+            if (fix) {
+                val refreshed = downloadJdk(s)
+                show("ok", "jdk", "refreshed: JDK ${refreshed.major} at ${refreshed.home}")
+            } else {
+                println("       ${" ".repeat(9)} fix: gokt doctor --fix or gokt setup downloads it")
+            }
+        }
+    }
     // every JDK that the sources report, the one in use marked with * (gokt jdk --choose picks another)
     for (line in jdkLines(candidates, jdk?.home, env.userHome)) show("", "", line)
 

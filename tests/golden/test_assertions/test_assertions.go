@@ -296,22 +296,22 @@ func main() {
 //line test_assertions.kt:39:23
 			e_1 := &[]int{}
 //line test_assertions.kt:39:23
-			_t5 := _t1.Iterator()
+			_t3 := _t1.Iterator()
 //line test_assertions.kt:39:23
-			for _t5.HasNext() {
+			for _t3.HasNext() {
 //line test_assertions.kt:39:23
-				x := _t5.Next()
+				x := _t3.Next()
 //line test_assertions.kt:39:23
 				*e_1 = append(*e_1, x)
 			}
 //line test_assertions.kt:39:23
 			a := &[]int{}
 //line test_assertions.kt:39:23
-			_t6 := _t2.Iterator()
+			_t4 := _t2.Iterator()
 //line test_assertions.kt:39:23
-			for _t6.HasNext() {
+			for _t4.HasNext() {
 //line test_assertions.kt:39:23
-				x_1 := _t6.Next()
+				x_1 := _t4.Next()
 //line test_assertions.kt:39:23
 				*a = append(*a, x_1)
 			}
@@ -333,22 +333,22 @@ func main() {
 //line test_assertions.kt:40:23
 			e_2 := &[]int{}
 //line test_assertions.kt:40:23
-			_t5 := _t1.Iterator()
+			_t3 := _t1.Iterator()
 //line test_assertions.kt:40:23
-			for _t5.HasNext() {
+			for _t3.HasNext() {
 //line test_assertions.kt:40:23
-				x := _t5.Next()
+				x := _t3.Next()
 //line test_assertions.kt:40:23
 				*e_2 = append(*e_2, x)
 			}
 //line test_assertions.kt:40:23
 			a := &[]int{}
 //line test_assertions.kt:40:23
-			_t6 := _t2.Iterator()
+			_t4 := _t2.Iterator()
 //line test_assertions.kt:40:23
-			for _t6.HasNext() {
+			for _t4.HasNext() {
 //line test_assertions.kt:40:23
-				x_2 := _t6.Next()
+				x_2 := _t4.Next()
 //line test_assertions.kt:40:23
 				*a = append(*a, x_2)
 			}
@@ -384,85 +384,71 @@ func main() {
 		}
 	}))
 //line test_assertions.kt:44:13
-	var _t2 rt.IllegalStateException
+	var thrown rt.Throwable = nil
 //line test_assertions.kt:44:13
-	{
+	func() {
 //line test_assertions.kt:44:13
-		var thrown rt.Throwable = nil
+		defer func() {
 //line test_assertions.kt:44:13
-		func() {
+			if _t3 := recover(); _t3 != nil {
 //line test_assertions.kt:44:13
-			defer func() {
+				switch e_3 := rt.ToThrowable(_t3).(type) {
+				case rt.Throwable:
 //line test_assertions.kt:44:13
-				if _t5 := recover(); _t5 != nil {
-//line test_assertions.kt:44:13
-					switch e_3 := rt.ToThrowable(_t5).(type) {
-					case rt.Throwable:
-//line test_assertions.kt:44:13
-						thrown = e_3
-					}
+					thrown = e_3
 				}
-//line test_assertions.kt:44:13
-			}()
-//line test_assertions.kt:44:54
-			panic(rt.NewIllegalStateException(rt.Ptr("boom"), nil))
+			}
 //line test_assertions.kt:44:13
 		}()
+//line test_assertions.kt:44:54
+		panic(rt.NewIllegalStateException(rt.Ptr("boom"), nil))
 //line test_assertions.kt:44:13
-		if thrown == nil {
+	}()
 //line test_assertions.kt:44:13
-			panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was completed successfully."), nil))
-		}
+	if thrown == nil {
 //line test_assertions.kt:44:13
-		if !rt.Is[rt.IllegalStateException](thrown) {
+		panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was completed successfully."), nil))
+	}
 //line test_assertions.kt:44:13
-			panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown)), thrown))
-		}
+	if !rt.Is[rt.IllegalStateException](thrown) {
 //line test_assertions.kt:44:13
-		_t2 = thrown.(rt.IllegalStateException)
+		panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown)), thrown))
 	}
 //line test_assertions.kt:44:5
-	e := _t2
+	e := thrown.(rt.IllegalStateException)
 	fmt.Println(rt.Str(e.Message()))
-	var _t3 rt.RuntimeException
+	var thrown_1 rt.Throwable = nil
 //line test_assertions.kt:46:13
-	{
+	func() {
 //line test_assertions.kt:46:13
-		var thrown rt.Throwable = nil
+		defer func() {
 //line test_assertions.kt:46:13
-		func() {
+			if _t4 := recover(); _t4 != nil {
 //line test_assertions.kt:46:13
-			defer func() {
+				switch e_4 := rt.ToThrowable(_t4).(type) {
+				case rt.Throwable:
 //line test_assertions.kt:46:13
-				if _t6 := recover(); _t6 != nil {
-//line test_assertions.kt:46:13
-					switch e_4 := rt.ToThrowable(_t6).(type) {
-					case rt.Throwable:
-//line test_assertions.kt:46:13
-						thrown = e_4
-					}
+					thrown_1 = e_4
 				}
-//line test_assertions.kt:46:13
-			}()
-//line test_assertions.kt:46:49
-			panic(rt.NewIllegalArgumentException(rt.Ptr("sub"), nil))
+			}
 //line test_assertions.kt:46:13
 		}()
+//line test_assertions.kt:46:49
+		panic(rt.NewIllegalArgumentException(rt.Ptr("sub"), nil))
 //line test_assertions.kt:46:13
-		if thrown == nil {
+	}()
 //line test_assertions.kt:46:13
-			panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was completed successfully."), nil))
-		}
+	if thrown_1 == nil {
 //line test_assertions.kt:46:13
-		if !rt.Is[rt.RuntimeException](thrown) {
+		panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was completed successfully."), nil))
+	}
 //line test_assertions.kt:46:13
-			panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown)), thrown))
-		}
+	if !rt.Is[rt.RuntimeException](thrown_1) {
 //line test_assertions.kt:46:13
-		_t3 = thrown.(rt.RuntimeException)
+		panic(rt.NewAssertionError(rt.Ptr("Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown_1)), thrown_1))
 	}
 //line test_assertions.kt:46:5
-	fmt.Println(rt.Str(_t3.Message()))
+	fmt.Println(rt.Str(thrown_1.(rt.RuntimeException).Message()))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:47:23
 		{
@@ -473,9 +459,9 @@ func main() {
 //line test_assertions.kt:47:23
 				defer func() {
 //line test_assertions.kt:47:23
-					if _t7 := recover(); _t7 != nil {
+					if _t5 := recover(); _t5 != nil {
 //line test_assertions.kt:47:23
-						switch e_5 := rt.ToThrowable(_t7).(type) {
+						switch e_5 := rt.ToThrowable(_t5).(type) {
 						case rt.Throwable:
 //line test_assertions.kt:47:23
 							thrown = e_5
@@ -510,9 +496,9 @@ func main() {
 //line test_assertions.kt:48:23
 				defer func() {
 //line test_assertions.kt:48:23
-					if _t7 := recover(); _t7 != nil {
+					if _t5 := recover(); _t5 != nil {
 //line test_assertions.kt:48:23
-						switch e_6 := rt.ToThrowable(_t7).(type) {
+						switch e_6 := rt.ToThrowable(_t5).(type) {
 						case rt.Throwable:
 //line test_assertions.kt:48:23
 							thrown = e_6
@@ -557,40 +543,33 @@ func main() {
 		}
 	}))
 //line test_assertions.kt:49:13
-	var _t4 rt.Throwable
+	var thrown_2 rt.Throwable = nil
 //line test_assertions.kt:49:13
-	{
+	func() {
 //line test_assertions.kt:49:13
-		var thrown rt.Throwable = nil
+		defer func() {
 //line test_assertions.kt:49:13
-		func() {
+			if _t5 := recover(); _t5 != nil {
 //line test_assertions.kt:49:13
-			defer func() {
+				switch e_7 := rt.ToThrowable(_t5).(type) {
+				case rt.Throwable:
 //line test_assertions.kt:49:13
-				if _t7 := recover(); _t7 != nil {
-//line test_assertions.kt:49:13
-					switch e_7 := rt.ToThrowable(_t7).(type) {
-					case rt.Throwable:
-//line test_assertions.kt:49:13
-						thrown = e_7
-					}
+					thrown_2 = e_7
 				}
-//line test_assertions.kt:49:13
-			}()
-//line test_assertions.kt:49:27
-			panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("failed")), nil))
+			}
 //line test_assertions.kt:49:13
 		}()
+//line test_assertions.kt:49:27
+		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("failed")), nil))
 //line test_assertions.kt:49:13
-		if thrown == nil {
+	}()
 //line test_assertions.kt:49:13
-			panic(rt.NewAssertionError(rt.Ptr("Expected an exception to be thrown, but was completed successfully."), nil))
-		}
+	if thrown_2 == nil {
 //line test_assertions.kt:49:13
-		_t4 = thrown
+		panic(rt.NewAssertionError(rt.Ptr("Expected an exception to be thrown, but was completed successfully."), nil))
 	}
 //line test_assertions.kt:49:5
-	fmt.Println(rt.Str(_t4.Message()))
+	fmt.Println(rt.Str(thrown_2.Message()))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:50:23
 		{
@@ -601,9 +580,9 @@ func main() {
 //line test_assertions.kt:50:23
 				defer func() {
 //line test_assertions.kt:50:23
-					if _t8 := recover(); _t8 != nil {
+					if _t6 := recover(); _t6 != nil {
 //line test_assertions.kt:50:23
-						switch e_8 := rt.ToThrowable(_t8).(type) {
+						switch e_8 := rt.ToThrowable(_t6).(type) {
 						case rt.Throwable:
 //line test_assertions.kt:50:23
 							thrown = e_8
@@ -625,15 +604,15 @@ func main() {
 //line test_assertions.kt:52:5
 		defer func() {
 //line test_assertions.kt:52:5
-			if _t8 := recover(); _t8 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line test_assertions.kt:52:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.Error:
 //line test_assertions.kt:59:9
 					fmt.Println("error: " + rt.ToString(e))
 				default:
 //line test_assertions.kt:52:5
-					panic(_t8)
+					panic(_t6)
 				}
 			}
 //line test_assertions.kt:52:5
@@ -642,15 +621,15 @@ func main() {
 //line test_assertions.kt:53:9
 			defer func() {
 //line test_assertions.kt:53:9
-				if _t9 := recover(); _t9 != nil {
+				if _t7 := recover(); _t7 != nil {
 //line test_assertions.kt:53:9
-					switch rt.ToThrowable(_t9).(type) {
+					switch rt.ToThrowable(_t7).(type) {
 					case rt.Exception:
 //line test_assertions.kt:56:13
 						fmt.Println("swallowed")
 					default:
 //line test_assertions.kt:53:9
-						panic(_t9)
+						panic(_t7)
 					}
 				}
 //line test_assertions.kt:53:9

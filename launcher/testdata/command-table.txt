@@ -13,7 +13,7 @@ commands:
   gokt api-check [options]                   fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
   gokt clean [--all]                         remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
 
-options of every command: --help, --version; `gokt <command> --help` lists the options of a command
+options of every command: --help, --version, --verbose; `gokt <command> --help` lists the options of a command
 
 exit codes:
   0  ok (also: a build that was skipped because no input changed)
@@ -32,6 +32,7 @@ options:
   --gokt-version <vX.Y.Z>            the gokotlin release the project uses (default: the version of this gokt)
   --maven-local                      also resolve from mavenLocal() (release dry run)
   --help                             print this text (also `gokt <command> --help`) and exit 0
+  --verbose                          show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
 === help build
@@ -47,6 +48,7 @@ options:
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
 === help run
@@ -59,6 +61,7 @@ options:
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
   --                       the arguments after -- go to the program
 
 exit code: the exit code of the program (1 when there is nothing to run, 127 when go is missing)
@@ -72,6 +75,7 @@ options:
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
   --                       the arguments after -- go to the program
 
 exit code: the exit code of go test (1 also when the project does not compile, 127 when go is missing)
@@ -87,6 +91,7 @@ options:
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
   --                       the arguments after -- go to the program
 
 exit code: the exit code of the debugged program
@@ -102,6 +107,7 @@ options:
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --tags <a,b>             Go build tags: the Go packages are bound with them (go list -tags) and go run / go test get -tags; gen/ does not depend on them (default none; precedence: this flag, the environment variable GOKT_TAGS, build.tags in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
 === help export
@@ -115,6 +121,7 @@ options:
   --check                  write nothing; fail when --out is not what an export writes now (the gate "the committed Go is up to date")
   --bind-transitive <0|1>  bind the packages that the API of the imported ones names (default 1; precedence: this flag, the environment variable GOKT_BIND_TRANSITIVE, bind.transitive in gokt.yaml)
   --help                   print this text (also `gokt <command> --help`) and exit 0
+  --verbose                show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 the project does not build, the tree cannot be written, or (--check) the tree is stale
 === help api-dump
@@ -126,6 +133,7 @@ options:
   --out <file>  the file to write (default api.txt in the project root)
   --dir <dir>   describe this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project
   --help        print this text (also `gokt <command> --help`) and exit 0
+  --verbose     show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 the project does not build or the Go packages do not load
 === help api-check
@@ -138,6 +146,7 @@ options:
   --dir <dir>   check this directory of Go packages as it is (a distributed module: no Kotlin sources, no build) instead of building the project
   --strict      an addition is a failure too (default: only a removal or a change fails)
   --help        print this text (also `gokt <command> --help`) and exit 0
+  --verbose     show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 the surface matches (or only grew), 1 it differs (or --strict and it grew), or the project does not build
 === help clean
@@ -146,7 +155,8 @@ usage: gokt clean [--all]
 remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
 
 options:
-  --all   also remove the gokt-bind binary and the binding cache
-  --help  print this text (also `gokt <command> --help`) and exit 0
+  --all      also remove the gokt-bind binary and the binding cache
+  --help     print this text (also `gokt <command> --help`) and exit 0
+  --verbose  show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error

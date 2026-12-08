@@ -89,24 +89,17 @@ func main() {
 //line launch_async.kt:47:35
 		_t1 := []int{1, 2, 3}
 //line launch_async.kt:47:35
-		var _t2 []*rt.Deferred[int]
+		result := make([]*rt.Deferred[int], 0, len(_t1))
 //line launch_async.kt:47:35
-		{
+		for _, n := range _t1 {
 //line launch_async.kt:47:35
-			result := make([]*rt.Deferred[int], 0, len(_t1))
-//line launch_async.kt:47:35
-			for _, n := range _t1 {
-//line launch_async.kt:47:35
-				result = append(result, rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
+			result = append(result, rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
 //line launch_async.kt:47:67
-					return SlowSquare(ctx, n)
-				}))
-			}
-//line launch_async.kt:47:35
-			_t2 = result
+				return SlowSquare(ctx, n)
+			}))
 		}
 //line launch_async.kt:47:5
-		squares := _t2
+		squares := result
 		fmt.Println(rt.ToString(rt.AwaitAllList(ctx, squares)))
 		fmt.Println(rt.ToString(rt.AwaitAll(ctx, rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
 //line launch_async.kt:49:31

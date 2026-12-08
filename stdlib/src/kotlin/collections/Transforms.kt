@@ -162,12 +162,16 @@ public fun <T> List<T>.cloneForSort(): List<T>
 
 /** Sorts a list in place, stably (`slices.SortStableFunc`). Stdlib-internal: only ever called on a fresh copy, a `List` is read-only for the program. */
 @GoIntrinsic("slices.SortStableFunc(\$0, \$1)", statement = true)
-public fun <T> List<T>.sortStableInPlace(comparator: Comparator<T>)
+public fun <T> List<T>.sortStableInPlace(comparator: (T, T) -> Int)
+
+/** As [sortStableInPlace] for a [Comparator] value (P-129): its method value is the func. */
+@GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
+public fun <T> List<T>.sortStableInPlaceWith(comparator: Comparator<T>)
 
 /** The elements ordered by [comparator] (P-114, Q468, P-121): a stable sort (`slices.SortStableFunc`) of a copy, so elements it calls equal keep their order and the receiver is unchanged. */
-public inline fun <T> List<T>.sortedWith(noinline comparator: Comparator<T>): List<T> {
+public inline fun <T> List<T>.sortedWith(comparator: Comparator<T>): List<T> {
     val result = cloneForSort()
-    result.sortStableInPlace(comparator)
+    result.sortStableInPlaceWith(comparator)
     return result
 }
 

@@ -73,52 +73,40 @@ func jdkLabel(j *JdkInfo, userHome string) string {
 //line src/main/kotlin/JdkChoose.kt:24:9
 func notOffered(candidates []*JdkInfo, userHome string) string {
 	lines := []string{}
-	var _t1 []*JdkInfo
+	result := []*JdkInfo{}
 //line src/main/kotlin/JdkChoose.kt:26:26
-	{
+	for _, it := range candidates {
 //line src/main/kotlin/JdkChoose.kt:26:26
-		result := []*JdkInfo{}
+		if !Usable(it) {
 //line src/main/kotlin/JdkChoose.kt:26:26
-		for _, it := range candidates {
-//line src/main/kotlin/JdkChoose.kt:26:26
-			if !Usable(it) {
-//line src/main/kotlin/JdkChoose.kt:26:26
-				result = append(result, it)
-			}
+			result = append(result, it)
 		}
-//line src/main/kotlin/JdkChoose.kt:26:26
-		_t1 = result
 	}
 //line src/main/kotlin/JdkChoose.kt:26:5
-	old := _t1
-	var _t2 []*JdkInfo
+	old := result
+	var _t1 int
 //line src/main/kotlin/JdkChoose.kt:27:19
-	{
+	if 6 < 0 {
 //line src/main/kotlin/JdkChoose.kt:27:19
-		var _t3 int
+		_t1 = 0
+	} else if 6 < len(old) {
 //line src/main/kotlin/JdkChoose.kt:27:19
-		if 6 < 0 {
+		_t1 = 6
+	} else {
 //line src/main/kotlin/JdkChoose.kt:27:19
-			_t3 = 0
-		} else if 6 < len(old) {
-//line src/main/kotlin/JdkChoose.kt:27:19
-			_t3 = 6
-		} else {
-//line src/main/kotlin/JdkChoose.kt:27:19
-			_t3 = len(old)
-		}
-//line src/main/kotlin/JdkChoose.kt:27:19
-		end := _t3
-//line src/main/kotlin/JdkChoose.kt:27:19
-		result := make([]*JdkInfo, 0, end)
-//line src/main/kotlin/JdkChoose.kt:27:19
-		for i := 0; i < end; i++ {
-//line src/main/kotlin/JdkChoose.kt:27:19
-			result = append(result, old[i])
-		}
-//line src/main/kotlin/JdkChoose.kt:27:19
-		_t2 = result
+		_t1 = len(old)
 	}
+//line src/main/kotlin/JdkChoose.kt:27:19
+	end := _t1
+//line src/main/kotlin/JdkChoose.kt:27:19
+	result_1 := make([]*JdkInfo, 0, end)
+//line src/main/kotlin/JdkChoose.kt:27:19
+	for i := 0; i < end; i++ {
+//line src/main/kotlin/JdkChoose.kt:27:19
+		result_1 = append(result_1, old[i])
+	}
+//line src/main/kotlin/JdkChoose.kt:27:19
+	_t2 := result_1
 //line src/main/kotlin/JdkChoose.kt:27:5
 	for _, j := range _t2 {
 //line src/main/kotlin/JdkChoose.kt:27:34
@@ -130,28 +118,21 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 		lines = append(lines, "... and "+strconv.Itoa(len(old)-6)+" more that are too old")
 	}
 //line src/main/kotlin/JdkChoose.kt:29:18
-	var _t5 string
+	result_2 := ""
 //line src/main/kotlin/JdkChoose.kt:29:18
-	{
+	_t3 := len(lines)
 //line src/main/kotlin/JdkChoose.kt:29:18
-		result := ""
+	for i := 0; i < _t3; i++ {
 //line src/main/kotlin/JdkChoose.kt:29:18
-		_t6 := len(lines)
+		if i > 0 {
 //line src/main/kotlin/JdkChoose.kt:29:18
-		for i := 0; i < _t6; i++ {
-//line src/main/kotlin/JdkChoose.kt:29:18
-			if i > 0 {
-//line src/main/kotlin/JdkChoose.kt:29:18
-				result += "\n"
-			}
-//line src/main/kotlin/JdkChoose.kt:29:18
-			result += lines[i]
+			result_2 += "\n"
 		}
 //line src/main/kotlin/JdkChoose.kt:29:18
-		_t5 = result
+		result_2 += lines[i]
 	}
 //line src/main/kotlin/JdkChoose.kt:29:5
-	return _t5
+	return result_2
 }
 
 //line src/main/kotlin/JdkChoose.kt:32:9
@@ -204,24 +185,17 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 	}
 //line src/main/kotlin/JdkChoose.kt:55:5
 	userHome := HomeDir()
-	var _t1 []*JdkInfo
+	result := []*JdkInfo{}
 //line src/main/kotlin/JdkChoose.kt:56:30
-	{
+	for _, it := range candidates {
 //line src/main/kotlin/JdkChoose.kt:56:30
-		result := []*JdkInfo{}
+		if Usable(it) {
 //line src/main/kotlin/JdkChoose.kt:56:30
-		for _, it := range candidates {
-//line src/main/kotlin/JdkChoose.kt:56:30
-			if Usable(it) {
-//line src/main/kotlin/JdkChoose.kt:56:30
-				result = append(result, it)
-			}
+			result = append(result, it)
 		}
-//line src/main/kotlin/JdkChoose.kt:56:30
-		_t1 = result
 	}
 //line src/main/kotlin/JdkChoose.kt:56:5
-	offered := _t1
+	offered := result
 	for {
 		answer := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*JdkPick] {
 //line src/main/kotlin/JdkChoose.kt:68:14

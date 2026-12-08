@@ -13,34 +13,20 @@ func main() {
 //line collection_sumof.kt:1:1
 	defer rt.Uncaught()
 	xs := []int{1, 2, 3}
-	var _t1 int
+	total := 0
 //line collection_sumof.kt:3:16
-	{
+	for _, it := range xs {
 //line collection_sumof.kt:3:16
-		total := 0
-//line collection_sumof.kt:3:16
-		for _, it := range xs {
-//line collection_sumof.kt:3:16
-			total += it * 2
-		}
-//line collection_sumof.kt:3:16
-		_t1 = total
+		total += it * 2
 	}
 //line collection_sumof.kt:3:5
-	fmt.Println(_t1)
-	var _t2 int
+	fmt.Println(total)
+	total_1 := 0
 //line collection_sumof.kt:4:16
-	{
+	for _, it := range xs {
 //line collection_sumof.kt:4:16
-		total := 0
-//line collection_sumof.kt:4:16
-		for _, it := range xs {
-//line collection_sumof.kt:4:16
-			total += it + 10
-		}
-//line collection_sumof.kt:4:16
-		_t2 = total
+		total_1 += it + 10
 	}
 //line collection_sumof.kt:4:5
-	fmt.Println(_t2)
+	fmt.Println(total_1)
 }

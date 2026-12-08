@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (P-18, Q11, Q67, Q73)
+Accepted (P-18, Q11, Q67, Q73). Amended 2026-12-08: the keys reported below (lists, custom `equals`, data classes with a List / Double / nullable field, open classes, `Double`, `Pair` with any component) are stored in `rt.HashMap` / `rt.HashSet` since P-25, [ADR-0043](0043-hash-bucket-map.md); only nullable, array and `Set` / `Map` / `MutableList` keys are still reported.
 
 ## Date
 

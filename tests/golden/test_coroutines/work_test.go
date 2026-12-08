@@ -66,63 +66,56 @@ func (w *WorkTest) ManyChildrenShareACounter() {
 func (w *WorkTest) AnAssertionInAChildFailsTheTest() {
 //line work_test.kt:23:45
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
-		var _t1 rt.Throwable
+		var thrown rt.Throwable = nil
 //line work_test.kt:24:17
-		{
+		func() {
 //line work_test.kt:24:17
-			var thrown rt.Throwable = nil
+			defer func() {
 //line work_test.kt:24:17
-			func() {
+				if _t2 := recover(); _t2 != nil {
 //line work_test.kt:24:17
-				defer func() {
+					switch e_1 := rt.ToThrowable(_t2).(type) {
+					case rt.Throwable:
 //line work_test.kt:24:17
-					if _t3 := recover(); _t3 != nil {
-//line work_test.kt:24:17
-						switch e_1 := rt.ToThrowable(_t3).(type) {
-						case rt.Throwable:
-//line work_test.kt:24:17
-							thrown = e_1
-						}
+						thrown = e_1
 					}
-//line work_test.kt:24:17
-				}()
-				rt.RunBlockingUnit(func(ctx context.Context, _this1 *rt.Scope) {
-					rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this2 *rt.Scope) {
-						_this2.Launch(func(ctx context.Context, _this3 *rt.Scope) {
-//line work_test.kt:27:30
-							if 1 != 2 {
-//line work_test.kt:27:30
-								var _t1 string
-//line work_test.kt:27:30
-								if false {
-//line work_test.kt:27:30
-									_t1 = ""
-								} else {
-//line work_test.kt:27:30
-									_t1 = "in a child" + ". "
-								}
-//line work_test.kt:27:30
-								panic(rt.NewAssertionError(rt.Ptr(_t1+"expected:<1> but was:<2>"), nil))
-							}
-						})
-					})
-				})
+				}
 //line work_test.kt:24:17
 			}()
+			rt.RunBlockingUnit(func(ctx context.Context, _this1 *rt.Scope) {
+				rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this2 *rt.Scope) {
+					_this2.Launch(func(ctx context.Context, _this3 *rt.Scope) {
+//line work_test.kt:27:30
+						if 1 != 2 {
+//line work_test.kt:27:30
+							var _t1 string
+//line work_test.kt:27:30
+							if false {
+//line work_test.kt:27:30
+								_t1 = ""
+							} else {
+//line work_test.kt:27:30
+								_t1 = "in a child" + ". "
+							}
+//line work_test.kt:27:30
+							panic(rt.NewAssertionError(rt.Ptr(_t1+"expected:<1> but was:<2>"), nil))
+						}
+					})
+				})
+			})
 //line work_test.kt:24:17
-			if thrown == nil {
+		}()
 //line work_test.kt:24:17
-				panic(rt.NewAssertionError(rt.Ptr("Expected an exception to be thrown, but was completed successfully."), nil))
-			}
+		if thrown == nil {
 //line work_test.kt:24:17
-			_t1 = thrown
+			panic(rt.NewAssertionError(rt.Ptr("Expected an exception to be thrown, but was completed successfully."), nil))
 		}
 //line work_test.kt:24:9
-		e := _t1
+		e := thrown
 //line work_test.kt:31:9
-		_t2 := rt.Is[rt.AssertionError](e)
+		_t1 := rt.Is[rt.AssertionError](e)
 //line work_test.kt:31:9
-		if !_t2 {
+		if !_t1 {
 //line work_test.kt:31:9
 			panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 		}

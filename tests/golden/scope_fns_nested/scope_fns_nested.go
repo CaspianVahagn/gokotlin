@@ -20,33 +20,19 @@ func main() {
 	defer rt.Uncaught()
 	_t1 := Twice(3)
 //line scope_fns_nested.kt:4:22
-	var _t2 int
-//line scope_fns_nested.kt:4:22
-	{
-//line scope_fns_nested.kt:4:22
-		outer := _t1
-		_t3 := Twice(outer)
-//line scope_fns_nested.kt:4:22
-		_t2 = _t3 + outer
-	}
+	outer_1 := _t1
+	_t2 := Twice(outer_1)
 //line scope_fns_nested.kt:4:5
-	a := _t2
+	a := _t2 + outer_1
 //line scope_fns_nested.kt:7:5
 	fmt.Println(a)
-	_t4 := Twice(2)
+	_t3 := Twice(2)
 //line scope_fns_nested.kt:8:22
-	var _t5 int
-//line scope_fns_nested.kt:8:22
-	{
-//line scope_fns_nested.kt:8:22
-		it := _t4
+	it_2 := _t3
 //line scope_fns_nested.kt:8:38
-		_t6 := Twice(it)
-//line scope_fns_nested.kt:8:22
-		_t5 = Twice(_t6) + _t6
-	}
+	_t4 := Twice(it_2)
 //line scope_fns_nested.kt:8:5
-	b := _t5
+	b := Twice(_t4) + _t4
 	fmt.Println(b)
 	fmt.Println("s")
 //line scope_fns_nested.kt:10:5

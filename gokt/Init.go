@@ -398,30 +398,23 @@ loop:
 	}
 	vars := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "NAME", Second: name}, &rt.Pair[string, string]{First: "MODULE", Second: module}, &rt.Pair[string, string]{First: "VERSION", Second: version}, &rt.Pair[string, string]{First: "RT_VERSION", Second: version}}
 	set := func(key string, value string) {
-		var _t1 int
+		index := -1
 //line src/main/kotlin/Init.kt:128:23
-		{
+		_t1 := len(vars)
 //line src/main/kotlin/Init.kt:128:23
-			index := -1
+		for i := 0; i < _t1; i++ {
 //line src/main/kotlin/Init.kt:128:23
-			_t2 := len(vars)
+			_t2 := vars[i]
 //line src/main/kotlin/Init.kt:128:23
-			for i := 0; i < _t2; i++ {
+			if _t2.First == key {
 //line src/main/kotlin/Init.kt:128:23
-				_t3 := vars[i]
+				index = i
 //line src/main/kotlin/Init.kt:128:23
-				if _t3.First == key {
-//line src/main/kotlin/Init.kt:128:23
-					index = i
-//line src/main/kotlin/Init.kt:128:23
-					break
-				}
+				break
 			}
-//line src/main/kotlin/Init.kt:128:23
-			_t1 = index
 		}
 //line src/main/kotlin/Init.kt:128:9
-		at := _t1
+		at := index
 		if at >= 0 {
 //line src/main/kotlin/Init.kt:129:22
 			vars[at] = &rt.Pair[string, string]{First: key, Second: value}
@@ -472,48 +465,34 @@ loop:
 		set("SETUP", "")
 		_t18 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalPlugin}}
 //line src/main/kotlin/Init.kt:150:84
-		var _t19 []*rt.Pair[string, string]
+		result := make([]*rt.Pair[string, string], 0, len(vars)+len(_t18))
 //line src/main/kotlin/Init.kt:150:84
-		{
+		for _, x := range vars {
 //line src/main/kotlin/Init.kt:150:84
-			result := make([]*rt.Pair[string, string], 0, len(vars)+len(_t18))
+			result = append(result, x)
+		}
 //line src/main/kotlin/Init.kt:150:84
-			for _, x := range vars {
+		for _, x_1 := range _t18 {
 //line src/main/kotlin/Init.kt:150:84
-				result = append(result, x)
-			}
-//line src/main/kotlin/Init.kt:150:84
-			for _, x_1 := range _t18 {
-//line src/main/kotlin/Init.kt:150:84
-				result = append(result, x_1)
-			}
-//line src/main/kotlin/Init.kt:150:84
-			_t19 = result
+			result = append(result, x_1)
 		}
 //line src/main/kotlin/Init.kt:150:9
-		text("settings.gradle.kts", template("settings.gradle.kts.published.tmpl", _t19))
-		_t20 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalProject}}
+		text("settings.gradle.kts", template("settings.gradle.kts.published.tmpl", result))
+		_t19 := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "MAVEN_LOCAL", Second: mavenLocalProject}}
 //line src/main/kotlin/Init.kt:151:78
-		var _t21 []*rt.Pair[string, string]
+		result_1 := make([]*rt.Pair[string, string], 0, len(vars)+len(_t19))
 //line src/main/kotlin/Init.kt:151:78
-		{
+		for _, x := range vars {
 //line src/main/kotlin/Init.kt:151:78
-			result := make([]*rt.Pair[string, string], 0, len(vars)+len(_t20))
+			result_1 = append(result_1, x)
+		}
 //line src/main/kotlin/Init.kt:151:78
-			for _, x := range vars {
+		for _, x_2 := range _t19 {
 //line src/main/kotlin/Init.kt:151:78
-				result = append(result, x)
-			}
-//line src/main/kotlin/Init.kt:151:78
-			for _, x_2 := range _t20 {
-//line src/main/kotlin/Init.kt:151:78
-				result = append(result, x_2)
-			}
-//line src/main/kotlin/Init.kt:151:78
-			_t21 = result
+			result_1 = append(result_1, x_2)
 		}
 //line src/main/kotlin/Init.kt:151:9
-		text("build.gradle.kts", template("build.gradle.kts.published.tmpl", _t21))
+		text("build.gradle.kts", template("build.gradle.kts.published.tmpl", result_1))
 	}
 	text("go.mod", strutil.TrimEnd(strings.ReplaceAll(template("go.mod.tmpl", vars), "\n\n\n", "\n\n"))+"\n")
 	text("gokt.yaml", template("gokt.yaml.tmpl", vars))
@@ -528,11 +507,11 @@ loop:
 //line src/main/kotlin/Init.kt:162:136
 		files = append(files, &rt.Pair[string, []int8]{First: f, Second: resource(f)})
 	}
-	for _, _t22 := range files {
+	for _, _t20 := range files {
 //line src/main/kotlin/Init.kt:164:11
-		path := _t22.First
+		path := _t20.First
 //line src/main/kotlin/Init.kt:164:17
-		bytes_ := _t22.Second
+		bytes_ := _t20.Second
 		file := filepath.Join(target, path)
 		EnsureDir(ParentOf(file))
 		if path == "gradlew" {

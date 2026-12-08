@@ -62,43 +62,36 @@ func main() {
 //line concurrent_coroutine_interop.kt:28:5
 		received := words
 		seen := []string{}
-		_t6 := rt.NewChannelIterator(received)
+		_t5 := rt.NewChannelIterator(received)
 //line concurrent_coroutine_interop.kt:30:5
-		for _t6.HasNext(ctx) {
+		for _t5.HasNext(ctx) {
 //line concurrent_coroutine_interop.kt:30:10
-			w := _t6.Next()
+			w := _t5.Next()
 //line concurrent_coroutine_interop.kt:30:30
 			seen = append(seen, w)
 		}
 //line concurrent_coroutine_interop.kt:31:18
-		var _t1 string
+		result := ""
 //line concurrent_coroutine_interop.kt:31:18
-		{
+		_t1 := len(seen)
 //line concurrent_coroutine_interop.kt:31:18
-			result := ""
+		for i_1 := 0; i_1 < _t1; i_1++ {
 //line concurrent_coroutine_interop.kt:31:18
-			_t2 := len(seen)
+			if i_1 > 0 {
 //line concurrent_coroutine_interop.kt:31:18
-			for i_1 := 0; i_1 < _t2; i_1++ {
-//line concurrent_coroutine_interop.kt:31:18
-				if i_1 > 0 {
-//line concurrent_coroutine_interop.kt:31:18
-					result += " "
-				}
-//line concurrent_coroutine_interop.kt:31:18
-				result += seen[i_1]
+				result += " "
 			}
 //line concurrent_coroutine_interop.kt:31:18
-			_t1 = result
+			result += seen[i_1]
 		}
 //line concurrent_coroutine_interop.kt:31:5
-		fmt.Println(_t1)
+		fmt.Println(result)
 //line concurrent_coroutine_interop.kt:34:38
-		_t3 := context.Background()
+		_t2 := context.Background()
 //line concurrent_coroutine_interop.kt:34:38
-		_t4 := time.Millisecond * 20
+		_t3 := time.Millisecond * 20
 //line concurrent_coroutine_interop.kt:34:5
-		ctx_, cancel := context.WithTimeout(_t3, _t4)
+		ctx_, cancel := context.WithTimeout(_t2, _t3)
 		defer func() {
 //line concurrent_coroutine_interop.kt:35:13
 			cancel()

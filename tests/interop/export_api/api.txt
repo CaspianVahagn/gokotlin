@@ -49,6 +49,7 @@ geom: imethod Shape.Area() float64
 geom: imethod Shape.Label() string
 util: type Dog struct
 util: field Dog.AnimalBase geom.AnimalBase
+util: method (*Dog) Name() string
 util: method (*Dog) Sound() string
 util: func NewDog(string) *Dog
 util: func ResetAll(*geom.Counter) int

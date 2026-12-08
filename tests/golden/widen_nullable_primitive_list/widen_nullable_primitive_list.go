@@ -84,25 +84,18 @@ func main() {
 	defer rt.Uncaught()
 	_t1 := []float64{1.0}
 //line widen_nullable_primitive_list.kt:10:31
-	var _t2 []float64
+	result := make([]float64, 0, len(_t1))
 //line widen_nullable_primitive_list.kt:10:31
-	{
+	_t2 := len(_t1)
 //line widen_nullable_primitive_list.kt:10:31
-		result := make([]float64, 0, len(_t1))
+	for i := 0; i < _t2; i++ {
 //line widen_nullable_primitive_list.kt:10:31
-		_t3 := len(_t1)
+		_ = _t1[i]
 //line widen_nullable_primitive_list.kt:10:31
-		for i := 0; i < _t3; i++ {
-//line widen_nullable_primitive_list.kt:10:31
-			_ = _t1[i]
-//line widen_nullable_primitive_list.kt:10:31
-			result = append(result, float64(i)+0.5)
-		}
-//line widen_nullable_primitive_list.kt:10:31
-		_t2 = result
+		result = append(result, float64(i)+0.5)
 	}
 //line widen_nullable_primitive_list.kt:10:5
-	fmt.Println(Total(rt.PtrList(_t2)))
+	fmt.Println(Total(rt.PtrList(result)))
 	ds := []float64{1.5, 2.5}
 	r := NewReading(rt.PtrList(ds))
 	fmt.Println(rt.ToString(r.Values))

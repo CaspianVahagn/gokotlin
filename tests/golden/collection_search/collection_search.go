@@ -21,47 +21,33 @@ func main() {
 	defer rt.Uncaught()
 	xs := []int{1, 2, 3, 4, 5}
 //line collection_search.kt:10:16
-	var _t1 bool
+	found := false
 //line collection_search.kt:10:16
-	{
+	for _, it := range xs {
 //line collection_search.kt:10:16
-		found := false
+		if Visit(it) {
 //line collection_search.kt:10:16
-		for _, it := range xs {
+			found = true
 //line collection_search.kt:10:16
-			if Visit(it) {
-//line collection_search.kt:10:16
-				found = true
-//line collection_search.kt:10:16
-				break
-			}
+			break
 		}
-//line collection_search.kt:10:16
-		_t1 = found
 	}
 //line collection_search.kt:10:5
-	fmt.Println(_t1)
-	var _t2 bool
+	fmt.Println(found)
+	holds := true
 //line collection_search.kt:11:16
-	{
+	for _, it := range xs {
 //line collection_search.kt:11:16
-		holds := true
+		if it >= 3 {
 //line collection_search.kt:11:16
-		for _, it := range xs {
+			holds = false
 //line collection_search.kt:11:16
-			if it >= 3 {
-//line collection_search.kt:11:16
-				holds = false
-//line collection_search.kt:11:16
-				break
-			}
+			break
 		}
-//line collection_search.kt:11:16
-		_t2 = holds
 	}
 //line collection_search.kt:11:5
-	fmt.Println(_t2)
-	var _t3 int
+	fmt.Println(holds)
+	var _t1 int
 //line collection_search.kt:12:16
 loop:
 //line collection_search.kt:12:16
@@ -71,7 +57,7 @@ loop:
 //line collection_search.kt:12:16
 			if it > 2 {
 //line collection_search.kt:12:16
-				_t3 = it
+				_t1 = it
 //line collection_search.kt:12:16
 				break loop
 			}
@@ -80,22 +66,22 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line collection_search.kt:12:5
-	fmt.Println(_t3)
-	var _t4 int
+	fmt.Println(_t1)
+	var _t2 int
 //line collection_search.kt:13:16
 loop2:
 //line collection_search.kt:13:16
 	for {
 //line collection_search.kt:13:16
-		_t5 := len(xs)
+		_t3 := len(xs)
 //line collection_search.kt:13:16
-		for i := 0; i < _t5; i++ {
+		for i := 0; i < _t3; i++ {
 //line collection_search.kt:13:16
 			it := xs[len(xs)-1-i]
 //line collection_search.kt:13:16
 			if it%2 == 0 {
 //line collection_search.kt:13:16
-				_t4 = it
+				_t2 = it
 //line collection_search.kt:13:16
 				break loop2
 			}
@@ -104,49 +90,35 @@ loop2:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
 	}
 //line collection_search.kt:13:5
-	fmt.Println(_t4)
-	var _t6 int
+	fmt.Println(_t2)
+	index := -1
 //line collection_search.kt:14:16
-	{
+	_t4 := len(xs)
 //line collection_search.kt:14:16
-		index := -1
+	for i := 0; i < _t4; i++ {
 //line collection_search.kt:14:16
-		_t7 := len(xs)
+		_t5 := xs[i]
 //line collection_search.kt:14:16
-		for i := 0; i < _t7; i++ {
+		if _t5 > 3 {
 //line collection_search.kt:14:16
-			_t8 := xs[i]
+			index = i
 //line collection_search.kt:14:16
-			if _t8 > 3 {
-//line collection_search.kt:14:16
-				index = i
-//line collection_search.kt:14:16
-				break
-			}
+			break
 		}
-//line collection_search.kt:14:16
-		_t6 = index
 	}
 //line collection_search.kt:14:5
-	fmt.Println(_t6)
-	var _t9 bool
+	fmt.Println(index)
+	found_1 := false
 //line collection_search.kt:15:16
-	{
+	for _, it := range xs {
 //line collection_search.kt:15:16
-		found := false
+		if it > 10 {
 //line collection_search.kt:15:16
-		for _, it := range xs {
+			found_1 = true
 //line collection_search.kt:15:16
-			if it > 10 {
-//line collection_search.kt:15:16
-				found = true
-//line collection_search.kt:15:16
-				break
-			}
+			break
 		}
-//line collection_search.kt:15:16
-		_t9 = !found
 	}
 //line collection_search.kt:15:5
-	fmt.Println(_t9)
+	fmt.Println(!found_1)
 }

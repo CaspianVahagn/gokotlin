@@ -100,11 +100,7 @@ fun main() {
     defer { stop() }
     select {
         onDone(timed) {
-            try {
-                timed.err() // a Go error value is thrown as a GoError
-            } catch (e: GoError) {
-                println("deadline: ${e.message}")
-            }
+            println("deadline: ${timed.err()?.message}") // P-131: the Go error value of a done context
         }
         onAfter(2.seconds) { println("too late") }
     }

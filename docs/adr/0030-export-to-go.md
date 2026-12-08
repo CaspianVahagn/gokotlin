@@ -158,6 +158,7 @@ flowchart LR
 
 - `api.txt` is written from the **generated Go** with `go/types` (the `bind` module already depends on `golang.org/x/tools`): it lists exactly what a consumer can name, in a sorted deterministic form, one line per exported func / type / method / field / const / var, with the package path. It does not need the Kotlin compiler, so it also runs on a distributed module (S6.9). Decision #13.
 - `gokt api-dump [--out api.txt]` writes it; `gokt api-check` (or `api-dump --check`) fails on a difference; an addition is reported but is only a failure with `--strict`. A field turning into a method (`X` -> `X()`) shows as a removal and an addition: the check catches the silent break of the spike.
+- The methods that a struct gets from an embedded field (`Dog` embeds `AnimalBase`) are written on the struct like declared methods (amended by P-133, Q411): a base that loses a method changes the line of every class that embeds it.
 - Entries that exist only because of Go's package boundary (`internal` in multi-package mode, `XBase` / `initX` of open classes after Q174 is lifted) are written to `api.txt` **marked** (`// internal`), so reviewers see them and the stability promise excludes them (decisions #2, #8).
 
 ### 6. Distribution (S6.9)

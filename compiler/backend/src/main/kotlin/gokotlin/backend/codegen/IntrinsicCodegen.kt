@@ -354,7 +354,13 @@ private class TemplateParser(
         val type = type()
         return when {
             isOp(peek(), "{") -> { next(); val elts = items("}"); expect("}"); CompositeLit(type, dedupe(elts), pos) }
-            isOp(peek(), "(") -> { next(); val x = expr(1); expect(")"); Conversion(type, x, pos) }
+            isOp(peek(), "(") -> {
+                next()
+                val args = items(")")
+                expect(")")
+                // `rt.Name[$T0](x)` of one argument is printed like a conversion; none or several arguments (a vararg `rt.HashSetOf[$T0]($0)`) are a call
+                if (args.size == 1) Conversion(type, args[0], pos) else Call(TypeExpr(type, pos), args, pos = pos)
+            }
             else -> TypeExpr(type, pos)
         }
     }

@@ -65,60 +65,39 @@ func main() {
 	}
 //line map_lookup_no_rt.kt:20:5
 	fmt.Println(pears)
-	var _t1 []int
+	result := make([]int, 0, len(names))
 //line map_lookup_no_rt.kt:21:19
-	{
+	for it := range names {
 //line map_lookup_no_rt.kt:21:19
-		result := make([]int, 0, len(names))
-//line map_lookup_no_rt.kt:21:19
-		for it := range names {
-//line map_lookup_no_rt.kt:21:19
-			result = append(result, len(it))
-		}
-//line map_lookup_no_rt.kt:21:19
-		_t1 = result
+		result = append(result, len(it))
 	}
 //line map_lookup_no_rt.kt:21:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t1)))
-	_t2 := []int{1, 2, 3}
+	fmt.Println(rt.ToString(rt.SortedOrdered(result)))
+	_t1 := []int{1, 2, 3}
 //line map_lookup_no_rt.kt:22:29
-	var _t3 []string
+	result_1 := make([]string, 0, len(_t1))
 //line map_lookup_no_rt.kt:22:29
-	{
+	for _, it := range _t1 {
 //line map_lookup_no_rt.kt:22:29
-		result := make([]string, 0, len(_t2))
-//line map_lookup_no_rt.kt:22:29
-		for _, it := range _t2 {
-//line map_lookup_no_rt.kt:22:29
-			result = append(result, "n"+strconv.Itoa(it))
-		}
-//line map_lookup_no_rt.kt:22:29
-		_t3 = result
+		result_1 = append(result_1, "n"+strconv.Itoa(it))
 	}
 //line map_lookup_no_rt.kt:22:5
-	fmt.Println(rt.ToString(_t3))
-	_t4 := []int{2, 1, 2}
+	fmt.Println(rt.ToString(result_1))
+	_t2 := []int{2, 1, 2}
 //line map_lookup_no_rt.kt:23:29
-	var _t5 []int
+	seen := map[int]struct{}{}
 //line map_lookup_no_rt.kt:23:29
-	{
+	result_2 := []int{}
 //line map_lookup_no_rt.kt:23:29
-		seen := map[int]struct{}{}
+	for _, element := range _t2 {
 //line map_lookup_no_rt.kt:23:29
-		result := []int{}
+		if _, ok_1 := seen[element]; !ok_1 {
 //line map_lookup_no_rt.kt:23:29
-		for _, element := range _t4 {
+			seen[element] = struct{}{}
 //line map_lookup_no_rt.kt:23:29
-			if _, ok_1 := seen[element]; !ok_1 {
-//line map_lookup_no_rt.kt:23:29
-				seen[element] = struct{}{}
-//line map_lookup_no_rt.kt:23:29
-				result = append(result, element)
-			}
+			result_2 = append(result_2, element)
 		}
-//line map_lookup_no_rt.kt:23:29
-		_t5 = result
 	}
 //line map_lookup_no_rt.kt:23:5
-	fmt.Println(rt.ToString(_t5))
+	fmt.Println(rt.ToString(result_2))
 }

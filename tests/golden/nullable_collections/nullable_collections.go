@@ -219,24 +219,17 @@ func main() {
 	fmt.Println(rt.ToStringNull(empty))
 	_t9 := []int{1, 2}
 //line nullable_collections.kt:56:45
-	var _t10 []int
+	result := &[]int{}
 //line nullable_collections.kt:56:45
-	{
+	for _, it := range _t9 {
 //line nullable_collections.kt:56:45
-		result := []int{}
+		if it > 5 {
 //line nullable_collections.kt:56:45
-		for _, it := range _t9 {
-//line nullable_collections.kt:56:45
-			if it > 5 {
-//line nullable_collections.kt:56:45
-				result = append(result, it)
-			}
+			*result = append(*result, it)
 		}
-//line nullable_collections.kt:56:45
-		_t10 = result
 	}
 //line nullable_collections.kt:56:5
-	filtered := _t10
+	filtered := *result
 	fmt.Println(filtered == nil)
 	sorted := rt.SortedOrdered([]int{})
 	fmt.Println(sorted == nil)
@@ -250,19 +243,19 @@ func main() {
 	fmt.Println(rt.ToStringNull(m))
 	var noMap map[string]int = nil
 	fmt.Println("map: " + rt.ToStringNull(noMap))
-	_t11 := noMap
+	_t10 := noMap
 //line nullable_collections.kt:70:20
-	var _t12 *int
+	var _t11 *int
 //line nullable_collections.kt:70:20
-	if _t11 == nil {
+	if _t10 == nil {
 //line nullable_collections.kt:70:20
-		_t12 = nil
+		_t11 = nil
 	} else {
 //line nullable_collections.kt:70:20
-		_t12 = rt.Ptr(len(_t11))
+		_t11 = rt.Ptr(len(_t10))
 	}
 //line nullable_collections.kt:70:5
-	fmt.Println(rt.Str(_t12))
+	fmt.Println(rt.Str(_t11))
 //line nullable_collections.kt:72:5
 	fmt.Println(Labels(map[string]struct{}{"x": {}, "y": {}}))
 	fmt.Println(Labels(nil))
@@ -277,75 +270,75 @@ func main() {
 	fmt.Println(rt.ToStringNull(noMl))
 	asList := rt.ListOrNil(ml)
 	fmt.Println(rt.ToStringNull(asList))
-	_t13 := noMl
+	_t12 := noMl
 //line nullable_collections.kt:85:27
-	var _t14 []int
+	var _t13 []int
 //line nullable_collections.kt:85:27
-	if _t13 == nil {
+	if _t12 == nil {
 //line nullable_collections.kt:85:35
-		_t14 = []int{0}
+		_t13 = []int{0}
 	} else {
 //line nullable_collections.kt:85:27
-		_t14 = *_t13
+		_t13 = *_t12
 	}
 //line nullable_collections.kt:85:5
-	orMl := _t14
+	orMl := _t13
 	fmt.Println(rt.ToString(orMl))
 //line nullable_collections.kt:88:5
 	o := NewOrder(1, []string{"x"}, nil)
 	fmt.Println(rt.ToStringNull(o.Tags))
 	fmt.Println(rt.ToStringNull(o.Notes))
 	o.Notes = &[]string{"n"}
-	_t15 := o.Notes
+	_t14 := o.Notes
 //line nullable_collections.kt:92:14
-	if _t15 != nil {
+	if _t14 != nil {
 //line nullable_collections.kt:92:5
-		_t16 := _t15
+		_t15 := _t14
 //line nullable_collections.kt:92:14
-		*_t16 = append(*_t16, "m")
+		*_t15 = append(*_t15, "m")
 	}
 //line nullable_collections.kt:93:5
 	fmt.Println(rt.ToStringNull(o.Notes))
-	_t17 := NewOrder(2, nil, nil).Tags
+	_t16 := NewOrder(2, nil, nil).Tags
 //line nullable_collections.kt:94:34
-	var _t18 *int
+	var _t17 *int
 //line nullable_collections.kt:94:34
-	if _t17 == nil {
+	if _t16 == nil {
 //line nullable_collections.kt:94:34
-		_t18 = nil
+		_t17 = nil
 	} else {
 //line nullable_collections.kt:94:34
-		_t18 = rt.Ptr(len(_t17))
+		_t17 = rt.Ptr(len(_t16))
 	}
 //line nullable_collections.kt:94:5
-	fmt.Println(rt.Str(_t18))
+	fmt.Println(rt.Str(_t17))
 //line nullable_collections.kt:96:5
 	byKey := map[string][]int{"k": []int{1, 2}}
 	fmt.Println(rt.ToStringNull(byKey["k"]))
 	fmt.Println(rt.ToStringNull(byKey["z"]))
-	_t19 := byKey["z"]
+	_t18 := byKey["z"]
 //line nullable_collections.kt:99:25
-	var _t20 *int
+	var _t19 *int
 //line nullable_collections.kt:99:25
-	if _t19 == nil {
+	if _t18 == nil {
 //line nullable_collections.kt:99:25
-		_t20 = nil
+		_t19 = nil
 	} else {
 //line nullable_collections.kt:99:25
-		_t20 = rt.Ptr(len(_t19))
+		_t19 = rt.Ptr(len(_t18))
 	}
 //line nullable_collections.kt:99:13
-	var _t22 int
+	var _t21 int
 //line nullable_collections.kt:99:13
-	if _t20 == nil {
+	if _t19 == nil {
 //line nullable_collections.kt:99:33
-		_t22 = 0
+		_t21 = 0
 	} else {
 //line nullable_collections.kt:99:13
-		_t22 = *_t20
+		_t21 = *_t19
 	}
 //line nullable_collections.kt:99:5
-	fmt.Println(_t22)
+	fmt.Println(_t21)
 	lists := [][]int{[]int{1}, nil}
 	fmt.Println(rt.ToString(lists))
 	fmt.Println(len(lists))

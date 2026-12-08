@@ -133,28 +133,21 @@ func main() {
 		return len(s) * 2
 	}))
 //line fun_interface_sam.kt:46:77
-	var _t2 string
+	result := ""
 //line fun_interface_sam.kt:46:77
-	{
+	_t2 := len(_t1)
 //line fun_interface_sam.kt:46:77
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line fun_interface_sam.kt:46:77
-		_t3 := len(_t1)
+		if i > 0 {
 //line fun_interface_sam.kt:46:77
-		for i := 0; i < _t3; i++ {
-//line fun_interface_sam.kt:46:77
-			if i > 0 {
-//line fun_interface_sam.kt:46:77
-				result += ","
-			}
-//line fun_interface_sam.kt:46:77
-			result += strconv.Itoa(_t1[i])
+			result += ","
 		}
 //line fun_interface_sam.kt:46:77
-		_t2 = result
+		result += strconv.Itoa(_t1[i])
 	}
 //line fun_interface_sam.kt:46:5
-	fmt.Println(_t2)
+	fmt.Println(result)
 	f := func(it int) bool {
 //line fun_interface_sam.kt:47:39
 		return it < 0

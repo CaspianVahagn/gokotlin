@@ -363,6 +363,7 @@ class GoCalls(private val host: ClassHost) {
             if (param.varargElementType == null) {
                 if (a == null) { host.unsupported(c, "call of ${callee.name} without an argument for '${param.name}'"); return null }
                 val type = if (subst.isEmpty()) param.type else param.type.substitute(subst)
+                if (TypeMapper.isHashed(type)) { host.unsupported(a, "a Set or Map whose keys are compared by hashCode / equals is an rt.HashSet / rt.HashMap, not a Go map, so it cannot be passed to the parameter '${param.name}' of the Go ${describe(callee, stub)} (P-25, ADR-0043); pass a List of its keys or entries"); return null }
                 if (token.isEmpty() && TypeMapper.isBoxed(type)) {
                     when (val kind = pointerArgument(a)) {
                         is PointerArg.Address -> { args += Unary("&", kind.place, host.pos(a)); continue }
@@ -609,6 +610,8 @@ class GoCalls(private val host: ClassHost) {
         "bytes2" -> rtCall("BytesList", arg, pos = host.pos(at))
         "vals" -> rtCall("DerefAll", arg, pos = host.pos(at)) // P-115: `[]*Option[T]` that Kotlin holds is the `[]Option[T]` that Go takes
         "seq2" -> rtCall("PairsToSeq2", arg, pos = host.pos(at)) // P-80: a `Sequence<Pair<K, V>>` is the `iter.Seq2[K, V]` that Go takes
+        "seqvals" -> rtCall("SeqDerefs", arg, pos = host.pos(at)) // P-131: a `Sequence<Point>` (`iter.Seq[*Point]`) is the `iter.Seq[Point]` that Go takes
+        "seqbytes" -> rtCall("SeqBytes", arg, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a parameter type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
         else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else Conversion(GoType.Named(null, token), arg, host.pos(at))
     }
@@ -659,6 +662,8 @@ class GoCalls(private val host: ClassHost) {
         "bytes2" -> rtCall("Int8sList", value, pos = host.pos(at))
         "vals" -> rtCall("PtrAll", value, pos = host.pos(at)) // P-115: the `[]Option[T]` of Go is the list of pointers that Kotlin holds
         "seq2" -> rtCall("Seq2ToPairs", value, pos = host.pos(at)) // P-80: the `iter.Seq2[K, V]` of Go is a `Sequence<Pair<K, V>>`
+        "seqvals" -> rtCall("SeqPtrs", value, pos = host.pos(at)) // P-131: the `iter.Seq[Point]` of Go is the `Sequence<Point>` (`iter.Seq[*Point]`) that Kotlin holds
+        "seqbytes" -> rtCall("SeqInt8s", value, pos = host.pos(at))
         "error" -> rtCall("WrapError", value, pos = host.pos(at))
         "!" -> { host.unsupported(at, "call of the Go ${stub.name}: a result type that has no conversion to Kotlin yet (the bind data is in the stub; S5-07 follow-up)"); null }
         else -> if (token.startsWith("!")) { host.unsupported(at, "call of the Go ${stub.name}: ${bangReason(token)}"); null } else if (token.startsWith("fn:")) funcReader(value, token, kotlinType, at, stub) else host.goType(at, kotlinType)?.let { Conversion(it, value, host.pos(at)) }

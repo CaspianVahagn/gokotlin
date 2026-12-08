@@ -36,92 +36,66 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 		out = append(out, NewEntry(c.Name, cOMMANDS_GROUP, c.Summary, false))
 	}
 //line src/main/kotlin/Tasks.kt:12:38
-	var _t1 []string
+	result := make([]string, 0, len(tasks))
 //line src/main/kotlin/Tasks.kt:12:38
-	{
+	for _, it := range tasks {
 //line src/main/kotlin/Tasks.kt:12:38
-		result := make([]string, 0, len(tasks))
-//line src/main/kotlin/Tasks.kt:12:38
-		for _, it := range tasks {
-//line src/main/kotlin/Tasks.kt:12:38
-			result = append(result, it.Group)
-		}
-//line src/main/kotlin/Tasks.kt:12:38
-		_t1 = result
+		result = append(result, it.Group)
 	}
 //line src/main/kotlin/Tasks.kt:12:55
-	var _t3 []string
+	seen := map[string]struct{}{}
 //line src/main/kotlin/Tasks.kt:12:55
-	{
+	result_1 := []string{}
 //line src/main/kotlin/Tasks.kt:12:55
-		seen := map[string]struct{}{}
+	for _, element := range result {
 //line src/main/kotlin/Tasks.kt:12:55
-		result := []string{}
+		if _, ok := seen[element]; !ok {
 //line src/main/kotlin/Tasks.kt:12:55
-		for _, element := range _t1 {
+			seen[element] = struct{}{}
 //line src/main/kotlin/Tasks.kt:12:55
-			if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Tasks.kt:12:55
-				seen[element] = struct{}{}
-//line src/main/kotlin/Tasks.kt:12:55
-				result = append(result, element)
-			}
+			result_1 = append(result_1, element)
 		}
-//line src/main/kotlin/Tasks.kt:12:55
-		_t3 = result
 	}
 //line src/main/kotlin/Tasks.kt:12:5
-	groups := orderedGroups(_t3)
+	groups := orderedGroups(result_1)
 	for _, g := range groups {
-		var _t4 []*GradleTask
+		result_2 := []*GradleTask{}
 //line src/main/kotlin/Tasks.kt:14:25
-		{
+		for _, it := range tasks {
 //line src/main/kotlin/Tasks.kt:14:25
-			result := []*GradleTask{}
+			if it.Group == g {
 //line src/main/kotlin/Tasks.kt:14:25
-			for _, it := range tasks {
-//line src/main/kotlin/Tasks.kt:14:25
-				if it.Group == g {
-//line src/main/kotlin/Tasks.kt:14:25
-					result = append(result, it)
-				}
+				result_2 = append(result_2, it)
 			}
-//line src/main/kotlin/Tasks.kt:14:25
-			_t4 = result
 		}
 //line src/main/kotlin/Tasks.kt:14:50
-		var _t6 []*GradleTask
+		result_3 := slices.Clone(result_2)
 //line src/main/kotlin/Tasks.kt:14:50
-		{
+		slices.SortStableFunc(result_3, func(a *GradleTask, b *GradleTask) int {
 //line src/main/kotlin/Tasks.kt:14:50
-			result := slices.Clone(_t4)
+			x := a.Name
 //line src/main/kotlin/Tasks.kt:14:50
-			slices.SortStableFunc(result, func(a *GradleTask, b *GradleTask) int {
+			y := b.Name
 //line src/main/kotlin/Tasks.kt:14:50
-				x := a.Name
+			var _t1 int
 //line src/main/kotlin/Tasks.kt:14:50
-				y := b.Name
+			if x < y {
 //line src/main/kotlin/Tasks.kt:14:50
-				var _t1 int
+				_t1 = -1
+			} else if x > y {
 //line src/main/kotlin/Tasks.kt:14:50
-				if x < y {
+				_t1 = 1
+			} else {
 //line src/main/kotlin/Tasks.kt:14:50
-					_t1 = -1
-				} else if x > y {
+				_t1 = 0
+			}
 //line src/main/kotlin/Tasks.kt:14:50
-					_t1 = 1
-				} else {
+			return _t1
+		})
 //line src/main/kotlin/Tasks.kt:14:50
-					_t1 = 0
-				}
-//line src/main/kotlin/Tasks.kt:14:50
-				return _t1
-			})
-//line src/main/kotlin/Tasks.kt:14:50
-			_t6 = result
-		}
+		_t1 := result_3
 //line src/main/kotlin/Tasks.kt:14:9
-		for _, t := range _t6 {
+		for _, t := range _t1 {
 //line src/main/kotlin/Tasks.kt:14:76
 			out = append(out, NewEntry(t.Name, g, t.Description, true))
 		}
@@ -150,7 +124,7 @@ func orderedGroups(groups []string) []string {
 		return _t1
 	}
 //line src/main/kotlin/Tasks.kt:22:19
-	_t1 := func(a string, b string) int {
+	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line src/main/kotlin/Tasks.kt:22:51
 		var _t1 int
 //line src/main/kotlin/Tasks.kt:22:55
@@ -161,22 +135,15 @@ func orderedGroups(groups []string) []string {
 //line src/main/kotlin/Tasks.kt:22:100
 			_t1 = rt.CompareStrings(a, b)
 		}
-//line src/main/kotlin/Tasks.kt:22:30
+//line src/main/kotlin/Tasks.kt:22:112
 		return _t1
-	}
+	})
 //line src/main/kotlin/Tasks.kt:22:19
-	var _t2 []string
+	result := slices.Clone(groups)
 //line src/main/kotlin/Tasks.kt:22:19
-	{
-//line src/main/kotlin/Tasks.kt:22:19
-		result := slices.Clone(groups)
-//line src/main/kotlin/Tasks.kt:22:19
-		slices.SortStableFunc(result, _t1)
-//line src/main/kotlin/Tasks.kt:22:19
-		_t2 = result
-	}
+	slices.SortStableFunc(result, _t1.Compare)
 //line src/main/kotlin/Tasks.kt:22:5
-	return _t2
+	return result
 }
 
 //line src/main/kotlin/Tasks.kt:26:1
@@ -397,23 +364,15 @@ func AsksForArguments(c *Command) bool {
 //line src/main/kotlin/Tasks.kt:73:1
 func TaskHelp(t *GradleTask) string {
 //line src/main/kotlin/Tasks.kt:73:39
-	var _t1 string
-//line src/main/kotlin/Tasks.kt:73:39
-	{
-//line src/main/kotlin/Tasks.kt:73:39
-		_this_buildString := new(strings.Builder)
-		_this_buildString.WriteString("task " + t.Name + " (Gradle, group " + t.Group + ")" + "\n")
-		if len(t.Description) != 0 {
-			_this_buildString.WriteString("\n")
-			_this_buildString.WriteString(t.Description + "\n")
-		}
-		_this_buildString.WriteString("\n")
-		_this_buildString.WriteString("run:  gokt " + t.Name + "   or   ./gradlew " + t.Name + "\n")
-//line src/main/kotlin/Tasks.kt:73:39
-		_t1 = _this_buildString.String()
+	_this_buildString_1 := new(strings.Builder)
+	_this_buildString_1.WriteString("task " + t.Name + " (Gradle, group " + t.Group + ")" + "\n")
+	if len(t.Description) != 0 {
+		_this_buildString_1.WriteString("\n")
+		_this_buildString_1.WriteString(t.Description + "\n")
 	}
-//line src/main/kotlin/Tasks.kt:81:2
-	return _t1
+	_this_buildString_1.WriteString("\n")
+	_this_buildString_1.WriteString("run:  gokt " + t.Name + "   or   ./gradlew " + t.Name + "\n")
+	return _this_buildString_1.String()
 }
 
 //line src/main/kotlin/Tasks.kt:87:1
@@ -423,37 +382,30 @@ func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 		return nil
 	}
 //line src/main/kotlin/Tasks.kt:89:25
-	var _t1 int
+	if len(entries) == 0 {
 //line src/main/kotlin/Tasks.kt:89:25
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line src/main/kotlin/Tasks.kt:89:25
-		if len(entries) == 0 {
+	_t1 := entries[0]
 //line src/main/kotlin/Tasks.kt:89:25
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	best := len(_t1.Name)
+//line src/main/kotlin/Tasks.kt:89:25
+	_t2 := len(entries)
+//line src/main/kotlin/Tasks.kt:89:25
+	for i := 1; i < _t2; i++ {
+//line src/main/kotlin/Tasks.kt:89:25
+		_t3 := entries[i]
+//line src/main/kotlin/Tasks.kt:89:25
+		v := len(_t3.Name)
+//line src/main/kotlin/Tasks.kt:89:25
+		if v > best {
+//line src/main/kotlin/Tasks.kt:89:25
+			best = v
 		}
-//line src/main/kotlin/Tasks.kt:89:25
-		_t2 := entries[0]
-//line src/main/kotlin/Tasks.kt:89:25
-		best := len(_t2.Name)
-//line src/main/kotlin/Tasks.kt:89:25
-		_t3 := len(entries)
-//line src/main/kotlin/Tasks.kt:89:25
-		for i := 1; i < _t3; i++ {
-//line src/main/kotlin/Tasks.kt:89:25
-			_t4 := entries[i]
-//line src/main/kotlin/Tasks.kt:89:25
-			v := len(_t4.Name)
-//line src/main/kotlin/Tasks.kt:89:25
-			if v > best {
-//line src/main/kotlin/Tasks.kt:89:25
-				best = v
-			}
-		}
-//line src/main/kotlin/Tasks.kt:89:25
-		_t1 = best
 	}
 //line src/main/kotlin/Tasks.kt:89:5
-	width := _t1
+	width := best
 	picked := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*Entry] {
 //line src/main/kotlin/Tasks.kt:96:10
 		return tui.FormBuilder_group(this, "gokt", "Type to filter, Enter runs the line, Ctrl+C leaves", func(_this1 *tui.GroupBuilder) *tui.Answer[*Entry] {

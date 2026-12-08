@@ -502,7 +502,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun declareCompanion(c: IrClass, comp: IrClass, decls: MutableList<GoDecl>) {
         // a companion can implement interfaces of the user's code (it is then a value of them, P-21, Q193), not extend a class
-        if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" && userInterface(it) == null }) {
+        if (comp.superTypes.any { it.classFqName?.asString() != "kotlin.Any" && it.classFqName?.asString() != "kotlin.Comparator" && userInterface(it) == null }) {
             host.unsupported(comp, "companion object of ${c.name} that extends a class or implements a supertype that is not an interface of the user's code (P-21: only interfaces of the program)"); return
         }
         val lazy = names.lazyCompanion(comp)
@@ -544,7 +544,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val recv = names.receiver(comp)
         val self = GoType.Named(null, typeName)
         val methods = ArrayList<GoDecl>()
-        fun overridden(f: IrSimpleFunction): String? = f.overriddenSymbols.firstNotNullOfOrNull { names.method(it.owner) }
+        fun overridden(f: IrSimpleFunction): String? = f.overriddenSymbols.firstNotNullOfOrNull { names.method(it.owner) ?: StdlibMembers.libraryComparatorName(it.owner) }
         fun forward(f: IrSimpleFunction, name: String, target: GoExpr?) {
             val sig = host.signature(f)
             val r = if (sig.params.any { it.name == recv }) recv + "_" else recv
@@ -779,6 +779,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      * Null after a diagnostic (the interface has other members than its one method, or a generic one).
      */
     fun samConversion(e: org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall, value: GoExpr): GoExpr? {
+        // the stdlib `Comparator` (P-129) is the rt interface; its func type is `rt.ComparatorFunc`
+        if (TypeMapper.isComparator(e.typeOperand)) {
+            val targs = (host.goType(e, e.typeOperand) as? GoType.Named)?.targs.orEmpty()
+            return Conversion(GoType.Named("rt", "ComparatorFunc", targs), value, host.pos(e))
+        }
         val c = TypeMapper.userClass(e.typeOperand)
         val name = c?.let { names.samFunc(it) }
         if (c == null || name == null || samMethod(c) == null) {
@@ -2179,7 +2184,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 }
 
 /** Library supertypes a class of the user's code may name: no Go interface, the methods they ask for are the overrides of [StdlibMembers]. */
-private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable", "kotlin.AutoCloseable", "kotlin.Closeable")
+private val LIBRARY_SUPERTYPES = setOf("kotlin.Any", "kotlin.Comparable", "kotlin.collections.Iterator", "kotlin.collections.Iterable", "kotlin.AutoCloseable", "kotlin.Closeable", "kotlin.Comparator")
 
 /**
  * True when the initialisers of [c] are constants only: after `ClassLowering` they are the stores at the start of its constructors, and

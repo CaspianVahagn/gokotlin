@@ -28,45 +28,31 @@ func main() {
 //line collection_groupby.kt:12:1
 	defer rt.Uncaught()
 	words := []int{1, 2, 3, 4, 5, 6, 7}
-	var _t1 map[int][]int
+	groups := map[int][]int{}
 //line collection_groupby.kt:14:29
-	{
+	for _, it := range words {
 //line collection_groupby.kt:14:29
-		groups := map[int][]int{}
+		key_1 := it % 3
 //line collection_groupby.kt:14:29
-		for _, it := range words {
-//line collection_groupby.kt:14:29
-			key_1 := it % 3
-//line collection_groupby.kt:14:29
-			groups[key_1] = append(groups[key_1], it)
-		}
-//line collection_groupby.kt:14:29
-		_t1 = groups
+		groups[key_1] = append(groups[key_1], it)
 	}
 //line collection_groupby.kt:14:5
-	byRemainder := _t1
+	byRemainder := groups
 //line collection_groupby.kt:16:5
 	for _, key := range []int{0, 1, 2} {
 		fmt.Println(strconv.Itoa(key) + " " + Render(rt.GetValue(byRemainder, key)))
 	}
 	fmt.Println(len(byRemainder))
-	_t2 := []int{}
+	_t1 := []int{}
 //line collection_groupby.kt:20:30
-	var _t3 map[int][]int
+	groups_1 := map[int][]int{}
 //line collection_groupby.kt:20:30
-	{
+	for _, it := range _t1 {
 //line collection_groupby.kt:20:30
-		groups := map[int][]int{}
+		key_2 := it
 //line collection_groupby.kt:20:30
-		for _, it := range _t2 {
-//line collection_groupby.kt:20:30
-			key_2 := it
-//line collection_groupby.kt:20:30
-			groups[key_2] = append(groups[key_2], it)
-		}
-//line collection_groupby.kt:20:30
-		_t3 = groups
+		groups_1[key_2] = append(groups_1[key_2], it)
 	}
 //line collection_groupby.kt:20:5
-	fmt.Println(len(_t3))
+	fmt.Println(len(groups_1))
 }

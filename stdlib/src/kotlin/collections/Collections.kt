@@ -100,12 +100,24 @@ public interface Map<K, out V> {
     }
 }
 
+/** The Go struct value `rt.IndexedValue[T]` (P-129): what `xs.withIndex()` of a list yields to `map { }` / `filter { }`. */
 public class IndexedValue<out T> private constructor() {
+    @get:GoIntrinsic("\$0.Index")
     public val index: Int
+
+    @get:GoIntrinsic("\$0.Value")
     public val value: T
+
+    @GoIntrinsic("\$0.Index")
     public operator fun component1(): Int
+
+    @GoIntrinsic("\$0.Value")
     public operator fun component2(): T
 }
+
+/** `xs.withIndex().map { }`: the list of the pairs; a `for ((i, x) in xs.withIndex())` loop never makes it (ForLoopsLowering reads the receiver). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.WithIndex(\$0)")
+public fun <T> List<T>.withIndex(): List<IndexedValue<T>>
 
 /** Only meaningful as the source of a `for` loop: `for ((i, x) in xs.withIndex())`, compiled by the for-loop lowering. */
 public fun <T> Iterable<T>.withIndex(): Iterable<IndexedValue<T>>

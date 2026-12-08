@@ -10,7 +10,7 @@ Accepted
 
 ## Context
 
-S3-13 maps Kotlin generics to Go 1.27 type parameters (spec `04-type-system.md#generics-s3-13-adr-0003`, plan D9, D11, D12). Go generics differ from
+S3-13 maps Kotlin generics to Go type parameters (Go 1.26 or newer, [ADR-0034](0034-go-version-range.md)) (spec `04-type-system.md#generics-s3-13-adr-0003`, plan D9, D11, D12). Go generics differ from
 Kotlin's in ways that decide the mapping:
 
 - a Go method cannot have type parameters, and neither can a method of a Go interface;

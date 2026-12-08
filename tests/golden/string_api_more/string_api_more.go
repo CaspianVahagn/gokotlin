@@ -21,589 +21,421 @@ func main() {
 	big += 0
 	neg += 0
 	path := "dir/sub/file.tar.gz"
+	text := "--foo"
+//line string_api_more.kt:9:21
 	var _t1 string
 //line string_api_more.kt:9:21
-	{
+	if strings.HasPrefix(text, "--") {
 //line string_api_more.kt:9:21
-		text := "--foo"
+		_t1 = text[len("--"):]
+	} else {
 //line string_api_more.kt:9:21
-		var _t2 string
-//line string_api_more.kt:9:21
-		if strings.HasPrefix(text, "--") {
-//line string_api_more.kt:9:21
-			_t2 = text[len("--"):]
-		} else {
-//line string_api_more.kt:9:21
-			_t2 = text
-		}
-//line string_api_more.kt:9:21
-		_t1 = _t2
+		_t1 = text
 	}
 //line string_api_more.kt:9:5
 	fmt.Println(_t1)
-	var _t3 string
+	text_1 := "foo"
 //line string_api_more.kt:10:19
-	{
+	var _t2 string
 //line string_api_more.kt:10:19
-		text := "foo"
+	if strings.HasPrefix(text_1, "--") {
 //line string_api_more.kt:10:19
-		var _t4 string
+		_t2 = text_1[len("--"):]
+	} else {
 //line string_api_more.kt:10:19
-		if strings.HasPrefix(text, "--") {
-//line string_api_more.kt:10:19
-			_t4 = text[len("--"):]
-		} else {
-//line string_api_more.kt:10:19
-			_t4 = text
-		}
-//line string_api_more.kt:10:19
-		_t3 = _t4
+		_t2 = text_1
 	}
 //line string_api_more.kt:10:5
-	fmt.Println(_t3)
-	var _t5 string
+	fmt.Println(_t2)
+	text_2 := "a.kt"
 //line string_api_more.kt:11:20
-	{
+	var _t3 string
 //line string_api_more.kt:11:20
-		text := "a.kt"
+	if strings.HasSuffix(text_2, ".kt") {
 //line string_api_more.kt:11:20
-		var _t6 string
+		_t3 = text_2[0 : len(text_2)-len(".kt")]
+	} else {
 //line string_api_more.kt:11:20
-		if strings.HasSuffix(text, ".kt") {
-//line string_api_more.kt:11:20
-			_t6 = text[0 : len(text)-len(".kt")]
-		} else {
-//line string_api_more.kt:11:20
-			_t6 = text
-		}
-//line string_api_more.kt:11:20
-		_t5 = _t6
+		_t3 = text_2
 	}
 //line string_api_more.kt:11:5
-	fmt.Println(_t5)
-	var _t7 string
+	fmt.Println(_t3)
+	text_3 := "a.kt"
 //line string_api_more.kt:12:20
-	{
+	var _t4 string
 //line string_api_more.kt:12:20
-		text := "a.kt"
+	if strings.HasSuffix(text_3, ".go") {
 //line string_api_more.kt:12:20
-		var _t8 string
+		_t4 = text_3[0 : len(text_3)-len(".go")]
+	} else {
 //line string_api_more.kt:12:20
-		if strings.HasSuffix(text, ".go") {
-//line string_api_more.kt:12:20
-			_t8 = text[0 : len(text)-len(".go")]
-		} else {
-//line string_api_more.kt:12:20
-			_t8 = text
-		}
-//line string_api_more.kt:12:20
-		_t7 = _t8
+		_t4 = text_3
 	}
 //line string_api_more.kt:12:5
-	fmt.Println(_t7)
-	var _t9 string
+	fmt.Println(_t4)
+	text_4 := path
 //line string_api_more.kt:13:18
-	{
+	index := strings.Index(text_4, "/")
 //line string_api_more.kt:13:18
-		text := path
+	var _t5 string
 //line string_api_more.kt:13:18
-		index := strings.Index(text, "/")
+	if index < 0 {
 //line string_api_more.kt:13:18
-		var _t10 string
+		_t5 = path
+	} else {
 //line string_api_more.kt:13:18
-		if index < 0 {
-//line string_api_more.kt:13:18
-			_t10 = path
-		} else {
-//line string_api_more.kt:13:18
-			_t10 = text[0:index]
-		}
-//line string_api_more.kt:13:18
-		_t9 = _t10
+		_t5 = text_4[0:index]
 	}
 //line string_api_more.kt:13:5
-	fmt.Println(_t9)
-	var _t11 string
+	fmt.Println(_t5)
+	text_5 := path
 //line string_api_more.kt:14:18
-	{
+	index_1 := strings.IndexRune(text_5, '.')
 //line string_api_more.kt:14:18
-		text := path
+	var _t6 string
 //line string_api_more.kt:14:18
-		index := strings.IndexRune(text, '.')
+	if index_1 < 0 {
 //line string_api_more.kt:14:18
-		var _t12 string
+		_t6 = path
+	} else {
 //line string_api_more.kt:14:18
-		if index < 0 {
-//line string_api_more.kt:14:18
-			_t12 = path
-		} else {
-//line string_api_more.kt:14:18
-			_t12 = text[0:index]
-		}
-//line string_api_more.kt:14:18
-		_t11 = _t12
+		_t6 = text_5[0:index_1]
 	}
 //line string_api_more.kt:14:5
-	fmt.Println(_t11)
-	var _t13 string
+	fmt.Println(_t6)
+	text_6 := path
 //line string_api_more.kt:15:18
-	{
+	index_2 := strings.Index(text_6, "#")
 //line string_api_more.kt:15:18
-		text := path
+	var _t7 string
 //line string_api_more.kt:15:18
-		index := strings.Index(text, "#")
+	if index_2 < 0 {
 //line string_api_more.kt:15:18
-		var _t14 string
+		_t7 = path
+	} else {
 //line string_api_more.kt:15:18
-		if index < 0 {
-//line string_api_more.kt:15:18
-			_t14 = path
-		} else {
-//line string_api_more.kt:15:18
-			_t14 = text[0:index]
-		}
-//line string_api_more.kt:15:18
-		_t13 = _t14
+		_t7 = text_6[0:index_2]
 	}
 //line string_api_more.kt:15:5
-	fmt.Println(_t13)
-	var _t15 string
+	fmt.Println(_t7)
+	text_7 := path
 //line string_api_more.kt:16:18
-	{
+	index_3 := strings.Index(text_7, "#")
 //line string_api_more.kt:16:18
-		text := path
+	var _t8 string
 //line string_api_more.kt:16:18
-		index := strings.Index(text, "#")
+	if index_3 < 0 {
 //line string_api_more.kt:16:18
-		var _t16 string
+		_t8 = "none"
+	} else {
 //line string_api_more.kt:16:18
-		if index < 0 {
-//line string_api_more.kt:16:18
-			_t16 = "none"
-		} else {
-//line string_api_more.kt:16:18
-			_t16 = text[0:index]
-		}
-//line string_api_more.kt:16:18
-		_t15 = _t16
+		_t8 = text_7[0:index_3]
 	}
 //line string_api_more.kt:16:5
-	fmt.Println(_t15)
-	var _t17 string
+	fmt.Println(_t8)
+	text_8 := path
 //line string_api_more.kt:17:18
-	{
+	index_4 := strings.Index(text_8, "/")
 //line string_api_more.kt:17:18
-		text := path
+	var _t9 string
 //line string_api_more.kt:17:18
-		index := strings.Index(text, "/")
+	if index_4 < 0 {
 //line string_api_more.kt:17:18
-		var _t18 string
+		_t9 = path
+	} else {
 //line string_api_more.kt:17:18
-		if index < 0 {
-//line string_api_more.kt:17:18
-			_t18 = path
-		} else {
-//line string_api_more.kt:17:18
-			_t18 = text[index+len("/"):]
-		}
-//line string_api_more.kt:17:18
-		_t17 = _t18
+		_t9 = text_8[index_4+len("/"):]
 	}
 //line string_api_more.kt:17:5
-	fmt.Println(_t17)
-	var _t19 string
+	fmt.Println(_t9)
+	text_9 := path
 //line string_api_more.kt:18:18
-	{
+	index_5 := strings.IndexRune(text_9, '.')
 //line string_api_more.kt:18:18
-		text := path
+	var _t10 string
 //line string_api_more.kt:18:18
-		index := strings.IndexRune(text, '.')
+	if index_5 < 0 {
 //line string_api_more.kt:18:18
-		var _t20 string
+		_t10 = path
+	} else {
 //line string_api_more.kt:18:18
-		if index < 0 {
-//line string_api_more.kt:18:18
-			_t20 = path
-		} else {
-//line string_api_more.kt:18:18
-			_t20 = text[index+1:]
-		}
-//line string_api_more.kt:18:18
-		_t19 = _t20
+		_t10 = text_9[index_5+1:]
 	}
 //line string_api_more.kt:18:5
-	fmt.Println(_t19)
-	var _t21 string
+	fmt.Println(_t10)
+	text_10 := path
 //line string_api_more.kt:19:18
-	{
+	index_6 := strings.Index(text_10, "#")
 //line string_api_more.kt:19:18
-		text := path
+	var _t11 string
 //line string_api_more.kt:19:18
-		index := strings.Index(text, "#")
+	if index_6 < 0 {
 //line string_api_more.kt:19:18
-		var _t22 string
+		_t11 = path
+	} else {
 //line string_api_more.kt:19:18
-		if index < 0 {
-//line string_api_more.kt:19:18
-			_t22 = path
-		} else {
-//line string_api_more.kt:19:18
-			_t22 = text[index+len("#"):]
-		}
-//line string_api_more.kt:19:18
-		_t21 = _t22
+		_t11 = text_10[index_6+len("#"):]
 	}
 //line string_api_more.kt:19:5
-	fmt.Println(_t21)
-	var _t23 string
+	fmt.Println(_t11)
+	text_11 := path
 //line string_api_more.kt:20:18
-	{
+	index_7 := strings.Index(text_11, "#")
 //line string_api_more.kt:20:18
-		text := path
+	var _t12 string
 //line string_api_more.kt:20:18
-		index := strings.Index(text, "#")
+	if index_7 < 0 {
 //line string_api_more.kt:20:18
-		var _t24 string
+		_t12 = "none"
+	} else {
 //line string_api_more.kt:20:18
-		if index < 0 {
-//line string_api_more.kt:20:18
-			_t24 = "none"
-		} else {
-//line string_api_more.kt:20:18
-			_t24 = text[index+len("#"):]
-		}
-//line string_api_more.kt:20:18
-		_t23 = _t24
+		_t12 = text_11[index_7+len("#"):]
 	}
 //line string_api_more.kt:20:5
-	fmt.Println(_t23)
-	var _t25 string
+	fmt.Println(_t12)
+	text_12 := path
 //line string_api_more.kt:21:18
-	{
+	index_8 := strings.LastIndex(text_12, "/")
 //line string_api_more.kt:21:18
-		text := path
+	var _t13 string
 //line string_api_more.kt:21:18
-		index := strings.LastIndex(text, "/")
+	if index_8 < 0 {
 //line string_api_more.kt:21:18
-		var _t26 string
+		_t13 = path
+	} else {
 //line string_api_more.kt:21:18
-		if index < 0 {
-//line string_api_more.kt:21:18
-			_t26 = path
-		} else {
-//line string_api_more.kt:21:18
-			_t26 = text[0:index]
-		}
-//line string_api_more.kt:21:18
-		_t25 = _t26
+		_t13 = text_12[0:index_8]
 	}
 //line string_api_more.kt:21:5
-	fmt.Println(_t25)
-	var _t27 string
+	fmt.Println(_t13)
+	text_13 := path
 //line string_api_more.kt:22:18
-	{
+	index_9 := strings.LastIndex(text_13, string('.'))
 //line string_api_more.kt:22:18
-		text := path
+	var _t14 string
 //line string_api_more.kt:22:18
-		index := strings.LastIndex(text, string('.'))
+	if index_9 < 0 {
 //line string_api_more.kt:22:18
-		var _t28 string
+		_t14 = path
+	} else {
 //line string_api_more.kt:22:18
-		if index < 0 {
-//line string_api_more.kt:22:18
-			_t28 = path
-		} else {
-//line string_api_more.kt:22:18
-			_t28 = text[0:index]
-		}
-//line string_api_more.kt:22:18
-		_t27 = _t28
+		_t14 = text_13[0:index_9]
 	}
 //line string_api_more.kt:22:5
-	fmt.Println(_t27)
-	var _t29 string
+	fmt.Println(_t14)
+	text_14 := path
 //line string_api_more.kt:23:18
-	{
+	index_10 := strings.LastIndex(text_14, "#")
 //line string_api_more.kt:23:18
-		text := path
+	var _t15 string
 //line string_api_more.kt:23:18
-		index := strings.LastIndex(text, "#")
+	if index_10 < 0 {
 //line string_api_more.kt:23:18
-		var _t30 string
+		_t15 = path
+	} else {
 //line string_api_more.kt:23:18
-		if index < 0 {
-//line string_api_more.kt:23:18
-			_t30 = path
-		} else {
-//line string_api_more.kt:23:18
-			_t30 = text[0:index]
-		}
-//line string_api_more.kt:23:18
-		_t29 = _t30
+		_t15 = text_14[0:index_10]
 	}
 //line string_api_more.kt:23:5
-	fmt.Println(_t29)
-	var _t31 string
+	fmt.Println(_t15)
+	text_15 := path
 //line string_api_more.kt:24:18
-	{
+	index_11 := strings.LastIndex(text_15, "/")
 //line string_api_more.kt:24:18
-		text := path
+	var _t16 string
 //line string_api_more.kt:24:18
-		index := strings.LastIndex(text, "/")
+	if index_11 < 0 {
 //line string_api_more.kt:24:18
-		var _t32 string
+		_t16 = path
+	} else {
 //line string_api_more.kt:24:18
-		if index < 0 {
-//line string_api_more.kt:24:18
-			_t32 = path
-		} else {
-//line string_api_more.kt:24:18
-			_t32 = text[index+len("/"):]
-		}
-//line string_api_more.kt:24:18
-		_t31 = _t32
+		_t16 = text_15[index_11+len("/"):]
 	}
 //line string_api_more.kt:24:5
-	fmt.Println(_t31)
-	var _t33 string
+	fmt.Println(_t16)
+	text_16 := path
 //line string_api_more.kt:25:18
-	{
+	index_12 := strings.LastIndex(text_16, string('.'))
 //line string_api_more.kt:25:18
-		text := path
+	var _t17 string
 //line string_api_more.kt:25:18
-		index := strings.LastIndex(text, string('.'))
+	if index_12 < 0 {
 //line string_api_more.kt:25:18
-		var _t34 string
+		_t17 = path
+	} else {
 //line string_api_more.kt:25:18
-		if index < 0 {
-//line string_api_more.kt:25:18
-			_t34 = path
-		} else {
-//line string_api_more.kt:25:18
-			_t34 = text[index+1:]
-		}
-//line string_api_more.kt:25:18
-		_t33 = _t34
+		_t17 = text_16[index_12+1:]
 	}
 //line string_api_more.kt:25:5
-	fmt.Println(_t33)
-	var _t35 string
+	fmt.Println(_t17)
+	text_17 := path
 //line string_api_more.kt:26:18
-	{
+	index_13 := strings.LastIndex(text_17, "#")
 //line string_api_more.kt:26:18
-		text := path
+	var _t18 string
 //line string_api_more.kt:26:18
-		index := strings.LastIndex(text, "#")
+	if index_13 < 0 {
 //line string_api_more.kt:26:18
-		var _t36 string
+		_t18 = "none"
+	} else {
 //line string_api_more.kt:26:18
-		if index < 0 {
-//line string_api_more.kt:26:18
-			_t36 = "none"
-		} else {
-//line string_api_more.kt:26:18
-			_t36 = text[index+len("#"):]
-		}
-//line string_api_more.kt:26:18
-		_t35 = _t36
+		_t18 = text_17[index_13+len("#"):]
 	}
 //line string_api_more.kt:26:5
-	fmt.Println(_t35)
+	fmt.Println(_t18)
 	fmt.Println(strings.LastIndex(path, "/"))
 	fmt.Println(strings.LastIndex(path, string('.')))
 	fmt.Println(strings.LastIndex(path, "#"))
-	var _t37 string
+	text_18 := hello
 //line string_api_more.kt:30:19
-	{
+	count := 2
 //line string_api_more.kt:30:19
-		text := hello
+	var _t19 string
 //line string_api_more.kt:30:19
-		count := 2
+	if count <= 0 {
 //line string_api_more.kt:30:19
-		var _t38 string
+		_t19 = ""
+	} else if count < len(text_18) {
 //line string_api_more.kt:30:19
-		if count <= 0 {
+		_t19 = text_18[0:count]
+	} else {
 //line string_api_more.kt:30:19
-			_t38 = ""
-		} else if count < len(text) {
-//line string_api_more.kt:30:19
-			_t38 = text[0:count]
-		} else {
-//line string_api_more.kt:30:19
-			_t38 = text
-		}
-//line string_api_more.kt:30:19
-		_t37 = _t38
+		_t19 = text_18
 	}
 //line string_api_more.kt:30:5
-	fmt.Println(_t37)
-	_t39 := big
+	fmt.Println(_t19)
+	_t20 := big
 //line string_api_more.kt:31:19
-	var _t40 string
+	text_19 := hello
 //line string_api_more.kt:31:19
-	{
+	count_1 := _t20
 //line string_api_more.kt:31:19
-		text := hello
+	var _t21 string
 //line string_api_more.kt:31:19
-		count := _t39
+	if count_1 <= 0 {
 //line string_api_more.kt:31:19
-		var _t41 string
+		_t21 = ""
+	} else if count_1 < len(text_19) {
 //line string_api_more.kt:31:19
-		if count <= 0 {
+		_t21 = text_19[0:count_1]
+	} else {
 //line string_api_more.kt:31:19
-			_t41 = ""
-		} else if count < len(text) {
-//line string_api_more.kt:31:19
-			_t41 = text[0:count]
-		} else {
-//line string_api_more.kt:31:19
-			_t41 = text
-		}
-//line string_api_more.kt:31:19
-		_t40 = _t41
+		_t21 = text_19
 	}
 //line string_api_more.kt:31:5
-	fmt.Println(_t40)
-	_t42 := neg
+	fmt.Println(_t21)
+	_t22 := neg
 //line string_api_more.kt:32:19
-	var _t43 string
+	text_20 := hello
 //line string_api_more.kt:32:19
-	{
+	count_2 := _t22
 //line string_api_more.kt:32:19
-		text := hello
+	var _t23 string
 //line string_api_more.kt:32:19
-		count := _t42
+	if count_2 <= 0 {
 //line string_api_more.kt:32:19
-		var _t44 string
+		_t23 = ""
+	} else if count_2 < len(text_20) {
 //line string_api_more.kt:32:19
-		if count <= 0 {
+		_t23 = text_20[0:count_2]
+	} else {
 //line string_api_more.kt:32:19
-			_t44 = ""
-		} else if count < len(text) {
-//line string_api_more.kt:32:19
-			_t44 = text[0:count]
-		} else {
-//line string_api_more.kt:32:19
-			_t44 = text
-		}
-//line string_api_more.kt:32:19
-		_t43 = _t44
+		_t23 = text_20
 	}
 //line string_api_more.kt:32:5
-	fmt.Println(len(_t43))
-	var _t45 string
+	fmt.Println(len(_t23))
+	text_21 := hello
 //line string_api_more.kt:33:19
-	{
+	count_3 := 2
 //line string_api_more.kt:33:19
-		text := hello
+	var _t24 string
 //line string_api_more.kt:33:19
-		count := 2
+	if count_3 <= 0 {
 //line string_api_more.kt:33:19
-		var _t46 string
+		_t24 = text_21
+	} else if count_3 < len(text_21) {
 //line string_api_more.kt:33:19
-		if count <= 0 {
+		_t24 = text_21[count_3:]
+	} else {
 //line string_api_more.kt:33:19
-			_t46 = text
-		} else if count < len(text) {
-//line string_api_more.kt:33:19
-			_t46 = text[count:]
-		} else {
-//line string_api_more.kt:33:19
-			_t46 = ""
-		}
-//line string_api_more.kt:33:19
-		_t45 = _t46
+		_t24 = ""
 	}
 //line string_api_more.kt:33:5
-	fmt.Println(_t45)
-	_t47 := big
+	fmt.Println(_t24)
+	_t25 := big
 //line string_api_more.kt:34:19
-	var _t48 string
+	text_22 := hello
 //line string_api_more.kt:34:19
-	{
+	count_4 := _t25
 //line string_api_more.kt:34:19
-		text := hello
+	var _t26 string
 //line string_api_more.kt:34:19
-		count := _t47
+	if count_4 <= 0 {
 //line string_api_more.kt:34:19
-		var _t49 string
+		_t26 = text_22
+	} else if count_4 < len(text_22) {
 //line string_api_more.kt:34:19
-		if count <= 0 {
+		_t26 = text_22[count_4:]
+	} else {
 //line string_api_more.kt:34:19
-			_t49 = text
-		} else if count < len(text) {
-//line string_api_more.kt:34:19
-			_t49 = text[count:]
-		} else {
-//line string_api_more.kt:34:19
-			_t49 = ""
-		}
-//line string_api_more.kt:34:19
-		_t48 = _t49
+		_t26 = ""
 	}
 //line string_api_more.kt:34:5
-	fmt.Println(len(_t48))
-	_t50 := neg
+	fmt.Println(len(_t26))
+	_t27 := neg
 //line string_api_more.kt:35:19
-	var _t51 string
+	text_23 := hello
 //line string_api_more.kt:35:19
-	{
+	count_5 := _t27
 //line string_api_more.kt:35:19
-		text := hello
+	var _t28 string
 //line string_api_more.kt:35:19
-		count := _t50
+	if count_5 <= 0 {
 //line string_api_more.kt:35:19
-		var _t52 string
+		_t28 = text_23
+	} else if count_5 < len(text_23) {
 //line string_api_more.kt:35:19
-		if count <= 0 {
+		_t28 = text_23[count_5:]
+	} else {
 //line string_api_more.kt:35:19
-			_t52 = text
-		} else if count < len(text) {
-//line string_api_more.kt:35:19
-			_t52 = text[count:]
-		} else {
-//line string_api_more.kt:35:19
-			_t52 = ""
-		}
-//line string_api_more.kt:35:19
-		_t51 = _t52
+		_t28 = ""
 	}
 //line string_api_more.kt:35:5
-	fmt.Println(_t51)
-	var _t53 string
+	fmt.Println(_t28)
+	var _t29 string
 //line string_api_more.kt:36:16
 	if len("") == 0 {
 //line string_api_more.kt:36:26
-		_t53 = "empty"
+		_t29 = "empty"
 	} else {
 //line string_api_more.kt:36:16
-		_t53 = ""
+		_t29 = ""
 	}
 //line string_api_more.kt:36:5
-	fmt.Println(_t53)
-	var _t54 string
+	fmt.Println(_t29)
+	var _t30 string
 //line string_api_more.kt:37:17
 	if len("x") == 0 {
 //line string_api_more.kt:37:27
-		_t54 = "empty"
+		_t30 = "empty"
 	} else {
 //line string_api_more.kt:37:17
-		_t54 = "x"
+		_t30 = "x"
 	}
 //line string_api_more.kt:37:5
-	fmt.Println(_t54)
-	var _t55 string
+	fmt.Println(_t30)
+	var _t31 string
 //line string_api_more.kt:38:18
 	if strutil.IsBlank("  ") {
 //line string_api_more.kt:38:28
-		_t55 = "blank"
+		_t31 = "blank"
 	} else {
 //line string_api_more.kt:38:18
-		_t55 = "  "
+		_t31 = "  "
 	}
 //line string_api_more.kt:38:5
-	fmt.Println(_t55)
-	var _t56 bool
+	fmt.Println(_t31)
+	var _t32 bool
 //line string_api_more.kt:39:20
 loop:
 //line string_api_more.kt:39:20
@@ -613,19 +445,19 @@ loop:
 //line string_api_more.kt:39:20
 			if unicode.IsDigit(it) {
 //line string_api_more.kt:39:20
-				_t56 = true
+				_t32 = true
 //line string_api_more.kt:39:20
 				break loop
 			}
 		}
 //line string_api_more.kt:39:20
-		_t56 = false
+		_t32 = false
 //line string_api_more.kt:39:20
 		break
 	}
 //line string_api_more.kt:39:5
-	fmt.Println(_t56)
-	var _t57 bool
+	fmt.Println(_t32)
+	var _t33 bool
 //line string_api_more.kt:40:19
 loop2:
 //line string_api_more.kt:40:19
@@ -635,19 +467,19 @@ loop2:
 //line string_api_more.kt:40:19
 			if unicode.IsDigit(it) {
 //line string_api_more.kt:40:19
-				_t57 = true
+				_t33 = true
 //line string_api_more.kt:40:19
 				break loop2
 			}
 		}
 //line string_api_more.kt:40:19
-		_t57 = false
+		_t33 = false
 //line string_api_more.kt:40:19
 		break
 	}
 //line string_api_more.kt:40:5
-	fmt.Println(_t57)
-	var _t58 bool
+	fmt.Println(_t33)
+	var _t34 bool
 //line string_api_more.kt:41:19
 loop3:
 //line string_api_more.kt:41:19
@@ -657,19 +489,19 @@ loop3:
 //line string_api_more.kt:41:19
 			if !unicode.IsLetter(it) {
 //line string_api_more.kt:41:19
-				_t58 = false
+				_t34 = false
 //line string_api_more.kt:41:19
 				break loop3
 			}
 		}
 //line string_api_more.kt:41:19
-		_t58 = true
+		_t34 = true
 //line string_api_more.kt:41:19
 		break
 	}
 //line string_api_more.kt:41:5
-	fmt.Println(_t58)
-	var _t59 bool
+	fmt.Println(_t34)
+	var _t35 bool
 //line string_api_more.kt:42:20
 loop4:
 //line string_api_more.kt:42:20
@@ -679,36 +511,29 @@ loop4:
 //line string_api_more.kt:42:20
 			if !unicode.IsLetter(it) {
 //line string_api_more.kt:42:20
-				_t59 = false
+				_t35 = false
 //line string_api_more.kt:42:20
 				break loop4
 			}
 		}
 //line string_api_more.kt:42:20
-		_t59 = true
+		_t35 = true
 //line string_api_more.kt:42:20
 		break
 	}
 //line string_api_more.kt:42:5
-	fmt.Println(_t59)
-	var _t60 int
+	fmt.Println(_t35)
+	n := 0
 //line string_api_more.kt:43:21
-	{
+	for _, it := range "a1b22" {
 //line string_api_more.kt:43:21
-		n := 0
+		if unicode.IsDigit(it) {
 //line string_api_more.kt:43:21
-		for _, it := range "a1b22" {
-//line string_api_more.kt:43:21
-			if unicode.IsDigit(it) {
-//line string_api_more.kt:43:21
-				n++
-			}
+			n++
 		}
-//line string_api_more.kt:43:21
-		_t60 = n
 	}
 //line string_api_more.kt:43:5
-	fmt.Println(_t60)
+	fmt.Println(n)
 	fmt.Println(strings.Trim("xxhixx", string([]rune{'x'})))
 	fmt.Println(strings.Trim("-_hi_-", string([]rune{'-', '_'})))
 	fmt.Println(strings.Trim("hi", string([]rune{'x', 'y'})))

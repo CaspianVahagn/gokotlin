@@ -13,55 +13,34 @@ func main() {
 //line array_filter_not_null.kt:2:1
 	defer rt.Uncaught()
 	names := []*string{rt.Ptr("a"), nil, rt.Ptr("c")}
-	var _t1 []string
+	result := []string{}
 //line array_filter_not_null.kt:4:19
-	{
+	for _, element := range names {
 //line array_filter_not_null.kt:4:19
-		result := []string{}
+		if element != nil {
 //line array_filter_not_null.kt:4:19
-		for _, element := range names {
-//line array_filter_not_null.kt:4:19
-			if element != nil {
-//line array_filter_not_null.kt:4:19
-				result = append(result, rt.Deref(element))
-			}
+			result = append(result, rt.Deref(element))
 		}
-//line array_filter_not_null.kt:4:19
-		_t1 = result
 	}
 //line array_filter_not_null.kt:4:5
-	fmt.Println(rt.ToString(_t1))
+	fmt.Println(rt.ToString(result))
 	numbers := []*int{nil, rt.Ptr(2), nil, rt.Ptr(4)}
-	var _t2 []int
+	result_1 := []int{}
 //line array_filter_not_null.kt:6:21
-	{
+	for _, element := range numbers {
 //line array_filter_not_null.kt:6:21
-		result := []int{}
+		if element != nil {
 //line array_filter_not_null.kt:6:21
-		for _, element := range numbers {
-//line array_filter_not_null.kt:6:21
-			if element != nil {
-//line array_filter_not_null.kt:6:21
-				result = append(result, rt.Deref(element))
-			}
+			result_1 = append(result_1, rt.Deref(element))
 		}
-//line array_filter_not_null.kt:6:21
-		_t2 = result
 	}
 //line array_filter_not_null.kt:6:37
-	var _t4 int
+	total := 0
 //line array_filter_not_null.kt:6:37
-	{
+	for _, element := range result_1 {
 //line array_filter_not_null.kt:6:37
-		total := 0
-//line array_filter_not_null.kt:6:37
-		for _, element := range _t2 {
-//line array_filter_not_null.kt:6:37
-			total += element
-		}
-//line array_filter_not_null.kt:6:37
-		_t4 = total
+		total += element
 	}
 //line array_filter_not_null.kt:6:5
-	fmt.Println(_t4)
+	fmt.Println(total)
 }

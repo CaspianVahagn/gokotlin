@@ -46,26 +46,19 @@ func Clean(cwd string, all bool) int {
 			_t1 = true
 		} else {
 //line src/main/kotlin/Clean.kt:28:28
-			var _t2 bool
+			holds := true
 //line src/main/kotlin/Clean.kt:28:28
-			{
+			for _, it := range entries {
 //line src/main/kotlin/Clean.kt:28:28
-				holds := true
+				if !!slices.Contains(kEPT, it) {
 //line src/main/kotlin/Clean.kt:28:28
-				for _, it := range entries {
+					holds = false
 //line src/main/kotlin/Clean.kt:28:28
-					if !!slices.Contains(kEPT, it) {
-//line src/main/kotlin/Clean.kt:28:28
-						holds = false
-//line src/main/kotlin/Clean.kt:28:28
-						break
-					}
+					break
 				}
-//line src/main/kotlin/Clean.kt:28:28
-				_t2 = holds
 			}
 //line src/main/kotlin/Clean.kt:28:28
-			_t1 = _t2
+			_t1 = holds
 		}
 //line src/main/kotlin/Clean.kt:28:13
 		if _t1 {
@@ -74,37 +67,30 @@ func Clean(cwd string, all bool) int {
 		}
 	}
 //line src/main/kotlin/Clean.kt:30:13
-	var _t3 string
+	var _t2 string
 //line src/main/kotlin/Clean.kt:30:17
 	if len(removed) == 0 {
 //line src/main/kotlin/Clean.kt:30:36
-		_t3 = "gokt: nothing to clean"
+		_t2 = "gokt: nothing to clean"
 	} else {
 //line src/main/kotlin/Clean.kt:30:91
-		var _t4 string
+		result := ""
 //line src/main/kotlin/Clean.kt:30:91
-		{
+		_t3 := len(removed)
 //line src/main/kotlin/Clean.kt:30:91
-			result := ""
+		for i := 0; i < _t3; i++ {
 //line src/main/kotlin/Clean.kt:30:91
-			_t5 := len(removed)
+			if i > 0 {
 //line src/main/kotlin/Clean.kt:30:91
-			for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Clean.kt:30:91
-				if i > 0 {
-//line src/main/kotlin/Clean.kt:30:91
-					result += ", "
-				}
-//line src/main/kotlin/Clean.kt:30:91
-				result += removed[i]
+				result += ", "
 			}
 //line src/main/kotlin/Clean.kt:30:91
-			_t4 = result
+			result += removed[i]
 		}
 //line src/main/kotlin/Clean.kt:30:66
-		_t3 = "gokt: removed " + _t4
+		_t2 = "gokt: removed " + result
 	}
 //line src/main/kotlin/Clean.kt:30:5
-	fmt.Println(_t3)
+	fmt.Println(_t2)
 	return 0
 }

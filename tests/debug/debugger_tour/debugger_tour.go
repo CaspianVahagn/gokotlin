@@ -293,38 +293,24 @@ func main() {
 	fmt.Println(shape.Describe())
 	counter := NewCounter()
 	xs := []int{1, 2, 3}
-	var _t1 []int
+	result := make([]int, 0, len(xs))
 //line debugger_tour.kt:55:22
-	{
+	for _, it := range xs {
 //line debugger_tour.kt:55:22
-		result := make([]int, 0, len(xs))
-//line debugger_tour.kt:55:22
-		for _, it := range xs {
-//line debugger_tour.kt:55:22
-			result = append(result, it*2)
-		}
-//line debugger_tour.kt:55:22
-		_t1 = result
+		result = append(result, it*2)
 	}
 //line debugger_tour.kt:55:37
-	var _t3 []int
+	result_1 := []int{}
 //line debugger_tour.kt:55:37
-	{
+	for _, it := range result {
 //line debugger_tour.kt:55:37
-		result := []int{}
+		if it > 2 {
 //line debugger_tour.kt:55:37
-		for _, it := range _t1 {
-//line debugger_tour.kt:55:37
-			if it > 2 {
-//line debugger_tour.kt:55:37
-				result = append(result, it)
-			}
+			result_1 = append(result_1, it)
 		}
-//line debugger_tour.kt:55:37
-		_t3 = result
 	}
 //line debugger_tour.kt:55:5
-	doubled := _t3
+	doubled := result_1
 	color := ColorGreen
 	point := NewPoint(1, 2)
 	pair := &rt.Pair[string, int]{First: "a", Second: 1}
@@ -339,7 +325,7 @@ func main() {
 	fmt.Println(Total(xs) + counter.Total)
 	fmt.Println(Guarded(1))
 	fmt.Println(Guarded(3))
-	var _t4 *rt.Result[int]
+	var _t1 *rt.Result[int]
 //line debugger_tour.kt:70:13
 	for {
 //line debugger_tour.kt:70:13
@@ -347,35 +333,35 @@ func main() {
 //line debugger_tour.kt:70:13
 			defer func() {
 //line debugger_tour.kt:70:13
-				if _t6 := recover(); _t6 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line debugger_tour.kt:70:13
-					switch e := rt.ToThrowable(_t6).(type) {
+					switch e := rt.ToThrowable(_t3).(type) {
 					case rt.Throwable:
 //line debugger_tour.kt:70:13
-						_t4 = rt.ResultFailure[int](e)
+						_t1 = rt.ResultFailure[int](e)
 					}
 				}
 //line debugger_tour.kt:70:13
 			}()
 //line debugger_tour.kt:70:13
-			_t4 = rt.ResultSuccess[int](Guarded(5))
+			_t1 = rt.ResultSuccess[int](Guarded(5))
 //line debugger_tour.kt:70:13
 		}()
 //line debugger_tour.kt:70:13
 		break
 	}
 //line debugger_tour.kt:70:5
-	r := _t4
-	var _t5 *int
+	r := _t1
+	var _t2 *int
 //line debugger_tour.kt:71:15
 	if r.IsFailure() {
 //line debugger_tour.kt:71:15
-		_t5 = nil
+		_t2 = nil
 	} else {
 //line debugger_tour.kt:71:15
-		_t5 = rt.Ptr(r.Value())
+		_t2 = rt.Ptr(r.Value())
 	}
 //line debugger_tour.kt:71:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t2))
 	fmt.Println(Fail())
 }

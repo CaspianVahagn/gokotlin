@@ -164,31 +164,23 @@ func main() {
 	}()
 	select {
 	case <-timed.Done():
-		func() {
+		_t1 := rt.WrapError(timed.Err())
+//line concurrent_select.kt:103:47
+		var _t2 *string
+//line concurrent_select.kt:103:47
+		if _t1 == nil {
+//line concurrent_select.kt:103:47
+			_t2 = nil
+		} else {
+//line concurrent_select.kt:103:47
+			_t2 = _t1.Message()
+		}
 //line concurrent_select.kt:103:13
-			defer func() {
-//line concurrent_select.kt:103:13
-				if _t8 := recover(); _t8 != nil {
-//line concurrent_select.kt:103:13
-					switch e := rt.ToThrowable(_t8).(type) {
-					case rt.GoError:
-//line concurrent_select.kt:106:17
-						fmt.Println("deadline: " + rt.Str(e.Message()))
-					default:
-//line concurrent_select.kt:103:13
-						panic(_t8)
-					}
-				}
-//line concurrent_select.kt:103:13
-			}()
-			rt.Check(timed.Err())
-//line concurrent_select.kt:103:13
-		}()
+		fmt.Println("deadline: " + rt.Str(_t2))
 	case <-time.After(time.Second * 2):
-//line concurrent_select.kt:109:30
 		fmt.Println("too late")
 	}
-//line concurrent_select.kt:112:5
+//line concurrent_select.kt:108:5
 	fmt.Println(WaitFor(make(chan string), time.Millisecond*3))
 	ready := make(chan string, 1)
 	ready <- "ready"

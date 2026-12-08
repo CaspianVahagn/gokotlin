@@ -233,7 +233,15 @@ class Launcher(private val s: Settings, private val tui: Tui) {
 
 /** `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing. */
 fun setup(s: Settings, version: String, tui: Tui? = null): Int {
-    val jdk = ensureJdk(s, tui)
+    var jdk = ensureJdk(s, tui)
+    // P-132 (Q353): the JDK that gokt downloaded earlier is replaced by the current Temurin (the checksum is verified as for every download); a JDK found elsewhere is the user's
+    if (jdk.home == jdkHomeIn(downloadedJdk(s)) && !s.noDownload) {
+        val newer = newerJdkUrl(s)
+        if (newer != null) {
+            note("a newer Temurin $REQUIRED_JAVA is available (${jdkArchiveName(newer)}): refreshing the downloaded JDK")
+            jdk = downloadJdk(s)
+        }
+    }
     println("gokt: JDK ${jdk.major} at ${jdk.home} (${jdk.source})")
     ensureCompiler(s, version)
     println("gokt: compiler $version ready" + if (s.jvmHome != null) " (GOKT_JVM_HOME)" else " in ${jarsDir(s, version)}")

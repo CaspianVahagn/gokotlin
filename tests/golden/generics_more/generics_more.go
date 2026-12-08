@@ -310,26 +310,19 @@ func main() {
 		return it * it
 	})
 //line generics_more.kt:102:49
-	var _t2 string
+	result := ""
 //line generics_more.kt:102:49
-	{
+	_t2 := len(_t1)
 //line generics_more.kt:102:49
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line generics_more.kt:102:49
-		_t3 := len(_t1)
+		if i > 0 {
 //line generics_more.kt:102:49
-		for i := 0; i < _t3; i++ {
-//line generics_more.kt:102:49
-			if i > 0 {
-//line generics_more.kt:102:49
-				result += "-"
-			}
-//line generics_more.kt:102:49
-			result += strconv.Itoa(_t1[i])
+			result += "-"
 		}
 //line generics_more.kt:102:49
-		_t2 = result
+		result += strconv.Itoa(_t1[i])
 	}
 //line generics_more.kt:102:5
-	fmt.Println(_t2)
+	fmt.Println(result)
 }

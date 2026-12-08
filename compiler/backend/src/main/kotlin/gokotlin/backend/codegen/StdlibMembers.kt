@@ -28,6 +28,12 @@ object StdlibMembers {
     /** The Go method of a call of `close()` on a receiver of the library type `AutoCloseable` / `Closeable` (S4-04), or null for any other function. */
     fun libraryCloseableName(f: IrSimpleFunction): String? = if (isLibraryCloseableMember(f)) "Close" else null
 
+    /** True for an override of `kotlin.Comparator.compare` (P-129), directly or through a superclass: the Go method `Compare(a, b)` of `rt.Comparator`. */
+    fun overridesComparator(f: IrSimpleFunction): Boolean = f.name.asString() == "compare" && f.overriddenSymbols.any { o -> ownerIs(o.owner.parent, "kotlin.Comparator") || overridesComparator(o.owner) }
+
+    /** The Go method of a call of `compare` on a receiver of the library type `Comparator` (P-129), or null for any other function. */
+    fun libraryComparatorName(f: IrSimpleFunction): String? = if (f.name.asString() == "compare" && ownerIs(f.parent, "kotlin.Comparator")) "Compare" else null
+
     /** True for `f` or an override of it that is a member of `kotlin.Any` (`toString`, `hashCode`, `equals`), directly or through a superclass. */
     fun overridesAny(f: IrSimpleFunction): Boolean = f.name.asString() in ANY_NAMES && f.overriddenSymbols.any { o -> ownerIs(o.owner.parent, "kotlin.Any") || overridesAny(o.owner) }
 
@@ -66,7 +72,7 @@ object StdlibMembers {
     fun isAnyMember(f: IrSimpleFunction): Boolean = ownerIs(f.parent, "kotlin.Any")
 
     /** True when [f] is a library member that the codegen knows: an `Any` override, the `Comparable` one, or `message` / `cause` of `Throwable`. */
-    fun overridesKnown(f: IrSimpleFunction): Boolean = overridesAny(f) || overridesComparable(f) || overridesThrowable(f) || overridesIterator(f) || overridesCloseable(f)
+    fun overridesKnown(f: IrSimpleFunction): Boolean = overridesAny(f) || overridesComparable(f) || overridesThrowable(f) || overridesIterator(f) || overridesCloseable(f) || overridesComparator(f)
 
     private fun ownerIs(parent: Any?, fqName: String): Boolean = (parent as? IrClass)?.kotlinFqName?.asString() == fqName
 }

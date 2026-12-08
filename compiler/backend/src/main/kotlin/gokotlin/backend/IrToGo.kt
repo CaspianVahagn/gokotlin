@@ -19,6 +19,7 @@ import gokotlin.backend.codegen.IntrinsicException
 import gokotlin.backend.codegen.IntrinsicHoles
 import gokotlin.backend.codegen.IntrinsicSpec
 import gokotlin.backend.codegen.GoNameRules
+import gokotlin.backend.codegen.HashedCollections
 import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.lower.cannotComplete
@@ -34,6 +35,7 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -226,6 +228,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it; throwsWrapper(d)?.let { w -> decls += w } }
                     is IrProperty -> property(d, decls)
                     is IrClass -> { embedInClass(d); classes.declare(d, decls) }
+                    // a `typealias` is plain substitution (P-129, Q287): the IR types are already expanded, the Go has no declaration for it
+                    is IrTypeAlias -> {}
                     else -> unsupported(d, "declaration ${d.javaClass.simpleName.removePrefix("Ir").removeSuffix("Impl")}")
                 }
             }
@@ -644,7 +648,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         // ------------------------------------------------------------ rt-free lookups (P-18, Q67)
 
         /** True for the Go-map collections whose `containsKey` / `contains` / `getOrDefault` is an index expression: `Map`, `MutableMap`, `Set`, `MutableSet` (not nullable). */
-        private fun isMapOrSet(t: IrType): Boolean = TypeMapper.fqName(t)?.let { fq -> fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in setOf("Map", "MutableMap", "Set", "MutableSet") } == true
+        private fun isMapOrSet(t: IrType): Boolean = !TypeMapper.isHashed(t) && TypeMapper.fqName(t)?.let { fq -> fq.startsWith("kotlin.collections.") && fq.removePrefix("kotlin.collections.") in setOf("Map", "MutableMap", "Set", "MutableSet") } == true
 
         /** The call [e] when it is `m.containsKey(k)` or `s.contains(k)` (`k in s`) of a Go map or set, else null. */
         private fun presenceCall(e: IrExpression): IrCall? {
@@ -847,7 +851,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     else -> unsupported(e, "block with origin ${e.origin}")
                 }
                 is IrSetField -> setField(e)?.let { out += it }
-                is IrCall -> callStatement(e)?.let { out += it }
+                is IrCall -> {
+                    // P-131 (Q440): a Go function whose `error` is a value (`rows.err()`, an `Err()` accessor) used to throw it; as a statement its result is dropped
+                    if (goCalls.handles(e.symbol.owner) && e.type.isMarkedNullable() && e.type.classFqName?.asString() == "kotlin.GoError") {
+                        warn(e, "result of `${e.symbol.owner.name.asString()}()` is discarded: it returns the Go error as a value (P-131), it no longer throws; check it (`${e.symbol.owner.name.asString()}()?.let { throw it }`)")
+                    }
+                    callStatement(e)?.let { out += it }
+                }
+                // `Broken()` as a statement (P-130, Q217): the constructor may run code, `_ = NewBroken()` (the Go call, kept for its effect)
+                is IrConstructorCall -> expr(e)?.let { v -> discarded(v, pos(e))?.let { out += it } }
                 is IrConst, is IrGetValue -> { /* a value without effect: nothing to emit */ }
                 is IrClass -> unsupported(e, "local class ${e.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
                 else -> unsupported(e, describe(e))
@@ -1282,7 +1294,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val body = w.body as? IrContainerExpression ?: run { unsupported(w, "range loop without a body"); return null }
             val count = if (w.origin == GoktOrigins.RANGE_PAIR) 2 else 1
             val vars = body.statements.take(count).map { it as? IrVariable ?: run { unsupported(w, "range loop without its variables"); return null } }
-            val coll = (if (TypeMapper.isMutableList(w.condition.type)) listValue(w.condition) else expr(w.condition)) ?: return null
+            val coll0 = (if (TypeMapper.isMutableList(w.condition.type)) listValue(w.condition) else expr(w.condition)) ?: return null
+            // an rt.HashSet / rt.HashMap is walked through its iterator (P-25, ADR-0043)
+            val coll = if (TypeMapper.isHashed(w.condition.type)) Call(Selector(coll0, "All", pos(w)), pos = pos(w)) else coll0
             // a loop variable that nothing reads must not be declared (Go rejects it): `_`
             fun name(v: IrVariable): GoExpr? = if (v.symbol in reads) local(v, v)?.let { Ident(it, pos(v)) } else Ident("_", pos(v))
             val names = vars.map { name(it) ?: return null }
@@ -1698,6 +1712,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val answer = staticAnswer(e) ?: return null
             val arg = e.argument
             val p = pos(e)
+            if (TypeMapper.isPrimitive(arg.type) && TypeMapper.isPrimitive(e.typeOperand) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
+                TypeMapper.fqName(e.typeOperand) != TypeMapper.fqName(arg.type)) {
+                warn(e, "the test `${if (e.operator == IrTypeOperator.NOT_INSTANCEOF) "!is" else "is"} ${TypeMapper.describe(e.typeOperand)}` of a ${TypeMapper.describe(arg.type)} is always $answer (P-129, Q437)")
+            }
             // a read of a local, a parameter, a constant or an object has no effect: the constant alone (a folded read of a local is not a use, see readsOf)
             if (arg is IrConst || arg is IrGetValue || arg is IrGetObjectValue || arg is IrGetEnumValue) return Ident(answer.toString(), p)
             return Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(expr(arg) ?: return null, Ident(answer.toString(), p)), pos = p)
@@ -1709,6 +1727,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // `x is Int` of an `Int`: Kotlin only warns that the test is always true (Q96)
             if (TypeMapper.isPrimitive(e.argument.type) && !e.argument.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
                 (TypeMapper.isAny(e.typeOperand) || TypeMapper.fqName(e.typeOperand) == TypeMapper.fqName(e.argument.type))) return e.operator == IrTypeOperator.INSTANCEOF
+            // `isType<Int>("x")`, a reified `x is T` inlined with an operand of an unrelated primitive type (P-129, Q437): never an instance, `false` (staticTypeTest warns)
+            if (TypeMapper.isPrimitive(e.argument.type) && TypeMapper.isPrimitive(e.typeOperand) && !e.argument.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
+                TypeMapper.fqName(e.typeOperand) != TypeMapper.fqName(e.argument.type)) return e.operator == IrTypeOperator.NOT_INSTANCEOF
             val operand = TypeMapper.userClass(e.argument.type) ?: return null
             if (e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable()) return null
             val isInstance = if (TypeMapper.isAny(e.typeOperand)) true else {
@@ -2263,6 +2284,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val recv = expr(c.arguments[0] ?: return null) ?: return null
                 return Call(Selector(recv, name, p), emptyList(), pos = p)
             }
+            // `cmp.compare(a, b)` on a receiver of the library type Comparator (P-129): the Go method of the rt interface
+            StdlibMembers.libraryComparatorName(callee)?.let { name ->
+                val recv = expr(c.arguments[0] ?: return null) ?: return null
+                return Call(Selector(recv, name, p), args.drop(1).map { expr(it ?: return null) ?: return null }, pos = p)
+            }
             if (isTypeParamCompare(c)) return compareCall(c)
             return when (val kind = Builtins.classify(callee, args.size)) {
                 is CalleeKind.Operator -> operator(c, kind, p)
@@ -2311,7 +2337,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return Assign(listOf(place), "=", listOf(x.value), p)
         }
 
-        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec0: IntrinsicSpec, p: SourcePos?): Expansion? {
+        private fun expandIntrinsic(at: IrElement, args0: List<IrExpression?>, callee: IrFunction, spec00: IntrinsicSpec, p: SourcePos?): Expansion? {
+            // a `Set` / `Map` that a Go map cannot hold (a List key, a class with its own equals ...) is an rt.HashSet / rt.HashMap: its own table of operations (P-25, ADR-0043)
+            val hashedType = args0.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) && callee.parameters.firstOrNull()?.kind.let { k -> k != null && k != IrParameterKind.Regular } }
+                ?: (at as? IrExpression)?.type?.takeIf { TypeMapper.isHashed(it) && HashedCollections.isFactory(callee.name.asString()) && callee.parameters.none { it.kind != IrParameterKind.Regular } }
+            val spec0 = if (hashedType == null) spec00 else {
+                val name = callee.name.asString()
+                (if (HashedCollections.isFactory(name) && callee.parameters.firstOrNull()?.kind.let { k -> k == null || k == IrParameterKind.Regular }) HashedCollections.factory(name)
+                    else HashedCollections.spec(name, TypeMapper.isSet(hashedType.let { if (it.isMarkedNullable()) it.makeNotNull() else it }))) ?: run {
+                    unsupported(at, "${callee.name} on a Set or Map whose keys are compared by hashCode / equals (an rt.HashSet / rt.HashMap, P-25, ADR-0043): ${HashedCollections.SUPPORTED}; use a List or a key of Int / String for this operation")
+                    return null
+                }
+            }
             // a member of a companion object is package-level (S3-03): its dispatch receiver, the companion instance, is neither an argument nor a parameter of the template (`Result.success`)
             val receiver = if ((callee.parent as? IrClass)?.isCompanion == true && callee.dispatchReceiverParameter != null) 1 else 0
             val args = args0.drop(receiver)
@@ -2324,7 +2361,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val spec = if (spec2.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec2.forUnit() else spec2
             val reported = diagnostics.all.size
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
-            val keyed = (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
+            val keyed = hashedType == null && (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
             if (keyed && callee.name.asString() !in MapKeys.KNOWN_OPERATIONS) {
                 unsupported(at, "${callee.name} on a Set or Map whose keys are data classes (they are stored as key structs, P-18: supported are `m[k]`, `m[k] = v`, `k in s`, add, remove, put, containsKey, getOrDefault, getValue, size, keys, values, entries, for loops, toSet, distinct, groupBy, associateBy; use a List or a key of Int / String for this operation)")
                 return null
@@ -2376,11 +2413,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun varargHole(at: IrElement, a: IrExpression, entries: Boolean): List<GoExpr> {
             val v = a as? IrVararg ?: throw IntrinsicException("vararg argument ${describe(a)}")
             val keyed = (at as? IrExpression)?.type?.let { keyedCollection(it) }
+            // a map literal of rt.HashMap: `rt.Entry[K, V]{Key: k, Value: v}` per pair (P-25)
+            val hashedEntry = if (entries) (at as? IrExpression)?.type?.takeIf { TypeMapper.isHashed(it) }?.let { t ->
+                val targs = (t as IrSimpleType).arguments.map { a -> TypeMapper.map((a as IrTypeProjection).type) ?: throw IntrinsicException("no Go type for the map literal ${TypeMapper.describe(t)}") }
+                GoType.Named(imports.use(Templates.RT), "Entry", targs)
+            } else null
             return v.elements.map { el ->
                 if (el is IrSpreadElement) throw IntrinsicException("a spread argument (`*xs`) is not supported in a collection literal")
                 val e = el as IrExpression
                 val pair = (e as? IrCall)?.takeIf { entries && it.symbol.owner.name.asString() == "to" && it.symbol.owner.parent is IrFile && it.arguments.size == 2 }
-                if (pair != null) KeyValue((expr(pair.arguments[0]!!) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
+                if (pair != null && hashedEntry != null) CompositeLit(hashedEntry, listOf(KeyValue(Ident("Key", pos(e)), expr(pair.arguments[0]!!) ?: throw Reported, pos(e)), KeyValue(Ident("Value", pos(e)), expr(pair.arguments[1]!!) ?: throw Reported, pos(e))), pos(e))
+                else if (pair != null) KeyValue((expr(pair.arguments[0]!!) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }, expr(pair.arguments[1]!!) ?: throw Reported, pos(e))
                 else if (entries) throw IntrinsicException("a Pair value as an element of a map literal (only `a to b` literals are read as entries)")
                 else (exprAs(e, v.varargElementType) ?: throw Reported).let { if (keyed != null) asKey(it, pos(e), keyed) else it }
             }

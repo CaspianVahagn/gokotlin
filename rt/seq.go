@@ -319,3 +319,50 @@ func PairsToSeq2[K, V any](seq iter.Seq[*Pair[K, V]]) iter.Seq2[K, V] {
 		seq(func(p *Pair[K, V]) bool { return yield(p.First, p.Second) })
 	}
 }
+
+// SeqPtrs is a Go `iter.Seq[T]` of structs by value (`maps.Keys` of a struct key, a method that yields `time.Time`) as the Kotlin `Sequence<T>`, which holds a struct as a pointer
+// (`iter.Seq[*T]`, P-131). Nothing runs until the result is ranged over; a nil iterator stays nil.
+func SeqPtrs[T any](seq iter.Seq[T]) iter.Seq[*T] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func(*T) bool) {
+		seq(func(v T) bool { return yield(&v) })
+	}
+}
+
+// SeqDerefs is a Kotlin `Sequence<T>` of struct pointers as the Go `iter.Seq[T]` of values that a Go function takes, the inverse of SeqPtrs (P-131). A nil element is the zero value.
+func SeqDerefs[T any](seq iter.Seq[*T]) iter.Seq[T] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func(T) bool) {
+		seq(func(p *T) bool {
+			var v T
+			if p != nil {
+				v = *p
+			}
+			return yield(v)
+		})
+	}
+}
+
+// SeqInt8s is a Go `iter.Seq[[]byte]` as the Kotlin `Sequence<List<Byte>>` (`iter.Seq[[]int8]`), a copy of each element (P-131).
+func SeqInt8s(seq iter.Seq[[]byte]) iter.Seq[[]int8] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func([]int8) bool) {
+		seq(func(b []byte) bool { return yield(Int8s(b)) })
+	}
+}
+
+// SeqBytes is the Kotlin `Sequence<List<Byte>>` as the Go `iter.Seq[[]byte]` that a Go function takes, the inverse of SeqInt8s (P-131).
+func SeqBytes(seq iter.Seq[[]int8]) iter.Seq[[]byte] {
+	if seq == nil {
+		return nil
+	}
+	return func(yield func([]byte) bool) {
+		seq(func(b []int8) bool { return yield(Bytes(b)) })
+	}
+}

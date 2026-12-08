@@ -50,54 +50,40 @@ func main() {
 	fmt.Println(rt.ToString(Pairs([]string{"a", "b", "c"})))
 	_t1 := []int{1, 2, 3, 4, 5}
 //line chunked_lists.kt:30:35
-	var _t2 [][]int
+	result := [][]int{}
 //line chunked_lists.kt:30:35
-	{
+	start := 0
 //line chunked_lists.kt:30:35
-		result := [][]int{}
+	for start < len(_t1) {
 //line chunked_lists.kt:30:35
-		start := 0
+		var _t2 int
 //line chunked_lists.kt:30:35
-		for start < len(_t1) {
+		if start+2 < len(_t1) {
 //line chunked_lists.kt:30:35
-			var _t3 int
+			_t2 = start + 2
+		} else {
 //line chunked_lists.kt:30:35
-			if start+2 < len(_t1) {
-//line chunked_lists.kt:30:35
-				_t3 = start + 2
-			} else {
-//line chunked_lists.kt:30:35
-				_t3 = len(_t1)
-			}
-//line chunked_lists.kt:30:35
-			end := _t3
-//line chunked_lists.kt:30:35
-			result = append(result, slices.Clone(_t1[start:end]))
-//line chunked_lists.kt:30:35
-			start = end
+			_t2 = len(_t1)
 		}
 //line chunked_lists.kt:30:35
-		_t2 = result
+		end := _t2
+//line chunked_lists.kt:30:35
+		result = append(result, slices.Clone(_t1[start:end]))
+//line chunked_lists.kt:30:35
+		start = end
 	}
 //line chunked_lists.kt:30:5
-	fmt.Println(rt.ToString(_t2))
-	_t4 := []int{1, 2, 3, 4}
+	fmt.Println(rt.ToString(result))
+	_t3 := []int{1, 2, 3, 4}
 //line chunked_lists.kt:31:32
-	var _t5 [][]int
+	result_1 := [][]int{}
 //line chunked_lists.kt:31:32
-	{
+	_t4 := len(_t3) - 3 + 1
 //line chunked_lists.kt:31:32
-		result := [][]int{}
+	for start := 0; start < _t4; start++ {
 //line chunked_lists.kt:31:32
-		_t6 := len(_t4) - 3 + 1
-//line chunked_lists.kt:31:32
-		for start := 0; start < _t6; start++ {
-//line chunked_lists.kt:31:32
-			result = append(result, slices.Clone(_t4[start:start+3]))
-		}
-//line chunked_lists.kt:31:32
-		_t5 = result
+		result_1 = append(result_1, slices.Clone(_t3[start:start+3]))
 	}
 //line chunked_lists.kt:31:5
-	fmt.Println(rt.ToString(_t5))
+	fmt.Println(rt.ToString(result_1))
 }

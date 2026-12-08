@@ -22,36 +22,29 @@ func main() {
 //line go_arrays.kt:7:15
 	}()
 	fmt.Println(len(sum))
-	var _t1 []int8
+	var _t1 int
 //line go_arrays.kt:9:17
-	{
+	if 4 < 0 {
 //line go_arrays.kt:9:17
-		var _t2 int
+		_t1 = 0
+	} else if 4 < len(sum) {
 //line go_arrays.kt:9:17
-		if 4 < 0 {
+		_t1 = 4
+	} else {
 //line go_arrays.kt:9:17
-			_t2 = 0
-		} else if 4 < len(sum) {
+		_t1 = len(sum)
+	}
 //line go_arrays.kt:9:17
-			_t2 = 4
-		} else {
+	end := _t1
 //line go_arrays.kt:9:17
-			_t2 = len(sum)
-		}
+	result := make([]int8, 0, end)
 //line go_arrays.kt:9:17
-		end := _t2
+	for i := 0; i < end; i++ {
 //line go_arrays.kt:9:17
-		result := make([]int8, 0, end)
-//line go_arrays.kt:9:17
-		for i := 0; i < end; i++ {
-//line go_arrays.kt:9:17
-			result = append(result, sum[i])
-		}
-//line go_arrays.kt:9:17
-		_t1 = result
+		result = append(result, sum[i])
 	}
 //line go_arrays.kt:9:5
-	fmt.Println(rt.ToString(_t1))
+	fmt.Println(rt.ToString(result))
 //line go_arrays.kt:12:5
 	addr := rt.Ptr(netip.AddrFrom4([4]byte(rt.Bytes([]int8{10, 0, 0, 1}))))
 	fmt.Println(addr.String())

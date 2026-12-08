@@ -70,7 +70,7 @@ object TypeMapper {
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     /**
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
@@ -93,6 +93,7 @@ object TypeMapper {
 
     /** Per run: which type parameters of a declaration are used as `T?` inside another type (see [nullableUses]); a lookup table, never iterated. */
     private val nullableCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
+    private val keyUseCache = ThreadLocal<HashMap<IrTypeParametersContainer, Set<Int>>?>()
 
     /** The type parameter that [type] is (`T`, `T?`, `T & Any`), or null. */
     fun typeParameter(type: IrType): IrTypeParameter? = ((type as? IrSimpleType)?.classifier as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
@@ -191,6 +192,42 @@ object TypeMapper {
         return found
     }
 
+    /**
+     * The indexes of the type parameters of [owner] that its declaration uses as a `Map` key or `Set` element (P-129, Q219): the Go type parameter then has the
+     * constraint `comparable`, and an argument that is a data class or Pair key (stored as a key struct, so not the same Go type as a plain `T`) is reported at the call.
+     */
+    fun keyUses(owner: IrTypeParametersContainer): Set<Int> {
+        if (owner.typeParameters.isEmpty()) return emptySet()
+        val cache = keyUseCache.get()
+        cache?.get(owner)?.let { return it }
+        val found = LinkedHashSet<Int>()
+        fun scan(t: IrType?) {
+            if (t !is IrSimpleType) return
+            val fq = t.classFqName?.asString()
+            if (fq != null && fq.startsWith(COLLECTIONS)) {
+                val name = fq.removePrefix(COLLECTIONS)
+                if (name in MAP_TYPES || name in SET_TYPES) {
+                    val key = (t.arguments.firstOrNull() as? IrTypeProjection)?.type
+                    val tp = (key?.let { (it as? IrSimpleType)?.classifier } as? IrTypeParameterSymbol)?.takeIf { it.isBound }?.owner
+                    if (tp != null && !key.isMarkedNullable()) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
+                }
+            }
+            for (a in t.arguments) if (a is IrTypeProjection) scan(a.type)
+        }
+        (owner as IrElement).acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitValueParameter(declaration: IrValueParameter) { scan(declaration.type); super.visitValueParameter(declaration) }
+            override fun visitVariable(declaration: IrVariable) { scan(declaration.type); super.visitVariable(declaration) }
+            override fun visitField(declaration: IrField) { scan(declaration.type); super.visitField(declaration) }
+            override fun visitFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrFunction) { scan(declaration.returnType); super.visitFunction(declaration) }
+            override fun visitExpression(expression: IrExpression) { scan(expression.type); super.visitExpression(expression) }
+            override fun visitTypeOperator(expression: IrTypeOperatorCall) { scan(expression.typeOperand); super.visitTypeOperator(expression) }
+        }, null)
+        if (owner is IrFunction) { scan(owner.returnType); owner.parameters.forEach { scan(it.type) } }
+        cache?.put(owner, found)
+        return found
+    }
+
     /** True when a value of [type] can be `null` as a Go `nil` once its type parameters are instantiated: a class reference, an interface, `Any`, a box. */
     private fun nilableArgument(type: IrType): Boolean = isTypeParam(type) || isNilable(type) || isBoxed(type)
 
@@ -200,6 +237,14 @@ object TypeMapper {
      */
     fun argumentProblem(tp: IrTypeParameter, arg: IrType): String? {
         val owner = tp.parent as? IrTypeParametersContainer ?: return null
+        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && isHashKey(arg)) {
+            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
+            return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a key that is compared by hashCode / equals is stored in an rt.HashMap / rt.HashSet, a Go map for a plain ${tp.name}, so one Go type could not serve both (P-25, ADR-0043); write the declaration for the concrete key type"
+        }
+        if (owner.typeParameters.indexOf(tp) in keyUses(owner) && (MapKeys.dataKey(arg) != null || MapKeys.tupleKey(arg) != null)) {
+            val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
+            return "type argument ${describe(arg)} for ${tp.name} of $name, which uses it as a map key or set element: a data class or Pair key is a key struct in a Set / Map but `*Point` as a plain ${tp.name}, so one Go type could not serve both (P-129, ADR-0024); use an Int, String, Char, Boolean, enum or value class, or write the declaration for the concrete key type"
+        }
         if (owner.typeParameters.indexOf(tp) !in nullableUses(owner)) return null
         if (nilableArgument(arg)) return null
         val name = (owner as? IrClass)?.name ?: (owner as? IrFunction)?.name
@@ -271,12 +316,14 @@ object TypeMapper {
         val saved = classNames.get()
         val savedParams = typeParamNames.get()
         val savedCache = nullableCache.get()
+        val savedKeyUses = keyUseCache.get()
         val savedKeys = keyNames.get()
         classNames.set(names)
         typeParamNames.set(typeParams)
         keyNames.set(keys)
         nullableCache.set(HashMap())
-        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyNames.set(savedKeys) }
+        keyUseCache.set(HashMap())
+        try { return body() } finally { classNames.set(saved); typeParamNames.set(savedParams); nullableCache.set(savedCache); keyUseCache.set(savedKeyUses); keyNames.set(savedKeys) }
     }
 
     /** The Go name of the key struct of a data class that is a map or set key (P-18, ADR-0024), set by [withClassNames]. */
@@ -492,6 +539,16 @@ object TypeMapper {
         else -> null
     }
 
+    /** `Comparator<T>` of the stdlib (P-129) is the Go interface `rt.Comparator[T]` (rt/comparator.go); nil is null. */
+    private fun comparatorType(type: IrType): GoType? {
+        if (!isComparator(type) || type !is IrSimpleType) return null
+        val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        return GoType.Named("rt", "Comparator", targs)
+    }
+
+    /** True for `kotlin.Comparator`, nullable or not. */
+    fun isComparator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Comparator"
+
     /** True for `kotlin.collections.Iterator` (S3-19), nullable or not: the Go interface `rt.Iterator`. */
     fun isIterator(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Iterator" 
 
@@ -545,6 +602,13 @@ object TypeMapper {
         return GoType.Named("rt", "Entry", targs)
     }
 
+    /** `IndexedValue<T>` is the Go struct value `rt.IndexedValue[T]` (P-129, Q435): what `xs.withIndex()` of a list yields; a nullable one has no mapping. */
+    private fun indexedValueType(type: IrType): GoType? {
+        if (type !is IrSimpleType || type.classFqName?.asString() != "kotlin.collections.IndexedValue" || type.isMarkedNullable()) return null
+        val targs = type.arguments.map { a -> typeArgument((a as? IrTypeProjection)?.type ?: return null) ?: return null }
+        return GoType.Named("rt", "IndexedValue", targs)
+    }
+
     /** True for `kotlin.collections.Map.Entry`, nullable or not. */
     fun isEntry(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.collections.Map.Entry"
 
@@ -581,7 +645,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
@@ -644,6 +708,13 @@ object TypeMapper {
         return when {
             name in SLICE_TYPES && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Slice(it) }
             name == "MutableList" && args.size == 1 -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Slice(it)) }
+            // a key that a Go map cannot compare is stored by hash code and equals (P-25, ADR-0043)
+            name in SET_TYPES && args.size == 1 && args[0]?.let(::isHashKey) == true -> args[0]?.let(::map)?.let { GoType.Pointer(GoType.Named("rt", "HashSet", listOf(it))) }
+            name in MAP_TYPES && args.size == 2 && args[0]?.let(::isHashKey) == true -> {
+                val k = args[0]?.let(::map) ?: return null
+                val v = args[1]?.let(::map) ?: return null
+                GoType.Pointer(GoType.Named("rt", "HashMap", listOf(k, v)))
+            }
             name in SET_TYPES && args.size == 1 -> args[0]?.let(::keyGoType)?.let { GoType.Map(it, GoType.Struct()) }
             name in MAP_TYPES && args.size == 2 -> {
                 val k = args[0]?.let(::keyGoType) ?: return null
@@ -669,6 +740,38 @@ object TypeMapper {
         if (MapKeys.dataKey(key) == null) return map(key)
         val c = (key as IrSimpleType).classOrNull!!.owner
         return keyNames.get()?.invoke(c)?.let { QualifiedName.type(it) }
+    }
+
+    /**
+     * True when [key], a key of a `Map` / `Set` that is no plain Go key, no data class key struct and no identity class, is stored by `HashCode` / `Equals` in
+     * an `rt.HashMap` / `rt.HashSet` (P-25, ADR-0043): a `List` (compared by its elements), a `Float` / `Double` (compared by bits), a `Pair` / `Triple` with
+     * any component, a class of the program (own `equals`, a data class with a List / Double / nullable field, an open class or interface). A nullable key, an
+     * array, a `Set` / `Map` and a value class over a type that is no key stay reported.
+     */
+    fun isHashKey(key: IrType): Boolean {
+        if (key.isMarkedNullable() || isTypeParam(key)) return false
+        val fq = fqName(key)
+        if (fq != null && fq in KEY_TYPES) return false
+        if (isEnum(key) || MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null || identityKey(key)) return false
+        if (fq == "kotlin.Float" || fq == "kotlin.Double") return true
+        if (fq != null && fq.startsWith(COLLECTIONS) && fq.removePrefix(COLLECTIONS) in SLICE_TYPES) return true
+        if (isTuple(key)) return true
+        val c = userClass(key) ?: return false
+        if (c.isValue) return userClass(key)?.declarations?.filterIsInstance<IrProperty>()?.any { p -> p.backingField?.type?.let { isHashKey(it) } == true } == true
+        return true
+    }
+
+    /** True for a `Set` / `Map` (nullable or not) that is an `rt.HashSet` / `rt.HashMap` (P-25). */
+    fun isHashed(type: IrType): Boolean = hashedKey(type) != null
+
+    /** The key type of a `Set` / `Map` (nullable or not) that is stored in an `rt.HashSet` / `rt.HashMap` (P-25), else null. */
+    fun hashedKey(type: IrType): IrType? {
+        val t = if (type.isMarkedNullable()) type.makeNotNull() else type
+        val fq = fqName(t) ?: return null
+        if (!fq.startsWith(COLLECTIONS)) return null
+        val name = fq.removePrefix(COLLECTIONS)
+        if (name !in MAP_TYPES && name !in SET_TYPES) return null
+        return ((t as IrSimpleType).arguments.firstOrNull() as? IrTypeProjection)?.type?.takeIf(::isHashKey)
     }
 
     /** True when [key] is a data class that is stored as its key struct in a `Map` / `Set` (P-18). */
@@ -702,11 +805,14 @@ object TypeMapper {
         val kfq = fqName(key)
         if (kfq != null && kfq in KEY_TYPES) return null
         if (isEnum(key)) return null // an enum is an int: equality is identity, as in Kotlin
+        // a type parameter is a `comparable` Go type parameter (P-129, Q219, [keyUses]); a call whose argument is a key struct is reported there
+        if (isTypeParam(key) && !key.isMarkedNullable()) return null
         // a value class over a key type is that Go type named (S3-14): its Go equality is Kotlin's
         userClass(key)?.takeIf { it.isValue }?.let { c -> if (c.declarations.filterIsInstance<IrProperty>().any { p -> p.backingField?.type?.let { fqName(it) in KEY_TYPES } == true }) return null }
         // a data class of comparable fields is stored as its key struct (P-18, ADR-0024)
         if (MapKeys.dataKey(key) != null || MapKeys.tupleKey(key) != null) return null
         if (identityKey(key)) return null
+        if (isHashKey(key)) return null // stored by hashCode / equals (P-25)
         val what = if (name in SET_TYPES) "set element" else "map key"
         val alternatives = "use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)"
         val c = (key as? IrSimpleType)?.classOrNull?.takeIf { it.isBound }?.owner
@@ -715,7 +821,6 @@ object TypeMapper {
             c != null && c.isData -> "the data class ${c.name} cannot be a key: ${MapKeys.problem(c) ?: "it is not a user class"}"
             c != null && userClass(key) != null && c.declarations.any { it is IrSimpleFunction && !it.isFakeOverride && (it.name.asString() == "equals" || it.name.asString() == "hashCode") } -> "the class ${c.name} declares its own equals / hashCode, which a Go map cannot call"
             c != null && userClass(key) != null -> "the class ${c.name} is open, abstract, sealed or an interface, so a subclass may define equals"
-            isTypeParam(key) -> "a type parameter is no key: a data class or Pair key is a key struct in a Set / Map but `*Point` as a plain ${describe(key)}, so one Go type could not serve both; write the declaration for the concrete key type"
             isTuple(key) -> "a Pair or Triple key needs components that are Int, String, Char, Boolean, enums or value classes (no Float / Double, nullable or class component)"
             kfq == "kotlin.Float" || kfq == "kotlin.Double" -> "Go's == and Kotlin's equals differ for NaN and -0.0"
             isMutableList(key) || isSliceView(key) || isSet(key) || isCollection(key) -> "a collection compares by structure in Kotlin, by identity or not at all in Go"

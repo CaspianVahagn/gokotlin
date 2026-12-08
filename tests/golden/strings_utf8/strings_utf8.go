@@ -25,22 +25,15 @@ func main() {
 	fmt.Println(string(strutil.CharAt(s, 1)))
 	fmt.Println(s[0:1])
 	fmt.Println(strings.IndexRune(s, 'l'))
-	var _t1 string
+	result := ""
 //line strings_utf8.kt:12:15
-	{
+	for _, c_1 := range s {
 //line strings_utf8.kt:12:15
-		result := ""
-//line strings_utf8.kt:12:15
-		for _, c_1 := range s {
-//line strings_utf8.kt:12:15
-			result = string(c_1) + result
-		}
-//line strings_utf8.kt:12:15
-		_t1 = result
+		result = string(c_1) + result
 	}
 //line strings_utf8.kt:12:5
-	fmt.Println(_t1)
-	var _t2 rune
+	fmt.Println(result)
+	var _t1 rune
 //line strings_utf8.kt:13:15
 loop:
 //line strings_utf8.kt:13:15
@@ -48,7 +41,7 @@ loop:
 //line strings_utf8.kt:13:15
 		for _, c_2 := range s {
 //line strings_utf8.kt:13:15
-			_t2 = c_2
+			_t1 = c_2
 //line strings_utf8.kt:13:15
 			break loop
 		}
@@ -56,27 +49,20 @@ loop:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
 //line strings_utf8.kt:13:5
-	fmt.Println(string(_t2))
-	var _t3 rune
+	fmt.Println(string(_t1))
+	if len(s) == 0 {
 //line strings_utf8.kt:14:15
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
+	}
 //line strings_utf8.kt:14:15
-		if len(s) == 0 {
+	result_1 := ' '
 //line strings_utf8.kt:14:15
-			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
-		}
+	for _, c_3 := range s {
 //line strings_utf8.kt:14:15
-		result := ' '
-//line strings_utf8.kt:14:15
-		for _, c_3 := range s {
-//line strings_utf8.kt:14:15
-			result = c_3
-		}
-//line strings_utf8.kt:14:15
-		_t3 = result
+		result_1 = c_3
 	}
 //line strings_utf8.kt:14:5
-	fmt.Println(string(_t3))
+	fmt.Println(string(result_1))
 	count := 0
 	for range s {
 		count += 1

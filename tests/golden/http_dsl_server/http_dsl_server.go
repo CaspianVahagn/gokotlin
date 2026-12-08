@@ -19,98 +19,90 @@ import (
 //line http_dsl_server.kt:10:1
 func Configured() *http.Server {
 //line http_dsl_server.kt:10:28
-	var _t1 *http.Server
+	_this_server_1 := &http.Server{}
 //line http_dsl_server.kt:10:28
+	_this_server_1.Addr = ":9090"
+	_this_server_1.Addr = ":9091"
 	{
-//line http_dsl_server.kt:10:28
-		_this_server := &http.Server{}
-//line http_dsl_server.kt:10:28
-		_this_server.Addr = ":9090"
-		_this_server.Addr = ":9091"
-		{
 //line http_dsl_server.kt:12:5
-			_this_routes := http.NewServeMux()
+		_this_routes := http.NewServeMux()
 //line http_dsl_server.kt:12:14
-			_this_routes.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
+		_this_routes.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl_server.kt:12:39
-				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl_server.kt:12:39
-				w.WriteHeader(200)
+			w.WriteHeader(200)
 //line http_dsl_server.kt:12:39
-				rt.Must(io.WriteString(w, "pong"))
-			})
+			rt.Must(io.WriteString(w, "pong"))
+		})
 //line http_dsl_server.kt:12:5
-			_this_server.Handler = _this_routes
-		}
-//line http_dsl_server.kt:13:5
-		_this_server.DisableGeneralOptionsHandler = true
-		{
-//line http_dsl_server.kt:14:5
-			_this_tlsConfig := &tls.Config{}
-			_this_tlsConfig.MinVersion = uint16(771)
-			_this_tlsConfig.MaxVersion = uint16(772)
-			_this_tlsConfig.ServerName = "example.com"
-			_this_tlsConfig.NextProtos = []string{"h2", "http/1.1"}
-//line http_dsl_server.kt:14:5
-			_this_server.TLSConfig = _this_tlsConfig
-		}
-//line http_dsl_server.kt:20:5
-		_this_server.ReadTimeout = time.Second * 5
-		_this_server.ReadHeaderTimeout = time.Second * 2
-		_this_server.WriteTimeout = time.Second * 10
-		_this_server.IdleTimeout = time.Minute * 1
-		_this_server.MaxHeaderBytes = 1 << 20
-		_this_server.MaxHeaderValueCount = 50
-		_this_server.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){"custom": func(_ *http.Server, _ *tls.Conn, _ http.Handler) {
-//line http_dsl_server.kt:26:81
-			fmt.Println("custom protocol")
-		}}
-//line http_dsl_server.kt:27:5
-		_this_server.ConnState = func(conn net.Conn, state http.ConnState) {
-//line http_dsl_server.kt:27:34
-			fmt.Println("conn " + rt.NotNil(conn.RemoteAddr()).Network() + " " + strconv.FormatBool(state == http.StateNew))
-		}
-//line http_dsl_server.kt:28:5
-		_this_server.ErrorLog = log.New(io.Discard, "http: ", 0)
-		_this_server.BaseContext = func(_ net.Listener) context.Context {
-//line http_dsl_server.kt:29:38
-			return context.Background()
-		}
-//line http_dsl_server.kt:30:5
-		_this_server.ConnContext = func(ctx context.Context, _ net.Conn) context.Context {
-//line http_dsl_server.kt:30:34
-			return ctx
-		}
-//line http_dsl_server.kt:31:5
-		{
-//line http_dsl_server.kt:31:5
-			_this_http2 := &http.HTTP2Config{}
-			_this_http2.MaxConcurrentStreams = 250
-			_this_http2.MaxReadFrameSize = 1 << 15
-			_this_http2.SendPingTimeout = time.Second * 15
-			_this_http2.PingTimeout = time.Millisecond * 500
-			_this_http2.WriteByteTimeout = time.Second * 2
-			_this_http2.PermitProhibitedCipherSuites = false
-//line http_dsl_server.kt:31:5
-			_this_server.HTTP2 = _this_http2
-		}
-//line http_dsl_server.kt:39:5
-		{
-//line http_dsl_server.kt:39:5
-			_this_protocols := &http.Protocols{}
-			_this_protocols.SetHTTP1(true)
-			_this_protocols.SetHTTP2(true)
-			_this_protocols.SetUnencryptedHTTP2(false)
-//line http_dsl_server.kt:39:5
-			_this_server.Protocols = _this_protocols
-		}
-//line http_dsl_server.kt:44:5
-		_this_server.DisableClientPriority = true
-//line http_dsl_server.kt:10:28
-		_t1 = _this_server
+		_this_server_1.Handler = _this_routes
 	}
-//line http_dsl_server.kt:45:2
-	return _t1
+//line http_dsl_server.kt:13:5
+	_this_server_1.DisableGeneralOptionsHandler = true
+	{
+//line http_dsl_server.kt:14:5
+		_this_tlsConfig := &tls.Config{}
+		_this_tlsConfig.MinVersion = 771
+		_this_tlsConfig.MaxVersion = 772
+		_this_tlsConfig.ServerName = "example.com"
+		_this_tlsConfig.NextProtos = []string{"h2", "http/1.1"}
+//line http_dsl_server.kt:14:5
+		_this_server_1.TLSConfig = _this_tlsConfig
+	}
+//line http_dsl_server.kt:20:5
+	_this_server_1.ReadTimeout = time.Second * 5
+	_this_server_1.ReadHeaderTimeout = time.Second * 2
+	_this_server_1.WriteTimeout = time.Second * 10
+	_this_server_1.IdleTimeout = time.Minute * 1
+	_this_server_1.MaxHeaderBytes = 1 << 20
+	_this_server_1.MaxHeaderValueCount = 50
+	_this_server_1.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){"custom": func(_ *http.Server, _ *tls.Conn, _ http.Handler) {
+//line http_dsl_server.kt:26:81
+		fmt.Println("custom protocol")
+	}}
+//line http_dsl_server.kt:27:5
+	_this_server_1.ConnState = func(conn net.Conn, state http.ConnState) {
+//line http_dsl_server.kt:27:34
+		fmt.Println("conn " + rt.NotNil(conn.RemoteAddr()).Network() + " " + strconv.FormatBool(state == http.StateNew))
+	}
+//line http_dsl_server.kt:28:5
+	_this_server_1.ErrorLog = log.New(io.Discard, "http: ", 0)
+	_this_server_1.BaseContext = func(_ net.Listener) context.Context {
+//line http_dsl_server.kt:29:38
+		return context.Background()
+	}
+//line http_dsl_server.kt:30:5
+	_this_server_1.ConnContext = func(ctx context.Context, _ net.Conn) context.Context {
+//line http_dsl_server.kt:30:34
+		return ctx
+	}
+//line http_dsl_server.kt:31:5
+	{
+//line http_dsl_server.kt:31:5
+		_this_http2 := &http.HTTP2Config{}
+		_this_http2.MaxConcurrentStreams = 250
+		_this_http2.MaxReadFrameSize = 1 << 15
+		_this_http2.SendPingTimeout = time.Second * 15
+		_this_http2.PingTimeout = time.Millisecond * 500
+		_this_http2.WriteByteTimeout = time.Second * 2
+		_this_http2.PermitProhibitedCipherSuites = false
+//line http_dsl_server.kt:31:5
+		_this_server_1.HTTP2 = _this_http2
+	}
+//line http_dsl_server.kt:39:5
+	{
+//line http_dsl_server.kt:39:5
+		_this_protocols := &http.Protocols{}
+		_this_protocols.SetHTTP1(true)
+		_this_protocols.SetHTTP2(true)
+		_this_protocols.SetUnencryptedHTTP2(false)
+//line http_dsl_server.kt:39:5
+		_this_server_1.Protocols = _this_protocols
+	}
+//line http_dsl_server.kt:44:5
+	_this_server_1.DisableClientPriority = true
+	return _this_server_1
 }
 
 //line http_dsl_server.kt:47:1

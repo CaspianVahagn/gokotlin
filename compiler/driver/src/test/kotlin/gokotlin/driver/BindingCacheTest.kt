@@ -146,6 +146,61 @@ class BindingCacheTest {
     }
 
     @Test
+    fun `an upgraded gokt-bind does not read the entries of the old one (P-132, Q204)`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val script = fakeBind(dir, counter)
+        val mod = module(dir)
+        val cacheRoot = dir.resolve("cache")
+        val logs = ArrayList<String>()
+        fun cache() = BindingCache(cacheRoot, BindRunner(script), { "go1.27.2" }, log = logs::add)
+
+        cache().bind(mod, listOf("encoding/json"))
+        cache().bind(mod, listOf("encoding/json"))
+        assertEquals(1, calls(counter), "the same binary hits")
+
+        // the upgrade: another binary at the same path
+        Files.writeString(script, Files.readString(script) + "# gokt-bind 0.2.1\n")
+        logs.clear()
+        cache().bind(mod, listOf("encoding/json"))
+        assertEquals(2, calls(counter), "another gokt-bind must miss")
+        assertEquals(listOf("bind cache miss encoding/json"), logs)
+        cache().bind(mod, listOf("encoding/json"))
+        assertEquals(2, calls(counter), "and the new one then hits")
+    }
+
+    @Test
+    fun `a go_mod that the bind rewrites is reported and the next build hits (P-132, Q422)`(@TempDir dir: Path) {
+        val counter = dir.resolve("calls")
+        val script = dir.resolve("bin").also { Files.createDirectories(it) }.resolve("gokt-bind")
+        Files.writeString(script, """
+            |#!/bin/sh
+            |echo call >> '$counter'
+            |out=""; mod=""
+            |while [ $# -gt 0 ]; do
+            |  case "$1" in
+            |    -dir) mod="$2"; shift ;;
+            |    -out) out="$2"; shift ;;
+            |    -*) ;;
+            |    *) printf '{"schemaVersion":1,"package":"%s"}\n' "$1" > "${'$'}out/$(echo "$1" | tr / _).json" ;;
+            |  esac
+            |  shift
+            |done
+            |grep -q pinned "${'$'}mod/go.mod" || printf 'require example.com/pinned v1.0.0\n' >> "${'$'}mod/go.mod"
+            |""".trimMargin())
+        script.toFile().setExecutable(true)
+        val mod = module(dir)
+        val logs = ArrayList<String>()
+        val cache = BindingCache(dir.resolve("cache"), BindRunner(script), { "go1.27.2" }, log = logs::add)
+
+        cache.bind(mod, listOf("encoding/json"))
+        assertTrue(logs.any { it.startsWith("go.mod was rewritten") }, logs.toString())
+        logs.clear()
+        cache.bind(mod, listOf("encoding/json"))
+        assertEquals(1, calls(counter), "the key of the rewritten go.mod hits")
+        assertEquals(listOf("bind cache hit encoding/json"), logs)
+    }
+
+    @Test
     fun `failing bind leaves no cache entry and surfaces stderr`(@TempDir dir: Path) {
         val counter = dir.resolve("calls")
         val stderr = "go: no required module provides package example.com/missing"

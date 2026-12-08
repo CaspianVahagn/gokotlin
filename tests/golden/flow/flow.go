@@ -58,36 +58,22 @@ func Operators(ctx context.Context) {
 	}), 1)
 //line flow.kt:20:5
 	fmt.Println("built, nothing has run")
-	var _t4 []int
+	result := []int{}
 //line flow.kt:21:19
-	{
+	chain(ctx, func(ctx context.Context, value int) {
 //line flow.kt:21:19
-		result := []int{}
-//line flow.kt:21:19
-		chain(ctx, func(ctx context.Context, value int) {
-//line flow.kt:21:19
-			result = append(result, value)
-		})
-//line flow.kt:21:19
-		_t4 = result
-	}
+		result = append(result, value)
+	})
 //line flow.kt:21:5
-	fmt.Println(rt.ToString(_t4))
-	var _t5 int
+	fmt.Println(rt.ToString(result))
+	n := 0
 //line flow.kt:22:28
-	{
+	chain(ctx, func(ctx context.Context, it int) {
 //line flow.kt:22:28
-		n := 0
-//line flow.kt:22:28
-		chain(ctx, func(ctx context.Context, it int) {
-//line flow.kt:22:28
-			n++
-		})
-//line flow.kt:22:28
-		_t5 = n
-	}
+		n++
+	})
 //line flow.kt:22:5
-	fmt.Println("count " + strconv.Itoa(_t5))
+	fmt.Println("count " + strconv.Itoa(n))
 }
 
 //line flow.kt:25:9
@@ -129,46 +115,32 @@ func TakeStops(ctx context.Context) {
 	})
 	_t1 := rt.FlowTake(producer, 3)
 //line flow.kt:48:30
-	var _t2 []int
+	result := []int{}
 //line flow.kt:48:30
-	{
+	_t1(ctx, func(ctx context.Context, value int) {
 //line flow.kt:48:30
-		result := []int{}
-//line flow.kt:48:30
-		_t1(ctx, func(ctx context.Context, value int) {
-//line flow.kt:48:30
-			result = append(result, value)
-		})
-//line flow.kt:48:30
-		_t2 = result
-	}
+		result = append(result, value)
+	})
 //line flow.kt:48:5
-	fmt.Println(rt.ToString(_t2))
-	_t3 := rt.FlowTake(rt.FlowTake(producer, 2), 5)
+	fmt.Println(rt.ToString(result))
+	_t2 := rt.FlowTake(rt.FlowTake(producer, 2), 5)
 //line flow.kt:49:54
-	_t4 := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
+	_t3 := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
 //line flow.kt:49:38
-		_t3(ctx, func(ctx context.Context, value int) {
+		_t2(ctx, func(ctx context.Context, value int) {
 //line flow.kt:49:38
 			this(ctx, value*value)
 		})
 	})
 //line flow.kt:49:54
-	var _t5 []int
+	result_1 := []int{}
 //line flow.kt:49:54
-	{
+	_t3(ctx, func(ctx context.Context, value int) {
 //line flow.kt:49:54
-		result := []int{}
-//line flow.kt:49:54
-		_t4(ctx, func(ctx context.Context, value int) {
-//line flow.kt:49:54
-			result = append(result, value)
-		})
-//line flow.kt:49:54
-		_t5 = result
-	}
+		result_1 = append(result_1, value)
+	})
 //line flow.kt:49:5
-	fmt.Println(rt.ToString(_t5))
+	fmt.Println(rt.ToString(result_1))
 	fmt.Println("first " + strconv.Itoa(rt.FlowFirst(ctx, producer)))
 }
 
@@ -195,21 +167,14 @@ func Transforms(ctx context.Context) {
 		})
 	})
 //line flow.kt:58:15
-	var _t3 []string
+	result := []string{}
 //line flow.kt:58:15
-	{
+	f(ctx, func(ctx context.Context, value string) {
 //line flow.kt:58:15
-		result := []string{}
-//line flow.kt:58:15
-		f(ctx, func(ctx context.Context, value string) {
-//line flow.kt:58:15
-			result = append(result, value)
-		})
-//line flow.kt:58:15
-		_t3 = result
-	}
+		result = append(result, value)
+	})
 //line flow.kt:58:5
-	fmt.Println(rt.ToString(_t3))
+	fmt.Println(rt.ToString(result))
 }
 
 //line flow.kt:62:9

@@ -280,7 +280,14 @@ class TypeMapper(
     private fun named(t: TypeRef): String {
         if (t.pkg.isEmpty()) return if (t.name == "error") "error" else ""
         // P-80: `Sequence<V>` is the Go `iter.Seq[V]` itself (no conversion) when the element needs none; `iter.Seq2[K, V]` is converted to and from `iter.Seq[*rt.Pair[K, V]]` (`seq2`)
-        if (isIterator(t)) return if (t.args.any { conv(it).isNotEmpty() }) "!" else if (t.name == "Seq2") "seq2" else ""
+        if (isIterator(t)) return when {
+            // P-131 (Q418): an iterator of structs by value / of byte slices converts each element (`rt.SeqPtrs` / `rt.SeqInt8s`); a Seq2 with converted elements stays reported
+            t.name == "Seq" && conv(t.args[0]) == "val" -> "seqvals"
+            t.name == "Seq" && conv(t.args[0]) == "bytes" -> "seqbytes"
+            t.args.any { conv(it).isNotEmpty() } -> "!"
+            t.name == "Seq2" -> "seq2"
+            else -> ""
+        }
         // P-108: a generic struct by value (`Option[T]`) is held as a pointer like any struct (`val`); a generic interface (`Accessor[T]`) is the interface itself
         if (t.args.isNotEmpty()) return if (plainArguments(t)) index.type(t.pkg, t.name)?.let { d -> if (d.kind == "struct") "val" else if (d.kind == "interface") "" else null } ?: "!" else "!"
         // P-47: a type of a package that is not bound (it is not reached by the transitive binding either): `!?pkg.Name` names it in the diagnostic

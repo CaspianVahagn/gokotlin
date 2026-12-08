@@ -42,15 +42,15 @@ func main() {
 //line suspend_main.kt:15:5
 			defer func() {
 //line suspend_main.kt:15:5
-				if _t3 := recover(); _t3 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line suspend_main.kt:15:5
-					switch e := rt.ToThrowable(_t3).(type) {
+					switch e := rt.ToThrowable(_t2).(type) {
 					case rt.IllegalArgumentException:
 //line suspend_main.kt:18:9
 						fmt.Println("caught " + rt.Str(e.Message()))
 					default:
 //line suspend_main.kt:15:5
-						panic(_t3)
+						panic(_t2)
 					}
 				}
 //line suspend_main.kt:15:5
@@ -61,21 +61,14 @@ func main() {
 //line suspend_main.kt:21:33
 		_t1 := []int{1, 2, 3}
 //line suspend_main.kt:21:33
-		var _t2 []string
+		result := make([]string, 0, len(_t1))
 //line suspend_main.kt:21:33
-		{
+		for _, it := range _t1 {
 //line suspend_main.kt:21:33
-			result := make([]string, 0, len(_t1))
-//line suspend_main.kt:21:33
-			for _, it := range _t1 {
-//line suspend_main.kt:21:33
-				result = append(result, Fetch(ctx, it))
-			}
-//line suspend_main.kt:21:33
-			_t2 = result
+			result = append(result, Fetch(ctx, it))
 		}
 //line suspend_main.kt:21:5
-		items := _t2
+		items := result
 		fmt.Println(rt.ToString(items))
 		fmt.Println(Total(ctx, []int{10, 20}))
 		if len(items) == 3 {

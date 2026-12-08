@@ -353,42 +353,28 @@ func main() {
 	fmt.Println(PlainA)
 	_t1 := PlainEntries
 //line enums.kt:75:27
-	var _t2 []string
+	result := make([]string, 0, len(_t1))
 //line enums.kt:75:27
-	{
+	for _, it := range _t1 {
 //line enums.kt:75:27
-		result := make([]string, 0, len(_t1))
-//line enums.kt:75:27
-		for _, it := range _t1 {
-//line enums.kt:75:27
-			result = append(result, it.String())
-		}
-//line enums.kt:75:27
-		_t2 = result
+		result = append(result, it.String())
 	}
 //line enums.kt:75:43
-	var _t4 string
+	result_1 := ""
 //line enums.kt:75:43
-	{
+	_t2 := len(result)
 //line enums.kt:75:43
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line enums.kt:75:43
-		_t5 := len(_t2)
+		if i > 0 {
 //line enums.kt:75:43
-		for i := 0; i < _t5; i++ {
-//line enums.kt:75:43
-			if i > 0 {
-//line enums.kt:75:43
-				result += ","
-			}
-//line enums.kt:75:43
-			result += _t2[i]
+			result_1 += ","
 		}
 //line enums.kt:75:43
-		_t4 = result
+		result_1 += result[i]
 	}
 //line enums.kt:75:5
-	fmt.Println(_t4)
+	fmt.Println(result_1)
 //line enums.kt:77:5
 	var d Describe = DirSouth
 	fmt.Println(d.Describe())

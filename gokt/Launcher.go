@@ -60,52 +60,45 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 			l.usageError(c, "unexpected argument '"+a+"' for gokt "+c.Name)
 			return nil
 		}
+		text := a
+//line src/main/kotlin/Launcher.kt:33:26
+		index := strings.Index(text, "=")
+//line src/main/kotlin/Launcher.kt:33:26
 		var _t2 string
 //line src/main/kotlin/Launcher.kt:33:26
-		{
+		if index < 0 {
 //line src/main/kotlin/Launcher.kt:33:26
-			text := a
+			_t2 = a
+		} else {
 //line src/main/kotlin/Launcher.kt:33:26
-			index := strings.Index(text, "=")
-//line src/main/kotlin/Launcher.kt:33:26
-			var _t3 string
-//line src/main/kotlin/Launcher.kt:33:26
-			if index < 0 {
-//line src/main/kotlin/Launcher.kt:33:26
-				_t3 = a
-			} else {
-//line src/main/kotlin/Launcher.kt:33:26
-				_t3 = text[0:index]
-			}
-//line src/main/kotlin/Launcher.kt:33:26
-			_t2 = _t3
+			_t2 = text[0:index]
 		}
 //line src/main/kotlin/Launcher.kt:33:13
 		name := _t2
-		_t4 := c.Flags
+		_t3 := c.Flags
 //line src/main/kotlin/Launcher.kt:34:32
-		var _t5 *Flag
+		var _t4 *Flag
 //line src/main/kotlin/Launcher.kt:34:32
 	loop:
 //line src/main/kotlin/Launcher.kt:34:32
 		for {
 //line src/main/kotlin/Launcher.kt:34:32
-			for _, it := range _t4 {
+			for _, it := range _t3 {
 //line src/main/kotlin/Launcher.kt:34:32
 				if it.Name == name {
 //line src/main/kotlin/Launcher.kt:34:32
-					_t5 = it
+					_t4 = it
 //line src/main/kotlin/Launcher.kt:34:32
 					break loop
 				}
 			}
 //line src/main/kotlin/Launcher.kt:34:32
-			_t5 = nil
+			_t4 = nil
 //line src/main/kotlin/Launcher.kt:34:32
 			break
 		}
 //line src/main/kotlin/Launcher.kt:34:13
-		flag := _t5
+		flag := _t4
 		if flag == nil {
 			l.usageError(c, "unknown option '"+a+"' for gokt "+c.Name)
 			return nil
@@ -117,48 +110,41 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 			}
 			found[name] = ""
 		} else if strings.Contains(a, "=") {
-			var _t6 string
+			text_1 := a
 //line src/main/kotlin/Launcher.kt:46:33
-			{
+			index_1 := strings.Index(text_1, "=")
 //line src/main/kotlin/Launcher.kt:46:33
-				text := a
+			var _t5 string
 //line src/main/kotlin/Launcher.kt:46:33
-				index := strings.Index(text, "=")
+			if index_1 < 0 {
 //line src/main/kotlin/Launcher.kt:46:33
-				var _t7 string
+				_t5 = a
+			} else {
 //line src/main/kotlin/Launcher.kt:46:33
-				if index < 0 {
-//line src/main/kotlin/Launcher.kt:46:33
-					_t7 = a
-				} else {
-//line src/main/kotlin/Launcher.kt:46:33
-					_t7 = text[index+len("="):]
-				}
-//line src/main/kotlin/Launcher.kt:46:33
-				_t6 = _t7
+				_t5 = text_1[index_1+len("="):]
 			}
 //line src/main/kotlin/Launcher.kt:46:17
-			found[name] = _t6
+			found[name] = _t5
 		} else {
-			_t8 := i
+			_t6 := i
 //line src/main/kotlin/Launcher.kt:48:30
-			var _t9 *string
+			var _t7 *string
 //line src/main/kotlin/Launcher.kt:48:30
 			for {
 //line src/main/kotlin/Launcher.kt:48:30
-				if _t8 < 0 || _t8 >= len(args) {
+				if _t6 < 0 || _t6 >= len(args) {
 //line src/main/kotlin/Launcher.kt:48:30
-					_t9 = nil
+					_t7 = nil
 //line src/main/kotlin/Launcher.kt:48:30
 					break
 				}
 //line src/main/kotlin/Launcher.kt:48:30
-				_t9 = rt.Ptr(args[_t8])
+				_t7 = rt.Ptr(args[_t6])
 //line src/main/kotlin/Launcher.kt:48:30
 				break
 			}
 //line src/main/kotlin/Launcher.kt:48:17
-			v := _t9
+			v := _t7
 			if v == nil || strings.HasPrefix(*v, "--") {
 				l.usageError(c, flag.Name+" needs a value "+*flag.Value)
 				return nil
@@ -361,50 +347,36 @@ func (l *Launcher) runEntry(root string, e *Entry) int {
 //line src/main/kotlin/Launcher.kt:124:115
 		_t3 := strings.Split(strutil.Trim(l.tui.Input("Arguments for gokt "+c.Name+" "+c.Synopsis, "", nil, func(this *tui.InputBuilder) {})), " ")
 //line src/main/kotlin/Launcher.kt:124:115
-		var _t4 []string
+		result := []string{}
 //line src/main/kotlin/Launcher.kt:124:115
-		{
+		for _, it := range _t3 {
 //line src/main/kotlin/Launcher.kt:124:115
-			result := []string{}
+			if len(it) != 0 {
 //line src/main/kotlin/Launcher.kt:124:115
-			for _, it := range _t3 {
-//line src/main/kotlin/Launcher.kt:124:115
-				if len(it) != 0 {
-//line src/main/kotlin/Launcher.kt:124:115
-					result = append(result, it)
-				}
+				result = append(result, it)
 			}
-//line src/main/kotlin/Launcher.kt:124:115
-			_t4 = result
 		}
 //line src/main/kotlin/Launcher.kt:124:34
-		args = _t4
+		args = result
 	}
 //line src/main/kotlin/Launcher.kt:125:24
-	_t5 := []string{c.Name}
+	_t4 := []string{c.Name}
 //line src/main/kotlin/Launcher.kt:125:24
-	_t6 := args
+	_t5 := args
 //line src/main/kotlin/Launcher.kt:125:24
-	var _t7 []string
+	result_1 := make([]string, 0, len(_t4)+len(_t5))
 //line src/main/kotlin/Launcher.kt:125:24
-	{
+	for _, x := range _t4 {
 //line src/main/kotlin/Launcher.kt:125:24
-		result := make([]string, 0, len(_t5)+len(_t6))
+		result_1 = append(result_1, x)
+	}
 //line src/main/kotlin/Launcher.kt:125:24
-		for _, x := range _t5 {
+	for _, x_1 := range _t5 {
 //line src/main/kotlin/Launcher.kt:125:24
-			result = append(result, x)
-		}
-//line src/main/kotlin/Launcher.kt:125:24
-		for _, x_1 := range _t6 {
-//line src/main/kotlin/Launcher.kt:125:24
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/Launcher.kt:125:24
-		_t7 = result
+		result_1 = append(result_1, x_1)
 	}
 //line src/main/kotlin/Launcher.kt:125:9
-	return l.Execute(_t7)
+	return l.Execute(result_1)
 }
 
 //line src/main/kotlin/Launcher.kt:129:13
@@ -581,26 +553,19 @@ func (l *Launcher) Execute(argv []string) int {
 //line src/main/kotlin/Launcher.kt:184:62
 			_t8 := known.Tasks
 //line src/main/kotlin/Launcher.kt:184:62
-			var _t9 bool
+			found := false
 //line src/main/kotlin/Launcher.kt:184:62
-			{
+			for _, it := range _t8 {
 //line src/main/kotlin/Launcher.kt:184:62
-				found := false
+				if rt.EqVal(first, it.Name) {
 //line src/main/kotlin/Launcher.kt:184:62
-				for _, it := range _t8 {
+					found = true
 //line src/main/kotlin/Launcher.kt:184:62
-					if rt.EqVal(first, it.Name) {
-//line src/main/kotlin/Launcher.kt:184:62
-						found = true
-//line src/main/kotlin/Launcher.kt:184:62
-						break
-					}
+					break
 				}
-//line src/main/kotlin/Launcher.kt:184:62
-				_t9 = found
 			}
 //line src/main/kotlin/Launcher.kt:184:62
-			_t7 = _t9
+			_t7 = found
 		} else {
 //line src/main/kotlin/Launcher.kt:184:62
 			_t7 = false
@@ -610,65 +575,51 @@ func (l *Launcher) Execute(argv []string) int {
 			return RunInherited(l.gradlew(*root), argv, GradleEnvironment(l.javaHome(*root)), rt.Ptr(*root))
 		}
 		Note("unknown command '" + *first + "'")
-		_t10 := os.Stderr
+		_t9 := os.Stderr
 //line src/main/kotlin/Launcher.kt:188:28
-		_t11 := CommandTable()
+		_t10 := CommandTable()
 //line src/main/kotlin/Launcher.kt:188:13
-		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t10), _t11.Usage(_t11.Commands)))
+		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t9), _t10.Usage(_t10.Commands)))
 		return 2
 	}
-	var _t12 []string
+	var _t11 int
 //line src/main/kotlin/Launcher.kt:191:25
-	{
+	if 1 < 0 {
 //line src/main/kotlin/Launcher.kt:191:25
-		var _t13 int
+		_t11 = 0
+	} else if 1 < len(argv) {
 //line src/main/kotlin/Launcher.kt:191:25
-		if 1 < 0 {
+		_t11 = 1
+	} else {
 //line src/main/kotlin/Launcher.kt:191:25
-			_t13 = 0
-		} else if 1 < len(argv) {
+		_t11 = len(argv)
+	}
 //line src/main/kotlin/Launcher.kt:191:25
-			_t13 = 1
-		} else {
+	start := _t11
 //line src/main/kotlin/Launcher.kt:191:25
-			_t13 = len(argv)
-		}
+	result := make([]string, 0, len(argv)-start)
 //line src/main/kotlin/Launcher.kt:191:25
-		start := _t13
+	_t12 := len(argv)
 //line src/main/kotlin/Launcher.kt:191:25
-		result := make([]string, 0, len(argv)-start)
+	for i := start; i < _t12; i++ {
 //line src/main/kotlin/Launcher.kt:191:25
-		_t14 := len(argv)
-//line src/main/kotlin/Launcher.kt:191:25
-		for i := start; i < _t14; i++ {
-//line src/main/kotlin/Launcher.kt:191:25
-			result = append(result, argv[i])
-		}
-//line src/main/kotlin/Launcher.kt:191:25
-		_t12 = result
+		result = append(result, argv[i])
 	}
 //line src/main/kotlin/Launcher.kt:191:9
-	rest := _t12
-	var _t15 []string
+	rest := result
+	result_1 := []string{}
 //line src/main/kotlin/Launcher.kt:192:33
-	{
+	for _, it := range rest {
 //line src/main/kotlin/Launcher.kt:192:33
-		result := []string{}
+		if !(it != "--") {
 //line src/main/kotlin/Launcher.kt:192:33
-		for _, it := range rest {
-//line src/main/kotlin/Launcher.kt:192:33
-			if !(it != "--") {
-//line src/main/kotlin/Launcher.kt:192:33
-				break
-			}
-//line src/main/kotlin/Launcher.kt:192:33
-			result = append(result, it)
+			break
 		}
 //line src/main/kotlin/Launcher.kt:192:33
-		_t15 = result
+		result_1 = append(result_1, it)
 	}
 //line src/main/kotlin/Launcher.kt:192:9
-	beforeDashes := _t15
+	beforeDashes := result_1
 	if slices.Contains(beforeDashes, "--help") || slices.Contains(beforeDashes, "-h") {
 		fmt.Print(CommandTable().Help(command))
 		return 0
@@ -682,57 +633,57 @@ func (l *Launcher) Execute(argv []string) int {
 		return RunInit(opts)
 	}
 	if command.Name == "clean" {
-		_t16 := l.parseFlags(command, rest)
+		_t13 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:206:25
-		var _t17 map[string]string
+		var _t14 map[string]string
 //line src/main/kotlin/Launcher.kt:206:25
-		if _t16 == nil {
+		if _t13 == nil {
 //line src/main/kotlin/Launcher.kt:206:54
 			return 2
 		} else {
 //line src/main/kotlin/Launcher.kt:206:25
-			_t17 = _t16
+			_t14 = _t13
 		}
 //line src/main/kotlin/Launcher.kt:206:13
-		flags := _t17
+		flags := _t14
 		return Clean(l.cwd(), rt.HasKey(flags, "--all"))
 	}
 	if command.Name == "doctor" {
-		_t18 := l.parseFlags(command, rest)
+		_t15 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:210:25
-		var _t19 map[string]string
+		var _t16 map[string]string
 //line src/main/kotlin/Launcher.kt:210:25
-		if _t18 == nil {
+		if _t15 == nil {
 //line src/main/kotlin/Launcher.kt:210:54
 			return 2
 		} else {
 //line src/main/kotlin/Launcher.kt:210:25
-			_t19 = _t18
+			_t16 = _t15
 		}
 //line src/main/kotlin/Launcher.kt:210:13
-		flags := _t19
+		flags := _t16
 		return Doctor(l.s, l.cwd(), JdkEnvProcess(l.cwd()), l.tui, rt.HasKey(flags, "--fix"), nil)
 	}
 	if command.Name == "tasks" {
-		_t20 := l.parseFlags(command, rest)
+		_t17 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:214:25
-		var _t21 map[string]string
+		var _t18 map[string]string
 //line src/main/kotlin/Launcher.kt:214:25
-		if _t20 == nil {
+		if _t17 == nil {
 //line src/main/kotlin/Launcher.kt:214:54
 			return 2
 		} else {
 //line src/main/kotlin/Launcher.kt:214:25
-			_t21 = _t20
+			_t18 = _t17
 		}
 //line src/main/kotlin/Launcher.kt:214:13
-		flags := _t21
+		flags := _t18
 		return l.tasksCommand(flags)
 	}
 	if command.Name == "sync" {
-		_t22 := l.parseFlags(command, rest)
+		_t19 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:218:13
-		if _t22 == nil {
+		if _t19 == nil {
 //line src/main/kotlin/Launcher.kt:218:42
 			return 2
 		} else {
@@ -741,62 +692,62 @@ func (l *Launcher) Execute(argv []string) int {
 		return l.syncCommand()
 	}
 	if command.Name == "jdk" {
-		_t23 := l.parseFlags(command, rest)
+		_t20 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:222:25
-		var _t24 map[string]string
+		var _t21 map[string]string
 //line src/main/kotlin/Launcher.kt:222:25
-		if _t23 == nil {
+		if _t20 == nil {
 //line src/main/kotlin/Launcher.kt:222:54
 			return 2
 		} else {
 //line src/main/kotlin/Launcher.kt:222:25
-			_t24 = _t23
+			_t21 = _t20
 		}
 //line src/main/kotlin/Launcher.kt:222:13
-		flags := _t24
+		flags := _t21
 		return JdkCommand(l.s, l.tui, JdkEnvProcess(l.cwd()), flags)
 	}
 	if command.Name == "setup" {
-		_t25 := l.parseFlags(command, rest)
+		_t22 := l.parseFlags(command, rest)
 //line src/main/kotlin/Launcher.kt:226:25
-		var _t26 map[string]string
+		var _t23 map[string]string
 //line src/main/kotlin/Launcher.kt:226:25
-		if _t25 == nil {
+		if _t22 == nil {
 //line src/main/kotlin/Launcher.kt:226:54
 			return 2
 		} else {
 //line src/main/kotlin/Launcher.kt:226:25
-			_t26 = _t25
+			_t23 = _t22
 		}
 //line src/main/kotlin/Launcher.kt:226:13
-		flags := _t26
-		_t27 := l.s
+		flags := _t23
+		_t24 := l.s
 //line src/main/kotlin/Launcher.kt:227:29
-		_t28 := rt.Lookup(flags, "--version")
+		_t25 := rt.Lookup(flags, "--version")
 //line src/main/kotlin/Launcher.kt:227:49
-		var _t29 *string
+		var _t26 *string
 //line src/main/kotlin/Launcher.kt:227:49
-		if _t28 == nil {
+		if _t25 == nil {
 //line src/main/kotlin/Launcher.kt:227:49
-			_t29 = nil
+			_t26 = nil
 		} else {
 //line src/main/kotlin/Launcher.kt:227:49
-			_t30 := *_t28
+			_t27 := *_t25
 //line src/main/kotlin/Launcher.kt:227:55
-			_t29 = rt.Ptr(NormalizeVersion(_t30))
+			_t26 = rt.Ptr(NormalizeVersion(_t27))
 		}
 //line src/main/kotlin/Launcher.kt:227:29
-		var _t32 string
+		var _t29 string
 //line src/main/kotlin/Launcher.kt:227:29
-		if _t29 == nil {
+		if _t26 == nil {
 //line src/main/kotlin/Launcher.kt:227:81
-			_t32 = VersionFor(l.cwd())
+			_t29 = VersionFor(l.cwd())
 		} else {
 //line src/main/kotlin/Launcher.kt:227:29
-			_t32 = *_t29
+			_t29 = *_t26
 		}
 //line src/main/kotlin/Launcher.kt:227:13
-		return Setup(_t27, _t32, l.tui)
+		return Setup(_t24, _t29, l.tui)
 	}
 	if l.tui.Ui.Kind != tui.UiKindPlain && !l.tui.Ui.Yes && (command.Name == "build" || command.Name == "run" || command.Name == "test" || command.Name == "debug") {
 //line src/main/kotlin/Launcher.kt:229:164
@@ -809,25 +760,33 @@ func (l *Launcher) Execute(argv []string) int {
 //line src/main/kotlin/Launcher.kt:235:1
 func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
+//line src/main/kotlin/Launcher.kt:238:9
+	if jdk.Home == JdkHomeIn(DownloadedJdk(s)) && !s.NoDownload {
+		newer := NewerJdkUrl(s)
+		if newer != nil {
+			Note("a newer Temurin " + strconv.Itoa(REQUIRED_JAVA) + " is available (" + JdkArchiveName(*newer) + "): refreshing the downloaded JDK")
+			jdk = DownloadJdk(s)
+		}
+	}
 	fmt.Println("gokt: JDK " + strconv.Itoa(jdk.Major) + " at " + jdk.Home + " (" + jdk.Source + ")")
 	EnsureCompiler(s, version)
 	_t1 := "gokt: compiler " + version + " ready"
-//line src/main/kotlin/Launcher.kt:239:47
+//line src/main/kotlin/Launcher.kt:247:47
 	var _t2 string
-//line src/main/kotlin/Launcher.kt:239:51
+//line src/main/kotlin/Launcher.kt:247:51
 	if s.JvmHome != nil {
-//line src/main/kotlin/Launcher.kt:239:70
+//line src/main/kotlin/Launcher.kt:247:70
 		_t2 = " (GOKT_JVM_HOME)"
 	} else {
-//line src/main/kotlin/Launcher.kt:239:94
+//line src/main/kotlin/Launcher.kt:247:94
 		_t2 = " in " + JarsDir(s, version)
 	}
-//line src/main/kotlin/Launcher.kt:239:5
+//line src/main/kotlin/Launcher.kt:247:5
 	fmt.Println(_t1 + _t2)
 	if len(os.Getenv("GOKT_BIND")) == 0 && len(os.Getenv("GOKT_BIND_DIR")) == 0 && s.JvmHome == nil {
-//line src/main/kotlin/Launcher.kt:240:110
+//line src/main/kotlin/Launcher.kt:248:110
 		fmt.Println("gokt: gokt-bind " + version + " ready at " + EnsureBind(s, version))
 	}
-//line src/main/kotlin/Launcher.kt:241:5
+//line src/main/kotlin/Launcher.kt:249:5
 	return 0
 }

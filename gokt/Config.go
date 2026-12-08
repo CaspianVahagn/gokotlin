@@ -111,28 +111,21 @@ func SetConfigValue(home string, key string, value *string) {
 		_t4 = ""
 	} else {
 //line src/main/kotlin/Config.kt:38:52
-		var _t5 string
+		result := ""
 //line src/main/kotlin/Config.kt:38:52
-		{
+		_t5 := len(out)
 //line src/main/kotlin/Config.kt:38:52
-			result := ""
+		for i := 0; i < _t5; i++ {
 //line src/main/kotlin/Config.kt:38:52
-			_t6 := len(out)
+			if i > 0 {
 //line src/main/kotlin/Config.kt:38:52
-			for i := 0; i < _t6; i++ {
-//line src/main/kotlin/Config.kt:38:52
-				if i > 0 {
-//line src/main/kotlin/Config.kt:38:52
-					result += "\n"
-				}
-//line src/main/kotlin/Config.kt:38:52
-				result += out[i]
+				result += "\n"
 			}
 //line src/main/kotlin/Config.kt:38:52
-			_t5 = result
+			result += out[i]
 		}
 //line src/main/kotlin/Config.kt:38:48
-		_t4 = _t5 + "\n"
+		_t4 = result + "\n"
 	}
 //line src/main/kotlin/Config.kt:38:5
 	WriteText(file, _t4)

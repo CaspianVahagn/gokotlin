@@ -62,15 +62,15 @@ func main() {
 //line ctx_http.kt:37:9
 				defer func() {
 //line ctx_http.kt:37:9
-					if _t4 := recover(); _t4 != nil {
+					if _t3 := recover(); _t3 != nil {
 //line ctx_http.kt:37:9
-						switch e := rt.ToThrowable(_t4).(type) {
+						switch e := rt.ToThrowable(_t3).(type) {
 						case rt.TimeoutCancellationException:
 //line ctx_http.kt:40:13
 							fmt.Println("timeout: " + rt.Str(e.Message()))
 						default:
 //line ctx_http.kt:37:9
-							panic(_t4)
+							panic(_t3)
 						}
 					}
 //line ctx_http.kt:37:9
@@ -92,16 +92,16 @@ func main() {
 //line ctx_http.kt:47:13
 					defer func() {
 //line ctx_http.kt:47:13
-						if _t5 := recover(); _t5 != nil {
+						if _t4 := recover(); _t4 != nil {
 //line ctx_http.kt:47:13
-							switch e := rt.ToThrowable(_t5).(type) {
+							switch e := rt.ToThrowable(_t4).(type) {
 							case rt.GoError:
 //line ctx_http.kt:50:17
 								fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(rt.Deref(e.Message()), "Timed out waiting for 300 ms")))
 								panic(e)
 							default:
 //line ctx_http.kt:47:13
-								panic(_t5)
+								panic(_t4)
 							}
 						}
 //line ctx_http.kt:47:13
@@ -113,23 +113,16 @@ func main() {
 				return _t1
 			}
 //line ctx_http.kt:46:22
+			r_1 := rt.WithTimeoutPair(ctx, 300, _t1)
+//line ctx_http.kt:46:22
 			var _t2 *string
 //line ctx_http.kt:46:22
-			{
+			if r_1.Second {
 //line ctx_http.kt:46:22
-				r_1 := rt.WithTimeoutPair(ctx, 300, _t1)
+				_t2 = rt.Ptr(r_1.First)
+			} else {
 //line ctx_http.kt:46:22
-				var _t3 *string
-//line ctx_http.kt:46:22
-				if r_1.Second {
-//line ctx_http.kt:46:22
-					_t3 = rt.Ptr(r_1.First)
-				} else {
-//line ctx_http.kt:46:22
-					_t3 = nil
-				}
-//line ctx_http.kt:46:22
-				_t2 = _t3
+				_t2 = nil
 			}
 //line ctx_http.kt:46:9
 			inside := _t2

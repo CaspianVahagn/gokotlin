@@ -297,6 +297,28 @@ func describeType(name string, o *types.TypeName, qf types.Qualifier, add func(t
 		sig := m.Type().(*types.Signature)
 		add(name, 3, m.Name(), name+"."+m.Name(), "method ("+types.TypeString(sig.Recv().Type(), qf)+") "+m.Name()+signature(sig, qf))
 	}
+	// the methods a struct gets from its embedded fields (an open class: `Dog` embeds `AnimalBase`) are part of what a consumer can call (Q411): a base that loses one
+	// changes the line of every class that embeds it. They are written like declared methods, sorted among them.
+	if st, ok := named.Underlying().(*types.Struct); ok && hasEmbedded(st) {
+		ms := types.NewMethodSet(types.NewPointer(named))
+		for i := 0; i < ms.Len(); i++ {
+			sel := ms.At(i)
+			m := sel.Obj().(*types.Func)
+			if !m.Exported() || len(sel.Index()) < 2 {
+				continue
+			}
+			add(name, 3, m.Name(), name+"."+m.Name(), "method (*"+name+") "+m.Name()+signature(sel.Type().(*types.Signature), qf))
+		}
+	}
+}
+
+func hasEmbedded(st *types.Struct) bool {
+	for i := 0; i < st.NumFields(); i++ {
+		if st.Field(i).Embedded() {
+			return true
+		}
+	}
+	return false
 }
 
 func aliasParams(o *types.TypeName) *types.TypeParamList {

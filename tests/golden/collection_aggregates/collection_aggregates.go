@@ -15,399 +15,273 @@ func main() {
 	defer rt.Uncaught()
 	xs := []int{1, 2, 3}
 //line collection_aggregates.kt:5:16
-	var _t1 int
+	accumulator := 0
 //line collection_aggregates.kt:5:16
-	{
+	for _, x := range xs {
 //line collection_aggregates.kt:5:16
-		accumulator := 0
+		_t1 := accumulator
 //line collection_aggregates.kt:5:16
-		for _, x := range xs {
-//line collection_aggregates.kt:5:16
-			_t2 := accumulator
-//line collection_aggregates.kt:5:16
-			accumulator = _t2 + x
-		}
-//line collection_aggregates.kt:5:16
-		_t1 = accumulator
+		accumulator = _t1 + x
 	}
 //line collection_aggregates.kt:5:5
-	fmt.Println(_t1)
-	var _t3 int
+	fmt.Println(accumulator)
+	accumulator_1 := 10
 //line collection_aggregates.kt:6:16
-	{
+	for _, x := range xs {
 //line collection_aggregates.kt:6:16
-		accumulator := 10
+		_t2 := accumulator_1
 //line collection_aggregates.kt:6:16
-		for _, x := range xs {
-//line collection_aggregates.kt:6:16
-			_t4 := accumulator
-//line collection_aggregates.kt:6:16
-			accumulator = _t4 * x
-		}
-//line collection_aggregates.kt:6:16
-		_t3 = accumulator
+		accumulator_1 = _t2 * x
 	}
 //line collection_aggregates.kt:6:5
-	fmt.Println(_t3)
-	var _t5 int
+	fmt.Println(accumulator_1)
+	if len(xs) == 0 {
 //line collection_aggregates.kt:7:16
-	{
+		panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
+	}
 //line collection_aggregates.kt:7:16
-		if len(xs) == 0 {
+	accumulator_2 := xs[0]
 //line collection_aggregates.kt:7:16
-			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
-		}
+	_t3 := len(xs)
 //line collection_aggregates.kt:7:16
-		accumulator := xs[0]
+	for i := 1; i < _t3; i++ {
 //line collection_aggregates.kt:7:16
-		_t6 := len(xs)
+		_t4 := accumulator_2
 //line collection_aggregates.kt:7:16
-		for i := 1; i < _t6; i++ {
+		_t5 := xs[i]
 //line collection_aggregates.kt:7:16
-			_t7 := accumulator
-//line collection_aggregates.kt:7:16
-			_t8 := xs[i]
-//line collection_aggregates.kt:7:16
-			accumulator = _t7 + _t8
-		}
-//line collection_aggregates.kt:7:16
-		_t5 = accumulator
+		accumulator_2 = _t4 + _t5
 	}
 //line collection_aggregates.kt:7:5
-	fmt.Println(_t5)
-	var _t9 int
+	fmt.Println(accumulator_2)
+	total := 0
 //line collection_aggregates.kt:8:16
-	{
+	for _, element := range xs {
 //line collection_aggregates.kt:8:16
-		total := 0
-//line collection_aggregates.kt:8:16
-		for _, element := range xs {
-//line collection_aggregates.kt:8:16
-			total += element
-		}
-//line collection_aggregates.kt:8:16
-		_t9 = total
+		total += element
 	}
 //line collection_aggregates.kt:8:5
-	fmt.Println(_t9)
-	_t10 := []int64{10000000000, 5}
+	fmt.Println(total)
+	_t6 := []int64{10000000000, 5}
 //line collection_aggregates.kt:9:38
-	var _t11 int64
+	var total_1 int64 = 0
 //line collection_aggregates.kt:9:38
-	{
+	for _, element := range _t6 {
 //line collection_aggregates.kt:9:38
-		var total int64 = 0
-//line collection_aggregates.kt:9:38
-		for _, element := range _t10 {
-//line collection_aggregates.kt:9:38
-			total += element
-		}
-//line collection_aggregates.kt:9:38
-		_t11 = total
+		total_1 += element
 	}
 //line collection_aggregates.kt:9:5
-	fmt.Println(_t11)
-	_t12 := []float64{0.5, 0.25}
+	fmt.Println(total_1)
+	_t7 := []float64{0.5, 0.25}
 //line collection_aggregates.kt:10:31
-	var _t13 float64
+	total_2 := 0.0
 //line collection_aggregates.kt:10:31
-	{
+	for _, element := range _t7 {
 //line collection_aggregates.kt:10:31
-		total := 0.0
-//line collection_aggregates.kt:10:31
-		for _, element := range _t12 {
-//line collection_aggregates.kt:10:31
-			total += element
-		}
-//line collection_aggregates.kt:10:31
-		_t13 = total
+		total_2 += element
 	}
 //line collection_aggregates.kt:10:5
-	fmt.Println(rt.FormatDouble(_t13))
-	var _t14 float64
+	fmt.Println(rt.FormatDouble(total_2))
+	total_3 := 0.0
 //line collection_aggregates.kt:11:16
-	{
+	for _, element := range xs {
 //line collection_aggregates.kt:11:16
-		total := 0.0
-//line collection_aggregates.kt:11:16
-		for _, element := range xs {
-//line collection_aggregates.kt:11:16
-			total += float64(element)
-		}
-//line collection_aggregates.kt:11:16
-		_t14 = total / float64(len(xs))
+		total_3 += float64(element)
 	}
 //line collection_aggregates.kt:11:5
-	fmt.Println(rt.FormatDouble(_t14))
-	_t15 := []float64{0.5, 0.25}
+	fmt.Println(rt.FormatDouble(total_3 / float64(len(xs))))
+	_t8 := []float64{0.5, 0.25}
 //line collection_aggregates.kt:12:31
-	var _t16 float64
+	total_4 := 0.0
 //line collection_aggregates.kt:12:31
-	{
+	for _, element := range _t8 {
 //line collection_aggregates.kt:12:31
-		total := 0.0
-//line collection_aggregates.kt:12:31
-		for _, element := range _t15 {
-//line collection_aggregates.kt:12:31
-			total += element
-		}
-//line collection_aggregates.kt:12:31
-		_t16 = total / float64(len(_t15))
+		total_4 += element
 	}
 //line collection_aggregates.kt:12:5
-	fmt.Println(rt.FormatDouble(_t16))
+	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t8))))
 	fmt.Println(len(xs))
-	var _t17 int
+	total_5 := 0
 //line collection_aggregates.kt:14:16
-	{
+	for _, it := range xs {
 //line collection_aggregates.kt:14:16
-		total := 0
+		if it > 1 {
 //line collection_aggregates.kt:14:16
-		for _, it := range xs {
-//line collection_aggregates.kt:14:16
-			if it > 1 {
-//line collection_aggregates.kt:14:16
-				total += 1
-			}
+			total_5 += 1
 		}
-//line collection_aggregates.kt:14:16
-		_t17 = total
 	}
 //line collection_aggregates.kt:14:5
-	fmt.Println(_t17)
+	fmt.Println(total_5)
 //line collection_aggregates.kt:17:16
-	var _t18 int
+	if len(xs) == 0 {
 //line collection_aggregates.kt:17:16
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line collection_aggregates.kt:17:16
-		if len(xs) == 0 {
+	best := xs[0]
 //line collection_aggregates.kt:17:16
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range xs {
+//line collection_aggregates.kt:17:16
+		if element < best {
+//line collection_aggregates.kt:17:16
+			best = element
 		}
-//line collection_aggregates.kt:17:16
-		best := xs[0]
-//line collection_aggregates.kt:17:16
-		for _, element := range xs {
-//line collection_aggregates.kt:17:16
-			if element < best {
-//line collection_aggregates.kt:17:16
-				best = element
-			}
-		}
-//line collection_aggregates.kt:17:16
-		_t18 = best
 	}
 //line collection_aggregates.kt:17:5
-	fmt.Println(_t18)
-	var _t19 int
+	fmt.Println(best)
+	if len(xs) == 0 {
 //line collection_aggregates.kt:18:16
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line collection_aggregates.kt:18:16
-		if len(xs) == 0 {
+	best_1 := xs[0]
 //line collection_aggregates.kt:18:16
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range xs {
+//line collection_aggregates.kt:18:16
+		if element > best_1 {
+//line collection_aggregates.kt:18:16
+			best_1 = element
 		}
-//line collection_aggregates.kt:18:16
-		best := xs[0]
-//line collection_aggregates.kt:18:16
-		for _, element := range xs {
-//line collection_aggregates.kt:18:16
-			if element > best {
-//line collection_aggregates.kt:18:16
-				best = element
-			}
-		}
-//line collection_aggregates.kt:18:16
-		_t19 = best
 	}
 //line collection_aggregates.kt:18:5
-	fmt.Println(_t19)
-	var _t20 int
+	fmt.Println(best_1)
+	if len(xs) == 0 {
 //line collection_aggregates.kt:19:16
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line collection_aggregates.kt:19:16
-		if len(xs) == 0 {
+	best_2 := xs[0]
 //line collection_aggregates.kt:19:16
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	_t9 := best_2
+//line collection_aggregates.kt:19:16
+	bestKey := -_t9
+//line collection_aggregates.kt:19:16
+	_t10 := len(xs)
+//line collection_aggregates.kt:19:16
+	for i := 1; i < _t10; i++ {
+//line collection_aggregates.kt:19:16
+		_t11 := xs[i]
+//line collection_aggregates.kt:19:16
+		key := -_t11
+//line collection_aggregates.kt:19:16
+		if key < bestKey {
+//line collection_aggregates.kt:19:16
+			best_2 = xs[i]
+//line collection_aggregates.kt:19:16
+			bestKey = key
 		}
-//line collection_aggregates.kt:19:16
-		best := xs[0]
-//line collection_aggregates.kt:19:16
-		_t21 := best
-//line collection_aggregates.kt:19:16
-		bestKey := -_t21
-//line collection_aggregates.kt:19:16
-		_t22 := len(xs)
-//line collection_aggregates.kt:19:16
-		for i := 1; i < _t22; i++ {
-//line collection_aggregates.kt:19:16
-			_t23 := xs[i]
-//line collection_aggregates.kt:19:16
-			key := -_t23
-//line collection_aggregates.kt:19:16
-			if key < bestKey {
-//line collection_aggregates.kt:19:16
-				best = xs[i]
-//line collection_aggregates.kt:19:16
-				bestKey = key
-			}
-		}
-//line collection_aggregates.kt:19:16
-		_t20 = best
 	}
 //line collection_aggregates.kt:19:5
-	fmt.Println(_t20)
-	var _t24 int
+	fmt.Println(best_2)
+	if len(xs) == 0 {
 //line collection_aggregates.kt:20:16
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line collection_aggregates.kt:20:16
-		if len(xs) == 0 {
+	best_3 := xs[0]
 //line collection_aggregates.kt:20:16
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	_t12 := best_3
+//line collection_aggregates.kt:20:16
+	bestKey_1 := -_t12
+//line collection_aggregates.kt:20:16
+	_t13 := len(xs)
+//line collection_aggregates.kt:20:16
+	for i := 1; i < _t13; i++ {
+//line collection_aggregates.kt:20:16
+		_t14 := xs[i]
+//line collection_aggregates.kt:20:16
+		key := -_t14
+//line collection_aggregates.kt:20:16
+		if key > bestKey_1 {
+//line collection_aggregates.kt:20:16
+			best_3 = xs[i]
+//line collection_aggregates.kt:20:16
+			bestKey_1 = key
 		}
-//line collection_aggregates.kt:20:16
-		best := xs[0]
-//line collection_aggregates.kt:20:16
-		_t25 := best
-//line collection_aggregates.kt:20:16
-		bestKey := -_t25
-//line collection_aggregates.kt:20:16
-		_t26 := len(xs)
-//line collection_aggregates.kt:20:16
-		for i := 1; i < _t26; i++ {
-//line collection_aggregates.kt:20:16
-			_t27 := xs[i]
-//line collection_aggregates.kt:20:16
-			key := -_t27
-//line collection_aggregates.kt:20:16
-			if key > bestKey {
-//line collection_aggregates.kt:20:16
-				best = xs[i]
-//line collection_aggregates.kt:20:16
-				bestKey = key
-			}
-		}
-//line collection_aggregates.kt:20:16
-		_t24 = best
 	}
 //line collection_aggregates.kt:20:5
-	fmt.Println(_t24)
-	_t28 := []string{"pear", "fig", "apple"}
+	fmt.Println(best_3)
+	_t15 := []string{"pear", "fig", "apple"}
 //line collection_aggregates.kt:21:44
-	var _t29 string
+	if len(_t15) == 0 {
 //line collection_aggregates.kt:21:44
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line collection_aggregates.kt:21:44
-		if len(_t28) == 0 {
+	best_4 := _t15[0]
 //line collection_aggregates.kt:21:44
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range _t15 {
+//line collection_aggregates.kt:21:44
+		if element > best_4 {
+//line collection_aggregates.kt:21:44
+			best_4 = element
 		}
-//line collection_aggregates.kt:21:44
-		best := _t28[0]
-//line collection_aggregates.kt:21:44
-		for _, element := range _t28 {
-//line collection_aggregates.kt:21:44
-			if element > best {
-//line collection_aggregates.kt:21:44
-				best = element
-			}
-		}
-//line collection_aggregates.kt:21:44
-		_t29 = best
 	}
 //line collection_aggregates.kt:21:5
-	fmt.Println(_t29)
+	fmt.Println(best_4)
 //line collection_aggregates.kt:24:16
-	var _t30 string
+	result := ""
 //line collection_aggregates.kt:24:16
-	{
+	_t16 := len(xs)
 //line collection_aggregates.kt:24:16
-		result := ""
+	for i := 0; i < _t16; i++ {
 //line collection_aggregates.kt:24:16
-		_t31 := len(xs)
+		if i > 0 {
 //line collection_aggregates.kt:24:16
-		for i := 0; i < _t31; i++ {
-//line collection_aggregates.kt:24:16
-			if i > 0 {
-//line collection_aggregates.kt:24:16
-				result += ", "
-			}
-//line collection_aggregates.kt:24:16
-			result += strconv.Itoa(xs[i])
+			result += ", "
 		}
 //line collection_aggregates.kt:24:16
-		_t30 = result
+		result += strconv.Itoa(xs[i])
 	}
 //line collection_aggregates.kt:24:5
-	fmt.Println(_t30)
-	var _t32 string
+	fmt.Println(result)
+	result_1 := "<"
 //line collection_aggregates.kt:25:16
-	{
+	_t17 := len(xs)
 //line collection_aggregates.kt:25:16
-		result := "<"
+	for i := 0; i < _t17; i++ {
 //line collection_aggregates.kt:25:16
-		_t33 := len(xs)
+		if i > 0 {
 //line collection_aggregates.kt:25:16
-		for i := 0; i < _t33; i++ {
-//line collection_aggregates.kt:25:16
-			if i > 0 {
-//line collection_aggregates.kt:25:16
-				result += " | "
-			}
-//line collection_aggregates.kt:25:16
-			result += strconv.Itoa(xs[i])
+			result_1 += " | "
 		}
 //line collection_aggregates.kt:25:16
-		_t32 = result + ">"
+		result_1 += strconv.Itoa(xs[i])
 	}
 //line collection_aggregates.kt:25:5
-	fmt.Println(_t32)
-	var _t34 string
+	fmt.Println(result_1 + ">")
+	result_2 := ""
 //line collection_aggregates.kt:26:16
-	{
+	_t18 := len(xs)
 //line collection_aggregates.kt:26:16
-		result := ""
+	for i := 0; i < _t18; i++ {
 //line collection_aggregates.kt:26:16
-		_t35 := len(xs)
+		if i > 0 {
 //line collection_aggregates.kt:26:16
-		for i := 0; i < _t35; i++ {
-//line collection_aggregates.kt:26:16
-			if i > 0 {
-//line collection_aggregates.kt:26:16
-				result += ", "
-			}
-//line collection_aggregates.kt:26:16
-			_t36 := xs[i]
-//line collection_aggregates.kt:26:16
-			result = result + "#" + strconv.Itoa(_t36)
+			result_2 += ", "
 		}
 //line collection_aggregates.kt:26:16
-		_t34 = result
+		_t19 := xs[i]
+//line collection_aggregates.kt:26:16
+		result_2 = result_2 + "#" + strconv.Itoa(_t19)
 	}
 //line collection_aggregates.kt:26:5
-	fmt.Println(_t34)
-	_t37 := []string{"a", "b"}
+	fmt.Println(result_2)
+	_t20 := []string{"a", "b"}
 //line collection_aggregates.kt:27:30
-	var _t38 string
+	result_3 := ""
 //line collection_aggregates.kt:27:30
-	{
+	_t21 := len(_t20)
 //line collection_aggregates.kt:27:30
-		result := ""
+	for i := 0; i < _t21; i++ {
 //line collection_aggregates.kt:27:30
-		_t39 := len(_t37)
+		if i > 0 {
 //line collection_aggregates.kt:27:30
-		for i := 0; i < _t39; i++ {
-//line collection_aggregates.kt:27:30
-			if i > 0 {
-//line collection_aggregates.kt:27:30
-				result += "-"
-			}
-//line collection_aggregates.kt:27:30
-			result += _t37[i]
+			result_3 += "-"
 		}
 //line collection_aggregates.kt:27:30
-		_t38 = result
+		result_3 += _t20[i]
 	}
 //line collection_aggregates.kt:27:5
-	fmt.Println(_t38)
+	fmt.Println(result_3)
 }

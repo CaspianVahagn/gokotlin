@@ -274,3 +274,39 @@ func TestRunCheck(t *testing.T) {
 		t.Errorf("usage: %d", code)
 	}
 }
+
+// Q411: the methods that a struct gets from an embedded field are listed on it, the declared ones stay as they are.
+func TestDumpPromotedMethods(t *testing.T) {
+	src := `package zoo
+
+type AnimalBase struct{ name string }
+
+func (a *AnimalBase) Name() string  { return a.name }
+func (a *AnimalBase) Sound() string { return "" }
+func (a *AnimalBase) hidden()       {}
+
+type Dog struct {
+	AnimalBase
+	Age int
+}
+
+func (d *Dog) Sound() string { return "woof" }
+`
+	dir := writeModule(t, map[string]string{"zoo/zoo.go": src})
+	s, err := Dump(dir, testEnv(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `zoo: type AnimalBase struct
+zoo: method (*AnimalBase) Name() string
+zoo: method (*AnimalBase) Sound() string
+zoo: type Dog struct
+zoo: field Dog.Age int
+zoo: field Dog.AnimalBase AnimalBase
+zoo: method (*Dog) Name() string
+zoo: method (*Dog) Sound() string
+`
+	if got := strings.Join(s.Lines, "\n") + "\n"; got != want {
+		t.Errorf("lines:\n%s\nwant:\n%s", got, want)
+	}
+}

@@ -14,86 +14,58 @@ func main() {
 //line collection_empty.kt:1:1
 	defer rt.Uncaught()
 	none := []int{}
-	var _t1 int
+	total := 0
 //line collection_empty.kt:3:18
-	{
+	for _, element := range none {
 //line collection_empty.kt:3:18
-		total := 0
-//line collection_empty.kt:3:18
-		for _, element := range none {
-//line collection_empty.kt:3:18
-			total += element
-		}
-//line collection_empty.kt:3:18
-		_t1 = total
+		total += element
 	}
 //line collection_empty.kt:3:5
-	fmt.Println(_t1)
+	fmt.Println(total)
 	fmt.Println(len(none))
 	fmt.Println(len(none) > 0)
 	fmt.Println(len(none) == 0)
-	var _t2 bool
+	holds := true
 //line collection_empty.kt:7:18
-	{
+	for _, it := range none {
 //line collection_empty.kt:7:18
-		holds := true
+		if it <= 0 {
 //line collection_empty.kt:7:18
-		for _, it := range none {
+			holds = false
 //line collection_empty.kt:7:18
-			if it <= 0 {
-//line collection_empty.kt:7:18
-				holds = false
-//line collection_empty.kt:7:18
-				break
-			}
+			break
 		}
-//line collection_empty.kt:7:18
-		_t2 = holds
 	}
 //line collection_empty.kt:7:5
-	fmt.Println(_t2)
-	var _t3 bool
+	fmt.Println(holds)
+	found := false
 //line collection_empty.kt:8:18
-	{
+	for _, it := range none {
 //line collection_empty.kt:8:18
-		found := false
+		if it > 0 {
 //line collection_empty.kt:8:18
-		for _, it := range none {
+			found = true
 //line collection_empty.kt:8:18
-			if it > 0 {
-//line collection_empty.kt:8:18
-				found = true
-//line collection_empty.kt:8:18
-				break
-			}
+			break
 		}
-//line collection_empty.kt:8:18
-		_t3 = found
 	}
 //line collection_empty.kt:8:5
-	fmt.Println(_t3)
-	var _t4 string
+	fmt.Println(found)
+	result := ""
 //line collection_empty.kt:9:24
-	{
+	_t1 := len(none)
 //line collection_empty.kt:9:24
-		result := ""
+	for i := 0; i < _t1; i++ {
 //line collection_empty.kt:9:24
-		_t5 := len(none)
+		if i > 0 {
 //line collection_empty.kt:9:24
-		for i := 0; i < _t5; i++ {
-//line collection_empty.kt:9:24
-			if i > 0 {
-//line collection_empty.kt:9:24
-				result += "+"
-			}
-//line collection_empty.kt:9:24
-			result += strconv.Itoa(none[i])
+			result += "+"
 		}
 //line collection_empty.kt:9:24
-		_t4 = result
+		result += strconv.Itoa(none[i])
 	}
 //line collection_empty.kt:9:5
-	fmt.Println("[" + _t4 + "]")
+	fmt.Println("[" + result + "]")
 //line collection_empty.kt:11:18
 	if len(none) == 0 {
 //line collection_empty.kt:11:18

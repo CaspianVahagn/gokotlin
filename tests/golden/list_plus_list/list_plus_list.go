@@ -34,305 +34,207 @@ func main() {
 //line list_plus_list.kt:8:25
 	_t2 := Native
 //line list_plus_list.kt:8:25
-	var _t3 []*Flag
+	result := make([]*Flag, 0, len(_t1)+len(_t2))
 //line list_plus_list.kt:8:25
-	{
+	for _, x := range _t1 {
 //line list_plus_list.kt:8:25
-		result := make([]*Flag, 0, len(_t1)+len(_t2))
+		result = append(result, x)
+	}
 //line list_plus_list.kt:8:25
-		for _, x := range _t1 {
+	for _, x_1 := range _t2 {
 //line list_plus_list.kt:8:25
-			result = append(result, x)
-		}
-//line list_plus_list.kt:8:25
-		for _, x_1 := range _t2 {
-//line list_plus_list.kt:8:25
-			result = append(result, x_1)
-		}
-//line list_plus_list.kt:8:25
-		_t3 = result
+		result = append(result, x_1)
 	}
 //line list_plus_list.kt:8:5
-	c := _t3
+	c := result
 	fmt.Println(len(c))
 	for _, f := range c {
 //line list_plus_list.kt:10:18
 		fmt.Println(f.Name)
 	}
 //line list_plus_list.kt:11:14
-	_t4 := []int{1, 2}
+	_t3 := []int{1, 2}
 //line list_plus_list.kt:11:14
-	_t5 := []int{3}
+	_t4 := []int{3}
 //line list_plus_list.kt:11:14
-	var _t6 []int
+	result_1 := make([]int, 0, len(_t3)+len(_t4))
 //line list_plus_list.kt:11:14
-	{
+	for _, x := range _t3 {
 //line list_plus_list.kt:11:14
-		result := make([]int, 0, len(_t4)+len(_t5))
+		result_1 = append(result_1, x)
+	}
 //line list_plus_list.kt:11:14
-		for _, x := range _t4 {
+	for _, x_2 := range _t4 {
 //line list_plus_list.kt:11:14
-			result = append(result, x)
-		}
-//line list_plus_list.kt:11:14
-		for _, x_2 := range _t5 {
-//line list_plus_list.kt:11:14
-			result = append(result, x_2)
-		}
-//line list_plus_list.kt:11:14
-		_t6 = result
+		result_1 = append(result_1, x_2)
 	}
 //line list_plus_list.kt:11:5
-	xs := _t6
+	xs := result_1
 	fmt.Println(rt.ToString(xs))
-	var _t7 []int
+	result_2 := make([]int, 0, len(xs)+1)
 //line list_plus_list.kt:13:13
-	{
+	for _, x := range xs {
 //line list_plus_list.kt:13:13
-		result := make([]int, 0, len(xs)+1)
-//line list_plus_list.kt:13:13
-		for _, x := range xs {
-//line list_plus_list.kt:13:13
-			result = append(result, x)
-		}
-//line list_plus_list.kt:13:13
-		result = append(result, 4)
-//line list_plus_list.kt:13:13
-		_t7 = result
+		result_2 = append(result_2, x)
 	}
+//line list_plus_list.kt:13:13
+	result_2 = append(result_2, 4)
 //line list_plus_list.kt:13:5
-	fmt.Println(rt.ToString(_t7))
-	_t8 := []int{5, 6}
+	fmt.Println(rt.ToString(result_2))
+	_t5 := []int{5, 6}
 //line list_plus_list.kt:14:13
-	var _t9 []int
+	result_3 := make([]int, 0, len(xs)+len(_t5))
 //line list_plus_list.kt:14:13
-	{
+	for _, x := range xs {
 //line list_plus_list.kt:14:13
-		result := make([]int, 0, len(xs)+len(_t8))
+		result_3 = append(result_3, x)
+	}
 //line list_plus_list.kt:14:13
-		for _, x := range xs {
+	for _, x_3 := range _t5 {
 //line list_plus_list.kt:14:13
-			result = append(result, x)
-		}
-//line list_plus_list.kt:14:13
-		for _, x_3 := range _t8 {
-//line list_plus_list.kt:14:13
-			result = append(result, x_3)
-		}
-//line list_plus_list.kt:14:13
-		_t9 = result
+		result_3 = append(result_3, x_3)
 	}
 //line list_plus_list.kt:14:5
-	fmt.Println(rt.ToString(_t9))
-	_t10 := []int{1, 3}
+	fmt.Println(rt.ToString(result_3))
+	_t6 := []int{1, 3}
 //line list_plus_list.kt:15:13
-	var _t11 []int
+	result_4 := make([]int, 0, len(xs))
 //line list_plus_list.kt:15:13
-	{
+	for _, x := range xs {
 //line list_plus_list.kt:15:13
-		result := make([]int, 0, len(xs))
+		if !slices.Contains(_t6, x) {
 //line list_plus_list.kt:15:13
-		for _, x := range xs {
-//line list_plus_list.kt:15:13
-			if !slices.Contains(_t10, x) {
-//line list_plus_list.kt:15:13
-				result = append(result, x)
-			}
+			result_4 = append(result_4, x)
 		}
-//line list_plus_list.kt:15:13
-		_t11 = result
 	}
 //line list_plus_list.kt:15:5
-	fmt.Println(rt.ToString(_t11))
-	var _t12 []int
+	fmt.Println(rt.ToString(result_4))
+	index := slices.Index(xs, 2)
 //line list_plus_list.kt:16:13
-	{
+	result_5 := make([]int, 0, len(xs))
 //line list_plus_list.kt:16:13
-		index := slices.Index(xs, 2)
+	_t7 := len(xs)
 //line list_plus_list.kt:16:13
-		result := make([]int, 0, len(xs))
+	for i := 0; i < _t7; i++ {
 //line list_plus_list.kt:16:13
-		_t13 := len(xs)
+		if i != index {
 //line list_plus_list.kt:16:13
-		for i := 0; i < _t13; i++ {
-//line list_plus_list.kt:16:13
-			if i != index {
-//line list_plus_list.kt:16:13
-				result = append(result, xs[i])
-			}
+			result_5 = append(result_5, xs[i])
 		}
-//line list_plus_list.kt:16:13
-		_t12 = result
 	}
 //line list_plus_list.kt:16:5
-	fmt.Println(rt.ToString(_t12))
-	_t14 := map[int]struct{}{1: {}, 2: {}}
+	fmt.Println(rt.ToString(result_5))
+	_t8 := map[int]struct{}{1: {}, 2: {}}
 //line list_plus_list.kt:17:13
-	var _t15 map[int]struct{}
+	result_6 := map[int]struct{}{}
 //line list_plus_list.kt:17:13
-	{
+	for x := range _t8 {
 //line list_plus_list.kt:17:13
-		result := map[int]struct{}{}
-//line list_plus_list.kt:17:13
-		for x := range _t14 {
-//line list_plus_list.kt:17:13
-			result[x] = struct{}{}
-		}
-//line list_plus_list.kt:17:13
-		result[3] = struct{}{}
-//line list_plus_list.kt:17:13
-		_t15 = result
+		result_6[x] = struct{}{}
 	}
+//line list_plus_list.kt:17:13
+	result_6[3] = struct{}{}
 //line list_plus_list.kt:17:5
-	s := _t15
+	s := result_6
 	fmt.Println(rt.ToString(rt.SortedKeys(s)))
-	_t16 := []int{7, 1}
+	_t9 := []int{7, 1}
 //line list_plus_list.kt:19:14
-	var _t17 map[int]struct{}
+	result_7 := map[int]struct{}{}
 //line list_plus_list.kt:19:14
-	{
+	for x := range s {
 //line list_plus_list.kt:19:14
-		result := map[int]struct{}{}
+		result_7[x] = struct{}{}
+	}
 //line list_plus_list.kt:19:14
-		for x := range s {
+	for _, x_4 := range _t9 {
 //line list_plus_list.kt:19:14
-			result[x] = struct{}{}
-		}
-//line list_plus_list.kt:19:14
-		for _, x_4 := range _t16 {
-//line list_plus_list.kt:19:14
-			result[x_4] = struct{}{}
-		}
-//line list_plus_list.kt:19:14
-		_t17 = result
+		result_7[x_4] = struct{}{}
 	}
 //line list_plus_list.kt:19:5
-	fmt.Println(rt.ToString(rt.SortedKeys(_t17)))
-	var _t18 map[int]struct{}
+	fmt.Println(rt.ToString(rt.SortedKeys(result_7)))
+	result_8 := map[int]struct{}{}
 //line list_plus_list.kt:20:14
-	{
+	for x := range s {
 //line list_plus_list.kt:20:14
-		result := map[int]struct{}{}
+		if x != 1 {
 //line list_plus_list.kt:20:14
-		for x := range s {
-//line list_plus_list.kt:20:14
-			if x != 1 {
-//line list_plus_list.kt:20:14
-				result[x] = struct{}{}
-			}
+			result_8[x] = struct{}{}
 		}
-//line list_plus_list.kt:20:14
-		_t18 = result
 	}
 //line list_plus_list.kt:20:5
-	fmt.Println(rt.ToString(rt.SortedKeys(_t18)))
-	_t19 := map[int]struct{}{1: {}, 2: {}}
+	fmt.Println(rt.ToString(rt.SortedKeys(result_8)))
+	_t10 := map[int]struct{}{1: {}, 2: {}}
 //line list_plus_list.kt:21:14
-	var _t20 map[int]struct{}
+	result_9 := map[int]struct{}{}
 //line list_plus_list.kt:21:14
-	{
+	for x := range s {
 //line list_plus_list.kt:21:14
-		result := map[int]struct{}{}
+		if _, ok := _t10[x]; !ok {
 //line list_plus_list.kt:21:14
-		for x := range s {
-//line list_plus_list.kt:21:14
-			if _, ok := _t19[x]; !ok {
-//line list_plus_list.kt:21:14
-				result[x] = struct{}{}
-			}
+			result_9[x] = struct{}{}
 		}
-//line list_plus_list.kt:21:14
-		_t20 = result
 	}
 //line list_plus_list.kt:21:5
-	fmt.Println(rt.ToString(rt.SortedKeys(_t20)))
-	_t21 := map[string]int{"a": 1}
+	fmt.Println(rt.ToString(rt.SortedKeys(result_9)))
+	_t11 := map[string]int{"a": 1}
 //line list_plus_list.kt:22:13
-	_t22 := &rt.Pair[string, int]{First: "b", Second: 2}
+	_t12 := &rt.Pair[string, int]{First: "b", Second: 2}
 //line list_plus_list.kt:22:13
-	var _t23 map[string]int
+	result_10 := map[string]int{}
 //line list_plus_list.kt:22:13
-	{
+	for key, value := range _t11 {
 //line list_plus_list.kt:22:13
-		result := map[string]int{}
-//line list_plus_list.kt:22:13
-		for key, value := range _t21 {
-//line list_plus_list.kt:22:13
-			result[key] = value
-		}
-//line list_plus_list.kt:22:13
-		result[_t22.First] = _t22.Second
-//line list_plus_list.kt:22:13
-		_t23 = result
+		result_10[key] = value
 	}
+//line list_plus_list.kt:22:13
+	result_10[_t12.First] = _t12.Second
 //line list_plus_list.kt:22:5
-	m := _t23
+	m := result_10
 	fmt.Println(rt.ToString(rt.SortedKeys(rt.Keys(m))))
-	_t24 := map[string]int{"a": 9, "c": 3}
+	_t13 := map[string]int{"a": 9, "c": 3}
 //line list_plus_list.kt:24:14
-	var _t25 map[string]int
+	result_11 := map[string]int{}
 //line list_plus_list.kt:24:14
-	{
+	for key, value := range m {
 //line list_plus_list.kt:24:14
-		result := map[string]int{}
+		result_11[key] = value
+	}
 //line list_plus_list.kt:24:14
-		for key, value := range m {
+	for key_1, value_1 := range _t13 {
 //line list_plus_list.kt:24:14
-			result[key] = value
-		}
-//line list_plus_list.kt:24:14
-		for key_1, value_1 := range _t24 {
-//line list_plus_list.kt:24:14
-			result[key_1] = value_1
-		}
-//line list_plus_list.kt:24:14
-		_t25 = result
+		result_11[key_1] = value_1
 	}
 //line list_plus_list.kt:24:5
-	m2 := _t25
+	m2 := result_11
 	fmt.Println(rt.Str(rt.Lookup(m2, "a")))
 	fmt.Println(len(m2))
-	var _t26 map[string]int
+	result_12 := map[string]int{}
 //line list_plus_list.kt:27:14
-	{
+	for k, value := range m2 {
 //line list_plus_list.kt:27:14
-		result := map[string]int{}
+		if k != "a" {
 //line list_plus_list.kt:27:14
-		for k, value := range m2 {
-//line list_plus_list.kt:27:14
-			if k != "a" {
-//line list_plus_list.kt:27:14
-				result[k] = value
-			}
+			result_12[k] = value
 		}
-//line list_plus_list.kt:27:14
-		_t26 = result
 	}
 //line list_plus_list.kt:27:5
-	fmt.Println(rt.ToString(rt.SortedKeys(rt.Keys(_t26))))
-	_t27 := []string{"x"}
+	fmt.Println(rt.ToString(rt.SortedKeys(rt.Keys(result_12))))
+	_t14 := []string{"x"}
 //line list_plus_list.kt:28:14
-	_t28 := map[string]struct{}{"y": {}}
+	_t15 := map[string]struct{}{"y": {}}
 //line list_plus_list.kt:28:14
-	var _t29 []string
+	result_13 := make([]string, 0, len(_t14)+len(_t15))
 //line list_plus_list.kt:28:14
-	{
+	for _, x := range _t14 {
 //line list_plus_list.kt:28:14
-		result := make([]string, 0, len(_t27)+len(_t28))
+		result_13 = append(result_13, x)
+	}
 //line list_plus_list.kt:28:14
-		for _, x := range _t27 {
+	for x_5 := range _t15 {
 //line list_plus_list.kt:28:14
-			result = append(result, x)
-		}
-//line list_plus_list.kt:28:14
-		for x_5 := range _t28 {
-//line list_plus_list.kt:28:14
-			result = append(result, x_5)
-		}
-//line list_plus_list.kt:28:14
-		_t29 = result
+		result_13 = append(result_13, x_5)
 	}
 //line list_plus_list.kt:28:5
-	ys := _t29
+	ys := result_13
 	fmt.Println(rt.ToString(ys))
 }

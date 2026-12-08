@@ -155,32 +155,18 @@ func main() {
 		fmt.Println(name)
 	}
 //line destructuring.kt:42:22
-	var _t8 []string
+	result := make([]string, 0, len(pairs))
 //line destructuring.kt:42:22
-	{
-//line destructuring.kt:42:22
-		result := make([]string, 0, len(pairs))
-//line destructuring.kt:42:22
-		for _, _t9 := range pairs {
-//line destructuring.kt:42:22
-			var _t10 string
-//line destructuring.kt:42:22
-			{
+	for _, _t8 := range pairs {
 //line destructuring.kt:42:29
-				num := _t9.First
+		num_1 := _t8.First
 //line destructuring.kt:42:34
-				name := _t9.Second
-//line destructuring.kt:42:43
-				_t10 = name + strconv.Itoa(num*2)
-			}
+		name_1 := _t8.Second
 //line destructuring.kt:42:22
-			result = append(result, _t10)
-		}
-//line destructuring.kt:42:22
-		_t8 = result
+		result = append(result, name_1+strconv.Itoa(num_1*2))
 	}
 //line destructuring.kt:42:5
-	sums := _t8
+	sums := result
 	fmt.Println(len(sums))
 	fmt.Println(sums[2])
 	lo := 1
@@ -195,19 +181,12 @@ func main() {
 
 //line destructuring.kt:53:1
 func LetDestructure(p *rt.Pair[int, int]) int {
-//line destructuring.kt:53:48
-	var _t1 int
-//line destructuring.kt:53:48
-	{
 //line destructuring.kt:53:55
-		a := p.First
+	a_1 := p.First
 //line destructuring.kt:53:58
-		b := p.Second
-//line destructuring.kt:53:64
-		_t1 = a*10 + b
-	}
+	b_1 := p.Second
 //line destructuring.kt:53:76
-	return _t1
+	return a_1*10 + b_1
 }
 
 //line destructuring.kt:55:1

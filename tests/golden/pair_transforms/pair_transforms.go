@@ -16,297 +16,210 @@ func main() {
 	defer rt.Uncaught()
 	names := []string{"ann", "bob", "cy"}
 	ages := []int{30, 25, 41}
-	var _t1 []*rt.Pair[string, int]
+	var _t1 int
 //line pair_transforms.kt:4:24
-	{
+	if len(names) < len(ages) {
 //line pair_transforms.kt:4:24
-		var _t2 int
+		_t1 = len(names)
+	} else {
 //line pair_transforms.kt:4:24
-		if len(names) < len(ages) {
+		_t1 = len(ages)
+	}
 //line pair_transforms.kt:4:24
-			_t2 = len(names)
-		} else {
+	n_1 := _t1
 //line pair_transforms.kt:4:24
-			_t2 = len(ages)
-		}
+	result := make([]*rt.Pair[string, int], 0, n_1)
 //line pair_transforms.kt:4:24
-		n_1 := _t2
+	for i := 0; i < n_1; i++ {
 //line pair_transforms.kt:4:24
-		result := make([]*rt.Pair[string, int], 0, n_1)
-//line pair_transforms.kt:4:24
-		for i := 0; i < n_1; i++ {
-//line pair_transforms.kt:4:24
-			result = append(result, &rt.Pair[string, int]{First: names[i], Second: ages[i]})
-		}
-//line pair_transforms.kt:4:24
-		_t1 = result
+		result = append(result, &rt.Pair[string, int]{First: names[i], Second: ages[i]})
 	}
 //line pair_transforms.kt:4:5
-	zipped := _t1
+	zipped := result
 	fmt.Println(len(zipped))
-	for _, _t3 := range zipped {
+	for _, _t2 := range zipped {
 //line pair_transforms.kt:6:11
-		name := _t3.First
+		name := _t2.First
 //line pair_transforms.kt:6:17
-		age := _t3.Second
+		age := _t2.Second
 		fmt.Println(name + " is " + strconv.Itoa(age))
 	}
-	_t4 := []int{1, 2}
+	_t3 := []int{1, 2}
 //line pair_transforms.kt:9:19
-	var _t5 []*rt.Pair[string, int]
+	var _t4 int
 //line pair_transforms.kt:9:19
-	{
+	if len(names) < len(_t3) {
 //line pair_transforms.kt:9:19
-		var _t6 int
+		_t4 = len(names)
+	} else {
 //line pair_transforms.kt:9:19
-		if len(names) < len(_t4) {
+		_t4 = len(_t3)
+	}
 //line pair_transforms.kt:9:19
-			_t6 = len(names)
-		} else {
+	n_2 := _t4
 //line pair_transforms.kt:9:19
-			_t6 = len(_t4)
-		}
+	result_1 := make([]*rt.Pair[string, int], 0, n_2)
 //line pair_transforms.kt:9:19
-		n_2 := _t6
+	for i := 0; i < n_2; i++ {
 //line pair_transforms.kt:9:19
-		result := make([]*rt.Pair[string, int], 0, n_2)
-//line pair_transforms.kt:9:19
-		for i := 0; i < n_2; i++ {
-//line pair_transforms.kt:9:19
-			result = append(result, &rt.Pair[string, int]{First: names[i], Second: _t4[i]})
-		}
-//line pair_transforms.kt:9:19
-		_t5 = result
+		result_1 = append(result_1, &rt.Pair[string, int]{First: names[i], Second: _t3[i]})
 	}
 //line pair_transforms.kt:9:5
-	fmt.Println(len(_t5))
-	var _t7 []string
+	fmt.Println(len(result_1))
+	var _t5 int
 //line pair_transforms.kt:10:24
-	{
+	if len(names) < len(ages) {
 //line pair_transforms.kt:10:24
-		var _t8 int
+		_t5 = len(names)
+	} else {
 //line pair_transforms.kt:10:24
-		if len(names) < len(ages) {
+		_t5 = len(ages)
+	}
 //line pair_transforms.kt:10:24
-			_t8 = len(names)
-		} else {
+	n_3 := _t5
 //line pair_transforms.kt:10:24
-			_t8 = len(ages)
-		}
+	result_2 := make([]string, 0, n_3)
 //line pair_transforms.kt:10:24
-		n_3 := _t8
+	for i := 0; i < n_3; i++ {
 //line pair_transforms.kt:10:24
-		result := make([]string, 0, n_3)
+		_t6 := names[i]
 //line pair_transforms.kt:10:24
-		for i := 0; i < n_3; i++ {
+		_t7 := ages[i]
 //line pair_transforms.kt:10:24
-			_t9 := names[i]
-//line pair_transforms.kt:10:24
-			_t10 := ages[i]
-//line pair_transforms.kt:10:24
-			result = append(result, _t9+strconv.Itoa(_t10))
-		}
-//line pair_transforms.kt:10:24
-		_t7 = result
+		result_2 = append(result_2, _t6+strconv.Itoa(_t7))
 	}
 //line pair_transforms.kt:10:5
-	labels := _t7
+	labels := result_2
 	fmt.Println(labels[2])
 //line pair_transforms.kt:13:24
-	var _t11 map[string]int
+	result_3 := map[string]int{}
 //line pair_transforms.kt:13:24
-	{
+	for _, it := range names {
 //line pair_transforms.kt:13:24
-		result := map[string]int{}
+		pair := &rt.Pair[string, int]{First: it, Second: len(it)}
 //line pair_transforms.kt:13:24
-		for _, it := range names {
-//line pair_transforms.kt:13:24
-			pair := &rt.Pair[string, int]{First: it, Second: len(it)}
-//line pair_transforms.kt:13:24
-			result[pair.First] = pair.Second
-		}
-//line pair_transforms.kt:13:24
-		_t11 = result
+		result_3[pair.First] = pair.Second
 	}
 //line pair_transforms.kt:13:5
-	byName := _t11
+	byName := result_3
 	fmt.Println(rt.Str(rt.Lookup(byName, "bob")))
 	fmt.Println(len(byName))
 //line pair_transforms.kt:17:45
-	_t12 := []int{1, 2, 3, 4, 5}
+	_t8 := []int{1, 2, 3, 4, 5}
 //line pair_transforms.kt:17:45
-	var _t13 *rt.Pair[[]int, []int]
+	matching := &[]int{}
 //line pair_transforms.kt:17:45
-	{
+	rest := &[]int{}
 //line pair_transforms.kt:17:45
-		matching := &[]int{}
+	for _, it := range _t8 {
 //line pair_transforms.kt:17:45
-		rest := &[]int{}
+		if it%2 == 0 {
 //line pair_transforms.kt:17:45
-		for _, it := range _t12 {
+			*matching = append(*matching, it)
+		} else {
 //line pair_transforms.kt:17:45
-			if it%2 == 0 {
-//line pair_transforms.kt:17:45
-				*matching = append(*matching, it)
-			} else {
-//line pair_transforms.kt:17:45
-				*rest = append(*rest, it)
-			}
+			*rest = append(*rest, it)
 		}
-//line pair_transforms.kt:17:45
-		_t13 = &rt.Pair[[]int, []int]{First: *matching, Second: *rest}
 	}
+//line pair_transforms.kt:17:5
+	_t9 := &rt.Pair[[]int, []int]{First: *matching, Second: *rest}
 //line pair_transforms.kt:17:10
-	even := _t13.First
+	even := _t9.First
 //line pair_transforms.kt:17:16
-	odd := _t13.Second
+	odd := _t9.Second
 	fmt.Println(len(even))
 	fmt.Println(len(odd))
 	fmt.Println(odd[1])
 //line pair_transforms.kt:22:28
-	var _t15 *rt.Pair[[]string, []int]
+	firsts := &[]string{}
 //line pair_transforms.kt:22:28
-	{
+	seconds := &[]int{}
 //line pair_transforms.kt:22:28
-		firsts := &[]string{}
+	for _, pair := range zipped {
 //line pair_transforms.kt:22:28
-		seconds := &[]int{}
+		*firsts = append(*firsts, pair.First)
 //line pair_transforms.kt:22:28
-		for _, pair := range zipped {
-//line pair_transforms.kt:22:28
-			*firsts = append(*firsts, pair.First)
-//line pair_transforms.kt:22:28
-			*seconds = append(*seconds, pair.Second)
-		}
-//line pair_transforms.kt:22:28
-		_t15 = &rt.Pair[[]string, []int]{First: *firsts, Second: *seconds}
+		*seconds = append(*seconds, pair.Second)
 	}
+//line pair_transforms.kt:22:5
+	_t10 := &rt.Pair[[]string, []int]{First: *firsts, Second: *seconds}
 //line pair_transforms.kt:22:10
-	ns := _t15.First
+	ns := _t10.First
 //line pair_transforms.kt:22:14
-	as2 := _t15.Second
+	as2 := _t10.Second
 	fmt.Println(ns[0])
 	fmt.Println(as2[2])
 //line pair_transforms.kt:26:5
 	scores := map[string]int{"a": 1, "b": 5, "c": 7}
-	var _t17 map[string]int
+	result_4 := map[string]int{}
 //line pair_transforms.kt:27:23
-	{
+	for key, value := range scores {
 //line pair_transforms.kt:27:23
-		result := map[string]int{}
+		_t11 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:27:23
-		for key, value := range scores {
+		if _t11.Value > 3 {
 //line pair_transforms.kt:27:23
-			_t18 := rt.Entry[string, int]{Key: key, Value: value}
-//line pair_transforms.kt:27:23
-			if _t18.Value > 3 {
-//line pair_transforms.kt:27:23
-				result[key] = value
-			}
+			result_4[key] = value
 		}
-//line pair_transforms.kt:27:23
-		_t17 = result
 	}
 //line pair_transforms.kt:27:5
-	high := _t17
+	high := result_4
 	fmt.Println(len(high))
 	fmt.Println(rt.Str(rt.Lookup(high, "c")))
-	var _t19 map[string]int
+	result_5 := map[string]int{}
 //line pair_transforms.kt:30:26
-	{
+	for key, value := range scores {
 //line pair_transforms.kt:30:26
-		result := map[string]int{}
-//line pair_transforms.kt:30:26
-		for key, value := range scores {
-//line pair_transforms.kt:30:26
-			_t20 := rt.Entry[string, int]{Key: key, Value: value}
-//line pair_transforms.kt:30:26
-			var _t21 int
-//line pair_transforms.kt:30:26
-			{
+		_t12 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:30:42
-				v := _t20.Value
-//line pair_transforms.kt:30:48
-				_t21 = v * 2
-			}
+		v_1 := _t12.Value
 //line pair_transforms.kt:30:26
-			result[key] = _t21
-		}
-//line pair_transforms.kt:30:26
-		_t19 = result
+		result_5[key] = v_1 * 2
 	}
 //line pair_transforms.kt:30:5
-	doubled := _t19
+	doubled := result_5
 	fmt.Println(rt.Str(rt.Lookup(doubled, "b")))
-	var _t22 map[string]int
+	result_6 := map[string]int{}
 //line pair_transforms.kt:32:24
-	{
+	for key, value := range scores {
 //line pair_transforms.kt:32:24
-		result := map[string]int{}
+		_t13 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:32:24
-		for key, value := range scores {
-//line pair_transforms.kt:32:24
-			_t23 := rt.Entry[string, int]{Key: key, Value: value}
-//line pair_transforms.kt:32:24
-			result[strings.ToUpper(_t23.Key)] = value
-		}
-//line pair_transforms.kt:32:24
-		_t22 = result
+		result_6[strings.ToUpper(_t13.Key)] = value
 	}
 //line pair_transforms.kt:32:5
-	upper := _t22
+	upper := result_6
 	fmt.Println(rt.Str(rt.Lookup(upper, "A")))
-	var _t24 map[string]int
+	result_7 := map[string]int{}
 //line pair_transforms.kt:34:24
-	{
+	for key, value := range scores {
 //line pair_transforms.kt:34:24
-		result := map[string]int{}
-//line pair_transforms.kt:34:24
-		for key, value := range scores {
-//line pair_transforms.kt:34:24
-			_t25 := rt.Entry[string, int]{Key: key, Value: value}
-//line pair_transforms.kt:34:24
-			var _t26 bool
-//line pair_transforms.kt:34:24
-			{
+		_t14 := rt.Entry[string, int]{Key: key, Value: value}
 //line pair_transforms.kt:34:34
-				k := _t25.Key
+		k_1 := _t14.Key
 //line pair_transforms.kt:34:37
-				v := _t25.Value
-//line pair_transforms.kt:34:43
-				_t26 = k == "a" && v == 1
-			}
+		v_2 := _t14.Value
 //line pair_transforms.kt:34:24
-			if _t26 {
+		if k_1 == "a" && v_2 == 1 {
 //line pair_transforms.kt:34:24
-				result[key] = value
-			}
+			result_7[key] = value
 		}
-//line pair_transforms.kt:34:24
-		_t24 = result
 	}
 //line pair_transforms.kt:34:5
-	small := _t24
+	small := result_7
 	for k, v := range small {
 		fmt.Println(k + "=" + strconv.Itoa(v))
 	}
-	_t27 := map[string]int{"only": 9}
+	_t15 := map[string]int{"only": 9}
 //line pair_transforms.kt:38:34
-	var _t28 []*rt.Pair[string, int]
+	result_8 := []*rt.Pair[string, int]{}
 //line pair_transforms.kt:38:34
-	{
+	for key, value := range _t15 {
 //line pair_transforms.kt:38:34
-		result := []*rt.Pair[string, int]{}
-//line pair_transforms.kt:38:34
-		for key, value := range _t27 {
-//line pair_transforms.kt:38:34
-			result = append(result, &rt.Pair[string, int]{First: key, Second: value})
-		}
-//line pair_transforms.kt:38:34
-		_t28 = result
+		result_8 = append(result_8, &rt.Pair[string, int]{First: key, Second: value})
 	}
 //line pair_transforms.kt:38:5
-	one := _t28
+	one := result_8
 	fmt.Println(rt.ToString(one[0]))
 	fmt.Println(len(one))
 }

@@ -368,7 +368,9 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
                 "vararg $name: ${types.map(elem, if (received) Pos.RECEIVED else Pos.ELEMENT)}"
             } else "$name: ${types.map(p.type, pos)}${if (i == 0 && nilFirst) "?" else ""}"
         }.joinToString(", ")
-        val error = c.results.lastOrNull()?.type?.isError == true
+        // P-131 (Q440, ADR-0009): `Err() error` (`context.Context`, `bufio.Scanner`, `sql.Rows`) is an accessor, not a failing call: nil means "no error yet", so it is the value `GoError?`
+        val accessor = c.params.isEmpty() && c.results.size == 1 && c.results[0].type.isError && c.goName == "Err"
+        val error = c.results.lastOrNull()?.type?.isError == true && !accessor
         val values = if (error) c.results.dropLast(1) else c.results
         val valueType = types.tuple(values.mapIndexed { i, v -> types.map(v.type, if (nonNull && i == 0) Pos.ELEMENT else Pos.RESULT) })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
@@ -507,7 +509,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         types.typeParams = t.typeParams.map { it.name }.toSet()
         try {
             for (m in t.methods) {
-                if (m.name in inherited || m.results.lastOrNull()?.type?.isError != true) continue
+                if (m.name in inherited || m.results.lastOrNull()?.type?.isError != true || (m.name == "Err" && m.params.isEmpty() && m.results.size == 1)) continue
                 val member = kotlinNames[m] ?: continue
                 try {
                     val sig = signature(Callable(m.name, m.doc, emptyList(), m.params, m.variadic, m.results), received = true)

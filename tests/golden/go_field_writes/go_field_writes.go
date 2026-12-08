@@ -29,63 +29,42 @@ func main() {
 	cmd2.Args = []string{"echo", "args field"}
 	_t1 := *&cmd2.Args
 //line go_field_writes.kt:21:18
-	var _t2 []string
+	result := make([]string, 0, len(_t1)+1)
 //line go_field_writes.kt:21:18
-	{
+	for _, x := range _t1 {
 //line go_field_writes.kt:21:18
-		result := make([]string, 0, len(_t1)+1)
-//line go_field_writes.kt:21:18
-		for _, x := range _t1 {
-//line go_field_writes.kt:21:18
-			result = append(result, x)
-		}
-//line go_field_writes.kt:21:18
-		result = append(result, "again")
-//line go_field_writes.kt:21:18
-		_t2 = result
+		result = append(result, x)
 	}
+//line go_field_writes.kt:21:18
+	result = append(result, "again")
 //line go_field_writes.kt:21:39
-	var _t4 *[]string
+	result_1 := &[]string{}
 //line go_field_writes.kt:21:39
-	{
+	*result_1 = slices.Grow(*result_1, len(result))
 //line go_field_writes.kt:21:39
-		result := &[]string{}
+	for _, element := range result {
 //line go_field_writes.kt:21:39
-		*result = slices.Grow(*result, len(_t2))
-//line go_field_writes.kt:21:39
-		for _, element := range _t2 {
-//line go_field_writes.kt:21:39
-			*result = append(*result, element)
-		}
-//line go_field_writes.kt:21:39
-		_t4 = result
+		*result_1 = append(*result_1, element)
 	}
 //line go_field_writes.kt:21:10
-	cmd2.Args = *_t4
-	_t5 := *&cmd2.Args
+	cmd2.Args = *result_1
+	_t2 := *&cmd2.Args
 //line go_field_writes.kt:22:23
-	var _t6 string
+	result_2 := ""
 //line go_field_writes.kt:22:23
-	{
+	_t3 := len(_t2)
 //line go_field_writes.kt:22:23
-		result := ""
+	for i := 0; i < _t3; i++ {
 //line go_field_writes.kt:22:23
-		_t7 := len(_t5)
+		if i > 0 {
 //line go_field_writes.kt:22:23
-		for i := 0; i < _t7; i++ {
-//line go_field_writes.kt:22:23
-			if i > 0 {
-//line go_field_writes.kt:22:23
-				result += " "
-			}
-//line go_field_writes.kt:22:23
-			result += _t5[i]
+			result_2 += " "
 		}
 //line go_field_writes.kt:22:23
-		_t6 = result
+		result_2 += _t2[i]
 	}
 //line go_field_writes.kt:22:5
-	fmt.Println(_t6)
+	fmt.Println(result_2)
 //line go_field_writes.kt:25:5
 	mux := rt.NotNil(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {

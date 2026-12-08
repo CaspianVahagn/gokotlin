@@ -1,0 +1,6 @@
+- geom: imethod Animal.Name() string
+- geom: method (*AnimalBase) Name() string
+- util: method (*Dog) Name() string
++ geom: imethod Animal.Title() string
++ geom: method (*AnimalBase) Title() string
++ util: method (*Dog) Title() string

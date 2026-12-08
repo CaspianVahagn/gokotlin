@@ -130,3 +130,23 @@ func WidenTriple[A2, B2, C2, A, B, C any](t *Triple[A, B, C]) *Triple[A2, B2, C2
 	}
 	return &Triple[A2, B2, C2]{First: Widen[A2](t.First), Second: Widen[B2](t.Second), Third: Widen[C2](t.Third)}
 }
+
+// IndexedValue is Kotlin's `IndexedValue<T>` (P-129, Q435): the element `xs.withIndex()` yields to `map { }` / `filter { }`. A struct value, like Entry.
+type IndexedValue[T any] struct {
+	Index int
+	Value T
+}
+
+// String is the text of `toString()`: `IndexedValue(index=0, value=a)`.
+func (v IndexedValue[T]) String() string {
+	return "IndexedValue(index=" + ToString(v.Index) + ", value=" + ToString(v.Value) + ")"
+}
+
+// WithIndex is `xs.withIndex()` of a list used as a value: a new list of the index / element pairs, never nil.
+func WithIndex[T any](xs []T) []IndexedValue[T] {
+	out := make([]IndexedValue[T], len(xs))
+	for i, x := range xs {
+		out[i] = IndexedValue[T]{Index: i, Value: x}
+	}
+	return out
+}

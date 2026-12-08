@@ -244,252 +244,104 @@ func main() {
 //line stdlib_collection_gaps.kt:33:44
 	_t33 := []string{"bb", "a", "ccc", "dd"}
 //line stdlib_collection_gaps.kt:33:44
-	_t34 := func(a string, b string) int {
+	_t34 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:33:55
-		x := len(a)
-//line stdlib_collection_gaps.kt:33:55
-		y := len(b)
-//line stdlib_collection_gaps.kt:33:55
-		var _t1 int
-//line stdlib_collection_gaps.kt:33:55
-		if x < y {
-//line stdlib_collection_gaps.kt:33:55
-			_t1 = -1
-		} else if x > y {
-//line stdlib_collection_gaps.kt:33:55
-			_t1 = 1
-		} else {
-//line stdlib_collection_gaps.kt:33:55
-			_t1 = 0
-		}
-//line stdlib_collection_gaps.kt:33:55
-		return _t1
-	}
+		return rt.CompareValues(len(a), len(b))
+	})
 //line stdlib_collection_gaps.kt:33:44
-	var _t35 []string
+	result := slices.Clone(_t33)
 //line stdlib_collection_gaps.kt:33:44
-	{
-//line stdlib_collection_gaps.kt:33:44
-		result := slices.Clone(_t33)
-//line stdlib_collection_gaps.kt:33:44
-		slices.SortStableFunc(result, _t34)
-//line stdlib_collection_gaps.kt:33:44
-		_t35 = result
-	}
+	slices.SortStableFunc(result, _t34.Compare)
 //line stdlib_collection_gaps.kt:33:5
-	fmt.Println(rt.ToString(_t35))
-	_t36 := []string{"bb", "a", "ccc", "dd"}
+	fmt.Println(rt.ToString(result))
+	_t35 := []string{"bb", "a", "ccc", "dd"}
 //line stdlib_collection_gaps.kt:34:44
-	_t37 := func(a string, b string) int {
+	_t36 := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:34:55
-		x := len(a)
-//line stdlib_collection_gaps.kt:34:55
-		y := len(b)
-//line stdlib_collection_gaps.kt:34:55
-		var _t1 int
-//line stdlib_collection_gaps.kt:34:55
-		if x > y {
-//line stdlib_collection_gaps.kt:34:55
-			_t1 = -1
-		} else if x < y {
-//line stdlib_collection_gaps.kt:34:55
-			_t1 = 1
-		} else {
-//line stdlib_collection_gaps.kt:34:55
-			_t1 = 0
-		}
-//line stdlib_collection_gaps.kt:34:55
-		return _t1
-	}
+		return rt.CompareValues(len(b), len(a))
+	})
 //line stdlib_collection_gaps.kt:34:44
-	var _t38 []string
+	result_1 := slices.Clone(_t35)
 //line stdlib_collection_gaps.kt:34:44
-	{
-//line stdlib_collection_gaps.kt:34:44
-		result := slices.Clone(_t36)
-//line stdlib_collection_gaps.kt:34:44
-		slices.SortStableFunc(result, _t37)
-//line stdlib_collection_gaps.kt:34:44
-		_t38 = result
-	}
+	slices.SortStableFunc(result_1, _t36.Compare)
 //line stdlib_collection_gaps.kt:34:5
-	fmt.Println(rt.ToString(_t38))
-	byLast := func(a string, b string) int {
+	fmt.Println(rt.ToString(result_1))
+	byLast := rt.ComparatorFunc[string](func(a string, b string) int {
 //line stdlib_collection_gaps.kt:35:49
-		var _t1 rune
+		if len(a) == 0 {
 //line stdlib_collection_gaps.kt:35:49
-		{
+			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
+		}
 //line stdlib_collection_gaps.kt:35:49
-			if len(a) == 0 {
+		result_2 := ' '
 //line stdlib_collection_gaps.kt:35:49
-				panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
-			}
+		for _, c := range a {
 //line stdlib_collection_gaps.kt:35:49
-			result := ' '
-//line stdlib_collection_gaps.kt:35:49
-			for _, c := range a {
-//line stdlib_collection_gaps.kt:35:49
-				result = c
-			}
-//line stdlib_collection_gaps.kt:35:49
-			_t1 = result
+			result_2 = c
 		}
 //line stdlib_collection_gaps.kt:35:68
-		var _t2 rune
+		if len(b) == 0 {
 //line stdlib_collection_gaps.kt:35:68
-		{
-//line stdlib_collection_gaps.kt:35:68
-			if len(b) == 0 {
-//line stdlib_collection_gaps.kt:35:68
-				panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
-			}
-//line stdlib_collection_gaps.kt:35:68
-			result := ' '
-//line stdlib_collection_gaps.kt:35:68
-			for _, c := range b {
-//line stdlib_collection_gaps.kt:35:68
-				result = c
-			}
-//line stdlib_collection_gaps.kt:35:68
-			_t2 = result
+			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 		}
-//line stdlib_collection_gaps.kt:35:18
-		return int(_t1) - int(_t2)
-	}
+//line stdlib_collection_gaps.kt:35:68
+		result_3 := ' '
+//line stdlib_collection_gaps.kt:35:68
+		for _, c := range b {
+//line stdlib_collection_gaps.kt:35:68
+			result_3 = c
+		}
+//line stdlib_collection_gaps.kt:35:75
+		return int(result_2) - int(result_3)
+	})
 //line stdlib_collection_gaps.kt:36:44
-	_t39 := []string{"xb", "ya", "zc", "wa"}
+	_t37 := []string{"xb", "ya", "zc", "wa"}
 //line stdlib_collection_gaps.kt:36:44
-	var _t40 []string
+	result_4 := slices.Clone(_t37)
 //line stdlib_collection_gaps.kt:36:44
-	{
-//line stdlib_collection_gaps.kt:36:44
-		result := slices.Clone(_t39)
-//line stdlib_collection_gaps.kt:36:44
-		slices.SortStableFunc(result, byLast)
-//line stdlib_collection_gaps.kt:36:44
-		_t40 = result
-	}
+	slices.SortStableFunc(result_4, byLast.Compare)
 //line stdlib_collection_gaps.kt:36:5
-	fmt.Println(rt.ToString(_t40))
-	_t41 := []int{}
+	fmt.Println(rt.ToString(result_4))
+	_t38 := []int{}
 //line stdlib_collection_gaps.kt:37:30
-	_t42 := func(a int, b int) int {
+	_t39 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:37:41
-		x := a
-//line stdlib_collection_gaps.kt:37:41
-		y := b
-//line stdlib_collection_gaps.kt:37:41
-		var _t1 int
-//line stdlib_collection_gaps.kt:37:41
-		if x < y {
-//line stdlib_collection_gaps.kt:37:41
-			_t1 = -1
-		} else if x > y {
-//line stdlib_collection_gaps.kt:37:41
-			_t1 = 1
-		} else {
-//line stdlib_collection_gaps.kt:37:41
-			_t1 = 0
-		}
-//line stdlib_collection_gaps.kt:37:41
-		return _t1
-	}
+		return rt.CompareValues(a, b)
+	})
 //line stdlib_collection_gaps.kt:37:30
-	var _t43 []int
+	result_5 := slices.Clone(_t38)
 //line stdlib_collection_gaps.kt:37:30
-	{
-//line stdlib_collection_gaps.kt:37:30
-		result := slices.Clone(_t41)
-//line stdlib_collection_gaps.kt:37:30
-		slices.SortStableFunc(result, _t42)
-//line stdlib_collection_gaps.kt:37:30
-		_t43 = result
-	}
+	slices.SortStableFunc(result_5, _t39.Compare)
 //line stdlib_collection_gaps.kt:37:5
-	fmt.Println(rt.ToString(_t43))
+	fmt.Println(rt.ToString(result_5))
 	people := []*Person{NewPerson("ann", 30), NewPerson("bob", 25), NewPerson("cy", 30)}
-	_t44 := func(a *Person, b *Person) int {
+	_t40 := rt.ComparatorFunc[*Person](func(a *Person, b *Person) int {
 //line stdlib_collection_gaps.kt:39:31
-		x := a.Age
-//line stdlib_collection_gaps.kt:39:31
-		y := b.Age
-//line stdlib_collection_gaps.kt:39:31
-		var _t1 int
-//line stdlib_collection_gaps.kt:39:31
-		if x > y {
-//line stdlib_collection_gaps.kt:39:31
-			_t1 = -1
-		} else if x < y {
-//line stdlib_collection_gaps.kt:39:31
-			_t1 = 1
-		} else {
-//line stdlib_collection_gaps.kt:39:31
-			_t1 = 0
-		}
-//line stdlib_collection_gaps.kt:39:31
-		return _t1
-	}
+		return rt.CompareValues(b.Age, a.Age)
+	})
 //line stdlib_collection_gaps.kt:39:20
-	var _t45 []*Person
+	result_6 := slices.Clone(people)
 //line stdlib_collection_gaps.kt:39:20
-	{
-//line stdlib_collection_gaps.kt:39:20
-		result := slices.Clone(people)
-//line stdlib_collection_gaps.kt:39:20
-		slices.SortStableFunc(result, _t44)
-//line stdlib_collection_gaps.kt:39:20
-		_t45 = result
-	}
+	slices.SortStableFunc(result_6, _t40.Compare)
 //line stdlib_collection_gaps.kt:39:63
-	var _t47 []string
+	result_7 := make([]string, 0, len(result_6))
 //line stdlib_collection_gaps.kt:39:63
-	{
+	for _, it := range result_6 {
 //line stdlib_collection_gaps.kt:39:63
-		result := make([]string, 0, len(_t45))
-//line stdlib_collection_gaps.kt:39:63
-		for _, it := range _t45 {
-//line stdlib_collection_gaps.kt:39:63
-			result = append(result, it.Name)
-		}
-//line stdlib_collection_gaps.kt:39:63
-		_t47 = result
+		result_7 = append(result_7, it.Name)
 	}
 //line stdlib_collection_gaps.kt:39:5
-	fmt.Println(rt.ToString(_t47))
+	fmt.Println(rt.ToString(result_7))
 	original := []int{3, 1, 2}
-	_t48 := func(a int, b int) int {
+	_t41 := rt.ComparatorFunc[int](func(a int, b int) int {
 //line stdlib_collection_gaps.kt:41:33
-		x := a
-//line stdlib_collection_gaps.kt:41:33
-		y := b
-//line stdlib_collection_gaps.kt:41:33
-		var _t1 int
-//line stdlib_collection_gaps.kt:41:33
-		if x < y {
-//line stdlib_collection_gaps.kt:41:33
-			_t1 = -1
-		} else if x > y {
-//line stdlib_collection_gaps.kt:41:33
-			_t1 = 1
-		} else {
-//line stdlib_collection_gaps.kt:41:33
-			_t1 = 0
-		}
-//line stdlib_collection_gaps.kt:41:33
-		return _t1
-	}
+		return rt.CompareValues(a, b)
+	})
 //line stdlib_collection_gaps.kt:41:22
-	var _t49 []int
+	result_8 := slices.Clone(original)
 //line stdlib_collection_gaps.kt:41:22
-	{
-//line stdlib_collection_gaps.kt:41:22
-		result := slices.Clone(original)
-//line stdlib_collection_gaps.kt:41:22
-		slices.SortStableFunc(result, _t48)
-//line stdlib_collection_gaps.kt:41:22
-		_t49 = result
-	}
+	slices.SortStableFunc(result_8, _t41.Compare)
 //line stdlib_collection_gaps.kt:41:5
-	fmt.Println(rt.ToString(_t49))
+	fmt.Println(rt.ToString(result_8))
 	fmt.Println(rt.ToString(original))
 }

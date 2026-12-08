@@ -246,60 +246,54 @@ loop6:
 	fmt.Println(_t10)
 //line sequences_lazy.kt:52:5
 	n := 0
-	var _t11 iter.Seq[int]
+	consumed := false
+//line sequences_lazy.kt:53:5
+	once := func(yield func(int) bool) {
 //line sequences_lazy.kt:53:16
-	{
+		if consumed {
 //line sequences_lazy.kt:53:16
-		consumed := false
+			panic(rt.NewIllegalStateException(rt.Ptr("This sequence can be consumed only once."), nil))
+		}
 //line sequences_lazy.kt:53:16
-		_t11 = func(yield func(int) bool) {
+		consumed = true
 //line sequences_lazy.kt:53:16
-			if consumed {
-//line sequences_lazy.kt:53:16
-				panic(rt.NewIllegalStateException(rt.Ptr("This sequence can be consumed only once."), nil))
+		for {
+//line sequences_lazy.kt:53:35
+			var _t1 *int
+//line sequences_lazy.kt:53:39
+			if n < 2 {
+//line sequences_lazy.kt:53:48
+				n++
+//line sequences_lazy.kt:53:48
+				_t1 = rt.Ptr(n)
+			} else {
+//line sequences_lazy.kt:53:55
+				_t1 = nil
 			}
 //line sequences_lazy.kt:53:16
-			consumed = true
+			next := _t1
 //line sequences_lazy.kt:53:16
-			for {
-//line sequences_lazy.kt:53:35
-				var _t1 *int
-//line sequences_lazy.kt:53:39
-				if n < 2 {
-//line sequences_lazy.kt:53:48
-					n++
-//line sequences_lazy.kt:53:48
-					_t1 = rt.Ptr(n)
-				} else {
-//line sequences_lazy.kt:53:55
-					_t1 = nil
-				}
+			if next == nil || !yield(rt.Deref(next)) {
 //line sequences_lazy.kt:53:16
-				next := _t1
-//line sequences_lazy.kt:53:16
-				if next == nil || !yield(rt.Deref(next)) {
-//line sequences_lazy.kt:53:16
-					return
-				}
+				return
 			}
 		}
 	}
-//line sequences_lazy.kt:53:5
-	once := _t11
+//line sequences_lazy.kt:54:5
 	fmt.Println(rt.ToString(rt.SeqToList(once)))
 	func() {
 //line sequences_lazy.kt:55:5
 		defer func() {
 //line sequences_lazy.kt:55:5
-			if _t12 := recover(); _t12 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line sequences_lazy.kt:55:5
-				switch e := rt.ToThrowable(_t12).(type) {
+				switch e := rt.ToThrowable(_t11).(type) {
 				case rt.IllegalStateException:
 //line sequences_lazy.kt:58:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line sequences_lazy.kt:55:5
-					panic(_t12)
+					panic(_t11)
 				}
 			}
 //line sequences_lazy.kt:55:5

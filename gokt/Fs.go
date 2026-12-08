@@ -131,21 +131,14 @@ func ListNames(dir string) []string {
 	}
 //line src/main/kotlin/Fs.kt:35:5
 	entries := _t4
-	var _t5 []string
+	result := make([]string, 0, len(entries))
 //line src/main/kotlin/Fs.kt:36:20
-	{
+	for _, it := range entries {
 //line src/main/kotlin/Fs.kt:36:20
-		result := make([]string, 0, len(entries))
-//line src/main/kotlin/Fs.kt:36:20
-		for _, it := range entries {
-//line src/main/kotlin/Fs.kt:36:20
-			result = append(result, rt.NotNil(it).Name())
-		}
-//line src/main/kotlin/Fs.kt:36:20
-		_t5 = result
+		result = append(result, rt.NotNil(it).Name())
 	}
 //line src/main/kotlin/Fs.kt:36:5
-	return _t5
+	return result
 }
 
 //line src/main/kotlin/Fs.kt:39:1

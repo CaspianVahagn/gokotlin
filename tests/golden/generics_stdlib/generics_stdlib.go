@@ -58,44 +58,30 @@ func (v *Version) String() string {
 //line generics_stdlib.kt:8:1
 func MapIt[T, R any](xs []T, f func(T) R) []R {
 //line generics_stdlib.kt:8:58
-	var _t1 []R
+	result := make([]R, 0, len(xs))
 //line generics_stdlib.kt:8:58
-	{
+	for _, element := range xs {
 //line generics_stdlib.kt:8:58
-		result := make([]R, 0, len(xs))
-//line generics_stdlib.kt:8:58
-		for _, element := range xs {
-//line generics_stdlib.kt:8:58
-			result = append(result, f(element))
-		}
-//line generics_stdlib.kt:8:58
-		_t1 = result
+		result = append(result, f(element))
 	}
 //line generics_stdlib.kt:8:64
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:10:1
 func Keep[T any](xs []T, p func(T) bool) []T {
 //line generics_stdlib.kt:10:60
-	var _t1 []T
+	result := []T{}
 //line generics_stdlib.kt:10:60
-	{
+	for _, element := range xs {
 //line generics_stdlib.kt:10:60
-		result := []T{}
+		if p(element) {
 //line generics_stdlib.kt:10:60
-		for _, element := range xs {
-//line generics_stdlib.kt:10:60
-			if p(element) {
-//line generics_stdlib.kt:10:60
-				result = append(result, element)
-			}
+			result = append(result, element)
 		}
-//line generics_stdlib.kt:10:60
-		_t1 = result
 	}
 //line generics_stdlib.kt:10:69
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:12:1
@@ -129,29 +115,22 @@ func SortedCopy[T any](xs []T) []T {
 //line generics_stdlib.kt:16:1
 func Biggest[T any](xs []T) T {
 //line generics_stdlib.kt:16:54
-	var _t1 T
+	if len(xs) == 0 {
 //line generics_stdlib.kt:16:54
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line generics_stdlib.kt:16:54
-		if len(xs) == 0 {
+	best := xs[0]
 //line generics_stdlib.kt:16:54
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range xs {
+//line generics_stdlib.kt:16:54
+		if rt.Compare(element, best) > 0 {
+//line generics_stdlib.kt:16:54
+			best = element
 		}
-//line generics_stdlib.kt:16:54
-		best := xs[0]
-//line generics_stdlib.kt:16:54
-		for _, element := range xs {
-//line generics_stdlib.kt:16:54
-			if rt.Compare(element, best) > 0 {
-//line generics_stdlib.kt:16:54
-				best = element
-			}
-		}
-//line generics_stdlib.kt:16:54
-		_t1 = best
 	}
 //line generics_stdlib.kt:16:59
-	return _t1
+	return best
 }
 
 //line generics_stdlib.kt:18:1
@@ -189,58 +168,44 @@ func SmallestOrNull[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:20:1
 func SortKey[T, K any](xs []T, f func(T) K) []T {
 //line generics_stdlib.kt:20:76
-	var _t1 []T
+	result := slices.Clone(xs)
 //line generics_stdlib.kt:20:76
-	{
+	slices.SortStableFunc(result, func(a T, b T) int {
 //line generics_stdlib.kt:20:76
-		result := slices.Clone(xs)
+		x := f(a)
 //line generics_stdlib.kt:20:76
-		slices.SortStableFunc(result, func(a T, b T) int {
+		y := f(b)
 //line generics_stdlib.kt:20:76
-			x := f(a)
+		var _t1 int
 //line generics_stdlib.kt:20:76
-			y := f(b)
+		if rt.Compare(x, y) < 0 {
 //line generics_stdlib.kt:20:76
-			var _t1 int
+			_t1 = -1
+		} else if rt.Compare(x, y) > 0 {
 //line generics_stdlib.kt:20:76
-			if rt.Compare(x, y) < 0 {
+			_t1 = 1
+		} else {
 //line generics_stdlib.kt:20:76
-				_t1 = -1
-			} else if rt.Compare(x, y) > 0 {
+			_t1 = 0
+		}
 //line generics_stdlib.kt:20:76
-				_t1 = 1
-			} else {
-//line generics_stdlib.kt:20:76
-				_t1 = 0
-			}
-//line generics_stdlib.kt:20:76
-			return _t1
-		})
-//line generics_stdlib.kt:20:76
-		_t1 = result
-	}
+		return _t1
+	})
 //line generics_stdlib.kt:20:87
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:22:1
 func Total[T, R any](xs []T, init_ R, f func(R, T) R) R {
 //line generics_stdlib.kt:22:64
-	var _t1 R
+	accumulator := init_
 //line generics_stdlib.kt:22:64
-	{
+	for _, element := range xs {
 //line generics_stdlib.kt:22:64
-		accumulator := init_
-//line generics_stdlib.kt:22:64
-		for _, element := range xs {
-//line generics_stdlib.kt:22:64
-			accumulator = f(accumulator, element)
-		}
-//line generics_stdlib.kt:22:64
-		_t1 = accumulator
+		accumulator = f(accumulator, element)
 	}
 //line generics_stdlib.kt:22:77
-	return _t1
+	return accumulator
 }
 
 //line generics_stdlib.kt:24:1
@@ -273,221 +238,157 @@ loop:
 //line generics_stdlib.kt:26:1
 func AllSame[T any](xs []T) bool {
 //line generics_stdlib.kt:26:44
-	var _t1 bool
+	holds := true
 //line generics_stdlib.kt:26:44
-	{
+	for _, it := range xs {
 //line generics_stdlib.kt:26:44
-		holds := true
+		if !rt.Equals(it, xs[0]) {
 //line generics_stdlib.kt:26:44
-		for _, it := range xs {
+			holds = false
 //line generics_stdlib.kt:26:44
-			if !rt.Equals(it, xs[0]) {
-//line generics_stdlib.kt:26:44
-				holds = false
-//line generics_stdlib.kt:26:44
-				break
-			}
+			break
 		}
-//line generics_stdlib.kt:26:44
-		_t1 = holds
 	}
 //line generics_stdlib.kt:26:63
-	return _t1
+	return holds
 }
 
 //line generics_stdlib.kt:28:1
 func Zipped[A, B any](a []A, b []B) []*rt.Pair[A, B] {
 //line generics_stdlib.kt:28:65
-	var _t1 []*rt.Pair[A, B]
+	var _t1 int
 //line generics_stdlib.kt:28:65
-	{
+	if len(a) < len(b) {
 //line generics_stdlib.kt:28:65
-		var _t2 int
+		_t1 = len(a)
+	} else {
 //line generics_stdlib.kt:28:65
-		if len(a) < len(b) {
+		_t1 = len(b)
+	}
 //line generics_stdlib.kt:28:65
-			_t2 = len(a)
-		} else {
+	n := _t1
 //line generics_stdlib.kt:28:65
-			_t2 = len(b)
-		}
+	result := make([]*rt.Pair[A, B], 0, n)
 //line generics_stdlib.kt:28:65
-		n := _t2
+	for i := 0; i < n; i++ {
 //line generics_stdlib.kt:28:65
-		result := make([]*rt.Pair[A, B], 0, n)
-//line generics_stdlib.kt:28:65
-		for i := 0; i < n; i++ {
-//line generics_stdlib.kt:28:65
-			result = append(result, &rt.Pair[A, B]{First: a[i], Second: b[i]})
-		}
-//line generics_stdlib.kt:28:65
-		_t1 = result
+		result = append(result, &rt.Pair[A, B]{First: a[i], Second: b[i]})
 	}
 //line generics_stdlib.kt:28:71
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:30:1
 func Tail[T any](xs []T) []T {
 //line generics_stdlib.kt:30:41
-	var _t1 []T
+	var _t1 int
 //line generics_stdlib.kt:30:41
-	{
+	if 1 < 0 {
 //line generics_stdlib.kt:30:41
-		var _t2 int
+		_t1 = 0
+	} else if 1 < len(xs) {
 //line generics_stdlib.kt:30:41
-		if 1 < 0 {
+		_t1 = 1
+	} else {
 //line generics_stdlib.kt:30:41
-			_t2 = 0
-		} else if 1 < len(xs) {
+		_t1 = len(xs)
+	}
 //line generics_stdlib.kt:30:41
-			_t2 = 1
-		} else {
+	start := _t1
 //line generics_stdlib.kt:30:41
-			_t2 = len(xs)
-		}
+	result := make([]T, 0, len(xs)-start)
 //line generics_stdlib.kt:30:41
-		start := _t2
+	_t2 := len(xs)
 //line generics_stdlib.kt:30:41
-		result := make([]T, 0, len(xs)-start)
+	for i := start; i < _t2; i++ {
 //line generics_stdlib.kt:30:41
-		_t3 := len(xs)
-//line generics_stdlib.kt:30:41
-		for i := start; i < _t3; i++ {
-//line generics_stdlib.kt:30:41
-			result = append(result, xs[i])
-		}
-//line generics_stdlib.kt:30:41
-		_t1 = result
+		result = append(result, xs[i])
 	}
 //line generics_stdlib.kt:30:48
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:32:1
 func NonNull[T any](xs []T) []T {
 //line generics_stdlib.kt:32:51
-	var _t1 []T
+	result := []T{}
 //line generics_stdlib.kt:32:51
-	{
+	for _, element := range xs {
 //line generics_stdlib.kt:32:51
-		result := []T{}
+		if !rt.IsNil(element) {
 //line generics_stdlib.kt:32:51
-		for _, element := range xs {
-//line generics_stdlib.kt:32:51
-			if !rt.IsNil(element) {
-//line generics_stdlib.kt:32:51
-				result = append(result, rt.NotNil(element))
-			}
+			result = append(result, rt.NotNil(element))
 		}
-//line generics_stdlib.kt:32:51
-		_t1 = result
 	}
 //line generics_stdlib.kt:32:66
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:34:1
 func Flat[T any](xs [][]T) []T {
 //line generics_stdlib.kt:34:47
-	var _t1 []T
+	result := []T{}
 //line generics_stdlib.kt:34:47
-	{
+	for _, inner := range xs {
 //line generics_stdlib.kt:34:47
-		result := []T{}
+		for _, element := range inner {
 //line generics_stdlib.kt:34:47
-		for _, inner := range xs {
-//line generics_stdlib.kt:34:47
-			for _, element := range inner {
-//line generics_stdlib.kt:34:47
-				result = append(result, element)
-			}
+			result = append(result, element)
 		}
-//line generics_stdlib.kt:34:47
-		_t1 = result
 	}
 //line generics_stdlib.kt:34:56
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:36:1
 func Backwards[T any](xs []T) []T {
 //line generics_stdlib.kt:36:46
-	var _t1 []T
+	result := make([]T, 0, len(xs))
 //line generics_stdlib.kt:36:46
-	{
+	_t1 := len(xs)
 //line generics_stdlib.kt:36:46
-		result := make([]T, 0, len(xs))
+	for i := 0; i < _t1; i++ {
 //line generics_stdlib.kt:36:46
-		_t2 := len(xs)
-//line generics_stdlib.kt:36:46
-		for i := 0; i < _t2; i++ {
-//line generics_stdlib.kt:36:46
-			result = append(result, xs[len(xs)-1-i])
-		}
-//line generics_stdlib.kt:36:46
-		_t1 = result
+		result = append(result, xs[len(xs)-1-i])
 	}
 //line generics_stdlib.kt:36:56
-	return _t1
+	return result
 }
 
 //line generics_stdlib.kt:38:1
 func SizeAfter[T any](xs []T, x T) int {
 //line generics_stdlib.kt:38:46
-	var _t1 []T
+	result := make([]T, 0, len(xs)+1)
 //line generics_stdlib.kt:38:46
-	{
+	for _, x_1 := range xs {
 //line generics_stdlib.kt:38:46
-		result := make([]T, 0, len(xs)+1)
-//line generics_stdlib.kt:38:46
-		for _, x_1 := range xs {
-//line generics_stdlib.kt:38:46
-			result = append(result, x_1)
-		}
-//line generics_stdlib.kt:38:46
-		result = append(result, x)
-//line generics_stdlib.kt:38:46
-		_t1 = result
+		result = append(result, x_1)
 	}
+//line generics_stdlib.kt:38:46
+	result = append(result, x)
 //line generics_stdlib.kt:38:58
-	return len(_t1)
+	return len(result)
 }
 
 //line generics_stdlib.kt:40:1
 func Collect[T any](a T, b T) []T {
 //line generics_stdlib.kt:40:40
-	var _t1 []T
-//line generics_stdlib.kt:40:40
-	{
-//line generics_stdlib.kt:40:40
-		_this_buildList := []T{}
-		_this_buildList = append(_this_buildList, a)
-		_this_buildList = append(_this_buildList, b)
-//line generics_stdlib.kt:40:40
-		_t1 = _this_buildList
-	}
-//line generics_stdlib.kt:43:2
-	return _t1
+	_this_buildList_1 := []T{}
+	_this_buildList_1 = append(_this_buildList_1, a)
+	_this_buildList_1 = append(_this_buildList_1, b)
+	return _this_buildList_1
 }
 
 //line generics_stdlib.kt:52:1
 func TwiceOf[T any](x T) []T {
 //line generics_stdlib.kt:52:34
-	var _t1 []T
+	r := []T{}
 //line generics_stdlib.kt:52:34
-	{
+	r = append(r, x)
 //line generics_stdlib.kt:52:34
-		r := []T{}
-//line generics_stdlib.kt:52:34
-		r = append(r, x)
-//line generics_stdlib.kt:52:34
-		r = append(r, x)
-//line generics_stdlib.kt:52:34
-		_t1 = r
-	}
+	r = append(r, x)
 //line generics_stdlib.kt:52:42
-	return _t1
+	return r
 }
 
 //line generics_stdlib.kt:54:1
@@ -499,469 +400,343 @@ func main() {
 		return it * 2
 	})
 //line generics_stdlib.kt:55:47
-	var _t2 string
+	result := ""
 //line generics_stdlib.kt:55:47
-	{
+	_t2 := len(_t1)
 //line generics_stdlib.kt:55:47
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line generics_stdlib.kt:55:47
-		_t3 := len(_t1)
+		if i > 0 {
 //line generics_stdlib.kt:55:47
-		for i := 0; i < _t3; i++ {
-//line generics_stdlib.kt:55:47
-			if i > 0 {
-//line generics_stdlib.kt:55:47
-				result += ","
-			}
-//line generics_stdlib.kt:55:47
-			result += strconv.Itoa(_t1[i])
+			result += ","
 		}
 //line generics_stdlib.kt:55:47
-		_t2 = result
+		result += strconv.Itoa(_t1[i])
 	}
 //line generics_stdlib.kt:55:5
-	fmt.Println(_t2)
-	_t4 := MapIt([]string{"a", "bb"}, func(it string) int {
+	fmt.Println(result)
+	_t3 := MapIt([]string{"a", "bb"}, func(it string) int {
 //line generics_stdlib.kt:56:49
 		return len(it)
 	})
 //line generics_stdlib.kt:56:52
-	var _t5 string
+	result_1 := ""
 //line generics_stdlib.kt:56:52
-	{
+	_t4 := len(_t3)
 //line generics_stdlib.kt:56:52
-		result := ""
+	for i := 0; i < _t4; i++ {
 //line generics_stdlib.kt:56:52
-		_t6 := len(_t4)
+		if i > 0 {
 //line generics_stdlib.kt:56:52
-		for i := 0; i < _t6; i++ {
-//line generics_stdlib.kt:56:52
-			if i > 0 {
-//line generics_stdlib.kt:56:52
-				result += ","
-			}
-//line generics_stdlib.kt:56:52
-			result += strconv.Itoa(_t4[i])
+			result_1 += ","
 		}
 //line generics_stdlib.kt:56:52
-		_t5 = result
+		result_1 += strconv.Itoa(_t3[i])
 	}
 //line generics_stdlib.kt:56:5
-	fmt.Println(_t5)
-	_t7 := Keep([]int{1, 2, 3, 4}, func(it int) bool {
+	fmt.Println(result_1)
+	_t5 := Keep([]int{1, 2, 3, 4}, func(it int) bool {
 //line generics_stdlib.kt:57:51
 		return it%2 == 0
 	})
 //line generics_stdlib.kt:57:54
-	var _t8 string
+	result_2 := ""
 //line generics_stdlib.kt:57:54
-	{
+	_t6 := len(_t5)
 //line generics_stdlib.kt:57:54
-		result := ""
+	for i := 0; i < _t6; i++ {
 //line generics_stdlib.kt:57:54
-		_t9 := len(_t7)
+		if i > 0 {
 //line generics_stdlib.kt:57:54
-		for i := 0; i < _t9; i++ {
-//line generics_stdlib.kt:57:54
-			if i > 0 {
-//line generics_stdlib.kt:57:54
-				result += ","
-			}
-//line generics_stdlib.kt:57:54
-			result += strconv.Itoa(_t7[i])
+			result_2 += ","
 		}
 //line generics_stdlib.kt:57:54
-		_t8 = result
+		result_2 += strconv.Itoa(_t5[i])
 	}
 //line generics_stdlib.kt:57:5
-	fmt.Println(_t8)
-	_t10 := LastOrNullOf([]*Tag{NewTag("x"), NewTag("y")}).Value()
+	fmt.Println(result_2)
+	_t7 := LastOrNullOf([]*Tag{NewTag("x"), NewTag("y")}).Value()
 //line generics_stdlib.kt:58:55
-	var _t11 *string
+	var _t8 *string
 //line generics_stdlib.kt:58:55
-	if _t10 == nil {
+	if _t7 == nil {
 //line generics_stdlib.kt:58:55
-		_t11 = nil
+		_t8 = nil
 	} else {
 //line generics_stdlib.kt:58:55
-		_t11 = rt.Ptr(_t10.Name)
+		_t8 = rt.Ptr(_t7.Name)
 	}
 //line generics_stdlib.kt:58:5
-	fmt.Println(rt.Str(_t11))
-	_t12 := LastOrNullOf([]*Tag{}).Value()
+	fmt.Println(rt.Str(_t8))
+	_t9 := LastOrNullOf([]*Tag{}).Value()
 //line generics_stdlib.kt:59:45
-	var _t13 *string
+	var _t10 *string
 //line generics_stdlib.kt:59:45
-	if _t12 == nil {
+	if _t9 == nil {
 //line generics_stdlib.kt:59:45
-		_t13 = nil
+		_t10 = nil
 	} else {
 //line generics_stdlib.kt:59:45
-		_t13 = rt.Ptr(_t12.Name)
+		_t10 = rt.Ptr(_t9.Name)
 	}
 //line generics_stdlib.kt:59:5
-	fmt.Println(rt.Str(_t13))
-	_t14 := SortedCopy([]int{3, 1, 2})
+	fmt.Println(rt.Str(_t10))
+	_t11 := SortedCopy([]int{3, 1, 2})
 //line generics_stdlib.kt:60:41
-	var _t15 string
+	result_3 := ""
 //line generics_stdlib.kt:60:41
-	{
+	_t12 := len(_t11)
 //line generics_stdlib.kt:60:41
-		result := ""
+	for i := 0; i < _t12; i++ {
 //line generics_stdlib.kt:60:41
-		_t16 := len(_t14)
+		if i > 0 {
 //line generics_stdlib.kt:60:41
-		for i := 0; i < _t16; i++ {
-//line generics_stdlib.kt:60:41
-			if i > 0 {
-//line generics_stdlib.kt:60:41
-				result += ","
-			}
-//line generics_stdlib.kt:60:41
-			result += strconv.Itoa(_t14[i])
+			result_3 += ","
 		}
 //line generics_stdlib.kt:60:41
-		_t15 = result
+		result_3 += strconv.Itoa(_t11[i])
 	}
 //line generics_stdlib.kt:60:5
-	fmt.Println(_t15)
-	_t17 := SortedCopy([]string{"b", "a"})
+	fmt.Println(result_3)
+	_t13 := SortedCopy([]string{"b", "a"})
 //line generics_stdlib.kt:61:42
-	var _t18 string
+	result_4 := ""
 //line generics_stdlib.kt:61:42
-	{
+	_t14 := len(_t13)
 //line generics_stdlib.kt:61:42
-		result := ""
+	for i := 0; i < _t14; i++ {
 //line generics_stdlib.kt:61:42
-		_t19 := len(_t17)
+		if i > 0 {
 //line generics_stdlib.kt:61:42
-		for i := 0; i < _t19; i++ {
-//line generics_stdlib.kt:61:42
-			if i > 0 {
-//line generics_stdlib.kt:61:42
-				result += ","
-			}
-//line generics_stdlib.kt:61:42
-			result += _t17[i]
+			result_4 += ","
 		}
 //line generics_stdlib.kt:61:42
-		_t18 = result
+		result_4 += _t13[i]
 	}
 //line generics_stdlib.kt:61:5
-	fmt.Println(_t18)
-	_t20 := SortedCopy([]*Version{NewVersion(1, 10), NewVersion(1, 2), NewVersion(0, 9)})
+	fmt.Println(result_4)
+	_t15 := SortedCopy([]*Version{NewVersion(1, 10), NewVersion(1, 2), NewVersion(0, 9)})
 //line generics_stdlib.kt:62:78
-	var _t21 string
+	result_5 := ""
 //line generics_stdlib.kt:62:78
-	{
+	_t16 := len(_t15)
 //line generics_stdlib.kt:62:78
-		result := ""
+	for i := 0; i < _t16; i++ {
 //line generics_stdlib.kt:62:78
-		_t22 := len(_t20)
+		if i > 0 {
 //line generics_stdlib.kt:62:78
-		for i := 0; i < _t22; i++ {
-//line generics_stdlib.kt:62:78
-			if i > 0 {
-//line generics_stdlib.kt:62:78
-				result += ","
-			}
-//line generics_stdlib.kt:62:78
-			result += _t20[i].String()
+			result_5 += ","
 		}
 //line generics_stdlib.kt:62:78
-		_t21 = result
+		result_5 += _t15[i].String()
 	}
 //line generics_stdlib.kt:62:5
-	fmt.Println(_t21)
+	fmt.Println(result_5)
 	fmt.Println(Biggest([]int{4, 9, 2}))
 	fmt.Println(Biggest([]string{"pear", "apple"}))
 	fmt.Println(Biggest([]*Version{NewVersion(1, 10), NewVersion(1, 2)}).String())
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{NewVersion(1, 10), NewVersion(1, 2)}).Value())))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](SmallestOrNull([]*Version{}).Value())))
-	_t23 := SortKey([]string{"ccc", "a", "bb"}, func(it string) int {
+	_t17 := SortKey([]string{"ccc", "a", "bb"}, func(it string) int {
 //line generics_stdlib.kt:68:58
 		return len(it)
 	})
 //line generics_stdlib.kt:68:61
-	var _t24 string
+	result_6 := ""
 //line generics_stdlib.kt:68:61
-	{
+	_t18 := len(_t17)
 //line generics_stdlib.kt:68:61
-		result := ""
+	for i := 0; i < _t18; i++ {
 //line generics_stdlib.kt:68:61
-		_t25 := len(_t23)
+		if i > 0 {
 //line generics_stdlib.kt:68:61
-		for i := 0; i < _t25; i++ {
-//line generics_stdlib.kt:68:61
-			if i > 0 {
-//line generics_stdlib.kt:68:61
-				result += ","
-			}
-//line generics_stdlib.kt:68:61
-			result += _t23[i]
+			result_6 += ","
 		}
 //line generics_stdlib.kt:68:61
-		_t24 = result
+		result_6 += _t17[i]
 	}
 //line generics_stdlib.kt:68:5
-	fmt.Println(_t24)
-	_t26 := SortKey([]*Tag{NewTag("b"), NewTag("a")}, func(it *Tag) string {
+	fmt.Println(result_6)
+	_t19 := SortKey([]*Tag{NewTag("b"), NewTag("a")}, func(it *Tag) string {
 //line generics_stdlib.kt:69:58
 		return it.Name
 	})
 //line generics_stdlib.kt:69:61
-	var _t27 []string
+	result_7 := make([]string, 0, len(_t19))
 //line generics_stdlib.kt:69:61
-	{
+	for _, it := range _t19 {
 //line generics_stdlib.kt:69:61
-		result := make([]string, 0, len(_t26))
-//line generics_stdlib.kt:69:61
-		for _, it := range _t26 {
-//line generics_stdlib.kt:69:61
-			result = append(result, it.Name)
-		}
-//line generics_stdlib.kt:69:61
-		_t27 = result
+		result_7 = append(result_7, it.Name)
 	}
 //line generics_stdlib.kt:69:77
-	var _t29 string
+	result_8 := ""
 //line generics_stdlib.kt:69:77
-	{
+	_t20 := len(result_7)
 //line generics_stdlib.kt:69:77
-		result := ""
+	for i := 0; i < _t20; i++ {
 //line generics_stdlib.kt:69:77
-		_t30 := len(_t27)
+		if i > 0 {
 //line generics_stdlib.kt:69:77
-		for i := 0; i < _t30; i++ {
-//line generics_stdlib.kt:69:77
-			if i > 0 {
-//line generics_stdlib.kt:69:77
-				result += ","
-			}
-//line generics_stdlib.kt:69:77
-			result += _t27[i]
+			result_8 += ","
 		}
 //line generics_stdlib.kt:69:77
-		_t29 = result
+		result_8 += result_7[i]
 	}
 //line generics_stdlib.kt:69:5
-	fmt.Println(_t29)
+	fmt.Println(result_8)
 	fmt.Println(Total([]int{1, 2, 3}, "", func(acc string, x int) string {
 //line generics_stdlib.kt:70:59
 		return acc + strconv.Itoa(x)
 	}))
 //line generics_stdlib.kt:71:13
-	_t31 := FirstMatch([]*Tag{NewTag("p"), NewTag("q")}, func(it *Tag) bool {
+	_t21 := FirstMatch([]*Tag{NewTag("p"), NewTag("q")}, func(it *Tag) bool {
 //line generics_stdlib.kt:71:68
 		return it.Name == "q"
 	}).Value()
 //line generics_stdlib.kt:71:72
-	var _t32 *string
+	var _t22 *string
 //line generics_stdlib.kt:71:72
-	if _t31 == nil {
+	if _t21 == nil {
 //line generics_stdlib.kt:71:72
-		_t32 = nil
+		_t22 = nil
 	} else {
 //line generics_stdlib.kt:71:72
-		_t32 = rt.Ptr(_t31.Name)
+		_t22 = rt.Ptr(_t21.Name)
 	}
 //line generics_stdlib.kt:71:5
-	fmt.Println(rt.Str(_t32))
+	fmt.Println(rt.Str(_t22))
 	fmt.Println(AllSame([]int{1, 1, 1}))
 	fmt.Println(AllSame([]string{"a", "b"}))
-	_t33 := Zipped([]int{1, 2}, []string{"a", "b"})
+	_t23 := Zipped([]int{1, 2}, []string{"a", "b"})
 //line generics_stdlib.kt:74:52
-	var _t34 []string
+	result_9 := make([]string, 0, len(_t23))
 //line generics_stdlib.kt:74:52
-	{
+	for _, it := range _t23 {
 //line generics_stdlib.kt:74:52
-		result := make([]string, 0, len(_t33))
-//line generics_stdlib.kt:74:52
-		for _, it := range _t33 {
-//line generics_stdlib.kt:74:52
-			result = append(result, strconv.Itoa(it.First)+it.Second)
-		}
-//line generics_stdlib.kt:74:52
-		_t34 = result
+		result_9 = append(result_9, strconv.Itoa(it.First)+it.Second)
 	}
 //line generics_stdlib.kt:74:86
-	var _t36 string
+	result_10 := ""
 //line generics_stdlib.kt:74:86
-	{
+	_t24 := len(result_9)
 //line generics_stdlib.kt:74:86
-		result := ""
+	for i := 0; i < _t24; i++ {
 //line generics_stdlib.kt:74:86
-		_t37 := len(_t34)
+		if i > 0 {
 //line generics_stdlib.kt:74:86
-		for i := 0; i < _t37; i++ {
-//line generics_stdlib.kt:74:86
-			if i > 0 {
-//line generics_stdlib.kt:74:86
-				result += ","
-			}
-//line generics_stdlib.kt:74:86
-			result += _t34[i]
+			result_10 += ","
 		}
 //line generics_stdlib.kt:74:86
-		_t36 = result
+		result_10 += result_9[i]
 	}
 //line generics_stdlib.kt:74:5
-	fmt.Println(_t36)
-	_t38 := Tail([]int{1, 2, 3})
+	fmt.Println(result_10)
+	_t25 := Tail([]int{1, 2, 3})
 //line generics_stdlib.kt:75:35
-	var _t39 string
+	result_11 := ""
 //line generics_stdlib.kt:75:35
-	{
+	_t26 := len(_t25)
 //line generics_stdlib.kt:75:35
-		result := ""
+	for i := 0; i < _t26; i++ {
 //line generics_stdlib.kt:75:35
-		_t40 := len(_t38)
+		if i > 0 {
 //line generics_stdlib.kt:75:35
-		for i := 0; i < _t40; i++ {
-//line generics_stdlib.kt:75:35
-			if i > 0 {
-//line generics_stdlib.kt:75:35
-				result += ","
-			}
-//line generics_stdlib.kt:75:35
-			result += strconv.Itoa(_t38[i])
+			result_11 += ","
 		}
 //line generics_stdlib.kt:75:35
-		_t39 = result
+		result_11 += strconv.Itoa(_t25[i])
 	}
 //line generics_stdlib.kt:75:5
-	fmt.Println(_t39)
+	fmt.Println(result_11)
 	fmt.Println(len(NonNull([]*Tag{NewTag("n"), nil})))
-	_t41 := Flat([][]int{[]int{1}, []int{2, 3}})
+	_t27 := Flat([][]int{[]int{1}, []int{2, 3}})
 //line generics_stdlib.kt:77:51
-	var _t42 string
+	result_12 := ""
 //line generics_stdlib.kt:77:51
-	{
+	_t28 := len(_t27)
 //line generics_stdlib.kt:77:51
-		result := ""
+	for i := 0; i < _t28; i++ {
 //line generics_stdlib.kt:77:51
-		_t43 := len(_t41)
+		if i > 0 {
 //line generics_stdlib.kt:77:51
-		for i := 0; i < _t43; i++ {
-//line generics_stdlib.kt:77:51
-			if i > 0 {
-//line generics_stdlib.kt:77:51
-				result += ","
-			}
-//line generics_stdlib.kt:77:51
-			result += strconv.Itoa(_t41[i])
+			result_12 += ","
 		}
 //line generics_stdlib.kt:77:51
-		_t42 = result
+		result_12 += strconv.Itoa(_t27[i])
 	}
 //line generics_stdlib.kt:77:5
-	fmt.Println(_t42)
-	_t44 := Backwards([]string{"x", "y"})
+	fmt.Println(result_12)
+	_t29 := Backwards([]string{"x", "y"})
 //line generics_stdlib.kt:78:41
-	var _t45 string
+	result_13 := ""
 //line generics_stdlib.kt:78:41
-	{
+	_t30 := len(_t29)
 //line generics_stdlib.kt:78:41
-		result := ""
+	for i := 0; i < _t30; i++ {
 //line generics_stdlib.kt:78:41
-		_t46 := len(_t44)
+		if i > 0 {
 //line generics_stdlib.kt:78:41
-		for i := 0; i < _t46; i++ {
-//line generics_stdlib.kt:78:41
-			if i > 0 {
-//line generics_stdlib.kt:78:41
-				result += ","
-			}
-//line generics_stdlib.kt:78:41
-			result += _t44[i]
+			result_13 += ","
 		}
 //line generics_stdlib.kt:78:41
-		_t45 = result
+		result_13 += _t29[i]
 	}
 //line generics_stdlib.kt:78:5
-	fmt.Println(_t45)
+	fmt.Println(result_13)
 	fmt.Println(SizeAfter([]int{1, 2}, 3))
-	_t47 := Collect("p", "q")
+	_t31 := Collect("p", "q")
 //line generics_stdlib.kt:80:31
-	var _t48 string
+	result_14 := ""
 //line generics_stdlib.kt:80:31
-	{
+	_t32 := len(_t31)
 //line generics_stdlib.kt:80:31
-		result := ""
+	for i := 0; i < _t32; i++ {
 //line generics_stdlib.kt:80:31
-		_t49 := len(_t47)
+		if i > 0 {
 //line generics_stdlib.kt:80:31
-		for i := 0; i < _t49; i++ {
-//line generics_stdlib.kt:80:31
-			if i > 0 {
-//line generics_stdlib.kt:80:31
-				result += ","
-			}
-//line generics_stdlib.kt:80:31
-			result += _t47[i]
+			result_14 += ","
 		}
 //line generics_stdlib.kt:80:31
-		_t48 = result
+		result_14 += _t31[i]
 	}
 //line generics_stdlib.kt:80:5
-	fmt.Println(_t48)
-	var _t50 []int
+	fmt.Println(result_14)
+	r := []int{}
 //line generics_stdlib.kt:81:13
-	{
+	r = append(r, 7)
 //line generics_stdlib.kt:81:13
-		r := []int{}
-//line generics_stdlib.kt:81:13
-		r = append(r, 7)
-//line generics_stdlib.kt:81:13
-		r = append(r, 7)
-//line generics_stdlib.kt:81:13
-		_t50 = r
-	}
+	r = append(r, 7)
 //line generics_stdlib.kt:81:22
-	var _t52 string
+	result_15 := ""
 //line generics_stdlib.kt:81:22
-	{
+	_t33 := len(r)
 //line generics_stdlib.kt:81:22
-		result := ""
+	for i := 0; i < _t33; i++ {
 //line generics_stdlib.kt:81:22
-		_t53 := len(_t50)
+		if i > 0 {
 //line generics_stdlib.kt:81:22
-		for i := 0; i < _t53; i++ {
-//line generics_stdlib.kt:81:22
-			if i > 0 {
-//line generics_stdlib.kt:81:22
-				result += ","
-			}
-//line generics_stdlib.kt:81:22
-			result += strconv.Itoa(_t50[i])
+			result_15 += ","
 		}
 //line generics_stdlib.kt:81:22
-		_t52 = result
+		result_15 += strconv.Itoa(r[i])
 	}
 //line generics_stdlib.kt:81:5
-	fmt.Println(_t52)
-	_t54 := TwiceOf("z")
+	fmt.Println(result_15)
+	_t34 := TwiceOf("z")
 //line generics_stdlib.kt:82:26
-	var _t55 string
+	result_16 := ""
 //line generics_stdlib.kt:82:26
-	{
+	_t35 := len(_t34)
 //line generics_stdlib.kt:82:26
-		result := ""
+	for i := 0; i < _t35; i++ {
 //line generics_stdlib.kt:82:26
-		_t56 := len(_t54)
+		if i > 0 {
 //line generics_stdlib.kt:82:26
-		for i := 0; i < _t56; i++ {
-//line generics_stdlib.kt:82:26
-			if i > 0 {
-//line generics_stdlib.kt:82:26
-				result += ","
-			}
-//line generics_stdlib.kt:82:26
-			result += _t54[i]
+			result_16 += ","
 		}
 //line generics_stdlib.kt:82:26
-		_t55 = result
+		result_16 += _t34[i]
 	}
 //line generics_stdlib.kt:82:5
-	fmt.Println(_t55)
+	fmt.Println(result_16)
 }

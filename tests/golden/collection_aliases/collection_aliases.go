@@ -22,37 +22,23 @@ func main() {
 	list = append(list, 1)
 	list = append(list, 2)
 	fmt.Println(rt.ToString(list))
-	var _t1 *[]string
+	result := &[]string{}
 //line collection_aliases.kt:11:17
-	{
-//line collection_aliases.kt:11:17
-		result := &[]string{}
-//line collection_aliases.kt:11:17
-		*result = slices.Grow(*result, 10)
-//line collection_aliases.kt:11:17
-		_t1 = result
-	}
+	*result = slices.Grow(*result, 10)
 //line collection_aliases.kt:11:5
-	sized := _t1
+	sized := result
 	Fill(sized)
 	fmt.Println(rt.ToString(sized))
-	var _t2 *[]int
+	result_1 := &[]int{}
 //line collection_aliases.kt:14:16
-	{
+	*result_1 = slices.Grow(*result_1, len(list))
 //line collection_aliases.kt:14:16
-		result := &[]int{}
+	for _, x := range list {
 //line collection_aliases.kt:14:16
-		*result = slices.Grow(*result, len(list))
-//line collection_aliases.kt:14:16
-		for _, x := range list {
-//line collection_aliases.kt:14:16
-			*result = append(*result, x)
-		}
-//line collection_aliases.kt:14:16
-		_t2 = result
+		*result_1 = append(*result_1, x)
 	}
 //line collection_aliases.kt:14:5
-	copy_ := _t2
+	copy_ := result_1
 	*copy_ = append(*copy_, 3)
 	fmt.Println(len(*copy_))
 	fmt.Println(len(list))

@@ -51,11 +51,5 @@ fun main() {
     println("inherited: " + describe(inner))
 }
 
-fun isDone(ctx: Context): Boolean {
-    try {
-        ctx.err()
-    } catch (e: GoError) {
-        return true
-    }
-    return false
-}
+// P-131: `Err()` of a context is a value, null while it is running
+fun isDone(ctx: Context): Boolean = ctx.err() != null

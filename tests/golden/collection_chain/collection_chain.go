@@ -14,55 +14,34 @@ func main() {
 	defer rt.Uncaught()
 	xs := []int{-2, 1, 3}
 //line collection_chain.kt:4:17
-	var _t1 []int
+	result := []int{}
 //line collection_chain.kt:4:17
-	{
+	for _, it := range xs {
 //line collection_chain.kt:4:17
-		result := []int{}
+		if it > 0 {
 //line collection_chain.kt:4:17
-		for _, it := range xs {
-//line collection_chain.kt:4:17
-			if it > 0 {
-//line collection_chain.kt:4:17
-				result = append(result, it)
-			}
+			result = append(result, it)
 		}
-//line collection_chain.kt:4:17
-		_t1 = result
 	}
 //line collection_chain.kt:4:35
-	var _t3 []int
+	result_1 := make([]int, 0, len(result))
 //line collection_chain.kt:4:35
-	{
+	for _, it := range result {
 //line collection_chain.kt:4:35
-		result := make([]int, 0, len(_t1))
-//line collection_chain.kt:4:35
-		for _, it := range _t1 {
-//line collection_chain.kt:4:35
-			result = append(result, it*2)
-		}
-//line collection_chain.kt:4:35
-		_t3 = result
+		result_1 = append(result_1, it*2)
 	}
 //line collection_chain.kt:4:50
-	var _t5 []int
+	result_2 := []int{}
 //line collection_chain.kt:4:50
-	{
+	for _, it := range result_1 {
 //line collection_chain.kt:4:50
-		result := []int{}
+		if it > 2 {
 //line collection_chain.kt:4:50
-		for _, it := range _t3 {
-//line collection_chain.kt:4:50
-			if it > 2 {
-//line collection_chain.kt:4:50
-				result = append(result, it)
-			}
+			result_2 = append(result_2, it)
 		}
-//line collection_chain.kt:4:50
-		_t5 = result
 	}
 //line collection_chain.kt:4:5
-	ys := _t5
+	ys := result_2
 	fmt.Println(len(ys))
 	for _, y := range ys {
 		fmt.Println(y)

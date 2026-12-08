@@ -97,28 +97,21 @@ func TuiDemo(tui_ *tui.Tui) int {
 	rt.Must(fmt.Println("shell=" + a.Shell.Value))
 	_t1 := a.Tools.Value
 //line src/main/kotlin/TuiDemo.kt:60:38
-	var _t2 string
+	result := ""
 //line src/main/kotlin/TuiDemo.kt:60:38
-	{
+	_t2 := len(_t1)
 //line src/main/kotlin/TuiDemo.kt:60:38
-		result := ""
+	for i_1 := 0; i_1 < _t2; i_1++ {
 //line src/main/kotlin/TuiDemo.kt:60:38
-		_t3 := len(_t1)
+		if i_1 > 0 {
 //line src/main/kotlin/TuiDemo.kt:60:38
-		for i_1 := 0; i_1 < _t3; i_1++ {
-//line src/main/kotlin/TuiDemo.kt:60:38
-			if i_1 > 0 {
-//line src/main/kotlin/TuiDemo.kt:60:38
-				result += ","
-			}
-//line src/main/kotlin/TuiDemo.kt:60:38
-			result += _t1[i_1]
+			result += ","
 		}
 //line src/main/kotlin/TuiDemo.kt:60:38
-		_t2 = result
+		result += _t1[i_1]
 	}
 //line src/main/kotlin/TuiDemo.kt:60:5
-	rt.Must(fmt.Println("tools=" + _t2))
+	rt.Must(fmt.Println("tools=" + result))
 	rt.Must(fmt.Println("confirm=" + strconv.FormatBool(a.Ok.Value)))
 	rt.Must(fmt.Println("name=" + a.Name.Value))
 	return 0

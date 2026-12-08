@@ -119,36 +119,22 @@ func main() {
 	fmt.Println(t.First)
 	fmt.Println(rt.FormatDouble(t.Third))
 	fmt.Println(rt.Equals(t, &rt.Triple[int, string, float64]{First: 1, Second: "two", Third: 3.0}))
-	var _t1 *rt.Pair[int, int]
-//line pairs.kt:31:15
-	{
-//line pairs.kt:31:15
-		first := p.First
-//line pairs.kt:31:15
-		_t1 = &rt.Pair[int, int]{First: first, Second: 5}
-	}
+	first := p.First
 //line pairs.kt:31:5
-	fmt.Println(rt.ToString(_t1))
-	_t2 := &rt.Triple[string, string, string]{First: "a", Second: "b", Third: "c"}
+	fmt.Println(rt.ToString(&rt.Pair[int, int]{First: first, Second: 5}))
+	_t1 := &rt.Triple[string, string, string]{First: "a", Second: "b", Third: "c"}
 //line pairs.kt:32:35
-	var _t3 *rt.Triple[string, string, string]
+	first_1 := _t1.First
 //line pairs.kt:32:35
-	{
-//line pairs.kt:32:35
-		first := _t2.First
-//line pairs.kt:32:35
-		second := _t2.Second
-//line pairs.kt:32:35
-		_t3 = &rt.Triple[string, string, string]{First: first, Second: second, Third: "z"}
-	}
+	second := _t1.Second
 //line pairs.kt:32:5
-	fmt.Println(rt.ToString(_t3))
-	_t4 := &rt.Pair[int, int]{First: 1, Second: 2}
+	fmt.Println(rt.ToString(&rt.Triple[string, string, string]{First: first_1, Second: second, Third: "z"}))
+	_t2 := &rt.Pair[int, int]{First: 1, Second: 2}
 //line pairs.kt:33:5
-	fmt.Println(len([]int{_t4.First, _t4.Second}))
-	_t5 := &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
+	fmt.Println(len([]int{_t2.First, _t2.Second}))
+	_t3 := &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 //line pairs.kt:34:5
-	fmt.Println(len([]int{_t5.First, _t5.Second, _t5.Third}))
+	fmt.Println(len([]int{_t3.First, _t3.Second, _t3.Third}))
 	fmt.Println("pair: " + rt.ToString(p))
 	nested := &rt.Pair[*rt.Pair[int, int], string]{First: &rt.Pair[int, int]{First: 1, Second: 2}, Second: "n"}
 	fmt.Println(rt.ToString(nested))

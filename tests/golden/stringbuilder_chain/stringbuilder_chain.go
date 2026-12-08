@@ -58,20 +58,13 @@ func main() {
 //line stringbuilder_chain.kt:23:26
 	same.WriteString("\n")
 	fmt.Print(sb.String())
-	var _t2 string
-//line stringbuilder_chain.kt:25:13
-	{
-//line stringbuilder_chain.kt:25:13
-		_this_buildString := new(strings.Builder)
+	_this_buildString_1 := new(strings.Builder)
 //line stringbuilder_chain.kt:25:27
-		_this_buildString.WriteString("k=")
+	_this_buildString_1.WriteString("k=")
 //line stringbuilder_chain.kt:25:40
-		_this_buildString.WriteString(strconv.Itoa(7))
+	_this_buildString_1.WriteString(strconv.Itoa(7))
 //line stringbuilder_chain.kt:25:50
-		_this_buildString.WriteString("\n")
-//line stringbuilder_chain.kt:25:13
-		_t2 = _this_buildString.String()
-	}
+	_this_buildString_1.WriteString("\n")
 //line stringbuilder_chain.kt:25:5
-	fmt.Println(len(_t2))
+	fmt.Println(len(_this_buildString_1.String()))
 }

@@ -90,19 +90,12 @@ func main() {
 	clear(seen)
 	fmt.Println(len(seen))
 //line collections_map_set.kt:59:19
-	var _t3 map[int]int
-//line collections_map_set.kt:59:19
-	{
-//line collections_map_set.kt:59:19
-		_this_buildMap := map[int]int{}
-		for i := 1; i <= 3; i++ {
-			_this_buildMap[i] = i * i
-		}
-//line collections_map_set.kt:59:19
-		_t3 = _this_buildMap
+	_this_buildMap_1 := map[int]int{}
+	for i := 1; i <= 3; i++ {
+		_this_buildMap_1[i] = i * i
 	}
 //line collections_map_set.kt:59:5
-	squares := _t3
+	squares := _this_buildMap_1
 //line collections_map_set.kt:64:5
 	fmt.Println(rt.GetValue(squares, 3))
 	fmt.Println(len(squares))

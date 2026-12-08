@@ -176,3 +176,24 @@ func TestPackageNameOfReferencedType(t *testing.T) {
 		}
 	}
 }
+
+// P-131 (Q429): an untyped integer constant that its package uses as one sized integer type is that type; one that is used as `int` stays untyped.
+func TestUntypedConstantTakesTheTypeOfItsUse(t *testing.T) {
+	typeOf := func(p *model.Package, name string) string {
+		for _, v := range p.Values {
+			if v.Name == name {
+				return v.Type.Name
+			}
+		}
+		t.Fatalf("constant %s not found", name)
+		return ""
+	}
+	tls := loadPkg(t, "crypto/tls")
+	if got := typeOf(tls, "VersionTLS13"); got != "uint16" {
+		t.Errorf("tls.VersionTLS13 = %s, want uint16", got)
+	}
+	httpPkg := loadPkg(t, "net/http")
+	if got := typeOf(httpPkg, "StatusOK"); got != "untyped int" {
+		t.Errorf("http.StatusOK = %s, want untyped int", got)
+	}
+}

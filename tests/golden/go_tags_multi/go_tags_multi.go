@@ -136,28 +136,21 @@ func Show(label string, t reflect.Type) {
 //line go_tags_multi.kt:49:24
 		_t2 := f.Name
 //line go_tags_multi.kt:49:39
-		var _t3 string
+		result := ""
 //line go_tags_multi.kt:49:39
-		{
+		_t3 := len(parts)
 //line go_tags_multi.kt:49:39
-			result := ""
+		for i_1 := 0; i_1 < _t3; i_1++ {
 //line go_tags_multi.kt:49:39
-			_t4 := len(parts)
+			if i_1 > 0 {
 //line go_tags_multi.kt:49:39
-			for i_1 := 0; i_1 < _t4; i_1++ {
-//line go_tags_multi.kt:49:39
-				if i_1 > 0 {
-//line go_tags_multi.kt:49:39
-					result += " "
-				}
-//line go_tags_multi.kt:49:39
-				result += parts[i_1]
+				result += " "
 			}
 //line go_tags_multi.kt:49:39
-			_t3 = result
+			result += parts[i_1]
 		}
 //line go_tags_multi.kt:49:9
-		fmt.Println("  " + _t2 + ": " + _t3)
+		fmt.Println("  " + _t2 + ": " + result)
 	}
 }
 

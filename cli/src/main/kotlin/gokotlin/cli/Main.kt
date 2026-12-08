@@ -174,6 +174,6 @@ object Gokt {
 }
 
 fun main(args: Array<String>) {
-    val argv = args.toList()
-    exitProcess(Cli.execute(argv, env = BindSetup.environment(argv, System.getenv(), System.err)))
+    val (argv, env) = Cli.withVerbose(args.toList(), System.getenv())
+    exitProcess(Cli.execute(argv, env = BindSetup.environment(argv, env, System.err)))
 }

@@ -188,21 +188,14 @@ func main() {
 //line go_member_references.kt:69:29
 	_t2 := c.Add
 //line go_member_references.kt:69:29
-	var _t3 []int
+	result := make([]int, 0, len(_t1))
 //line go_member_references.kt:69:29
-	{
+	for _, element := range _t1 {
 //line go_member_references.kt:69:29
-		result := make([]int, 0, len(_t1))
-//line go_member_references.kt:69:29
-		for _, element := range _t1 {
-//line go_member_references.kt:69:29
-			result = append(result, _t2(element))
-		}
-//line go_member_references.kt:69:29
-		_t3 = result
+		result = append(result, _t2(element))
 	}
 //line go_member_references.kt:69:5
-	fmt.Println(rt.ToString(_t3))
+	fmt.Println(rt.ToString(result))
 //line go_member_references.kt:72:5
 	var shape Shape = NewSquare(3)
 	area := shape.Area

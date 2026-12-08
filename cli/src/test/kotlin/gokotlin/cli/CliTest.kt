@@ -63,6 +63,27 @@ class CliTest {
     }
 
     @Test
+    fun `--verbose is GOKT_VERBOSE=1, from before or after the command, and not after -- (P-132, Q423)`() {
+        val (rest, env) = Cli.withVerbose(listOf("build", "--verbose", "--no-cache"), emptyMap())
+        assertEquals(listOf("build", "--no-cache"), rest)
+        assertEquals("1", env["GOKT_VERBOSE"])
+        assertEquals(listOf("build"), Cli.withVerbose(listOf("--verbose", "build"), emptyMap()).first)
+        val (program, quietEnv) = Cli.withVerbose(listOf("run", "--", "--verbose"), emptyMap())
+        assertEquals(listOf("run", "--", "--verbose"), program, "an argument of the program stays")
+        assertFalse("GOKT_VERBOSE" in quietEnv)
+
+        val hello = fixture("hello")
+        val log = Captured()
+        val out = ByteArrayOutputStream()
+        val code = Cli.execute(listOf("build", "--verbose", "--no-cache"), cwd = hello, out = java.io.PrintStream(out), err = log.stream, env = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString()))
+        assertEquals(0, code, log.toString())
+        assertTrue(log.toString().contains("gokt: bind cache "), log.toString())
+        val help = ByteArrayOutputStream()
+        assertEquals(0, Cli.execute(listOf("build", "--help"), out = java.io.PrintStream(help)))
+        assertTrue(help.toString().contains("--verbose"), help.toString())
+    }
+
+    @Test
     fun `a project with several Kotlin packages is several Go packages that run together (S8-02)`() {
         val dir = fixture("multi_package")
         dir.resolve("gen").toFile().deleteRecursively()

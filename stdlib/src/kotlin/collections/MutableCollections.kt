@@ -72,3 +72,20 @@ public inline fun <K, V> MutableMap<K, V>.getOrPut(key: K, defaultValue: () -> V
     }
     return getOrZero(key)
 }
+
+/** `ms += x` on a `val` list (Q434, P-129): `ms.add(x)`. A `var` of a read-only list keeps `plus`. */
+public inline operator fun <E> MutableList<E>.plusAssign(element: E) {
+    add(element)
+}
+
+public inline operator fun <E> MutableList<E>.plusAssign(elements: Collection<E>) {
+    addAll(elements)
+}
+
+public inline operator fun <E> MutableList<E>.minusAssign(element: E) {
+    remove(element)
+}
+
+/** Sorts the list in place by [comparator], stably (`slices.SortStableFunc`, P-129). */
+@GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
+public fun <T> MutableList<T>.sortWith(comparator: Comparator<T>)

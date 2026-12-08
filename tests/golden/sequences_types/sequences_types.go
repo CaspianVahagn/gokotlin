@@ -68,55 +68,48 @@ func main() {
 //line sequences_types.kt:16:1
 	defer rt.Uncaught()
 	explicit := slices.Values([]int{1, 2, 3})
-	var _t1 int
+	total_1 := 0
 //line sequences_types.kt:18:22
-	{
+	for element := range explicit {
 //line sequences_types.kt:18:22
-		total_1 := 0
-//line sequences_types.kt:18:22
-		for element := range explicit {
-//line sequences_types.kt:18:22
-			total_1 += element
-		}
-//line sequences_types.kt:18:22
-		_t1 = total_1
+		total_1 += element
 	}
 //line sequences_types.kt:18:5
-	fmt.Println(_t1)
+	fmt.Println(total_1)
 	fmt.Println(rt.ToString(NewHolder(slices.Values([]string{"a", "b"})).Shout()))
-	_t2 := Maybe(true)
+	_t1 := Maybe(true)
 //line sequences_types.kt:20:26
-	var _t3 []int
+	var _t2 []int
 //line sequences_types.kt:20:26
-	if _t2 == nil {
+	if _t1 == nil {
 //line sequences_types.kt:20:26
-		_t3 = nil
+		_t2 = nil
 	} else {
 //line sequences_types.kt:20:26
-		_t3 = rt.SeqToList(_t2)
+		_t2 = rt.SeqToList(_t1)
 	}
 //line sequences_types.kt:20:5
-	fmt.Println(rt.ToStringNull(_t3))
-	_t4 := Maybe(false)
+	fmt.Println(rt.ToStringNull(_t2))
+	_t3 := Maybe(false)
 //line sequences_types.kt:21:27
-	var _t5 []int
+	var _t4 []int
 //line sequences_types.kt:21:27
-	if _t4 == nil {
+	if _t3 == nil {
 //line sequences_types.kt:21:27
-		_t5 = nil
+		_t4 = nil
 	} else {
 //line sequences_types.kt:21:27
-		_t5 = rt.SeqToList(_t4)
+		_t4 = rt.SeqToList(_t3)
 	}
 //line sequences_types.kt:21:5
-	fmt.Println(rt.ToStringNull(_t5))
+	fmt.Println(rt.ToStringNull(_t4))
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(rt.SeqOfIterable(NewBag([]int{4, 5})), func(it int) int {
 //line sequences_types.kt:22:56
 		return it + 1
 	}))))
 //line sequences_types.kt:23:5
 	words := []string{"apple", "bob", "cat"}
-	_t6 := rt.SeqMap(rt.SeqFilter(slices.Values(words), func(it string) bool {
+	_t5 := rt.SeqMap(rt.SeqFilter(slices.Values(words), func(it string) bool {
 //line sequences_types.kt:24:55
 		return len(it) == 3
 	}), func(it string) int {
@@ -124,21 +117,14 @@ func main() {
 		return len(it)
 	})
 //line sequences_types.kt:24:76
-	var _t7 int
+	total_2 := 0
 //line sequences_types.kt:24:76
-	{
+	for element := range _t5 {
 //line sequences_types.kt:24:76
-		total_2 := 0
-//line sequences_types.kt:24:76
-		for element := range _t6 {
-//line sequences_types.kt:24:76
-			total_2 += element
-		}
-//line sequences_types.kt:24:76
-		_t7 = total_2
+		total_2 += element
 	}
 //line sequences_types.kt:24:5
-	fmt.Println(_t7)
+	fmt.Println(total_2)
 	var total int64 = 0
 	for i := range rt.SeqRange(int64(1), int64(4)) {
 //line sequences_types.kt:26:38
@@ -151,36 +137,29 @@ func main() {
 		return len(it)
 	})
 //line sequences_types.kt:29:18
-	_t8 := rt.SeqToList(lens)
+	_t6 := rt.SeqToList(lens)
 //line sequences_types.kt:29:18
-	var _t9 int
+	if len(_t6) == 0 {
 //line sequences_types.kt:29:18
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line sequences_types.kt:29:18
-		if len(_t8) == 0 {
+	best := _t6[0]
 //line sequences_types.kt:29:18
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range _t6 {
+//line sequences_types.kt:29:18
+		if element > best {
+//line sequences_types.kt:29:18
+			best = element
 		}
-//line sequences_types.kt:29:18
-		best := _t8[0]
-//line sequences_types.kt:29:18
-		for _, element := range _t8 {
-//line sequences_types.kt:29:18
-			if element > best {
-//line sequences_types.kt:29:18
-				best = element
-			}
-		}
-//line sequences_types.kt:29:18
-		_t9 = best
 	}
 //line sequences_types.kt:29:5
-	fmt.Println(_t9)
-	_t10 := slices.Values([]float64{1.5, 0.5})
+	fmt.Println(best)
+	_t7 := slices.Values([]float64{1.5, 0.5})
 //line sequences_types.kt:30:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(float64) bool) {
 //line sequences_types.kt:30:34
-		for _, element := range rt.SortedOrdered(rt.SeqToList(_t10)) {
+		for _, element := range rt.SortedOrdered(rt.SeqToList(_t7)) {
 //line sequences_types.kt:30:34
 			if !yield(element) {
 //line sequences_types.kt:30:34
@@ -197,48 +176,34 @@ func Sequence_windowedSum(s iter.Seq[int]) int {
 //line sequences_types.kt:34:73
 	_t1 := rt.SeqMap(rt.SeqChunked(s, 2), func(it []int) int {
 //line sequences_types.kt:34:65
-		var _t1 int
+		total := 0
 //line sequences_types.kt:34:65
-		{
+		for _, element := range it {
 //line sequences_types.kt:34:65
-			total := 0
-//line sequences_types.kt:34:65
-			for _, element := range it {
-//line sequences_types.kt:34:65
-				total += element
-			}
-//line sequences_types.kt:34:65
-			_t1 = total
+			total += element
 		}
 //line sequences_types.kt:34:70
-		return _t1
+		return total
 	})
 //line sequences_types.kt:34:73
 	_t2 := rt.SeqToList(_t1)
 //line sequences_types.kt:34:73
-	var _t3 int
+	if len(_t2) == 0 {
 //line sequences_types.kt:34:73
-	{
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	}
 //line sequences_types.kt:34:73
-		if len(_t2) == 0 {
+	best := _t2[0]
 //line sequences_types.kt:34:73
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+	for _, element := range _t2 {
+//line sequences_types.kt:34:73
+		if element > best {
+//line sequences_types.kt:34:73
+			best = element
 		}
-//line sequences_types.kt:34:73
-		best := _t2[0]
-//line sequences_types.kt:34:73
-		for _, element := range _t2 {
-//line sequences_types.kt:34:73
-			if element > best {
-//line sequences_types.kt:34:73
-				best = element
-			}
-		}
-//line sequences_types.kt:34:73
-		_t3 = best
 	}
 //line sequences_types.kt:34:78
-	return _t3
+	return best
 }
 
 //line sequences_types.kt:3:46

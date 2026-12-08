@@ -1,0 +1,2 @@
+go_err_discarded.kt:11:1: error: unsupported: class Sink gets Write of the Go interface io.Writer only from a superclass (member `write` is inherited): declare it in Sink itself
+go_err_discarded.kt:16:11: warning: result of `err()` is discarded: it returns the Go error as a value (P-131), it no longer throws; check it (`err()?.let { throw it }`)

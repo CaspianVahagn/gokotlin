@@ -6,7 +6,15 @@ shapes: func Explode(string) int
 shapes: func Largest([]Shape) *rt.Pair[string, float64]
 shapes: type NegativeSize struct
 shapes: field NegativeSize.ExceptionBase rt.ExceptionBase
+shapes: method (*NegativeSize) AddSuppressed(rt.Throwable)
+shapes: method (*NegativeSize) Cause() rt.Throwable
+shapes: method (*NegativeSize) Error() string
 shapes: method (*NegativeSize) Kind() string
+shapes: method (*NegativeSize) Message() *string
+shapes: method (*NegativeSize) Stack() []uintptr
+shapes: method (*NegativeSize) String() string
+shapes: method (*NegativeSize) Suppressed() []rt.Throwable
+shapes: method (*NegativeSize) Unwrap() error
 shapes: func NewNegativeSize(string) *NegativeSize
 shapes: func NewRect(float64, float64) *Rect
 shapes: func NewSquare(float64) *Square

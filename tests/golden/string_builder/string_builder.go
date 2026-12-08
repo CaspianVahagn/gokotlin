@@ -12,20 +12,13 @@ import (
 
 //line string_builder.kt:1:1
 func Describe(n int) string {
-	var _t1 string
-//line string_builder.kt:2:12
-	{
-//line string_builder.kt:2:12
-		_this_buildString := new(strings.Builder)
-		_this_buildString.WriteString("n=")
-		_this_buildString.WriteString(strconv.Itoa(n))
-		_this_buildString.WriteString("\n")
-		_this_buildString.WriteRune('!')
-//line string_builder.kt:2:12
-		_t1 = _this_buildString.String()
-	}
+	_this_buildString_1 := new(strings.Builder)
+	_this_buildString_1.WriteString("n=")
+	_this_buildString_1.WriteString(strconv.Itoa(n))
+	_this_buildString_1.WriteString("\n")
+	_this_buildString_1.WriteRune('!')
 //line string_builder.kt:2:5
-	return _t1
+	return _this_buildString_1.String()
 }
 
 //line string_builder.kt:10:1

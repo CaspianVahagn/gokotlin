@@ -506,6 +506,12 @@ class StubGeneratorTest {
         )
     }
 
+    @Test fun `Err of no parameters is a value, any other error result throws (P-131, Q440)`() {
+        val text = one("p", types = iface("Ctx", methods = method("Err", results = p("", error)) + "," + method("Close", results = p("", error))))
+        assertHas(text, "@gokotlin.GoName(name = \"Err\", recv = \"interface\", results = 1, returns = \"error\")", "public fun err(): GoError?", "public fun close()")
+        assertLacks(text, "errResult")
+    }
+
     @Test fun `an integer constant beyond 32 bits is a Long`() {
         val text = one("p", values = const("Wide", basic("untyped int"), "4294967296") + "," + const("Typed", basic("int64"), "5"))
         assertHas(text, "public const val Wide: Long = 4294967296", "public const val Typed: Long = 5")

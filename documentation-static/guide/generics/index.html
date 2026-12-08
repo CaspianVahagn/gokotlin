@@ -7,7 +7,7 @@
 			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
 	})();
-</script><link rel="stylesheet" href="/gokotlin/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/gokotlin/_astro/common.ByUYRT1o.css"><style>@layer starlight.components.icon{svg[data-astro-cid-5pkqthxg]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</script><link rel="stylesheet" href="/gokotlin/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/gokotlin/_astro/middleware.ByUYRT1o.css"><style>@layer starlight.components.icon{svg[data-astro-cid-5pkqthxg]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
 </style><script type="module" src="/gokotlin/_astro/page.C8v2eOUg.js"></script></head><body data-astro-cid-3qlepjis><a class="sl-skip-link" href="#_top" data-astro-cid-ppuiedam>Skip to content</a><div class="page sl-flex" data-astro-cid-7zzcqp35><header class="header" data-astro-cid-7zzcqp35><div class="header" data-astro-cid-7b2z7fcs><div class="title-wrapper sl-flex" data-astro-cid-7b2z7fcs><a href="/gokotlin/" class="ng-site-title focus-ring" data-astro-cid-zewiggp3><span class="grid size-6 shrink-0 place-items-center bg-ink" aria-hidden="true" data-astro-cid-zewiggp3><span class="size-3 grad-primary" data-astro-cid-zewiggp3></span></span><span class="truncate" data-astro-cid-zewiggp3>gokotlin</span></a></div><div class="sl-flex print:hidden" data-astro-cid-7b2z7fcs><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-2umdvgpb="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-2umdvgpb><svg data-astro-cid-2umdvgpb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-5pkqthxg><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-2umdvgpb>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-2umdvgpb><kbd data-astro-cid-2umdvgpb>Ctrl</kbd><kbd data-astro-cid-2umdvgpb>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-2umdvgpb><div class="dialog-frame sl-flex" data-astro-cid-2umdvgpb><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-2umdvgpb>Cancel</button><div class="search-container" data-astro-cid-2umdvgpb><div id="starlight__search" data-astro-cid-2umdvgpb></div></div></div></dialog></site-search><script>
 	(() => {
 		const openBtn = document.querySelector('button[data-open-modal]');
@@ -110,6 +110,14 @@
 <td><code dir="auto">T?</code> as a whole type</td>
 <td><code dir="auto">rt.Opt[T]</code></td>
 </tr>
+<tr>
+<td><code dir="auto">Set&lt;T&gt;</code> / <code dir="auto">Map&lt;T, V&gt;</code> with <code dir="auto">T</code> a type parameter</td>
+<td><code dir="auto">[T comparable]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">typealias UserId = Int</code>, <code dir="auto">typealias Handler&lt;T&gt; = (T) -&gt; String</code></td>
+<td>nothing: every use is the aliased type</td>
+</tr>
 </tbody>
 </table>
 <p>Go infers type arguments when it can. When it cannot, the compiler writes them (<code dir="auto">EmptyBox[*int]()</code>).</p>
@@ -117,10 +125,10 @@
 <ul>
 <li>A generic <strong>member</strong> is only supported on a final member of a final class. Generic members of interfaces, open or abstract classes, <code dir="auto">abstract</code>, <code dir="auto">open</code> and <code dir="auto">override</code> generic members, and generic local functions or lambdas are reported with their position.</li>
 <li>A bound that is a final class of the program is not supported.</li>
-<li>A type parameter as the key of a <code dir="auto">Map</code> or <code dir="auto">Set</code> is not supported: the key struct of a data class needs the concrete type.</li>
+<li>A type parameter as the key of a <code dir="auto">Map</code> or <code dir="auto">Set</code> works (<code dir="auto">fun &lt;T&gt; countDistinct(s: Set&lt;T&gt;)</code> is <code dir="auto">[T comparable]</code>); a call that instantiates it with a data class or <code dir="auto">Pair</code> is reported, because their keys are key structs in Go.</li>
 <li><code dir="auto">is Box&lt;Int&gt;</code> is impossible, the type argument is erased as on the JVM. <code dir="auto">Box&lt;*&gt;</code> of a generic class works.</li>
 <li>A <code dir="auto">List&lt;Circle&gt;</code> given as <code dir="auto">List&lt;Shape&gt;</code> is a copy (<code dir="auto">rt.WidenList</code>). A <code dir="auto">List&lt;Double&gt;</code> given as <code dir="auto">List&lt;Double?&gt;</code> is a copy of the values’ addresses (<code dir="auto">rt.PtrList</code>); the same for a <code dir="auto">Map</code> is a diagnostic (use <code dir="auto">mapValues { }</code>). Interfaces such as <code dir="auto">Source&lt;Circle&gt;</code> are not widened.</li>
-<li><code dir="auto">reified</code> checks need an operand of type <code dir="auto">Any</code> or a user class or interface; <code dir="auto">isType&lt;Int&gt;("x")</code> with a <code dir="auto">String</code> literal is rejected at compile time.</li>
+<li><code dir="auto">reified</code> checks need an operand of type <code dir="auto">Any</code> or a user class or interface; <code dir="auto">isType&lt;Int&gt;("x")</code> with a <code dir="auto">String</code> literal is <code dir="auto">false</code> and a warning.</li>
 <li>Inside a generic function the standard collection functions work on <code dir="auto">T</code> (<code dir="auto">xs.map(f)</code>, <code dir="auto">xs.sorted()</code> for <code dir="auto">T : Comparable&lt;T&gt;</code>).</li>
 </ul>
 <p>Why: <a href="/gokotlin/decisions/generics/">Generics</a>.</p>

@@ -84,7 +84,7 @@ fun ensureJdk(s: Settings, tui: Tui? = null, env: JdkEnv = JdkEnv.process(go.os.
  * the SHA-256 comes from `<archive url>.sha256.txt`, which Temurin publishes next to every archive, and is checked before the archive is unpacked.
  */
 fun downloadJdk(s: Settings): JdkChoice {
-    val url = s.jdkUrl ?: firstRedirect("https://api.adoptium.net/v3/binary/latest/$REQUIRED_JAVA/ga/${adoptiumOs()}/${adoptiumArch()}/jdk/hotspot/normal/eclipse")
+    val url = s.jdkUrl ?: latestJdkUrl()
     val sums = fields(fetchText("$url.sha256.txt"))
     if (sums.isEmpty() || sums[0].length != 64) throw GoktException("$url.sha256.txt does not hold a SHA-256 checksum")
     val jdkRoot = join(s.home, "jdk")
@@ -111,6 +111,33 @@ fun downloadJdk(s: Settings): JdkChoice {
     val m = javaMajor(home)
     if (m < REQUIRED_JAVA) throw GoktException("the downloaded JDK at $home is not JDK $REQUIRED_JAVA (found $m)")
     return JdkChoice(home, "downloaded to ${s.home}", m)
+}
+
+/** The archive URL that Adoptium serves for the latest Temurin [REQUIRED_JAVA] of this machine (the redirect target). */
+fun latestJdkUrl(): String = firstRedirect("https://api.adoptium.net/v3/binary/latest/$REQUIRED_JAVA/ga/${adoptiumOs()}/${adoptiumArch()}/jdk/hotspot/normal/eclipse")
+
+/** The archive URL the downloaded JDK was made from (the first line of its `.gokt-complete`), or null when there is no downloaded JDK. */
+fun downloadedJdkUrl(s: Settings): String? {
+    val marker = join(downloadedJdk(s), ".gokt-complete")
+    if (!isFile(marker)) return null
+    return readText(marker).lines().firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** True when the downloaded JDK ([recorded] archive URL) is not the current Temurin ([latest]): the build in the file name differs. */
+fun jdkOutdated(recorded: String?, latest: String?): Boolean = recorded != null && latest != null && recorded != latest
+
+/** The file name of a Temurin archive URL (`OpenJDK25U-jdk_x64_linux_hotspot_25.0.5_8.tar.gz`), for messages. */
+fun jdkArchiveName(url: String): String = url.substringAfterLast("/")
+
+/**
+ * P-132 (Q353): the archive URL of a newer Temurin than the downloaded JDK, or null when it is current, there is no downloaded JDK, the URL is fixed by `GOKT_JDK_URL`, or the
+ * answer cannot be had (offline: this is a hint, never an error).
+ */
+fun newerJdkUrl(s: Settings): String? {
+    if (s.jdkUrl != null) return null
+    val recorded = downloadedJdkUrl(s) ?: return null
+    val latest = try { latestJdkUrl() } catch (e: GoktException) { null }
+    return if (jdkOutdated(recorded, latest)) latest else null
 }
 
 /** One jar of the compiler's runtime classpath (a line of `classpath.txt` in `cli-<v>-classpath.jar`). */

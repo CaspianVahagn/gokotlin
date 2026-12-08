@@ -169,7 +169,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-23 | `println(xs)` / `"$xs"` of a local `MutableList` (Q203; internal message today) | P-10 | scout |
 | [x] | P-22 | Collections and stdlib gaps, phase 2: nullable collections, rest of the array API, map/set text order (Q197-Q200; from P-10) | R-01, P-10 | scout |
 | [x] | P-24 | Everyday stdlib/operator gaps: string `<` / `compareTo`, `isNotEmpty`, `toSet`, set `filter`, map `entries` / `forEach`, descending sorts (Q205-Q207) | P-22 | scout |
-| [ ] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |
+| [x] | P-25 | Hash-bucket map for keys by `equals`/`hashCode` (lists, custom `equals`), concrete code only (split from P-18) | P-18 | research → scout |
 | [x] | P-26 | Struct type arguments and type-set constraints of Go generics, `fResult` on interfaces (split from P-19; open classes -> P-46, conversions -> P-47) | P-19 | scout |
 | [x] | P-27 | Coroutines 1: `suspend` as `func(ctx context.Context, …)`, suspend lambdas, `runBlocking`, `suspend fun main` (ADR-0029) | ADR-0029 accepted | scout |
 | [x] | P-28 | Coroutines 2: `coroutineScope`, `launch`, `async`, `supervisorScope`, exceptions across goroutines | P-27 | scout |
@@ -265,12 +265,17 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-126 | Go build constraints on generated files: `@file:GoBuild("...")` (Q483, ADR-0042; `--tags` moved to P-128) | — | scout |
 | [x] | P-127 | `New…`-only non-null results: `regexp.MustCompile` / `text/template.Must` bind as `T?` while `strings.NewReplacer` is `T` (the binder reads the name, Q481) | P-124 | scout |
 | [x] | P-128 | Build tags for the binder and the IDE: `gokt build --tags`, `build.tags`, IDE view of constrained files (follow-up of P-126) | P-126 | scout |
-| [ ] | P-129 | Everyday Kotlin gaps: `typealias`, `+=` on val MutableList, `Comparator`, generic map keys / set elements, `isType`, `withIndex().map` (Q287, Q434, Q216, Q219, Q437, Q435) | — | scout |
-| [ ] | P-130 | Idiomatic Go output pass: collection chains without `_t` blocks, middleware/receiver/wrapper temporaries (Q215, Q217, Q431, Q432, Q442, Q443) | — | scout |
-| [ ] | P-131 | Binder gaps: untyped constants, `ctx.err()`, `time.After`, iterator conversions, open classes as Go interface impls (Q429, Q440, Q441, Q418, Q164, Q201) | P-127 | scout |
-| [ ] | P-132 | Tooling robustness: bind cache key incl. gokt-bind version, JDK refresh, `--verbose`, go.mod rewrites (Q204, Q353, Q355, Q356, Q422, Q423) | P-128 | scout |
-| [ ] | P-133 | Export-to-Go polish: `internal`, extension/companion names, `api.txt` gaps, `@Throws`/`@GoOverloads` (Q282..Q417) | — | scout |
-| [ ] | P-134 | Docs hygiene + open-questions triage; owner decisions: `UInt` stays 64-bit, `split("")` keeps Go semantics (Q213, Q433, Q436, Q438, Q472) | — | drone |
+| [x] | P-129 | Everyday Kotlin gaps: `typealias`, `+=` on val MutableList, `Comparator`, generic map keys / set elements, `isType`, `withIndex().map` (Q287, Q434, Q216, Q219, Q437, Q435) | — | scout |
+| [x] | P-130 | Idiomatic Go output pass: collection chains without `_t` blocks, middleware/receiver/wrapper temporaries (Q215, Q217, Q431, Q432, Q442, Q443) | — | scout |
+| [x] | P-131 | Binder gaps: untyped constants, `ctx.err()`, `time.After`, iterator conversions, open classes as Go interface impls (Q429, Q440, Q441, Q418, Q164, Q201) | P-127 | scout |
+| [x] | P-132 | Tooling robustness: bind cache key incl. gokt-bind version, JDK refresh, `--verbose`, go.mod rewrites (Q204, Q353, Q355, Q356, Q422, Q423) | P-128 | scout |
+| [x] | P-133 | Export-to-Go polish: `internal`, extension/companion names, `api.txt` gaps, `@Throws`/`@GoOverloads` (Q282..Q417) | — | scout |
+| [x] | P-134 | Docs hygiene + open-questions triage; owner decisions: `UInt` stays 64-bit, `split("")` keeps Go semantics (Q213, Q433, Q436, Q438, Q472) | — | drone |
+| [ ] | P-135 | Coroutine papercuts left by P-27..P-36 (Q248, Q251, Q253, Q254, Q256, Q259, Q261, Q263, Q264, Q267, Q269, Q279) | — | scout |
+| [ ] | P-136 | Owner-run IDE, CI and release checks, and the deferred `gokt serve` decision (Q171, Q176, Q177, Q179, Q189, Q222, Q229, Q246, Q318, Q319, Q354, Q390..Q398, Q421) | — | drone |
+| [ ] | P-137 | Channels of Go structs by value (`time.After`, `Ticker.C`) and aliased named types in nested positions (Q441, Q201; split from P-131) | P-131 | scout |
+| [ ] | P-138 | Readable output, second half: noinline lambda temporaries, `_this_<type>` receiver names, forwarding `runSuspending` wrapper, dead locals (Q215, Q431, Q432, Q442, Q443; follow-up of P-130) | P-130 | scout |
+| [ ] | P-139 | `@Throws` on generic functions, cancellation as context errors (Q407, Q416; split from P-133) | — | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

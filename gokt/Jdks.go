@@ -126,163 +126,121 @@ func ParseMajor(version string) int {
 	parts := strings.Split(version, ".")
 	_t1 := parts[0]
 //line src/main/kotlin/Jdks.kt:44:26
+	text := _t1
+//line src/main/kotlin/Jdks.kt:44:26
+	index := strings.Index(text, "-")
+//line src/main/kotlin/Jdks.kt:44:26
 	var _t2 string
 //line src/main/kotlin/Jdks.kt:44:26
-	{
+	if index < 0 {
 //line src/main/kotlin/Jdks.kt:44:26
-		text := _t1
+		_t2 = _t1
+	} else {
 //line src/main/kotlin/Jdks.kt:44:26
-		index := strings.Index(text, "-")
-//line src/main/kotlin/Jdks.kt:44:26
-		var _t3 string
-//line src/main/kotlin/Jdks.kt:44:26
-		if index < 0 {
-//line src/main/kotlin/Jdks.kt:44:26
-			_t3 = _t1
-		} else {
-//line src/main/kotlin/Jdks.kt:44:26
-			_t3 = text[0:index]
-		}
-//line src/main/kotlin/Jdks.kt:44:26
-		_t2 = _t3
+		_t2 = text[0:index]
 	}
 //line src/main/kotlin/Jdks.kt:44:47
-	var _t5 string
+	text_1 := _t2
 //line src/main/kotlin/Jdks.kt:44:47
-	{
+	index_1 := strings.Index(text_1, "+")
 //line src/main/kotlin/Jdks.kt:44:47
-		text := _t2
+	var _t4 string
 //line src/main/kotlin/Jdks.kt:44:47
-		index := strings.Index(text, "+")
+	if index_1 < 0 {
 //line src/main/kotlin/Jdks.kt:44:47
-		var _t6 string
+		_t4 = _t2
+	} else {
 //line src/main/kotlin/Jdks.kt:44:47
-		if index < 0 {
-//line src/main/kotlin/Jdks.kt:44:47
-			_t6 = _t2
-		} else {
-//line src/main/kotlin/Jdks.kt:44:47
-			_t6 = text[0:index]
-		}
-//line src/main/kotlin/Jdks.kt:44:47
-		_t5 = _t6
+		_t4 = text_1[0:index_1]
 	}
 //line src/main/kotlin/Jdks.kt:44:68
-	var _t8 string
+	text_2 := _t4
 //line src/main/kotlin/Jdks.kt:44:68
-	{
+	index_2 := strings.Index(text_2, "_")
 //line src/main/kotlin/Jdks.kt:44:68
-		text := _t5
+	var _t6 string
 //line src/main/kotlin/Jdks.kt:44:68
-		index := strings.Index(text, "_")
+	if index_2 < 0 {
 //line src/main/kotlin/Jdks.kt:44:68
-		var _t9 string
+		_t6 = _t4
+	} else {
 //line src/main/kotlin/Jdks.kt:44:68
-		if index < 0 {
-//line src/main/kotlin/Jdks.kt:44:68
-			_t9 = _t5
-		} else {
-//line src/main/kotlin/Jdks.kt:44:68
-			_t9 = text[0:index]
-		}
-//line src/main/kotlin/Jdks.kt:44:68
-		_t8 = _t9
+		_t6 = text_2[0:index_2]
 	}
 //line src/main/kotlin/Jdks.kt:44:5
-	first := _t8
-	_t10 := strutil.AtoiOrNil(first)
+	first := _t6
+	_t7 := strutil.AtoiOrNil(first)
 //line src/main/kotlin/Jdks.kt:45:13
-	var _t11 int
+	var _t8 int
 //line src/main/kotlin/Jdks.kt:45:13
-	if _t10 == nil {
+	if _t7 == nil {
 //line src/main/kotlin/Jdks.kt:45:36
 		return 0
 	} else {
 //line src/main/kotlin/Jdks.kt:45:13
-		_t11 = *_t10
+		_t8 = *_t7
 	}
 //line src/main/kotlin/Jdks.kt:45:5
-	n := _t11
+	n := _t8
 	if n == 1 && len(parts) > 1 {
 //line src/main/kotlin/Jdks.kt:46:51
-		_t12 := parts[1]
+		_t9 := parts[1]
 //line src/main/kotlin/Jdks.kt:46:51
-		var _t13 string
+		text_3 := _t9
 //line src/main/kotlin/Jdks.kt:46:51
-		{
+		index_3 := strings.Index(text_3, "-")
 //line src/main/kotlin/Jdks.kt:46:51
-			text := _t12
+		var _t10 string
 //line src/main/kotlin/Jdks.kt:46:51
-			index := strings.Index(text, "-")
+		if index_3 < 0 {
 //line src/main/kotlin/Jdks.kt:46:51
-			var _t14 string
+			_t10 = _t9
+		} else {
 //line src/main/kotlin/Jdks.kt:46:51
-			if index < 0 {
-//line src/main/kotlin/Jdks.kt:46:51
-				_t14 = _t12
-			} else {
-//line src/main/kotlin/Jdks.kt:46:51
-				_t14 = text[0:index]
-			}
-//line src/main/kotlin/Jdks.kt:46:51
-			_t13 = _t14
+			_t10 = text_3[0:index_3]
 		}
 //line src/main/kotlin/Jdks.kt:46:72
-		var _t16 string
+		text_4 := _t10
 //line src/main/kotlin/Jdks.kt:46:72
-		{
+		index_4 := strings.Index(text_4, "+")
 //line src/main/kotlin/Jdks.kt:46:72
-			text := _t13
+		var _t12 string
 //line src/main/kotlin/Jdks.kt:46:72
-			index := strings.Index(text, "+")
+		if index_4 < 0 {
 //line src/main/kotlin/Jdks.kt:46:72
-			var _t17 string
+			_t12 = _t10
+		} else {
 //line src/main/kotlin/Jdks.kt:46:72
-			if index < 0 {
-//line src/main/kotlin/Jdks.kt:46:72
-				_t17 = _t13
-			} else {
-//line src/main/kotlin/Jdks.kt:46:72
-				_t17 = text[0:index]
-			}
-//line src/main/kotlin/Jdks.kt:46:72
-			_t16 = _t17
+			_t12 = text_4[0:index_4]
 		}
 //line src/main/kotlin/Jdks.kt:46:93
-		var _t19 string
+		text_5 := _t12
 //line src/main/kotlin/Jdks.kt:46:93
-		{
+		index_5 := strings.Index(text_5, "_")
 //line src/main/kotlin/Jdks.kt:46:93
-			text := _t16
+		var _t14 string
 //line src/main/kotlin/Jdks.kt:46:93
-			index := strings.Index(text, "_")
+		if index_5 < 0 {
 //line src/main/kotlin/Jdks.kt:46:93
-			var _t20 string
+			_t14 = _t12
+		} else {
 //line src/main/kotlin/Jdks.kt:46:93
-			if index < 0 {
-//line src/main/kotlin/Jdks.kt:46:93
-				_t20 = _t16
-			} else {
-//line src/main/kotlin/Jdks.kt:46:93
-				_t20 = text[0:index]
-			}
-//line src/main/kotlin/Jdks.kt:46:93
-			_t19 = _t20
+			_t14 = text_5[0:index_5]
 		}
 //line src/main/kotlin/Jdks.kt:46:42
-		_t21 := strutil.AtoiOrNil(_t19)
+		_t15 := strutil.AtoiOrNil(_t14)
 //line src/main/kotlin/Jdks.kt:46:42
-		var _t22 int
+		var _t16 int
 //line src/main/kotlin/Jdks.kt:46:42
-		if _t21 == nil {
+		if _t15 == nil {
 //line src/main/kotlin/Jdks.kt:46:131
-			_t22 = 1
+			_t16 = 1
 		} else {
 //line src/main/kotlin/Jdks.kt:46:42
-			_t22 = *_t21
+			_t16 = *_t15
 		}
 //line src/main/kotlin/Jdks.kt:46:35
-		return _t22
+		return _t16
 	}
 //line src/main/kotlin/Jdks.kt:47:5
 	return n
@@ -379,45 +337,31 @@ func unquote(s string) string {
 //line src/main/kotlin/Jdks.kt:80:51
 	_t1 := strutil.Trim(s)
 //line src/main/kotlin/Jdks.kt:80:51
+	text := _t1
+//line src/main/kotlin/Jdks.kt:80:51
 	var _t2 string
 //line src/main/kotlin/Jdks.kt:80:51
-	{
+	if strings.HasPrefix(text, "\"") {
 //line src/main/kotlin/Jdks.kt:80:51
-		text := _t1
+		_t2 = text[len("\""):]
+	} else {
 //line src/main/kotlin/Jdks.kt:80:51
-		var _t3 string
-//line src/main/kotlin/Jdks.kt:80:51
-		if strings.HasPrefix(text, "\"") {
-//line src/main/kotlin/Jdks.kt:80:51
-			_t3 = text[len("\""):]
-		} else {
-//line src/main/kotlin/Jdks.kt:80:51
-			_t3 = text
-		}
-//line src/main/kotlin/Jdks.kt:80:51
-		_t2 = _t3
+		_t2 = text
 	}
 //line src/main/kotlin/Jdks.kt:80:70
-	var _t5 string
+	text_1 := _t2
 //line src/main/kotlin/Jdks.kt:80:70
-	{
+	var _t4 string
 //line src/main/kotlin/Jdks.kt:80:70
-		text := _t2
+	if strings.HasSuffix(text_1, "\"") {
 //line src/main/kotlin/Jdks.kt:80:70
-		var _t6 string
+		_t4 = text_1[0 : len(text_1)-len("\"")]
+	} else {
 //line src/main/kotlin/Jdks.kt:80:70
-		if strings.HasSuffix(text, "\"") {
-//line src/main/kotlin/Jdks.kt:80:70
-			_t6 = text[0 : len(text)-len("\"")]
-		} else {
-//line src/main/kotlin/Jdks.kt:80:70
-			_t6 = text
-		}
-//line src/main/kotlin/Jdks.kt:80:70
-		_t5 = _t6
+		_t4 = text_1
 	}
 //line src/main/kotlin/Jdks.kt:80:88
-	return _t5
+	return _t4
 }
 
 //line src/main/kotlin/Jdks.kt:83:1
@@ -439,48 +383,34 @@ func ReadJdk(dir string, source string) *JdkInfo {
 	for _, line := range strutil.Lines(ReadText(release)) {
 		if strings.HasPrefix(line, "JAVA_VERSION=") {
 //line src/main/kotlin/Jdks.kt:91:70
+			text := line
+//line src/main/kotlin/Jdks.kt:91:70
 			var _t1 string
 //line src/main/kotlin/Jdks.kt:91:70
-			{
+			if strings.HasPrefix(text, "JAVA_VERSION=") {
 //line src/main/kotlin/Jdks.kt:91:70
-				text := line
+				_t1 = text[len("JAVA_VERSION="):]
+			} else {
 //line src/main/kotlin/Jdks.kt:91:70
-				var _t2 string
-//line src/main/kotlin/Jdks.kt:91:70
-				if strings.HasPrefix(text, "JAVA_VERSION=") {
-//line src/main/kotlin/Jdks.kt:91:70
-					_t2 = text[len("JAVA_VERSION="):]
-				} else {
-//line src/main/kotlin/Jdks.kt:91:70
-					_t2 = text
-				}
-//line src/main/kotlin/Jdks.kt:91:70
-				_t1 = _t2
+				_t1 = text
 			}
 //line src/main/kotlin/Jdks.kt:91:47
 			version = unquote(_t1)
 		} else if strings.HasPrefix(line, "IMPLEMENTOR=") {
 //line src/main/kotlin/Jdks.kt:92:73
-			var _t3 string
+			text_1 := line
 //line src/main/kotlin/Jdks.kt:92:73
-			{
+			var _t2 string
 //line src/main/kotlin/Jdks.kt:92:73
-				text := line
+			if strings.HasPrefix(text_1, "IMPLEMENTOR=") {
 //line src/main/kotlin/Jdks.kt:92:73
-				var _t4 string
+				_t2 = text_1[len("IMPLEMENTOR="):]
+			} else {
 //line src/main/kotlin/Jdks.kt:92:73
-				if strings.HasPrefix(text, "IMPLEMENTOR=") {
-//line src/main/kotlin/Jdks.kt:92:73
-					_t4 = text[len("IMPLEMENTOR="):]
-				} else {
-//line src/main/kotlin/Jdks.kt:92:73
-					_t4 = text
-				}
-//line src/main/kotlin/Jdks.kt:92:73
-				_t3 = _t4
+				_t2 = text_1
 			}
 //line src/main/kotlin/Jdks.kt:92:51
-			vendor = unquote(_t3)
+			vendor = unquote(_t2)
 		}
 	}
 //line src/main/kotlin/Jdks.kt:94:5
@@ -671,25 +601,18 @@ func javaHomeListing(env *JdkEnv) []string {
 	out := _t2
 	paths := []string{}
 	for _, line := range strutil.Lines(out) {
+		text := line
+//line src/main/kotlin/Jdks.kt:156:22
+		index := strings.LastIndex(text, "\" ")
+//line src/main/kotlin/Jdks.kt:156:22
 		var _t3 string
 //line src/main/kotlin/Jdks.kt:156:22
-		{
+		if index < 0 {
 //line src/main/kotlin/Jdks.kt:156:22
-			text := line
+			_t3 = line
+		} else {
 //line src/main/kotlin/Jdks.kt:156:22
-			index := strings.LastIndex(text, "\" ")
-//line src/main/kotlin/Jdks.kt:156:22
-			var _t4 string
-//line src/main/kotlin/Jdks.kt:156:22
-			if index < 0 {
-//line src/main/kotlin/Jdks.kt:156:22
-				_t4 = line
-			} else {
-//line src/main/kotlin/Jdks.kt:156:22
-				_t4 = text[index+len("\" "):]
-			}
-//line src/main/kotlin/Jdks.kt:156:22
-			_t3 = _t4
+			_t3 = text[index+len("\" "):]
 		}
 //line src/main/kotlin/Jdks.kt:156:9
 		p := strutil.Trim(_t3)
@@ -953,23 +876,16 @@ func pinInFile(file string, kind string) *string {
 		if kind == "sdkman" {
 			if strings.HasPrefix(line, "java=") {
 //line src/main/kotlin/Jdks.kt:250:63
+				text := line
+//line src/main/kotlin/Jdks.kt:250:63
 				var _t1 string
 //line src/main/kotlin/Jdks.kt:250:63
-				{
+				if strings.HasPrefix(text, "java=") {
 //line src/main/kotlin/Jdks.kt:250:63
-					text := line
+					_t1 = text[len("java="):]
+				} else {
 //line src/main/kotlin/Jdks.kt:250:63
-					var _t2 string
-//line src/main/kotlin/Jdks.kt:250:63
-					if strings.HasPrefix(text, "java=") {
-//line src/main/kotlin/Jdks.kt:250:63
-						_t2 = text[len("java="):]
-					} else {
-//line src/main/kotlin/Jdks.kt:250:63
-						_t2 = text
-					}
-//line src/main/kotlin/Jdks.kt:250:63
-					_t1 = _t2
+					_t1 = text
 				}
 //line src/main/kotlin/Jdks.kt:250:43
 				return rt.Ptr(strutil.Trim(unquote(_t1)))
@@ -985,78 +901,57 @@ func pinInFile(file string, kind string) *string {
 			}
 		} else if strings.HasPrefix(line, "java") && strings.HasPrefix(strutil.Trim(line[4:]), "=") {
 //line src/main/kotlin/Jdks.kt:257:29
-			var _t3 string
+			text_1 := line
 //line src/main/kotlin/Jdks.kt:257:29
-			{
+			index := strings.Index(text_1, "=")
 //line src/main/kotlin/Jdks.kt:257:29
-				text := line
+			var _t2 string
 //line src/main/kotlin/Jdks.kt:257:29
-				index := strings.Index(text, "=")
+			if index < 0 {
 //line src/main/kotlin/Jdks.kt:257:29
-				var _t4 string
+				_t2 = line
+			} else {
 //line src/main/kotlin/Jdks.kt:257:29
-				if index < 0 {
-//line src/main/kotlin/Jdks.kt:257:29
-					_t4 = line
-				} else {
-//line src/main/kotlin/Jdks.kt:257:29
-					_t4 = text[index+len("="):]
-				}
-//line src/main/kotlin/Jdks.kt:257:29
-				_t3 = _t4
+				_t2 = text_1[index+len("="):]
 			}
 //line src/main/kotlin/Jdks.kt:257:56
-			_t5 := strutil.Trim(_t3)
+			_t3 := strutil.Trim(_t2)
 //line src/main/kotlin/Jdks.kt:257:56
-			var _t6 string
+			text_2 := _t3
 //line src/main/kotlin/Jdks.kt:257:56
-			{
+			var _t4 string
 //line src/main/kotlin/Jdks.kt:257:56
-				text := _t5
+			if strings.HasPrefix(text_2, "[") {
 //line src/main/kotlin/Jdks.kt:257:56
-				var _t7 string
+				_t4 = text_2[len("["):]
+			} else {
 //line src/main/kotlin/Jdks.kt:257:56
-				if strings.HasPrefix(text, "[") {
-//line src/main/kotlin/Jdks.kt:257:56
-					_t7 = text[len("["):]
-				} else {
-//line src/main/kotlin/Jdks.kt:257:56
-					_t7 = text
-				}
-//line src/main/kotlin/Jdks.kt:257:56
-				_t6 = _t7
+				_t4 = text_2
 			}
 //line src/main/kotlin/Jdks.kt:257:13
-			rest := strutil.Trim(_t6)
+			rest := strutil.Trim(_t4)
 			if strings.HasPrefix(rest, "\"") || strings.HasPrefix(rest, "'") {
 				quote := rest[0:1]
 				rest = rest[1:]
 				if strings.Contains(rest, quote) {
 //line src/main/kotlin/Jdks.kt:261:55
-					_t8 := rest
+					_t5 := rest
 //line src/main/kotlin/Jdks.kt:261:55
-					var _t9 string
+					text_3 := _t5
 //line src/main/kotlin/Jdks.kt:261:55
-					{
+					index_1 := strings.Index(text_3, quote)
 //line src/main/kotlin/Jdks.kt:261:55
-						text := _t8
+					var _t6 string
 //line src/main/kotlin/Jdks.kt:261:55
-						index := strings.Index(text, quote)
+					if index_1 < 0 {
 //line src/main/kotlin/Jdks.kt:261:55
-						var _t10 string
+						_t6 = _t5
+					} else {
 //line src/main/kotlin/Jdks.kt:261:55
-						if index < 0 {
-//line src/main/kotlin/Jdks.kt:261:55
-							_t10 = _t8
-						} else {
-//line src/main/kotlin/Jdks.kt:261:55
-							_t10 = text[0:index]
-						}
-//line src/main/kotlin/Jdks.kt:261:55
-						_t9 = _t10
+						_t6 = text_3[0:index_1]
 					}
 //line src/main/kotlin/Jdks.kt:261:43
-					return rt.Ptr(_t9)
+					return rt.Ptr(_t6)
 				}
 			}
 		}

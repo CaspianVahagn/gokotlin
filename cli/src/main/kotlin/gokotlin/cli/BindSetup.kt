@@ -48,18 +48,31 @@ object BindSetup {
         val api = bin.resolve(if (windows) "gokt-api.exe" else "gokt-api")
         if (Files.isRegularFile(exe) && Files.isRegularFile(api)) return exe
         err.println("gokt: installing gokt-bind $version (go install github.com/CaspianVahagn/gokotlin/bind@$version)")
-        val code = try {
-            // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
-            val pb = ProcessBuilder("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version").redirectErrorStream(true)
-            pb.environment()["GOBIN"] = bin.toString()
-            pb.environment()["GOWORK"] = "off"
-            val p = pb.start()
-            val text = p.inputStream.readBytes().toString(Charsets.UTF_8).trimEnd()
-            p.waitFor().also { if ((it != 0 || verboseEnabled(env)) && text.isNotEmpty()) err.println(text) }
-        } catch (e: java.io.IOException) {
-            err.println("gokt: cannot run go: ${e.message}. gokt needs Go 1.26 or newer on PATH to bind Go packages (https://go.dev/dl/)"); return null
-        }
-        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)"); return null }
+        // P-132 (Q355): first from the Go module cache only (GOPROXY=off: offline it needs no network and does not wait for one), then with the proxy
+        var attempt = goInstall(bin, version, "off", env, err) ?: return null
+        if (attempt.first != 0 || !Files.isRegularFile(exe) || !Files.isRegularFile(api)) attempt = goInstall(bin, version, null, env, err) ?: return null
+        val code = attempt.first
+        // the `go: downloading ...` lines of go install are shown only when it fails or GOKT_VERBOSE=1 (P-89)
+        if ((code != 0 || verboseEnabled(env)) && attempt.second.isNotEmpty()) err.println(attempt.second)
+        if (code != 0 || !Files.isRegularFile(exe)) { err.println("gokt: go install of gokt-bind $version failed (exit $code)" + offlineHint(attempt.second)); return null }
         return exe
     }
+
+    /** One `go install` of gokt-bind and gokt-api into [bin]; [proxy] overrides `GOPROXY`. The exit code and the output, null (message printed) when go cannot be started. */
+    private fun goInstall(bin: Path, version: String, proxy: String?, env: Map<String, String>, err: PrintStream): Pair<Int, String>? = try {
+        val pb = ProcessBuilder("go", "install", "github.com/CaspianVahagn/gokotlin/bind@$version", "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@$version").redirectErrorStream(true)
+        pb.environment()["GOBIN"] = bin.toString()
+        pb.environment()["GOWORK"] = "off"
+        if (proxy != null) pb.environment()["GOPROXY"] = proxy
+        val p = pb.start()
+        val text = p.inputStream.readBytes().toString(Charsets.UTF_8).trimEnd()
+        Pair(p.waitFor(), text)
+    } catch (e: java.io.IOException) {
+        err.println("gokt: cannot run go: ${e.message}. gokt needs Go 1.26 or newer on PATH to bind Go packages (https://go.dev/dl/)"); null
+    }
+
+    /** What to say when the output of a failed `go install` looks like a missing network (Q355). */
+    internal fun offlineHint(output: String): String =
+        if (listOf("dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "proxy.golang.org", "network is unreachable").none { output.contains(it) }) ""
+        else "\ngokt: it looks like the Go proxy cannot be reached. Run `gokt setup` once while online (it installs gokt-bind into ~/.gokt and fills the Go module cache), or point GOKT_BIND to a gokt-bind binary / GOKT_BIND_DIR to the bind/ sources of a checkout"
 }

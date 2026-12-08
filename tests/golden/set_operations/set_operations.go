@@ -15,74 +15,46 @@ func main() {
 //line set_operations.kt:2:1
 	defer rt.Uncaught()
 	words := []string{"pear", "apple", "fig", "apple", "kiwi"}
-	var _t1 map[string]struct{}
+	result := map[string]struct{}{}
 //line set_operations.kt:4:21
-	{
+	for _, element := range words {
 //line set_operations.kt:4:21
-		result := map[string]struct{}{}
-//line set_operations.kt:4:21
-		for _, element := range words {
-//line set_operations.kt:4:21
-			result[element] = struct{}{}
-		}
-//line set_operations.kt:4:21
-		_t1 = result
+		result[element] = struct{}{}
 	}
 //line set_operations.kt:4:5
-	set := _t1
+	set := result
 	fmt.Println(len(set))
 	fmt.Println(rt.ToString(rt.SortedKeys(set)))
 	fmt.Println(rt.HasKey(set, "fig"))
 	fmt.Println(rt.HasKey(set, "plum"))
-	var _t2 []string
+	result_1 := make([]string, 0, len(set))
 //line set_operations.kt:9:17
-	{
+	for element := range set {
 //line set_operations.kt:9:17
-		result := make([]string, 0, len(set))
-//line set_operations.kt:9:17
-		for element := range set {
-//line set_operations.kt:9:17
-			result = append(result, element)
-		}
-//line set_operations.kt:9:17
-		_t2 = result
+		result_1 = append(result_1, element)
 	}
 //line set_operations.kt:9:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t2)))
-	var _t3 []string
+	fmt.Println(rt.ToString(rt.SortedOrdered(result_1)))
+	result_2 := []string{}
 //line set_operations.kt:10:17
-	{
+	for it := range set {
 //line set_operations.kt:10:17
-		result := []string{}
+		if len(it) == 4 {
 //line set_operations.kt:10:17
-		for it := range set {
-//line set_operations.kt:10:17
-			if len(it) == 4 {
-//line set_operations.kt:10:17
-				result = append(result, it)
-			}
+			result_2 = append(result_2, it)
 		}
-//line set_operations.kt:10:17
-		_t3 = result
 	}
 //line set_operations.kt:10:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t3)))
-	var _t4 []int
+	fmt.Println(rt.ToString(rt.SortedOrdered(result_2)))
+	result_3 := make([]int, 0, len(set))
 //line set_operations.kt:11:17
-	{
+	for it := range set {
 //line set_operations.kt:11:17
-		result := make([]int, 0, len(set))
-//line set_operations.kt:11:17
-		for it := range set {
-//line set_operations.kt:11:17
-			result = append(result, len(it))
-		}
-//line set_operations.kt:11:17
-		_t4 = result
+		result_3 = append(result_3, len(it))
 	}
 //line set_operations.kt:11:5
-	fmt.Println(rt.ToString(rt.SortedOrdered(_t4)))
-	var _t5 bool
+	fmt.Println(rt.ToString(rt.SortedOrdered(result_3)))
+	var _t1 bool
 //line set_operations.kt:12:17
 loop:
 //line set_operations.kt:12:17
@@ -92,19 +64,19 @@ loop:
 //line set_operations.kt:12:17
 			if strings.HasPrefix(it, "k") {
 //line set_operations.kt:12:17
-				_t5 = true
+				_t1 = true
 //line set_operations.kt:12:17
 				break loop
 			}
 		}
 //line set_operations.kt:12:17
-		_t5 = false
+		_t1 = false
 //line set_operations.kt:12:17
 		break
 	}
 //line set_operations.kt:12:5
-	fmt.Println(_t5)
-	var _t6 bool
+	fmt.Println(_t1)
+	var _t2 bool
 //line set_operations.kt:13:17
 loop2:
 //line set_operations.kt:13:17
@@ -114,19 +86,19 @@ loop2:
 //line set_operations.kt:13:17
 			if len(it) <= 3 {
 //line set_operations.kt:13:17
-				_t6 = false
+				_t2 = false
 //line set_operations.kt:13:17
 				break loop2
 			}
 		}
 //line set_operations.kt:13:17
-		_t6 = true
+		_t2 = true
 //line set_operations.kt:13:17
 		break
 	}
 //line set_operations.kt:13:5
-	fmt.Println(_t6)
-	var _t7 bool
+	fmt.Println(_t2)
+	var _t3 bool
 //line set_operations.kt:14:17
 loop3:
 //line set_operations.kt:14:17
@@ -136,36 +108,29 @@ loop3:
 //line set_operations.kt:14:17
 			if len(it) == 0 {
 //line set_operations.kt:14:17
-				_t7 = false
+				_t3 = false
 //line set_operations.kt:14:17
 				break loop3
 			}
 		}
 //line set_operations.kt:14:17
-		_t7 = true
+		_t3 = true
 //line set_operations.kt:14:17
 		break
 	}
 //line set_operations.kt:14:5
-	fmt.Println(_t7)
-	var _t8 int
+	fmt.Println(_t3)
+	n := 0
 //line set_operations.kt:15:17
-	{
+	for it := range set {
 //line set_operations.kt:15:17
-		n := 0
+		if strings.Contains(it, "p") {
 //line set_operations.kt:15:17
-		for it := range set {
-//line set_operations.kt:15:17
-			if strings.Contains(it, "p") {
-//line set_operations.kt:15:17
-				n++
-			}
+			n++
 		}
-//line set_operations.kt:15:17
-		_t8 = n
 	}
 //line set_operations.kt:15:5
-	fmt.Println(_t8)
+	fmt.Println(n)
 	fmt.Println(len(set))
 	total := 0
 	for it := range set {
@@ -175,95 +140,60 @@ loop3:
 //line set_operations.kt:19:5
 	fmt.Println(total)
 	none := map[int]struct{}{}
-	var _t9 []int
+	result_4 := make([]int, 0, len(none))
 //line set_operations.kt:21:18
-	{
+	for element := range none {
 //line set_operations.kt:21:18
-		result := make([]int, 0, len(none))
-//line set_operations.kt:21:18
-		for element := range none {
-//line set_operations.kt:21:18
-			result = append(result, element)
-		}
-//line set_operations.kt:21:18
-		_t9 = result
+		result_4 = append(result_4, element)
 	}
 //line set_operations.kt:21:5
-	fmt.Println(rt.ToString(_t9))
-	var _t10 []int
+	fmt.Println(rt.ToString(result_4))
+	result_5 := []int{}
 //line set_operations.kt:22:18
-	{
+	for it := range none {
 //line set_operations.kt:22:18
-		result := []int{}
+		if it > 0 {
 //line set_operations.kt:22:18
-		for it := range none {
-//line set_operations.kt:22:18
-			if it > 0 {
-//line set_operations.kt:22:18
-				result = append(result, it)
-			}
+			result_5 = append(result_5, it)
 		}
-//line set_operations.kt:22:18
-		_t10 = result
 	}
 //line set_operations.kt:22:5
-	fmt.Println(rt.ToString(_t10))
-	_t11 := []int{}
+	fmt.Println(rt.ToString(result_5))
+	_t4 := []int{}
 //line set_operations.kt:23:30
-	var _t12 map[int]struct{}
+	result_6 := map[int]struct{}{}
 //line set_operations.kt:23:30
-	{
+	for _, element := range _t4 {
 //line set_operations.kt:23:30
-		result := map[int]struct{}{}
-//line set_operations.kt:23:30
-		for _, element := range _t11 {
-//line set_operations.kt:23:30
-			result[element] = struct{}{}
-		}
-//line set_operations.kt:23:30
-		_t12 = result
+		result_6[element] = struct{}{}
 	}
 //line set_operations.kt:23:5
-	fmt.Println(len(_t12))
+	fmt.Println(len(result_6))
 	ms := map[int]struct{}{3: {}, 1: {}, 2: {}}
 	ms[2] = struct{}{}
 	ms[9] = struct{}{}
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))
-	var _t13 []int
+	result_7 := []int{}
 //line set_operations.kt:28:16
-	{
+	for it := range ms {
 //line set_operations.kt:28:16
-		result := []int{}
+		if it%2 == 1 {
 //line set_operations.kt:28:16
-		for it := range ms {
-//line set_operations.kt:28:16
-			if it%2 == 1 {
-//line set_operations.kt:28:16
-				result = append(result, it)
-			}
+			result_7 = append(result_7, it)
 		}
-//line set_operations.kt:28:16
-		_t13 = result
 	}
 //line set_operations.kt:28:5
-	fmt.Println(rt.ToString(rt.SortedDescendingOrdered(_t13)))
-	_t14 := []int{1, 2, 2, 3, 3, 3}
+	fmt.Println(rt.ToString(rt.SortedDescendingOrdered(result_7)))
+	_t5 := []int{1, 2, 2, 3, 3, 3}
 //line set_operations.kt:29:38
-	var _t15 map[int]struct{}
+	result_8 := map[int]struct{}{}
 //line set_operations.kt:29:38
-	{
+	for _, element := range _t5 {
 //line set_operations.kt:29:38
-		result := map[int]struct{}{}
-//line set_operations.kt:29:38
-		for _, element := range _t14 {
-//line set_operations.kt:29:38
-			result[element] = struct{}{}
-		}
-//line set_operations.kt:29:38
-		_t15 = result
+		result_8[element] = struct{}{}
 	}
 //line set_operations.kt:29:5
-	fmt.Println(rt.ToString(rt.SortedKeys(_t15)))
+	fmt.Println(rt.ToString(rt.SortedKeys(result_8)))
 	fmt.Println(len("") != 0)
 	fmt.Println(len("x") != 0)
 	fmt.Println(strutil.IsBlank("  "))

@@ -326,20 +326,13 @@ func main() {
 			return a + b
 		}))
 //line suspend_basic.kt:123:13
-		var _t1 int
+		fmt.Println("start block")
 //line suspend_basic.kt:123:13
-		{
+		result_1 := SumTwice(ctx, 2, 3)
 //line suspend_basic.kt:123:13
-			fmt.Println("start block")
-//line suspend_basic.kt:123:13
-			result_1 := SumTwice(ctx, 2, 3)
-//line suspend_basic.kt:123:13
-			fmt.Println("end block")
-//line suspend_basic.kt:123:13
-			_t1 = result_1
-		}
+		fmt.Println("end block")
 //line suspend_basic.kt:123:5
-		fmt.Println(_t1)
+		fmt.Println(result_1)
 		counter := NewCounter(0)
 		fmt.Println(rt.ToString(Drain(ctx, counter, 3)))
 		counter.Reset(ctx, 100)

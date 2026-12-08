@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/CaspianVahagn/gokotlin/gokt/tui"
@@ -28,65 +29,51 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:21:16
 	_t1 := os.Environ()
 //line src/main/kotlin/Delegate.kt:21:16
-	var _t2 []string
+	result := make([]string, 0, len(_t1)+len(extraEnv))
 //line src/main/kotlin/Delegate.kt:21:16
-	{
+	for _, x := range _t1 {
 //line src/main/kotlin/Delegate.kt:21:16
-		result := make([]string, 0, len(_t1)+len(extraEnv))
+		result = append(result, x)
+	}
 //line src/main/kotlin/Delegate.kt:21:16
-		for _, x := range _t1 {
+	for _, x_1 := range extraEnv {
 //line src/main/kotlin/Delegate.kt:21:16
-			result = append(result, x)
-		}
-//line src/main/kotlin/Delegate.kt:21:16
-		for _, x_1 := range extraEnv {
-//line src/main/kotlin/Delegate.kt:21:16
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/Delegate.kt:21:16
-		_t2 = result
+		result = append(result, x_1)
 	}
 //line src/main/kotlin/Delegate.kt:21:38
-	var _t4 *[]string
+	result_1 := &[]string{}
 //line src/main/kotlin/Delegate.kt:21:38
-	{
+	*result_1 = slices.Grow(*result_1, len(result))
 //line src/main/kotlin/Delegate.kt:21:38
-		result := &[]string{}
+	for _, element := range result {
 //line src/main/kotlin/Delegate.kt:21:38
-		*result = slices.Grow(*result, len(_t2))
-//line src/main/kotlin/Delegate.kt:21:38
-		for _, element := range _t2 {
-//line src/main/kotlin/Delegate.kt:21:38
-			*result = append(*result, element)
-		}
-//line src/main/kotlin/Delegate.kt:21:38
-		_t4 = result
+		*result_1 = append(*result_1, element)
 	}
 //line src/main/kotlin/Delegate.kt:21:9
-	cmd.Env = *_t4
+	cmd.Env = *result_1
 	cmd.Stdin = rt.IfaceOrNil[io.Reader](os.Stdin)
 	cmd.Stdout = rt.IfaceOrNil[io.Writer](os.Stdout)
 	cmd.Stderr = rt.IfaceOrNil[io.Writer](os.Stderr)
-	var _t6 bool
+	var _t3 bool
 //line src/main/kotlin/Delegate.kt:25:5
-	var _t7 int
+	var _t4 int
 //line src/main/kotlin/Delegate.kt:25:5
 	func() {
 //line src/main/kotlin/Delegate.kt:25:5
 		defer func() {
 //line src/main/kotlin/Delegate.kt:25:5
-			if _t8 := recover(); _t8 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line src/main/kotlin/Delegate.kt:25:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Delegate.kt:28:9
 					Note("cannot start " + name + ": " + rt.Str(e.Message()))
-					_t7 = 127
+					_t4 = 127
 //line src/main/kotlin/Delegate.kt:29:9
-					_t6 = true
+					_t3 = true
 				default:
 //line src/main/kotlin/Delegate.kt:25:5
-					panic(_t8)
+					panic(_t5)
 				}
 			}
 //line src/main/kotlin/Delegate.kt:25:5
@@ -95,9 +82,9 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:25:5
 	}()
 //line src/main/kotlin/Delegate.kt:29:9
-	if _t6 {
+	if _t3 {
 //line src/main/kotlin/Delegate.kt:29:9
-		return _t7
+		return _t4
 	}
 //line src/main/kotlin/Delegate.kt:32:5
 	signals := make(chan os.Signal, 4)
@@ -112,17 +99,17 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:37:9
 	rt.ResultErr(cmd.Wait())
 	code := rt.NotNil(cmd.ProcessState).ExitCode()
-	var _t5 int
+	var _t2 int
 //line src/main/kotlin/Delegate.kt:39:16
 	if code < 0 {
 //line src/main/kotlin/Delegate.kt:39:26
-		_t5 = 130
+		_t2 = 130
 	} else {
 //line src/main/kotlin/Delegate.kt:39:35
-		_t5 = code
+		_t2 = code
 	}
 //line src/main/kotlin/Delegate.kt:39:5
-	return _t5
+	return _t2
 }
 
 //line src/main/kotlin/Delegate.kt:43:1
@@ -163,177 +150,207 @@ func EnsureBind(s *Settings, version string) string {
 	EnsureDir(bin)
 	Note("installing gokt-bind " + version + " (go install github.com/CaspianVahagn/gokotlin/bind@" + version + ")")
 //line src/main/kotlin/Delegate.kt:52:5
-	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version)
-	_t3 := os.Environ()
-//line src/main/kotlin/Delegate.kt:53:16
-	_t4 := []string{"GOBIN=" + bin, "GOWORK=off"}
-//line src/main/kotlin/Delegate.kt:53:16
-	var _t5 []string
-//line src/main/kotlin/Delegate.kt:53:16
-	{
-//line src/main/kotlin/Delegate.kt:53:16
-		result := make([]string, 0, len(_t3)+len(_t4))
-//line src/main/kotlin/Delegate.kt:53:16
-		for _, x := range _t3 {
-//line src/main/kotlin/Delegate.kt:53:16
-			result = append(result, x)
-		}
-//line src/main/kotlin/Delegate.kt:53:16
-		for _, x_1 := range _t4 {
-//line src/main/kotlin/Delegate.kt:53:16
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/Delegate.kt:53:16
-		_t5 = result
+	attempt := GoInstallBind(bin, version, rt.Ptr("GOPROXY=off"))
+	if attempt.First != 0 || !IsFile(exe) || !IsFile(api) {
+//line src/main/kotlin/Delegate.kt:53:61
+		attempt = GoInstallBind(bin, version, nil)
 	}
-//line src/main/kotlin/Delegate.kt:53:64
-	var _t7 *[]string
-//line src/main/kotlin/Delegate.kt:53:64
-	{
-//line src/main/kotlin/Delegate.kt:53:64
-		result := &[]string{}
-//line src/main/kotlin/Delegate.kt:53:64
-		*result = slices.Grow(*result, len(_t5))
-//line src/main/kotlin/Delegate.kt:53:64
-		for _, element := range _t5 {
-//line src/main/kotlin/Delegate.kt:53:64
-			*result = append(*result, element)
-		}
-//line src/main/kotlin/Delegate.kt:53:64
-		_t7 = result
-	}
-//line src/main/kotlin/Delegate.kt:53:9
-	cmd.Env = *_t7
-	out := &bytes.Buffer{}
-	cmd.Stdout = out
-	cmd.Stderr = out
-	var _t8 int
-//line src/main/kotlin/Delegate.kt:57:16
-	func() {
-//line src/main/kotlin/Delegate.kt:57:16
-		defer func() {
-//line src/main/kotlin/Delegate.kt:57:16
-			if _t12 := recover(); _t12 != nil {
-//line src/main/kotlin/Delegate.kt:57:16
-				switch rt.ToThrowable(_t12).(type) {
-				case rt.GoError:
-//line src/main/kotlin/Delegate.kt:61:13
-					_t9 := cmd.ProcessState
-//line src/main/kotlin/Delegate.kt:61:27
-					var _t10 *int
-//line src/main/kotlin/Delegate.kt:61:27
-					if _t9 == nil {
-//line src/main/kotlin/Delegate.kt:61:27
-						_t10 = nil
-					} else {
-//line src/main/kotlin/Delegate.kt:61:27
-						_t10 = rt.Ptr(_t9.ExitCode())
-					}
-//line src/main/kotlin/Delegate.kt:61:9
-					if _t10 == nil {
-//line src/main/kotlin/Delegate.kt:61:41
-						_t8 = 127
-					} else {
-//line src/main/kotlin/Delegate.kt:61:9
-						_t8 = *_t10
-					}
-				default:
-//line src/main/kotlin/Delegate.kt:57:16
-					panic(_t12)
-				}
-			}
-//line src/main/kotlin/Delegate.kt:57:16
-		}()
-		rt.Check(cmd.Run())
-		_t8 = 0
-//line src/main/kotlin/Delegate.kt:57:16
-	}()
-//line src/main/kotlin/Delegate.kt:57:5
-	code := _t8
-//line src/main/kotlin/Delegate.kt:63:9
+//line src/main/kotlin/Delegate.kt:54:5
+	code := attempt.First
+	text := attempt.Second
+//line src/main/kotlin/Delegate.kt:57:9
 	if VerboseOutput() || code != 0 {
-		text := strutil.TrimEnd(out.String())
 		if len(text) != 0 {
-//line src/main/kotlin/Delegate.kt:65:32
+//line src/main/kotlin/Delegate.kt:58:32
 			Eprintln(text)
 		}
 	}
-//line src/main/kotlin/Delegate.kt:67:9
+//line src/main/kotlin/Delegate.kt:60:9
 	if code != 0 || !IsFile(exe) || !IsFile(api) {
-//line src/main/kotlin/Delegate.kt:67:52
-		panic(NewGoktException("go install of gokt-bind "+version+" failed (exit "+strconv.Itoa(code)+")", 1))
+//line src/main/kotlin/Delegate.kt:60:52
+		panic(NewGoktException("go install of gokt-bind "+version+" failed (exit "+strconv.Itoa(code)+")"+OfflineHint(text), 1))
 	}
-//line src/main/kotlin/Delegate.kt:68:5
+//line src/main/kotlin/Delegate.kt:61:5
 	return exe
 }
 
-//line src/main/kotlin/Delegate.kt:72:1
+//line src/main/kotlin/Delegate.kt:65:1
+func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, string] {
+	cmd := exec.Command("go", "install", "github.com/CaspianVahagn/gokotlin/bind@"+version, "github.com/CaspianVahagn/gokotlin/bind/cmd/gokt-api@"+version)
+	_t1 := os.Environ()
+//line src/main/kotlin/Delegate.kt:67:29
+	_t2 := []string{"GOBIN=" + bin, "GOWORK=off"}
+//line src/main/kotlin/Delegate.kt:67:67
+	var _t3 []string
+//line src/main/kotlin/Delegate.kt:67:71
+	if proxy != nil {
+//line src/main/kotlin/Delegate.kt:67:86
+		_t3 = []string{*proxy}
+	} else {
+//line src/main/kotlin/Delegate.kt:67:105
+		_t3 = []string{}
+	}
+//line src/main/kotlin/Delegate.kt:67:29
+	result := make([]string, 0, len(_t2)+len(_t3))
+//line src/main/kotlin/Delegate.kt:67:29
+	for _, x := range _t2 {
+//line src/main/kotlin/Delegate.kt:67:29
+		result = append(result, x)
+	}
+//line src/main/kotlin/Delegate.kt:67:29
+	for _, x_1 := range _t3 {
+//line src/main/kotlin/Delegate.kt:67:29
+		result = append(result, x_1)
+	}
+//line src/main/kotlin/Delegate.kt:67:16
+	result_1 := make([]string, 0, len(_t1)+len(result))
+//line src/main/kotlin/Delegate.kt:67:16
+	for _, x := range _t1 {
+//line src/main/kotlin/Delegate.kt:67:16
+		result_1 = append(result_1, x)
+	}
+//line src/main/kotlin/Delegate.kt:67:16
+	for _, x_2 := range result {
+//line src/main/kotlin/Delegate.kt:67:16
+		result_1 = append(result_1, x_2)
+	}
+//line src/main/kotlin/Delegate.kt:67:120
+	result_2 := &[]string{}
+//line src/main/kotlin/Delegate.kt:67:120
+	*result_2 = slices.Grow(*result_2, len(result_1))
+//line src/main/kotlin/Delegate.kt:67:120
+	for _, element := range result_1 {
+//line src/main/kotlin/Delegate.kt:67:120
+		*result_2 = append(*result_2, element)
+	}
+//line src/main/kotlin/Delegate.kt:67:9
+	cmd.Env = *result_2
+	out := &bytes.Buffer{}
+	cmd.Stdout = out
+	cmd.Stderr = out
+	var _t5 int
+//line src/main/kotlin/Delegate.kt:71:16
+	func() {
+//line src/main/kotlin/Delegate.kt:71:16
+		defer func() {
+//line src/main/kotlin/Delegate.kt:71:16
+			if _t9 := recover(); _t9 != nil {
+//line src/main/kotlin/Delegate.kt:71:16
+				switch rt.ToThrowable(_t9).(type) {
+				case rt.GoError:
+//line src/main/kotlin/Delegate.kt:75:13
+					_t6 := cmd.ProcessState
+//line src/main/kotlin/Delegate.kt:75:27
+					var _t7 *int
+//line src/main/kotlin/Delegate.kt:75:27
+					if _t6 == nil {
+//line src/main/kotlin/Delegate.kt:75:27
+						_t7 = nil
+					} else {
+//line src/main/kotlin/Delegate.kt:75:27
+						_t7 = rt.Ptr(_t6.ExitCode())
+					}
+//line src/main/kotlin/Delegate.kt:75:9
+					if _t7 == nil {
+//line src/main/kotlin/Delegate.kt:75:41
+						_t5 = 127
+					} else {
+//line src/main/kotlin/Delegate.kt:75:9
+						_t5 = *_t7
+					}
+				default:
+//line src/main/kotlin/Delegate.kt:71:16
+					panic(_t9)
+				}
+			}
+//line src/main/kotlin/Delegate.kt:71:16
+		}()
+		rt.Check(cmd.Run())
+		_t5 = 0
+//line src/main/kotlin/Delegate.kt:71:16
+	}()
+//line src/main/kotlin/Delegate.kt:71:5
+	code := _t5
+//line src/main/kotlin/Delegate.kt:77:5
+	return &rt.Pair[int, string]{First: code, Second: strutil.TrimEnd(out.String())}
+}
+
+//line src/main/kotlin/Delegate.kt:81:1
+func OfflineHint(output string) string {
+	network := []string{"dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "proxy.golang.org", "network is unreachable"}
+	found := false
+//line src/main/kotlin/Delegate.kt:83:17
+	for _, it := range network {
+//line src/main/kotlin/Delegate.kt:83:17
+		if strings.Contains(output, it) {
+//line src/main/kotlin/Delegate.kt:83:17
+			found = true
+//line src/main/kotlin/Delegate.kt:83:17
+			break
+		}
+	}
+//line src/main/kotlin/Delegate.kt:83:9
+	if !found {
+//line src/main/kotlin/Delegate.kt:83:47
+		return ""
+	}
+//line src/main/kotlin/Delegate.kt:84:5
+	return "\nit looks like the Go proxy cannot be reached. Run `gokt setup` once while online (it installs gokt-bind into ~/.gokt and fills the Go module cache), or point GOKT_BIND to a gokt-bind binary / GOKT_BIND_DIR to the bind/ sources of a checkout"
+}
+
+//line src/main/kotlin/Delegate.kt:88:1
 func BindEnvironment(s *Settings, version string) []string {
 	if len(os.Getenv("GOKT_BIND")) != 0 || len(os.Getenv("GOKT_BIND_DIR")) != 0 {
-//line src/main/kotlin/Delegate.kt:73:83
+//line src/main/kotlin/Delegate.kt:89:83
 		return []string{}
 	}
-//line src/main/kotlin/Delegate.kt:74:5
+//line src/main/kotlin/Delegate.kt:90:5
 	jvmHome := s.JvmHome
 	if jvmHome != nil {
-//line src/main/kotlin/Delegate.kt:77:9
+//line src/main/kotlin/Delegate.kt:93:9
 		repo := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(Absolute(*jvmHome)))))
 		if IsFile(filepath.Join(repo, "bind", "go.mod")) {
-//line src/main/kotlin/Delegate.kt:78:51
+//line src/main/kotlin/Delegate.kt:94:51
 			return []string{"GOKT_BIND_DIR=" + filepath.Join(repo, "bind")}
 		}
 	}
-//line src/main/kotlin/Delegate.kt:80:5
+//line src/main/kotlin/Delegate.kt:96:5
 	return []string{"GOKT_BIND=" + EnsureBind(s, version)}
 }
 
-//line src/main/kotlin/Delegate.kt:87:1
+//line src/main/kotlin/Delegate.kt:103:1
 func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
 	classpath := EnsureCompiler(s, version)
 	env := BindEnvironment(s, version)
 	java := filepath.Join(jdk.Home, "bin", JavaExecutable())
 	_t1 := []string{"-cp", classpath, "gokotlin.cli.MainKt"}
-//line src/main/kotlin/Delegate.kt:92:31
-	var _t2 []string
-//line src/main/kotlin/Delegate.kt:92:31
-	{
-//line src/main/kotlin/Delegate.kt:92:31
-		result := make([]string, 0, len(_t1)+len(argv))
-//line src/main/kotlin/Delegate.kt:92:31
-		for _, x := range _t1 {
-//line src/main/kotlin/Delegate.kt:92:31
-			result = append(result, x)
-		}
-//line src/main/kotlin/Delegate.kt:92:31
-		for _, x_1 := range argv {
-//line src/main/kotlin/Delegate.kt:92:31
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/Delegate.kt:92:31
-		_t2 = result
+//line src/main/kotlin/Delegate.kt:108:31
+	result := make([]string, 0, len(_t1)+len(argv))
+//line src/main/kotlin/Delegate.kt:108:31
+	for _, x := range _t1 {
+//line src/main/kotlin/Delegate.kt:108:31
+		result = append(result, x)
 	}
-//line src/main/kotlin/Delegate.kt:92:87
-	_t3 := []string{"JAVA_HOME=" + jdk.Home}
-//line src/main/kotlin/Delegate.kt:92:87
-	var _t4 []string
-//line src/main/kotlin/Delegate.kt:92:87
-	{
-//line src/main/kotlin/Delegate.kt:92:87
-		result := make([]string, 0, len(_t3)+len(env))
-//line src/main/kotlin/Delegate.kt:92:87
-		for _, x := range _t3 {
-//line src/main/kotlin/Delegate.kt:92:87
-			result = append(result, x)
-		}
-//line src/main/kotlin/Delegate.kt:92:87
-		for _, x_2 := range env {
-//line src/main/kotlin/Delegate.kt:92:87
-			result = append(result, x_2)
-		}
-//line src/main/kotlin/Delegate.kt:92:87
-		_t4 = result
+//line src/main/kotlin/Delegate.kt:108:31
+	for _, x_1 := range argv {
+//line src/main/kotlin/Delegate.kt:108:31
+		result = append(result, x_1)
 	}
-//line src/main/kotlin/Delegate.kt:92:5
-	return RunInherited(java, _t2, _t4, nil)
+//line src/main/kotlin/Delegate.kt:108:87
+	_t2 := []string{"JAVA_HOME=" + jdk.Home}
+//line src/main/kotlin/Delegate.kt:108:87
+	result_1 := make([]string, 0, len(_t2)+len(env))
+//line src/main/kotlin/Delegate.kt:108:87
+	for _, x := range _t2 {
+//line src/main/kotlin/Delegate.kt:108:87
+		result_1 = append(result_1, x)
+	}
+//line src/main/kotlin/Delegate.kt:108:87
+	for _, x_2 := range env {
+//line src/main/kotlin/Delegate.kt:108:87
+		result_1 = append(result_1, x_2)
+	}
+//line src/main/kotlin/Delegate.kt:108:5
+	return RunInherited(java, result, result_1, nil)
 }

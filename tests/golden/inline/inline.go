@@ -73,44 +73,18 @@ func main() {
 	fmt.Println(_t3)
 	_t4 := SideEffect("arg")
 //line inline.kt:26:13
-	var _t5 int
-//line inline.kt:26:13
-	{
-//line inline.kt:26:13
-		base := _t4 * 2
-//line inline.kt:26:13
-		_t5 = base + _t4
-	}
+	base := _t4 * 2
 //line inline.kt:26:5
-	fmt.Println(_t5)
+	fmt.Println(base + _t4)
 	k := 5
-	var _t6 int
-//line inline.kt:28:13
-	{
-//line inline.kt:28:13
-		base := k + k
-//line inline.kt:28:13
-		_t6 = base + k
-	}
+	base_1 := k + k
 //line inline.kt:28:5
-	fmt.Println(_t6)
-	var _t7 int
+	fmt.Println(base_1 + k)
+	base_2 := 3 + 1
 //line inline.kt:29:13
-	{
-//line inline.kt:29:13
-		base := 3 + 1
-//line inline.kt:29:13
-		_t7 = base + 3
-	}
+	_t5 := base_2 + 3
 //line inline.kt:29:37
-	var _t8 int
-//line inline.kt:29:37
-	{
-//line inline.kt:29:37
-		base := 4 + 2
-//line inline.kt:29:37
-		_t8 = base + 4
-	}
+	base_3 := 4 + 2
 //line inline.kt:29:5
-	fmt.Println(_t7 + _t8)
+	fmt.Println(_t5 + (base_3 + 4))
 }

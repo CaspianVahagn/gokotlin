@@ -38,92 +38,71 @@ func main() {
 //line array_api_2.kt:7:1
 	defer rt.Uncaught()
 	names := []string{"b", "a", "c"}
-	var _t1 []*string
+	result_1 := make([]*string, 5)
 //line array_api_2.kt:9:24
-	{
+	var _t1 int
 //line array_api_2.kt:9:24
-		result_1 := make([]*string, 5)
+	if 5 < len(names) {
 //line array_api_2.kt:9:24
-		var _t2 int
+		_t1 = 5
+	} else {
 //line array_api_2.kt:9:24
-		if 5 < len(names) {
+		_t1 = len(names)
+	}
 //line array_api_2.kt:9:24
-			_t2 = 5
-		} else {
+	count := _t1
 //line array_api_2.kt:9:24
-			_t2 = len(names)
-		}
+	for i := 0; i < count; i++ {
 //line array_api_2.kt:9:24
-		count := _t2
-//line array_api_2.kt:9:24
-		for i := 0; i < count; i++ {
-//line array_api_2.kt:9:24
-			result_1[i] = rt.Ptr(names[i])
-		}
-//line array_api_2.kt:9:24
-		_t1 = result_1
+		result_1[i] = rt.Ptr(names[i])
 	}
 //line array_api_2.kt:9:5
-	longer := _t1
+	longer := result_1
 	fmt.Println(len(longer))
 	fmt.Println(rt.Str(longer[0]))
 	fmt.Println(rt.Str(longer[4]))
-	var _t3 []*string
+	result_2 := make([]*string, 2)
 //line array_api_2.kt:13:25
-	{
+	var _t2 int
 //line array_api_2.kt:13:25
-		result_2 := make([]*string, 2)
+	if 2 < len(names) {
 //line array_api_2.kt:13:25
-		var _t4 int
+		_t2 = 2
+	} else {
 //line array_api_2.kt:13:25
-		if 2 < len(names) {
+		_t2 = len(names)
+	}
 //line array_api_2.kt:13:25
-			_t4 = 2
-		} else {
+	count_1 := _t2
 //line array_api_2.kt:13:25
-			_t4 = len(names)
-		}
+	for i := 0; i < count_1; i++ {
 //line array_api_2.kt:13:25
-		count := _t4
-//line array_api_2.kt:13:25
-		for i := 0; i < count; i++ {
-//line array_api_2.kt:13:25
-			result_2[i] = rt.Ptr(names[i])
-		}
-//line array_api_2.kt:13:25
-		_t3 = result_2
+		result_2[i] = rt.Ptr(names[i])
 	}
 //line array_api_2.kt:13:5
-	shorter := _t3
+	shorter := result_2
 	fmt.Println(rt.ToString(shorter))
 	items := []*Item{NewItem(1), NewItem(2)}
-	var _t5 []*Item
+	result_3 := make([]*Item, 3)
 //line array_api_2.kt:16:27
-	{
+	var _t3 int
 //line array_api_2.kt:16:27
-		result_3 := make([]*Item, 3)
+	if 3 < len(items) {
 //line array_api_2.kt:16:27
-		var _t6 int
+		_t3 = 3
+	} else {
 //line array_api_2.kt:16:27
-		if 3 < len(items) {
+		_t3 = len(items)
+	}
 //line array_api_2.kt:16:27
-			_t6 = 3
-		} else {
+	count_2 := _t3
 //line array_api_2.kt:16:27
-			_t6 = len(items)
-		}
+	for i := 0; i < count_2; i++ {
 //line array_api_2.kt:16:27
-		count := _t6
-//line array_api_2.kt:16:27
-		for i := 0; i < count; i++ {
-//line array_api_2.kt:16:27
-			result_3[i] = items[i]
-		}
-//line array_api_2.kt:16:27
-		_t5 = result_3
+		result_3[i] = items[i]
 	}
 //line array_api_2.kt:16:5
-	moreItems := _t5
+	moreItems := result_3
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](moreItems[2])))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](moreItems[1])))
 //line array_api_2.kt:20:5
@@ -132,143 +111,94 @@ func main() {
 	fmt.Println(rt.ToString(ints))
 	slices.Sort(ints)
 	fmt.Println(rt.ToString(ints))
-	var _t7 int
+	total := 0
 //line array_api_2.kt:25:18
-	{
+	_t4 := len(ints)
 //line array_api_2.kt:25:18
-		total := 0
+	for i := 0; i < _t4; i++ {
 //line array_api_2.kt:25:18
-		_t8 := len(ints)
-//line array_api_2.kt:25:18
-		for i := 0; i < _t8; i++ {
-//line array_api_2.kt:25:18
-			total += ints[i]
-		}
-//line array_api_2.kt:25:18
-		_t7 = total
+		total += ints[i]
 	}
 //line array_api_2.kt:25:5
-	fmt.Println(_t7)
+	fmt.Println(total)
 	doubles := []float64{2.5, -1.0, 0.5}
 	rt.SortInPlace(doubles)
 	fmt.Println(rt.ToString(doubles))
-	var _t9 float64
+	total_1 := 0.0
 //line array_api_2.kt:29:21
-	{
+	_t5 := len(doubles)
 //line array_api_2.kt:29:21
-		total := 0.0
+	for i := 0; i < _t5; i++ {
 //line array_api_2.kt:29:21
-		_t10 := len(doubles)
-//line array_api_2.kt:29:21
-		for i := 0; i < _t10; i++ {
-//line array_api_2.kt:29:21
-			total += doubles[i]
-		}
-//line array_api_2.kt:29:21
-		_t9 = total
+		total_1 += doubles[i]
 	}
 //line array_api_2.kt:29:5
-	fmt.Println(rt.FormatDouble(_t9))
+	fmt.Println(rt.FormatDouble(total_1))
 	longs := []int64{4, 2}
 	slices.Sort(longs)
 	fmt.Println(rt.ToString(longs))
-	var _t11 int64
+	var total_2 int64 = 0
 //line array_api_2.kt:33:19
-	{
+	_t6 := len(longs)
 //line array_api_2.kt:33:19
-		var total int64 = 0
+	for i := 0; i < _t6; i++ {
 //line array_api_2.kt:33:19
-		_t12 := len(longs)
-//line array_api_2.kt:33:19
-		for i := 0; i < _t12; i++ {
-//line array_api_2.kt:33:19
-			total += longs[i]
-		}
-//line array_api_2.kt:33:19
-		_t11 = total
+		total_2 += longs[i]
 	}
 //line array_api_2.kt:33:5
-	fmt.Println(_t11)
-	_t13 := []int8{1, 2, 3}
+	fmt.Println(total_2)
+	_t7 := []int8{1, 2, 3}
 //line array_api_2.kt:34:34
-	var _t14 int
+	total_3 := 0
 //line array_api_2.kt:34:34
-	{
+	_t8 := len(_t7)
 //line array_api_2.kt:34:34
-		total := 0
+	for i := 0; i < _t8; i++ {
 //line array_api_2.kt:34:34
-		_t15 := len(_t13)
-//line array_api_2.kt:34:34
-		for i := 0; i < _t15; i++ {
-//line array_api_2.kt:34:34
-			total += int(_t13[i])
-		}
-//line array_api_2.kt:34:34
-		_t14 = total
+		total_3 += int(_t7[i])
 	}
 //line array_api_2.kt:34:5
-	fmt.Println(_t14)
+	fmt.Println(total_3)
 	fmt.Println(rt.ToString(rt.SortedOrdered([]int{})))
-	_t16 := make([]int, 0)
+	_t9 := make([]int, 0)
 //line array_api_2.kt:36:25
-	var _t17 int
+	total_4 := 0
 //line array_api_2.kt:36:25
-	{
+	_t10 := len(_t9)
 //line array_api_2.kt:36:25
-		total := 0
+	for i := 0; i < _t10; i++ {
 //line array_api_2.kt:36:25
-		_t18 := len(_t16)
-//line array_api_2.kt:36:25
-		for i := 0; i < _t18; i++ {
-//line array_api_2.kt:36:25
-			total += _t16[i]
-		}
-//line array_api_2.kt:36:25
-		_t17 = total
+		total_4 += _t9[i]
 	}
 //line array_api_2.kt:36:5
-	fmt.Println(_t17)
+	fmt.Println(total_4)
 //line array_api_2.kt:38:11
 	slices.Sort(names)
 	fmt.Println(rt.ToString(names))
 	fmt.Println(rt.ToString(rt.SortedOrdered(names)))
 	boxed := []int{3, 1, 2}
-	var _t19 int
+	total_5 := 0
 //line array_api_2.kt:42:19
-	{
+	_t11 := len(boxed)
 //line array_api_2.kt:42:19
-		total := 0
+	for i := 0; i < _t11; i++ {
 //line array_api_2.kt:42:19
-		_t20 := len(boxed)
-//line array_api_2.kt:42:19
-		for i := 0; i < _t20; i++ {
-//line array_api_2.kt:42:19
-			total += boxed[i]
-		}
-//line array_api_2.kt:42:19
-		_t19 = total
+		total_5 += boxed[i]
 	}
 //line array_api_2.kt:42:5
-	fmt.Println(_t19)
-	_t21 := []float64{1.5, 2.5}
+	fmt.Println(total_5)
+	_t12 := []float64{1.5, 2.5}
 //line array_api_2.kt:43:31
-	var _t22 float64
+	total_6 := 0.0
 //line array_api_2.kt:43:31
-	{
+	_t13 := len(_t12)
 //line array_api_2.kt:43:31
-		total := 0.0
+	for i := 0; i < _t13; i++ {
 //line array_api_2.kt:43:31
-		_t23 := len(_t21)
-//line array_api_2.kt:43:31
-		for i := 0; i < _t23; i++ {
-//line array_api_2.kt:43:31
-			total += _t21[i]
-		}
-//line array_api_2.kt:43:31
-		_t22 = total
+		total_6 += _t12[i]
 	}
 //line array_api_2.kt:43:5
-	fmt.Println(rt.FormatDouble(_t22))
+	fmt.Println(rt.FormatDouble(total_6))
 	unordered := []*Item{NewItem(9), NewItem(4)}
 	rt.SortInPlace(unordered)
 	fmt.Println(rt.ToString(unordered))
@@ -284,35 +214,28 @@ func main() {
 	fmt.Println(len(slices.Clone([]string{})))
 //line array_api_2.kt:58:5
 	target := make([]int, 5)
-	_t24 := []int{1, 2, 3}
+	_t14 := []int{1, 2, 3}
 //line array_api_2.kt:59:38
-	var _t25 []int
-//line array_api_2.kt:59:38
-	{
-//line array_api_2.kt:59:38
-		endIndex := len(_t24)
-//line array_api_2.kt:59:38
-		_t25 = rt.CopyInto(_t24, target, 1, 0, endIndex)
-	}
+	endIndex := len(_t14)
 //line array_api_2.kt:59:5
-	result := _t25
+	result := rt.CopyInto(_t14, target, 1, 0, endIndex)
 	fmt.Println(rt.ToString(target))
 	fmt.Println(slices.Equal(result, target))
-	_t26 := []int{7, 8, 9}
+	_t15 := []int{7, 8, 9}
 //line array_api_2.kt:62:25
-	rt.CopyInto(_t26, target, 0, 1, 3)
+	rt.CopyInto(_t15, target, 0, 1, 3)
 	fmt.Println(rt.ToString(target))
 	shift := []int{1, 2, 3, 4}
 	rt.CopyInto(shift, shift, 1, 0, 3)
 	fmt.Println(rt.ToString(shift))
 	dest := []string{"-", "-", "-"}
-	_t27 := []string{"x", "y"}
+	_t16 := []string{"x", "y"}
 //line array_api_2.kt:68:23
 	{
 //line array_api_2.kt:68:23
-		endIndex := len(_t27)
+		endIndex := len(_t16)
 //line array_api_2.kt:68:23
-		rt.CopyInto(_t27, dest, 1, 0, endIndex)
+		rt.CopyInto(_t16, dest, 1, 0, endIndex)
 	}
 //line array_api_2.kt:69:5
 	fmt.Println(rt.ToString(dest))

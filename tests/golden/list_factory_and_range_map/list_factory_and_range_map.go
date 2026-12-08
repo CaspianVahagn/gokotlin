@@ -20,217 +20,126 @@ func Bound() int {
 func main() {
 //line list_factory_and_range_map.kt:6:1
 	defer rt.Uncaught()
-	var _t1 []int
+	result := make([]int, 0, 5)
 //line list_factory_and_range_map.kt:7:19
-	{
+	for i := 0; i < 5; i++ {
 //line list_factory_and_range_map.kt:7:19
-		result := make([]int, 0, 5)
-//line list_factory_and_range_map.kt:7:19
-		for i := 0; i < 5; i++ {
-//line list_factory_and_range_map.kt:7:19
-			result = append(result, i*i)
-		}
-//line list_factory_and_range_map.kt:7:19
-		_t1 = result
+		result = append(result, i*i)
 	}
 //line list_factory_and_range_map.kt:7:5
-	squares := _t1
+	squares := result
 	fmt.Println(rt.ToString(squares))
-	var _t2 *[]string
+	result_1 := &[]string{}
 //line list_factory_and_range_map.kt:9:17
-	{
+	*result_1 = slices.Grow(*result_1, 3)
 //line list_factory_and_range_map.kt:9:17
-		result := &[]string{}
+	for it := 0; it < 3; it++ {
 //line list_factory_and_range_map.kt:9:17
-		*result = slices.Grow(*result, 3)
-//line list_factory_and_range_map.kt:9:17
-		for it := 0; it < 3; it++ {
-//line list_factory_and_range_map.kt:9:17
-			*result = append(*result, "n"+strconv.Itoa(it))
-		}
-//line list_factory_and_range_map.kt:9:17
-		_t2 = result
+		*result_1 = append(*result_1, "n"+strconv.Itoa(it))
 	}
 //line list_factory_and_range_map.kt:9:5
-	names := _t2
+	names := result_1
 	*names = append(*names, "x")
 	fmt.Println(rt.ToString(names))
-	var _t3 []int
+	result_2 := make([]int, 0, 5)
 //line list_factory_and_range_map.kt:12:20
-	{
+	for it := 1; it <= 5; it++ {
 //line list_factory_and_range_map.kt:12:20
-		result := make([]int, 0, 5)
-//line list_factory_and_range_map.kt:12:20
-		for it := 1; it <= 5; it++ {
-//line list_factory_and_range_map.kt:12:20
-			result = append(result, it*2)
-		}
-//line list_factory_and_range_map.kt:12:20
-		_t3 = result
+		result_2 = append(result_2, it*2)
 	}
 //line list_factory_and_range_map.kt:12:5
-	fmt.Println(rt.ToString(_t3))
-	var _t4 []string
+	fmt.Println(rt.ToString(result_2))
+	result_3 := make([]string, 0, 4)
 //line list_factory_and_range_map.kt:13:25
-	{
+	for it := 0; it < 4; it++ {
 //line list_factory_and_range_map.kt:13:25
-		result := make([]string, 0, 4)
-//line list_factory_and_range_map.kt:13:25
-		for it := 0; it < 4; it++ {
-//line list_factory_and_range_map.kt:13:25
-			result = append(result, "i"+strconv.Itoa(it))
-		}
-//line list_factory_and_range_map.kt:13:25
-		_t4 = result
+		result_3 = append(result_3, "i"+strconv.Itoa(it))
 	}
 //line list_factory_and_range_map.kt:13:5
-	fmt.Println(rt.ToString(_t4))
-	var _t5 []int
+	fmt.Println(rt.ToString(result_3))
+	result_4 := make([]int, 0, 5)
 //line list_factory_and_range_map.kt:14:20
-	{
+	for i_5 := 1; i_5 <= 5; i_5++ {
 //line list_factory_and_range_map.kt:14:20
-		result := make([]int, 0, 5)
-//line list_factory_and_range_map.kt:14:20
-		for i_5 := 1; i_5 <= 5; i_5++ {
-//line list_factory_and_range_map.kt:14:20
-			result = append(result, i_5)
-		}
-//line list_factory_and_range_map.kt:14:20
-		_t5 = result
+		result_4 = append(result_4, i_5)
 	}
 //line list_factory_and_range_map.kt:14:5
-	fmt.Println(rt.ToString(_t5))
-	var _t6 []int
+	fmt.Println(rt.ToString(result_4))
+	result_5 := []int{}
 //line list_factory_and_range_map.kt:15:21
-	{
+	for it := 1; it <= 10; it++ {
 //line list_factory_and_range_map.kt:15:21
-		result := []int{}
+		if it%3 == 0 {
 //line list_factory_and_range_map.kt:15:21
-		for it := 1; it <= 10; it++ {
-//line list_factory_and_range_map.kt:15:21
-			if it%3 == 0 {
-//line list_factory_and_range_map.kt:15:21
-				result = append(result, it)
-			}
+			result_5 = append(result_5, it)
 		}
-//line list_factory_and_range_map.kt:15:21
-		_t6 = result
 	}
 //line list_factory_and_range_map.kt:15:5
-	fmt.Println(rt.ToString(_t6))
+	fmt.Println(rt.ToString(result_5))
 	for it := 1; it <= 3; it++ {
 //line list_factory_and_range_map.kt:16:22
 		fmt.Print(strconv.Itoa(it) + " ")
 	}
 //line list_factory_and_range_map.kt:17:5
 	fmt.Println()
-	var _t7 int
+	total := 0
 //line list_factory_and_range_map.kt:18:22
-	{
+	for i_8 := 1; i_8 <= 100; i_8++ {
 //line list_factory_and_range_map.kt:18:22
-		total := 0
-//line list_factory_and_range_map.kt:18:22
-		for i_8 := 1; i_8 <= 100; i_8++ {
-//line list_factory_and_range_map.kt:18:22
-			total += i_8
-		}
-//line list_factory_and_range_map.kt:18:22
-		_t7 = total
+		total += i_8
 	}
 //line list_factory_and_range_map.kt:18:5
-	fmt.Println(_t7)
-	var _t8 []int
+	fmt.Println(total)
+	result_6 := make([]int, 0, 4)
 //line list_factory_and_range_map.kt:19:27
-	{
+	for i_9 := 10; i_9 >= 7; i_9-- {
 //line list_factory_and_range_map.kt:19:27
-		result := make([]int, 0, 4)
-//line list_factory_and_range_map.kt:19:27
-		for i_9 := 10; i_9 >= 7; i_9-- {
-//line list_factory_and_range_map.kt:19:27
-			result = append(result, i_9)
-		}
-//line list_factory_and_range_map.kt:19:27
-		_t8 = result
+		result_6 = append(result_6, i_9)
 	}
 //line list_factory_and_range_map.kt:19:5
-	fmt.Println(rt.ToString(_t8))
-	var _t9 []int
+	fmt.Println(rt.ToString(result_6))
+	result_7 := make([]int, 0, 3)
 //line list_factory_and_range_map.kt:20:28
-	{
+	for it := 0; it <= 10; it += 5 {
 //line list_factory_and_range_map.kt:20:28
-		result := make([]int, 0, 3)
-//line list_factory_and_range_map.kt:20:28
-		for it := 0; it <= 10; it += 5 {
-//line list_factory_and_range_map.kt:20:28
-			result = append(result, it)
-		}
-//line list_factory_and_range_map.kt:20:28
-		_t9 = result
+		result_7 = append(result_7, it)
 	}
 //line list_factory_and_range_map.kt:20:5
-	fmt.Println(rt.ToString(_t9))
+	fmt.Println(rt.ToString(result_7))
 	n := 3
-	var _t10 []int
+	result_8 := make([]int, 0, rt.RangeLen(1, n, 1))
 //line list_factory_and_range_map.kt:22:20
-	{
+	for it := 1; it <= n; it++ {
 //line list_factory_and_range_map.kt:22:20
-		result := make([]int, 0, rt.RangeLen(1, n, 1))
-//line list_factory_and_range_map.kt:22:20
-		for it := 1; it <= n; it++ {
-//line list_factory_and_range_map.kt:22:20
-			result = append(result, it+n)
-		}
-//line list_factory_and_range_map.kt:22:20
-		_t10 = result
+		result_8 = append(result_8, it+n)
 	}
 //line list_factory_and_range_map.kt:22:5
-	fmt.Println(rt.ToString(_t10))
-	var _t11 []int64
+	fmt.Println(rt.ToString(result_8))
+	result_9 := make([]int64, 0, 3)
 //line list_factory_and_range_map.kt:23:22
-	{
+	for it := int64(1); it <= 3; it++ {
 //line list_factory_and_range_map.kt:23:22
-		result := make([]int64, 0, 3)
-//line list_factory_and_range_map.kt:23:22
-		for it := int64(1); it <= 3; it++ {
-//line list_factory_and_range_map.kt:23:22
-			result = append(result, it*10000000000)
-		}
-//line list_factory_and_range_map.kt:23:22
-		_t11 = result
+		result_9 = append(result_9, it*10000000000)
 	}
 //line list_factory_and_range_map.kt:23:5
-	fmt.Println(rt.ToString(_t11))
+	fmt.Println(rt.ToString(result_9))
 //line list_factory_and_range_map.kt:25:17
-	_t12 := Bound()
+	_t1 := Bound()
 //line list_factory_and_range_map.kt:25:26
-	var _t13 []int
+	result_10 := make([]int, 0, rt.RangeLen(1, _t1, 1))
 //line list_factory_and_range_map.kt:25:26
-	{
+	for it := 1; it <= _t1; it++ {
 //line list_factory_and_range_map.kt:25:26
-		result := make([]int, 0, rt.RangeLen(1, _t12, 1))
-//line list_factory_and_range_map.kt:25:26
-		for it := 1; it <= _t12; it++ {
-//line list_factory_and_range_map.kt:25:26
-			result = append(result, it*10)
-		}
-//line list_factory_and_range_map.kt:25:26
-		_t13 = result
+		result_10 = append(result_10, it*10)
 	}
 //line list_factory_and_range_map.kt:25:5
-	fmt.Println(rt.ToString(_t13))
-	var _t14 []int
+	fmt.Println(rt.ToString(result_10))
+	result_11 := []int{}
 //line list_factory_and_range_map.kt:26:24
-	{
+	for it := 'a'; it <= 'e'; it++ {
 //line list_factory_and_range_map.kt:26:24
-		result := []int{}
-//line list_factory_and_range_map.kt:26:24
-		for it := 'a'; it <= 'e'; it++ {
-//line list_factory_and_range_map.kt:26:24
-			result = append(result, int(it))
-		}
-//line list_factory_and_range_map.kt:26:24
-		_t14 = result
+		result_11 = append(result_11, int(it))
 	}
 //line list_factory_and_range_map.kt:26:5
-	fmt.Println(rt.ToString(_t14))
+	fmt.Println(rt.ToString(result_11))
 }

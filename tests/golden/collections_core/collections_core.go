@@ -72,21 +72,14 @@ func main() {
 	}
 //line collections_core.kt:37:5
 	Show("removed", xs)
-	var _t1 bool
+	index := slices.Index(xs, 99)
 //line collections_core.kt:38:16
-	{
+	if index >= 0 {
 //line collections_core.kt:38:16
-		index := slices.Index(xs, 99)
-//line collections_core.kt:38:16
-		if index >= 0 {
-//line collections_core.kt:38:16
-			xs = slices.Delete(xs, index, index+1)
-		}
-//line collections_core.kt:38:16
-		_t1 = index >= 0
+		xs = slices.Delete(xs, index, index+1)
 	}
 //line collections_core.kt:38:5
-	fmt.Println(_t1)
+	fmt.Println(index >= 0)
 //line collections_core.kt:41:5
 	fmt.Println(slices.Contains(xs, 20))
 	fmt.Println(!slices.Contains(xs, 21))
@@ -96,9 +89,9 @@ func main() {
 		fmt.Println("has 3")
 	}
 //line collections_core.kt:50:18
-	_t2 := len(xs)
+	_t1 := len(xs)
 //line collections_core.kt:50:5
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 		fmt.Println(strconv.Itoa(i) + "=" + strconv.Itoa(xs[i]))
 	}
 	for i, x := range fixed {
@@ -117,19 +110,12 @@ func main() {
 	}
 	fmt.Println(letters)
 //line collections_core.kt:71:17
-	var _t3 []int
-//line collections_core.kt:71:17
-	{
-//line collections_core.kt:71:17
-		_this_buildList := []int{}
-		_this_buildList = append(_this_buildList, 1)
-		_this_buildList = append(_this_buildList, 2)
-		_this_buildList = append(_this_buildList, fixed...)
-//line collections_core.kt:71:17
-		_t3 = _this_buildList
-	}
+	_this_buildList_1 := []int{}
+	_this_buildList_1 = append(_this_buildList_1, 1)
+	_this_buildList_1 = append(_this_buildList_1, 2)
+	_this_buildList_1 = append(_this_buildList_1, fixed...)
 //line collections_core.kt:71:5
-	built := _t3
+	built := _this_buildList_1
 //line collections_core.kt:76:5
 	Show("built", built)
 	xs = xs[:0]
@@ -146,9 +132,9 @@ func main() {
 	for _, w := range words {
 		fmt.Println(w)
 	}
-	_t4 := len(words)
+	_t2 := len(words)
 //line collections_core.kt:92:5
-	for i := 0; i < _t4; i++ {
+	for i := 0; i < _t2; i++ {
 		fmt.Println(i)
 	}
 //line collections_core.kt:97:5

@@ -117,38 +117,8 @@ func main() {
 	fmt.Println("inherited: " + Describe(inner))
 }
 
-//line concurrent_context.kt:54:1
+//line concurrent_context.kt:55:1
 func IsDone(ctx context.Context) bool {
-	var _t1 bool
-//line concurrent_context.kt:55:5
-	var _t2 bool
-//line concurrent_context.kt:55:5
-	func() {
-//line concurrent_context.kt:55:5
-		defer func() {
-//line concurrent_context.kt:55:5
-			if _t3 := recover(); _t3 != nil {
-//line concurrent_context.kt:55:5
-				switch rt.ToThrowable(_t3).(type) {
-				case rt.GoError:
-//line concurrent_context.kt:58:9
-					_t2 = true
-//line concurrent_context.kt:58:9
-					_t1 = true
-				default:
-//line concurrent_context.kt:55:5
-					panic(_t3)
-				}
-			}
-//line concurrent_context.kt:55:5
-		}()
-		rt.Check(ctx.Err())
-//line concurrent_context.kt:55:5
-	}()
-//line concurrent_context.kt:58:9
-	if _t1 {
-//line concurrent_context.kt:58:9
-		return _t2
-	}
-	return false
+//line concurrent_context.kt:55:54
+	return rt.WrapError(ctx.Err()) != nil
 }

@@ -154,48 +154,41 @@ func main() {
 	})))
 //line sequences_basic.kt:20:5
 	counter := 0
-	var _t1 iter.Seq[int]
+	consumed := false
+//line sequences_basic.kt:21:5
+	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:21:13
-	{
+		if consumed {
 //line sequences_basic.kt:21:13
-		consumed := false
+			panic(rt.NewIllegalStateException(rt.Ptr("This sequence can be consumed only once."), nil))
+		}
 //line sequences_basic.kt:21:13
-		_t1 = func(yield func(int) bool) {
+		consumed = true
 //line sequences_basic.kt:21:13
-			if consumed {
-//line sequences_basic.kt:21:13
-				panic(rt.NewIllegalStateException(rt.Ptr("This sequence can be consumed only once."), nil))
+		for {
+//line sequences_basic.kt:21:32
+			var _t1 *int
+//line sequences_basic.kt:21:36
+			if counter < 3 {
+//line sequences_basic.kt:21:49
+				_t2 := counter
+//line sequences_basic.kt:21:49
+				counter = _t2 + 1
+//line sequences_basic.kt:21:49
+				_t1 = rt.Ptr(_t2)
+			} else {
+//line sequences_basic.kt:21:64
+				_t1 = nil
 			}
 //line sequences_basic.kt:21:13
-			consumed = true
+			next := _t1
 //line sequences_basic.kt:21:13
-			for {
-//line sequences_basic.kt:21:32
-				var _t1 *int
-//line sequences_basic.kt:21:36
-				if counter < 3 {
-//line sequences_basic.kt:21:49
-					_t2 := counter
-//line sequences_basic.kt:21:49
-					counter = _t2 + 1
-//line sequences_basic.kt:21:49
-					_t1 = rt.Ptr(_t2)
-				} else {
-//line sequences_basic.kt:21:64
-					_t1 = nil
-				}
+			if next == nil || !yield(rt.Deref(next)) {
 //line sequences_basic.kt:21:13
-				next := _t1
-//line sequences_basic.kt:21:13
-				if next == nil || !yield(rt.Deref(next)) {
-//line sequences_basic.kt:21:13
-					return
-				}
+				return
 			}
 		}
-	}
-//line sequences_basic.kt:21:5
-	fmt.Println(rt.ToString(rt.SeqToList(_t1)))
+	})))
 //line sequences_basic.kt:24:5
 	numbers := slices.Values([]int{1, 2, 3, 4, 5, 6, 7, 8})
 	fmt.Println(rt.ToString(rt.SeqToList(rt.SeqMap(numbers, func(it int) int {
@@ -253,11 +246,11 @@ func main() {
 		}
 	})))
 //line sequences_basic.kt:34:42
-	_t2 := slices.Values([]*int{rt.Ptr(1), nil, rt.Ptr(2), nil})
+	_t1 := slices.Values([]*int{rt.Ptr(1), nil, rt.Ptr(2), nil})
 //line sequences_basic.kt:34:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:34:42
-		for element := range _t2 {
+		for element := range _t1 {
 //line sequences_basic.kt:34:42
 			if element != nil && !yield(rt.Deref(element)) {
 //line sequences_basic.kt:34:42
@@ -266,13 +259,13 @@ func main() {
 		}
 	})))
 //line sequences_basic.kt:35:39
-	_t3 := slices.Values([]int{3, 1, 3, 2, 1})
+	_t2 := slices.Values([]int{3, 1, 3, 2, 1})
 //line sequences_basic.kt:35:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:35:39
 		seen := map[int]struct{}{}
 //line sequences_basic.kt:35:39
-		for element := range _t3 {
+		for element := range _t2 {
 //line sequences_basic.kt:35:39
 			if _, ok := seen[element]; !ok {
 //line sequences_basic.kt:35:39
@@ -286,13 +279,13 @@ func main() {
 		}
 	})))
 //line sequences_basic.kt:36:39
-	_t4 := slices.Values([]string{"x", "y", "x"})
+	_t3 := slices.Values([]string{"x", "y", "x"})
 //line sequences_basic.kt:36:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(string) bool) {
 //line sequences_basic.kt:36:39
 		seen := map[string]struct{}{}
 //line sequences_basic.kt:36:39
-		for element := range _t4 {
+		for element := range _t3 {
 //line sequences_basic.kt:36:39
 			if _, ok := seen[element]; !ok {
 //line sequences_basic.kt:36:39
@@ -306,11 +299,11 @@ func main() {
 		}
 	})))
 //line sequences_basic.kt:37:33
-	_t5 := slices.Values([]int{3, 1, 2})
+	_t4 := slices.Values([]int{3, 1, 2})
 //line sequences_basic.kt:37:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:37:33
-		for _, element := range rt.SortedOrdered(rt.SeqToList(_t5)) {
+		for _, element := range rt.SortedOrdered(rt.SeqToList(_t4)) {
 //line sequences_basic.kt:37:33
 			if !yield(element) {
 //line sequences_basic.kt:37:33
@@ -319,11 +312,11 @@ func main() {
 		}
 	})))
 //line sequences_basic.kt:38:33
-	_t6 := slices.Values([]int{3, 1, 2})
+	_t5 := slices.Values([]int{3, 1, 2})
 //line sequences_basic.kt:38:5
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:38:33
-		for _, element := range rt.SortedDescendingOrdered(rt.SeqToList(_t6)) {
+		for _, element := range rt.SortedDescendingOrdered(rt.SeqToList(_t5)) {
 //line sequences_basic.kt:38:33
 			if !yield(element) {
 //line sequences_basic.kt:38:33

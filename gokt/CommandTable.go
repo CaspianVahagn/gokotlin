@@ -73,352 +73,279 @@ func newCommandTable() *CommandTableType {
 //line src/main/kotlin/CommandTable.kt:138:35
 	_t2 := c.NativeCommands
 //line src/main/kotlin/CommandTable.kt:138:35
-	var _t3 []*Command
+	result := &[]*Command{}
 //line src/main/kotlin/CommandTable.kt:138:35
-	{
+	*result = slices.Grow(*result, len(_t1)+len(_t2))
 //line src/main/kotlin/CommandTable.kt:138:35
-		result := make([]*Command, 0, len(_t1)+len(_t2))
+	for _, x := range _t1 {
 //line src/main/kotlin/CommandTable.kt:138:35
-		for _, x := range _t1 {
+		*result = append(*result, x)
+	}
 //line src/main/kotlin/CommandTable.kt:138:35
-			result = append(result, x)
-		}
+	for _, x_1 := range _t2 {
 //line src/main/kotlin/CommandTable.kt:138:35
-		for _, x_1 := range _t2 {
-//line src/main/kotlin/CommandTable.kt:138:35
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/CommandTable.kt:138:35
-		_t3 = result
+		*result = append(*result, x_1)
 	}
 //line src/main/kotlin/CommandTable.kt:138:5
-	c.Commands = _t3
+	c.Commands = *result
 //line src/main/kotlin/CommandTable.kt:140:5
-	c.GlobalFlags = []*Flag{NewFlag("--help", nil, "print this text (also `gokt <command> --help`) and exit 0"), NewFlag("--version", nil, "print the gokt version and the Kotlin version it embeds, and exit 0")}
-//line src/main/kotlin/CommandTable.kt:145:5
+	c.GlobalFlags = []*Flag{NewFlag("--help", nil, "print this text (also `gokt <command> --help`) and exit 0"), NewFlag("--version", nil, "print the gokt version and the Kotlin version it embeds, and exit 0"), NewFlag("--verbose", nil, "show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1")}
+//line src/main/kotlin/CommandTable.kt:146:5
 	c.ExitCodes = []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 0, Second: "ok (also: a build that was skipped because no input changed)"}, &rt.Pair[int, string]{First: 1, Second: "the project or the program is wrong: no go.mod, no sources, compile errors, a Go package that cannot be bound"}, &rt.Pair[int, string]{First: 2, Second: "usage error (unknown command or option, a missing value) or an internal error of the compiler"}}
 //line src/main/kotlin/CommandTable.kt:17:1
 	return c
 }
 
-//line src/main/kotlin/CommandTable.kt:151:5
+//line src/main/kotlin/CommandTable.kt:152:5
 func (c *CommandTableType) Find(name string) *Command {
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 	_t1 := c.Commands
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 	var _t2 *Command
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 loop:
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 	for {
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 		for _, it := range _t1 {
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 			if name == it.Name || slices.Contains(it.Aliases, name) {
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 				_t2 = it
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 				break loop
 			}
 		}
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 		_t2 = nil
-//line src/main/kotlin/CommandTable.kt:151:49
+//line src/main/kotlin/CommandTable.kt:152:49
 		break
 	}
-//line src/main/kotlin/CommandTable.kt:151:102
+//line src/main/kotlin/CommandTable.kt:152:102
 	return _t2
 }
 
-//line src/main/kotlin/CommandTable.kt:153:13
+//line src/main/kotlin/CommandTable.kt:154:13
 func (c *CommandTableType) flagText(f *Flag) string {
-//line src/main/kotlin/CommandTable.kt:153:37
+//line src/main/kotlin/CommandTable.kt:154:37
 	var _t1 string
-//line src/main/kotlin/CommandTable.kt:153:41
+//line src/main/kotlin/CommandTable.kt:154:41
 	if f.Value == nil {
-//line src/main/kotlin/CommandTable.kt:153:60
+//line src/main/kotlin/CommandTable.kt:154:60
 		_t1 = f.Name
 	} else {
-//line src/main/kotlin/CommandTable.kt:153:70
+//line src/main/kotlin/CommandTable.kt:154:70
 		_t1 = f.Name + " " + *f.Value
 	}
-//line src/main/kotlin/CommandTable.kt:153:92
+//line src/main/kotlin/CommandTable.kt:154:92
 	return _t1
 }
 
-//line src/main/kotlin/CommandTable.kt:155:13
+//line src/main/kotlin/CommandTable.kt:156:13
 func (c *CommandTableType) commandLine(c_ *Command) string {
-//line src/main/kotlin/CommandTable.kt:155:43
+//line src/main/kotlin/CommandTable.kt:156:43
 	_t1 := "gokt " + c_.Name
-//line src/main/kotlin/CommandTable.kt:155:62
+//line src/main/kotlin/CommandTable.kt:156:62
 	var _t2 string
-//line src/main/kotlin/CommandTable.kt:155:66
+//line src/main/kotlin/CommandTable.kt:156:66
 	if len(c_.Synopsis) == 0 {
-//line src/main/kotlin/CommandTable.kt:155:88
+//line src/main/kotlin/CommandTable.kt:156:88
 		_t2 = ""
 	} else {
-//line src/main/kotlin/CommandTable.kt:155:96
+//line src/main/kotlin/CommandTable.kt:156:96
 		_t2 = " " + c_.Synopsis
 	}
-//line src/main/kotlin/CommandTable.kt:155:112
+//line src/main/kotlin/CommandTable.kt:156:112
 	return _t1 + _t2
 }
 
-//line src/main/kotlin/CommandTable.kt:158:5
+//line src/main/kotlin/CommandTable.kt:159:5
 func (c *CommandTableType) Usage(list []*Command) string {
-//line src/main/kotlin/CommandTable.kt:158:57
-	var _t1 string
-//line src/main/kotlin/CommandTable.kt:158:57
+//line src/main/kotlin/CommandTable.kt:159:57
+	_this_buildString_1 := new(strings.Builder)
+//line src/main/kotlin/CommandTable.kt:159:57
 	{
-//line src/main/kotlin/CommandTable.kt:158:57
-		_this_buildString := new(strings.Builder)
-//line src/main/kotlin/CommandTable.kt:158:57
-		{
-			_this_buildString.WriteString("usage: gokt <command> [options]" + "\n")
-			_this_buildString.WriteString("\n")
-			_this_buildString.WriteString("commands:" + "\n")
-			var _t2 int
-//line src/main/kotlin/CommandTable.kt:162:26
-			{
-//line src/main/kotlin/CommandTable.kt:162:26
-				if len(list) == 0 {
-//line src/main/kotlin/CommandTable.kt:162:26
-					panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
-				}
-//line src/main/kotlin/CommandTable.kt:162:26
-				_t3 := list[0]
-//line src/main/kotlin/CommandTable.kt:162:26
-				best := len(CommandTable().commandLine(_t3))
-//line src/main/kotlin/CommandTable.kt:162:26
-				_t4 := len(list)
-//line src/main/kotlin/CommandTable.kt:162:26
-				for i := 1; i < _t4; i++ {
-//line src/main/kotlin/CommandTable.kt:162:26
-					_t5 := list[i]
-//line src/main/kotlin/CommandTable.kt:162:26
-					v := len(CommandTable().commandLine(_t5))
-//line src/main/kotlin/CommandTable.kt:162:26
-					if v > best {
-//line src/main/kotlin/CommandTable.kt:162:26
-						best = v
-					}
-				}
-//line src/main/kotlin/CommandTable.kt:162:26
-				_t2 = best
-			}
-//line src/main/kotlin/CommandTable.kt:162:9
-			width := _t2
-			for _, c_ := range list {
-//line src/main/kotlin/CommandTable.kt:163:25
-				_this_buildString.WriteString("  " + strutil.PadEnd(CommandTable().commandLine(c_), width, ' ') + "  " + c_.Summary + "\n")
-			}
-//line src/main/kotlin/CommandTable.kt:164:9
-			_this_buildString.WriteString("\n")
-			_t6 := CommandTable().GlobalFlags
-//line src/main/kotlin/CommandTable.kt:165:61
-			var _t7 string
-//line src/main/kotlin/CommandTable.kt:165:61
-			{
-//line src/main/kotlin/CommandTable.kt:165:61
-				result := ""
-//line src/main/kotlin/CommandTable.kt:165:61
-				_t8 := len(_t6)
-//line src/main/kotlin/CommandTable.kt:165:61
-				for i := 0; i < _t8; i++ {
-//line src/main/kotlin/CommandTable.kt:165:61
-					if i > 0 {
-//line src/main/kotlin/CommandTable.kt:165:61
-						result += ", "
-					}
-//line src/main/kotlin/CommandTable.kt:165:61
-					_t9 := _t6[i]
-//line src/main/kotlin/CommandTable.kt:165:61
-					result += _t9.Name
-				}
-//line src/main/kotlin/CommandTable.kt:165:61
-				_t7 = result
-			}
-//line src/main/kotlin/CommandTable.kt:165:9
-			_this_buildString.WriteString("options of every command: " + _t7 + "; `gokt <command> --help` lists the options of a command" + "\n")
-			_this_buildString.WriteString("\n")
-			_this_buildString.WriteString("exit codes:" + "\n")
-			for _, _t10 := range CommandTable().ExitCodes {
-//line src/main/kotlin/CommandTable.kt:168:15
-				code := _t10.First
-//line src/main/kotlin/CommandTable.kt:168:21
-				text := _t10.Second
-//line src/main/kotlin/CommandTable.kt:168:41
-				_this_buildString.WriteString("  " + strconv.Itoa(code) + "  " + text + "\n")
+		_this_buildString_1.WriteString("usage: gokt <command> [options]" + "\n")
+		_this_buildString_1.WriteString("\n")
+		_this_buildString_1.WriteString("commands:" + "\n")
+		if len(list) == 0 {
+//line src/main/kotlin/CommandTable.kt:163:26
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+		}
+//line src/main/kotlin/CommandTable.kt:163:26
+		_t1 := list[0]
+//line src/main/kotlin/CommandTable.kt:163:26
+		best := len(CommandTable().commandLine(_t1))
+//line src/main/kotlin/CommandTable.kt:163:26
+		_t2 := len(list)
+//line src/main/kotlin/CommandTable.kt:163:26
+		for i := 1; i < _t2; i++ {
+//line src/main/kotlin/CommandTable.kt:163:26
+			_t3 := list[i]
+//line src/main/kotlin/CommandTable.kt:163:26
+			v := len(CommandTable().commandLine(_t3))
+//line src/main/kotlin/CommandTable.kt:163:26
+			if v > best {
+//line src/main/kotlin/CommandTable.kt:163:26
+				best = v
 			}
 		}
-//line src/main/kotlin/CommandTable.kt:158:57
-		_t1 = _this_buildString.String()
+//line src/main/kotlin/CommandTable.kt:163:9
+		width := best
+		for _, c_ := range list {
+//line src/main/kotlin/CommandTable.kt:164:25
+			_this_buildString_1.WriteString("  " + strutil.PadEnd(CommandTable().commandLine(c_), width, ' ') + "  " + c_.Summary + "\n")
+		}
+//line src/main/kotlin/CommandTable.kt:165:9
+		_this_buildString_1.WriteString("\n")
+		_t4 := CommandTable().GlobalFlags
+//line src/main/kotlin/CommandTable.kt:166:61
+		result := ""
+//line src/main/kotlin/CommandTable.kt:166:61
+		_t5 := len(_t4)
+//line src/main/kotlin/CommandTable.kt:166:61
+		for i := 0; i < _t5; i++ {
+//line src/main/kotlin/CommandTable.kt:166:61
+			if i > 0 {
+//line src/main/kotlin/CommandTable.kt:166:61
+				result += ", "
+			}
+//line src/main/kotlin/CommandTable.kt:166:61
+			_t6 := _t4[i]
+//line src/main/kotlin/CommandTable.kt:166:61
+			result += _t6.Name
+		}
+//line src/main/kotlin/CommandTable.kt:166:9
+		_this_buildString_1.WriteString("options of every command: " + result + "; `gokt <command> --help` lists the options of a command" + "\n")
+		_this_buildString_1.WriteString("\n")
+		_this_buildString_1.WriteString("exit codes:" + "\n")
+		for _, _t7 := range CommandTable().ExitCodes {
+//line src/main/kotlin/CommandTable.kt:169:15
+			code := _t7.First
+//line src/main/kotlin/CommandTable.kt:169:21
+			text := _t7.Second
+//line src/main/kotlin/CommandTable.kt:169:41
+			_this_buildString_1.WriteString("  " + strconv.Itoa(code) + "  " + text + "\n")
+		}
 	}
-//line src/main/kotlin/CommandTable.kt:169:6
-	return _t1
+//line src/main/kotlin/CommandTable.kt:170:6
+	return _this_buildString_1.String()
 }
 
-//line src/main/kotlin/CommandTable.kt:172:5
+//line src/main/kotlin/CommandTable.kt:173:5
 func (c *CommandTableType) Help(c_ *Command) string {
-//line src/main/kotlin/CommandTable.kt:172:36
-	var _t1 string
-//line src/main/kotlin/CommandTable.kt:172:36
+//line src/main/kotlin/CommandTable.kt:173:36
+	_this_buildString_1 := new(strings.Builder)
+//line src/main/kotlin/CommandTable.kt:173:36
 	{
-//line src/main/kotlin/CommandTable.kt:172:36
-		_this_buildString := new(strings.Builder)
-//line src/main/kotlin/CommandTable.kt:172:36
-		{
-			_this_buildString.WriteString("usage: " + CommandTable().commandLine(c_) + "\n")
+		_this_buildString_1.WriteString("usage: " + CommandTable().commandLine(c_) + "\n")
+		_t1 := c_.Aliases
+//line src/main/kotlin/CommandTable.kt:175:13
+		if len(_t1) > 0 {
+//line src/main/kotlin/CommandTable.kt:175:68
 			_t2 := c_.Aliases
-//line src/main/kotlin/CommandTable.kt:174:13
-			if len(_t2) > 0 {
-//line src/main/kotlin/CommandTable.kt:174:68
-				_t3 := c_.Aliases
-//line src/main/kotlin/CommandTable.kt:174:68
-				var _t4 string
-//line src/main/kotlin/CommandTable.kt:174:68
-				{
-//line src/main/kotlin/CommandTable.kt:174:68
-					result := ""
-//line src/main/kotlin/CommandTable.kt:174:68
-					_t5 := len(_t3)
-//line src/main/kotlin/CommandTable.kt:174:68
-					for i := 0; i < _t5; i++ {
-//line src/main/kotlin/CommandTable.kt:174:68
-						if i > 0 {
-//line src/main/kotlin/CommandTable.kt:174:68
-							result += ", "
-						}
-//line src/main/kotlin/CommandTable.kt:174:68
-						_t6 := _t3[i]
-//line src/main/kotlin/CommandTable.kt:174:68
-						result = result + "gokt " + _t6
-					}
-//line src/main/kotlin/CommandTable.kt:174:68
-					_t4 = result
+//line src/main/kotlin/CommandTable.kt:175:68
+			result := ""
+//line src/main/kotlin/CommandTable.kt:175:68
+			_t3 := len(_t2)
+//line src/main/kotlin/CommandTable.kt:175:68
+			for i := 0; i < _t3; i++ {
+//line src/main/kotlin/CommandTable.kt:175:68
+				if i > 0 {
+//line src/main/kotlin/CommandTable.kt:175:68
+					result += ", "
 				}
-//line src/main/kotlin/CommandTable.kt:174:37
-				_this_buildString.WriteString("alias: " + _t4 + "\n")
+//line src/main/kotlin/CommandTable.kt:175:68
+				_t4 := _t2[i]
+//line src/main/kotlin/CommandTable.kt:175:68
+				result = result + "gokt " + _t4
 			}
-//line src/main/kotlin/CommandTable.kt:175:9
-			_this_buildString.WriteString("\n")
-			_this_buildString.WriteString(c_.Summary + "\n")
-			_this_buildString.WriteString("\n")
-			_this_buildString.WriteString("options:" + "\n")
-			_t7 := c_.Flags
-//line src/main/kotlin/CommandTable.kt:179:41
-			_t8 := CommandTable().GlobalFlags
-//line src/main/kotlin/CommandTable.kt:179:41
-			var _t9 []*Flag
-//line src/main/kotlin/CommandTable.kt:179:41
-			{
-//line src/main/kotlin/CommandTable.kt:179:41
-				var _t10 int
-//line src/main/kotlin/CommandTable.kt:179:41
-				if 1 < 0 {
-//line src/main/kotlin/CommandTable.kt:179:41
-					_t10 = 0
-				} else if 1 < len(_t8) {
-//line src/main/kotlin/CommandTable.kt:179:41
-					_t10 = 1
-				} else {
-//line src/main/kotlin/CommandTable.kt:179:41
-					_t10 = len(_t8)
-				}
-//line src/main/kotlin/CommandTable.kt:179:41
-				end := _t10
-//line src/main/kotlin/CommandTable.kt:179:41
-				result := make([]*Flag, 0, end)
-//line src/main/kotlin/CommandTable.kt:179:41
-				for i := 0; i < end; i++ {
-//line src/main/kotlin/CommandTable.kt:179:41
-					result = append(result, _t8[i])
-				}
-//line src/main/kotlin/CommandTable.kt:179:41
-				_t9 = result
-			}
-//line src/main/kotlin/CommandTable.kt:179:19
-			var _t12 []*Flag
-//line src/main/kotlin/CommandTable.kt:179:19
-			{
-//line src/main/kotlin/CommandTable.kt:179:19
-				result := make([]*Flag, 0, len(_t7)+len(_t9))
-//line src/main/kotlin/CommandTable.kt:179:19
-				for _, x := range _t7 {
-//line src/main/kotlin/CommandTable.kt:179:19
-					result = append(result, x)
-				}
-//line src/main/kotlin/CommandTable.kt:179:19
-				for _, x_1 := range _t9 {
-//line src/main/kotlin/CommandTable.kt:179:19
-					result = append(result, x_1)
-				}
-//line src/main/kotlin/CommandTable.kt:179:19
-				_t12 = result
-			}
-//line src/main/kotlin/CommandTable.kt:179:9
-			all := _t12
-			var _t13 int
-//line src/main/kotlin/CommandTable.kt:180:25
-			{
-//line src/main/kotlin/CommandTable.kt:180:25
-				if len(all) == 0 {
-//line src/main/kotlin/CommandTable.kt:180:25
-					panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
-				}
-//line src/main/kotlin/CommandTable.kt:180:25
-				_t14 := all[0]
-//line src/main/kotlin/CommandTable.kt:180:25
-				best := len(CommandTable().flagText(_t14))
-//line src/main/kotlin/CommandTable.kt:180:25
-				_t15 := len(all)
-//line src/main/kotlin/CommandTable.kt:180:25
-				for i := 1; i < _t15; i++ {
-//line src/main/kotlin/CommandTable.kt:180:25
-					_t16 := all[i]
-//line src/main/kotlin/CommandTable.kt:180:25
-					v := len(CommandTable().flagText(_t16))
-//line src/main/kotlin/CommandTable.kt:180:25
-					if v > best {
-//line src/main/kotlin/CommandTable.kt:180:25
-						best = v
-					}
-				}
-//line src/main/kotlin/CommandTable.kt:180:25
-				_t13 = best
-			}
-//line src/main/kotlin/CommandTable.kt:180:9
-			width := _t13
-			for _, f := range all {
-//line src/main/kotlin/CommandTable.kt:181:24
-				_this_buildString.WriteString("  " + strutil.PadEnd(CommandTable().flagText(f), width, ' ') + "  " + f.Help + "\n")
-			}
-//line src/main/kotlin/CommandTable.kt:182:13
-			if c_.Passthrough {
-//line src/main/kotlin/CommandTable.kt:182:28
-				_this_buildString.WriteString("  " + strutil.PadEnd("--", width, ' ') + "  the arguments after -- go to the program" + "\n")
-			}
-//line src/main/kotlin/CommandTable.kt:183:9
-			_this_buildString.WriteString("\n")
-			_t17 := c_.Exit
-//line src/main/kotlin/CommandTable.kt:184:37
-			var _t18 string
-//line src/main/kotlin/CommandTable.kt:184:37
-			if _t17 == nil {
-//line src/main/kotlin/CommandTable.kt:184:47
-				_t18 = "0 ok, 1 project or compile error, 2 usage or internal error"
-			} else {
-//line src/main/kotlin/CommandTable.kt:184:37
-				_t18 = *_t17
-			}
-//line src/main/kotlin/CommandTable.kt:184:9
-			_this_buildString.WriteString("exit code: " + _t18 + "\n")
+//line src/main/kotlin/CommandTable.kt:175:37
+			_this_buildString_1.WriteString("alias: " + result + "\n")
 		}
-//line src/main/kotlin/CommandTable.kt:172:36
-		_t1 = _this_buildString.String()
+//line src/main/kotlin/CommandTable.kt:176:9
+		_this_buildString_1.WriteString("\n")
+		_this_buildString_1.WriteString(c_.Summary + "\n")
+		_this_buildString_1.WriteString("\n")
+		_this_buildString_1.WriteString("options:" + "\n")
+		_t5 := c_.Flags
+//line src/main/kotlin/CommandTable.kt:180:41
+		_t6 := CommandTable().GlobalFlags
+//line src/main/kotlin/CommandTable.kt:180:41
+		result_1 := []*Flag{}
+//line src/main/kotlin/CommandTable.kt:180:41
+		for _, it := range _t6 {
+//line src/main/kotlin/CommandTable.kt:180:41
+			if it.Name != "--version" {
+//line src/main/kotlin/CommandTable.kt:180:41
+				result_1 = append(result_1, it)
+			}
+		}
+//line src/main/kotlin/CommandTable.kt:180:19
+		result_2 := make([]*Flag, 0, len(_t5)+len(result_1))
+//line src/main/kotlin/CommandTable.kt:180:19
+		for _, x := range _t5 {
+//line src/main/kotlin/CommandTable.kt:180:19
+			result_2 = append(result_2, x)
+		}
+//line src/main/kotlin/CommandTable.kt:180:19
+		for _, x_1 := range result_1 {
+//line src/main/kotlin/CommandTable.kt:180:19
+			result_2 = append(result_2, x_1)
+		}
+//line src/main/kotlin/CommandTable.kt:180:9
+		all := result_2
+		if len(all) == 0 {
+//line src/main/kotlin/CommandTable.kt:181:25
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
+		}
+//line src/main/kotlin/CommandTable.kt:181:25
+		_t7 := all[0]
+//line src/main/kotlin/CommandTable.kt:181:25
+		best := len(CommandTable().flagText(_t7))
+//line src/main/kotlin/CommandTable.kt:181:25
+		_t8 := len(all)
+//line src/main/kotlin/CommandTable.kt:181:25
+		for i := 1; i < _t8; i++ {
+//line src/main/kotlin/CommandTable.kt:181:25
+			_t9 := all[i]
+//line src/main/kotlin/CommandTable.kt:181:25
+			v := len(CommandTable().flagText(_t9))
+//line src/main/kotlin/CommandTable.kt:181:25
+			if v > best {
+//line src/main/kotlin/CommandTable.kt:181:25
+				best = v
+			}
+		}
+//line src/main/kotlin/CommandTable.kt:181:9
+		width := best
+		for _, f := range all {
+//line src/main/kotlin/CommandTable.kt:182:24
+			_this_buildString_1.WriteString("  " + strutil.PadEnd(CommandTable().flagText(f), width, ' ') + "  " + f.Help + "\n")
+		}
+//line src/main/kotlin/CommandTable.kt:183:13
+		if c_.Passthrough {
+//line src/main/kotlin/CommandTable.kt:183:28
+			_this_buildString_1.WriteString("  " + strutil.PadEnd("--", width, ' ') + "  the arguments after -- go to the program" + "\n")
+		}
+//line src/main/kotlin/CommandTable.kt:184:9
+		_this_buildString_1.WriteString("\n")
+		_t10 := c_.Exit
+//line src/main/kotlin/CommandTable.kt:185:37
+		var _t11 string
+//line src/main/kotlin/CommandTable.kt:185:37
+		if _t10 == nil {
+//line src/main/kotlin/CommandTable.kt:185:47
+			_t11 = "0 ok, 1 project or compile error, 2 usage or internal error"
+		} else {
+//line src/main/kotlin/CommandTable.kt:185:37
+			_t11 = *_t10
+		}
+//line src/main/kotlin/CommandTable.kt:185:9
+		_this_buildString_1.WriteString("exit code: " + _t11 + "\n")
 	}
-//line src/main/kotlin/CommandTable.kt:185:6
-	return _t1
+//line src/main/kotlin/CommandTable.kt:186:6
+	return _this_buildString_1.String()
 }
 
 //line src/main/kotlin/CommandTable.kt:17:1

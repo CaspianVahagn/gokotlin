@@ -29,23 +29,16 @@ func main() {
 				return Slow(ctx)
 			}
 //line timeout_nested.kt:13:21
+			r := rt.WithTimeoutPair(ctx, 50, _t1)
+//line timeout_nested.kt:13:21
 			var _t2 *string
 //line timeout_nested.kt:13:21
-			{
+			if r.Second {
 //line timeout_nested.kt:13:21
-				r := rt.WithTimeoutPair(ctx, 50, _t1)
+				_t2 = rt.Ptr(r.First)
+			} else {
 //line timeout_nested.kt:13:21
-				var _t3 *string
-//line timeout_nested.kt:13:21
-				if r.Second {
-//line timeout_nested.kt:13:21
-					_t3 = rt.Ptr(r.First)
-				} else {
-//line timeout_nested.kt:13:21
-					_t3 = nil
-				}
-//line timeout_nested.kt:13:21
-				_t2 = _t3
+				_t2 = nil
 			}
 //line timeout_nested.kt:13:9
 			inner := _t2
@@ -54,15 +47,15 @@ func main() {
 //line timeout_nested.kt:15:9
 				defer func() {
 //line timeout_nested.kt:15:9
-					if _t10 := recover(); _t10 != nil {
+					if _t7 := recover(); _t7 != nil {
 //line timeout_nested.kt:15:9
-						switch e := rt.ToThrowable(_t10).(type) {
+						switch e := rt.ToThrowable(_t7).(type) {
 						case rt.TimeoutCancellationException:
 //line timeout_nested.kt:18:13
 							fmt.Println("inner timeout caught: " + rt.Str(e.Message()))
 						default:
 //line timeout_nested.kt:15:9
-							panic(_t10)
+							panic(_t7)
 						}
 					}
 //line timeout_nested.kt:15:9
@@ -83,15 +76,15 @@ func main() {
 //line timeout_nested.kt:26:5
 			defer func() {
 //line timeout_nested.kt:26:5
-				if _t10 := recover(); _t10 != nil {
+				if _t7 := recover(); _t7 != nil {
 //line timeout_nested.kt:26:5
-					switch e := rt.ToThrowable(_t10).(type) {
+					switch e := rt.ToThrowable(_t7).(type) {
 					case rt.TimeoutCancellationException:
 //line timeout_nested.kt:32:9
 						fmt.Println("outer timeout: " + rt.Str(e.Message()))
 					default:
 //line timeout_nested.kt:26:5
-						panic(_t10)
+						panic(_t7)
 					}
 				}
 //line timeout_nested.kt:26:5
@@ -111,15 +104,15 @@ func main() {
 //line timeout_nested.kt:36:5
 			defer func() {
 //line timeout_nested.kt:36:5
-				if _t11 := recover(); _t11 != nil {
+				if _t8 := recover(); _t8 != nil {
 //line timeout_nested.kt:36:5
-					switch e := rt.ToThrowable(_t11).(type) {
+					switch e := rt.ToThrowable(_t8).(type) {
 					case rt.TimeoutCancellationException:
 //line timeout_nested.kt:48:9
 						fmt.Println("after the child: " + rt.Str(e.Message()))
 					default:
 //line timeout_nested.kt:36:5
-						panic(_t11)
+						panic(_t8)
 					}
 				}
 //line timeout_nested.kt:36:5
@@ -149,52 +142,38 @@ func main() {
 				return Slow(ctx)
 			}
 //line timeout_nested.kt:53:30
+			r_1 := rt.WithTimeoutPair(ctx, 50, _t1)
+//line timeout_nested.kt:53:30
 			var _t2 *string
 //line timeout_nested.kt:53:30
-			{
+			if r_1.Second {
 //line timeout_nested.kt:53:30
-				r := rt.WithTimeoutPair(ctx, 50, _t1)
+				_t2 = rt.Ptr(r_1.First)
+			} else {
 //line timeout_nested.kt:53:30
-				var _t3 *string
-//line timeout_nested.kt:53:30
-				if r.Second {
-//line timeout_nested.kt:53:30
-					_t3 = rt.Ptr(r.First)
-				} else {
-//line timeout_nested.kt:53:30
-					_t3 = nil
-				}
-//line timeout_nested.kt:53:30
-				_t2 = _t3
+				_t2 = nil
 			}
 //line timeout_nested.kt:53:9
 			inner := _t2
 			return "inner=" + rt.Str(inner)
 		}
 //line timeout_nested.kt:52:27
+		r_2 := rt.WithTimeoutPair(ctx, 60000, _t1)
+//line timeout_nested.kt:52:27
 		var _t2 *string
 //line timeout_nested.kt:52:27
-		{
+		if r_2.Second {
 //line timeout_nested.kt:52:27
-			r := rt.WithTimeoutPair(ctx, 60000, _t1)
+			_t2 = rt.Ptr(r_2.First)
+		} else {
 //line timeout_nested.kt:52:27
-			var _t3 *string
-//line timeout_nested.kt:52:27
-			if r.Second {
-//line timeout_nested.kt:52:27
-				_t3 = rt.Ptr(r.First)
-			} else {
-//line timeout_nested.kt:52:27
-				_t3 = nil
-			}
-//line timeout_nested.kt:52:27
-			_t2 = _t3
+			_t2 = nil
 		}
 //line timeout_nested.kt:52:5
 		nested := _t2
 //line timeout_nested.kt:56:5
 		fmt.Println(rt.Str(nested))
-		_t4 := func(ctx context.Context, _this1 *rt.Scope) string {
+		_t3 := func(ctx context.Context, _this1 *rt.Scope) string {
 			_t1 := func(ctx context.Context, _this2 *rt.Scope) string {
 //line timeout_nested.kt:58:43
 				return Slow(ctx)
@@ -212,26 +191,19 @@ func main() {
 			return "never"
 		}
 //line timeout_nested.kt:57:30
-		var _t5 *string
+		r_3 := rt.WithTimeoutPair(ctx, 50, _t3)
 //line timeout_nested.kt:57:30
-		{
+		var _t4 *string
 //line timeout_nested.kt:57:30
-			r := rt.WithTimeoutPair(ctx, 50, _t4)
+		if r_3.Second {
 //line timeout_nested.kt:57:30
-			var _t6 *string
+			_t4 = rt.Ptr(r_3.First)
+		} else {
 //line timeout_nested.kt:57:30
-			if r.Second {
-//line timeout_nested.kt:57:30
-				_t6 = rt.Ptr(r.First)
-			} else {
-//line timeout_nested.kt:57:30
-				_t6 = nil
-			}
-//line timeout_nested.kt:57:30
-			_t5 = _t6
+			_t4 = nil
 		}
 //line timeout_nested.kt:57:5
-		outerNull := _t5
+		outerNull := _t4
 //line timeout_nested.kt:61:5
 		fmt.Println("outer null: " + rt.Str(outerNull))
 //line timeout_nested.kt:64:5
@@ -239,15 +211,15 @@ func main() {
 //line timeout_nested.kt:64:5
 			defer func() {
 //line timeout_nested.kt:64:5
-				if _t12 := recover(); _t12 != nil {
+				if _t9 := recover(); _t9 != nil {
 //line timeout_nested.kt:64:5
-					switch e := rt.ToThrowable(_t12).(type) {
+					switch e := rt.ToThrowable(_t9).(type) {
 					case rt.TimeoutCancellationException:
 //line timeout_nested.kt:67:9
 						fmt.Println("zero: " + rt.Str(e.Message()))
 					default:
 //line timeout_nested.kt:64:5
-						panic(_t12)
+						panic(_t9)
 					}
 				}
 //line timeout_nested.kt:64:5
@@ -263,15 +235,15 @@ func main() {
 //line timeout_nested.kt:69:5
 			defer func() {
 //line timeout_nested.kt:69:5
-				if _t13 := recover(); _t13 != nil {
+				if _t10 := recover(); _t10 != nil {
 //line timeout_nested.kt:69:5
-					switch e := rt.ToThrowable(_t13).(type) {
+					switch e := rt.ToThrowable(_t10).(type) {
 					case rt.IllegalStateException:
 //line timeout_nested.kt:72:9
 						fmt.Println("own failure: " + rt.Str(e.Message()) + ", timeout=" + strconv.FormatBool(rt.Is[rt.TimeoutCancellationException](e)))
 					default:
 //line timeout_nested.kt:69:5
-						panic(_t13)
+						panic(_t10)
 					}
 				}
 //line timeout_nested.kt:69:5
@@ -285,31 +257,24 @@ func main() {
 //line timeout_nested.kt:76:5
 		timedOut := 0
 		for i := 1; i <= 3; i++ {
-			_t7 := func(ctx context.Context, _this1 *rt.Scope) string {
+			_t5 := func(ctx context.Context, _this1 *rt.Scope) string {
 //line timeout_nested.kt:78:43
 				return Slow(ctx)
 			}
 //line timeout_nested.kt:78:13
-			var _t8 *string
+			r_4 := rt.WithTimeoutPair(ctx, 20, _t5)
 //line timeout_nested.kt:78:13
-			{
+			var _t6 *string
 //line timeout_nested.kt:78:13
-				r := rt.WithTimeoutPair(ctx, 20, _t7)
+			if r_4.Second {
 //line timeout_nested.kt:78:13
-				var _t9 *string
+				_t6 = rt.Ptr(r_4.First)
+			} else {
 //line timeout_nested.kt:78:13
-				if r.Second {
-//line timeout_nested.kt:78:13
-					_t9 = rt.Ptr(r.First)
-				} else {
-//line timeout_nested.kt:78:13
-					_t9 = nil
-				}
-//line timeout_nested.kt:78:13
-				_t8 = _t9
+				_t6 = nil
 			}
 //line timeout_nested.kt:78:13
-			if _t8 == nil {
+			if _t6 == nil {
 //line timeout_nested.kt:78:55
 				timedOut++
 			}

@@ -56,25 +56,17 @@ type Book struct {
 
 
 func Thick(books []*Book) []string {
-  var _t1 []*Book
-  {
-    result := []*Book{}
-    for _, it := range books {
-      if it.Pages > 300 {
-        result = append(result, it)
-      }
+  result := []*Book{}
+  for _, it := range books {
+    if it.Pages > 300 {
+      result = append(result, it)
     }
-    _t1 = result
   }
-  var _t3 []string
-  {
-    result := make([]string, 0, len(_t1))
-    for _, it := range _t1 {
-      result = append(result, it.Title)
-    }
-    _t3 = result
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Title)
   }
-  return _t3
+  return result_1
 }
 ```
 
@@ -451,7 +443,15 @@ Rules from the same ADR:
 * Not allowed: nullable fields (a Go pointer compares by address), `Float` and `Double` (Go `==` differs from Kotlin’s `equals` on NaN and `0.0`; Q218), collections, other classes, a data class with its own `equals` / `hashCode`, an `init` block or non-constructor state (the instance read back is a new one built by the constructor).
 * A plain final class without `equals` is a key **by identity**, which is Kotlin’s default and what the Go pointer key does.
 * A type parameter is never a key (Q219): its Go type would have to be `*Point` and `PointKey` at once.
-* Everything else is a diagnostic naming the reason and the alternatives. Operations that are not key-aware are reported, not generated wrong.
+* Everything else is stored by `hashCode` / `equals` (next section), except nullable keys, arrays and collection keys, which are a diagnostic naming the reason and the alternatives. Operations that are not key-aware are reported, not generated wrong.
+
+## Why keys by `equals` are a second map type
+
+[Section titled “Why keys by equals are a second map type”](#why-keys-by-equals-are-a-second-map-type)
+
+A list, a class with its own `equals` and a data class with a `List` field have no Go value that `==` compares like Kotlin does ([ADR-0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md), P-25). The compiler picks, per key type: a Go map where `==` is `equals`, the key struct for data classes, and `*rt.HashMap[K, V]` / `*rt.HashSet[E]` for the rest: buckets by `rt.HashCode`, `rt.Equals` inside, entries in insertion order (what Kotlin’s `LinkedHashMap` prints, so output matches without sorting). Programs that compiled before are unchanged.
+
+The price is that the second type exists only in concrete code. A generic function over `Set<K>` is a Go map function, so a call with a hashed key is a diagnostic at the call, and so is a Go function parameter of map type. Operations beyond the table (`m[k]`, `put`, `remove`, `containsKey`, `getOrDefault`, `add`, `contains`, `size`, `keys`, `values`, `entries`, literals, loops and what the stdlib writes with them) are reported, not generated wrong.
 
 ## Alternatives considered
 
@@ -463,7 +463,7 @@ Rules from the same ADR:
 * **Copy-in/copy-out** of the header around calls: cannot express aliases or properties.
 * **An insertion-ordered map**: a second map type that every Go boundary would have to convert (Q197).
 * **The data class struct by value as the key**: nested data class fields are pointers, so the key struct would be needed anyway.
-* **A hash-bucket map (`hashCode` / `equals`)**: the general answer, but a second map representation that every collection operation would have to know.
+* **A hash-bucket map for every map**: the general answer, but a second map representation in generic code and at every Go boundary. It is used only where a Go map cannot do the job (see below).
 
 ## What it costs you
 
@@ -473,7 +473,8 @@ Rules from the same ADR:
 * `ConcurrentModificationException` is not detected: Go ranges over the header it saw at loop entry.
 * Map and set walks are in random order. Sort keys when the order matters.
 * A map key read back from a data-class keyed map is a new instance: `===` with the instance that was put in is false.
-* `Float` / `Double` keys, nullable keys and list keys are not supported.
+* A key compared by `equals` (a list, a class with its own `equals`, a `Double`) is slower than a Go map key: `rt.HashCode` and `rt.Equals` per probe.
+* Nullable keys, arrays and `Set` / `Map` / `MutableList` keys are not supported.
 * A pair is a pointer, so a `Pair<Int, Dog>` is not a `Pair<Any, Animal>` (Q125).
 
 ## Sources
@@ -481,8 +482,8 @@ Rules from the same ADR:
 [Section titled “Sources”](#sources)
 
 * Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); D13 as amended by ADR-0004 (`*[]T`)
-* ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md)
-* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219
+* ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md), [0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md)
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219, Q484
 
 # Go-native concurrency first
 
@@ -556,7 +557,7 @@ The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`). `goContex
 * Two ways to do concurrency, with names that overlap (`Mutex`, `withLock`, `Chan` and `Channel`). The guide says which is which; the two are not mixed in one scope except through channels.
 * `5.seconds` is a `go.time.Duration`; it is also in `gokotlin.http`, so `import gokotlin.http.*` and `import gokotlin.concurrent.*` together make it ambiguous until one is imported explicitly. `background()` is also in `go.context`.
 * `mu.withLock { }` is a `try` / `finally`, so its Go has a func literal with `defer Unlock()` and a small `for { ... break }` shell, not two plain statements (Q439).
-* `ctx.err()` throws a `GoError` when the context is done; there is no way to read the `error` value without `try` / `catch` (Q440).
+* `ctx.err()` is a `GoError?` value: `null` while the context runs (P-131, Q440).
 * The first failure of a group wins; later failures are dropped, as in errgroup.
 * No `fanOut` / `merge` pipeline helpers and no `x/sync` semaphore: write them with `go { }` and channels (`Chan<Unit>(n)` is a semaphore).
 
@@ -884,11 +885,11 @@ flowchart LR
 
 * A Go consumer compares data classes with `.Equals`, not `==` (Q291). Go consumers should not write a `val` field.
 * `internal` is exported in multi-package output.
-* `api.txt` v1 does not record promoted methods of embedded base structs or struct tags (Q411).
+* `api.txt` records the methods a class gets from its embedded base (`method (*Dog) Name() string`), so a base that loses one changes the line of every subclass. It does not record struct tags, constant values or parameter names.
 * The package that holds `fun main` is not exported: keep the program in its own package (Q410).
-* A `CoroutineScope` in a public signature is exported as `*rt.Scope` (Q415, open).
-* Kotlin callers in another package of a `@Throws suspend` function call it through `rt.MustCtx` (Q417, open).
-* Variants of `@GoOverloads` are Go-only; Kotlin cannot call `parseUser1` (Q408).
+* A `CoroutineScope` in a public signature is exported as `*rt.Scope`: a Go caller gets one only inside `rt.CoroutineScope` / `rt.RunBlocking`, so the coroutine cannot outlive its `ctx`.
+* Kotlin callers in another package of a `@Throws suspend` function call it through `rt.MustCtx`, one closure more than `rt.Must` (a generic `Must` that sees the context is not expressible in Go).
+* Variants of `@GoOverloads` are Go-only; Kotlin cannot call `parseUser1`, it writes `parseUser(s)`. An `internal` function that a multi-package library exports gets no variants: make it `public`.
 * A top-level `typealias` in the public API is unsupported (Q287).
 
 ## Sources
@@ -1045,7 +1046,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 * `[]byte` is `List<Byte>`, not `String`; convert with `encodeToByteArray()` / `decodeToString()`.
 * A non-null `var` that goes to a `*string`, `*bool`, `*int` parameter is passed as `&x`; a `val` there is reported instead of written into a copy. A `*int32` and other pointers to Go integer types that Kotlin has no type for are reported: use `sync/atomic`’s typed values.
 * A class as the type argument of a generic Go struct is its pointer (`NewSelect[*Jdk]()`); a member that takes `*T` of such a struct is reported, use an `Accessor`.
-* An untyped Go integer constant is `Int` in the stubs, so `tls.VersionTLS13` needs `.toUShort()` where the field is `UShort` (Q429).
+* An untyped Go integer constant gets the sized integer type that its package converts it to (`tls.VersionTLS13` is a `UShort`); one it never uses, or uses as `int`, stays `Int` (P-131, Q429).
 
 ## Sources
 
@@ -1345,7 +1346,7 @@ flowchart LR
 
 [Section titled “Unsigned types”](#unsigned-types)
 
-D3 maps the unsigned types to Go’s unsigned types. `UInt` is the 64 bit Go `uint`, like `Int` (D1), so `UInt.MAX_VALUE` is `18446744073709551615` and `UInt` arithmetic wraps at 2^64 (Q213). Go APIs with `uint8`, `uint16` or `uint64` take `UByte`, `UShort` and `ULong`, so values above the signed range keep their value (Q40, Q155).
+D3 maps the unsigned types to Go’s unsigned types. `UInt` is the 64 bit Go `uint`, like `Int` (D1), so `UInt.MAX_VALUE` is `18446744073709551615` and `UInt` arithmetic wraps at 2^64 (Q213). This width is decided (owner decision, 2026-12-08): `UInt` stays 64 bit. Go APIs with `uint8`, `uint16` or `uint64` take `UByte`, `UShort` and `ULong`, so values above the signed range keep their value (Q40, Q155).
 
 For Go interop, `uint` and `uint64` map without conversion; only `uint32`, `uintptr` and `int32` are converted at the call. Because `UInt` is 64 bit it is the same Go type as the Go `uint` ([Go interop](/gokotlin/decisions/go-interop/)).
 
@@ -2305,11 +2306,27 @@ Everything that walks a map or set is unspecified and differs between runs: `for
 for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 ```
 
+## Keys compared by `equals`
+
+[Section titled “Keys compared by equals”](#keys-compared-by-equals)
+
+A `List`, a class with its own `equals` / `hashCode`, a data class with a `List` or `Double` field, an open class, a `Double` or a `Pair` with such a component can be a key too. The compiler then uses a hash map (`rt.HashMap` / `rt.HashSet`) instead of a Go map, only for those types:
+
+```kotlin
+val seen = mutableSetOf<List<Int>>()
+println(seen.add(listOf(1, 2)))   // true
+println(seen.add(listOf(1, 2)))   // false: equal lists
+val anagrams = listOf("tea", "eat", "tan").groupBy { it.toList().sorted() }
+println(anagrams[listOf('a', 'e', 't')])
+```
+
+These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`), but do not rely on it for other maps. `m[k]`, `put`, `remove`, `containsKey`, `getOrDefault`, `k in s`, `add`, `size`, `keys`, `values`, `entries`, loops, `groupBy`, `toSet`, `distinct`, `filter`, `map` work. Other operations (for example `sorted()` of a set of `Double`) are reported with a list of what works. Such a collection cannot be passed to a generic function over its key type (`fun <K> f(s: Set<K>)`) or to a Go function: write the function for the concrete key type, or pass a list.
+
 ## What is available
 
 [Section titled “What is available”](#what-is-available)
 
-* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
+* Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `sortedWith(compareBy<T> { }.thenBy { })`, `sortWith`, `withIndex().map { }`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
 * Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `min`, `max`, `joinToString`, and the `...OrNull` forms.
 * Maps: `getOrPut`, `getValue`, `getOrDefault`, `mapValues`, `mapKeys`, `filter`, `filterKeys`.
 * Builders: `listOf`, `mutableListOf`, `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
@@ -2323,9 +2340,9 @@ for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 * Modifying a list while a `for` loop walks it is not detected (no `ConcurrentModificationException`).
 * An out-of-range index throws `IndexOutOfBoundsException` (`Index 5 out of bounds for length 2`), and `first()` on an empty list throws `NoSuchElementException` (`List is empty.`), both catchable.
 * A `List` that you keep does not follow later `add` calls on the `MutableList` it came from: it is a snapshot. Keep the `MutableList`.
-* `Float`/`Double` map keys and set elements are not supported.
-* Not available: `withIndex().map { }` (use `for ((i, x) in xs.withIndex())`), `range.toList()` and `range.map { }` (use `asSequence()`), `subList`, `LinkedHashSet`, and `+=` on a `val` list (use `add`).
-* Keys of a `Map` must be simple types, enums, data classes of simple fields or `Pair`/`Triple` of those, see [Data classes](/gokotlin/guide/data-classes/).
+* `ms += x` and `ms -= x` on a `val` `MutableList` are `add` / `remove`. A `Comparator` is a Go interface (`rt.Comparator[T]`): `Comparator<T> { a, b -> }`, `compareBy`, `thenBy`, `reversed()`, and a class or `companion object : Comparator<Item>` all work.
+* Not available: `range.toList()` on a range held in a variable (write it inline), `subList` and `LinkedHashSet`.
+* Keys of a `Map` or `Set`: simple types, enums, data classes of simple fields and `Pair`/`Triple` of those are Go map keys (see [Data classes](/gokotlin/guide/data-classes/)). Every other key is compared by `hashCode` / `equals`, see below. Nullable keys, arrays and a `Set`, `Map` or `MutableList` as a key are not supported.
 
 Why: [Collections](/gokotlin/decisions/collections/).
 
@@ -2582,7 +2599,7 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 * **Inside `group { }`, `go { }` is the group’s goroutine.** The raw goroutine, not waited for and not recovered, is `kotlin.go { }`.
 * **`onDone`, `onAfter`, `onTick` are `select` cases** like `onReceive`, with the same jump rules: `break`, `continue`, `return` and `return@onDone` work in them. Go evaluates the arguments of all cases once when the `select` is reached, and so does the generated code.
 * **A `select` whose cases all `return` is a terminating statement in Go**, so `go vet` reports the `return` you need after it in Kotlin as unreachable. Assign to a variable in the cases and return after the `select`.
-* **`ctx.err()` throws.** The Go `error` of a done context is thrown as a `GoError` (`context canceled`, `context deadline exceeded`) and returns when the context is not done: `try { ctx.err() } catch (e: GoError) { }`.
+* **`ctx.err()` is a value.** It is a `GoError?`: `null` while the context runs, `context canceled` or `context deadline exceeded` once it is done (`if (ctx.err() != null) return`). Every parameterless `Err() error` method of a Go type is read this way; other `error` results throw.
 * **Race detector.** Run the generated program with `go run -race` or `go test -race`; the golden cases and the e2e fan-out of the compiler do.
 
 ## Differs from JVM Kotlin
@@ -3051,7 +3068,7 @@ A data class whose primary constructor properties are all simple types (numbers,
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * `hashCode` follows Kotlin’s formulas (`31 * h + field hash`), but Kotlin does not promise the values (D21).
-* A data class is a key only when its properties are simple. A data class with a nullable, `Float`/`Double`, `List`/`Set`/`Map` or other class field, or with an `init` block, is not a key. Use an `Int` or `String` key, or a data class of such fields.
+* A data class is a key only when its properties are simple. A data class with a nullable, `Float`/`Double`, `List`/`Set`/`Map` or other class field, or with an `init` block, is not a key struct: it is stored by `hashCode` / `equals` in a hash map instead (a nullable field makes the whole key a diagnostic; see [Collections](/gokotlin/guide/collections/)). An `Int` or `String` key, or a data class of simple fields, is the fast one.
 * Keys read back from a map are new instances: `===` with the instance you put in is false.
 * `Double` and `Float` fields compare the way Kotlin’s boxed `equals` does: `NaN` equals `NaN` and `0.0` differs from `-0.0`.
 * A `toString`, `equals` or `hashCode` that you declare in the body replaces the generated one.
@@ -3592,16 +3609,18 @@ func (b *Box[T]) Get() T { return b.V }
 func Box_map[T, R any](b *Box[T], f func(T) R) *Box[R] { return NewBox(f(b.V)) }
 ```
 
-| Kotlin                                          | Go                                                                                             |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `class Box<T>`                                  | `type Box[T any] struct`                                                                       |
-| `fun <R> map(...)` as a member of a final class | the package function `Box_map[T, R any](b *Box[T], ...)`, because Go methods cannot be generic |
-| `T : Shape`, `where T : A, T : B`               | `[T Shape]`, `[T interface{ A; B }]`                                                           |
-| `T : Comparable<T>`                             | `[T any]`, with `a > b` as `rt.Compare(a, b)`                                                  |
-| `Unit` as a type argument                       | `struct{}`                                                                                     |
-| `reified T` in an `inline` function             | the inlined body keeps the concrete type, so `x is T` is a real type test                      |
-| `Box<*>`, `Box<out X>` of a generic class       | a generated interface `BoxAny`                                                                 |
-| `T?` as a whole type                            | `rt.Opt[T]`                                                                                    |
+| Kotlin                                                           | Go                                                                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `class Box<T>`                                                   | `type Box[T any] struct`                                                                       |
+| `fun <R> map(...)` as a member of a final class                  | the package function `Box_map[T, R any](b *Box[T], ...)`, because Go methods cannot be generic |
+| `T : Shape`, `where T : A, T : B`                                | `[T Shape]`, `[T interface{ A; B }]`                                                           |
+| `T : Comparable<T>`                                              | `[T any]`, with `a > b` as `rt.Compare(a, b)`                                                  |
+| `Unit` as a type argument                                        | `struct{}`                                                                                     |
+| `reified T` in an `inline` function                              | the inlined body keeps the concrete type, so `x is T` is a real type test                      |
+| `Box<*>`, `Box<out X>` of a generic class                        | a generated interface `BoxAny`                                                                 |
+| `T?` as a whole type                                             | `rt.Opt[T]`                                                                                    |
+| `Set<T>` / `Map<T, V>` with `T` a type parameter                 | `[T comparable]`                                                                               |
+| `typealias UserId = Int`, `typealias Handler<T> = (T) -> String` | nothing: every use is the aliased type                                                         |
 
 Go infers type arguments when it can. When it cannot, the compiler writes them (`EmptyBox[*int]()`).
 
@@ -3611,10 +3630,10 @@ Go infers type arguments when it can. When it cannot, the compiler writes them (
 
 * A generic **member** is only supported on a final member of a final class. Generic members of interfaces, open or abstract classes, `abstract`, `open` and `override` generic members, and generic local functions or lambdas are reported with their position.
 * A bound that is a final class of the program is not supported.
-* A type parameter as the key of a `Map` or `Set` is not supported: the key struct of a data class needs the concrete type.
+* A type parameter as the key of a `Map` or `Set` works (`fun <T> countDistinct(s: Set<T>)` is `[T comparable]`); a call that instantiates it with a data class or `Pair` is reported, because their keys are key structs in Go.
 * `is Box<Int>` is impossible, the type argument is erased as on the JVM. `Box<*>` of a generic class works.
 * A `List<Circle>` given as `List<Shape>` is a copy (`rt.WidenList`). A `List<Double>` given as `List<Double?>` is a copy of the values’ addresses (`rt.PtrList`); the same for a `Map` is a diagnostic (use `mapValues { }`). Interfaces such as `Source<Circle>` are not widened.
-* `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is rejected at compile time.
+* `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is `false` and a warning.
 * Inside a generic function the standard collection functions work on `T` (`xs.map(f)`, `xs.sorted()` for `T : Comparable<T>`).
 
 Why: [Generics](/gokotlin/decisions/generics/).
@@ -4844,6 +4863,7 @@ Adjacent literals merge at compile time, and `strconv` and `rt` are imported onl
 * `padStart` and `padEnd` count code points.
 * `trim`, `isBlank` use Kotlin’s whitespace set, not Go’s.
 * `lines()` splits on `\r\n`, `\n` and `\r`.
+* `split("")` keeps Go semantics: one piece per UTF-8 character, with no leading or trailing empty piece. Kotlin’s `"abc".split("")` has the empty ends (`["", "a", "b", "c", ""]`); drop them yourself if you need Kotlin’s result.
 
 ## Number conversion
 
@@ -5101,6 +5121,8 @@ Functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHT
 | `const`, `var`                                      | `const val`, top-level property                                                                                                 |
 | a Go doc comment                                    | KDoc                                                                                                                            |
 | `iter.Seq[V]`                                       | `Sequence<V>`                                                                                                                   |
+| untyped integer `const`                             | the sized integer type its package uses it as (`tls.VersionTLS13`: `UShort`), else `Int`                                        |
+| `Err() error`                                       | `err(): GoError?` (a value, not a throwing call)                                                                                |
 
 A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit`, and `gin.H` is `Map<String, Any?>`. The alias keeps the Go type where Go needs it: a value declared as `val h: H = mapOf(...)` that you pass to a Go `any` parameter is converted back to `gin.H`.
 
@@ -5411,7 +5433,13 @@ Two or three results are a `Pair` or `Triple`, and `val (a, b) = f()` assigns th
 
 Generic Go functions work: `onceValue { 42 }`, `cmp.or("", "x")`, `slices.sort(list)`, `slices.index(list, x)`. A constraint with a core type is the Kotlin type (`S ~[]E` is `List<E>`).
 
-A Go iterator `iter.Seq[V]` is a Kotlin `Sequence<V>`, and `iter.Seq2[K, V]` is a `Sequence<Pair<K, V>>`: `for (x in slices.values(list))`, `slices.collect(sequenceOf(1, 2, 3))`.
+A Go iterator `iter.Seq[V]` is a Kotlin `Sequence<V>`, and `iter.Seq2[K, V]` is a `Sequence<Pair<K, V>>`: `for (x in slices.values(list))`, `slices.collect(sequenceOf(1, 2, 3))`. An iterator of structs by value (`reflect.Value.Seq()`) or of byte slices (`bytes.SplitSeq(...)`) works too; each element is converted when it is read.
+
+## Constants and `Err()`
+
+[Section titled “Constants and Err()”](#constants-and-err)
+
+An untyped Go constant gets the type its package uses it as: `tls.VersionTLS13` is a `UShort`, so `cfg.minVersion = VersionTLS13` needs no conversion. A parameterless `Err() error` method (`ctx.err()`, `scanner.err()`, `rows.err()`) is a value of type `GoError?`: `null` means no error; other `error` results are thrown as `GoError`.
 
 ## A variable that Go writes into
 
@@ -5949,6 +5977,8 @@ The tree is `go.mod` (requiring `rt` at the version of the exporting `gokt`), `g
 * Go subclasses of an exported open class are possible but not promised: they fix the layout of the class model as public API.
 * Not supported: `@Throws` on members of interfaces, open or abstract classes, overrides, generics, `inline` functions and `main`.
 * Public signatures mention `rt` types (`rt.Pair`, `rt.Result`); the consumer’s `go.mod` requires `rt`.
+* `api.txt` lists the methods of a class that come from its embedded base (`method (*Dog) Name() string`); struct tags, constant values and parameter names are not in it.
+* `@GoOverloads` variants are for Go callers; Kotlin code calls the function with its defaults.
 * `internal` declarations are exported when the library has several packages and are marked `// internal` in `api.txt`.
 
 Why: [Export to Go](/gokotlin/decisions/export-to-go/).
@@ -6284,7 +6314,7 @@ gokt debug --break Main.kt:20
 gokt export --out ../lib-go ; gokt api-dump ; gokt api-check
 ```
 
-Global switches of the native `gokt`, given **before** the command (`gokt --yes setup`): `--plain` (no UI library, no colours, plain lines), `--yes` / `-y` (take every default, ask nothing), `--accessible` (numbered line prompts, no cursor movement), `--no-download` (never fetch a JDK). The JDK is chosen without a prompt in every non-interactive case: `--yes`, no terminal and `CI` take the first JDK 25 found (`GOKT_JAVA_HOME`, project pin, stored choice, `JAVA_HOME`, `java` on `PATH`, the downloaded one, SDKMAN, mise, asdf, jenv, `~/.jdks`, Gradle, system; it prints `gokt: using JDK 25 at <path> (non-interactive)` on stderr) and download Temurin only when no JDK 25 exists and `--no-download` is not given; pin one with `gokt jdk --set <path>` or `GOKT_JAVA_HOME`. The same through `GOKT_PLAIN=1`, `GOKT_YES=1`, `GOKT_ACCESSIBLE=1`. Plain output is chosen automatically when stdin or stdout is not a terminal, when `CI` is set (not `false` / `0`) and for `TERM=dumb`; `NO_COLOR` keeps the UI and drops the colours, `GOKT_THEME=dark|light` forces the Rose Pine variant. A script or an agent never needs them: without a terminal `gokt` is plain and never waits for an answer, and a command with arguments (`gokt build`, `gokt run`) passes the output of the compiler through unchanged in every mode. The commands, their output and exit codes do not depend on the switches.
+Global switches of the native `gokt`, given **before** the command (`gokt --yes setup`): `--plain` (no UI library, no colours, plain lines), `--yes` / `-y` (take every default, ask nothing), `--accessible` (numbered line prompts, no cursor movement), `--no-download` (never fetch a JDK), `--verbose` (the same as `GOKT_VERBOSE=1`: the `bind cache hit|miss` lines and the download URLs; also accepted after the command, not after `--`). The JDK is chosen without a prompt in every non-interactive case: `--yes`, no terminal and `CI` take the first JDK 25 found (`GOKT_JAVA_HOME`, project pin, stored choice, `JAVA_HOME`, `java` on `PATH`, the downloaded one, SDKMAN, mise, asdf, jenv, `~/.jdks`, Gradle, system; it prints `gokt: using JDK 25 at <path> (non-interactive)` on stderr) and download Temurin only when no JDK 25 exists and `--no-download` is not given; pin one with `gokt jdk --set <path>` or `GOKT_JAVA_HOME`. The same through `GOKT_PLAIN=1`, `GOKT_YES=1`, `GOKT_ACCESSIBLE=1`. Plain output is chosen automatically when stdin or stdout is not a terminal, when `CI` is set (not `false` / `0`) and for `TERM=dumb`; `NO_COLOR` keeps the UI and drops the colours, `GOKT_THEME=dark|light` forces the Rose Pine variant. A script or an agent never needs them: without a terminal `gokt` is plain and never waits for an answer, and a command with arguments (`gokt build`, `gokt run`) passes the output of the compiler through unchanged in every mode. The commands, their output and exit codes do not depend on the switches.
 
 Agents: `gokt tasks --json` lists the commands and the Gradle tasks of the project (custom ones too) as one JSON line, `gokt help <command|task>` prints the full text of one, `gokt doctor` reports the readiness of the project line by line (no colours without a terminal; exit 1 when Go is missing or the project has an error), and `gokt --yes doctor --fix` applies its safe fixes without asking. `gokt` alone prints the usage and exits 2 without a terminal (the palette only opens on one).
 
@@ -6397,27 +6427,25 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 
 [Section titled “What fails and what to write instead”](#what-fails-and-what-to-write-instead)
 
-| Do not write                                                                        | Write                                                                                    |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `inner class`                                                                       | nested class with an explicit outer parameter                                            |
-| a `class` inside a function                                                         | top-level class, or `object : Interface { }`                                             |
-| `val r = 1..5` then `r.first`, `r.toList()`                                         | the range inline, or `(1..5).asSequence().toList()`                                      |
-| `xs.withIndex().map { }`                                                            | `for ((i, x) in xs.withIndex())`, `mapIndexed`                                           |
-| `val ms = mutableListOf(); ms += 1`                                                 | `ms.add(1)`                                                                              |
-| `LinkedHashSet`, `subList`, `toSortedMap`                                           | `mutableSetOf`, `take`/`drop`, `keys.sorted()`                                           |
-| `Regex`, `String.format`                                                            | Go packages (`go.regexp.*`, `go.fmt.*`), templates                                       |
-| `@JvmInline`, `java.*`, `kotlinx.*` except coroutines                               | plain `value class`, Go packages                                                         |
-| reflection (`::f.name`, `KClass`)                                                   | none; `::class.simpleName` and `is` only                                                 |
-| `is List<*>`, `is Color`, `is Box<Int>`                                             | sealed interface or an `Any` operand with a class test                                   |
-| `Map` keyed by `Float`/`Double`, nullable, `List`, or a data class with such fields | an `Int` or `String` key, or a data class of simple fields                               |
-| a generic method in an interface or open class                                      | a top-level generic function or an extension                                             |
-| `sequence { yield(x) }`                                                             | `generateSequence`, `flow { emit(x) }` in coroutines                                     |
-| `GlobalScope.launch`, `CoroutineScope(...)`, `StateFlow`, `runTest`                 | `runBlocking`/`coroutineScope`/`supervisorScope`, plain `go { }`, `runBlocking` in tests |
-| `covariant override fun make(): Sub`                                                | return the base type                                                                     |
-| companion that extends a class, `delegated property` other than `lazy`              | an interface companion, an explicit property                                             |
-| `Channel.UNLIMITED`, `CONFLATED`                                                    | `Channel<E>(n)` with a size                                                              |
-| Kotlin `sealed` hierarchy across packages                                           | one package                                                                              |
-| `Float`/`Double` `==` surprises on `NaN`                                            | IEEE for static types; boxed `Any` uses Kotlin’s `equals`                                |
+| Do not write                                                                 | Write                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inner class`                                                                | nested class with an explicit outer parameter                                                                                                           |
+| a `class` inside a function                                                  | top-level class, or `object : Interface { }`                                                                                                            |
+| `val r = 1..5` then `r.first`, `r.toList()`                                  | the range inline, or `(1..5).asSequence().toList()`                                                                                                     |
+| `LinkedHashSet`, `subList`, `toSortedMap`                                    | `mutableSetOf`, `take`/`drop`, `keys.sorted()`                                                                                                          |
+| `Regex`, `String.format`                                                     | Go packages (`go.regexp.*`, `go.fmt.*`), templates                                                                                                      |
+| `@JvmInline`, `java.*`, `kotlinx.*` except coroutines                        | plain `value class`, Go packages                                                                                                                        |
+| reflection (`::f.name`, `KClass`)                                            | none; `::class.simpleName` and `is` only                                                                                                                |
+| `is List<*>`, `is Color`, `is Box<Int>`                                      | sealed interface or an `Any` operand with a class test                                                                                                  |
+| `Map` keyed by a nullable type, an array, or a `Set` / `Map` / `MutableList` | an `Int` or `String` key, or a data class of simple fields (a `List`, `Double` or class with its own `equals` works, compared by `hashCode` / `equals`) |
+| a generic method in an interface or open class                               | a top-level generic function or an extension                                                                                                            |
+| `sequence { yield(x) }`                                                      | `generateSequence`, `flow { emit(x) }` in coroutines                                                                                                    |
+| `GlobalScope.launch`, `CoroutineScope(...)`, `StateFlow`, `runTest`          | `runBlocking`/`coroutineScope`/`supervisorScope`, plain `go { }`, `runBlocking` in tests                                                                |
+| `covariant override fun make(): Sub`                                         | return the base type                                                                                                                                    |
+| companion that extends a class, `delegated property` other than `lazy`       | an interface companion, an explicit property                                                                                                            |
+| `Channel.UNLIMITED`, `CONFLATED`                                             | `Channel<E>(n)` with a size                                                                                                                             |
+| Kotlin `sealed` hierarchy across packages                                    | one package                                                                                                                                             |
+| `Float`/`Double` `==` surprises on `NaN`                                     | IEEE for static types; boxed `Any` uses Kotlin’s `equals`                                                                                               |
 
 ## Export and API stability
 
@@ -6484,7 +6512,7 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 * JVM APIs: `java.*`, `javax.*` and the JVM-only parts of the Kotlin standard library. `@JvmInline`, `@JvmStatic` (accepted and ignored) and similar annotations are not meaningful; `@JvmInline` is an unresolved reference.
 * `kotlinx.*` libraries other than `kotlinx.coroutines`.
 * Generic members that are not final members of a final class: Go methods and Go interface methods cannot have type parameters. A bound must be an interface or an open class of the program.
-* A type parameter as the key of a `Set` or `Map`.
+* A type parameter as the key of a `Set` or `Map` instantiated with a data class or `Pair`.
 * `Unit` as the type argument of a generic function whose parameter is a function type (`fun <T> timed(work: () -> T)` called with a `Unit` lambda). Declare a second function for `() -> Unit`.
 * `@Throws` on a member of an interface, an open class or an abstract class.
 * `select` clauses other than `onReceive`, `onReceiveOk`, `onSend` and `default`, and a `select` with more than one `default`.
@@ -6494,25 +6522,22 @@ An unsupported construct is always a diagnostic with `file.kt:line:col`, never s
 
 [Section titled “Constructs that fail, with the real diagnostic”](#constructs-that-fail-with-the-real-diagnostic)
 
-| Kotlin                                                    | Diagnostic                                                                                           | Write instead                                                       |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `inner class In`                                          | `unsupported: inner class In (... it needs an outer reference)`                                      | a nested class that receives the outer instance as a parameter      |
-| `val r = 1..5; r.first`                                   | `unsupported: type kotlin.ranges.IntRange`                                                           | write the range in the `for` or `in` expression                     |
-| `class Local(val x: Int)` inside a function               | `unsupported: local class Local (a class declared in a function; only anonymous objects are lifted)` | a top-level class, or `object : Interface { }`                      |
-| `@JvmInline value class UserId(...)`                      | `Unresolved reference 'JvmInline'`                                                                   | `value class UserId(...)` without the annotation                    |
-| `Regex("a+")`, `"%d".format(3)`                           | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                          | `strings`/`regexp` from Go (`import go.regexp.*`), string templates |
-| `xs.subList(0, 1)`                                        | `Unresolved reference 'subList'`                                                                     | `take`/`drop`                                                       |
-| `(1..5).toList()`, `(1..5).map { }`                       | `Unresolved reference 'toList'`, `'map'` on `IntRange`                                               | `(1..5).asSequence().toList()`, or a `for` loop                     |
-| `xs.withIndex().map { (i, v) -> }`                        | `Unresolved reference 'map' on receiver of type 'Iterable<IndexedValue<Int>>'`                       | `for ((i, v) in xs.withIndex())` or `mapIndexed`                    |
-| `val ms = mutableListOf(1); ms += 2`                      | `'val' cannot be reassigned`                                                                         | `ms.add(2)`                                                         |
-| `isType<Int>("x")` with a literal operand of another type | `unsupported: instanceof from kotlin.String to kotlin.Int`                                           | declare the operand as `Any`                                        |
-| `x is List<*>`, `x is Color`                              | reported unsupported at the operator                                                                 | test the element type, or use a sealed interface                    |
+| Kotlin                                      | Diagnostic                                                                                           | Write instead                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `inner class In`                            | `unsupported: inner class In (... it needs an outer reference)`                                      | a nested class that receives the outer instance as a parameter      |
+| `val r = 1..5; r.first`                     | `unsupported: type kotlin.ranges.IntRange`                                                           | write the range in the `for` or `in` expression                     |
+| `class Local(val x: Int)` inside a function | `unsupported: local class Local (a class declared in a function; only anonymous objects are lifted)` | a top-level class, or `object : Interface { }`                      |
+| `@JvmInline value class UserId(...)`        | `Unresolved reference 'JvmInline'`                                                                   | `value class UserId(...)` without the annotation                    |
+| `Regex("a+")`, `"%d".format(3)`             | `Unresolved reference 'Regex'`, `... 'format' on receiver of type 'String'`                          | `strings`/`regexp` from Go (`import go.regexp.*`), string templates |
+| `xs.subList(0, 1)`                          | `Unresolved reference 'subList'`                                                                     | `take`/`drop`                                                       |
+| `(1..5).toList()`, `(1..5).map { }`         | `Unresolved reference 'toList'`, `'map'` on `IntRange`                                               | `(1..5).asSequence().toList()`, or a `for` loop                     |
+| `x is List<*>`, `x is Color`                | reported unsupported at the operator                                                                 | test the element type, or use a sealed interface                    |
 
 ## Limits listed in the guide
 
 [Section titled “Limits listed in the guide”](#limits-listed-in-the-guide)
 
-* Collections: no `LinkedHashSet`, `subList`, `toSortedMap`, `thenBy` / `reversed()` on a comparator, no `Float`/`Double` keys, no insertion order of maps and sets, no `ConcurrentModificationException`.
+* Collections: no `LinkedHashSet`, `subList`, `toSortedMap`, `thenBy` / `reversed()` on a comparator, no nullable, array or collection-typed keys, no insertion order of maps and sets (except keys compared by `equals`), no `ConcurrentModificationException`.
 * Strings: no `Regex`, `String.format`, `split` with a `limit`, `ignoreCase` parameters.
 * Sequences: no `sequence { yield() }`, no `iterator { }`, no custom `Sequence` classes.
 * Classes: no `inner class`, no local classes, no delegated properties other than `by lazy`, no companion object that extends a class, no covariant override results, no `value class` with several properties, no context parameters.
@@ -6584,26 +6609,26 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 
 > The gokt commands and their options.
 
-| Command                                            | Does                                                                                                           |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `gokt init [dir]`                                  | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                     |
-| `gokt build`                                       | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                     |
-| `gokt run [-- args]`                               | build, then `go run` the program                                                                               |
-| `gokt test [-- go test flags]`                     | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                             |
-| `gokt debug`                                       | build with absolute `//line` paths and start Delve                                                             |
-| `gokt bind`                                        | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                        |
-| `gokt export --out <dir>`                          | write a Kotlin library as a Go module that Go users `go get` without a JDK                                     |
-| `gokt api-dump`, `gokt api-check`                  | record and check the exported Go API in `api.txt`                                                              |
-| `gokt clean [--all]`                               | remove `gen/` and `build/gokt`                                                                                 |
-| `gokt` (no arguments, on a terminal, in a project) | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                        |
-| `gokt tasks [--refresh] [--json]`                  | list the commands and the Gradle tasks with their descriptions                                                 |
-| `gokt help <command\|task>`                        | the help of a command, or the description of a Gradle task                                                     |
-| `gokt sync`                                        | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper          |
-| `gokt doctor [--fix]`                              | check Go, JDK, compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes |
-| `gokt jdk [--choose \| --set <path> \| --unset]`   | show the JDK 25 in use and every JDK found; pick another or store a path                                       |
-| `gokt setup`                                       | fetch the JDK, compiler and `gokt-bind` without building                                                       |
+| Command                                            | Does                                                                                                                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gokt init [dir]`                                  | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                                                                                                                      |
+| `gokt build`                                       | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                                                                                                                      |
+| `gokt run [-- args]`                               | build, then `go run` the program                                                                                                                                                                                |
+| `gokt test [-- go test flags]`                     | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                                                                                                                              |
+| `gokt debug`                                       | build with absolute `//line` paths and start Delve                                                                                                                                                              |
+| `gokt bind`                                        | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                                                                                                                         |
+| `gokt export --out <dir>`                          | write a Kotlin library as a Go module that Go users `go get` without a JDK                                                                                                                                      |
+| `gokt api-dump`, `gokt api-check`                  | record and check the exported Go API in `api.txt`                                                                                                                                                               |
+| `gokt clean [--all]`                               | remove `gen/` and `build/gokt`                                                                                                                                                                                  |
+| `gokt` (no arguments, on a terminal, in a project) | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                                                                                                                         |
+| `gokt tasks [--refresh] [--json]`                  | list the commands and the Gradle tasks with their descriptions                                                                                                                                                  |
+| `gokt help <command\|task>`                        | the help of a command, or the description of a Gradle task                                                                                                                                                      |
+| `gokt sync`                                        | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                                                           |
+| `gokt doctor [--fix]`                              | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK |
+| `gokt jdk [--choose \| --set <path> \| --unset]`   | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                        |
+| `gokt setup`                                       | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                       |
 
-`gokt <command> --help` lists the options.
+`gokt <command> --help` lists the options. `--verbose` works on every command (before it or after it, but not after `--`) and is the same as `GOKT_VERBOSE=1`.
 
 ## The palette, tasks and doctor
 
@@ -6663,7 +6688,7 @@ Everything after `--` goes to `go test`. See [Testing](/gokotlin/guide/testing/)
 
 | Variable                      | Effect                                                                  |
 | ----------------------------- | ----------------------------------------------------------------------- |
-| `GOKT_VERBOSE=1`              | show the `bind cache hit` and `bind cache miss` lines and download URLs |
+| `GOKT_VERBOSE=1`, `--verbose` | show the `bind cache hit` and `bind cache miss` lines and download URLs |
 | `GOKT_JAVA_HOME`, `JAVA_HOME` | which JDK 25 to use                                                     |
 | `GOKT_NO_DOWNLOAD=1`          | never download a JDK                                                    |
 | `GOKT_HOME`                   | move the cache from `~/.gokt`                                           |

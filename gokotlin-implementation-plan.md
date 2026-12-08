@@ -65,7 +65,7 @@ gokotlin/
 |---|---|---|---|
 | D1 | `Int` | `int` | 64-bit on 64-bit targets. Deliberately differs from JVM; avoids conversions at every Go call. **Risk:** frontend constant folding assumes 32-bit (see §5). |
 | D2 | `Long` / `Short` / `Byte` | `int64` / `int16` / `int8` | |
-| D3 | `UByte` / `UInt` / `ULong` | `byte` / `uint` / `uint64` | |
+| D3 | `UByte` / `UShort` / `UInt` / `ULong` | `uint8` (`byte`) / `uint16` / `uint` / `uint64` | `UInt` is 64-bit like `Int` (D1) and wraps at 2^64 (P-07, owner decision 2026-12-08) |
 | D4 | `Float` / `Double` | `float32` / `float64` | |
 | D5 | `Boolean` | `bool` | |
 | D6 | `Char` | `rune` | |
@@ -75,7 +75,7 @@ gokotlin/
 | D10 | `Nothing` | function ends with `panic` | |
 | D11 | `T?` (reference) | `*T` / interface value, `nil` | |
 | D12 | `T?` (primitive) | `*T` | e.g. `Int?` → `*int` |
-| D13 | `List<T>` / `MutableList<T>` | `[]T` | Mutability is enforced by the Kotlin type checker only. |
+| D13 | `List<T>` / `MutableList<T>` | `[]T` / `*[]T` | `List<T>` is `[]T`. A `MutableList<T>` that is shared or passed around is `*[]T`; a private local stays a bare `[]T` ([ADR-0004](docs/adr/0004-mutablelist-representation.md)). Mutability is enforced by the Kotlin type checker only. |
 | D14 | `Map<K,V>` / `MutableMap<K,V>` | `map[K]V` | Iteration order is **not** insertion order (Go semantics). Provide `LinkedMap` in stdlib if needed. |
 | D15 | `Set<T>` | `map[T]struct{}` | |
 | D16 | class | `struct` + pointer receiver; reference = `*T` | |

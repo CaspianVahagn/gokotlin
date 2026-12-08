@@ -230,3 +230,41 @@ func TestSeq2PairsPanicPasses(t *testing.T) {
 	for range Seq2ToPairs(src) {
 	}
 }
+
+func TestSeqPtrsAndDerefs(t *testing.T) {
+	type pt struct{ X int }
+	src := slices.Values([]pt{{1}, {2}, {3}})
+	var got []int
+	for p := range SeqPtrs(src) {
+		got = append(got, p.X)
+		if p.X == 2 {
+			break
+		}
+	}
+	if !slices.Equal(got, []int{1, 2}) {
+		t.Errorf("SeqPtrs: %v", got)
+	}
+	back := slices.Collect(SeqDerefs(SeqPtrs(src)))
+	if !slices.Equal(back, []pt{{1}, {2}, {3}}) {
+		t.Errorf("SeqDerefs: %v", back)
+	}
+	if SeqPtrs[pt](nil) != nil || SeqDerefs[pt](nil) != nil {
+		t.Error("a nil iterator stays nil")
+	}
+	zero := slices.Collect(SeqDerefs(slices.Values([]*pt{nil})))
+	if len(zero) != 1 || zero[0].X != 0 {
+		t.Errorf("nil element: %v", zero)
+	}
+}
+
+func TestSeqBytes(t *testing.T) {
+	src := slices.Values([][]byte{[]byte("ab"), []byte("c")})
+	got := slices.Collect(SeqInt8s(src))
+	if len(got) != 2 || got[0][1] != 'b' {
+		t.Errorf("SeqInt8s: %v", got)
+	}
+	back := slices.Collect(SeqBytes(SeqInt8s(src)))
+	if string(back[0]) != "ab" || string(back[1]) != "c" {
+		t.Errorf("SeqBytes: %q", back)
+	}
+}

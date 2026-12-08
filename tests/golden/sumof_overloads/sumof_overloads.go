@@ -26,114 +26,65 @@ func main() {
 //line sumof_overloads.kt:4:1
 	defer rt.Uncaught()
 	lines := []*Line{NewLine(2, 1.5, 10000000000), NewLine(3, 0.25, 5)}
-	var _t1 int
+	total_1 := 0
 //line sumof_overloads.kt:6:28
-	{
+	for _, it := range lines {
 //line sumof_overloads.kt:6:28
-		total_1 := 0
-//line sumof_overloads.kt:6:28
-		for _, it := range lines {
-//line sumof_overloads.kt:6:28
-			total_1 += it.Qty
-		}
-//line sumof_overloads.kt:6:28
-		_t1 = total_1
+		total_1 += it.Qty
 	}
 //line sumof_overloads.kt:6:5
-	count := _t1
-	var _t2 float64
+	count := total_1
+	total_2 := 0.0
 //line sumof_overloads.kt:7:31
-	{
+	for _, it := range lines {
 //line sumof_overloads.kt:7:31
-		total_2 := 0.0
-//line sumof_overloads.kt:7:31
-		for _, it := range lines {
-//line sumof_overloads.kt:7:31
-			total_2 += it.Price * float64(it.Qty)
-		}
-//line sumof_overloads.kt:7:31
-		_t2 = total_2
+		total_2 += it.Price * float64(it.Qty)
 	}
 //line sumof_overloads.kt:7:5
-	total := _t2
-	var _t3 int64
+	total := total_2
+	var total_3 int64 = 0
 //line sumof_overloads.kt:8:27
-	{
+	for _, it := range lines {
 //line sumof_overloads.kt:8:27
-		var total_3 int64 = 0
-//line sumof_overloads.kt:8:27
-		for _, it := range lines {
-//line sumof_overloads.kt:8:27
-			total_3 += it.Big
-		}
-//line sumof_overloads.kt:8:27
-		_t3 = total_3
+		total_3 += it.Big
 	}
 //line sumof_overloads.kt:8:5
-	big := _t3
+	big := total_3
 	fmt.Println(count)
 	fmt.Println(rt.FormatDouble(total))
 	fmt.Println(big)
-	var _t4 int
+	total_4 := 0
 //line sumof_overloads.kt:12:19
-	{
+	for _, it := range lines {
 //line sumof_overloads.kt:12:19
-		total_4 := 0
-//line sumof_overloads.kt:12:19
-		for _, it := range lines {
-//line sumof_overloads.kt:12:19
-			total_4 += it.Qty * 2
-		}
-//line sumof_overloads.kt:12:19
-		_t4 = total_4
+		total_4 += it.Qty * 2
 	}
 //line sumof_overloads.kt:12:5
-	fmt.Println(_t4)
-	var _t5 int64
+	fmt.Println(total_4)
+	var total_5 int64 = 0
 //line sumof_overloads.kt:13:19
-	{
+	for _, it := range lines {
 //line sumof_overloads.kt:13:19
-		var total_5 int64 = 0
-//line sumof_overloads.kt:13:19
-		for _, it := range lines {
-//line sumof_overloads.kt:13:19
-			total_5 += int64(it.Qty) * 3
-		}
-//line sumof_overloads.kt:13:19
-		_t5 = total_5
+		total_5 += int64(it.Qty) * 3
 	}
 //line sumof_overloads.kt:13:5
-	fmt.Println(_t5)
-	var _t6 float64
+	fmt.Println(total_5)
+	total_6 := 0.0
 //line sumof_overloads.kt:14:19
-	{
+	for range lines {
 //line sumof_overloads.kt:14:19
-		total_6 := 0.0
-//line sumof_overloads.kt:14:19
-		for range lines {
-//line sumof_overloads.kt:14:19
-			total_6 += 0.5
-		}
-//line sumof_overloads.kt:14:19
-		_t6 = total_6
+		total_6 += 0.5
 	}
 //line sumof_overloads.kt:14:5
-	fmt.Println(rt.FormatDouble(_t6))
-	_t7 := []int{1, 2, 3}
+	fmt.Println(rt.FormatDouble(total_6))
+	_t1 := []int{1, 2, 3}
 //line sumof_overloads.kt:15:29
-	var _t8 float64
+	total_7 := 0.0
 //line sumof_overloads.kt:15:29
-	{
+	for _, it := range _t1 {
 //line sumof_overloads.kt:15:29
-		total_7 := 0.0
-//line sumof_overloads.kt:15:29
-		for _, it := range _t7 {
-//line sumof_overloads.kt:15:29
-			total_7 += float64(it) / 2
-		}
-//line sumof_overloads.kt:15:29
-		_t8 = total_7
+		total_7 += float64(it) / 2
 	}
 //line sumof_overloads.kt:15:5
-	fmt.Println(rt.FormatDouble(_t8))
+	fmt.Println(rt.FormatDouble(total_7))
 }

@@ -1,5 +1,6 @@
-// P-18 (ADR-0024): a type parameter is no map key or set element (its Go type is `T`, and a data class or Pair key is a key struct inside a Set / Map, not
-// `*Point`), so a generic declaration over `Set<T>` / `Map<K, V>` is reported where it uses the parameter, however it is called. A plain list element is fine.
+// P-18 (ADR-0024), P-129: a type parameter may be a map key or set element (`fun <T> countDistinct(items: Set<T>)` is `[T comparable]`, golden `generic_set_element`),
+// but a data class or Pair key is a key struct inside a Set / Map, not `*Point`, so a call that instantiates such a parameter with one is reported where it is made.
+// A plain list element is fine.
 data class Point(val x: Int, val y: Int)
 
 fun <T> countDistinct(items: Set<T>): Int = items.size

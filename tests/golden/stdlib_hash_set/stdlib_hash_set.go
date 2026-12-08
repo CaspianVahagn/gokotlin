@@ -41,21 +41,14 @@ func main() {
 //line stdlib_hash_set.kt:18:16
 	_t4 := []string{"x", "y", "x"}
 //line stdlib_hash_set.kt:18:16
-	var _t5 map[string]struct{}
+	result := map[string]struct{}{}
 //line stdlib_hash_set.kt:18:16
-	{
+	for _, x := range _t4 {
 //line stdlib_hash_set.kt:18:16
-		result := map[string]struct{}{}
-//line stdlib_hash_set.kt:18:16
-		for _, x := range _t4 {
-//line stdlib_hash_set.kt:18:16
-			result[x] = struct{}{}
-		}
-//line stdlib_hash_set.kt:18:16
-		_t5 = result
+		result[x] = struct{}{}
 	}
 //line stdlib_hash_set.kt:18:5
-	copy_ := _t5
+	copy_ := result
 	fmt.Println(rt.ToString(rt.SortedKeys(copy_)))
 	empty := map[int]struct{}{}
 	fmt.Println(len(empty) == 0)

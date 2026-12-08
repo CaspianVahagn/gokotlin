@@ -139,3 +139,16 @@ func CompareStrings(a, b string) int {
 	}
 	return len(ua) - len(ub)
 }
+
+// CompareValues is Kotlin's `compareValues(a, b)` of two values of any Comparable type (P-129): null is the least, else the order of Compare.
+func CompareValues(a, b any) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return -1
+	case b == nil:
+		return 1
+	}
+	return Compare(a, b)
+}

@@ -87,41 +87,27 @@ func main() {
 		total := rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) int {
 			_t1 := []int{1, 2, 3, 4}
 //line structured.kt:39:40
-			var _t2 []*rt.Deferred[int]
+			result := make([]*rt.Deferred[int], 0, len(_t1))
 //line structured.kt:39:40
-			{
+			for _, n := range _t1 {
 //line structured.kt:39:40
-				result := make([]*rt.Deferred[int], 0, len(_t1))
-//line structured.kt:39:40
-				for _, n := range _t1 {
-//line structured.kt:39:40
-					result = append(result, rt.Async(_this1, func(ctx context.Context, _this2 *rt.Scope) int {
+				result = append(result, rt.Async(_this1, func(ctx context.Context, _this2 *rt.Scope) int {
 //line structured.kt:39:69
-						return Compute(ctx, n)
-					}))
-				}
-//line structured.kt:39:40
-				_t2 = result
+					return Compute(ctx, n)
+				}))
 			}
 //line structured.kt:39:9
-			parts := _t2
-			_t3 := rt.AwaitAllList(ctx, parts)
+			parts := result
+			_t2 := rt.AwaitAllList(ctx, parts)
 //line structured.kt:40:26
-			var _t4 int
+			total_1 := 0
 //line structured.kt:40:26
-			{
+			for _, element := range _t2 {
 //line structured.kt:40:26
-				total_1 := 0
-//line structured.kt:40:26
-				for _, element := range _t3 {
-//line structured.kt:40:26
-					total_1 += element
-				}
-//line structured.kt:40:26
-				_t4 = total_1
+				total_1 += element
 			}
 //line structured.kt:40:31
-			return _t4
+			return total_1
 		})
 		fmt.Println("total " + strconv.Itoa(total))
 //line structured.kt:45:5
@@ -135,35 +121,21 @@ func main() {
 		}
 //line structured.kt:47:10
 		rt.JoinAllList(ctx, jobs)
-		var _t1 []bool
+		result_1 := make([]bool, 0, len(jobs))
 //line structured.kt:48:18
-		{
+		for _, it := range jobs {
 //line structured.kt:48:18
-			result := make([]bool, 0, len(jobs))
-//line structured.kt:48:18
-			for _, it := range jobs {
-//line structured.kt:48:18
-				result = append(result, it.IsCompleted())
-			}
-//line structured.kt:48:18
-			_t1 = result
+			result_1 = append(result_1, it.IsCompleted())
 		}
 //line structured.kt:48:5
-		fmt.Println(rt.ToString(_t1))
-		var _t2 []bool
+		fmt.Println(rt.ToString(result_1))
+		result_2 := make([]bool, 0, len(jobs))
 //line structured.kt:49:18
-		{
+		for _, it := range jobs {
 //line structured.kt:49:18
-			result := make([]bool, 0, len(jobs))
-//line structured.kt:49:18
-			for _, it := range jobs {
-//line structured.kt:49:18
-				result = append(result, it.IsActive())
-			}
-//line structured.kt:49:18
-			_t2 = result
+			result_2 = append(result_2, it.IsActive())
 		}
 //line structured.kt:49:5
-		fmt.Println(rt.ToString(_t2))
+		fmt.Println(rt.ToString(result_2))
 	})
 }

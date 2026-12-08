@@ -390,20 +390,20 @@ func main() {
 //line result.kt:48:58
 	if _t21.IsFailure() {
 //line result.kt:48:58
-		_t24 := _t21.Exception()
+		_t23 := _t21.Exception()
 //line result.kt:48:75
-		fmt.Println("failed " + rt.Str(_t24.Message()))
+		fmt.Println("failed " + rt.Str(_t23.Message()))
 	}
 //line result.kt:49:31
-	_t25 := rt.ResultSuccess[int](3)
+	_t24 := rt.ResultSuccess[int](3)
 //line result.kt:49:31
-	var _t26 *rt.Result[int]
+	var _t25 *rt.Result[int]
 //line result.kt:49:31
 	for {
 //line result.kt:49:31
-		if _t25.IsFailure() {
+		if _t24.IsFailure() {
 //line result.kt:49:31
-			_t26 = rt.ResultFailure[int](_t25.Exception())
+			_t25 = rt.ResultFailure[int](_t24.Exception())
 //line result.kt:49:31
 			break
 		}
@@ -412,52 +412,52 @@ func main() {
 //line result.kt:49:31
 			defer func() {
 //line result.kt:49:31
-				if _t37 := recover(); _t37 != nil {
+				if _t36 := recover(); _t36 != nil {
 //line result.kt:49:31
-					switch x := rt.ToThrowable(_t37).(type) {
+					switch x := rt.ToThrowable(_t36).(type) {
 					case rt.Throwable:
 //line result.kt:49:31
-						_t26 = rt.ResultFailure[int](x)
+						_t25 = rt.ResultFailure[int](x)
 					}
 				}
 //line result.kt:49:31
 			}()
 //line result.kt:49:31
-			_t27 := _t25.Value()
+			_t26 := _t24.Value()
 //line result.kt:49:31
-			_t26 = rt.ResultSuccess[int](12 / (_t27 - 3))
+			_t25 = rt.ResultSuccess[int](12 / (_t26 - 3))
 //line result.kt:49:31
 		}()
 //line result.kt:49:31
 		break
 	}
 //line result.kt:49:5
-	fmt.Println(_t26.IsFailure())
+	fmt.Println(_t25.IsFailure())
 	bad := rt.NewIllegalStateException(rt.Ptr("bad"), nil)
-	_t28 := rt.ResultFailure[int](bad)
+	_t27 := rt.ResultFailure[int](bad)
 //line result.kt:51:38
-	var _t29 rt.Throwable
+	var _t28 rt.Throwable
 //line result.kt:51:38
-	if _t28.IsFailure() {
+	if _t27.IsFailure() {
 //line result.kt:51:38
-		_t29 = _t28.Exception()
+		_t28 = _t27.Exception()
 	} else {
 //line result.kt:51:38
-		_t29 = nil
+		_t28 = nil
 	}
 //line result.kt:51:57
-	var _t31 *string
+	var _t30 *string
 //line result.kt:51:57
-	if _t29 == nil {
+	if _t28 == nil {
 //line result.kt:51:57
-		_t31 = nil
+		_t30 = nil
 	} else {
 //line result.kt:51:57
-		_t31 = _t29.Message()
+		_t30 = _t28.Message()
 	}
 //line result.kt:51:5
-	fmt.Println(rt.Str(_t31))
-	var _t32 *rt.Result[string]
+	fmt.Println(rt.Str(_t30))
+	var _t31 *rt.Result[string]
 //line result.kt:52:13
 	for {
 //line result.kt:52:13
@@ -465,40 +465,40 @@ func main() {
 //line result.kt:52:13
 			defer func() {
 //line result.kt:52:13
-				if _t38 := recover(); _t38 != nil {
+				if _t37 := recover(); _t37 != nil {
 //line result.kt:52:13
-					switch e_1 := rt.ToThrowable(_t38).(type) {
+					switch e_1 := rt.ToThrowable(_t37).(type) {
 					case rt.Throwable:
 //line result.kt:52:13
-						_t32 = rt.ResultFailure[string](e_1)
+						_t31 = rt.ResultFailure[string](e_1)
 					}
 				}
 //line result.kt:52:13
 			}()
 //line result.kt:52:13
-			_t32 = rt.ResultSuccess[string]("text")
+			_t31 = rt.ResultSuccess[string]("text")
 //line result.kt:52:13
 		}()
 //line result.kt:52:13
 		break
 	}
 //line result.kt:52:36
-	var _t34 *rt.Result[int]
+	var _t33 *rt.Result[int]
 //line result.kt:52:36
-	if _t32.IsFailure() {
+	if _t31.IsFailure() {
 //line result.kt:52:36
-		_t34 = rt.ResultFailure[int](_t32.Exception())
+		_t33 = rt.ResultFailure[int](_t31.Exception())
 	} else {
 //line result.kt:52:36
-		_t35 := _t32.Value()
+		_t34 := _t31.Value()
 //line result.kt:52:36
-		_t34 = rt.ResultSuccess[int](len(_t35))
+		_t33 = rt.ResultSuccess[int](len(_t34))
 	}
 //line result.kt:52:54
-	if _t34.IsFailure() {
+	if _t33.IsFailure() {
 //line result.kt:52:54
-		panic(_t34.Exception())
+		panic(_t33.Exception())
 	}
 //line result.kt:52:5
-	fmt.Println(_t34.Value())
+	fmt.Println(_t33.Value())
 }

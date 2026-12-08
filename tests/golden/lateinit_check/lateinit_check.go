@@ -110,28 +110,21 @@ func (h *Holder) Describe() string {
 //line lateinit_check.kt:13:21
 	_t1 := h.Tags()
 //line lateinit_check.kt:13:21
-	var _t2 string
+	result := ""
 //line lateinit_check.kt:13:21
-	{
+	_t2 := len(_t1)
 //line lateinit_check.kt:13:21
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line lateinit_check.kt:13:21
-		_t3 := len(_t1)
+		if i > 0 {
 //line lateinit_check.kt:13:21
-		for i := 0; i < _t3; i++ {
-//line lateinit_check.kt:13:21
-			if i > 0 {
-//line lateinit_check.kt:13:21
-				result += ","
-			}
-//line lateinit_check.kt:13:21
-			result += _t1[i]
+			result += ","
 		}
 //line lateinit_check.kt:13:21
-		_t2 = result
+		result += _t1[i]
 	}
 //line lateinit_check.kt:13:9
-	return _t2
+	return result
 }
 
 //line lateinit_check.kt:17:1

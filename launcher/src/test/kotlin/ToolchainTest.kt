@@ -93,6 +93,41 @@ class ToolchainTest {
     }
 
     @Test
+    fun `the plugin version may be a variable, an interpolation, a property or a version catalog entry (P-132, Q356)`() {
+        val root = tempDir()
+        writeText(join(root, "go.mod"), "module example.com/p\n\ngo 1.26\n")
+        writeText(join(root, "build.gradle.kts"), "val goktVersion = \"0.3.1\"\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version goktVersion\n}\n")
+        assertEquals("v0.3.1", pinnedVersion(root), "a val of the build file")
+        writeText(join(root, "build.gradle.kts"), "val g = \"v0.4.0\"\nplugins {\n    id(\"io.github.caspianvahagn.gokotlin\") version \"\$g\"\n}\n")
+        assertEquals("v0.4.0", pinnedVersion(root), "an interpolated val")
+        writeText(join(root, "build.gradle.kts"), "plugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n        version \"\${goktVersion}\"\n}\n")
+        writeText(join(root, "gradle.properties"), "org.gradle.jvmargs=-Xmx2g\ngoktVersion=0.5.0\n")
+        assertEquals("v0.5.0", pinnedVersion(root), "a gradle.properties entry, the line wrapped")
+        writeText(join(root, "build.gradle.kts"), "plugins { alias(libs.plugins.gokotlin) }\n")
+        mkdirAll(join(root, "gradle"), ModePerm)
+        writeText(join(root, "gradle", "libs.versions.toml"), "[versions]\ngokt = \"0.6.0\"\n\n[plugins]\ngokotlin = { id = \"io.github.caspianvahagn.gokotlin\", version.ref = \"gokt\" }\n")
+        assertEquals("v0.6.0", pinnedVersion(root), "a version catalog entry with version.ref")
+        writeText(join(root, "gradle", "libs.versions.toml"), "[plugins]\ngokotlin = { id = \"io.github.caspianvahagn.gokotlin\", version = \"0.7.0\" }\n")
+        assertEquals("v0.7.0", pinnedVersion(root), "a version catalog entry with a version")
+        writeText(join(root, "build.gradle.kts"), "")
+        writeText(join(root, "settings.gradle.kts"), "pluginManagement { plugins { id(\"io.github.caspianvahagn.gokotlin\") version \"0.8.0\" } }\n")
+        assertEquals("v0.8.0", pinnedVersion(root), "settings.gradle.kts")
+    }
+
+    @Test
+    fun `a downloaded JDK is outdated when Adoptium serves another archive, and never when it cannot be asked (P-132, Q353)`() {
+        val old = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_linux_hotspot_25.0.4_7.tar.gz"
+        val current = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5_8.tar.gz"
+        assertTrue(jdkOutdated(old, current))
+        assertFalse(jdkOutdated(current, current))
+        assertFalse(jdkOutdated(old, null), "offline")
+        assertFalse(jdkOutdated(null, current), "no downloaded JDK")
+        assertEquals("OpenJDK25U-jdk_x64_linux_hotspot_25.0.5_8.tar.gz", jdkArchiveName(current))
+        assertTrue(offlineHint("dial tcp: lookup proxy.golang.org: no such host").contains("gokt setup"))
+        assertEquals("", offlineHint("module not found"))
+    }
+
+    @Test
     fun `the project root is the nearest go_mod`() {
         val root = tempDir()
         val deep = join(root, "a", "b")

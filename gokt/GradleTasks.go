@@ -263,23 +263,16 @@ func ParseTasksText(text string) []*GradleTask {
 //line src/main/kotlin/GradleTasks.kt:89:25
 			if strings.HasSuffix(line, " tasks") {
 //line src/main/kotlin/GradleTasks.kt:89:55
+				text_1 := line
+//line src/main/kotlin/GradleTasks.kt:89:55
 				var _t11 string
 //line src/main/kotlin/GradleTasks.kt:89:55
-				{
+				if strings.HasSuffix(text_1, " tasks") {
 //line src/main/kotlin/GradleTasks.kt:89:55
-					text_1 := line
+					_t11 = text_1[0 : len(text_1)-len(" tasks")]
+				} else {
 //line src/main/kotlin/GradleTasks.kt:89:55
-					var _t12 string
-//line src/main/kotlin/GradleTasks.kt:89:55
-					if strings.HasSuffix(text_1, " tasks") {
-//line src/main/kotlin/GradleTasks.kt:89:55
-						_t12 = text_1[0 : len(text_1)-len(" tasks")]
-					} else {
-//line src/main/kotlin/GradleTasks.kt:89:55
-						_t12 = text_1
-					}
-//line src/main/kotlin/GradleTasks.kt:89:55
-					_t11 = _t12
+					_t11 = text_1
 				}
 //line src/main/kotlin/GradleTasks.kt:89:78
 				_t10 = strings.ToLower(_t11)
@@ -293,60 +286,46 @@ func ParseTasksText(text string) []*GradleTask {
 			continue
 		}
 		if len(line) != 0 && strutil.CharAt(line, 0) != ' ' && strutil.CharAt(line, 0) != '-' && !strings.Contains(line, " ") || strings.Contains(line, " - ") && strutil.CharAt(line, 0) != ' ' {
-			var _t13 string
+			text_2 := line
 //line src/main/kotlin/GradleTasks.kt:94:29
-			{
+			index := strings.Index(text_2, " - ")
 //line src/main/kotlin/GradleTasks.kt:94:29
-				text_2 := line
+			var _t12 string
 //line src/main/kotlin/GradleTasks.kt:94:29
-				index := strings.Index(text_2, " - ")
+			if index < 0 {
 //line src/main/kotlin/GradleTasks.kt:94:29
-				var _t14 string
+				_t12 = line
+			} else {
 //line src/main/kotlin/GradleTasks.kt:94:29
-				if index < 0 {
-//line src/main/kotlin/GradleTasks.kt:94:29
-					_t14 = line
-				} else {
-//line src/main/kotlin/GradleTasks.kt:94:29
-					_t14 = text_2[0:index]
-				}
-//line src/main/kotlin/GradleTasks.kt:94:29
-				_t13 = _t14
+				_t12 = text_2[0:index]
 			}
 //line src/main/kotlin/GradleTasks.kt:94:13
-			name := strutil.Trim(_t13)
-			var _t15 string
+			name := strutil.Trim(_t12)
+			var _t13 string
 //line src/main/kotlin/GradleTasks.kt:95:35
 			if strings.Contains(line, " - ") {
 //line src/main/kotlin/GradleTasks.kt:95:62
-				var _t16 string
+				text_3 := line
 //line src/main/kotlin/GradleTasks.kt:95:62
-				{
+				index_1 := strings.Index(text_3, " - ")
 //line src/main/kotlin/GradleTasks.kt:95:62
-					text_3 := line
+				var _t14 string
 //line src/main/kotlin/GradleTasks.kt:95:62
-					index := strings.Index(text_3, " - ")
+				if index_1 < 0 {
 //line src/main/kotlin/GradleTasks.kt:95:62
-					var _t17 string
+					_t14 = line
+				} else {
 //line src/main/kotlin/GradleTasks.kt:95:62
-					if index < 0 {
-//line src/main/kotlin/GradleTasks.kt:95:62
-						_t17 = line
-					} else {
-//line src/main/kotlin/GradleTasks.kt:95:62
-						_t17 = text_3[index+len(" - "):]
-					}
-//line src/main/kotlin/GradleTasks.kt:95:62
-					_t16 = _t17
+					_t14 = text_3[index_1+len(" - "):]
 				}
 //line src/main/kotlin/GradleTasks.kt:95:84
-				_t15 = strutil.Trim(_t16)
+				_t13 = strutil.Trim(_t14)
 			} else {
 //line src/main/kotlin/GradleTasks.kt:95:96
-				_t15 = ""
+				_t13 = ""
 			}
 //line src/main/kotlin/GradleTasks.kt:95:13
-			description := _t15
+			description := _t13
 			if len(name) != 0 && !strings.Contains(name, " ") && !strings.HasSuffix(name, ":") {
 //line src/main/kotlin/GradleTasks.kt:96:86
 				out = append(out, NewGradleTask(name, group, description))
@@ -608,65 +587,51 @@ func CaptureIn(dir string, extraEnv []string, name string, args []string) *strin
 	cmd.Dir = dir
 	_t1 := os.Environ()
 //line src/main/kotlin/GradleTasks.kt:189:16
-	var _t2 []string
+	result := make([]string, 0, len(_t1)+len(extraEnv))
 //line src/main/kotlin/GradleTasks.kt:189:16
-	{
+	for _, x := range _t1 {
 //line src/main/kotlin/GradleTasks.kt:189:16
-		result := make([]string, 0, len(_t1)+len(extraEnv))
+		result = append(result, x)
+	}
 //line src/main/kotlin/GradleTasks.kt:189:16
-		for _, x := range _t1 {
+	for _, x_1 := range extraEnv {
 //line src/main/kotlin/GradleTasks.kt:189:16
-			result = append(result, x)
-		}
-//line src/main/kotlin/GradleTasks.kt:189:16
-		for _, x_1 := range extraEnv {
-//line src/main/kotlin/GradleTasks.kt:189:16
-			result = append(result, x_1)
-		}
-//line src/main/kotlin/GradleTasks.kt:189:16
-		_t2 = result
+		result = append(result, x_1)
 	}
 //line src/main/kotlin/GradleTasks.kt:189:38
-	var _t4 *[]string
+	result_1 := &[]string{}
 //line src/main/kotlin/GradleTasks.kt:189:38
-	{
+	*result_1 = slices.Grow(*result_1, len(result))
 //line src/main/kotlin/GradleTasks.kt:189:38
-		result := &[]string{}
+	for _, element := range result {
 //line src/main/kotlin/GradleTasks.kt:189:38
-		*result = slices.Grow(*result, len(_t2))
-//line src/main/kotlin/GradleTasks.kt:189:38
-		for _, element := range _t2 {
-//line src/main/kotlin/GradleTasks.kt:189:38
-			*result = append(*result, element)
-		}
-//line src/main/kotlin/GradleTasks.kt:189:38
-		_t4 = result
+		*result_1 = append(*result_1, element)
 	}
 //line src/main/kotlin/GradleTasks.kt:189:9
-	cmd.Env = *_t4
-	_t5 := rt.ResultOfBytes(cmd.Output())
+	cmd.Env = *result_1
+	_t2 := rt.ResultOfBytes(cmd.Output())
 //line src/main/kotlin/GradleTasks.kt:190:34
-	var _t6 []int8
+	var _t3 []int8
 //line src/main/kotlin/GradleTasks.kt:190:34
-	if _t5.IsFailure() {
+	if _t2.IsFailure() {
 //line src/main/kotlin/GradleTasks.kt:190:34
-		_t6 = nil
+		_t3 = nil
 	} else {
 //line src/main/kotlin/GradleTasks.kt:190:34
-		_t6 = _t5.Value()
+		_t3 = _t2.Value()
 	}
 //line src/main/kotlin/GradleTasks.kt:190:15
-	var _t8 []int8
+	var _t5 []int8
 //line src/main/kotlin/GradleTasks.kt:190:15
-	if _t6 == nil {
+	if _t3 == nil {
 //line src/main/kotlin/GradleTasks.kt:190:49
 		return nil
 	} else {
 //line src/main/kotlin/GradleTasks.kt:190:15
-		_t8 = _t6
+		_t5 = _t3
 	}
 //line src/main/kotlin/GradleTasks.kt:190:5
-	out := _t8
+	out := _t5
 	return rt.Ptr(rt.DecodeToString(slices.Clone(out)))
 }
 

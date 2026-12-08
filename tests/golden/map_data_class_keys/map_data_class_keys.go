@@ -333,96 +333,77 @@ func main() {
 	fmt.Println(len(grid))
 	_t1 := rt.EntriesBy(grid, PointKey.AsValue)
 //line map_data_class_keys.kt:26:33
-	var _t2 []rt.Entry[*Point, string]
+	result := slices.Clone(_t1)
 //line map_data_class_keys.kt:26:33
-	{
+	slices.SortStableFunc(result, func(a rt.Entry[*Point, string], b rt.Entry[*Point, string]) int {
 //line map_data_class_keys.kt:26:33
-		result := slices.Clone(_t1)
+		x := a.Key.X
 //line map_data_class_keys.kt:26:33
-		slices.SortStableFunc(result, func(a rt.Entry[*Point, string], b rt.Entry[*Point, string]) int {
+		y := b.Key.X
 //line map_data_class_keys.kt:26:33
-			x := a.Key.X
+		var _t1 int
 //line map_data_class_keys.kt:26:33
-			y := b.Key.X
+		if x < y {
 //line map_data_class_keys.kt:26:33
-			var _t1 int
+			_t1 = -1
+		} else if x > y {
 //line map_data_class_keys.kt:26:33
-			if x < y {
+			_t1 = 1
+		} else {
 //line map_data_class_keys.kt:26:33
-				_t1 = -1
-			} else if x > y {
+			_t1 = 0
+		}
 //line map_data_class_keys.kt:26:33
-				_t1 = 1
-			} else {
+		return _t1
+	})
 //line map_data_class_keys.kt:26:33
-				_t1 = 0
-			}
-//line map_data_class_keys.kt:26:33
-			return _t1
-		})
-//line map_data_class_keys.kt:26:33
-		_t2 = result
-	}
+	_t2 := result
 //line map_data_class_keys.kt:26:5
-	for _, _t4 := range _t2 {
+	for _, _t3 := range _t2 {
 //line map_data_class_keys.kt:26:11
-		p := _t4.Key
+		p := _t3.Key
 //line map_data_class_keys.kt:26:14
-		v := _t4.Value
+		v := _t3.Value
 //line map_data_class_keys.kt:26:56
 		fmt.Println(p.String() + "=" + v)
 	}
 //line map_data_class_keys.kt:27:23
-	_t5 := rt.Keys(grid)
+	_t4 := rt.Keys(grid)
 //line map_data_class_keys.kt:27:23
-	var _t6 []*Point
+	result_1 := make([]*Point, 0, len(_t4))
 //line map_data_class_keys.kt:27:23
-	{
+	for element := range _t4 {
 //line map_data_class_keys.kt:27:23
-		result := make([]*Point, 0, len(_t5))
+		element := element.AsValue()
 //line map_data_class_keys.kt:27:23
-		for element := range _t5 {
-//line map_data_class_keys.kt:27:23
-			element := element.AsValue()
-//line map_data_class_keys.kt:27:23
-			result = append(result, element)
+		result_1 = append(result_1, element)
+	}
+//line map_data_class_keys.kt:27:32
+	result_2 := slices.Clone(result_1)
+//line map_data_class_keys.kt:27:32
+	slices.SortStableFunc(result_2, func(a *Point, b *Point) int {
+//line map_data_class_keys.kt:27:32
+		x := a.X
+//line map_data_class_keys.kt:27:32
+		y := b.X
+//line map_data_class_keys.kt:27:32
+		var _t1 int
+//line map_data_class_keys.kt:27:32
+		if x < y {
+//line map_data_class_keys.kt:27:32
+			_t1 = -1
+		} else if x > y {
+//line map_data_class_keys.kt:27:32
+			_t1 = 1
+		} else {
+//line map_data_class_keys.kt:27:32
+			_t1 = 0
 		}
-//line map_data_class_keys.kt:27:23
-		_t6 = result
-	}
 //line map_data_class_keys.kt:27:32
-	var _t8 []*Point
-//line map_data_class_keys.kt:27:32
-	{
-//line map_data_class_keys.kt:27:32
-		result := slices.Clone(_t6)
-//line map_data_class_keys.kt:27:32
-		slices.SortStableFunc(result, func(a *Point, b *Point) int {
-//line map_data_class_keys.kt:27:32
-			x := a.X
-//line map_data_class_keys.kt:27:32
-			y := b.X
-//line map_data_class_keys.kt:27:32
-			var _t1 int
-//line map_data_class_keys.kt:27:32
-			if x < y {
-//line map_data_class_keys.kt:27:32
-				_t1 = -1
-			} else if x > y {
-//line map_data_class_keys.kt:27:32
-				_t1 = 1
-			} else {
-//line map_data_class_keys.kt:27:32
-				_t1 = 0
-			}
-//line map_data_class_keys.kt:27:32
-			return _t1
-		})
-//line map_data_class_keys.kt:27:32
-		_t8 = result
-	}
+		return _t1
+	})
 //line map_data_class_keys.kt:27:5
-	fmt.Println(rt.ToString(_t8))
+	fmt.Println(rt.ToString(result_2))
 	fmt.Println(rt.ToString(rt.SortedOrdered(rt.Values(grid))))
 	total := 0
 	for k := range grid {
@@ -441,296 +422,214 @@ func main() {
 	}
 //line map_data_class_keys.kt:33:5
 	fmt.Println(total)
-	var _t9 map[PointKey]string
+	result_3 := map[PointKey]string{}
 //line map_data_class_keys.kt:34:18
-	{
+	for key, value := range grid {
 //line map_data_class_keys.kt:34:18
-		result := map[PointKey]string{}
+		key := key.AsValue()
 //line map_data_class_keys.kt:34:18
-		for key, value := range grid {
+		_t5 := rt.Entry[*Point, string]{Key: key, Value: value}
 //line map_data_class_keys.kt:34:18
-			key := key.AsValue()
+		if _t5.Key.X > 1 {
 //line map_data_class_keys.kt:34:18
-			_t10 := rt.Entry[*Point, string]{Key: key, Value: value}
-//line map_data_class_keys.kt:34:18
-			if _t10.Key.X > 1 {
-//line map_data_class_keys.kt:34:18
-				result[key.AsKey()] = value
-			}
+			result_3[key.AsKey()] = value
 		}
-//line map_data_class_keys.kt:34:18
-		_t9 = result
 	}
 //line map_data_class_keys.kt:34:5
-	fmt.Println(len(_t9))
+	fmt.Println(len(result_3))
 	fmt.Println(rt.Equals(map[PointKey]int{NewPoint(1, 1).AsKey(): 1}, map[PointKey]int{NewPoint(1, 1).AsKey(): 1}))
 	fmt.Println(rt.Equals(map[PointKey]int{NewPoint(1, 1).AsKey(): 1}, map[PointKey]int{NewPoint(1, 2).AsKey(): 1}))
 //line map_data_class_keys.kt:38:5
 	seen := map[PointKey]struct{}{}
-	_t11 := NewPoint(1, 1)
+	_t6 := NewPoint(1, 1)
 //line map_data_class_keys.kt:39:18
-	_t12 := !rt.HasKey(seen, _t11.AsKey())
+	_t7 := !rt.HasKey(seen, _t6.AsKey())
 //line map_data_class_keys.kt:39:18
-	seen[_t11.AsKey()] = struct{}{}
+	seen[_t6.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:39:5
-	fmt.Println(_t12)
-	_t13 := NewPoint(1, 1)
+	fmt.Println(_t7)
+	_t8 := NewPoint(1, 1)
 //line map_data_class_keys.kt:40:18
-	_t14 := !rt.HasKey(seen, _t13.AsKey())
+	_t9 := !rt.HasKey(seen, _t8.AsKey())
 //line map_data_class_keys.kt:40:18
-	seen[_t13.AsKey()] = struct{}{}
+	seen[_t8.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:40:5
-	fmt.Println(_t14)
-	_t15 := NewPoint(2, 2)
+	fmt.Println(_t9)
+	_t10 := NewPoint(2, 2)
 //line map_data_class_keys.kt:41:18
-	_t16 := !rt.HasKey(seen, _t15.AsKey())
+	_t11 := !rt.HasKey(seen, _t10.AsKey())
 //line map_data_class_keys.kt:41:18
-	seen[_t15.AsKey()] = struct{}{}
+	seen[_t10.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:41:5
-	fmt.Println(_t16)
+	fmt.Println(_t11)
 	fmt.Println(rt.HasKey(seen, NewPoint(2, 2).AsKey()))
 	fmt.Println(rt.HasKey(seen, NewPoint(3, 3).AsKey()))
 	fmt.Println(len(seen))
-	_t17 := NewPoint(1, 1)
+	_t12 := NewPoint(1, 1)
 //line map_data_class_keys.kt:45:18
-	_, _t18 := seen[_t17.AsKey()]
+	_, _t13 := seen[_t12.AsKey()]
 //line map_data_class_keys.kt:45:18
-	delete(seen, _t17.AsKey())
+	delete(seen, _t12.AsKey())
 //line map_data_class_keys.kt:45:5
-	fmt.Println(_t18)
-	var _t19 []*Point
+	fmt.Println(_t13)
+	result_4 := make([]*Point, 0, len(seen))
 //line map_data_class_keys.kt:46:18
-	{
+	for element := range seen {
 //line map_data_class_keys.kt:46:18
-		result := make([]*Point, 0, len(seen))
+		element := element.AsValue()
 //line map_data_class_keys.kt:46:18
-		for element := range seen {
-//line map_data_class_keys.kt:46:18
-			element := element.AsValue()
-//line map_data_class_keys.kt:46:18
-			result = append(result, element)
-		}
-//line map_data_class_keys.kt:46:18
-		_t19 = result
+		result_4 = append(result_4, element)
 	}
 //line map_data_class_keys.kt:46:5
-	fmt.Println(rt.ToString(_t19))
+	fmt.Println(rt.ToString(result_4))
 	fmt.Println(len(map[PointKey]struct{}{NewPoint(0, 0).AsKey(): {}, NewPoint(0, 0).AsKey(): {}, NewPoint(0, 1).AsKey(): {}}))
 //line map_data_class_keys.kt:49:5
 	points := []*Point{NewPoint(1, 1), NewPoint(2, 2), NewPoint(1, 1)}
-	var _t20 map[PointKey]struct{}
+	result_5 := map[PointKey]struct{}{}
 //line map_data_class_keys.kt:50:20
-	{
+	for _, element := range points {
 //line map_data_class_keys.kt:50:20
-		result := map[PointKey]struct{}{}
-//line map_data_class_keys.kt:50:20
-		for _, element := range points {
-//line map_data_class_keys.kt:50:20
-			result[element.AsKey()] = struct{}{}
-		}
-//line map_data_class_keys.kt:50:20
-		_t20 = result
+		result_5[element.AsKey()] = struct{}{}
 	}
 //line map_data_class_keys.kt:50:5
-	fmt.Println(len(_t20))
-	var _t21 []*Point
+	fmt.Println(len(result_5))
+	seen_1 := map[PointKey]struct{}{}
 //line map_data_class_keys.kt:51:20
-	{
+	result_6 := []*Point{}
 //line map_data_class_keys.kt:51:20
-		seen_1 := map[PointKey]struct{}{}
+	for _, element := range points {
 //line map_data_class_keys.kt:51:20
-		result := []*Point{}
+		if _, ok := seen_1[element.AsKey()]; !ok {
 //line map_data_class_keys.kt:51:20
-		for _, element := range points {
+			seen_1[element.AsKey()] = struct{}{}
 //line map_data_class_keys.kt:51:20
-			if _, ok := seen_1[element.AsKey()]; !ok {
-//line map_data_class_keys.kt:51:20
-				seen_1[element.AsKey()] = struct{}{}
-//line map_data_class_keys.kt:51:20
-				result = append(result, element)
-			}
+			result_6 = append(result_6, element)
 		}
-//line map_data_class_keys.kt:51:20
-		_t21 = result
 	}
 //line map_data_class_keys.kt:51:5
-	fmt.Println(rt.ToString(_t21))
+	fmt.Println(rt.ToString(result_6))
 //line map_data_class_keys.kt:53:5
 	cells := []*Cell{NewCell(NewPoint(0, 0), ColorRed, "a", NewId(1), true), NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false), NewCell(NewPoint(1, 0), ColorRed, "c", NewId(3), true)}
 //line map_data_class_keys.kt:58:25
-	var _t22 map[PointKey][]*Cell
+	groups := map[PointKey][]*Cell{}
 //line map_data_class_keys.kt:58:25
-	{
+	for _, it := range cells {
 //line map_data_class_keys.kt:58:25
-		groups := map[PointKey][]*Cell{}
+		key := it.At
 //line map_data_class_keys.kt:58:25
-		for _, it := range cells {
-//line map_data_class_keys.kt:58:25
-			key := it.At
-//line map_data_class_keys.kt:58:25
-			groups[key.AsKey()] = append(groups[key.AsKey()], it)
-		}
-//line map_data_class_keys.kt:58:25
-		_t22 = groups
+		groups[key.AsKey()] = append(groups[key.AsKey()], it)
 	}
 //line map_data_class_keys.kt:58:5
-	byPoint := _t22
+	byPoint := groups
 	fmt.Println(len(byPoint))
-	_t23 := byPoint[NewPoint(0, 0).AsKey()]
+	_t14 := byPoint[NewPoint(0, 0).AsKey()]
 //line map_data_class_keys.kt:60:35
-	var _t24 *int
+	var _t15 *int
 //line map_data_class_keys.kt:60:35
-	if _t23 == nil {
+	if _t14 == nil {
 //line map_data_class_keys.kt:60:35
-		_t24 = nil
+		_t15 = nil
 	} else {
 //line map_data_class_keys.kt:60:35
-		_t24 = rt.Ptr(len(_t23))
+		_t15 = rt.Ptr(len(_t14))
 	}
 //line map_data_class_keys.kt:60:5
-	fmt.Println(rt.Str(_t24))
-	_t25 := byPoint[NewPoint(1, 0).AsKey()]
+	fmt.Println(rt.Str(_t15))
+	_t16 := byPoint[NewPoint(1, 0).AsKey()]
 //line map_data_class_keys.kt:61:35
-	var _t26 []string
+	var _t17 []string
 //line map_data_class_keys.kt:61:35
-	if _t25 == nil {
+	if _t16 == nil {
 //line map_data_class_keys.kt:61:35
-		_t26 = nil
+		_t17 = nil
 	} else {
 //line map_data_class_keys.kt:61:35
-		_t27 := _t25
+		_t18 := _t16
 //line map_data_class_keys.kt:61:35
-		var _t28 []string
+		result_7 := &[]string{}
 //line map_data_class_keys.kt:61:35
-		{
+		*result_7 = slices.Grow(*result_7, len(_t18))
 //line map_data_class_keys.kt:61:35
-			result := make([]string, 0, len(_t27))
+		for _, it := range _t18 {
 //line map_data_class_keys.kt:61:35
-			for _, it := range _t27 {
-//line map_data_class_keys.kt:61:35
-				result = append(result, it.Tag)
-			}
-//line map_data_class_keys.kt:61:35
-			_t28 = result
+			*result_7 = append(*result_7, it.Tag)
 		}
 //line map_data_class_keys.kt:61:35
-		_t26 = _t28
+		_t17 = *result_7
 	}
 //line map_data_class_keys.kt:61:5
-	fmt.Println(rt.ToStringNull(_t26))
-	var _t29 map[CellKey]*Cell
+	fmt.Println(rt.ToStringNull(_t17))
+	result_8 := map[CellKey]*Cell{}
 //line map_data_class_keys.kt:62:24
-	{
+	for _, it := range cells {
 //line map_data_class_keys.kt:62:24
-		result := map[CellKey]*Cell{}
-//line map_data_class_keys.kt:62:24
-		for _, it := range cells {
-//line map_data_class_keys.kt:62:24
-			result[it.Copy(it.At, it.Color, "x", it.Id, it.On).AsKey()] = it
-		}
-//line map_data_class_keys.kt:62:24
-		_t29 = result
+		result_8[it.Copy(it.At, it.Color, "x", it.Id, it.On).AsKey()] = it
 	}
 //line map_data_class_keys.kt:62:5
-	byCell := _t29
+	byCell := result_8
 	fmt.Println(len(byCell))
 	fmt.Println(rt.HasKey(byCell, NewCell(NewPoint(1, 0), ColorRed, "x", NewId(3), true).AsKey()))
 	fmt.Println(rt.HasKey(byCell, NewCell(NewPoint(1, 0), ColorRed, "x", NewId(3), false).AsKey()))
-	var _t30 map[CellKey]string
+	result_9 := map[CellKey]string{}
 //line map_data_class_keys.kt:66:28
-	{
+	for _, it := range cells {
 //line map_data_class_keys.kt:66:28
-		result := map[CellKey]string{}
-//line map_data_class_keys.kt:66:28
-		for _, it := range cells {
-//line map_data_class_keys.kt:66:28
-			result[it.AsKey()] = it.Tag
-		}
-//line map_data_class_keys.kt:66:28
-		_t30 = result
+		result_9[it.AsKey()] = it.Tag
 	}
 //line map_data_class_keys.kt:66:5
-	colorCells := _t30
+	colorCells := result_9
 	fmt.Println(rt.Str(rt.Lookup(colorCells, NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false).AsKey())))
-	_t31 := rt.Keys(colorCells)
+	_t19 := rt.Keys(colorCells)
 //line map_data_class_keys.kt:68:29
-	var _t32 []Color
+	result_10 := make([]Color, 0, len(_t19))
 //line map_data_class_keys.kt:68:29
-	{
+	for it := range _t19 {
 //line map_data_class_keys.kt:68:29
-		result := make([]Color, 0, len(_t31))
+		it := it.AsValue()
 //line map_data_class_keys.kt:68:29
-		for it := range _t31 {
-//line map_data_class_keys.kt:68:29
-			it := it.AsValue()
-//line map_data_class_keys.kt:68:29
-			result = append(result, it.Color)
+		result_10 = append(result_10, it.Color)
+	}
+//line map_data_class_keys.kt:68:46
+	result_11 := slices.Clone(result_10)
+//line map_data_class_keys.kt:68:46
+	slices.SortStableFunc(result_11, func(a Color, b Color) int {
+//line map_data_class_keys.kt:68:46
+		x := int(a)
+//line map_data_class_keys.kt:68:46
+		y := int(b)
+//line map_data_class_keys.kt:68:46
+		var _t1 int
+//line map_data_class_keys.kt:68:46
+		if x < y {
+//line map_data_class_keys.kt:68:46
+			_t1 = -1
+		} else if x > y {
+//line map_data_class_keys.kt:68:46
+			_t1 = 1
+		} else {
+//line map_data_class_keys.kt:68:46
+			_t1 = 0
 		}
-//line map_data_class_keys.kt:68:29
-		_t32 = result
-	}
 //line map_data_class_keys.kt:68:46
-	var _t34 []Color
-//line map_data_class_keys.kt:68:46
-	{
-//line map_data_class_keys.kt:68:46
-		result := slices.Clone(_t32)
-//line map_data_class_keys.kt:68:46
-		slices.SortStableFunc(result, func(a Color, b Color) int {
-//line map_data_class_keys.kt:68:46
-			x := int(a)
-//line map_data_class_keys.kt:68:46
-			y := int(b)
-//line map_data_class_keys.kt:68:46
-			var _t1 int
-//line map_data_class_keys.kt:68:46
-			if x < y {
-//line map_data_class_keys.kt:68:46
-				_t1 = -1
-			} else if x > y {
-//line map_data_class_keys.kt:68:46
-				_t1 = 1
-			} else {
-//line map_data_class_keys.kt:68:46
-				_t1 = 0
-			}
-//line map_data_class_keys.kt:68:46
-			return _t1
-		})
-//line map_data_class_keys.kt:68:46
-		_t34 = result
-	}
+		return _t1
+	})
 //line map_data_class_keys.kt:68:5
-	fmt.Println(rt.ToString(_t34))
-	var _t35 []*Point
+	fmt.Println(rt.ToString(result_11))
+	result_12 := make([]*Point, 0, len(cells))
 //line map_data_class_keys.kt:69:19
-	{
+	for _, it := range cells {
 //line map_data_class_keys.kt:69:19
-		result := make([]*Point, 0, len(cells))
-//line map_data_class_keys.kt:69:19
-		for _, it := range cells {
-//line map_data_class_keys.kt:69:19
-			result = append(result, it.At)
-		}
-//line map_data_class_keys.kt:69:19
-		_t35 = result
+		result_12 = append(result_12, it.At)
 	}
 //line map_data_class_keys.kt:69:33
-	var _t37 map[PointKey]struct{}
+	result_13 := map[PointKey]struct{}{}
 //line map_data_class_keys.kt:69:33
-	{
+	for _, element := range result_12 {
 //line map_data_class_keys.kt:69:33
-		result := map[PointKey]struct{}{}
-//line map_data_class_keys.kt:69:33
-		for _, element := range _t35 {
-//line map_data_class_keys.kt:69:33
-			result[element.AsKey()] = struct{}{}
-		}
-//line map_data_class_keys.kt:69:33
-		_t37 = result
+		result_13[element.AsKey()] = struct{}{}
 	}
 //line map_data_class_keys.kt:69:5
-	fmt.Println(len(_t37))
+	fmt.Println(len(result_13))
 //line map_data_class_keys.kt:71:5
 	a := NewNode("a")
 	b := NewNode("a")
@@ -750,44 +649,39 @@ func main() {
 	fmt.Println(string(rt.GetOrDefault(cells2, rt.KeyOfPair(&rt.Pair[int, int]{First: 5, Second: 5}), '?')))
 	fmt.Println(rt.HasKey(rt.Keys(cells2), rt.KeyOfPair(&rt.Pair[int, int]{First: 0, Second: 1})))
 	fmt.Println(rt.HasKey(cells2, rt.KeyOfPair(&rt.Pair[int, int]{First: 9, Second: 9})))
-	_t38 := rt.EntriesBy(cells2, rt.PairKey[int, int].AsValue)
+	_t20 := rt.EntriesBy(cells2, rt.PairKey[int, int].AsValue)
 //line map_data_class_keys.kt:90:35
-	var _t39 []rt.Entry[*rt.Pair[int, int], rune]
+	result_14 := slices.Clone(_t20)
 //line map_data_class_keys.kt:90:35
-	{
+	slices.SortStableFunc(result_14, func(a rt.Entry[*rt.Pair[int, int], rune], b rt.Entry[*rt.Pair[int, int], rune]) int {
 //line map_data_class_keys.kt:90:35
-		result := slices.Clone(_t38)
+		x := a.Key.First*10 + a.Key.Second
 //line map_data_class_keys.kt:90:35
-		slices.SortStableFunc(result, func(a rt.Entry[*rt.Pair[int, int], rune], b rt.Entry[*rt.Pair[int, int], rune]) int {
+		y := b.Key.First*10 + b.Key.Second
 //line map_data_class_keys.kt:90:35
-			x := a.Key.First*10 + a.Key.Second
+		var _t1 int
 //line map_data_class_keys.kt:90:35
-			y := b.Key.First*10 + b.Key.Second
+		if x < y {
 //line map_data_class_keys.kt:90:35
-			var _t1 int
+			_t1 = -1
+		} else if x > y {
 //line map_data_class_keys.kt:90:35
-			if x < y {
+			_t1 = 1
+		} else {
 //line map_data_class_keys.kt:90:35
-				_t1 = -1
-			} else if x > y {
+			_t1 = 0
+		}
 //line map_data_class_keys.kt:90:35
-				_t1 = 1
-			} else {
+		return _t1
+	})
 //line map_data_class_keys.kt:90:35
-				_t1 = 0
-			}
-//line map_data_class_keys.kt:90:35
-			return _t1
-		})
-//line map_data_class_keys.kt:90:35
-		_t39 = result
-	}
+	_t21 := result_14
 //line map_data_class_keys.kt:90:5
-	for _, _t41 := range _t39 {
+	for _, _t22 := range _t21 {
 //line map_data_class_keys.kt:90:11
-		p := _t41.Key
+		p := _t22.Key
 //line map_data_class_keys.kt:90:14
-		c := _t41.Value
+		c := _t22.Value
 //line map_data_class_keys.kt:90:83
 		fmt.Println(strconv.Itoa(p.First) + "," + strconv.Itoa(p.Second) + "=" + string(c))
 	}
@@ -804,21 +698,14 @@ func main() {
 	triples := map[rt.TripleKey[int, string, bool]]struct{}{rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {}, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 1, Second: "a", Third: true}): {}, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true}): {}}
 	fmt.Println(len(triples))
 	fmt.Println(rt.HasKey(triples, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true})))
-	_t42 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
+	_t23 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
 //line map_data_class_keys.kt:97:44
-	var _t43 map[rt.PairKey[int, int]]struct{}
+	result_15 := map[rt.PairKey[int, int]]struct{}{}
 //line map_data_class_keys.kt:97:44
-	{
+	for _, element := range _t23 {
 //line map_data_class_keys.kt:97:44
-		result := map[rt.PairKey[int, int]]struct{}{}
-//line map_data_class_keys.kt:97:44
-		for _, element := range _t42 {
-//line map_data_class_keys.kt:97:44
-			result[rt.KeyOfPair(element)] = struct{}{}
-		}
-//line map_data_class_keys.kt:97:44
-		_t43 = result
+		result_15[rt.KeyOfPair(element)] = struct{}{}
 	}
 //line map_data_class_keys.kt:97:5
-	fmt.Println(len(_t43))
+	fmt.Println(len(result_15))
 }

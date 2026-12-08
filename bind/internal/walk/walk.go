@@ -18,6 +18,7 @@ import (
 // Package builds the schema-v1 description of the exported API of pkg.
 func Package(pkg *packages.Package) *model.Package {
 	w := &walker{pkg: pkg.Types, docs: collectDocs(pkg)}
+	w.uses = constUses(pkg)
 	out := &model.Package{
 		SchemaVersion: model.SchemaVersion,
 		Path:          pkg.PkgPath,
@@ -44,7 +45,7 @@ func Package(pkg *packages.Package) *model.Package {
 			out.Funcs = append(out.Funcs, w.funcDecl(o))
 		case *types.Const:
 			out.Values = append(out.Values, model.Value{
-				Name: name, Kind: "const", Type: w.ref(o.Type()),
+				Name: name, Kind: "const", Type: w.constType(o),
 				ConstValue: o.Val().ExactString(), Doc: w.docs[name],
 			})
 		case *types.Var:
@@ -60,6 +61,60 @@ func Package(pkg *packages.Package) *model.Package {
 type walker struct {
 	pkg  *types.Package
 	docs map[string]string
+	// uses: the type that the declaring package gives an untyped integer constant where it
+	// uses it (P-131, Q429); a constant whose uses disagree has no entry.
+	uses map[*types.Const]types.Type
+}
+
+// constUses finds, for every untyped integer constant of pkg that the package itself uses,
+// the one sized integer type (`uint16`, `uint8`, ...) that all its uses convert it to.
+// Go gives an untyped constant the type of the context it is used in, so a stub that types
+// `tls.VersionTLS13` as `int` cannot be assigned to `Config.MinVersion uint16`; the type the
+// package itself converts it to is the best mechanical guess for the context it is made for.
+// A use as `int` (or untyped, or in a named type context) cancels the guess.
+func constUses(pkg *packages.Package) map[*types.Const]types.Type {
+	info := pkg.TypesInfo
+	if info == nil {
+		return nil
+	}
+	found := map[*types.Const]types.Type{}
+	bad := map[*types.Const]bool{}
+	for id, obj := range info.Uses {
+		c, ok := obj.(*types.Const)
+		if !ok || c.Pkg() != pkg.Types || !c.Exported() {
+			continue
+		}
+		b, ok := c.Type().(*types.Basic)
+		if !ok || b.Kind() != types.UntypedInt {
+			continue
+		}
+		tv, ok := info.Types[id]
+		if !ok {
+			continue
+		}
+		t, ok := tv.Type.(*types.Basic)
+		if !ok || t.Info()&types.IsInteger == 0 || t.Info()&types.IsUntyped != 0 || t.Kind() == types.Int || t.Kind() == types.Int32 {
+			bad[c] = true
+			continue
+		}
+		if prev, seen := found[c]; seen && prev != tv.Type {
+			bad[c] = true
+		}
+		found[c] = tv.Type
+	}
+	for c := range bad {
+		delete(found, c)
+	}
+	return found
+}
+
+// constType is the type of an exported constant: the declared one, or for an untyped integer
+// constant the sized integer type its package uses it as (see [constUses]).
+func (w *walker) constType(o *types.Const) model.TypeRef {
+	if t, ok := w.uses[o]; ok {
+		return w.ref(t)
+	}
+	return w.ref(o.Type())
 }
 
 func (w *walker) typeDecl(o *types.TypeName) model.Type {

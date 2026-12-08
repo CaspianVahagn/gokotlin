@@ -443,28 +443,21 @@ func main() {
 //line generics.kt:144:29
 	_t1 := ListOfTwo(1, 2)
 //line generics.kt:144:29
-	var _t2 string
+	result := ""
 //line generics.kt:144:29
-	{
+	_t2 := len(_t1)
 //line generics.kt:144:29
-		result := ""
+	for i := 0; i < _t2; i++ {
 //line generics.kt:144:29
-		_t3 := len(_t1)
+		if i > 0 {
 //line generics.kt:144:29
-		for i := 0; i < _t3; i++ {
-//line generics.kt:144:29
-			if i > 0 {
-//line generics.kt:144:29
-				result += ","
-			}
-//line generics.kt:144:29
-			result += strconv.Itoa(_t1[i])
+			result += ","
 		}
 //line generics.kt:144:29
-		_t2 = result
+		result += strconv.Itoa(_t1[i])
 	}
 //line generics.kt:144:5
-	fmt.Println(_t2)
+	fmt.Println(result)
 	fmt.Println(len(ListOfTwo[any](1, "z")))
 //line generics.kt:147:5
 	fmt.Println(Max(3, 9))
@@ -477,56 +470,42 @@ func main() {
 	fmt.Println(rt.FormatDouble(Biggest([]Shape{NewCircle(1.0), NewSquare(3.0)}).Area()))
 //line generics.kt:156:5
 	c := NewCounter(0)
-	_t4 := Drain[int](c, 3)
+	_t3 := Drain[int](c, 3)
 //line generics.kt:157:25
-	var _t5 string
+	result_1 := ""
 //line generics.kt:157:25
-	{
+	_t4 := len(_t3)
 //line generics.kt:157:25
-		result := ""
+	for i := 0; i < _t4; i++ {
 //line generics.kt:157:25
-		_t6 := len(_t4)
+		if i > 0 {
 //line generics.kt:157:25
-		for i := 0; i < _t6; i++ {
-//line generics.kt:157:25
-			if i > 0 {
-//line generics.kt:157:25
-				result += ","
-			}
-//line generics.kt:157:25
-			result += strconv.Itoa(_t4[i])
+			result_1 += ","
 		}
 //line generics.kt:157:25
-		_t5 = result
+		result_1 += strconv.Itoa(_t3[i])
 	}
 //line generics.kt:157:5
-	fmt.Println(_t5)
+	fmt.Println(result_1)
 	fmt.Println(c.Label())
 	r := NewRepeat("z")
-	_t7 := Drain[string](r, 2)
+	_t5 := Drain[string](r, 2)
 //line generics.kt:160:25
-	var _t8 string
+	result_2 := ""
 //line generics.kt:160:25
-	{
+	_t6 := len(_t5)
 //line generics.kt:160:25
-		result := ""
+	for i := 0; i < _t6; i++ {
 //line generics.kt:160:25
-		_t9 := len(_t7)
+		if i > 0 {
 //line generics.kt:160:25
-		for i := 0; i < _t9; i++ {
-//line generics.kt:160:25
-			if i > 0 {
-//line generics.kt:160:25
-				result += ","
-			}
-//line generics.kt:160:25
-			result += _t7[i]
+			result_2 += ","
 		}
 //line generics.kt:160:25
-		_t8 = result
+		result_2 += _t5[i]
 	}
 //line generics.kt:160:5
-	fmt.Println(_t8)
+	fmt.Println(result_2)
 	fmt.Println(r.Label())
 	var src Source[int] = NewCounter(10)
 	fmt.Println(src.Next())

@@ -102,47 +102,40 @@ func ReduceEmpty() {
 //line try_stdlib.kt:31:5
 		defer func() {
 //line try_stdlib.kt:31:5
-			if _t6 := recover(); _t6 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line try_stdlib.kt:31:5
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.UnsupportedOperationException:
 //line try_stdlib.kt:34:9
 					fmt.Println("unsupported " + rt.Str(e.Message()))
 				default:
 //line try_stdlib.kt:31:5
-					panic(_t6)
+					panic(_t5)
 				}
 			}
 //line try_stdlib.kt:31:5
 		}()
 		_t1 := []int{}
 //line try_stdlib.kt:32:31
-		var _t2 int
+		if len(_t1) == 0 {
 //line try_stdlib.kt:32:31
-		{
+			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
+		}
 //line try_stdlib.kt:32:31
-			if len(_t1) == 0 {
+		accumulator := _t1[0]
 //line try_stdlib.kt:32:31
-				panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
-			}
+		_t2 := len(_t1)
 //line try_stdlib.kt:32:31
-			accumulator := _t1[0]
+		for i := 1; i < _t2; i++ {
 //line try_stdlib.kt:32:31
-			_t3 := len(_t1)
+			_t3 := accumulator
 //line try_stdlib.kt:32:31
-			for i := 1; i < _t3; i++ {
+			_t4 := _t1[i]
 //line try_stdlib.kt:32:31
-				_t4 := accumulator
-//line try_stdlib.kt:32:31
-				_t5 := _t1[i]
-//line try_stdlib.kt:32:31
-				accumulator = _t4 + _t5
-			}
-//line try_stdlib.kt:32:31
-			_t2 = accumulator
+			accumulator = _t3 + _t4
 		}
 //line try_stdlib.kt:32:9
-		fmt.Println(_t2)
+		fmt.Println(accumulator)
 //line try_stdlib.kt:31:5
 	}()
 }

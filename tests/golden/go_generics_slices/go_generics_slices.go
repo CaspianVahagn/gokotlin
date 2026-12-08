@@ -53,19 +53,12 @@ func main() {
 		return it.Name == "Ann"
 	}))
 //line go_generics_slices.kt:19:29
-	var _t1 []string
+	result := make([]string, 0, len(people))
 //line go_generics_slices.kt:19:29
-	{
+	for _, it := range people {
 //line go_generics_slices.kt:19:29
-		result := make([]string, 0, len(people))
-//line go_generics_slices.kt:19:29
-		for _, it := range people {
-//line go_generics_slices.kt:19:29
-			result = append(result, it.Name)
-		}
-//line go_generics_slices.kt:19:29
-		_t1 = result
+		result = append(result, it.Name)
 	}
 //line go_generics_slices.kt:19:5
-	fmt.Println(slices.Contains[[]string, string](_t1, "Bob"))
+	fmt.Println(slices.Contains[[]string, string](result, "Bob"))
 }

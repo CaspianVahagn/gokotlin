@@ -96,28 +96,21 @@ func AsShapes(cs []*Circle) []Shape {
 //line generics_list_widening.kt:32:1
 func Describe(xs []any) string {
 //line generics_list_widening.kt:32:42
-	var _t1 string
+	result := ""
 //line generics_list_widening.kt:32:42
-	{
+	_t1 := len(xs)
 //line generics_list_widening.kt:32:42
-		result := ""
+	for i := 0; i < _t1; i++ {
 //line generics_list_widening.kt:32:42
-		_t2 := len(xs)
+		if i > 0 {
 //line generics_list_widening.kt:32:42
-		for i := 0; i < _t2; i++ {
-//line generics_list_widening.kt:32:42
-			if i > 0 {
-//line generics_list_widening.kt:32:42
-				result += ","
-			}
-//line generics_list_widening.kt:32:42
-			result += rt.ToString(xs[i])
+			result += ","
 		}
 //line generics_list_widening.kt:32:42
-		_t1 = result
+		result += rt.ToString(xs[i])
 	}
 //line generics_list_widening.kt:32:59
-	return _t1
+	return result
 }
 
 //line generics_list_widening.kt:34:1

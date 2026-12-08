@@ -162,6 +162,15 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         }
     }
 
+    private val hoisted = HashSet<String>() // names of the variables that hoisted blocks left in the enclosing scope (P-130)
+
+    private fun claim(v: IrVariable) {
+        val n = v.name.asString()
+        if (n.startsWith("<") || n.startsWith("_t")) return
+        if (n in hoisted || n in userNames) v.name = Name.identifier(fresh(n))
+        hoisted += v.name.asString()
+    }
+
     private val allNames = HashSet<String>()
     private fun fresh(base: String): String {
         if (allNames.isEmpty()) {
@@ -316,6 +325,18 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             val v = stmts[i] as? IrVariable
             val init = v?.initializer
             if (v == null || init == null || v.isVar || !(inlinedParam(v) || eligible(v))) { i++; continue }
+            // P-130: an argument that is an inlined block whose value is a read of a `val` it declares (`xs.filter { }.map { }`: the receiver of `map`) is that block's statements
+            // in place, and the `val` is the argument: no temporary for a value that already has a name
+            val spliced = hoistedValue(init)
+            if (spliced != null) {
+                val (hoist, value) = spliced
+                stmts.removeAt(i)
+                stmts.addAll(i, hoist)
+                i += hoist.size
+                val read = IrGetValueImpl(init.startOffset, init.endOffset, value.type, value.symbol, null)
+                for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, read), null) as IrStatement
+                continue
+            }
             val rest = stmts.subList(i + 1, stmts.size)
             val reads = countReads(rest, v.symbol)
             val trivial = init is IrConst || init is IrGetObjectValue ||
@@ -352,6 +373,23 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 else -> i++
             }
         }
+    }
+
+    /**
+     * The statements and the value of [e] when it is a block (origin `null`, or the argument container of the inliner) that ends in a read of a `val` that it declares
+     * (an inlined `xs.filter { }`, nested containers included), else null (P-130). The statements are the block's up to the value.
+     */
+    private fun hoistedValue(e: IrExpression): Pair<List<IrStatement>, IrGetValue>? {
+        fun flat(x: IrExpression): Pair<List<IrStatement>, IrExpression>? {
+            if (x !is IrBlock || (x.origin != null && x.origin != IrStatementOrigin.INLINE_ARGS_CONTAINER) || x.statements.isEmpty()) return null
+            val last = x.statements.last() as? IrExpression ?: return null
+            val inner = flat(last)
+            return if (inner == null) x.statements.dropLast(1) to last else x.statements.dropLast(1) + inner.first to inner.second
+        }
+        val (stmts, v) = flat(e) ?: return null
+        val read = v as? IrGetValue ?: return null
+        val local = read.symbol.owner as? IrVariable ?: return null
+        return if (!local.isVar && stmts.any { it === local }) stmts to read else null
     }
 
     private class Replace(val symbol: IrValueSymbol, val by: IrExpression) : IrElementTransformerVoid() {
@@ -453,6 +491,16 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         if (only != null && body.last() === only && !(wantValue && hasDecls)) {
             body.removeAt(body.size - 1)
             if (wantValue) body += only.value else effect(body, only.value)
+            return IrBlockImpl(s, e, plainType, null, body)
+        }
+
+        // P-130: a value-wanted block that ends in `return v` and has no other exit hoists its declarations into the enclosing statement list (the lowering to statements puts
+        // them before the statement that uses the value): `xs.map { }` is `result := ...; for ... { }` and the value is `result`, not `var _t T; { ...; _t = result }; _t`.
+        // A name that a user variable or an earlier hoisted block has is renamed, so the declarations of siblings do not meet.
+        if (only != null && body.last() === only && wantValue && hasDecls) {
+            body.removeAt(body.size - 1)
+            for (st in body) if (st is IrVariable) claim(st)
+            body += only.value
             return IrBlockImpl(s, e, plainType, null, body)
         }
 

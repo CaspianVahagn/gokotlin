@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -162,21 +163,16 @@ func Mapped(xs []int) []int {
 //line nullable_collections_more.kt:18:46
 		_t3 := _t1
 //line nullable_collections_more.kt:18:46
-		var _t4 []int
+		result := &[]int{}
 //line nullable_collections_more.kt:18:46
-		{
+		*result = slices.Grow(*result, len(_t3))
 //line nullable_collections_more.kt:18:46
-			result := make([]int, 0, len(_t3))
+		for _, it := range _t3 {
 //line nullable_collections_more.kt:18:46
-			for _, it := range _t3 {
-//line nullable_collections_more.kt:18:46
-				result = append(result, it*2)
-			}
-//line nullable_collections_more.kt:18:46
-			_t4 = result
+			*result = append(*result, it*2)
 		}
 //line nullable_collections_more.kt:18:46
-		_t2 = _t4
+		_t2 = *result
 	}
 //line nullable_collections_more.kt:18:60
 	return _t2

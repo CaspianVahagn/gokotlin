@@ -444,21 +444,14 @@ func (d *Dog) Sound() string {
 //line export_types.kt:82:1
 func Total(xs *[]int) int {
 	*xs = append(*xs, 100)
-	var _t1 int
+	total := 0
 //line export_types.kt:84:15
-	{
+	for _, element := range *xs {
 //line export_types.kt:84:15
-		total := 0
-//line export_types.kt:84:15
-		for _, element := range *xs {
-//line export_types.kt:84:15
-			total += element
-		}
-//line export_types.kt:84:15
-		_t1 = total
+		total += element
 	}
 //line export_types.kt:84:5
-	return _t1
+	return total
 }
 
 //line export_types.kt:87:1
@@ -504,21 +497,14 @@ func CountWords(words []string) map[string]int {
 //line export_types.kt:101:1
 func DistinctOf(xs []int) map[int]struct{} {
 //line export_types.kt:101:46
-	var _t1 map[int]struct{}
+	result := map[int]struct{}{}
 //line export_types.kt:101:46
-	{
+	for _, element := range xs {
 //line export_types.kt:101:46
-		result := map[int]struct{}{}
-//line export_types.kt:101:46
-		for _, element := range xs {
-//line export_types.kt:101:46
-			result[element] = struct{}{}
-		}
-//line export_types.kt:101:46
-		_t1 = result
+		result[element] = struct{}{}
 	}
 //line export_types.kt:101:53
-	return _t1
+	return result
 }
 
 //line export_types.kt:103:1

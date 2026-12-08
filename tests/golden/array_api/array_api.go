@@ -43,53 +43,32 @@ func (i *Item) String() string {
 func main() {
 //line array_api.kt:8:1
 	defer rt.Uncaught()
-	var _t1 []int
+	result := make([]int, 5)
 //line array_api.kt:9:19
-	{
+	for it := 0; it < 5; it++ {
 //line array_api.kt:9:19
-		result := make([]int, 5)
-//line array_api.kt:9:19
-		for it := 0; it < 5; it++ {
-//line array_api.kt:9:19
-			result[it] = it * it
-		}
-//line array_api.kt:9:19
-		_t1 = result
+		result[it] = it * it
 	}
 //line array_api.kt:9:5
-	squares := _t1
+	squares := result
 	fmt.Println(rt.ToString(squares))
-	var _t2 []string
+	result_1 := make([]string, 3)
 //line array_api.kt:11:17
-	{
+	for i := 0; i < 3; i++ {
 //line array_api.kt:11:17
-		result := make([]string, 3)
-//line array_api.kt:11:17
-		for i := 0; i < 3; i++ {
-//line array_api.kt:11:17
-			result[i] = "n" + strconv.Itoa(i)
-		}
-//line array_api.kt:11:17
-		_t2 = result
+		result_1[i] = "n" + strconv.Itoa(i)
 	}
 //line array_api.kt:11:5
-	names := _t2
+	names := result_1
 	fmt.Println(rt.ToString(names))
-	var _t3 []bool
+	result_2 := make([]bool, 3)
 //line array_api.kt:13:17
-	{
+	for it := 0; it < 3; it++ {
 //line array_api.kt:13:17
-		result := make([]bool, 3)
-//line array_api.kt:13:17
-		for it := 0; it < 3; it++ {
-//line array_api.kt:13:17
-			result[it] = it%2 == 0
-		}
-//line array_api.kt:13:17
-		_t3 = result
+		result_2[it] = it%2 == 0
 	}
 //line array_api.kt:13:5
-	flags := _t3
+	flags := result_2
 	fmt.Println(rt.ToString(flags))
 //line array_api.kt:16:5
 	copy_ := slices.Clone(squares)

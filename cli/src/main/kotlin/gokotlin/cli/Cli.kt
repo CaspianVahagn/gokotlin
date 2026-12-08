@@ -54,10 +54,25 @@ object Cli {
     private fun tags(p: Parsed): List<String>? = p.last("--tags")?.let { v -> try { Gokt.parseTags(v, "--tags") } catch (e: ProjectException) { throw UsageError(e.message ?: "bad --tags") } }
 
     /**
+     * `--verbose` (P-132, Q423) is `GOKT_VERBOSE=1`: it is taken from anywhere before a `--` and the environment gets the variable. Returns the arguments without it and the environment.
+     * The native `gokt` does the same before it starts this CLI.
+     */
+    fun withVerbose(args: List<String>, env: Map<String, String>): Pair<List<String>, Map<String, String>> {
+        val dashes = args.indexOf("--").let { if (it < 0) args.size else it }
+        if ("--verbose" !in args.take(dashes)) return Pair(args, env)
+        return Pair(args.take(dashes).filter { it != "--verbose" } + args.drop(dashes), env + ("GOKT_VERBOSE" to "1"))
+    }
+
+    /**
      * Runs `gokt` with [args] in [cwd]: messages to [out], problems to [err]; the program of `run` writes to [programOut] (null: this process' stdout). Returns the exit code
      * (0 ok, 1 project or compile error, 2 usage or internal error; `run` and `debug` return the one of the program).
      */
     fun execute(args: List<String>, cwd: Path = Path.of("").toAbsolutePath(), out: PrintStream = System.out, err: PrintStream = System.err, programOut: OutputStream? = null, env: Map<String, String> = System.getenv()): Int {
+        val (rest, verboseEnv) = withVerbose(args, env)
+        return dispatch(rest, cwd, out, err, programOut, verboseEnv)
+    }
+
+    private fun dispatch(args: List<String>, cwd: Path, out: PrintStream, err: PrintStream, programOut: OutputStream?, env: Map<String, String>): Int {
         val first = args.firstOrNull()
         if (first == null) { err.print(CommandTable.usage()); return 2 }
         if (first == "--help" || first == "-h" || first == "help") { out.print(CommandTable.usage()); return 0 }

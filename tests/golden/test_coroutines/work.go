@@ -14,24 +14,17 @@ func SumAsync(ctx context.Context, values []int) int {
 //line work.kt:9:2
 	return rt.CoroutineScope(ctx, func(ctx context.Context, this *rt.Scope) int {
 //line work.kt:5:24
-		var _t1 []*rt.Deferred[int]
+		result := make([]*rt.Deferred[int], 0, len(values))
 //line work.kt:5:24
-		{
+		for _, v := range values {
 //line work.kt:5:24
-			result := make([]*rt.Deferred[int], 0, len(values))
-//line work.kt:5:24
-			for _, v := range values {
-//line work.kt:5:24
-				result = append(result, rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
+			result = append(result, rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) int {
 //line work.kt:5:48
-					return v * 2
-				}))
-			}
-//line work.kt:5:24
-			_t1 = result
+				return v * 2
+			}))
 		}
 //line work.kt:5:5
-		parts := _t1
+		parts := result
 		total := 0
 		for _, p := range parts {
 //line work.kt:7:22

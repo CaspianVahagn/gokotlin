@@ -140,6 +140,7 @@ object CommandTable {
     val globalFlags: List<Flag> = listOf(
         Flag("--help", null, "print this text (also `gokt <command> --help`) and exit 0"),
         Flag("--version", null, "print the gokt version and the Kotlin version it embeds, and exit 0"),
+        Flag("--verbose", null, "show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1"),
     )
 
     val exitCodes: List<Pair<Int, String>> = listOf(
@@ -176,7 +177,7 @@ object CommandTable {
         appendLine(c.summary)
         appendLine()
         appendLine("options:")
-        val all = c.flags + globalFlags.take(1)
+        val all = c.flags + globalFlags.filter { it.name != "--version" }
         val width = all.maxOf { flagText(it).length }
         for (f in all) appendLine("  ${flagText(f).padEnd(width)}  ${f.help}")
         if (c.passthrough) appendLine("  ${"--".padEnd(width)}  the arguments after -- go to the program")
