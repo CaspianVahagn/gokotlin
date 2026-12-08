@@ -1,0 +1,1 @@
+go_build_constraint_unsupported.kt:1:1: error: @GoBuild("cgo &&"): the constraint ends where a tag is expected

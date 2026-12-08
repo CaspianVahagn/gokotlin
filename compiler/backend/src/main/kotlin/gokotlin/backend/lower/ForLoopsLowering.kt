@@ -67,6 +67,36 @@ class ForLoopsLowering : GoktLowering {
             try { return super.visitFunction(declaration) } finally { fn = saved }
         }
 
+        /** P-123: `progressionCount(a..b)` of the stdlib's range functions is the element count of the range written at the call: a constant, or `rangeLen(first, last, step)`. */
+        override fun visitCall(expression: IrCall): IrExpression {
+            val callee = expression.symbol.owner
+            if (callee.name.asString() != "progressionCount" || (callee.parent as? IrFile)?.packageFqName?.asString() != "kotlin.ranges") return super.visitCall(expression)
+            val prog = progression(expression.arguments[0] ?: return expression) ?: return expression // the stdlib's own body: a variable, never emitted
+            val int = ctx.irBuiltIns.intType
+            val at = expression
+            val last = if (!prog.down && prog.exclusive) minusOne(prog.last) else prog.last
+            if (last == null) return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
+            val f = prog.first
+            val ok = (f.type.fq() == "kotlin.Int" || f.type.fq() == "kotlin.Long") && f.type.fq() == last.type.fq()
+            if (!ok) return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, 0)
+            val a = (f as? IrConst)?.value as? Number
+            val b = (last as? IrConst)?.value as? Number
+            if (a != null && b != null) {
+                val s = prog.step
+                val n = if (!prog.down) (if (a.toLong() > b.toLong()) 0L else (b.toLong() - a.toLong()) / s + 1) else (if (a.toLong() < b.toLong()) 0L else (a.toLong() - b.toLong()) / s + 1)
+                return IrConstImpl(at.startOffset, at.endOffset, int, IrConstKind.Int, n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            }
+            val file = callee.parent as IrFile
+            val long = f.type.fq() == "kotlin.Long"
+            val len = file.declarations.filterIsInstance<IrSimpleFunction>().firstOrNull { it.name.asString() == "rangeLen" && (it.parameters[0].type.fq() == "kotlin.Long") == long } ?: return expression
+            val call = IrCallImpl(at.startOffset, at.endOffset, int, len.symbol, 0, null, null)
+            call.arguments[0] = f
+            call.arguments[1] = last
+            val signed = if (prog.down) -prog.step else prog.step
+            call.arguments[2] = if (long) IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Long, signed) else IrConstImpl(at.startOffset, at.endOffset, f.type, IrConstKind.Int, signed.toInt())
+            return call
+        }
+
         override fun visitBlock(expression: IrBlock): IrExpression {
             // inner loops first: the body is rewritten before it is moved
             expression.transformChildrenVoid(this)
@@ -338,6 +368,13 @@ class ForLoopsLowering : GoktLowering {
         }
 
         private fun notSupported(block: IrBlock, source: IrExpression): IrExpression? {
+            val rangeType = source.type.classOrNull?.owner?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.ranges.") && it.endsWith("Progression") || it.endsWith("Range") } == true
+            // P-123: the body of `IntProgression.map { }` of the stdlib loops over its receiver; it is only ever used inlined, where the receiver is the range expression of the call
+            if (rangeType && source is IrGetValue && file.fileEntry.name.startsWith("<stdlib>")) return null
+            if (rangeType && source is IrGetValue) {
+                report(block, "for loop over ${source.type.fq() ?: source.type}: a range kept in a variable (a range is never an object: write the range at the call, `(a..b).map { }`, or use `for (i in a..b)`; P-123)")
+                return null
+            }
             report(block, "for loop over ${source.type.fq() ?: source.type} (supported: ranges `a..b`, `until`, `downTo`, `step`, List / Set / Map / Array / String, `withIndex()`, `indices`, `keys`, `values`)")
             return null
         }

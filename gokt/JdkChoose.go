@@ -122,7 +122,7 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 //line src/main/kotlin/JdkChoose.kt:27:5
 	for _, j := range _t2 {
 //line src/main/kotlin/JdkChoose.kt:27:34
-		lines = append(lines, "JDK "+j.Version+" at "+TildePath(j.Home, userHome)+" ("+j.Source+"): too old, gokotlin needs JDK 25 or newer")
+		lines = append(lines, "JDK "+j.Version+" at "+TildePath(j.Home, userHome)+" ("+j.Source+"): too old, gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer")
 	}
 //line src/main/kotlin/JdkChoose.kt:28:9
 	if len(old) > 6 {
@@ -161,7 +161,7 @@ func installHints() string {
 
 //line src/main/kotlin/JdkChoose.kt:36:9
 func askPath(tui_ *tui.Tui) *JdkInfo {
-	text := tui_.Input("Path to a JDK 25", "", nil, func(this *tui.InputBuilder) {
+	text := tui_.Input("Path to a JDK "+strconv.Itoa(REQUIRED_JAVA), "", nil, func(this *tui.InputBuilder) {
 		this.Placeholder = "/path/to/jdk-25"
 		this.Validate(func(it string) *string {
 			j := ReadJdk(strutil.Trim(it), "entered")
@@ -172,7 +172,7 @@ func askPath(tui_ *tui.Tui) *JdkInfo {
 				_t1 = rt.Ptr("no JDK there: expected bin/java and a release file")
 			} else if !Usable(j) {
 //line src/main/kotlin/JdkChoose.kt:42:34
-				_t1 = rt.Ptr("that is JDK " + strconv.Itoa(j.Major) + ": gokotlin needs JDK 25 or newer")
+				_t1 = rt.Ptr("that is JDK " + strconv.Itoa(j.Major) + ": gokotlin needs JDK " + strconv.Itoa(REQUIRED_JAVA) + " or newer")
 			} else {
 //line src/main/kotlin/JdkChoose.kt:43:18
 				_t1 = nil
@@ -187,7 +187,7 @@ func askPath(tui_ *tui.Tui) *JdkInfo {
 //line src/main/kotlin/JdkChoose.kt:46:12
 	if _t1 == nil {
 //line src/main/kotlin/JdkChoose.kt:46:47
-		panic(NewGoktException(text+" is no JDK 25", 1))
+		panic(NewGoktException(text+" is no JDK "+strconv.Itoa(REQUIRED_JAVA), 1))
 	} else {
 //line src/main/kotlin/JdkChoose.kt:46:12
 		_t2 = _t1
@@ -225,7 +225,7 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 	for {
 		answer := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*JdkPick] {
 //line src/main/kotlin/JdkChoose.kt:68:14
-			return tui.FormBuilder_group(this, "JDK", "gokt needs a JDK 25 to run the compiler", func(_this1 *tui.GroupBuilder) *tui.Answer[*JdkPick] {
+			return tui.FormBuilder_group(this, "JDK", "gokt needs a JDK "+strconv.Itoa(REQUIRED_JAVA)+" to run the compiler", func(_this1 *tui.GroupBuilder) *tui.Answer[*JdkPick] {
 //line src/main/kotlin/JdkChoose.kt:60:17
 				extra := notOffered(candidates, userHome)
 				if len(extra) != 0 {
@@ -235,39 +235,39 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 //line src/main/kotlin/JdkChoose.kt:62:21
 				if len(offered) == 0 {
 //line src/main/kotlin/JdkChoose.kt:62:40
-					_this1.Note("No JDK 25 found", installHints())
+					_this1.Note("No JDK "+strconv.Itoa(REQUIRED_JAVA)+" found", installHints())
 				}
 //line src/main/kotlin/JdkChoose.kt:67:18
 				return tui.GroupBuilder_select(_this1, "Which JDK should gokt use?", "", func(_this2 *tui.SelectBuilder[*JdkPick]) {
 //line src/main/kotlin/JdkChoose.kt:64:21
 					for _, j := range offered {
 //line src/main/kotlin/JdkChoose.kt:64:40
-						_this2.Option(jdkLabel(j, userHome), NewJdkPick(0, j), false)
+						_this2.Option(jdkLabel(j, userHome), NewJdkPick(pICK_FOUND, j), false)
 					}
 //line src/main/kotlin/JdkChoose.kt:65:25
 					if !s.NoDownload {
 //line src/main/kotlin/JdkChoose.kt:65:40
-						_this2.Option("Download Temurin 25 into "+TildePath(s.Home, userHome)+" (about 190 MB)", NewJdkPick(1, nil), len(offered) == 0)
+						_this2.Option("Download Temurin "+strconv.Itoa(REQUIRED_JAVA)+" into "+TildePath(s.Home, userHome)+" (about 190 MB)", NewJdkPick(pICK_DOWNLOAD, nil), len(offered) == 0)
 					}
 //line src/main/kotlin/JdkChoose.kt:66:21
-					_this2.Option("Enter a path", NewJdkPick(2, nil), len(offered) == 0 && s.NoDownload)
+					_this2.Option("Enter a path", NewJdkPick(pICK_PATH, nil), len(offered) == 0 && s.NoDownload)
 				})
 			})
 		})
 		pick := answer.Value
-		if pick.Kind == 0 {
+		if pick.Kind == pICK_FOUND {
 			j := rt.NotNil(pick.Jdk)
 			StoreJdk(s, j.Home)
 			Note("using JDK " + strconv.Itoa(j.Major) + " at " + j.Home + " (chosen, stored in " + ConfigFile(s.Home) + ")")
 			return NewJdkChoice(j.Home, "chosen, stored in "+ConfigFile(s.Home), j.Major)
 		}
-		if pick.Kind == 2 {
+		if pick.Kind == pICK_PATH {
 			j := askPath(tui_)
 			StoreJdk(s, j.Home)
 			Note("using JDK " + strconv.Itoa(j.Major) + " at " + j.Home + " (chosen, stored in " + ConfigFile(s.Home) + ")")
 			return NewJdkChoice(j.Home, "chosen, stored in "+ConfigFile(s.Home), j.Major)
 		}
-		if tui_.Confirm("Download Temurin 25 (about 190 MB) into "+TildePath(s.Home, userHome)+"?", true, nil) {
+		if tui_.Confirm("Download Temurin "+strconv.Itoa(REQUIRED_JAVA)+" (about 190 MB) into "+TildePath(s.Home, userHome)+"?", true, nil) {
 			d := DownloadJdk(s)
 			StoreJdk(s, d.Home)
 			return d
@@ -302,7 +302,7 @@ func JdkLines(candidates []*JdkInfo, used *string, userHome string) []string {
 			_t2 = ""
 		} else {
 //line src/main/kotlin/JdkChoose.kt:101:43
-			_t2 = " - too old, needs JDK 25"
+			_t2 = " - too old, needs JDK " + strconv.Itoa(REQUIRED_JAVA)
 		}
 //line src/main/kotlin/JdkChoose.kt:101:9
 		note := _t2
@@ -330,7 +330,7 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 		j := _t2
 		if !Usable(j) {
 //line src/main/kotlin/JdkChoose.kt:112:25
-			panic(NewGoktException(path+" is JDK "+strconv.Itoa(j.Major)+": gokotlin needs JDK 25 or newer", 1))
+			panic(NewGoktException(path+" is JDK "+strconv.Itoa(j.Major)+": gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", 1))
 		}
 //line src/main/kotlin/JdkChoose.kt:113:9
 		StoreJdk(s, j.Home)
@@ -368,7 +368,7 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	c := r.Choice
 	if c == nil {
 //line src/main/kotlin/JdkChoose.kt:130:20
-		fmt.Println("gokt: no JDK 25 found: the first build downloads Temurin 25 into " + s.Home + " (gokt jdk --choose picks another)")
+		fmt.Println("gokt: no JDK " + strconv.Itoa(REQUIRED_JAVA) + " found: the first build downloads Temurin " + strconv.Itoa(REQUIRED_JAVA) + " into " + s.Home + " (gokt jdk --choose picks another)")
 	} else {
 //line src/main/kotlin/JdkChoose.kt:131:10
 		fmt.Println("gokt: JDK " + strconv.Itoa(c.Major) + " at " + c.Home + " (" + c.Source + ")")

@@ -361,46 +361,48 @@ func ParseTasksText(text string) []*GradleTask {
 //line src/main/kotlin/GradleTasks.kt:104:1
 func TaskFingerprint(root string) string {
 	sb := new(strings.Builder)
-	sb.WriteString("v0.2.0-alpha.8")
+	_t1 := GOKT_VERSION
+//line src/main/kotlin/GradleTasks.kt:106:8
+	sb.WriteString(_t1)
 //line src/main/kotlin/GradleTasks.kt:106:29
 	sb.WriteRune('\n')
 	for _, rel := range []string{"build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle", "gradle.properties", "gradle/wrapper/gradle-wrapper.properties", "gokt.yaml", "go.mod"} {
-		_t1 := rt.ResultOf(os.Stat(filepath.Join(root, rel)))
+		_t2 := rt.ResultOf(os.Stat(filepath.Join(root, rel)))
 //line src/main/kotlin/GradleTasks.kt:108:54
-		var _t2 fs.FileInfo
+		var _t3 fs.FileInfo
 //line src/main/kotlin/GradleTasks.kt:108:54
-		if _t1.IsFailure() {
+		if _t2.IsFailure() {
 //line src/main/kotlin/GradleTasks.kt:108:54
-			_t2 = nil
+			_t3 = nil
 		} else {
 //line src/main/kotlin/GradleTasks.kt:108:54
-			_t2 = _t1.Value()
+			_t3 = _t2.Value()
 		}
 //line src/main/kotlin/GradleTasks.kt:108:20
-		var _t4 fs.FileInfo
+		var _t5 fs.FileInfo
 //line src/main/kotlin/GradleTasks.kt:108:20
-		if _t2 == nil {
+		if _t3 == nil {
 //line src/main/kotlin/GradleTasks.kt:108:69
 			continue
 		} else {
 //line src/main/kotlin/GradleTasks.kt:108:20
-			_t4 = _t2
+			_t5 = _t3
 		}
 //line src/main/kotlin/GradleTasks.kt:108:9
-		info := _t4
+		info := _t5
 		sb.WriteString(rel)
 //line src/main/kotlin/GradleTasks.kt:109:24
 		sb.WriteRune(' ')
 //line src/main/kotlin/GradleTasks.kt:109:55
-		_t5 := strconv.FormatInt(info.Size(), 10)
+		_t6 := strconv.FormatInt(info.Size(), 10)
 //line src/main/kotlin/GradleTasks.kt:109:36
-		sb.WriteString(_t5)
+		sb.WriteString(_t6)
 //line src/main/kotlin/GradleTasks.kt:109:67
 		sb.WriteRune(' ')
 //line src/main/kotlin/GradleTasks.kt:109:112
-		_t6 := strconv.FormatInt(info.ModTime().UnixNano(), 10)
+		_t7 := strconv.FormatInt(info.ModTime().UnixNano(), 10)
 //line src/main/kotlin/GradleTasks.kt:109:79
-		sb.WriteString(_t6)
+		sb.WriteString(_t7)
 //line src/main/kotlin/GradleTasks.kt:109:124
 		sb.WriteRune('\n')
 	}

@@ -239,7 +239,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 .distinct().filter { p -> named.none { it.path == p } }.map { GoImport(it, "_") }
             val all = (named + blank).sortedWith(compareBy<GoImport>({ if (Imports.isStd(it.path)) 0 else 1 }, { it.path }))
             val isTest = isTestFile(file)
-            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1), test = isTest)
+            // `@file:GoBuild("expr")` (P-126, ADR-0042): `//go:build expr` before the package clause
+            val build = file.annotations.filter { it.type.classFqName?.asString() == "gokotlin.GoBuild" }.mapNotNull { a ->
+                val expr = (a.arguments.getOrNull(0) as? org.jetbrains.kotlin.ir.expressions.IrConst)?.value as? String
+                when {
+                    expr == null -> { problem(a, "@GoBuild needs a string literal"); null }
+                    else -> BuildConstraint.problem(expr)?.let { problem(a, "@GoBuild(\"$expr\"): $it"); null } ?: expr.trim()
+                }
+            }.let { if (it.size > 1) { problem(file.annotations.first { a -> a.type.classFqName?.asString() == "gokotlin.GoBuild" }, "@GoBuild twice on one file (combine the expressions with &&)"); null } else it.singleOrNull() }
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1), test = isTest, buildConstraint = build)
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -1849,7 +1857,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val body = ArrayList<GoStmt>()
             tryFrames += frame
             try {
-                t.finallyExpression?.let { f -> body += Defer(Call(FuncLit(Signature(), if (finallyJumps) cancelingFinally(f, p) else block(f), p), pos = p), p) }
+                t.finallyExpression?.let { f -> body += if (finallyJumps) Defer(Call(FuncLit(Signature(), cancelingFinally(f, p), p), pos = p), p) else deferFinally(f, p) }
                 if (t.catches.isNotEmpty()) body += Defer(Call(FuncLit(Signature(), Block(listOf(catchHandler(t, rt) ?: return), p), p), pos = p), p)
                 body += block(t.tryResult).stmts
                 dropTrailingReturn(body) // the closure ends here anyway
@@ -1872,6 +1880,18 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // a try that always throws ends no function for Go: nothing follows it
             if (nothing && keys.isEmpty()) out += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(rt, "Unreachable"), emptyList(), pos = p)), pos = p), p)
+        }
+
+        /**
+         * The `finally` block [f] as a `defer`: a block of one call without arguments on a temporary (`_t1.Unlock()`) is `defer _t1.Unlock()` (P-125); any other block is the deferred func literal.
+         */
+        private fun deferFinally(f: IrExpression, p: SourcePos?): GoStmt {
+            val b = block(f)
+            val call = (b.stmts.singleOrNull() as? ExprStmt)?.expr as? Call
+            val fn = call?.fn as? Selector
+            // only a temporary of the lowering or an extension receiver (`_t1`, `this`: never reassigned) is the same value at both times; a user's `var` could change in the try block
+            if (call != null && fn != null && (fn.x as? Ident)?.name?.let { it.startsWith("_t") || it == "this" } == true && call.targs.isEmpty() && call.args.isEmpty()) return Defer(call, p)
+            return Defer(Call(FuncLit(Signature(), b, p), pos = p), p)
         }
 
         /**
@@ -2430,6 +2450,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             else if (expected != null && funcWidens(e.type, expected)) funcWiden(e, expected)
             // a `List<Circle>` where a `List<Shape>` is expected: Go slices are invariant, so a copy into the target element type (Q88, ADR-0021)
             else if (expected != null && listWidens(e.type, expected)) listWiden(e, expected)
+            // a `Map<K, Double>` where a `Map<K, Double?>` is expected: the Go map types differ and a map is not copied implicitly (P-122, Q212)
+            else if (expected != null && mapWidens(e.type, expected)) { unsupported(e, "a map of ${TypeMapper.describe(e.type)} as ${TypeMapper.describe(expected)} (the Go map types differ; copy it with mapValues { })"); null }
             // a list where an `Iterable<T>` value is expected: the slice wrapped in `rt.SliceIterable` (Q124, ADR-0021)
             else if (expected != null && TypeMapper.isIterable(expected) && (TypeMapper.isSliceViewOrNullable(e.type) || TypeMapper.isMutableListOrNullable(e.type))) iterableOf(e, expected)
             else if (expected != null && TypeMapper.isSliceViewOrNullable(expected) && TypeMapper.isMutableList(e.type)) listValue(e)
@@ -2461,6 +2483,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
                 (TypeMapper.isInterface(to) || TypeMapper.isAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
                     Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)
+                listWidens(from, to) && !TypeMapper.isMutableListOrNullable(from) && valueToPtrList(from, to) -> Call(rtq("PtrList"), listOf(g), pos = p)
                 listWidens(from, to) && !TypeMapper.isMutableListOrNullable(from) -> Call(rtq("WidenList"), listOf(g), targs = listOfNotNull(listElem(to)?.let { TypeMapper.map(it) }), pos = p)
                 else -> g
             }
@@ -2525,6 +2548,22 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return ga != gb
         }
 
+        /** True when the map [from] is used as a map type [to] whose Go map type differs (`map[string]float64` as `map[string]*float64`). */
+        private fun mapWidens(from: IrType, to: IrType): Boolean {
+            val fq = { t: IrType -> TypeMapper.fqName(t)?.removePrefix("kotlin.collections.")?.takeIf { it == "Map" || it == "MutableMap" } }
+            if (fq(from) == null || fq(to) == null || mentionsTypeParam(from) || mentionsTypeParam(to)) return false
+            val a = TypeMapper.map(from) ?: return false
+            val b = TypeMapper.map(to) ?: return false
+            return a != b
+        }
+
+        /** True when the list [from] of `T` is used as a list of `T?` where Go's `T?` is a pointer (`[]float64` as `[]*float64`): `rt.PtrList` (P-122, Q478). */
+        private fun valueToPtrList(from: IrType, to: IrType): Boolean {
+            val a = listElem(from) ?: return false
+            val b = listElem(to) ?: return false
+            return !a.isMarkedNullable() && b.isMarkedNullable() && a == b.makeNotNull() && TypeMapper.map(b) is GoType.Pointer && TypeMapper.map(a) !is GoType.Pointer
+        }
+
         /**
          * `rt.WidenList[Shape](cs)`: the list [e] as a slice of the wider element type of [expected] (Q88, ADR-0021). Kotlin's `List<out E>` is covariant, a Go slice is not,
          * so this is a copy; a later change of a `MutableList` that [e] was taken from is not seen by it.
@@ -2533,6 +2572,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val from = listElem(e.type)!!
             val to = listElem(expected)!!
             if (TypeMapper.isBoxed(from) || TypeMapper.isTuple(from)) { unsupported(e, "a list of ${TypeMapper.describe(from)} as ${TypeMapper.describe(expected)} (copy it with map { })"); return null }
+            val ptr = valueToPtrList(e.type, expected)
             val target = goType(e, to) ?: return null
             // P-119 (Q470): the elements of a list that goes where Go has a slice of an empty interface are the values that Go code sends: `listOf(key, tick)` is the literal of them
             if (TypeMapper.isGoEmptyInterface(to) && e is IrCall && e.symbol.owner.name.asString() == "listOf") {
@@ -2550,6 +2590,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             } ?: return null
             // P-119 (Q470): a list of Go structs (pointers) as a slice of an empty interface: the values
             val structs = TypeMapper.isGoEmptyInterface(to) && TypeMapper.goClass(from)?.let { c -> structTarget(from) != null && c.declarations.none { it is IrSimpleFunction && GoStub.of(it)?.recv == "pointer" } } == true
+            if (ptr) return Call(Selector(Ident(imports.use(Templates.RT)), "PtrList"), listOf(src), pos = pos(e))
             return Call(Selector(Ident(imports.use(Templates.RT)), if (structs) "WidenStructList" else "WidenList"), listOf(src), targs = listOf(target), pos = pos(e))
         }
 

@@ -72,8 +72,8 @@ inline fun Context.withValue(key: Any?, value: Any?): Context = contextWithValue
 /** `mu.Lock()`, then [block], then `mu.Unlock()` on every way out (also a thrown exception). */
 inline fun <T> Mutex.withLock(block: () -> T): T {
     lock()
-    try {
-        return block()
+    return try {
+        block()
     } finally {
         unlock()
     }
@@ -82,8 +82,8 @@ inline fun <T> Mutex.withLock(block: () -> T): T {
 /** The write lock of a `sync.RWMutex`: `Lock()` ... `Unlock()`. */
 inline fun <T> RWMutex.withLock(block: () -> T): T {
     lock()
-    try {
-        return block()
+    return try {
+        block()
     } finally {
         unlock()
     }
@@ -92,8 +92,8 @@ inline fun <T> RWMutex.withLock(block: () -> T): T {
 /** The read lock of a `sync.RWMutex`: `RLock()` ... `RUnlock()`. */
 inline fun <T> RWMutex.withRLock(block: () -> T): T {
     rLock()
-    try {
-        return block()
+    return try {
+        block()
     } finally {
         rUnlock()
     }

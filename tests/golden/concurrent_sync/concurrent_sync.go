@@ -32,30 +32,21 @@ func (c *Counter) Inc() int {
 //line concurrent_sync.kt:13:20
 	_t1 := c.mu
 //line concurrent_sync.kt:13:20
+	_t1.Lock()
+//line concurrent_sync.kt:13:20
 	var _t2 int
 //line concurrent_sync.kt:13:20
-	for {
+	func() {
 //line concurrent_sync.kt:13:20
-		_t1.Lock()
-//line concurrent_sync.kt:13:20
-		func() {
-//line concurrent_sync.kt:13:20
-			defer func() {
-//line concurrent_sync.kt:13:20
-				_t1.Unlock()
-//line concurrent_sync.kt:13:20
-			}()
+		defer _t1.Unlock()
 //line concurrent_sync.kt:13:31
-			_t3 := c.n
+		_t3 := c.n
 //line concurrent_sync.kt:13:31
-			c.n = _t3 + 1
+		c.n = _t3 + 1
+//line concurrent_sync.kt:13:31
+		_t2 = _t3
 //line concurrent_sync.kt:13:20
-			_t2 = _t3
-//line concurrent_sync.kt:13:20
-		}()
-//line concurrent_sync.kt:13:20
-		break
-	}
+	}()
 //line concurrent_sync.kt:13:36
 	return _t2
 }
@@ -65,26 +56,17 @@ func (c *Counter) Get() int {
 //line concurrent_sync.kt:15:25
 	_t1 := c.mu
 //line concurrent_sync.kt:15:25
+	_t1.Lock()
+//line concurrent_sync.kt:15:25
 	var _t2 int
 //line concurrent_sync.kt:15:25
-	for {
+	func() {
 //line concurrent_sync.kt:15:25
-		_t1.Lock()
+		defer _t1.Unlock()
+//line concurrent_sync.kt:15:36
+		_t2 = c.n
 //line concurrent_sync.kt:15:25
-		func() {
-//line concurrent_sync.kt:15:25
-			defer func() {
-//line concurrent_sync.kt:15:25
-				_t1.Unlock()
-//line concurrent_sync.kt:15:25
-			}()
-//line concurrent_sync.kt:15:25
-			_t2 = c.n
-//line concurrent_sync.kt:15:25
-		}()
-//line concurrent_sync.kt:15:25
-		break
-	}
+	}()
 //line concurrent_sync.kt:15:39
 	return _t2
 }
@@ -109,32 +91,15 @@ func (r *Registry) Put(name string, v int) {
 //line concurrent_sync.kt:22:40
 	_t1 := r.mu
 //line concurrent_sync.kt:22:40
-	for {
+	_t1.Lock()
 //line concurrent_sync.kt:22:40
-		_t1.Lock()
+	func() {
 //line concurrent_sync.kt:22:40
-		func() {
-//line concurrent_sync.kt:22:40
-			defer func() {
-//line concurrent_sync.kt:22:40
-				_t1.Unlock()
-//line concurrent_sync.kt:22:40
-			}()
-//line concurrent_sync.kt:22:40
-			{
-//line concurrent_sync.kt:22:40
-				{
+		defer _t1.Unlock()
 //line concurrent_sync.kt:22:51
-					r.names[name] = v
-				}
+		r.names[name] = v
 //line concurrent_sync.kt:22:40
-				return
-			}
-//line concurrent_sync.kt:22:40
-		}()
-//line concurrent_sync.kt:22:40
-		break
-	}
+	}()
 }
 
 //line concurrent_sync.kt:24:5
@@ -142,26 +107,17 @@ func (r *Registry) Find(name string) *int {
 //line concurrent_sync.kt:24:39
 	_t1 := r.mu
 //line concurrent_sync.kt:24:39
+	_t1.RLock()
+//line concurrent_sync.kt:24:39
 	var _t2 *int
 //line concurrent_sync.kt:24:39
-	for {
+	func() {
 //line concurrent_sync.kt:24:39
-		_t1.RLock()
+		defer _t1.RUnlock()
+//line concurrent_sync.kt:24:51
+		_t2 = rt.Lookup(r.names, name)
 //line concurrent_sync.kt:24:39
-		func() {
-//line concurrent_sync.kt:24:39
-			defer func() {
-//line concurrent_sync.kt:24:39
-				_t1.RUnlock()
-//line concurrent_sync.kt:24:39
-			}()
-//line concurrent_sync.kt:24:39
-			_t2 = rt.Lookup(r.names, name)
-//line concurrent_sync.kt:24:39
-		}()
-//line concurrent_sync.kt:24:39
-		break
-	}
+	}()
 //line concurrent_sync.kt:24:64
 	return _t2
 }
@@ -215,24 +171,21 @@ func main() {
 			}
 //line concurrent_sync.kt:53:5
 		}()
-		for {
+		mu.Lock()
 //line concurrent_sync.kt:54:12
-			mu.Lock()
+		func() {
 //line concurrent_sync.kt:54:12
-			func() {
+			defer func() {
 //line concurrent_sync.kt:54:12
-				defer func() {
-//line concurrent_sync.kt:54:12
-					mu.Unlock()
-//line concurrent_sync.kt:54:12
-				}()
-//line concurrent_sync.kt:54:23
-				panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
+				mu.Unlock()
 //line concurrent_sync.kt:54:12
 			}()
+//line concurrent_sync.kt:54:23
+			panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
 //line concurrent_sync.kt:54:12
-			panic(rt.Unreachable())
-		}
+		}()
+//line concurrent_sync.kt:54:12
+		panic(rt.Unreachable())
 //line concurrent_sync.kt:53:5
 	}()
 }

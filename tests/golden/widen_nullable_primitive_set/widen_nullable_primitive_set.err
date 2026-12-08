@@ -1,0 +1,1 @@
+widen_nullable_primitive_set.kt:1:10: error: unsupported: set element type kotlin.String?: a nullable key is a Go pointer, which Go compares by address; use an Int, String, Char, Boolean, enum or value class key, a data class of such fields (a key struct), or a field of the class as the key (P-18, ADR-0024)

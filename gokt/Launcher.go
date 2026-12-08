@@ -173,7 +173,7 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 //line src/main/kotlin/Launcher.kt:60:5
 func (l *Launcher) VersionLine() string {
 //line src/main/kotlin/Launcher.kt:60:78
-	return "gokt v0.2.0-alpha.8 (Kotlin 2.4.21)"
+	return "gokt " + GOKT_VERSION + " (Kotlin " + KOTLIN_VERSION + ")"
 }
 
 //line src/main/kotlin/Launcher.kt:62:13
@@ -481,7 +481,7 @@ func (l *Launcher) readinessNote() {
 	}
 //line src/main/kotlin/Launcher.kt:151:9
 	go_ := _t3
-	lines := ReadinessSummary(CheckProject(root, NewReadinessEnv(go_, nil, "v0.2.0-alpha.8")), 3)
+	lines := ReadinessSummary(CheckProject(root, NewReadinessEnv(go_, nil, GOKT_VERSION)), 3)
 	for _, line := range lines {
 //line src/main/kotlin/Launcher.kt:153:29
 		Eprintln(l.tui.Paint(tui.RoleWarning, "gokt: "+line))
@@ -547,7 +547,7 @@ func (l *Launcher) Execute(argv []string) int {
 		}
 //line src/main/kotlin/Launcher.kt:173:13
 		pinned := _t5
-		if pinned != nil && !rt.EqVal(pinned, "v0.2.0-alpha.8") {
+		if pinned != nil && !rt.EqVal(pinned, GOKT_VERSION) {
 //line src/main/kotlin/Launcher.kt:174:59
 			fmt.Println("this project uses gokotlin " + *pinned + " (build.gradle.kts); its commands run that version")
 		}

@@ -192,6 +192,19 @@ func ListOrNil[T any](p *[]T) []T {
 	return *p
 }
 
+// PtrList is the list xs of values as a list of nullable values (`List<Double>` as `List<Double?>`, P-122): every element is the address of a copy.
+// A nil list stays nil.
+func PtrList[T any](xs []T) []*T {
+	if xs == nil {
+		return nil
+	}
+	out := make([]*T, len(xs))
+	for i, x := range xs {
+		out[i] = &x
+	}
+	return out
+}
+
 // WidenList is the list xs as a list of the element type S, a supertype of T (Q88, ADR-0021): Kotlin's List<out E> is covariant, a Go slice is not, so
 // the read-only view is a copy. A nil list stays nil; a nil element (also a typed nil pointer) is the zero S, which is nil for an interface.
 func WidenList[S, T any](xs []T) []S {
@@ -203,4 +216,19 @@ func WidenList[S, T any](xs []T) []S {
 		out[i] = Widen[S](x)
 	}
 	return out
+}
+
+// RangeLen is the number of elements of the progression first, first+step, ... that does not pass last (step < 0 walks down); 0 when it is empty.
+// It is the capacity hint of `(a..b).map { }` (P-123).
+func RangeLen[T ~int | ~int64](first, last, step T) int {
+	if step > 0 {
+		if first > last {
+			return 0
+		}
+		return int((last-first)/step) + 1
+	}
+	if first < last {
+		return 0
+	}
+	return int((first-last)/-step) + 1
 }

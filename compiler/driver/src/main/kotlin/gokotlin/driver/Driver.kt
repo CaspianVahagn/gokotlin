@@ -74,6 +74,30 @@ object Driver {
      * [resources] (P-117, ADR-0041): the directory the patterns of `@GoEmbed` are resolved against; the matched files are copied below the directory of the Go package of the declaration. Null: no resources (a pattern matches nothing).
      */
     fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit)
+        // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
+        val read = BuildTags.read(sources, root)
+        if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
+        if (read.constraints.isEmpty()) return once(sources, null)
+        val selections = BuildTags.selections(sources, read.constraints) ?: return CompileResult(1, listOf("error: the @GoBuild constraints of the project use more than ${BuildTags.MAX_VARIANTS} combinations of tags and platforms; use fewer different tags"), emptyList())
+        val diagnostics = LinkedHashSet<String>()
+        val files = ArrayList<Path>()
+        val emitted = HashSet<String>()
+        var first = true
+        for (sel in selections) {
+            val constrained = sel.filter { it in read.constraints }.map { it.toString() }.filter { it !in emitted }.toSet()
+            val r = once(sel, if (first) null else constrained)
+            if (!r.ok) return CompileResult(r.exitCode, r.diagnostics + "note: while compiling the selection of @GoBuild files: ${BuildTags.describe(sel, read.constraints)}", r.files, r.internalError)
+            diagnostics += r.diagnostics
+            for (f in r.files) if (files.any { it == f }) return CompileResult(1, diagnostics.toList() + "error: two sources produce the same output file '${f.fileName}' (files with different @GoBuild constraints need different names)", files)
+            files += r.files
+            emitted += sel.filter { it in read.constraints }.map { it.toString() }
+            first = false
+        }
+        return CompileResult(0, diagnostics.toList(), files)
+    }
+
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }
@@ -126,6 +150,8 @@ object Driver {
         val written = ArrayList<Path>()
         val gofmt = Gofmt(env = env)
         for ((irFile, goFile) in fe.userFiles.zip(goFiles)) {
+            // a later pass of a @GoBuild project writes only the constrained files that no earlier pass wrote
+            if (emit != null && irFile.fileEntry.name !in emit) continue
             val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
             Files.createDirectories(target.parent)
             val raw = printer.print(goFile)

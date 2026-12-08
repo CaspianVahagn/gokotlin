@@ -45,6 +45,8 @@ data class GoFile(
     override val pos: SourcePos? = null,
     /** True for a test file (P-45): the driver writes it as `<name>_test.go`, which `go test` compiles with the package and `go build` leaves out. */
     val test: Boolean = false,
+    /** A Go build constraint (`@file:GoBuild`, P-126): written as `//go:build <expr>` before the package clause. */
+    val buildConstraint: String? = null,
 ) : GoNode {
     init { GoNames.requireIdentifier(pkg, "package name") }
 }

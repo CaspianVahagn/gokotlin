@@ -921,7 +921,7 @@ func DiscoverJdks(s *Settings, env *JdkEnv) []*JdkInfo {
 //line src/main/kotlin/Jdks.kt:239:1
 func Usable(j *JdkInfo) bool {
 //line src/main/kotlin/Jdks.kt:239:59
-	return j.Major >= 25
+	return j.Major >= REQUIRED_JAVA
 }
 
 type JdkPin struct {
@@ -1227,9 +1227,9 @@ func ResolveJdk(s *Settings, env *JdkEnv) *JdkResolution {
 	gh := s.JavaHome
 	if gh != nil {
 		m := JavaMajor(*gh)
-		if m < 25 {
+		if m < REQUIRED_JAVA {
 //line src/main/kotlin/Jdks.kt:345:52
-			_t1 := "GOKT_JAVA_HOME=" + *gh + " is not a JDK 25 or newer"
+			_t1 := "GOKT_JAVA_HOME=" + *gh + " is not a JDK " + strconv.Itoa(REQUIRED_JAVA) + " or newer"
 //line src/main/kotlin/Jdks.kt:345:112
 			var _t2 string
 //line src/main/kotlin/Jdks.kt:345:116

@@ -109,6 +109,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
 
     private fun file(f: GoFile) {
         w(HEADER); nl(); nl()
+        f.buildConstraint?.let { w("//go:build $it"); nl(); nl() }
         w("package ${f.pkg}"); nl()
         if (f.imports.isNotEmpty()) {
             nl()

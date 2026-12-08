@@ -40,13 +40,13 @@ func Dflt(x int) int {
 func main() {
 //line int64_semantics.kt:13:1
 	defer rt.Uncaught()
-	fmt.Println(2147483648)
-	fmt.Println(2147483647)
-	fmt.Println(1099511627776)
-	fmt.Println(2147483648)
-	fmt.Println(10000000000)
-	fmt.Println(3000000000)
-	fmt.Println("v=2147483648")
+	fmt.Println(K)
+	fmt.Println(K2)
+	fmt.Println(SH)
+	fmt.Println(SH31)
+	fmt.Println(MUL)
+	fmt.Println(LI)
+	fmt.Println(S)
 	a := 2147483647 + 1
 	fmt.Println(a)
 	fmt.Println(1 << 40)

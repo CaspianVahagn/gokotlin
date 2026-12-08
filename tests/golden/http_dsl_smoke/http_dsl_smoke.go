@@ -28,7 +28,7 @@ func main() {
 		_this_server.MaxHeaderBytes = 1 << 20
 		{
 //line http_dsl_smoke.kt:11:9
-			_this_routes := rt.NotNil(http.NewServeMux())
+			_this_routes := http.NewServeMux()
 			_this_routes.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl_smoke.kt:12:44
 				_t1 := "user " + r.PathValue("id")
@@ -77,7 +77,7 @@ func Guarded() *http.Server {
 		_this_server.Addr = ""
 		{
 //line http_dsl_smoke.kt:29:5
-			_this_routes := rt.NotNil(http.NewServeMux())
+			_this_routes := http.NewServeMux()
 //line http_dsl_smoke.kt:29:14
 			_this_routes.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl_smoke.kt:29:39

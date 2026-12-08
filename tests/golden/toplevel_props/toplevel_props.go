@@ -91,9 +91,9 @@ func Bumped() int {
 func main() {
 //line toplevel_props.kt:38:1
 	defer rt.Uncaught()
-	fmt.Println(10)
-	fmt.Println("lbl")
-	fmt.Println(int64(1099511627776))
+	fmt.Println(MAX)
+	fmt.Println(LABEL)
+	fmt.Println(BIG)
 	fmt.Println("0.5")
 	fmt.Println("x")
 	fmt.Println(Greeting)
@@ -113,5 +113,5 @@ func main() {
 	_t1 := Counter
 //line toplevel_props.kt:58:5
 	fmt.Println(_t1 + Bumped())
-	fmt.Println("lbl " + strconv.Itoa(Counter) + " " + strconv.Itoa(Base))
+	fmt.Println(LABEL + " " + strconv.Itoa(Counter) + " " + strconv.Itoa(Base))
 }

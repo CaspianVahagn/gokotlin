@@ -39,7 +39,7 @@ inline fun listenAndServeTLS(addr: String, certFile: String, keyFile: String, co
 
 /** `http.NewServeMux()`, configured by [block] and set as this server's handler. */
 inline fun Server.routes(block: ServeMux.() -> Unit): ServeMux {
-    val mux = newServeMux()!!
+    val mux = newServeMux()
     mux.block()
     handler = mux
     return mux
@@ -82,7 +82,7 @@ inline fun Server.use(noinline mw: (ResponseWriter, Request, Handler) -> Unit) {
 
 /** `http.NewServeMux()` configured by [block] (the overload of the stub's `newServeMux()` by its lambda parameter). */
 inline fun newServeMux(block: ServeMux.() -> Unit): ServeMux {
-    val mux = newServeMux()!!
+    val mux = newServeMux()
     mux.block()
     return mux
 }
@@ -129,5 +129,5 @@ inline fun ResponseWriter.text(body: String, code: Int = 200) {
 inline fun ResponseWriter.json(value: Any?, code: Int = 200) {
     header().set("Content-Type", "application/json")
     writeHeader(code)
-    go.encoding.json.newEncoder(this)!!.encode(value)
+    go.encoding.json.newEncoder(this).encode(value)
 }

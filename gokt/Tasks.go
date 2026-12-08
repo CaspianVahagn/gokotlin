@@ -32,7 +32,7 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 	out := []*Entry{}
 	for _, c := range commands {
 //line src/main/kotlin/Tasks.kt:11:29
-		out = append(out, NewEntry(c.Name, "gokt commands", c.Summary, false))
+		out = append(out, NewEntry(c.Name, cOMMANDS_GROUP, c.Summary, false))
 	}
 //line src/main/kotlin/Tasks.kt:12:38
 	var _t1 []string
@@ -429,16 +429,16 @@ func PaletteLabel(e *Entry, width int) string {
 	}
 //line src/main/kotlin/Tasks.kt:63:5
 	first := strutil.Trim(strings.ReplaceAll(_t4, "\t", " "))
-	if len(first) > 46 {
+	if len(first) > sUMMARY_LENGTH {
 //line src/main/kotlin/Tasks.kt:64:40
-		first = strutil.TrimEnd(first[0:46-3]) + "..."
+		first = strutil.TrimEnd(first[0:sUMMARY_LENGTH-3]) + "..."
 	}
 //line src/main/kotlin/Tasks.kt:65:18
 	var _t5 int
 //line src/main/kotlin/Tasks.kt:65:22
-	if width > 22 {
+	if width > nAME_COLUMN {
 //line src/main/kotlin/Tasks.kt:65:43
-		_t5 = 22
+		_t5 = nAME_COLUMN
 	} else {
 //line src/main/kotlin/Tasks.kt:65:60
 		_t5 = width

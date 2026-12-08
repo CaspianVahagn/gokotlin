@@ -45,6 +45,25 @@ class StdlibExtCheckTest {
             assertTrue(stubs.any { it.toString().contains("gokotlin-ext") }, stubs.toString())
             val r = Driver.compile(listOf(kt), dir.resolve("out_$name"), dir, stubs = stubs)
             assertTrue(r.ok, r.diagnostics.joinToString("\n") + (r.internalError ?: ""))
+            // P-124: a program that imports an extension prints no warning from the shipped source (the stubs are the input, not the user's code)
+            assertEquals(emptyList<String>(), extWarnings(r.diagnostics), "warnings in the shipped extension '$name'")
         }
+    }
+
+    @Test
+    fun `a warning located in an extension file is found, one in a user file is not`() {
+        val diagnostics = listOf(
+            "/w/build/gokt/bindings/gokotlin-ext/http/Http.kt:42:28: warning: Unnecessary non-null assertion (!!) on a non-null receiver of type 'ServeMux'.",
+            "src/main/kotlin/Main.kt:125:27: warning: Unnecessary non-null assertion (!!) on a non-null receiver of type 'Decoder'.",
+            "/w/build/gokt/bindings/gokotlin-ext/http/Http.kt:3:1: error: not a warning",
+        )
+        assertEquals(listOf(diagnostics[0]), extWarnings(diagnostics))
+    }
+
+    /** The warnings of [diagnostics] whose file is a shipped extension source (`<bindings>/gokotlin-ext/<name>/<File>.kt`). */
+    private fun extWarnings(diagnostics: List<String>): List<String> = diagnostics.filter { EXT_WARNING.containsMatchIn(it) }
+
+    private companion object {
+        val EXT_WARNING = Regex("""gokotlin-ext/\S+\.kt:\d+:\d+: warning: """)
     }
 }

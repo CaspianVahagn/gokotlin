@@ -64,6 +64,7 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 | fir2ir | `convertToIrAndActualize`, `Fir2IrActualizedResult`, `Fir2IrConfiguration.forKlibCompilation`, `Fir2IrExtensions.Default`, `Fir2IrVisibilityConverter.Default` | `org.jetbrains.kotlin.fir.pipeline`, `.fir.backend` | bridge |
 | fir2ir | `JsManglerIr`, `IrTypeSystemContextImpl`, `DefaultBuiltIns.Instance` | `org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir`, `.ir.types`, `.builtins` | bridge |
 | inliner | `FunctionInlining`, `InlineFunctionResolver`, `PreSerializationLoweringContext`, `PreSerializationSymbols.Impl`, `BodyLoweringPass` | `org.jetbrains.kotlin.ir.inline`, `.backend.common`, `.backend.common.ir` | backend |
+| fir2ir | `wasInlined` (`IrConst` attribute set by fir2ir's `ConstInliner`) | `org.jetbrains.kotlin.fir.pipeline` | bridge (`ConstReferences`, P-125) |
 | IR | `IrModuleFragment`, `IrBuiltIns`, `dump()`, `KtDiagnosticReporterWithImplicitIrBasedContext` | `org.jetbrains.kotlin.ir.*` | backend / driver (`irDump`) |
 
 ### Rules for the stub stdlib (details in `docs/research/s0-01-builtins.md`)
@@ -108,3 +109,7 @@ spike is deleted (`spikes/`, its Gradle include); nothing else referenced it. `:
 `frontend/ValueClassGuard.kt` (bridge only) reads the FIR of value classes before fir2ir: fir2ir throws the internal error "Value class has no
 representation" on a value class with other than one primary-constructor parameter, so such a class is reported as an unsupported construct
 instead. Its FIR APIs are listed in the table above.
+
+## Added in P-125
+
+`frontend/ConstReferences.kt` (bridge only) uses one more internal: `org.jetbrains.kotlin.fir.pipeline.wasInlined`, the attribute that fir2ir's `ConstInliner` sets on an `IrConst` it made from a read of a `const val` (the constant keeps the offsets of the read). The pass reads the source text at those offsets and, for the plain name of a unique top-level `String` / `Int` / `Long` / `Boolean` const with the same value, puts the read back as the property's getter call, so the Go code says `SCHEMA` instead of repeating the text. It depends on the `ConstInliner` behaviour (the marker, use-site offsets). If a Kotlin bump removes or changes it, the pass is fail-safe: the marker missing (null) or a `LinkageError` / any exception, an unreadable source file, or a name that does not match leaves the constants folded, the same Go with the value inlined; only the goldens `const_reference`, `int_consts`, `int64_semantics` and `toplevel_props` would change.

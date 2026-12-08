@@ -255,7 +255,7 @@ func FindJdk(s *Settings, env *JdkEnv) *JdkChoice {
 
 //line src/main/kotlin/Toolchain.kt:59:1
 func NoJdkMessage() string {
-	return "no JDK 25 found (GOKT_JAVA_HOME, JAVA_HOME, java on PATH) and downloads are off (--no-download / GOKT_NO_DOWNLOAD): install a JDK 25 or unset the option"
+	return "no JDK " + strconv.Itoa(REQUIRED_JAVA) + " found (GOKT_JAVA_HOME, JAVA_HOME, java on PATH) and downloads are off (--no-download / GOKT_NO_DOWNLOAD): install a JDK " + strconv.Itoa(REQUIRED_JAVA) + " or unset the option"
 }
 
 //line src/main/kotlin/Toolchain.kt:66:1
@@ -295,7 +295,7 @@ func DownloadJdk(s *Settings) *JdkChoice {
 //line src/main/kotlin/Toolchain.kt:87:15
 	if _t1 == nil {
 //line src/main/kotlin/Toolchain.kt:87:27
-		_t2 = FirstRedirect("https://api.adoptium.net/v3/binary/latest/25/ga/" + AdoptiumOs() + "/" + AdoptiumArch() + "/jdk/hotspot/normal/eclipse")
+		_t2 = FirstRedirect("https://api.adoptium.net/v3/binary/latest/" + strconv.Itoa(REQUIRED_JAVA) + "/ga/" + AdoptiumOs() + "/" + AdoptiumArch() + "/jdk/hotspot/normal/eclipse")
 	} else {
 //line src/main/kotlin/Toolchain.kt:87:15
 		_t2 = *_t1
@@ -330,8 +330,8 @@ func DownloadJdk(s *Settings) *JdkChoice {
 		}
 //line src/main/kotlin/Toolchain.kt:95:9
 		archive := filepath.Join(work, _t3)
-		Note("downloading Temurin JDK 25")
-		Download(url, archive, rt.Ptr(sums[0]), "Temurin JDK 25")
+		Note("downloading Temurin JDK " + strconv.Itoa(REQUIRED_JAVA))
+		Download(url, archive, rt.Ptr(sums[0]), "Temurin JDK "+strconv.Itoa(REQUIRED_JAVA))
 		unpacked := filepath.Join(work, "unpacked")
 		if VerboseOutput() {
 //line src/main/kotlin/Toolchain.kt:99:30
@@ -361,9 +361,9 @@ func DownloadJdk(s *Settings) *JdkChoice {
 //line src/main/kotlin/Toolchain.kt:110:5
 	home := JdkHomeIn(DownloadedJdk(s))
 	m := JavaMajor(home)
-	if m < 25 {
+	if m < REQUIRED_JAVA {
 //line src/main/kotlin/Toolchain.kt:112:28
-		panic(NewGoktException("the downloaded JDK at "+home+" is not JDK 25 (found "+strconv.Itoa(m)+")", 1))
+		panic(NewGoktException("the downloaded JDK at "+home+" is not JDK "+strconv.Itoa(REQUIRED_JAVA)+" (found "+strconv.Itoa(m)+")", 1))
 	}
 //line src/main/kotlin/Toolchain.kt:113:5
 	return NewJdkChoice(home, "downloaded to "+s.Home, m)
@@ -423,10 +423,10 @@ func MavenBase(s *Settings, repo string) string {
 //line src/main/kotlin/Toolchain.kt:124:16
 	if repo == "jitpack" {
 //line src/main/kotlin/Toolchain.kt:124:35
-		_t4 = "https://jitpack.io"
+		_t4 = JITPACK_URL
 	} else {
 //line src/main/kotlin/Toolchain.kt:124:52
-		_t4 = "https://repo1.maven.org/maven2"
+		_t4 = CENTRAL_URL
 	}
 //line src/main/kotlin/Toolchain.kt:124:5
 	return _t4
@@ -440,7 +440,7 @@ func ArtifactUrl(base string, group string, artifact string, version string, suf
 //line src/main/kotlin/Toolchain.kt:131:1
 func ManifestUrl(s *Settings, version string) string {
 //line src/main/kotlin/Toolchain.kt:131:143
-	return ArtifactUrl(MavenBase(s, "jitpack"), "com.github.CaspianVahagn.gokotlin", "cli", version, "-classpath.jar")
+	return ArtifactUrl(MavenBase(s, "jitpack"), GOKOTLIN_GROUP, "cli", version, "-classpath.jar")
 }
 
 //line src/main/kotlin/Toolchain.kt:134:1

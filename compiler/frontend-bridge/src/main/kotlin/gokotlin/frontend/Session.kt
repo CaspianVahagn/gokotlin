@@ -114,6 +114,7 @@ internal object Pipeline {
 
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
+            ConstReferences.run(userFiles) // P-125: a read of a top-level `const val` is its name again, not the folded value
             return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options))
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e

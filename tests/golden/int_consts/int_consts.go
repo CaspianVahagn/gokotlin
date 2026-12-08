@@ -33,13 +33,13 @@ const GREETING = "max=9223372036854775807"
 func main() {
 //line int_consts.kt:10:1
 	defer rt.Uncaught()
-	fmt.Println(9223372036854775807)
-	fmt.Println(-9223372036854775808)
-	fmt.Println(9223372036854775806)
-	fmt.Println(64)
-	fmt.Println(9223372036854775807 == 9223372036854775807)
-	fmt.Println(int64(12000000000))
-	fmt.Println("max=9223372036854775807")
+	fmt.Println(MAXI)
+	fmt.Println(MINI)
+	fmt.Println(NEXT)
+	fmt.Println(BITS)
+	fmt.Println(ALL == 9223372036854775807)
+	fmt.Println(BIGL)
+	fmt.Println(GREETING)
 	var c int64 = 3000000000
 	fmt.Println(c)
 	fmt.Println(c + 1)

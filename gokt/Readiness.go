@@ -474,17 +474,17 @@ func ReadRtRequire(goMod string) *RtRequire {
 			continue
 		}
 //line src/main/kotlin/Readiness.kt:107:13
-		if tokens[0] == "replace" && len(tokens) >= 2 && tokens[1] == "github.com/CaspianVahagn/gokotlin/rt" {
+		if tokens[0] == "replace" && len(tokens) >= 2 && tokens[1] == RT_MODULE {
 //line src/main/kotlin/Readiness.kt:107:83
 			replaced = true
 		}
 //line src/main/kotlin/Readiness.kt:108:13
-		if tokens[0] == "require" && len(tokens) >= 3 && tokens[1] == "github.com/CaspianVahagn/gokotlin/rt" {
+		if tokens[0] == "require" && len(tokens) >= 3 && tokens[1] == RT_MODULE {
 //line src/main/kotlin/Readiness.kt:108:83
 			version = rt.Ptr(tokens[2])
 		}
 //line src/main/kotlin/Readiness.kt:109:13
-		if tokens[0] == "github.com/CaspianVahagn/gokotlin/rt" && len(tokens) >= 2 {
+		if tokens[0] == RT_MODULE && len(tokens) >= 2 {
 //line src/main/kotlin/Readiness.kt:109:57
 			version = rt.Ptr(tokens[1])
 		}
@@ -862,26 +862,28 @@ func checkRt(root string, expected string, out *[]*Finding) {
 	rt_ := ReadRtRequire(ReadText(goMod))
 	if rt_.Replaced {
 		_t1 := LevelOk
+//line src/main/kotlin/Readiness.kt:224:59
+		_t2 := RT_MODULE
 //line src/main/kotlin/Readiness.kt:224:102
-		_t2 := rt_.Version
+		_t3 := rt_.Version
 //line src/main/kotlin/Readiness.kt:224:102
-		var _t3 string
+		var _t4 string
 //line src/main/kotlin/Readiness.kt:224:102
-		if _t2 == nil {
+		if _t3 == nil {
 //line src/main/kotlin/Readiness.kt:224:116
-			_t3 = "none"
+			_t4 = "none"
 		} else {
 //line src/main/kotlin/Readiness.kt:224:102
-			_t3 = *_t2
+			_t4 = *_t3
 		}
 //line src/main/kotlin/Readiness.kt:224:13
-		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces github.com/CaspianVahagn/gokotlin/rt with a local checkout (version "+_t3+" is not used)", "", nil))
+		*out = append(*out, NewFinding(_t1, "rt", "go.mod replaces "+_t2+" with a local checkout (version "+_t4+" is not used)", "", nil))
 	} else if rt_.Version == nil {
-		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require github.com/CaspianVahagn/gokotlin/rt: generated code imports it", "go get github.com/CaspianVahagn/gokotlin/rt@"+expected, NewFix("rt", "go get github.com/CaspianVahagn/gokotlin/rt@"+expected, expected)))
+		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod does not require "+RT_MODULE+": generated code imports it", "go get "+RT_MODULE+"@"+expected, NewFix("rt", "go get "+RT_MODULE+"@"+expected, expected)))
 	} else if NormalizeVersion(*rt_.Version) != NormalizeVersion(expected) {
-		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod requires github.com/CaspianVahagn/gokotlin/rt "+*rt_.Version+", gokotlin is "+expected, "go get github.com/CaspianVahagn/gokotlin/rt@"+expected, NewFix("rt", "go get github.com/CaspianVahagn/gokotlin/rt@"+expected, expected)))
+		*out = append(*out, NewFinding(LevelWarn, "rt", "go.mod requires "+RT_MODULE+" "+*rt_.Version+", gokotlin is "+expected, "go get "+RT_MODULE+"@"+expected, NewFix("rt", "go get "+RT_MODULE+"@"+expected, expected)))
 	} else {
-		*out = append(*out, NewFinding(LevelOk, "rt", "go.mod requires github.com/CaspianVahagn/gokotlin/rt "+*rt_.Version, "", nil))
+		*out = append(*out, NewFinding(LevelOk, "rt", "go.mod requires "+RT_MODULE+" "+*rt_.Version, "", nil))
 	}
 }
 
@@ -906,7 +908,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 		return launcherVersion
 	}
 	if pinned == nil {
-		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\"io.github.caspianvahagn.gokotlin\") version \"...\"` line", "add `id(\"io.github.caspianvahagn.gokotlin\") version \""+launcherVersion+"\"` to the plugins block", nil))
+		*out = append(*out, NewFinding(LevelWarn, "plugin", "build.gradle.kts has no `id(\""+pLUGIN_ID+"\") version \"...\"` line", "add `id(\""+pLUGIN_ID+"\") version \""+launcherVersion+"\"` to the plugins block", nil))
 		return launcherVersion
 	}
 	c := CompareVersions(*pinned, launcherVersion)
@@ -923,7 +925,7 @@ func checkPlugin(root string, launcherVersion string, out *[]*Finding) string {
 //line src/main/kotlin/Readiness.kt:261:9
 func checkGradle(root string, out *[]*Finding) {
 	if !hasWrapper(root) {
-		*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version 9.5 (or copy it from a gokt init project)", nil))
+		*out = append(*out, NewFinding(LevelWarn, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version "+gRADLE_MAX+" (or copy it from a gokt init project)", nil))
 		return
 	}
 	gradlew := filepath.Join(root, "gradlew")
@@ -932,9 +934,9 @@ func checkGradle(root string, out *[]*Finding) {
 	} else {
 		v := WrapperVersion(root)
 		if v == nil {
-			*out = append(*out, NewFinding(LevelWarn, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version 9.5", nil))
-		} else if MajorOf(*v) < 8 || CompareVersions(*v, "9.5.99") > 0 {
-			*out = append(*out, NewFinding(LevelWarn, "gradle", "wrapper Gradle "+*v+": the Kotlin Gradle plugin of gokotlin supports Gradle 8 to 9.5", "./gradlew wrapper --gradle-version 9.5", nil))
+			*out = append(*out, NewFinding(LevelWarn, "gradle", "gradlew is there but gradle/wrapper/gradle-wrapper.properties has no distributionUrl", "./gradlew wrapper --gradle-version "+gRADLE_MAX, nil))
+		} else if MajorOf(*v) < gRADLE_MIN_MAJOR || CompareVersions(*v, gRADLE_MAX+".99") > 0 {
+			*out = append(*out, NewFinding(LevelWarn, "gradle", "wrapper Gradle "+*v+": the Kotlin Gradle plugin of gokotlin supports Gradle "+strconv.Itoa(gRADLE_MIN_MAJOR)+" to "+gRADLE_MAX, "./gradlew wrapper --gradle-version "+gRADLE_MAX, nil))
 		} else {
 			*out = append(*out, NewFinding(LevelOk, "gradle", "wrapper Gradle "+*v, "", nil))
 		}
@@ -954,7 +956,7 @@ func checkGradle(root string, out *[]*Finding) {
 	on := false
 	for _, raw := range strutil.Lines(text) {
 //line src/main/kotlin/Readiness.kt:282:35
-		if strings.ReplaceAll(strutil.Trim(raw), " ", "") == "org.gradle.configuration-cache=true" {
+		if strings.ReplaceAll(strutil.Trim(raw), " ", "") == cONFIG_CACHE_LINE {
 //line src/main/kotlin/Readiness.kt:282:85
 			on = true
 		}
@@ -965,7 +967,7 @@ func checkGradle(root string, out *[]*Finding) {
 		*out = append(*out, NewFinding(LevelOk, "gradle.properties", "configuration cache is on", "", nil))
 	} else {
 //line src/main/kotlin/Readiness.kt:284:14
-		*out = append(*out, NewFinding(LevelWarn, "gradle.properties", "the configuration cache is not on: Gradle prints a hint on every run", "add org.gradle.configuration-cache=true to gradle.properties", NewFix("gradle-properties", "gradle.properties: org.gradle.configuration-cache=true", props)))
+		*out = append(*out, NewFinding(LevelWarn, "gradle.properties", "the configuration cache is not on: Gradle prints a hint on every run", "add "+cONFIG_CACHE_LINE+" to gradle.properties", NewFix("gradle-properties", "gradle.properties: "+cONFIG_CACHE_LINE, props)))
 	}
 }
 
@@ -980,9 +982,9 @@ func checkTools(root string, env *ReadinessEnv, out *[]*Finding) {
 	if java != nil {
 		major := MajorOf(*java)
 		found := env.JdkMajor
-		if major < 25 {
+		if major < REQUIRED_JAVA {
 //line src/main/kotlin/Readiness.kt:297:40
-			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+*java+", gokotlin needs JDK 25 or newer", "mise use java@temurin-25", nil))
+			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+*java+", gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", "mise use java@temurin-"+strconv.Itoa(REQUIRED_JAVA), nil))
 		} else if found != nil && !rt.EqVal(found, major) {
 //line src/main/kotlin/Readiness.kt:298:55
 			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+*java+", gokt uses JDK "+strconv.Itoa(*found), "mise install (activate mise in this shell), or gokt jdk --choose", nil))
@@ -1208,7 +1210,7 @@ func HasProblems(findings []*Finding) bool {
 func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *string {
 	switch fix.Kind {
 	case "rt":
-		code := run("go", []string{"get", "github.com/CaspianVahagn/gokotlin/rt@" + fix.Arg}, root)
+		code := run("go", []string{"get", RT_MODULE + "@" + fix.Arg}, root)
 		var _t2 *string
 //line src/main/kotlin/Readiness.kt:387:24
 		if code == 0 {
@@ -1216,7 +1218,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 			_t2 = nil
 		} else {
 //line src/main/kotlin/Readiness.kt:387:45
-			_t2 = rt.Ptr("go get github.com/CaspianVahagn/gokotlin/rt@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
+			_t2 = rt.Ptr("go get " + RT_MODULE + "@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
 		}
 //line src/main/kotlin/Readiness.kt:387:13
 		return _t2
@@ -1281,7 +1283,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line src/main/kotlin/Readiness.kt:402:17
 			key := _t7
 			if key == "org.gradle.configuration-cache" {
-				lines = append(lines, "org.gradle.configuration-cache=true")
+				lines = append(lines, cONFIG_CACHE_LINE)
 				replaced = true
 			} else {
 				lines = append(lines, raw)
@@ -1311,7 +1313,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line src/main/kotlin/Readiness.kt:411:17
 		if !replaced {
 //line src/main/kotlin/Readiness.kt:411:34
-			lines = append(lines, "org.gradle.configuration-cache=true")
+			lines = append(lines, cONFIG_CACHE_LINE)
 		}
 //line src/main/kotlin/Readiness.kt:412:35
 		var _t11 string
@@ -1372,7 +1374,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 
 //line src/main/kotlin/Readiness.kt:428:1
 func WithPluginVersion(text string, version string) *string {
-	id := strings.Index(text, "id(\"io.github.caspianvahagn.gokotlin\")")
+	id := strings.Index(text, "id(\""+pLUGIN_ID+"\")")
 	if id < 0 {
 //line src/main/kotlin/Readiness.kt:430:17
 		return nil

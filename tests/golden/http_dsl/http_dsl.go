@@ -41,7 +41,7 @@ func Routing() *http.ServeMux {
 //line http_dsl.kt:23:27
 	{
 //line http_dsl.kt:23:27
-		_this_newServeMux := rt.NotNil(http.NewServeMux())
+		_this_newServeMux := http.NewServeMux()
 		_this_newServeMux.HandleFunc("GET /items/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:24:36
 			_t1 := "get " + r.PathValue("id")
@@ -129,7 +129,7 @@ func Routing() *http.ServeMux {
 //line http_dsl.kt:33:30
 			w.WriteHeader(200)
 //line http_dsl.kt:33:30
-			rt.Check(rt.NotNil(json.NewEncoder(w)).Encode(_t1))
+			rt.Check(json.NewEncoder(w).Encode(_t1))
 		})
 //line http_dsl.kt:34:5
 		_this_newServeMux.HandleFunc("GET /json/list", func(w http.ResponseWriter, _ *http.Request) {
@@ -140,14 +140,14 @@ func Routing() *http.ServeMux {
 //line http_dsl.kt:34:35
 			w.WriteHeader(200)
 //line http_dsl.kt:34:35
-			rt.Check(rt.NotNil(json.NewEncoder(w)).Encode(_t1))
+			rt.Check(json.NewEncoder(w).Encode(_t1))
 		})
 //line http_dsl.kt:35:21
 		var _t2 *http.ServeMux
 //line http_dsl.kt:35:21
 		{
 //line http_dsl.kt:35:21
-			_this_newServeMux_1 := rt.NotNil(http.NewServeMux())
+			_this_newServeMux_1 := http.NewServeMux()
 			_this_newServeMux_1.HandleFunc("GET /sub/a", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:36:35
 				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -197,7 +197,7 @@ func Server1() *http.Server {
 //line http_dsl.kt:49:15
 		{
 //line http_dsl.kt:49:15
-			_this_newServeMux := rt.NotNil(http.NewServeMux())
+			_this_newServeMux := http.NewServeMux()
 			_this_newServeMux.HandleFunc("GET /first", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:50:35
 				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -214,7 +214,7 @@ func Server1() *http.Server {
 //line http_dsl.kt:52:5
 		{
 //line http_dsl.kt:52:5
-			_this_routes := rt.NotNil(http.NewServeMux())
+			_this_routes := http.NewServeMux()
 			_this_routes.HandleFunc("GET /second", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:53:36
 				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -305,7 +305,7 @@ func ServeForever() {
 //line http_dsl.kt:70:5
 	{
 //line http_dsl.kt:70:5
-		_this_routes := rt.NotNil(http.NewServeMux())
+		_this_routes := http.NewServeMux()
 		_this_routes.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:71:40
 			_t1 := "user " + r.PathValue("id")
@@ -351,7 +351,7 @@ func ServeSecure() {
 //line http_dsl.kt:81:5
 	{
 //line http_dsl.kt:81:5
-		_this_routes := rt.NotNil(http.NewServeMux())
+		_this_routes := http.NewServeMux()
 //line http_dsl.kt:81:14
 		_this_routes.HandleFunc("GET /secure", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:81:41

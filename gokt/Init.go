@@ -384,7 +384,7 @@ loop:
 //line src/main/kotlin/Init.kt:120:19
 	if _t14 == nil {
 //line src/main/kotlin/Init.kt:120:32
-		_t15 = "v0.2.0-alpha.8"
+		_t15 = GOKT_VERSION
 	} else {
 //line src/main/kotlin/Init.kt:120:19
 		_t15 = *_t14

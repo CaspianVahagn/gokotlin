@@ -42,6 +42,26 @@ public fun <K, V> mutableMapOf(vararg pairs: Pair<K, V>): MutableMap<K, V>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.GetValue(\$0, \$1)")
 public fun <K, V> Map<K, V>.getValue(key: K): V
 
+/** `List(size) { index -> element }` (P-123, Q479): the function of the same name as the interface, as in Kotlin. */
+public inline fun <T> List(size: Int, init: (Int) -> T): List<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (i in 0 until size) {
+        result.add(init(i))
+    }
+    return result
+}
+
+/** `MutableList(size) { index -> element }` (P-123). */
+public inline fun <T> MutableList(size: Int, init: (Int) -> T): MutableList<T> {
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size)
+    for (i in 0 until size) {
+        result.add(init(i))
+    }
+    return result
+}
+
 public inline fun <E> buildList(builderAction: MutableList<E>.() -> Unit): List<E> {
     val list = mutableListOf<E>()
     list.builderAction()

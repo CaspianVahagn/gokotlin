@@ -140,6 +140,7 @@ A `when` becomes the Go shape that reads best; branches are tried **in order, fi
 - Empty ranges (`5..1`, `3 until 3`) simply do not run. `step` must be a positive constant (a non-constant step is reported; the run-time check arrives with S4), and `reversed()` of a stepped progression is not supported.
 - **Overflow (Q44):** `Int` is 64 bit (D1), so `a..Int.MAX_VALUE` is far from the limit. A `Long` (or `Short`, `Byte`) range whose end is a constant within one `step` of the limit of its type (`Long.MAX_VALUE - 2..Long.MAX_VALUE`, `0L..Long.MAX_VALUE step 4`, `downTo Long.MIN_VALUE`) is printed in a guarded form that tests the *next* element before stepping and so terminates: `for i, _t1 := a, a <= b; _t1; i, _t1 = i+1, i < b {` (`continue` still steps). Every other loop stays `for i := a; i <= b; i++`; a loop whose end is a *variable* that happens to hold the limit of a 64 bit type is not guarded.
 - **Differences:** ranges are never objects, so `val r = 1..5`, `for (i in r)` and `r.first` are reported as unsupported.
+- **Collection functions on a range written at the call (P-123, Q435).** `(a..b).map { }`, `(a until b)`, `(a downTo b)`, `(a..b step n)` and the `Long` / `Char` ranges have `map`, `filter`, `forEach` and `toList` (and `sum` for `Int` / `Long`); each is inlined into a counting loop that builds the result slice (`map` and `toList` with `make([]T, 0, n)`, `n` a constant or `rt.RangeLen(first, last, step)`), no range object exists. The range must be the receiver itself: `val r = 1..5; r.map { }` is a diagnostic (write the range at the call). `List(n) { i -> }` and `MutableList(n) { i -> }` are inline functions that build the list with room for `n` elements (golden `list_factory_and_range_map`).
 - Go labels are only written for loops that a `break` / `continue` really has to name (an unused label is a Go error); Kotlin labels that repeat in one function are numbered (`a`, `a2`).
 - `continue` inside `do { } while (c)` must still reach the test (Q42). When `c` reads no variable of the body and needs no statements the loop is `for _t1 := true; _t1; _t1 = c { ... continue ... }`; otherwise the body ends with a label before the test, `continue` is `goto cont`, and the statements from the first `continue` on are a Go block when they declare something (Go rejects a `goto` over a declaration). Without a `continue` the loop stays `for { ...; if !c { break } }`. `repeat(n) { }` arrives with the inliner (S2-01); `for (x in list)`, `withIndex()` and map iteration are in [Collections](#collections-s2-03).
 
@@ -236,7 +237,7 @@ Every Go name comes from one place (`GoNaming`), so a declaration and each refer
 | an initializer that needs statements | `var Label = func() string { ...; return _t1 }()` |
 
 - **Initialisation order differs from Kotlin.** Kotlin runs top-level initializers in textual order; Go initialises package variables in *dependency order*. With `val derived = next()` above `val base = 5` and `fun next() = base + 1`, Kotlin on the JVM reads `base` as `0` and `derived` is `1`; gokotlin initialises `base` first and `derived` is `6`. (A direct forward reference `val b = a + 1` before `val a = 5` is a Kotlin compile error, it only happens through a function.) Initializers with side effects run in Go's order; a dependency cycle through functions (`val x = f()` where `f` reads `x`) is a Go compile error ("initialization cycle"), not a `0` as on the JVM. Across several files of one package Go's dependency analysis applies too, and otherwise the order in which the files are given to the compiler.
-- A `const val` read is replaced by its value by the frontend, so the generated Go declares `const MAX = 10` and uses `10`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
+- A `const val` read of a `String`, `Int`, `Long` or `Boolean` constant of the program is the Go constant's name again (`db.Exec(SCHEMA)`, P-125, Q482): the frontend folds the read, a pass in the bridge puts the name back where the source text of the read is the plain name. A constant in an annotation or in another constant's initializer, a qualified `Obj.NAME`, a `Char` / `Double` constant and a constant of another module stay the value (the same value, so only the readability differs). `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`. `const` is only emitted when the initializer is a literal constant, otherwise the property is a `var`.
 - **Evaluation order:** Kotlin reads `counter` in `counter + bump()` before the call; Go reads it after. A read of a `var` property (or of an array element) next to a later call is copied to a temporary first (`_t1 := counter`), as for closure variables (Q41, Q48).
 - Names follow the naming rules above (`Greeting`, `GetTwice` for public ones, `greeting` for `private` / `internal`); a property and a function of one name get distinct Go names (`Name`, `Name_2`). Delegated properties other than `by lazy` (S3-16) are reported. A top-level `lateinit var` is supported (P-21): see Classes.
 
@@ -575,7 +576,7 @@ func (c *Circle) Describe() string { return shape_describe(c) } // forwarding me
 
 - Names: a method that implements an interface method has exactly its Go name (so an overload mangled in the interface is mangled the same way in the class).
 - Diamond: two interfaces with the same default need an explicit override in the class (Kotlin's own error); `super<A>.f()` is the package function of that default, `a_f(c)` (S3-06).
-- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06); a `List<Circle>` given where `List<Shape>` is expected is a copy (`rt.WidenList`, Q88, [ADR-0021](adr/0021-generics-representation-p17.md)).
+- Not yet: interface delegation `by` (S3-16), sealed interfaces (S3-07), `when (x) { is Shape -> }` (S3-08; `is` as an expression works since S3-06); a `List<Circle>` given where `List<Shape>` is expected is a copy (`rt.WidenList`, Q88, [ADR-0021](adr/0021-generics-representation-p17.md)). A `List<Double>` given where `List<Double?>` is expected (a Go value type to its nullable pointer type) is a copy of the values' addresses, `rt.PtrList(xs)` (P-122, Q478); the same for `Set` and `Map` is a diagnostic (a nullable set element is unsupported anyway; for a map write `mapValues { }`).
 
 ### Inheritance and its cost (S3-06, [ADR-0002](adr/0002-inheritance-lowering.md))
 
@@ -1352,7 +1353,7 @@ fun main() {
 | `group { go { } }` | the same with `context.Background()` |
 | `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select` | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:` |
 | `ticker(d)` | `time.NewTicker(d)` (stop it with `defer { t.stop() }`) |
-| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }` | `Lock()`, a func literal with `defer Unlock()`; `RLock()` / `RUnlock()` |
+| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }` | `Lock()`, a func literal with `defer mu.Unlock()`; `RLock()` / `RUnlock()` (P-125: no `for { ... break }` wrapper; a `return` from the block leaves the literal with a flag, as in any `try`) |
 | `once.doOnce { }` | `once.Do(func() { })` |
 | `wg.go { }` (`go.sync.WaitGroup`, the stub's `Go`) | `wg.Go(func() { })` (Go 1.25+) |
 | `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>` | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]` |
@@ -1592,6 +1593,26 @@ The Go packages of `go.mod` are seen by Kotlin through generated stubs, `build/g
 - A named function, map or slice type that Kotlin sees as the plain Kotlin type is a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit` (`r.get("/x", { c -> … })`, `cancel()` work; a trailing lambda cannot be a `vararg`, write it in the parentheses), `gin.H` is `Map<String, Any?>` (`val h: H = mapOf("error" to msg)`). The rule (ADR-0013): not generic, the type maps without conversions and has no `error` result, and it has no methods, or only Go-side hooks (`Marshal*`, `Unmarshal*`, `GoString`), which the alias drops (the stub says `// omitted: methods of H ...`). A type with methods Kotlin could call (`http.HandlerFunc`, `http.Header`) is still a class that can be called. **The named type is kept where Go needs it (Q186, ADR-0018):** the alias carries the Go type (`typealias H = @GoNamedType(...) Map<String, Any?>`), and a value whose declared type is the alias (`val h: H = mapOf(...)`, a parameter `h: H`) that is passed to a Go parameter of another type (an `any`: `c.XML(200, h)`) is converted, `c.XML(200, gin.H(h))`, so the Go-side methods are found (`MarshalXML` of `gin.H`, a custom `MarshalJSON` / `MarshalText` of a named slice or map). A value from Go keeps its dynamic named type anyway. Limits: the conversion is made where the *declared* type is the alias, so a `mapOf(...)` passed directly (`c.xml(200, mapOf(...))`) or an `H` nested in another collection stays a plain `map[string]any`; write `val h: H = ...` first. A mixed `mapOf("a" to "x", "n" to 1)` or `listOf("a", 1)` (Kotlin infers `Comparable<*>`) is `map[string]any` / `[]any`.
 - Names: functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHTTP`, `URL` is `url`), types and constants keep their Go name; a Kotlin keyword is in backticks (`` `in` ``).
 - `any` / `interface{}` is `Any?`, `error` is `GoError?`; an interface parameter takes `null` for Go's `nil`.
+- **Nullability of a Go result (P-124, Q481).** The stub decides `T` or `T?` from the Go signature and its doc comment only (`stubgen/TypeMapper`, `PackageStub.isConstructor` and `isFluent`); a `!!` on a call is then either needed or reported as unnecessary by the compiler, so read the stub (`build/gokt/bindings/go/<path>.kt`) when in doubt.
+  1. A result that is a pointer to a bound struct, `*T`, is `T?`, unless rule 2 applies. A struct by value (`time.Time`) is `T`; a pointer to a basic type is `Int?`, `String?`; an interface result is `T?` (`GoError?`, `Any?`); a function value is `(…)?`; a channel is `Chan<T>?`; a slice or a map is never `null` in a result.
+  2. A pointer result is `T` (non-null) only in these two cases, and only when the doc comment does not mention `nil`: a `New…` function of the same package whose **only** result is `*T` (no `error`), or a pointer-receiver method with at least one parameter whose only result is its own type `*T` (P-111, the builder steps). The name is the whole test: `Open`, `Load…`, `Must…`, a method without parameters, or any function with an `error` result gives `T?`.
+  3. A doc that says `nil` (`os.NewFile`: "The returned value will be nil if fd is not a valid file descriptor") keeps `T?` even for a `New…` function.
+
+  | Go | stub | why |
+  |---|---|---|
+  | `func Open(driverName, dataSourceName string) (*DB, error)` | `database/sql` `open(...): DB?` | a function, `error` result |
+  | `func (db *DB) Query(query string, args ...any) (*Rows, error)` | `query(...): Rows?` | `error` result |
+  | `func (db *DB) Begin() (*Tx, error)` | `begin(): Tx?` | no parameters, `error` result |
+  | `func LoadLocation(name string) (*Location, error)` | `time` `loadLocation(name): Location?` | `error` result |
+  | `func (c *Client) Get(url string) (*Response, error)` | `net/http` `Client.get(url): Response?` | `error` result |
+  | `func NewServeMux() *ServeMux` | `net/http` `newServeMux(): ServeMux` | `New…`, one pointer result, no `nil` in the doc (`!!` is reported as unnecessary) |
+  | `func NewDecoder(r io.Reader) *Decoder` | `encoding/json` `newDecoder(r): Decoder` | `New…`, one pointer result |
+  | `func NewServer(handler Handler) *Server` | `net/http/httptest` `newServer(handler): Server` | `New…`, one pointer result |
+  | `func NewReplacer(oldnew ...string) *Replacer` | `strings` `newReplacer(vararg): Replacer` | `New…`, one pointer result |
+  | `func NewFile(fd uintptr, name string) *File` | `os` `newFile(...): File?` | the doc says nil for an invalid fd (rule 3) |
+  | `func MustCompile(str string) *Regexp` | `regexp` `mustCompile(str): Regexp?` | not `New…`: nullable although Go never returns nil (inconsistency, below) |
+
+  **Known inconsistency (Q481, P-127, post-POC).** The shape "one pointer result, no `error`" is not decided by the shape alone: `regexp.MustCompile` and `text/template.Must` are `T?`, `strings.NewReplacer` and `sync.NewCond` are `T`, because only the `New` prefix is read. A `Must…` call needs `!!` (or `?:`) while a `New…` call does not, and the compiler reports the `!!` on a `New…` call as unnecessary. The binder keeps this name-based rule until P-127 decides it; the binder is not changed by P-124.
 - Go unsigned integers are the unsigned Kotlin types (P-07, Q155, [ADR-0009](adr/0009-go-binding-stubs.md) amendment): `uint` and `uint32` are `UInt`, `uint8` and `byte` are `UByte`, `uint16` is `UShort`, `uint64` and `uintptr` are `ULong`; `int32` is `Int` (converted at the call), `int8` / `int16` / `int64` are `Byte` / `Short` / `Long`. A `[]byte` is `List<Byte>` (the signed bytes of `ByteArray`), not `List<UByte>`. A constant of an unsigned type is an unsigned literal (`const val x: UByte = 255u`; beyond 32 bits a `UInt` constant is a `ULong`).
 - An API that has no Kotlin form (`unsafe.Pointer`, complex numbers, more than three results, a struct written in place, a type-set constraint) is left out of the stub with a `// omitted: <reason>` comment, so reading the stub shows why a Go function is missing.
 - **Transitive packages (P-19, Q156, [ADR-0025](adr/0025-go-generics-transitive-binding.md)).** The packages that the API of an imported package names are bound too, one level deep: with `import go.net.http.*`, `req.url` is a `url.URL` with `path`, `host`, `query()`, although `net/url` is not imported. A Go type two levels away that no bound package declares (`time.Time` of `net`) is an opaque class in its own package: it can be passed on, it has no members. `bind.transitive: false` in `gokt.yaml` (or `GOKT_BIND_TRANSITIVE=0`) switches the transitive binding off; `bind.extra: [crypto/x509]` binds a package that is two levels away completely (project layout, below).
@@ -1669,6 +1690,34 @@ fun openDb(path: String): DB = open("sqlite", path)!!   // the driver "sqlite" i
 
 - The annotation is repeatable and goes before `package`; `path` is a string literal naming a package of the standard library or of a module in `go.mod` (`go get` it as for any Go code). The Go file generated from this Kotlin file gets `import _ "modernc.org/sqlite"`. Any other path is `file.kt:line:col: error: @GoBlankImport("...") ...` from `gokt build`, nothing generated. The package is not bound: nothing in it can be called.
 - Example: `tests/e2e/gin_sqlite` (gin + SQLite, several Kotlin packages), golden `blank_import`. ADR-0013.
+
+### Build constraints: `@file:GoBuild` (P-126, [ADR-0042](adr/0042-go-build-constraints.md))
+
+A Go file can be limited to a platform, to cgo or to a custom tag with `//go:build`. The Kotlin file says the same with an annotation; the expression is the Go one (`!`, `&&`, `||`, parentheses):
+
+```kotlin
+// DriverPure.kt
+@file:GoBuild("!cgo")
+
+import gokotlin.GoBuild
+
+fun driver(): String = "modernc-purego"
+```
+
+```kotlin
+// DriverCgo.kt
+@file:GoBuild("cgo")
+
+import gokotlin.GoBuild
+
+fun driver(): String = "mattn-cgo"
+```
+
+- The generated `DriverCgo.go` starts `// Code generated ...`, a blank line, `//go:build cgo`, a blank line, `package ...`. A malformed expression is `file.kt:line:col: error: @GoBuild("..."): ...`. One annotation per file, no per-declaration constraints.
+- Two files may declare the same top-level name when their constraints exclude each other (`cgo` / `!cgo`, `linux` / `windows`). The compiler compiles every selection of files that some combination of tags can produce (at most one GOOS and one GOARCH; `unix` follows GOOS; at most 256 combinations) and writes all files, so `gen/` is the same for every tag set. `go build`, `CGO_ENABLED=0 go build`, `go build -tags x`, `GOOS=windows go build` choose, as for handwritten Go. Code that uses such a name is checked against each selection.
+- A real example is a `database/sql` driver: `@file:GoBuild("!cgo")` + `@file:GoBlankImport("modernc.org/sqlite")` in one file and `@file:GoBuild("cgo")` + `@file:GoBlankImport("github.com/mattn/go-sqlite3")` in another, each defining `driverName()`.
+- Limits: two constrained files must not produce the same `.go` file name; the Kotlin IDE sees all files at once and may flag the redeclaration (the compiler does not); there is no `--tags` option, the tags belong to `go build` (the binder does not see them).
+- Example: `tests/e2e/build_tags` (builds with `CGO_ENABLED=0` and `=1` and for `GOOS=windows`), golden `go_build_constraint`.
 
 ### Embedded files: `@GoEmbed` (P-117, [ADR-0041](adr/0041-embedded-resources-go-embed.md))
 

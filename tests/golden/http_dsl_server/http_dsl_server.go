@@ -29,7 +29,7 @@ func Configured() *http.Server {
 		_this_server.Addr = ":9091"
 		{
 //line http_dsl_server.kt:12:5
-			_this_routes := rt.NotNil(http.NewServeMux())
+			_this_routes := http.NewServeMux()
 //line http_dsl_server.kt:12:14
 			_this_routes.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl_server.kt:12:39

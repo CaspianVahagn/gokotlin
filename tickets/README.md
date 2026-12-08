@@ -258,6 +258,13 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-120 | Gaps from the Bubble Tea showcase: cross-package calls of Go-method members, vararg of a defined func type, generic class implementing a Go interface, small nullability items (Q474..Q477) | P-109 | scout |
 | [ ] | P-121 | Readable, fast Go for `sortedBy` / `sortedWith` (`slices.SortStableFunc`) and `maxOfOrNull` (Q473) | P-114 | scout |
 | [x] | P-118 | Launcher follow-up: `Resources.kt` → `@GoEmbed`, every fixed `// Qnnn` workaround removed, guide page updated | P-102c, P-103..P-106, P-109..P-117, P-119, P-120 | scout |
+| [x] | P-122 | `List<Double>` widened to `List<Double?>` panics at run time (`rt.WidenList`, Q478) | — | scout |
+| [x] | P-123 | `List(n) { }` and `map` / `toList` / `filter` on range literals as loops (Q479, Q435) | — | scout |
+| [x] | P-124 | Warning-free `gokotlin.http` ext sources, documented stub nullability rule (Q480, Q481) | — | drone · scout |
+| [x] | P-125 | Readable Go for `const val` arguments and `Mutex.withLock` (Q482) | — | scout |
+| [x] | P-126 | Go build constraints on generated files: `@file:GoBuild("...")` (Q483, ADR-0042; `--tags` moved to P-128) | — | scout |
+| [ ] | P-127 | `New…`-only non-null results: `regexp.MustCompile` / `text/template.Must` bind as `T?` while `strings.NewReplacer` is `T` (the binder reads the name, Q481) | P-124 | scout |
+| [ ] | P-128 | Build tags for the binder and the IDE: `gokt build --tags`, `build.tags`, IDE view of constrained files (follow-up of P-126) | P-126 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

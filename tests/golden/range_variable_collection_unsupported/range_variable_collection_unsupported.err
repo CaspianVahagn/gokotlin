@@ -1,0 +1,1 @@
+range_variable_collection_unsupported.kt:4:15: error: unsupported: for loop over kotlin.ranges.IntRange: a range kept in a variable (a range is never an object: write the range at the call, `(a..b).map { }`, or use `for (i in a..b)`; P-123)

@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
@@ -285,6 +286,24 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     private fun temp(type: IrType, at: IrElement): IrVariable =
         buildVariable(functions.last(), at.startOffset, at.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
 
+    /** The bounds of the range call [call] that are not pure become temporaries (appended to [out], in evaluation order); a nested range call (`step`, `reversed`) is walked into. */
+    private fun spillRange(call: IrCall, out: MutableList<IrStatement>) {
+        for (k in call.arguments.indices) {
+            val a = call.arguments[k] ?: continue
+            if (a is IrCall && isRangeType(a.type)) spillRange(a, out)
+            else if (!isPure(a)) {
+                val t = buildVariable(functions.last(), a.startOffset, a.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, a.type, isVar = false)
+                t.initializer = a
+                out += t
+                call.arguments[k] = IrGetValueImpl(a.startOffset, a.endOffset, a.type, t.symbol, null)
+            }
+        }
+    }
+
+    private fun isRangeType(t: IrType) = t.classFqName?.asString() in RANGE_TYPES
+
+    private val RANGE_TYPES = setOf("IntRange", "IntProgression", "LongRange", "LongProgression", "CharRange", "CharProgression").map { "kotlin.ranges.$it" }.toSet()
+
     private fun isPure(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetObjectValue
 
     private fun inlinedParam(v: IrVariable) =
@@ -316,6 +335,16 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     stmts.removeAt(i)
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }
+                // P-123: a range / progression expression (`(1..5)` of `(1..5).map { }`) read once or twice by the callee (its `for` and the size hint of its result) is that
+                // expression there: a range is never a value. A bound that is not pure is evaluated once, in place, into a temporary (so no read repeats an effect).
+                init is IrCall && isRangeType(init.type) && reads in 1..2 -> {
+                    stmts.removeAt(i)
+                    val spilled = ArrayList<IrStatement>()
+                    spillRange(init, spilled)
+                    stmts.addAll(i, spilled)
+                    i += spilled.size
+                    for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
+                }
                 reads == 0 -> {
                     if (isPure(init)) stmts.removeAt(i) else stmts[i] = init
                     i++
@@ -331,6 +360,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             val s = expression.startOffset; val e = expression.endOffset
             return when (by) {
                 is IrFunctionExpression -> by
+                is IrCall -> by.deepCopyWithSymbols()
                 is IrConst -> IrConstImpl(s, e, by.type, by.kind, by.value)
                 is IrGetValue -> IrGetValueImpl(s, e, by.type, by.symbol, null)
                 else -> IrGetObjectValueImpl(s, e, by.type, (by as IrGetObjectValue).symbol)

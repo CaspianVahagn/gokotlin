@@ -156,3 +156,29 @@ func TestNullableCollections(t *testing.T) {
 		t.Errorf("NotNil of an empty list is the list")
 	}
 }
+
+func TestPtrList(t *testing.T) {
+	if PtrList[float64](nil) != nil {
+		t.Fatal("nil list must stay nil")
+	}
+	xs := []float64{1.5, 2.5}
+	ps := PtrList(xs)
+	xs[0] = 9
+	if len(ps) != 2 || *ps[0] != 1.5 || *ps[1] != 2.5 {
+		t.Fatalf("got %v", ps)
+	}
+}
+
+func TestRangeLen(t *testing.T) {
+	tests := []struct{ first, last, step, want int }{
+		{1, 5, 1, 5}, {5, 1, 1, 0}, {0, 10, 5, 3}, {0, 9, 5, 2}, {10, 7, -1, 4}, {7, 10, -1, 0}, {3, 3, 1, 1}, {10, 0, -3, 4},
+	}
+	for _, tc := range tests {
+		if got := RangeLen(tc.first, tc.last, tc.step); got != tc.want {
+			t.Errorf("RangeLen(%d, %d, %d) = %d, want %d", tc.first, tc.last, tc.step, got, tc.want)
+		}
+	}
+	if got := RangeLen(int64(1), int64(3), int64(1)); got != 3 {
+		t.Errorf("int64: %d", got)
+	}
+}
