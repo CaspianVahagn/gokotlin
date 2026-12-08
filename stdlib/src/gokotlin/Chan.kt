@@ -61,6 +61,9 @@ public fun <T> SendChan<T>.close(): Unit
 /** `for (x in ch)` is `for x := range ch`: receives until the channel is closed and drained. */
 public operator fun <T> RecvChan<T>.iterator(): Iterator<T>
 
+/** `for (t in ticker.c)` over a channel of a struct by value: `for _t1 := range ch` and `t := &_t1` (P-140). */
+public operator fun <T> RecvValChan<T>.iterator(): Iterator<T>
+
 /** The scope of the block of [select]: its calls are the cases of the Go `select` and nothing else may be written in the block. */
 public class SelectScope {
     /** `case v := <-ch:`: runs [block] with the received value. */

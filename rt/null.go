@@ -106,3 +106,9 @@ func Erase[T any](x T) any {
 	}
 	return v
 }
+
+// LookupOpt is `m[k]` of a Map in a generic declaration, where its `V?` is an Opt (Q112): null when the key is missing.
+func LookupOpt[K comparable, V any](m map[K]V, k K) Opt[V] {
+	v, ok := m[k]
+	return Opt[V]{v: v, ok: ok}
+}

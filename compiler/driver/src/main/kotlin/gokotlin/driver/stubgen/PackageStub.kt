@@ -250,7 +250,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun field(f: BindField, scope: NameScope, via: String): String {
         val name = scope.claim(f.name, NameMapper.lowerCamel(f.name))
         return try {
-            val type = types.map(f.type, Pos.FIELD)
+            // P-140: a receive-only channel field (`Timer.C`, `Ticker.C`) is made by the constructor of its struct: non-null, like a channel result
+            val type = types.map(f.type, if (f.type.kind == "chan" && f.type.dir == "recv") Pos.ELEMENT else Pos.FIELD)
             "${annotation(name = f.name, via = via, returns = types.conv(f.type))}\npublic var ${NameMapper.escape(name)}: $type"
         } catch (e: Unmappable) {
             "// omitted: field ${f.name}: ${e.reason}"
@@ -372,7 +373,9 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val accessor = c.params.isEmpty() && c.results.size == 1 && c.results[0].type.isError && c.goName == "Err"
         val error = c.results.lastOrNull()?.type?.isError == true && !accessor
         val values = if (error) c.results.dropLast(1) else c.results
-        val valueType = types.tuple(values.mapIndexed { i, v -> types.map(v.type, if (nonNull && i == 0) Pos.ELEMENT else Pos.RESULT) })
+        // P-140: a function or method whose only result is a channel and whose doc does not mention nil (`time.After`, `time.Tick`) returns a channel that is there, like the single pointer of [isConstructor]
+        val channel = !error && values.size == 1 && values[0].type.kind == "chan" && !mentionsNil(c.doc)
+        val valueType = types.tuple(values.mapIndexed { i, v -> types.map(v.type, if ((nonNull || channel) && i == 0) Pos.ELEMENT else Pos.RESULT) })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
         return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic)

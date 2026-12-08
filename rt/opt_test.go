@@ -54,3 +54,13 @@ func TestOptGetNull(t *testing.T) {
 	}()
 	None[int]().Get()
 }
+
+func TestLookupOpt(t *testing.T) {
+	m := map[string]int{"a": 0}
+	if o := LookupOpt(m, "a"); o.IsNull() || o.Get() != 0 {
+		t.Errorf("LookupOpt present = %v, want Some(0)", o)
+	}
+	if o := LookupOpt(m, "b"); !o.IsNull() {
+		t.Errorf("LookupOpt missing = %v, want null", o)
+	}
+}

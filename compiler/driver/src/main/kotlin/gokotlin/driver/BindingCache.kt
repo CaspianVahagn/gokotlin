@@ -32,8 +32,8 @@ class BindingCache(
         /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
         const val SCHEMA_VERSION = 1
 
-        /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168; 3: the stub set of a binding includes the transitive packages, P-19; 4: `implementedBy` of interfaces, P-66; 5: structs in `implementedBy`, P-75; 6: `iter.Seq` / `iter.Seq2` as `Sequence` in the stubs, P-80; 7: `pkgName` of a named type reference, P-103; 8: non-null results of fluent methods and `New*` constructors, P-111; 9: non-null single `*T` results by signature, P-127; 10: untyped integer constants typed by the use in their package and `Err() error` as a value, P-131; 11: struct elements by value of a receive-only channel, `RecvValChan`, P-137). */
-        const val DATA_REVISION = 11
+        /** What `gokt-bind` records (not the shape): bump it when the data of a package changes, so that a cache entry of an older `gokt-bind` is not read (2: interface `implements`, Q168; 3: the stub set of a binding includes the transitive packages, P-19; 4: `implementedBy` of interfaces, P-66; 5: structs in `implementedBy`, P-75; 6: `iter.Seq` / `iter.Seq2` as `Sequence` in the stubs, P-80; 7: `pkgName` of a named type reference, P-103; 8: non-null results of fluent methods and `New*` constructors, P-111; 9: non-null single `*T` results by signature, P-127; 10: untyped integer constants typed by the use in their package and `Err() error` as a value, P-131; 11: struct elements by value of a receive-only channel, `RecvValChan`, P-137; 12: non-null channel results and receive-only channel fields, P-140). */
+        const val DATA_REVISION = 12
 
         /** The environment variables that change the resolution of `go list` (Q36); `GOWORK` is forced off by the callers. */
         val ENV_KEYS = listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY")

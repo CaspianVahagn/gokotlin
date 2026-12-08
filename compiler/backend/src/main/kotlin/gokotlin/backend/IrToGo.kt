@@ -1335,6 +1335,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (value.isBlank()) value = null
             if (value == null && key.isBlank()) key = null // nothing used: `for range xs`
             val out = ArrayList<GoStmt>()
+            // P-140: a channel of a struct by value (`Ticker.C`) hands out the struct: `for _t1 := range ch { t := &_t1 ...`, the pointer that Kotlin holds (as in a `select` case, P-137)
+            if (TypeMapper.isValChan(w.condition.type) && key is Ident && !key.isBlank()) {
+                val raw = Ident(freshTemp(), pos(w))
+                out += Assign(listOf(key), ":=", listOf(Unary("&", raw, pos(w))), pos(w))
+                key = raw
+            }
             // the keys of a Set / Map of data class keys are key structs: the variable of the loop is the instance again (P-18, ADR-0024)
             if (w.origin != GoktOrigins.RANGE_VALUE && keyedCollection(w.condition.type) != null && key is Ident && !key.isBlank())
                 out += Assign(listOf(key), ":=", listOf(Call(Selector(key, MapKeys.FROM_KEY, key.pos), pos = key.pos)), key.pos)
@@ -2364,7 +2370,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // P-138: the Go form of an rt.HashSet's add / remove is a method that returns the Boolean (HashedCollections), whatever the template of the Go-map set says
             val hashedValue = c.arguments.firstOrNull()?.type?.takeIf { TypeMapper.isHashed(it) }?.let { t -> HashedCollections.spec(callee.name.asString(), TypeMapper.isSet(if (t.isMarkedNullable()) t.makeNotNull() else t))?.isStatement == false } == true
             if (spec.isStatement && !hashedValue) { unsupported(c, "the result of ${callee.name} (it is the Go statement `$spec`, which has no value; Q63)"); return null }
-            return expandIntrinsic(c, c.arguments, callee, spec, p)?.value
+            val value = expandIntrinsic(c, c.arguments, callee, spec, p)?.value ?: return null
+            // P-140: `m[k]` of a `Map<K, V>` whose `V?` is an rt.Opt (a type parameter of the declaration) is the box of the template as an Opt, so `m[k] ?: d` reads it like any `T?`
+            if (callee.name.asString() == "get" && TypeMapper.isOpt(c.type) && c.arguments.firstOrNull()?.type?.let { TypeMapper.isMap(it) } == true) {
+                val call = value as? Call
+                val fn = call?.fn as? Selector
+                if (fn != null && fn.sel == "Lookup" && (fn.x as? Ident)?.name == imports.use(Templates.RT)) return Call(Selector(fn.x, "LookupOpt"), call.args, pos = p)
+                return Call(Selector(Ident(imports.use(Templates.RT)), "OptBox"), listOf(value), pos = p)
+            }
+            return value
         }
 
         /** `into = target` of a `@GoIntrinsic(target, into = ...)` call in statement position. */

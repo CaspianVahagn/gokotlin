@@ -51,7 +51,7 @@ class ForLoopsLowering : GoktLowering {
         val MAPS = setOf("Map", "MutableMap")
         val SETS = setOf("Set", "MutableSet")
         val LISTS = setOf("List", "MutableList", "Collection", "MutableCollection")
-        val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan")
+        val CHANS = setOf("kotlin.Chan", "kotlin.RecvChan", "kotlin.RecvValChan")
         val ARRAYS = setOf("kotlin.Array", "kotlin.BooleanArray", "kotlin.CharArray", "kotlin.ByteArray", "kotlin.ShortArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.FloatArray", "kotlin.DoubleArray")
     }
 

@@ -222,11 +222,24 @@ object TypeMapper {
             override fun visitFunction(declaration: org.jetbrains.kotlin.ir.declarations.IrFunction) { scan(declaration.returnType); super.visitFunction(declaration) }
             override fun visitExpression(expression: IrExpression) { scan(expression.type); super.visitExpression(expression) }
             override fun visitTypeOperator(expression: IrTypeOperatorCall) { scan(expression.typeOperand); super.visitTypeOperator(expression) }
+            // P-140: `xs.contains(x)` / `xs.indexOf(x)` / `x in xs` are `slices.Contains` / `slices.Index`, which need a comparable element
+            override fun visitCall(expression: org.jetbrains.kotlin.ir.expressions.IrCall) {
+                val callee = expression.symbol.owner
+                if (callee.name.asString() in COMPARING_CALLS && Builtins.intrinsic(callee)?.target?.let { t -> COMPARING_TEMPLATES.any { it in t } } == true) {
+                    val element = expression.arguments.lastOrNull()?.type
+                    val tp = (element as? IrSimpleType)?.takeIf { !it.isMarkedNullable() }?.let { it.classifier as? IrTypeParameterSymbol }?.takeIf { it.isBound }?.owner
+                    if (tp != null) owner.typeParameters.indexOf(tp).takeIf { it >= 0 }?.let { found += it }
+                }
+                super.visitCall(expression)
+            }
         }, null)
         if (owner is IrFunction) { scan(owner.returnType); owner.parameters.forEach { scan(it.type) } }
         cache?.put(owner, found)
         return found
     }
+
+    private val COMPARING_CALLS = setOf("contains", "indexOf")
+    private val COMPARING_TEMPLATES = listOf("slices.Contains(", "slices.Index(")
 
     /** True when a value of [type] can be `null` as a Go `nil` once its type parameters are instantiated: a class reference, an interface, `Any`, a box. */
     private fun nilableArgument(type: IrType): Boolean = isTypeParam(type) || isNilable(type) || isBoxed(type)
@@ -695,6 +708,8 @@ object TypeMapper {
 
     /** True for `MutableList<E>` or `MutableList<E>?`. */
     fun isMutableListOrNullable(type: IrType): Boolean = isMutableList(if (type.isMarkedNullable()) type.makeNotNull() else type)
+
+    fun isMap(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in MAP_TYPES } == true
 
     fun isSet(type: IrType): Boolean = fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SET_TYPES } == true
 

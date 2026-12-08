@@ -377,7 +377,17 @@ class StubGeneratorTest {
         val text = one("p", funcs = fn("F", params = p("a", chan("both", int)) + "," + p("b", chan("recv", string)) + "," + p("c", chan("send", int)), results = p("", chan("recv", {
             """{"kind":"struct"}"""
         }()))))
-        assertHas(text, "fun f(a: Chan<Int>, b: RecvChan<String>, c: SendChan<Int>): RecvChan<Unit>?")
+        assertHas(text, "fun f(a: Chan<Int>, b: RecvChan<String>, c: SendChan<Int>): RecvChan<Unit>")
+    }
+
+    @Test fun `a channel result is non-null unless its doc mentions nil (P-140)`() {
+        val text = one(
+            "p",
+            funcs = fn("After", results = p("", chan("recv", int))) + "," + fn("Done", doc = "Done may return nil if it can never be canceled.", results = p("", chan("recv", {
+                """{"kind":"struct"}"""
+            }()))),
+        )
+        assertHas(text, "fun after(): RecvChan<Int>\n", "fun done(): RecvChan<Unit>?\n")
     }
 
     @Test fun `a byte array and an array of a primitive are Lists that are copied, another array stays an Array (P-47)`() {
