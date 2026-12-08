@@ -28,9 +28,10 @@ object Registry {
     fun find(): Int = 1
 }
 
-class Box<T>(val item: T) {
+// a member with type parameters of its own is a Go function (Go methods have none): no wrapper yet
+class Shelf {
     @Throws(Exception::class)
-    fun get(): T = item
+    fun <T> pick(xs: List<T>): T = xs[0]
 }
 
 class Util {
@@ -41,16 +42,10 @@ class Util {
 }
 
 @Throws(Exception::class)
-suspend fun <T> fetchFirst(xs: List<T>): T = xs[0]
-
-@Throws(Exception::class)
 private fun secret(): Int = 1
 
 @Throws(Exception::class)
 internal fun shared(): Int = 2
-
-@Throws(Exception::class)
-fun <T> first(xs: List<T>): T = xs[0]
 
 @Throws(Exception::class)
 inline fun twice(f: () -> Int): Int = f() + f()

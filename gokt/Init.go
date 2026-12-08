@@ -398,7 +398,7 @@ loop:
 	}
 	vars := []*rt.Pair[string, string]{&rt.Pair[string, string]{First: "NAME", Second: name}, &rt.Pair[string, string]{First: "MODULE", Second: module}, &rt.Pair[string, string]{First: "VERSION", Second: version}, &rt.Pair[string, string]{First: "RT_VERSION", Second: version}}
 	set := func(key string, value string) {
-		index := -1
+		at := -1
 //line src/main/kotlin/Init.kt:128:23
 		_t1 := len(vars)
 //line src/main/kotlin/Init.kt:128:23
@@ -408,13 +408,12 @@ loop:
 //line src/main/kotlin/Init.kt:128:23
 			if _t2.First == key {
 //line src/main/kotlin/Init.kt:128:23
-				index = i
+				at = i
 //line src/main/kotlin/Init.kt:128:23
 				break
 			}
 		}
-//line src/main/kotlin/Init.kt:128:9
-		at := index
+//line src/main/kotlin/Init.kt:129:13
 		if at >= 0 {
 //line src/main/kotlin/Init.kt:129:22
 			vars[at] = &rt.Pair[string, string]{First: key, Second: value}

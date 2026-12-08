@@ -435,7 +435,7 @@ object TypeMapper {
     }
 
     private val CHANS = linkedMapOf(
-        "kotlin.Chan" to ChanDir.BOTH, "kotlin.RecvChan" to ChanDir.RECV, "kotlin.SendChan" to ChanDir.SEND,
+        "kotlin.Chan" to ChanDir.BOTH, "kotlin.RecvChan" to ChanDir.RECV, "kotlin.RecvValChan" to ChanDir.RECV, "kotlin.SendChan" to ChanDir.SEND,
         // P-30: the channels of kotlinx.coroutines.channels are the same Go channel types (stdlib/src/kotlinx/coroutines/channels/Channels.kt)
         "kotlinx.coroutines.channels.Channel" to ChanDir.BOTH, "kotlinx.coroutines.channels.ReceiveChannel" to ChanDir.RECV, "kotlinx.coroutines.channels.SendChannel" to ChanDir.SEND,
     )
@@ -444,8 +444,14 @@ object TypeMapper {
     private fun chanType(type: IrType): GoType? {
         val dir = CHANS[(type as? IrSimpleType)?.classFqName?.asString()] ?: return null
         val arg = ((type as? IrSimpleType)?.arguments?.singleOrNull() as? IrTypeProjection)?.type ?: return null
-        return GoType.Chan(dir, typeArgument(arg) ?: return null)
+        val elem = typeArgument(arg) ?: return null
+        // P-137: `RecvValChan<Time>` is `<-chan time.Time`, the struct by value that Kotlin holds as a pointer
+        if (type.classFqName?.asString() == "kotlin.RecvValChan") return GoType.Chan(dir, (elem as? GoType.Pointer)?.elem ?: return null)
+        return GoType.Chan(dir, elem)
     }
+
+    /** True for `RecvValChan<T>` (P-137): a Go channel of a struct by value. */
+    fun isValChan(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.RecvValChan"
 
     /** P-30: `ChannelResult<T>`, `ChannelIterator<T>` and `ProducerScope<T>` are the Go pointers to the structs of rt/channel.go. */
     private fun channelHelperType(type: IrType): GoType? {

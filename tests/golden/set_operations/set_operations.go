@@ -15,14 +15,13 @@ func main() {
 //line set_operations.kt:2:1
 	defer rt.Uncaught()
 	words := []string{"pear", "apple", "fig", "apple", "kiwi"}
-	result := map[string]struct{}{}
+	set := map[string]struct{}{}
 //line set_operations.kt:4:21
 	for _, element := range words {
 //line set_operations.kt:4:21
-		result[element] = struct{}{}
+		set[element] = struct{}{}
 	}
-//line set_operations.kt:4:5
-	set := result
+//line set_operations.kt:5:5
 	fmt.Println(len(set))
 	fmt.Println(rt.ToString(rt.SortedKeys(set)))
 	fmt.Println(rt.HasKey(set, "fig"))

@@ -819,7 +819,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         owner != null && (owner.kind != ClassKind.CLASS || owner.isCompanion || owner.isValue || owner.isInner || anonymous.containsKey(owner)) -> "only a top-level function and a method of a final class get a wrapper"
         f.parent !is IrFile && owner == null -> "only a top-level function and a method of a final class get a wrapper"
         !exported(f) || (owner != null && !exported(owner)) -> "the function is not exported (only a public declaration has a Go consumer)"
-        f.typeParameters.isNotEmpty() || owner?.typeParameters?.isNotEmpty() == true -> "a generic function or a member of a generic class has no wrapper yet"
+        owner != null && f.typeParameters.isNotEmpty() -> "a member function with type parameters of its own is a Go function (Go methods have none) and has no wrapper yet (make it a top-level function)"
         f.isInline -> "an inline function is inlined at its calls and has no Go function to wrap"
         f.name.asString() == "main" && owner == null -> "main is the entry of the program"
         else -> null

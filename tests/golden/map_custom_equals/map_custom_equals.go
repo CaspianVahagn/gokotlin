@@ -300,28 +300,26 @@ func main() {
 //line map_custom_equals.kt:51:44
 	_t9 := []string{"a", "B", "b", "c"}
 //line map_custom_equals.kt:51:44
-	groups := rt.HashMapOf[*Tag, []string]()
+	byTag := rt.HashMapOf[*Tag, []string]()
 //line map_custom_equals.kt:51:44
 	for _, it := range _t9 {
 //line map_custom_equals.kt:51:44
 		key := NewTag(it)
 //line map_custom_equals.kt:51:44
-		groups.Put(key, append(groups.GetRef(key), it))
+		byTag.Put(key, append(byTag.GetRef(key), it))
 	}
-//line map_custom_equals.kt:51:5
-	byTag := groups
+//line map_custom_equals.kt:52:5
 	fmt.Println(byTag.Len())
 	fmt.Println(rt.ToStringNull(byTag.GetRef(NewTag("b"))))
 	_t10 := []*Tag{NewTag("x"), NewTag("X"), NewTag("y")}
 //line map_custom_equals.kt:54:55
-	result := rt.HashSetOf[*Tag]()
+	unique := rt.HashSetOf[*Tag]()
 //line map_custom_equals.kt:54:55
 	for _, element := range _t10 {
 //line map_custom_equals.kt:54:55
-		result.Add(element)
+		unique.Add(element)
 	}
-//line map_custom_equals.kt:54:5
-	unique := result
+//line map_custom_equals.kt:55:5
 	fmt.Println(unique.Len())
 	fmt.Println(rt.Equals(tags, rt.HashSetOf[*Tag](NewTag("B"), NewTag("A"))))
 }

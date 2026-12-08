@@ -89,7 +89,8 @@ class TypeMapper(
             "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.ELEMENT)}, ${map(t.elem!!, Pos.ELEMENT)}>"
         }
         "chan" -> {
-            val name = when (t.dir) { "recv" -> "RecvChan"; "send" -> "SendChan"; else -> "Chan" }
+            // P-137: `<-chan time.Time` is a `RecvValChan<Time>`: the element is converted when it is received
+            val name = when (t.dir) { "recv" -> if (conv(t.elem!!) == "val") "RecvValChan" else "RecvChan"; "send" -> "SendChan"; else -> "Chan" }
             nullable("${std(name)}<${map(t.elem!!, Pos.ELEMENT)}>", pos)
         }
         "func" -> function(t, pos)
@@ -250,7 +251,7 @@ class TypeMapper(
             }
         }
         "map" -> if (conv(t.key!!).isEmpty() && conv(t.elem!!).isEmpty()) "" else "!"
-        "chan" -> if (conv(t.elem!!).isEmpty()) "" else "!"
+        "chan" -> if (conv(t.elem!!).isEmpty() || (t.dir == "recv" && conv(t.elem) == "val")) "" else "!"
         "func" -> funcConv(t)
         "array" -> arrayToken(t)
         "typeparam" -> substitutions[t.name]?.let(::conv) ?: ""

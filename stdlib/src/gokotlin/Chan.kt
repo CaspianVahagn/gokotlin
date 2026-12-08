@@ -13,6 +13,13 @@ import gokotlin.internal.GoIntrinsic
 /** The receive-only end of a Go channel, `<-chan T`. */
 public interface RecvChan<T>
 
+/**
+ * The receive-only end of a Go channel of a struct by value, `<-chan time.Time` (P-137, Q441): Kotlin holds a struct as a pointer, so the elements cannot be
+ * the elements of a `RecvChan<Time>` (`<-chan *time.Time`), and a bridge goroutine would leak (`time.After` never closes its channel). The element is
+ * converted when it is received: `receive()` is `rt.Ptr(<-ch)`, `onReceive(ch) { t -> }` is `case _t := <-ch:` and `t := &_t`.
+ */
+public interface RecvValChan<T>
+
 /** The send-only end of a Go channel, `chan<- T`. */
 public interface SendChan<T>
 
@@ -39,6 +46,14 @@ public fun <T> RecvChan<T>.receive(): T
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RecvOk(\$0)")
 public fun <T> RecvChan<T>.receiveOk(): Pair<T, Boolean>
 
+/** `ch.receive()` of a channel of a struct by value (`<-time.After(d)`): `rt.Ptr(<-ch)`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Ptr(<-\$0)")
+public fun <T> RecvValChan<T>.receive(): T
+
+/** `ch.receiveOk()` of a channel of a struct by value. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.RecvOkPtr(\$0)")
+public fun <T> RecvValChan<T>.receiveOk(): Pair<T, Boolean>
+
 /** `ch.close()` is `close(ch)`: a receiver sees the rest of the buffer, then zero values; sending to it, or closing it again, panics. */
 @GoIntrinsic("close(\$0)", statement = true)
 public fun <T> SendChan<T>.close(): Unit
@@ -53,6 +68,12 @@ public class SelectScope {
 
     /** `case v, ok := <-ch:`: [block] gets `ok` too, false when the channel is closed and drained. */
     public inline fun <T> onReceiveOk(ch: RecvChan<T>, block: (T, Boolean) -> Unit): Unit
+
+    /** `case _t := <-ch:` and `t := &_t` for a channel of a struct by value (`time.After`, `Ticker.C`, P-137). */
+    public inline fun <T> onReceive(ch: RecvValChan<T>, block: (T) -> Unit): Unit
+
+    /** `case _t, ok := <-ch:` for a channel of a struct by value. */
+    public inline fun <T> onReceiveOk(ch: RecvValChan<T>, block: (T, Boolean) -> Unit): Unit
 
     /** `case ch <- value:`: runs [block] after the send. */
     public inline fun <T> onSend(ch: SendChan<T>, value: T, block: () -> Unit): Unit

@@ -21,3 +21,24 @@ func TestRecvOk(t *testing.T) {
 		}
 	}
 }
+
+func TestRecvOkPtr(t *testing.T) {
+	type point struct{ X, Y int }
+	ch := make(chan point, 2)
+	ch <- point{1, 2}
+	close(ch)
+	tests := []struct {
+		name  string
+		want  point
+		wantK bool
+	}{
+		{"value", point{1, 2}, true},
+		{"closed", point{}, false},
+	}
+	for _, tc := range tests {
+		got := RecvOkPtr(ch)
+		if got.First == nil || *got.First != tc.want || got.Second != tc.wantK {
+			t.Errorf("%s: got (%v, %v), want (%v, %v)", tc.name, got.First, got.Second, tc.want, tc.wantK)
+		}
+	}
+}

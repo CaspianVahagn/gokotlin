@@ -271,11 +271,12 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-132 | Tooling robustness: bind cache key incl. gokt-bind version, JDK refresh, `--verbose`, go.mod rewrites (Q204, Q353, Q355, Q356, Q422, Q423) | P-128 | scout |
 | [x] | P-133 | Export-to-Go polish: `internal`, extension/companion names, `api.txt` gaps, `@Throws`/`@GoOverloads` (Q282..Q417) | — | scout |
 | [x] | P-134 | Docs hygiene + open-questions triage; owner decisions: `UInt` stays 64-bit, `split("")` keeps Go semantics (Q213, Q433, Q436, Q438, Q472) | — | drone |
-| [ ] | P-135 | Coroutine papercuts left by P-27..P-36 (Q248, Q251, Q253, Q254, Q256, Q259, Q261, Q263, Q264, Q267, Q269, Q279) | — | scout |
-| [ ] | P-136 | Owner-run IDE, CI and release checks, and the deferred `gokt serve` decision (Q171, Q176, Q177, Q179, Q189, Q222, Q229, Q246, Q318, Q319, Q354, Q390..Q398, Q421) | — | drone |
-| [ ] | P-137 | Channels of Go structs by value (`time.After`, `Ticker.C`) and aliased named types in nested positions (Q441, Q201; split from P-131) | P-131 | scout |
-| [ ] | P-138 | Readable output, second half: noinline lambda temporaries, `_this_<type>` receiver names, forwarding `runSuspending` wrapper, dead locals (Q215, Q431, Q432, Q442, Q443; follow-up of P-130) | P-130 | scout |
-| [ ] | P-139 | `@Throws` on generic functions, cancellation as context errors (Q407, Q416; split from P-133) | — | scout |
+| [ ] | P-135 | **Low priority.** Coroutine papercuts left by P-27..P-36 (Q248, Q251, Q253, Q254, Q256, Q259, Q261, Q263, Q264, Q267, Q269, Q279) | — | scout |
+| [ ] | P-136 | **Owner (manual, step-by-step blocks A-E).** Owner-run IDE, CI and release checks, and the deferred `gokt serve` decision (Q171, Q176, Q177, Q179, Q189, Q222, Q229, Q246, Q318, Q319, Q354, Q390..Q398, Q421) | — | owner |
+| [x] | P-137 | Channels of Go structs by value (`time.After`, `Ticker.C`) and aliased named types in nested positions (Q441, Q201; split from P-131) | P-131 | scout |
+| [x] | P-138 | Readable output, second half: noinline lambda temporaries, `_this_<type>` receiver names, forwarding `runSuspending` wrapper, dead locals (Q215, Q431, Q432, Q442, Q443; follow-up of P-130) | P-130 | scout |
+| [x] | P-139 | `@Throws` on generic functions, cancellation as context errors (Q407, Q416; split from P-133) | — | scout |
+| [ ] | P-140 | Generic lowering gaps that emit invalid Go (`m[k] ?: throw` with a type-parameter value, missing `comparable` in generic class members), non-null Go channel results, `for` over `RecvValChan` (found by P-139) | P-129, P-137 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -26,14 +26,13 @@ func Run2(f func()) {
 func main() {
 //line inline_noinline.kt:26:1
 	defer rt.Uncaught()
-	_t1 := func() {
-//line inline_noinline.kt:27:38
-		fmt.Println("b stored")
-	}
-//line inline_noinline.kt:27:12
 	fmt.Println("a inlined")
 //line inline_noinline.kt:27:5
-	Store(_t1)
+	Store(func() {
+//line inline_noinline.kt:27:38
+		fmt.Println("b stored")
+	})
+//line inline_noinline.kt:28:5
 	fmt.Println("before")
 	Stored()
 	Run2(func() {
@@ -41,12 +40,12 @@ func main() {
 		fmt.Println("cross")
 	})
 //line inline_noinline.kt:31:5
-	_t2 := func() {
+	_t1 := func() {
 //line inline_noinline.kt:31:14
 		fmt.Println("direct")
 	}
 //line inline_noinline.kt:31:5
-	_t2()
+	_t1()
 //line inline_noinline.kt:31:5
-	_t2()
+	_t1()
 }

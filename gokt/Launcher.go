@@ -597,17 +597,16 @@ func (l *Launcher) Execute(argv []string) int {
 //line src/main/kotlin/Launcher.kt:191:25
 	start := _t11
 //line src/main/kotlin/Launcher.kt:191:25
-	result := make([]string, 0, len(argv)-start)
+	rest := make([]string, 0, len(argv)-start)
 //line src/main/kotlin/Launcher.kt:191:25
 	_t12 := len(argv)
 //line src/main/kotlin/Launcher.kt:191:25
 	for i := start; i < _t12; i++ {
 //line src/main/kotlin/Launcher.kt:191:25
-		result = append(result, argv[i])
+		rest = append(rest, argv[i])
 	}
-//line src/main/kotlin/Launcher.kt:191:9
-	rest := result
-	result_1 := []string{}
+//line src/main/kotlin/Launcher.kt:192:33
+	beforeDashes := []string{}
 //line src/main/kotlin/Launcher.kt:192:33
 	for _, it := range rest {
 //line src/main/kotlin/Launcher.kt:192:33
@@ -616,10 +615,9 @@ func (l *Launcher) Execute(argv []string) int {
 			break
 		}
 //line src/main/kotlin/Launcher.kt:192:33
-		result_1 = append(result_1, it)
+		beforeDashes = append(beforeDashes, it)
 	}
-//line src/main/kotlin/Launcher.kt:192:9
-	beforeDashes := result_1
+//line src/main/kotlin/Launcher.kt:193:13
 	if slices.Contains(beforeDashes, "--help") || slices.Contains(beforeDashes, "-h") {
 		fmt.Print(CommandTable().Help(command))
 		return 0

@@ -5,6 +5,7 @@
 | Stage / WP | post-POC, open-questions triage 2026-12-08 (split from P-134) |
 | Depends on | — |
 | Route | scout |
+| Priority | low (owner 2026-12-08): pick up only when nothing else is open |
 | Spec | docs/open-questions.md (Q248, Q251, Q253, Q254, Q256, Q259, Q261, Q263, Q264, Q267, Q269, Q279), [ADR-0029](docs/adr/0029-coroutines-on-goroutines.md) |
 
 ## Goal

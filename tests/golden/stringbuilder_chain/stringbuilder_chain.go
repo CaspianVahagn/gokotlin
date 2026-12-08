@@ -58,13 +58,13 @@ func main() {
 //line stringbuilder_chain.kt:23:26
 	same.WriteString("\n")
 	fmt.Print(sb.String())
-	_this_buildString_1 := new(strings.Builder)
+	builder := new(strings.Builder)
 //line stringbuilder_chain.kt:25:27
-	_this_buildString_1.WriteString("k=")
+	builder.WriteString("k=")
 //line stringbuilder_chain.kt:25:40
-	_this_buildString_1.WriteString(strconv.Itoa(7))
+	builder.WriteString(strconv.Itoa(7))
 //line stringbuilder_chain.kt:25:50
-	_this_buildString_1.WriteString("\n")
+	builder.WriteString("\n")
 //line stringbuilder_chain.kt:25:5
-	fmt.Println(len(_this_buildString_1.String()))
+	fmt.Println(len(builder.String()))
 }

@@ -61,14 +61,13 @@ func main() {
 //line suspend_main.kt:21:33
 		_t1 := []int{1, 2, 3}
 //line suspend_main.kt:21:33
-		result := make([]string, 0, len(_t1))
+		items := make([]string, 0, len(_t1))
 //line suspend_main.kt:21:33
 		for _, it := range _t1 {
 //line suspend_main.kt:21:33
-			result = append(result, Fetch(ctx, it))
+			items = append(items, Fetch(ctx, it))
 		}
-//line suspend_main.kt:21:5
-		items := result
+//line suspend_main.kt:22:5
 		fmt.Println(rt.ToString(items))
 		fmt.Println(Total(ctx, []int{10, 20}))
 		if len(items) == 3 {

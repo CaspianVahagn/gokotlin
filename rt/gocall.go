@@ -217,8 +217,8 @@ func Try[T any](body func() T) (v T, err error) {
 }
 
 // TryCtxErr is TryErr for a `@Throws suspend` function (P-42, ADR-0030 #6): when the exception is a CancellationException and ctx is done, the error is `ctx.Err()`
-// (`context.Canceled`, `context.DeadlineExceeded`), so `errors.Is(err, context.Canceled)` holds for the Go caller. Any other exception is the error as in TryErr, and so
-// is a CancellationException of a ctx that is still live (a `withTimeout` inside the body).
+// (`context.Canceled`, `context.DeadlineExceeded`), so `errors.Is(err, context.Canceled)` holds for the Go caller. A CancellationException of a ctx that is still live (a `withTimeout` inside the body)
+// is a cancelledError (P-139); any other exception is the error as in TryErr.
 func TryCtxErr(ctx context.Context, body func()) (err error) {
 	defer func() {
 		catchValue(recover(), &err)
@@ -244,6 +244,10 @@ func rethrowCtx(ctx context.Context, err error) {
 	if err == nil {
 		return
 	}
+	// the cancellation that the body raised itself, kept by TryCtx: the exception goes on (P-139)
+	if ce, ok := err.(*cancelledError); ok {
+		panic(ce.cause)
+	}
 	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
 		if _, isThrowable := err.(Throwable); !isThrowable {
 			panic(cancelledBy(ctx))
@@ -261,12 +265,39 @@ func TryCtx[T any](ctx context.Context, body func() T) (v T, err error) {
 	return body(), nil
 }
 
-// cancelError is ctx.Err() for the CancellationException err of a done ctx; any other err as it is.
+// cancelError is ctx.Err() for the CancellationException err of a done ctx; the CancellationException of a ctx that is still live (a `withTimeout` or the cancelled job
+// of the body itself) is a [cancelledError], which is the exception for `errors.As` and the context error for `errors.Is` (P-139, ADR-0030 #6); any other err as it is.
 func cancelError(ctx context.Context, err error) error {
-	if t, ok := err.(Throwable); ok && isCancellation(t) && ctx.Err() != nil {
+	t, ok := err.(Throwable)
+	if !ok || !isCancellation(t) {
+		return err
+	}
+	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	return err
+	return asContextError(t)
+}
+
+// cancelledError is the error of a `@Throws suspend` function whose body raised a CancellationException of its own (P-139, Q416): `errors.Is(err, context.DeadlineExceeded)`
+// holds for a TimeoutCancellationException and `errors.Is(err, context.Canceled)` for any other, and the exception is the cause that `Unwrap` returns (so `errors.As`
+// finds it, and a Kotlin caller of another Go package gets it thrown again, see rethrowCtx).
+type cancelledError struct {
+	cause  Throwable
+	target error
+}
+
+func (e *cancelledError) Error() string { return e.cause.Error() }
+
+func (e *cancelledError) Unwrap() error { return e.cause }
+
+func (e *cancelledError) Is(target error) bool { return target == e.target }
+
+// asContextError is the cancelledError of the CancellationException t.
+func asContextError(t Throwable) error {
+	if _, timeout := t.(TimeoutCancellationException); timeout {
+		return &cancelledError{cause: t, target: context.DeadlineExceeded}
+	}
+	return &cancelledError{cause: t, target: context.Canceled}
 }
 
 // Try2 is Try for a member with two results.
@@ -307,6 +338,21 @@ func ConvertAll[To, From any](xs []From) []To {
 	for i, x := range xs {
 		if v := reflect.ValueOf(x); v.IsValid() {
 			out[i] = v.Convert(to).Interface().(To)
+		}
+	}
+	return out
+}
+
+// ConvertValues is [ConvertAll] for the values of a map: `Map<String, H>` (`map[string]map[string]any`) given to an `any` is `map[string]gin.H` (P-137, Q201). A nil map stays nil.
+func ConvertValues[To any, K comparable, From any](m map[K]From) map[K]To {
+	if m == nil {
+		return nil
+	}
+	to := reflect.TypeFor[To]()
+	out := make(map[K]To, len(m))
+	for k, x := range m {
+		if v := reflect.ValueOf(x); v.IsValid() {
+			out[k] = v.Convert(to).Interface().(To)
 		}
 	}
 	return out

@@ -4,10 +4,8 @@ export_throws_unsupported.kt:13:5: error: @Throws on `fixed` is not supported: a
 export_throws_unsupported.kt:18:14: error: @Throws on `load` is not supported: an override has the Go signature of the member it overrides
 export_throws_unsupported.kt:23:14: error: @Throws on `area` is not supported: an abstract member cannot add a result, an override could not follow (declare the function in a final class or at the top level)
 export_throws_unsupported.kt:28:5: error: @Throws on `find` is not supported: only a top-level function and a method of a final class get a wrapper
-export_throws_unsupported.kt:33:5: error: @Throws on `get` is not supported: a generic function or a member of a generic class has no wrapper yet
-export_throws_unsupported.kt:39:9: error: @Throws on `make` is not supported: only a top-level function and a method of a final class get a wrapper
-export_throws_unsupported.kt:44:9: error: @Throws on `fetchFirst` is not supported: a generic function or a member of a generic class has no wrapper yet
-export_throws_unsupported.kt:47:9: error: @Throws on `secret` is not supported: the function is not exported (only a public declaration has a Go consumer)
-export_throws_unsupported.kt:50:10: error: @Throws on `shared` is not supported: the function is not exported (only a public declaration has a Go consumer)
-export_throws_unsupported.kt:53:1: error: @Throws on `first` is not supported: a generic function or a member of a generic class has no wrapper yet
-export_throws_unsupported.kt:56:8: error: @Throws on `twice` is not supported: an inline function is inlined at its calls and has no Go function to wrap
+export_throws_unsupported.kt:34:5: error: @Throws on `pick` is not supported: a member function with type parameters of its own is a Go function (Go methods have none) and has no wrapper yet (make it a top-level function)
+export_throws_unsupported.kt:40:9: error: @Throws on `make` is not supported: only a top-level function and a method of a final class get a wrapper
+export_throws_unsupported.kt:45:9: error: @Throws on `secret` is not supported: the function is not exported (only a public declaration has a Go consumer)
+export_throws_unsupported.kt:48:10: error: @Throws on `shared` is not supported: the function is not exported (only a public declaration has a Go consumer)
+export_throws_unsupported.kt:51:8: error: @Throws on `twice` is not supported: an inline function is inlined at its calls and has no Go function to wrap

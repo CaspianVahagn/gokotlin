@@ -320,17 +320,16 @@ func statEvensApply(s Stat, xs []int) string {
 		result = append(result, it*3)
 	}
 //line enum_entry_bodies.kt:57:39
-	result_1 := []int{}
+	r := []int{}
 //line enum_entry_bodies.kt:57:39
 	for _, it := range result {
 //line enum_entry_bodies.kt:57:39
 		if it%2 == 0 {
 //line enum_entry_bodies.kt:57:39
-			result_1 = append(result_1, it)
+			r = append(r, it)
 		}
 	}
-//line enum_entry_bodies.kt:57:13
-	r := result_1
+//line enum_entry_bodies.kt:58:33
 	result_2 := ""
 //line enum_entry_bodies.kt:58:33
 	_t1 := len(r)

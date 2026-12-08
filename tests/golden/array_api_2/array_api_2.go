@@ -38,7 +38,7 @@ func main() {
 //line array_api_2.kt:7:1
 	defer rt.Uncaught()
 	names := []string{"b", "a", "c"}
-	result_1 := make([]*string, 5)
+	longer := make([]*string, 5)
 //line array_api_2.kt:9:24
 	var _t1 int
 //line array_api_2.kt:9:24
@@ -54,14 +54,13 @@ func main() {
 //line array_api_2.kt:9:24
 	for i := 0; i < count; i++ {
 //line array_api_2.kt:9:24
-		result_1[i] = rt.Ptr(names[i])
+		longer[i] = rt.Ptr(names[i])
 	}
-//line array_api_2.kt:9:5
-	longer := result_1
+//line array_api_2.kt:10:5
 	fmt.Println(len(longer))
 	fmt.Println(rt.Str(longer[0]))
 	fmt.Println(rt.Str(longer[4]))
-	result_2 := make([]*string, 2)
+	shorter := make([]*string, 2)
 //line array_api_2.kt:13:25
 	var _t2 int
 //line array_api_2.kt:13:25
@@ -77,13 +76,12 @@ func main() {
 //line array_api_2.kt:13:25
 	for i := 0; i < count_1; i++ {
 //line array_api_2.kt:13:25
-		result_2[i] = rt.Ptr(names[i])
+		shorter[i] = rt.Ptr(names[i])
 	}
-//line array_api_2.kt:13:5
-	shorter := result_2
+//line array_api_2.kt:14:5
 	fmt.Println(rt.ToString(shorter))
 	items := []*Item{NewItem(1), NewItem(2)}
-	result_3 := make([]*Item, 3)
+	moreItems := make([]*Item, 3)
 //line array_api_2.kt:16:27
 	var _t3 int
 //line array_api_2.kt:16:27
@@ -99,10 +97,9 @@ func main() {
 //line array_api_2.kt:16:27
 	for i := 0; i < count_2; i++ {
 //line array_api_2.kt:16:27
-		result_3[i] = items[i]
+		moreItems[i] = items[i]
 	}
-//line array_api_2.kt:16:5
-	moreItems := result_3
+//line array_api_2.kt:17:5
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](moreItems[2])))
 	fmt.Println(rt.ToString(rt.IfaceOrNil[any](moreItems[1])))
 //line array_api_2.kt:20:5

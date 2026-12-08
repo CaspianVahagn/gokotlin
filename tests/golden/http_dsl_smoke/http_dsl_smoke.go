@@ -16,16 +16,16 @@ import (
 func main() {
 //line http_dsl_smoke.kt:6:1
 	defer rt.Uncaught()
-	_this_server_1 := &http.Server{}
+	srv := &http.Server{}
 //line http_dsl_smoke.kt:7:15
-	_this_server_1.Addr = ":8080"
-	_this_server_1.ReadTimeout = time.Second * 5
-	_this_server_1.WriteTimeout = time.Millisecond * 250
-	_this_server_1.MaxHeaderBytes = 1 << 20
+	srv.Addr = ":8080"
+	srv.ReadTimeout = time.Second * 5
+	srv.WriteTimeout = time.Millisecond * 250
+	srv.MaxHeaderBytes = 1 << 20
 	{
 //line http_dsl_smoke.kt:11:9
-		_this_routes := http.NewServeMux()
-		_this_routes.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
+		mux := http.NewServeMux()
+		mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl_smoke.kt:12:44
 			_t1 := "user " + r.PathValue("id")
 //line http_dsl_smoke.kt:12:44
@@ -36,15 +36,13 @@ func main() {
 			rt.Must(io.WriteString(w, _t1))
 		})
 //line http_dsl_smoke.kt:13:13
-		_this_routes.HandleFunc("POST /users", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("POST /users", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl_smoke.kt:13:40
 			w.WriteHeader(201)
 		})
 //line http_dsl_smoke.kt:11:9
-		_this_server_1.Handler = _this_routes
+		srv.Handler = mux
 	}
-//line http_dsl_smoke.kt:7:5
-	srv := _this_server_1
 //line http_dsl_smoke.kt:16:5
 	fmt.Println(srv.Addr)
 	fmt.Println(rt.FormatDouble(srv.ReadTimeout.Seconds()))
@@ -61,14 +59,14 @@ func main() {
 //line http_dsl_smoke.kt:28:1
 func Guarded() *http.Server {
 //line http_dsl_smoke.kt:28:37
-	_this_server_1 := &http.Server{}
+	srv := &http.Server{}
 //line http_dsl_smoke.kt:28:37
-	_this_server_1.Addr = ""
+	srv.Addr = ""
 	{
 //line http_dsl_smoke.kt:29:5
-		_this_routes := http.NewServeMux()
+		mux := http.NewServeMux()
 //line http_dsl_smoke.kt:29:14
-		_this_routes.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl_smoke.kt:29:39
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl_smoke.kt:29:39
@@ -77,39 +75,35 @@ func Guarded() *http.Server {
 			rt.Must(io.WriteString(w, "pong"))
 		})
 //line http_dsl_smoke.kt:29:5
-		_this_server_1.Handler = _this_routes
-	}
-//line http_dsl_smoke.kt:30:5
-	_t1 := func(w http.ResponseWriter, r *http.Request, next http.Handler) {
-		if r.Method == "DELETE" {
-//line http_dsl_smoke.kt:31:37
-			w.WriteHeader(405)
-		} else {
-//line http_dsl_smoke.kt:31:59
-			next.ServeHTTP(w, r)
-		}
+		srv.Handler = mux
 	}
 //line http_dsl_smoke.kt:30:5
 	{
 //line http_dsl_smoke.kt:30:5
-		_t2 := _this_server_1.Handler
+		_t1 := srv.Handler
 //line http_dsl_smoke.kt:30:5
-		var _t3 http.Handler
+		var _t2 http.Handler
 //line http_dsl_smoke.kt:30:5
-		if _t2 == nil {
+		if _t1 == nil {
 //line http_dsl_smoke.kt:30:5
-			_t3 = rt.NotNil(http.DefaultServeMux)
+			_t2 = rt.NotNil(http.DefaultServeMux)
 		} else {
 //line http_dsl_smoke.kt:30:5
-			_t3 = _t2
+			_t2 = _t1
 		}
 //line http_dsl_smoke.kt:30:5
-		next_1 := _t3
+		next := _t2
 //line http_dsl_smoke.kt:30:5
-		_this_server_1.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-//line http_dsl_smoke.kt:30:5
-			_t1(w, r, next_1)
+		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == "DELETE" {
+//line http_dsl_smoke.kt:31:37
+				w.WriteHeader(405)
+			} else {
+//line http_dsl_smoke.kt:31:59
+				next.ServeHTTP(w, r)
+			}
 		})
 	}
-	return _this_server_1
+//line http_dsl_smoke.kt:33:2
+	return srv
 }

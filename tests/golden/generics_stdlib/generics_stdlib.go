@@ -373,10 +373,10 @@ func SizeAfter[T any](xs []T, x T) int {
 //line generics_stdlib.kt:40:1
 func Collect[T any](a T, b T) []T {
 //line generics_stdlib.kt:40:40
-	_this_buildList_1 := []T{}
-	_this_buildList_1 = append(_this_buildList_1, a)
-	_this_buildList_1 = append(_this_buildList_1, b)
-	return _this_buildList_1
+	list := []T{}
+	list = append(list, a)
+	list = append(list, b)
+	return list
 }
 
 //line generics_stdlib.kt:52:1

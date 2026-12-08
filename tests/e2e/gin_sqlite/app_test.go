@@ -126,6 +126,7 @@ func TestMiddlewareCountsRequests(t *testing.T) {
 }
 
 // TestXMLOfKotlinBuiltH: the handler answers c.XML with a Kotlin-built gin.H; encoding/xml encodes a map only through gin.H.MarshalXML (Q186).
+// The nested H values (in an Any? value and in a List<H>) are gin.H as well (P-137, Q201): a plain map would fail with "unsupported type".
 func TestXMLOfKotlinBuiltH(t *testing.T) {
 	srv := newServer(t)
 	do(t, srv, "POST", "/todos", `{"title":"write tests"}`, nil)
@@ -142,7 +143,11 @@ func TestXMLOfKotlinBuiltH(t *testing.T) {
 	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "xml") {
 		t.Fatalf("xml: %d %q %q", res.StatusCode, res.Header.Get("Content-Type"), body)
 	}
-	for _, want := range []string{"<title>write tests</title>", "<done>false</done>"} {
+	// the outer H and the three nested ones (meta, two list elements) are all <map> elements: a plain map would not encode at all (map order is random, so only the count is checked)
+	if n := strings.Count(body, "<map>"); n != 4 {
+		t.Fatalf("xml body %q has %d <map> elements, want 4", body, n)
+	}
+	for _, want := range []string{"<title>write tests</title>", "<done>false</done>", "<kind>meta</kind>", "<name>one</name>", "<name>two</name>"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("xml body %q lacks %s", body, want)
 		}

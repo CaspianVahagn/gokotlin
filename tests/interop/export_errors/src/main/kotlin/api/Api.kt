@@ -2,6 +2,8 @@ package api
 
 import core.Account
 import core.ParseError
+import core.Shelf
+import core.firstOf
 import core.parseUser
 import core.verify
 
@@ -30,3 +32,13 @@ fun drain(account: Account): Int {
 }
 
 fun overdraw(account: Account): Int = account.withdraw(account.balance + 1)
+
+// P-139: the wrappers of a generic function and of a member of a generic class, called from another Kotlin package
+fun firstName(names: List<String>): String =
+    try {
+        firstOf(names)
+    } catch (e: ParseError) {
+        "error at ${e.position}: ${e.message}"
+    }
+
+fun shelved(shelf: Shelf<Int>, i: Int): Int = shelf.at(i) + firstOf(shelf.items)

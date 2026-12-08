@@ -300,17 +300,16 @@ func main() {
 		result = append(result, it*2)
 	}
 //line debugger_tour.kt:55:37
-	result_1 := []int{}
+	doubled := []int{}
 //line debugger_tour.kt:55:37
 	for _, it := range result {
 //line debugger_tour.kt:55:37
 		if it > 2 {
 //line debugger_tour.kt:55:37
-			result_1 = append(result_1, it)
+			doubled = append(doubled, it)
 		}
 	}
-//line debugger_tour.kt:55:5
-	doubled := result_1
+//line debugger_tour.kt:56:5
 	color := ColorGreen
 	point := NewPoint(1, 2)
 	pair := &rt.Pair[string, int]{First: "a", Second: 1}

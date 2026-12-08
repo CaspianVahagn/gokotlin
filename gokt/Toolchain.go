@@ -604,17 +604,16 @@ func EnsureCompiler(s *Settings, version string) string {
 		lib := filepath.Join(*jvmHome, "lib")
 		_t1 := ListNames(lib)
 //line src/main/kotlin/Toolchain.kt:200:35
-		result := []string{}
+		jars := []string{}
 //line src/main/kotlin/Toolchain.kt:200:35
 		for _, it := range _t1 {
 //line src/main/kotlin/Toolchain.kt:200:35
 			if strings.HasSuffix(it, ".jar") {
 //line src/main/kotlin/Toolchain.kt:200:35
-				result = append(result, it)
+				jars = append(jars, it)
 			}
 		}
-//line src/main/kotlin/Toolchain.kt:200:9
-		jars := result
+//line src/main/kotlin/Toolchain.kt:201:13
 		if len(jars) == 0 {
 //line src/main/kotlin/Toolchain.kt:201:29
 			panic(NewGoktException("GOKT_JVM_HOME="+*jvmHome+" has no lib/*.jar: it must be an installed JVM distribution (./gradlew :cli:installDist)", 1))

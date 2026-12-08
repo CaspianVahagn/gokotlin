@@ -844,23 +844,23 @@ v, err := core.ParseUser("42")   // func ParseUser(s string) (int, error)
 
 The generated Go is already callable from Go: D22 gives exported names, and `NewX` constructors, enums, `suspend` and multi-package output work. A library needs a **contract** on top: which names are promised, what is an error, how a change of the API is noticed, how the Go is shipped. ADR-0030 decides:
 
-| #  | Question                                                      | Decision and reason                                                                                                                                                                                                                                                                                                                 |
-| -- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1  | What is exported?                                             | Every `public` declaration (D22). The contract is `api.txt`, not an annotation: an opt-in annotation would duplicate Kotlin’s visibility.                                                                                                                                                                                           |
-| 2  | `internal` in multi-package output                            | Stays exported so sibling packages can call it, marked `// internal` in `api.txt`, outside the stability promise (Q284).                                                                                                                                                                                                            |
-| 3  | Public overloads and numbered names (`Show_Int`, `Counter_2`) | A compile error with `.kt:line:col`, **only in export mode** (`gokt export`, `gokt api-dump`, `gokt api-check`). A normal `gokt build` keeps the mangling. A name that changes when someone adds a declaration is the opposite of a stable API; keying on the export command avoids `@GoName` friction for applications (Q55, Q86). |
-| 4  | Annotation for a Go name                                      | Reuse `@GoName("ParseUser")`; its stub-only parameters are rejected in user code (Q282).                                                                                                                                                                                                                                            |
-| 5  | Errors                                                        | A `@Throws` function is `(T, error)` for Go: the exported name is the wrapper, the unexported body panics. The error **is** the Kotlin exception, so `errors.As` and the cause chain work. Allowed on public top-level functions and public methods of final classes only. Without `@Throws` a function panics.                     |
-| 6  | `suspend` and cancellation                                    | `suspend fun` is `F(ctx, ...)`; a `@Throws suspend` wrapper maps `CancellationException` to the context error so `errors.Is(err, context.Canceled)` works.                                                                                                                                                                          |
-| 7  | Properties                                                    | Fields for stored properties of a final class (needed for `encoding/json` tags), methods for open classes, interfaces and custom accessors. `api.txt` catches a field-to-method flip.                                                                                                                                               |
-| 8  | Open classes and default bodies across packages               | Extending from another **Kotlin** package is possible by exporting the pieces (`InitX`, a self setter, default functions), listed as “protected” in `api.txt`. Go subclassing is possible but not promised (Q174, Q283).                                                                                                            |
-| 9  | Default parameters                                            | Only the full signature, unless `@GoOverloads` generates one variant per trailing-default prefix (`Configure`, `Configure2`, `Configure1`). Deterministic, no hidden API (Q408).                                                                                                                                                    |
-| 10 | Where the Go lives                                            | `gokt export --out <dir>` writes a self-contained module tree (no `gen/` in the import path) that can be committed and tagged.                                                                                                                                                                                                      |
-| 11 | `//line` in distributed Go                                    | Kept by default (a bug report with `Shapes.kt:14` is gold), `--no-line` removes them.                                                                                                                                                                                                                                               |
-| 12 | `rt` types in signatures                                      | Accepted (`*rt.Pair`, `rt.Throwable`, `*rt.Job`). `rt` is versioned in lockstep; `api.txt` records which `rt` types appear. Wrapping or vendoring `rt` would break type identity between libraries.                                                                                                                                 |
-| 13 | What produces `api.txt`                                       | A Go tool over the generated `.go` (`go/packages`, `go/types`): the real Go surface, including mangled names and field/method flips, and it can verify a downloaded distribution.                                                                                                                                                   |
-| 14 | Names of extensions, generic members, companions              | Kept (`String_shout`, `Box_map`, `CounterCreate`); `@GoName` renames (Q293).                                                                                                                                                                                                                                                        |
-| 15 | `MutableList`, `List`, nullable values                        | Kept: `*[]T`, `[]T`, `*int` (Q64, Q292). Documented, tested from Go.                                                                                                                                                                                                                                                                |
+| #  | Question                                                      | Decision and reason                                                                                                                                                                                                                                                                                                                                                 |
+| -- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1  | What is exported?                                             | Every `public` declaration (D22). The contract is `api.txt`, not an annotation: an opt-in annotation would duplicate Kotlin’s visibility.                                                                                                                                                                                                                           |
+| 2  | `internal` in multi-package output                            | Stays exported so sibling packages can call it, marked `// internal` in `api.txt`, outside the stability promise (Q284).                                                                                                                                                                                                                                            |
+| 3  | Public overloads and numbered names (`Show_Int`, `Counter_2`) | A compile error with `.kt:line:col`, **only in export mode** (`gokt export`, `gokt api-dump`, `gokt api-check`). A normal `gokt build` keeps the mangling. A name that changes when someone adds a declaration is the opposite of a stable API; keying on the export command avoids `@GoName` friction for applications (Q55, Q86).                                 |
+| 4  | Annotation for a Go name                                      | Reuse `@GoName("ParseUser")`; its stub-only parameters are rejected in user code (Q282).                                                                                                                                                                                                                                                                            |
+| 5  | Errors                                                        | A `@Throws` function is `(T, error)` for Go (also a generic one, with the same type parameters): the exported name is the wrapper, the unexported body panics. The error **is** the Kotlin exception, so `errors.As` and the cause chain work. Allowed on public top-level functions and public methods of final classes only. Without `@Throws` a function panics. |
+| 6  | `suspend` and cancellation                                    | `suspend fun` is `F(ctx, ...)`; a `@Throws suspend` wrapper maps `CancellationException` to the context error so `errors.Is(err, context.Canceled)` works. A cancellation the body raises itself (`withTimeout`, a cancelled inner job) is an error that unwraps to the exception and is `context.DeadlineExceeded` / `context.Canceled` for `errors.Is` (P-139).   |
+| 7  | Properties                                                    | Fields for stored properties of a final class (needed for `encoding/json` tags), methods for open classes, interfaces and custom accessors. `api.txt` catches a field-to-method flip.                                                                                                                                                                               |
+| 8  | Open classes and default bodies across packages               | Extending from another **Kotlin** package is possible by exporting the pieces (`InitX`, a self setter, default functions), listed as “protected” in `api.txt`. Go subclassing is possible but not promised (Q174, Q283).                                                                                                                                            |
+| 9  | Default parameters                                            | Only the full signature, unless `@GoOverloads` generates one variant per trailing-default prefix (`Configure`, `Configure2`, `Configure1`). Deterministic, no hidden API (Q408).                                                                                                                                                                                    |
+| 10 | Where the Go lives                                            | `gokt export --out <dir>` writes a self-contained module tree (no `gen/` in the import path) that can be committed and tagged.                                                                                                                                                                                                                                      |
+| 11 | `//line` in distributed Go                                    | Kept by default (a bug report with `Shapes.kt:14` is gold), `--no-line` removes them.                                                                                                                                                                                                                                                                               |
+| 12 | `rt` types in signatures                                      | Accepted (`*rt.Pair`, `rt.Throwable`, `*rt.Job`). `rt` is versioned in lockstep; `api.txt` records which `rt` types appear. Wrapping or vendoring `rt` would break type identity between libraries.                                                                                                                                                                 |
+| 13 | What produces `api.txt`                                       | A Go tool over the generated `.go` (`go/packages`, `go/types`): the real Go surface, including mangled names and field/method flips, and it can verify a downloaded distribution.                                                                                                                                                                                   |
+| 14 | Names of extensions, generic members, companions              | Kept (`String_shout`, `Box_map`, `CounterCreate`); `@GoName` renames (Q293).                                                                                                                                                                                                                                                                                        |
+| 15 | `MutableList`, `List`, nullable values                        | Kept: `*[]T`, `[]T`, `*int` (Q64, Q292). Documented, tested from Go.                                                                                                                                                                                                                                                                                                |
 
 ```
 flowchart LR
@@ -1939,14 +1939,10 @@ n=3
 
 ```go
 func Build() string {
-  var _t1 string
-  {
-    _this_buildString := new(strings.Builder)
-    _this_buildString.WriteString("a")
-    _this_buildString.WriteString(strconv.Itoa(1))
-    _t1 = _this_buildString.String()
-  }
-  return _t1
+  builder := new(strings.Builder)
+  builder.WriteString("a")
+  builder.WriteString(strconv.Itoa(1))
+  return builder.String()
 }
 ```
 
@@ -2488,14 +2484,14 @@ func main() {
   }()
   // ...
   {
-    _this_group := rt.NewGroup(ctx)
-    gctx := _this_group.Context()
+    g := rt.NewGroup(ctx)
+    gctx := g.Context()
     for id := 1; id <= 3; id++ {
-      _this_group.Go(func() {
+      g.Go(func() {
         results <- Work(gctx, id, notes)
       })
     }
-    _this_group.Wait()
+    g.Wait()
   }
   // ...
 }
@@ -2557,13 +2553,13 @@ user-2
 group failed: user 3 not found
 ```
 
-The block is a func literal that is called with the context, in the generated Go (`rt.Scope` and `rt.RunBlocking` are not used):
+A block that is one call of your own suspend functions is that call with the context in the generated Go (`rt.Scope` and `rt.RunBlocking` are not used):
 
 ```go
-users <- func(ctx context.Context) string {
-  return FetchUser(ctx, id)
-}(gctx)
+users <- FetchUser(gctx, id)
 ```
+
+A longer block is a func literal that is called with the context: `func(ctx context.Context) string { ...; return FetchUser(ctx, id) }(gctx)`.
 
 The block is `suspend () -> T` without a coroutine scope; write `coroutineScope { }` inside it when it needs `launch` or `async`. Do not use `runBlocking` here: it starts a new root from `context.Background()` and the caller’s deadline and cancellation are lost. `suspend` is not added to the DSL itself: the context stays explicit.
 
@@ -2571,21 +2567,21 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 
 [Section titled “API”](#api)
 
-| Kotlin                                                                                         | Go                                                                                                 |
-| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                  |
-| `background()`, `todo()`                                                                       | `context.Background()`, `context.TODO()`                                                           |
-| `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)` |
-| `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                            |
-| `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                            |
-| `group { go { } }`                                                                             | the same, with `context.Background()`                                                              |
-| `runSuspending(ctx) { f(id) }`                                                                 | `func(ctx context.Context) T { return F(ctx, id) }(ctx)`: calls suspend code with a Go context     |
-| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select`                        | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`                                  |
-| `ticker(d)`                                                                                    | `time.NewTicker(d)`                                                                                |
-| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }`                                     | `Lock()`, a func literal with `defer mu.Unlock()`; `RLock()` / `RUnlock()`                         |
-| `once.doOnce { }`                                                                              | `once.Do(func() { })`                                                                              |
-| `wg.go { }`                                                                                    | `wg.Go(func() { })`                                                                                |
-| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>`                                                  | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`                                                 |
+| Kotlin                                                                                         | Go                                                                                                              |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                               |
+| `background()`, `todo()`                                                                       | `context.Background()`, `context.TODO()`                                                                        |
+| `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)`              |
+| `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                                         |
+| `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                                         |
+| `group { go { } }`                                                                             | the same, with `context.Background()`                                                                           |
+| `runSuspending(ctx) { f(id) }`                                                                 | `F(ctx, id)`: calls suspend code with a Go context (a longer block: `func(ctx context.Context) T { ... }(ctx)`) |
+| `onDone(ctx) { }`, `onAfter(d) { }`, `onTick(ticker) { }` in a `select`                        | `case <-ctx.Done():`, `case <-time.After(d):`, `case <-ticker.C:`                                               |
+| `ticker(d)`                                                                                    | `time.NewTicker(d)`                                                                                             |
+| `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }`                                     | `Lock()`, a func literal with `defer mu.Unlock()`; `RLock()` / `RUnlock()`                                      |
+| `once.doOnce { }`                                                                              | `once.Do(func() { })`                                                                                           |
+| `wg.go { }`                                                                                    | `wg.Go(func() { })`                                                                                             |
+| `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>`                                                  | `atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`                                                              |
 
 `Mutex`, `RWMutex`, `Once`, `WaitGroup`, `Context` and the atomic types are the bound Go types (`import go.sync.Mutex`, `import go.context.Context`), not new ones.
 
@@ -5115,7 +5111,7 @@ Functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHT
 | `func(A) R`                                         | `(A) -> R`; trailing lambdas work                                                                                               |
 | `...T`                                              | `vararg x: T`                                                                                                                   |
 | `[]T`, `map[K]V`                                    | `List<T>`, `Map<K, V>` (parameters, results); `MutableList`, `MutableMap` for fields                                            |
-| `chan T`, `<-chan T`, `chan<- T`                    | `Chan<T>`, `RecvChan<T>`, `SendChan<T>`                                                                                         |
+| `chan T`, `<-chan T`, `chan<- T`                    | `Chan<T>`, `RecvChan<T>`, `SendChan<T>`; `<-chan time.Time` is a `RecvValChan<Time>`                                            |
 | `any`                                               | `Any?`                                                                                                                          |
 | `error`                                             | `GoError?`                                                                                                                      |
 | `const`, `var`                                      | `const val`, top-level property                                                                                                 |
@@ -5124,7 +5120,7 @@ Functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHT
 | untyped integer `const`                             | the sized integer type its package uses it as (`tls.VersionTLS13`: `UShort`), else `Int`                                        |
 | `Err() error`                                       | `err(): GoError?` (a value, not a throwing call)                                                                                |
 
-A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit`, and `gin.H` is `Map<String, Any?>`. The alias keeps the Go type where Go needs it: a value declared as `val h: H = mapOf(...)` that you pass to a Go `any` parameter is converted back to `gin.H`.
+A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a `typealias`: `gin.HandlerFunc` is `(Context) -> Unit`, and `gin.H` is `Map<String, Any?>`. The alias keeps the Go type where Go needs it: a value declared as `val h: H = mapOf(...)` that you pass to a Go `any` parameter is converted back to `gin.H`. The same holds for an `H` inside another `H` (`mapOf("meta" to meta)` with `meta: H`) and for a `List<H>` or `Map<String, H>` that goes where an `Any` is expected, so `c.xml(...)` finds `gin.H.MarshalXML` at every level. A `mapOf(...)` written directly in the call is not converted: declare it as `val h: H` first.
 
 ## Nullability of a Go result
 
@@ -5607,6 +5603,32 @@ deferred
 
 `RecvChan<T>` is `<-chan T` and `SendChan<T>` is `chan<- T`. A `Chan<T>` goes where either is expected.
 
+### Channels of structs: `time.After`, `Ticker.C`
+
+[Section titled “Channels of structs: time.After, Ticker.C”](#channels-of-structs-timeafter-tickerc)
+
+A Go channel of a struct by value, such as the `<-chan time.Time` of `time.After` and `Ticker.C`, is a `RecvValChan<Time>`. Kotlin holds a `Time` as a pointer, so the element is converted when you receive it, without a helper goroutine (`time.After` never closes its channel, so a bridge per call would leak). Go channel results can be nil, so write `!!`.
+
+```kotlin
+import go.time.*
+import gokotlin.concurrent.*
+
+
+fun main() {
+    select {
+        onReceive(after(20.milliseconds)!!) { t -> println("after " + t.year()) }
+    }
+    val tick = ticker(5.milliseconds)
+    defer { tick.stop() }
+    select {
+        onReceive(tick.c!!) { t -> println("tick " + t.unixNano()) }
+    }
+    val now = after(1.milliseconds)!!.receive()
+}
+```
+
+The case body gets `t := &_t1` first, and `receive()` is `rt.Ptr(<-ch)`. `for (t in ch)` and sending are not available for such a channel; `onAfter(d)` and `onTick(ticker)` stay the shortest form when you do not need the time.
+
 ## Rules
 
 [Section titled “Rules”](#rules)
@@ -5900,7 +5922,7 @@ A function with defaults is exported with its full signature only. `@GoOverloads
 
 [Section titled “Suspend functions”](#suspend-functions)
 
-A `suspend` function is `F(ctx context.Context, ...)` for Go. Cancelling the Go context cancels the coroutine. With `@Throws`, a cancellation that ends the call is returned as `ctx.Err()` (`context.Canceled`, `context.DeadlineExceeded`).
+A `suspend` function is `F(ctx context.Context, ...)` for Go. Cancelling the Go context cancels the coroutine. With `@Throws`, a cancellation that ends the call is returned as `ctx.Err()` (`context.Canceled`, `context.DeadlineExceeded`). A `CancellationException` that the body raises itself while your context is live (`withTimeout` inside the function, a cancelled inner job) is an error that unwraps to the exception and satisfies `errors.Is(err, context.DeadlineExceeded)` (a timeout) or `errors.Is(err, context.Canceled)`; `errors.As` still finds the exception.
 
 ## Types
 
@@ -5975,7 +5997,7 @@ The tree is `go.mod` (requiring `rt` at the version of the exporting `gokt`), `g
 
 * The Go surface is derived from Kotlin visibility (D22), not from a separate API definition.
 * Go subclasses of an exported open class are possible but not promised: they fix the layout of the class model as public API.
-* Not supported: `@Throws` on members of interfaces, open or abstract classes, overrides, generics, `inline` functions and `main`.
+* Not supported: `@Throws` on members of interfaces, open or abstract classes, overrides, member functions with type parameters of their own, `inline` functions and `main`. A generic top-level function and a member of a generic final class do have the wrapper (`func First[T any](xs []T) (T, error)`).
 * Public signatures mention `rt` types (`rt.Pair`, `rt.Result`); the consumer’s `go.mod` requires `rt`.
 * `api.txt` lists the methods of a class that come from its embedded base (`method (*Dog) Name() string`); struct tags, constant values and parameter names are not in it.
 * `@GoOverloads` variants are for Go callers; Kotlin code calls the function with its defaults.

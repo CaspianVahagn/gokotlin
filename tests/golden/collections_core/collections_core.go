@@ -110,12 +110,10 @@ func main() {
 	}
 	fmt.Println(letters)
 //line collections_core.kt:71:17
-	_this_buildList_1 := []int{}
-	_this_buildList_1 = append(_this_buildList_1, 1)
-	_this_buildList_1 = append(_this_buildList_1, 2)
-	_this_buildList_1 = append(_this_buildList_1, fixed...)
-//line collections_core.kt:71:5
-	built := _this_buildList_1
+	built := []int{}
+	built = append(built, 1)
+	built = append(built, 2)
+	built = append(built, fixed...)
 //line collections_core.kt:76:5
 	Show("built", built)
 	xs = xs[:0]

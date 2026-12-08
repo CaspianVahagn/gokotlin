@@ -364,15 +364,15 @@ func AsksForArguments(c *Command) bool {
 //line src/main/kotlin/Tasks.kt:73:1
 func TaskHelp(t *GradleTask) string {
 //line src/main/kotlin/Tasks.kt:73:39
-	_this_buildString_1 := new(strings.Builder)
-	_this_buildString_1.WriteString("task " + t.Name + " (Gradle, group " + t.Group + ")" + "\n")
+	builder := new(strings.Builder)
+	builder.WriteString("task " + t.Name + " (Gradle, group " + t.Group + ")" + "\n")
 	if len(t.Description) != 0 {
-		_this_buildString_1.WriteString("\n")
-		_this_buildString_1.WriteString(t.Description + "\n")
+		builder.WriteString("\n")
+		builder.WriteString(t.Description + "\n")
 	}
-	_this_buildString_1.WriteString("\n")
-	_this_buildString_1.WriteString("run:  gokt " + t.Name + "   or   ./gradlew " + t.Name + "\n")
-	return _this_buildString_1.String()
+	builder.WriteString("\n")
+	builder.WriteString("run:  gokt " + t.Name + "   or   ./gradlew " + t.Name + "\n")
+	return builder.String()
 }
 
 //line src/main/kotlin/Tasks.kt:87:1
@@ -389,7 +389,7 @@ func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 //line src/main/kotlin/Tasks.kt:89:25
 	_t1 := entries[0]
 //line src/main/kotlin/Tasks.kt:89:25
-	best := len(_t1.Name)
+	width := len(_t1.Name)
 //line src/main/kotlin/Tasks.kt:89:25
 	_t2 := len(entries)
 //line src/main/kotlin/Tasks.kt:89:25
@@ -399,13 +399,12 @@ func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 //line src/main/kotlin/Tasks.kt:89:25
 		v := len(_t3.Name)
 //line src/main/kotlin/Tasks.kt:89:25
-		if v > best {
+		if v > width {
 //line src/main/kotlin/Tasks.kt:89:25
-			best = v
+			width = v
 		}
 	}
-//line src/main/kotlin/Tasks.kt:89:5
-	width := best
+//line src/main/kotlin/Tasks.kt:90:5
 	picked := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*Entry] {
 //line src/main/kotlin/Tasks.kt:96:10
 		return tui.FormBuilder_group(this, "gokt", "Type to filter, Enter runs the line, Ctrl+C leaves", func(_this1 *tui.GroupBuilder) *tui.Answer[*Entry] {

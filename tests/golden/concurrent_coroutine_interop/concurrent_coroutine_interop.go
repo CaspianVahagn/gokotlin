@@ -32,10 +32,10 @@ func main() {
 		total := &atomic.Int64{}
 		{
 //line concurrent_coroutine_interop.kt:17:5
-			_this_group := rt.NewGroup(context.Background())
+			g := rt.NewGroup(context.Background())
 			for worker := 1; worker <= 2; worker++ {
 //line concurrent_coroutine_interop.kt:18:30
-				_this_group.Go(func() {
+				g.Go(func() {
 //line concurrent_coroutine_interop.kt:18:35
 					for n := range raw {
 //line concurrent_coroutine_interop.kt:18:56
@@ -44,7 +44,7 @@ func main() {
 				})
 			}
 //line concurrent_coroutine_interop.kt:17:5
-			_this_group.Wait()
+			g.Wait()
 		}
 //line concurrent_coroutine_interop.kt:20:5
 		fmt.Println("sum of squares: " + strconv.FormatInt(total.Load(), 10))

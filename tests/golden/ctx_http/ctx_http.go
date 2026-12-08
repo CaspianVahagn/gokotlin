@@ -62,15 +62,15 @@ func main() {
 //line ctx_http.kt:37:9
 				defer func() {
 //line ctx_http.kt:37:9
-					if _t3 := recover(); _t3 != nil {
+					if _t2 := recover(); _t2 != nil {
 //line ctx_http.kt:37:9
-						switch e := rt.ToThrowable(_t3).(type) {
+						switch e := rt.ToThrowable(_t2).(type) {
 						case rt.TimeoutCancellationException:
 //line ctx_http.kt:40:13
 							fmt.Println("timeout: " + rt.Str(e.Message()))
 						default:
 //line ctx_http.kt:37:9
-							panic(_t3)
+							panic(_t2)
 						}
 					}
 //line ctx_http.kt:37:9
@@ -85,23 +85,23 @@ func main() {
 			<-entered
 			fmt.Println("server: " + <-ended)
 //line ctx_http.kt:46:22
-			_t1 := func(ctx context.Context, _this1 *rt.Scope) string {
+			r_1 := rt.WithTimeoutPair(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
 				var _t1 string
 //line ctx_http.kt:47:13
 				func() {
 //line ctx_http.kt:47:13
 					defer func() {
 //line ctx_http.kt:47:13
-						if _t4 := recover(); _t4 != nil {
+						if _t3 := recover(); _t3 != nil {
 //line ctx_http.kt:47:13
-							switch e := rt.ToThrowable(_t4).(type) {
+							switch e := rt.ToThrowable(_t3).(type) {
 							case rt.GoError:
 //line ctx_http.kt:50:17
 								fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(rt.Deref(e.Message()), "Timed out waiting for 300 ms")))
 								panic(e)
 							default:
 //line ctx_http.kt:47:13
-								panic(_t4)
+								panic(_t3)
 							}
 						}
 //line ctx_http.kt:47:13
@@ -111,21 +111,19 @@ func main() {
 				}()
 //line ctx_http.kt:52:14
 				return _t1
-			}
+			})
 //line ctx_http.kt:46:22
-			r_1 := rt.WithTimeoutPair(ctx, 300, _t1)
-//line ctx_http.kt:46:22
-			var _t2 *string
+			var _t1 *string
 //line ctx_http.kt:46:22
 			if r_1.Second {
 //line ctx_http.kt:46:22
-				_t2 = rt.Ptr(r_1.First)
+				_t1 = rt.Ptr(r_1.First)
 			} else {
 //line ctx_http.kt:46:22
-				_t2 = nil
+				_t1 = nil
 			}
 //line ctx_http.kt:46:9
-			inside := _t2
+			inside := _t1
 //line ctx_http.kt:54:9
 			fmt.Println("withTimeoutOrNull: " + rt.Str(inside))
 			<-entered

@@ -26,30 +26,27 @@ func main() {
 //line sumof_overloads.kt:4:1
 	defer rt.Uncaught()
 	lines := []*Line{NewLine(2, 1.5, 10000000000), NewLine(3, 0.25, 5)}
-	total_1 := 0
+	count := 0
 //line sumof_overloads.kt:6:28
 	for _, it := range lines {
 //line sumof_overloads.kt:6:28
-		total_1 += it.Qty
+		count += it.Qty
 	}
-//line sumof_overloads.kt:6:5
-	count := total_1
-	total_2 := 0.0
+//line sumof_overloads.kt:7:31
+	total := 0.0
 //line sumof_overloads.kt:7:31
 	for _, it := range lines {
 //line sumof_overloads.kt:7:31
-		total_2 += it.Price * float64(it.Qty)
+		total += it.Price * float64(it.Qty)
 	}
-//line sumof_overloads.kt:7:5
-	total := total_2
-	var total_3 int64 = 0
+//line sumof_overloads.kt:8:27
+	var big int64 = 0
 //line sumof_overloads.kt:8:27
 	for _, it := range lines {
 //line sumof_overloads.kt:8:27
-		total_3 += it.Big
+		big += it.Big
 	}
-//line sumof_overloads.kt:8:5
-	big := total_3
+//line sumof_overloads.kt:9:5
 	fmt.Println(count)
 	fmt.Println(rt.FormatDouble(total))
 	fmt.Println(big)

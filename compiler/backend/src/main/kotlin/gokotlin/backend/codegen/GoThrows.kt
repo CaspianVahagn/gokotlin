@@ -22,11 +22,11 @@ object GoThrows {
     fun signature(body: Signature): Signature = body.copy(results = body.results + Param(null, GoType.Named(null, "error")))
 
     /**
-     * The body of the wrapper: `return rt.Try(func() int { return parseUser(s) })`, `return rt.TryErr(func() { parseUser(s) })` for a function without a result. A `suspend` function (P-42, decision #6) runs under `rt.TryCtx(ctx, ...)` / `rt.TryCtxErr(ctx, ...)`, which turns the CancellationException of a cancelled `ctx` into `ctx.Err()`. [callee] is the
+     * The body of the wrapper: `return rt.Try(func() int { return parseUser(s) })`, `return rt.TryErr(func() { parseUser(s) })` for a function without a result. A generic function (P-139) is `func First[T any](xs []T) (T, error) { return rt.Try(func() T { return first[T](xs) }) }`: the wrapper has the type parameter list of the body and passes its type parameters on ([targs]). A `suspend` function (P-42, decision #6) runs under `rt.TryCtx(ctx, ...)` / `rt.TryCtxErr(ctx, ...)`, which turns the CancellationException of a cancelled `ctx` into `ctx.Err()`. [callee] is the
      * function or method that the body is, [body] its signature, [rt] the local name of the package `rt`. No `error` variable is declared, so a success returns the literal `nil`.
      */
-    fun wrapperBody(rt: String, callee: GoExpr, body: Signature, at: SourcePos?, suspend: Boolean = false): Block {
-        val call = Call(callee, body.params.map { Ident(it.name!!, at) }, ellipsis = body.variadic, pos = at)
+    fun wrapperBody(rt: String, callee: GoExpr, body: Signature, at: SourcePos?, suspend: Boolean = false, targs: List<GoType> = emptyList()): Block {
+        val call = Call(callee, body.params.map { Ident(it.name!!, at) }, ellipsis = body.variadic, targs = targs, pos = at)
         val noResult = body.results.isEmpty()
         val literal = FuncLit(Signature(emptyList(), body.results), Block(listOf(if (noResult) gokotlin.goast.ExprStmt(call, at) else Return(listOf(call), at)), at), at)
         val name = (if (noResult) "TryErr" else "Try").let { if (suspend) it.replace("Try", "TryCtx") else it }

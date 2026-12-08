@@ -404,7 +404,7 @@ func main() {
 		fmt.Println(Render(window))
 	}
 //line collection_transforms.kt:59:21
-	groups_1 := map[string][]int{}
+	groups := map[string][]int{}
 //line collection_transforms.kt:59:21
 	for _, it := range xs {
 //line collection_transforms.kt:59:31
@@ -420,33 +420,30 @@ func main() {
 //line collection_transforms.kt:59:21
 		key := _t25
 //line collection_transforms.kt:59:21
-		groups_1[key] = append(groups_1[key], it)
+		groups[key] = append(groups[key], it)
 	}
-//line collection_transforms.kt:59:5
-	groups := groups_1
+//line collection_transforms.kt:60:5
 	fmt.Println("pos " + Render(rt.GetValue(groups, "pos")))
 	fmt.Println("non " + Render(rt.GetValue(groups, "non")))
 	_t26 := []int{10, 21, 32}
 //line collection_transforms.kt:62:37
-	result_19 := map[int]int{}
+	byLast := map[int]int{}
 //line collection_transforms.kt:62:37
 	for _, it := range _t26 {
 //line collection_transforms.kt:62:37
-		result_19[it%10] = it
+		byLast[it%10] = it
 	}
-//line collection_transforms.kt:62:5
-	byLast := result_19
+//line collection_transforms.kt:63:5
 	fmt.Println(strconv.Itoa(rt.GetValue(byLast, 1)) + " " + strconv.Itoa(len(byLast)))
 	_t27 := []int{1, 2, 3}
 //line collection_transforms.kt:64:35
-	result_20 := map[int]int{}
+	squares := map[int]int{}
 //line collection_transforms.kt:64:35
 	for _, it := range _t27 {
 //line collection_transforms.kt:64:35
-		result_20[it] = it * it
+		squares[it] = it * it
 	}
-//line collection_transforms.kt:64:5
-	squares := result_20
+//line collection_transforms.kt:65:5
 	fmt.Println(rt.GetValue(squares, 3))
 	_t28 := map[int]int{1: 10, 2: 20, 3: 30}
 //line collection_transforms.kt:66:46

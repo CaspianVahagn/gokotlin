@@ -3,6 +3,8 @@ package gokotlin.backend.lower
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
+import gokotlin.backend.codegen.GoNameRules
+import gokotlin.goast.GoNames as GoSyntax
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
@@ -10,13 +12,16 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.symbols.IrReturnTargetSymbol
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
+import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
@@ -108,8 +113,56 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
 
     // ------------------------------------------------------------ 1 + 2: positions and names
 
+    /**
+     * P-138 (Q442): the receiver of a lambda with receiver that an inline function calls (`group { }`, `newServeMux { }`) is the Kotlin parameter `$this$group`, in Go
+     * `_this_group`. A Go developer names it after its type: `group`, `mux`, `server`, `config`, `sb`; kept distinct from every name of the function (`mux_1`).
+     */
+    private fun nameReceivers() {
+        val receivers = ArrayList<IrVariable>()
+        fn.body!!.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration.name.asString().startsWith("\$this\$")) receivers += declaration
+                super.visitVariable(declaration)
+            }
+        }, null)
+        val claimed = HashSet<String>()
+        val byCallee = java.util.IdentityHashMap<IrVariable, String>() // the receivers of `get`, `post` ... that all name the one `mux` are called alike
+        for (v in receivers) {
+            fillNames()
+            // one that only names another variable (`buildString`'s `sb`, the `mux` of `newServeMux`) is called like it: that variable adopts the name ([collapse]), so a nested call of the same function gets a distinct one
+            var callee = (v.initializer as? IrGetValue)?.symbol?.owner as? IrVariable
+            while (callee != null && callee.origin != IrDeclarationOrigin.DEFINED) callee = (callee.initializer as? IrGetValue)?.symbol?.owner as? IrVariable // through the temporaries of the inliner
+            val base = (if (callee != null) callee.name.asString() else receiverName(v.type)) ?: continue
+            val name = (if (callee != null) byCallee[callee] else null) ?: (if (base !in claimed && (callee != null || base !in allNames)) base else fresh(base)).also {
+                claimed += it
+                allNames += it
+                if (callee != null) byCallee[callee] = it
+            }
+            v.name = Name.identifier(name)
+            receiverVars += v
+        }
+    }
+
+    private val receiverVars = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>()) // aliases of another variable: not user names
+
+    private fun receiverName(t: IrType): String? {
+        val cls = t.classOrNull?.takeIf { it.isBound }?.owner?.name?.asString() ?: return null
+        when (cls) {
+            "StringBuilder" -> return "sb"
+            "MutableList" -> return "list"
+            "MutableMap" -> return "m"
+            "MutableSet" -> return "set"
+        }
+        val cut = (1 until cls.length).lastOrNull { (cls[it].isUpperCase() && (cls[it - 1].isLowerCase() || cls[it - 1].isDigit())) } ?: 0
+        val word = cls.substring(cut)
+        val n = if (word.all { it.isUpperCase() || it.isDigit() }) word.lowercase() else word.replaceFirstChar { it.lowercaseChar() }
+        return n.takeIf { GoSyntax.isValidIdentifier(it) && !GoNameRules.needsEscape(it) && it !in GoNameRules.IMPORT_QUALIFIERS && n.length > 1 }
+    }
+
     private fun prepare() {
         fn.parameters.forEach { userNames += it.name.asString() }
+        nameReceivers()
         val lambdaParamStack = ArrayList<Set<String>>()
         // `site` null: user code; otherwise the call-site range everything below is mapped to; `range`: the outermost call site
         fun walk(e: IrElement, site: IntArray?, range: IntArray?, near: IntArray? = null) {
@@ -137,7 +190,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                         pushed = true
                     }
                 }
-                is IrVariable -> if (site != null) calleeVars += e to site else userNames += e.name.asString()
+                is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars) userNames += e.name.asString()
                 is IrValueParameter -> userNames += e.name.asString()
                 is IrSimpleFunction -> if (e !== fn) { if (site == null) userNames += e.name.asString(); functions += e }
                 else -> {}
@@ -172,15 +225,20 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     }
 
     private val allNames = HashSet<String>()
+    private var namesFilled = false
+    private fun fillNames() {
+        if (namesFilled) return
+        namesFilled = true
+        fn.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) { allNames += declaration.name.asString(); super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: IrValueParameter) { allNames += declaration.name.asString(); super.visitValueParameter(declaration) }
+        }, null)
+        allNames += userNames
+    }
+
     private fun fresh(base: String): String {
-        if (allNames.isEmpty()) {
-            fn.acceptChildren(object : IrVisitorVoid() {
-                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-                override fun visitVariable(declaration: IrVariable) { allNames += declaration.name.asString(); super.visitVariable(declaration) }
-                override fun visitValueParameter(declaration: IrValueParameter) { allNames += declaration.name.asString(); super.visitValueParameter(declaration) }
-            }, null)
-            allNames += userNames
-        }
+        fillNames()
         var n = 1
         while ("${base}_$n" in allNames) n++
         return "${base}_$n".also { allNames += it }
@@ -292,8 +350,10 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         }
     }
 
-    private fun temp(type: IrType, at: IrElement): IrVariable =
-        buildVariable(functions.last(), at.startOffset, at.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
+    private fun temp(type: IrType, at: IrElement): IrVariable = temp(type, at.startOffset, at.endOffset)
+
+    private fun temp(type: IrType, s: Int, e: Int): IrVariable =
+        buildVariable(functions.last(), s, e, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE, TEMP, type, isVar = true)
 
     /** The bounds of the range call [call] that are not pure become temporaries (appended to [out], in evaluation order); a nested range call (`step`, `reversed`) is walked into. */
     private fun spillRange(call: IrCall, out: MutableList<IrStatement>) {
@@ -366,6 +426,8 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     i += spilled.size
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
                 }
+                // P-138 (Q432): a lambda that is called once, in place (`mw(w, r, next)` inside the `HandlerFunc` literal), is its body there with the arguments bound to its parameters
+                init is IrFunctionExpression && reads == 1 && betaReduce(stmts, i + 1, v, init) -> stmts.removeAt(i)
                 reads == 0 -> {
                     if (isPure(init)) stmts.removeAt(i) else stmts[i] = init
                     i++
@@ -373,6 +435,75 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 else -> i++
             }
         }
+    }
+
+    /**
+     * The one read of [v] in [stmts] from [from] on is the call `v(a, b)` of its lambda [lambda]: the call becomes the lambda's body (`convertBody`, its `return`s leave the block), its
+     * parameters variables of the arguments (a trivial argument replaces its parameter, [collapse]). False, and nothing changed, when the shape is another or a name of the body
+     * is one that code outside the lambda declares too (the body moves into a scope where that name could mean the other variable).
+     */
+    private fun betaReduce(stmts: MutableList<IrStatement>, from: Int, v: IrVariable, lambda: IrFunctionExpression): Boolean {
+        val f = lambda.function
+        val body0 = f.body as? IrBlockBody ?: return false
+        if (f.isSuspend || f.typeParameters.isNotEmpty() || f.parameters.any { it.kind != IrParameterKind.Regular }) return false
+        var site: IrCall? = null
+        var siteFn: IrFunction = functions.last()
+        for (j in from until stmts.size) stmts[j].accept(object : IrVisitorVoid() {
+            val stack = ArrayList<IrFunction>().apply { add(functions.last()) }
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitFunction(declaration: IrFunction) { stack += declaration; super.visitFunction(declaration); stack.removeAt(stack.size - 1) }
+            override fun visitCall(expression: IrCall) {
+                if (expression.symbol.owner.name.asString() == "invoke" && (expression.arguments.firstOrNull() as? IrGetValue)?.symbol == v.symbol) { site = expression; siteFn = stack.last() }
+                super.visitCall(expression)
+            }
+        }, null)
+        val call = site ?: return false
+        if (call.arguments.size != f.parameters.size + 1 || call.arguments.any { it == null }) return false
+        // names declared by the body against names declared anywhere else in the function
+        val inside = HashSet<String>()
+        body0.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) { inside += declaration.name.asString(); super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: IrValueParameter) { inside += declaration.name.asString() }
+        }, null)
+        var clash = false
+        fn.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitFunction(declaration: IrFunction) { if (declaration !== f) super.visitFunction(declaration) }
+            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() in inside) clash = true; super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString() in inside) clash = true }
+        }, null)
+        if (clash) return false
+        val body = ArrayList<IrStatement>()
+        val bind = ArrayList<Pair<IrValueParameter, IrVariable>>()
+        for ((k, p) in f.parameters.withIndex()) {
+            val arg = call.arguments[k + 1]!!
+            val pv = buildVariable(siteFn, arg.startOffset, arg.endOffset, IrDeclarationOrigin.IR_TEMPORARY_VARIABLE_FOR_INLINED_PARAMETER, p.name, p.type, isVar = false)
+            pv.initializer = arg
+            bind += p to pv
+            body += pv
+        }
+        val inner = ArrayList<IrStatement>(body0.statements)
+        val rebind = object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression {
+                bind.firstOrNull { it.first.symbol == expression.symbol }?.let { expression.symbol = it.second.symbol }
+                return expression
+            }
+        }
+        for (k in inner.indices) inner[k] = inner[k].transform(rebind, null) as IrStatement
+        // what the lambda declared now belongs to the function around the call
+        for (st in inner) st.acceptVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) { if (declaration.parent === f) declaration.parent = siteFn; super.visitVariable(declaration) }
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (declaration.parent === f) declaration.parent = siteFn; super.visitSimpleFunction(declaration) }
+        })
+        body += inner
+        val replacement = convertBody(call.startOffset, call.endOffset, call.type, f.symbol, false, body)
+        val swap = object : IrElementTransformerVoid() {
+            override fun visitCall(expression: IrCall): IrExpression = if (expression === call) replacement else super.visitCall(expression)
+        }
+        for (j in from until stmts.size) stmts[j] = stmts[j].transform(swap, null) as IrStatement
+        return true
     }
 
     /**
@@ -406,14 +537,18 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         }
     }
 
-    /** The only read of [s] is an argument of a call of an external Go function or of the P-100 bridge `callSuspending` (`func(ctx context.Context) T {...}(gctx)`) (the lambda is handed to Go, not called: `func() {...}()` would be worse Go than the call of a local; Kotlin callees keep their golden output). */
+    /**
+     * The only read of [s] is an argument of a call (not the call of the lambda itself, `invoke`): the lambda is handed on as a value, so the func literal is that argument
+     * (`Store(func() {...})`), not a temporary that is passed on once (P-98, P-138: Kotlin callees and the P-100 bridge `callSuspending` too). A lambda that is called
+     * (`_t1()`) is not: `func() {...}()` would be worse Go than the call of a local.
+     */
     private fun passedOnce(stmts: List<IrStatement>, s: IrValueSymbol): Boolean {
         var args = 0
         for (st in stmts) st.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-            override fun visitCall(expression: org.jetbrains.kotlin.ir.expressions.IrCall) {
-                if (expression.symbol.owner.let { (it.isExternal && it.name.asString() != "invoke") || it.name.asString() == "callSuspending" && it.parent.let { p -> p is IrFile && p.packageFqName.asString() == "gokotlin.internal" } }) args += expression.arguments.count { it is IrGetValue && it.symbol == s }
-                super.visitCall(expression)
+            override fun visitFunctionAccess(expression: IrFunctionAccessExpression) {
+                if (expression !is IrCall || expression.symbol.owner.name.asString() != "invoke") args += expression.arguments.count { it is IrGetValue && it.symbol == s }
+                super.visitFunctionAccess(expression)
             }
         }, null)
         return args == 1
@@ -467,26 +602,29 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     }
 
     private fun convert(rb: IrReturnableBlock): IrExpression {
-        val s = rb.startOffset; val e = rb.endOffset
-        val stmtPos = stmtBlocks.containsKey(rb)
         val body = ArrayList<IrStatement>()
         for (st in rb.statements) if (st is IrInlinedFunctionBlock) body += st.statements else body += st
+        return convertBody(rb.startOffset, rb.endOffset, rb.type, rb.symbol, stmtBlocks.containsKey(rb), body)
+    }
+
+    /** [body] as the statements and the value of a block that the `return`s to [target] leave (an inlined call, or a lambda that is called in place, [betaReduce]). */
+    private fun convertBody(s: Int, e: Int, type: IrType, target: IrReturnTargetSymbol, stmtPos: Boolean, body: ArrayList<IrStatement>): IrExpression {
         collapse(body)
 
         val returns = ArrayList<IrReturn>()
         for (st in body) st.accept(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
-            override fun visitReturn(expression: IrReturn) { if (expression.returnTargetSymbol == rb.symbol) returns += expression; super.visitReturn(expression) }
+            override fun visitReturn(expression: IrReturn) { if (expression.returnTargetSymbol == target) returns += expression; super.visitReturn(expression) }
         }, null)
-        val wantValue = !stmtPos && !isUnitish(rb.type)
+        val wantValue = !stmtPos && !isUnitish(type)
         val hasDecls = body.any { it is IrVariable }
-        val plainType = if (wantValue) rb.type else b.unitType
+        val plainType = if (wantValue) type else b.unitType
 
         fun effect(out: MutableList<IrStatement>, v: IrExpression) {
             if (!isPure(v)) out += v
         }
         adoptUserNames(body)
-        if (returns.isEmpty()) return IrBlockImpl(s, e, if (isUnitish(rb.type) || stmtPos) b.unitType else rb.type, null, body)
+        if (returns.isEmpty()) return IrBlockImpl(s, e, if (isUnitish(type) || stmtPos) b.unitType else type, null, body)
         val only = returns.singleOrNull()
         if (only != null && body.last() === only && !(wantValue && hasDecls)) {
             body.removeAt(body.size - 1)
@@ -504,7 +642,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             return IrBlockImpl(s, e, plainType, null, body)
         }
 
-        val tmp = if (wantValue) temp(rb.type, rb) else null
+        val tmp = if (wantValue) temp(type, s, e) else null
         fun assign(v: IrExpression, out: MutableList<IrStatement>) {
             if (tmp != null) out += IrSetValueImpl(v.startOffset, v.endOffset, b.unitType, tmp.symbol, v, null) else effect(out, v)
         }
@@ -512,10 +650,10 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         fun tail(list: MutableList<IrStatement>) {
             val last = list.lastOrNull() ?: return
             when {
-                last is IrReturn && last.returnTargetSymbol == rb.symbol -> { list.removeAt(list.size - 1); assign(last.value, list) }
+                last is IrReturn && last.returnTargetSymbol == target -> { list.removeAt(list.size - 1); assign(last.value, list) }
                 last is IrWhen -> for (br in last.branches) {
                     val r = br.result
-                    if (r is IrReturn && r.returnTargetSymbol == rb.symbol) {
+                    if (r is IrReturn && r.returnTargetSymbol == target) {
                         val o = ArrayList<IrStatement>()
                         assign(r.value, o)
                         br.result = IrBlockImpl(r.startOffset, r.endOffset, b.unitType, null, o)
@@ -530,7 +668,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
         val jump = object : IrElementTransformerVoid() {
             override fun visitReturn(expression: IrReturn): IrExpression {
                 expression.transformChildrenVoid(this)
-                if (expression.returnTargetSymbol != rb.symbol) return expression
+                if (expression.returnTargetSymbol != target) return expression
                 needsJump = true
                 val out = ArrayList<IrStatement>()
                 assign(expression.value, out)

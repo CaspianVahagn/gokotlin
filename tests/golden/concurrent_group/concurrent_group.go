@@ -75,18 +75,18 @@ func main() {
 	shards := make(chan string, 3)
 	{
 //line concurrent_group.kt:45:5
-		_this_group := rt.NewGroup(ctx)
+		g := rt.NewGroup(ctx)
 //line concurrent_group.kt:45:5
-		gctx := _this_group.Context()
+		gctx := g.Context()
 		for n := 1; n <= 3; n++ {
 //line concurrent_group.kt:46:25
-			_this_group.Go(func() {
+			g.Go(func() {
 //line concurrent_group.kt:46:37
 				shards <- Fetch(gctx, server.URL+"/shard/"+strconv.Itoa(n))
 			})
 		}
 //line concurrent_group.kt:45:5
-		_this_group.Wait()
+		g.Wait()
 	}
 //line concurrent_group.kt:48:12
 	close(shards)
@@ -115,10 +115,10 @@ func main() {
 			}
 //line concurrent_group.kt:54:5
 		}()
-		_this_group := rt.NewGroup(ctx)
+		g_1 := rt.NewGroup(ctx)
 //line concurrent_group.kt:55:9
-		gctx := _this_group.Context()
-		_this_group.Go(func() {
+		gctx := g_1.Context()
+		g_1.Go(func() {
 			func() {
 //line concurrent_group.kt:57:17
 				defer func() {
@@ -142,12 +142,12 @@ func main() {
 			}()
 		})
 //line concurrent_group.kt:64:13
-		_this_group.Go(func() {
+		g_1.Go(func() {
 			<-entered
 			Fetch(gctx, server.URL+"/broken")
 		})
 //line concurrent_group.kt:55:9
-		_this_group.Wait()
+		g_1.Wait()
 //line concurrent_group.kt:54:5
 	}()
 //line concurrent_group.kt:72:5
@@ -170,14 +170,14 @@ func main() {
 			}
 //line concurrent_group.kt:75:5
 		}()
-		_this_group := rt.NewGroup(context.Background())
+		g_2 := rt.NewGroup(context.Background())
 //line concurrent_group.kt:76:17
-		_this_group.Go(func() {
+		g_2.Go(func() {
 //line concurrent_group.kt:76:22
 			rt.Must(strconv.Atoi("x"))
 		})
 //line concurrent_group.kt:76:9
-		_this_group.Wait()
+		g_2.Wait()
 //line concurrent_group.kt:75:5
 	}()
 //line concurrent_group.kt:82:39
@@ -186,10 +186,10 @@ func main() {
 	parent, stop := context.WithCancel(_t4)
 	{
 //line concurrent_group.kt:83:5
-		_this_group := rt.NewGroup(parent)
+		g_3 := rt.NewGroup(parent)
 //line concurrent_group.kt:83:5
-		gctx := _this_group.Context()
-		_this_group.Go(func() {
+		gctx := g_3.Context()
+		g_3.Go(func() {
 			select {
 			case <-gctx.Done():
 //line concurrent_group.kt:86:32
@@ -201,13 +201,13 @@ func main() {
 		})
 		stop()
 //line concurrent_group.kt:83:5
-		_this_group.Wait()
+		g_3.Wait()
 	}
 //line concurrent_group.kt:94:5
 	raw := make(chan string, 1)
 	{
 //line concurrent_group.kt:95:5
-		_this_group := rt.NewGroup(context.Background())
+		g_4 := rt.NewGroup(context.Background())
 //line concurrent_group.kt:95:20
 		go func() {
 //line concurrent_group.kt:95:29
@@ -215,7 +215,7 @@ func main() {
 //line concurrent_group.kt:95:23
 		}()
 //line concurrent_group.kt:95:5
-		_this_group.Wait()
+		g_4.Wait()
 	}
 //line concurrent_group.kt:96:5
 	fmt.Println(<-raw)

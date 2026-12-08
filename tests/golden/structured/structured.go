@@ -87,17 +87,16 @@ func main() {
 		total := rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) int {
 			_t1 := []int{1, 2, 3, 4}
 //line structured.kt:39:40
-			result := make([]*rt.Deferred[int], 0, len(_t1))
+			parts := make([]*rt.Deferred[int], 0, len(_t1))
 //line structured.kt:39:40
 			for _, n := range _t1 {
 //line structured.kt:39:40
-				result = append(result, rt.Async(_this1, func(ctx context.Context, _this2 *rt.Scope) int {
+				parts = append(parts, rt.Async(_this1, func(ctx context.Context, _this2 *rt.Scope) int {
 //line structured.kt:39:69
 					return Compute(ctx, n)
 				}))
 			}
-//line structured.kt:39:9
-			parts := result
+//line structured.kt:40:26
 			_t2 := rt.AwaitAllList(ctx, parts)
 //line structured.kt:40:26
 			total_1 := 0

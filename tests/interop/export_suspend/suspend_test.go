@@ -63,11 +63,13 @@ func TestDeadline(t *testing.T) {
 	}
 }
 
-// A CancellationException of the function's own (withTimeout) while ctx is live is not the cancellation of the caller: the exception itself is the error.
+// A CancellationException of the function's own (withTimeout) while ctx is live is not the cancellation of the caller: errors.Is sees the context error of its kind and the exception is the cause.
 func TestOwnTimeout(t *testing.T) {
 	v, err := core.TimedOut(context.Background())
 	var c rt.CancellationException
-	if v != 0 || !errors.As(err, &c) || errors.Is(err, context.Canceled) {
+	var timeout rt.TimeoutCancellationException
+	// P-139 (Q416): the timeout is context.DeadlineExceeded for errors.Is and the exception is its cause
+	if v != 0 || !errors.As(err, &c) || !errors.As(err, &timeout) || !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		t.Fatalf("TimedOut = %d, %v", v, err)
 	}
 }
@@ -179,5 +181,26 @@ func TestScopeReceiver(t *testing.T) {
 	})
 	if len(ticks) != 3 || ticks[0] != 1 || ticks[2] != 3 {
 		t.Errorf("ticks = %v", ticks)
+	}
+}
+
+// P-139 (Q416): a CancellationException of the body that is not a timeout is context.Canceled for errors.Is; the exception is the cause.
+func TestOwnCancellation(t *testing.T) {
+	v, err := core.SelfCancelled(context.Background())
+	var c rt.CancellationException
+	if v != 0 || !errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || !errors.As(err, &c) || !strings.Contains(err.Error(), "gave up") {
+		t.Fatalf("SelfCancelled = %d, %v", v, err)
+	}
+}
+
+// P-139: a generic @Throws suspend function: `Later[T](ctx, x)` with its type argument.
+func TestGenericSuspend(t *testing.T) {
+	if got, err := core.Later(context.Background(), "x"); got != "x" || err != nil {
+		t.Fatalf("Later = %q, %v", got, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if got, err := core.Later(ctx, 3); got != 0 || !errors.Is(err, context.Canceled) {
+		t.Fatalf("Later(done ctx) = %d, %v", got, err)
 	}
 }

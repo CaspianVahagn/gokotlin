@@ -131,16 +131,15 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line src/main/kotlin/Main.kt:61:21
 	start := _t2
 //line src/main/kotlin/Main.kt:61:21
-	result := make([]string, 0, len(argv)-start)
+	tail := make([]string, 0, len(argv)-start)
 //line src/main/kotlin/Main.kt:61:21
 	_t3 := len(argv)
 //line src/main/kotlin/Main.kt:61:21
 	for i_1 := start; i_1 < _t3; i_1++ {
 //line src/main/kotlin/Main.kt:61:21
-		result = append(result, argv[i_1])
+		tail = append(tail, argv[i_1])
 	}
-//line src/main/kotlin/Main.kt:61:5
-	tail := result
+//line src/main/kotlin/Main.kt:62:5
 	dashes := slices.Index(tail, "--")
 	var _t4 []string
 //line src/main/kotlin/Main.kt:63:23
@@ -224,19 +223,18 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 		_t6 = []string{}
 	}
 //line src/main/kotlin/Main.kt:65:16
-	result_4 := make([]string, 0, len(result_2)+len(_t6))
+	rest := make([]string, 0, len(result_2)+len(_t6))
 //line src/main/kotlin/Main.kt:65:16
 	for _, x := range result_2 {
 //line src/main/kotlin/Main.kt:65:16
-		result_4 = append(result_4, x)
+		rest = append(rest, x)
 	}
 //line src/main/kotlin/Main.kt:65:16
 	for _, x_1 := range _t6 {
 //line src/main/kotlin/Main.kt:65:16
-		result_4 = append(result_4, x_1)
+		rest = append(rest, x_1)
 	}
-//line src/main/kotlin/Main.kt:65:5
-	rest := result_4
+//line src/main/kotlin/Main.kt:66:5
 	return NewGlobalFlags(noDownload, tui.NewUiFlags(plain, yes, accessible), rest, verbose)
 }
 

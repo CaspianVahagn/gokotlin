@@ -155,7 +155,7 @@ func main() {
 		fmt.Println(name)
 	}
 //line destructuring.kt:42:22
-	result := make([]string, 0, len(pairs))
+	sums := make([]string, 0, len(pairs))
 //line destructuring.kt:42:22
 	for _, _t8 := range pairs {
 //line destructuring.kt:42:29
@@ -163,10 +163,9 @@ func main() {
 //line destructuring.kt:42:34
 		name_1 := _t8.Second
 //line destructuring.kt:42:22
-		result = append(result, name_1+strconv.Itoa(num_1*2))
+		sums = append(sums, name_1+strconv.Itoa(num_1*2))
 	}
-//line destructuring.kt:42:5
-	sums := result
+//line destructuring.kt:43:5
 	fmt.Println(len(sums))
 	fmt.Println(sums[2])
 	lo := 1

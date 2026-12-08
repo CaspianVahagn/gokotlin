@@ -88,22 +88,18 @@ func main() {
 //line concurrent_suspend_bridge.kt:45:5
 	{
 //line concurrent_suspend_bridge.kt:45:5
-		_this_group := rt.NewGroup(_t1)
+		g := rt.NewGroup(_t1)
 //line concurrent_suspend_bridge.kt:45:5
-		gctx := _this_group.Context()
+		gctx := g.Context()
 		for id := 1; id <= 3; id++ {
 //line concurrent_suspend_bridge.kt:46:26
-			_this_group.Go(func() {
+			g.Go(func() {
 //line concurrent_suspend_bridge.kt:46:37
-				names <- func(ctx context.Context) string {
-//line concurrent_suspend_bridge.kt:46:76
-					return UserName(ctx, id)
-//line concurrent_suspend_bridge.kt:46:62
-				}(gctx)
+				names <- UserName(gctx, id)
 			})
 		}
 //line concurrent_suspend_bridge.kt:45:5
-		_this_group.Wait()
+		g.Wait()
 	}
 //line concurrent_suspend_bridge.kt:48:11
 	close(names)
@@ -134,10 +130,10 @@ func main() {
 		}()
 		_t2 := context.Background()
 //line concurrent_suspend_bridge.kt:55:9
-		_this_group := rt.NewGroup(_t2)
+		g_1 := rt.NewGroup(_t2)
 //line concurrent_suspend_bridge.kt:55:9
-		gctx := _this_group.Context()
-		_this_group.Go(func() {
+		gctx := g_1.Context()
+		g_1.Go(func() {
 			func() {
 //line concurrent_suspend_bridge.kt:57:17
 				defer func() {
@@ -153,21 +149,17 @@ func main() {
 					}
 //line concurrent_suspend_bridge.kt:57:17
 				}()
-				func(ctx context.Context) string {
-//line concurrent_suspend_bridge.kt:58:74
-					return SlowFetch(ctx, server.URL+"/slow")
-//line concurrent_suspend_bridge.kt:58:41
-				}(gctx)
+				SlowFetch(gctx, server.URL+"/slow")
 //line concurrent_suspend_bridge.kt:57:17
 			}()
 		})
 //line concurrent_suspend_bridge.kt:64:13
-		_this_group.Go(func() {
+		g_1.Go(func() {
 			<-entered
 			panic(rt.NewIllegalStateException(rt.Ptr("shard down"), nil))
 		})
 //line concurrent_suspend_bridge.kt:55:9
-		_this_group.Wait()
+		g_1.Wait()
 //line concurrent_suspend_bridge.kt:54:5
 	}()
 //line concurrent_suspend_bridge.kt:74:5
@@ -190,19 +182,15 @@ func main() {
 		}()
 		_t3 := context.Background()
 //line concurrent_suspend_bridge.kt:75:9
-		_this_group := rt.NewGroup(_t3)
+		g_2 := rt.NewGroup(_t3)
 //line concurrent_suspend_bridge.kt:75:9
-		gctx := _this_group.Context()
-		_this_group.Go(func() {
+		gctx := g_2.Context()
+		g_2.Go(func() {
 //line concurrent_suspend_bridge.kt:76:18
-			fmt.Println(func(ctx context.Context) string {
-//line concurrent_suspend_bridge.kt:76:61
-				return UserName(ctx, 500)
-//line concurrent_suspend_bridge.kt:76:46
-			}(gctx))
+			fmt.Println(UserName(gctx, 500))
 		})
 //line concurrent_suspend_bridge.kt:75:9
-		_this_group.Wait()
+		g_2.Wait()
 //line concurrent_suspend_bridge.kt:74:5
 	}()
 //line concurrent_suspend_bridge.kt:83:38
@@ -230,11 +218,7 @@ func main() {
 			}
 //line concurrent_suspend_bridge.kt:85:5
 		}()
-		func(ctx context.Context) string {
-//line concurrent_suspend_bridge.kt:86:38
-			return Sleepy(ctx)
-//line concurrent_suspend_bridge.kt:86:28
-		}(ctx_)
+		Sleepy(ctx_)
 //line concurrent_suspend_bridge.kt:85:5
 	}()
 }

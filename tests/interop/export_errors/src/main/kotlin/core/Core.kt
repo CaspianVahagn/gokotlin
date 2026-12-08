@@ -41,5 +41,20 @@ class Account(var balance: Int) {
     }
 }
 
+// P-139: a generic function and a member of a generic final class have the wrapper with the type parameter list of the body
+@Throws(ParseError::class)
+fun <T> firstOf(xs: List<T>): T {
+    if (xs.isEmpty()) throw ParseError("no first element", 2)
+    return xs[0]
+}
+
+class Shelf<T>(val items: List<T>) {
+    @Throws(IllegalStateException::class)
+    fun at(i: Int): T {
+        check(i >= 0 && i < items.size) { "no item $i" }
+        return items[i]
+    }
+}
+
 // the same Go package calls the panicking bodies directly
 fun parseBoth(a: String, b: String): Int = parseUser(a) + parseUser(b)

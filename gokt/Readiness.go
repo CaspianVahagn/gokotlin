@@ -444,17 +444,16 @@ func ReadRtRequire(goMod string) *RtRequire {
 		line := strutil.Trim(_t1)
 		_t2 := strutil.SplitAny(line, []string{" ", "\t"})
 //line src/main/kotlin/Readiness.kt:105:44
-		result := []string{}
+		tokens := []string{}
 //line src/main/kotlin/Readiness.kt:105:44
 		for _, it := range _t2 {
 //line src/main/kotlin/Readiness.kt:105:44
 			if len(it) != 0 {
 //line src/main/kotlin/Readiness.kt:105:44
-				result = append(result, it)
+				tokens = append(tokens, it)
 			}
 		}
-//line src/main/kotlin/Readiness.kt:105:9
-		tokens := result
+//line src/main/kotlin/Readiness.kt:106:13
 		if len(tokens) == 0 {
 //line src/main/kotlin/Readiness.kt:106:31
 			continue
@@ -555,17 +554,16 @@ func ReadToolPins(root string) map[string]string {
 //line src/main/kotlin/Readiness.kt:136:87
 			_t5 := strings.Split(strings.ReplaceAll(strutil.Trim(_t4), "\t", " "), " ")
 //line src/main/kotlin/Readiness.kt:136:87
-			result := []string{}
+			parts := []string{}
 //line src/main/kotlin/Readiness.kt:136:87
 			for _, it := range _t5 {
 //line src/main/kotlin/Readiness.kt:136:87
 				if len(it) != 0 {
 //line src/main/kotlin/Readiness.kt:136:87
-					result = append(result, it)
+					parts = append(parts, it)
 				}
 			}
-//line src/main/kotlin/Readiness.kt:136:13
-			parts := result
+//line src/main/kotlin/Readiness.kt:137:17
 			if len(parts) >= 2 && !rt.HasKey(pins, parts[0]) {
 //line src/main/kotlin/Readiness.kt:137:65
 				pins[parts[0]] = parts[1]
@@ -1327,17 +1325,16 @@ func StatusOf(level Level) string {
 
 //line src/main/kotlin/Readiness.kt:451:1
 func ReadinessSummary(findings []*Finding, limit int) []string {
-	result := []*Finding{}
+	problems := []*Finding{}
 //line src/main/kotlin/Readiness.kt:452:29
 	for _, it := range findings {
 //line src/main/kotlin/Readiness.kt:452:29
 		if it.Level == LevelWarn || it.Level == LevelError {
 //line src/main/kotlin/Readiness.kt:452:29
-			result = append(result, it)
+			problems = append(problems, it)
 		}
 	}
-//line src/main/kotlin/Readiness.kt:452:5
-	problems := result
+//line src/main/kotlin/Readiness.kt:453:9
 	if len(problems) == 0 {
 //line src/main/kotlin/Readiness.kt:453:29
 		return []string{}

@@ -49,11 +49,9 @@ func main() {
 		return rt.CompareValues(a.Size, b.Size)
 	})
 //line comparator_compare_by.kt:9:24
-	result := slices.Clone(items)
+	bySize := slices.Clone(items)
 //line comparator_compare_by.kt:9:24
-	slices.SortStableFunc(result, _t1.Compare)
-//line comparator_compare_by.kt:9:5
-	bySize := result
+	slices.SortStableFunc(bySize, _t1.Compare)
 	result_1 := make([]string, 0, len(bySize))
 //line comparator_compare_by.kt:10:20
 	for _, it := range bySize {
@@ -86,11 +84,9 @@ func main() {
 		return _t1
 	})
 //line comparator_compare_by.kt:11:22
-	result_2 := slices.Clone(items)
+	both := slices.Clone(items)
 //line comparator_compare_by.kt:11:22
-	slices.SortStableFunc(result_2, _t3.Compare)
-//line comparator_compare_by.kt:11:5
-	both := result_2
+	slices.SortStableFunc(both, _t3.Compare)
 	result_3 := make([]string, 0, len(both))
 //line comparator_compare_by.kt:12:18
 	for _, it := range both {
@@ -123,11 +119,9 @@ func main() {
 		return _t1
 	})
 //line comparator_compare_by.kt:13:22
-	result_4 := slices.Clone(items)
+	desc := slices.Clone(items)
 //line comparator_compare_by.kt:13:22
-	slices.SortStableFunc(result_4, _t5.Compare)
-//line comparator_compare_by.kt:13:5
-	desc := result_4
+	slices.SortStableFunc(desc, _t5.Compare)
 	result_5 := make([]string, 0, len(desc))
 //line comparator_compare_by.kt:14:18
 	for _, it := range desc {

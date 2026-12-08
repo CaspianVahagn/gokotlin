@@ -511,16 +511,15 @@ func main() {
 //line map_data_class_keys.kt:53:5
 	cells := []*Cell{NewCell(NewPoint(0, 0), ColorRed, "a", NewId(1), true), NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false), NewCell(NewPoint(1, 0), ColorRed, "c", NewId(3), true)}
 //line map_data_class_keys.kt:58:25
-	groups := map[PointKey][]*Cell{}
+	byPoint := map[PointKey][]*Cell{}
 //line map_data_class_keys.kt:58:25
 	for _, it := range cells {
 //line map_data_class_keys.kt:58:25
 		key := it.At
 //line map_data_class_keys.kt:58:25
-		groups[key.AsKey()] = append(groups[key.AsKey()], it)
+		byPoint[key.AsKey()] = append(byPoint[key.AsKey()], it)
 	}
-//line map_data_class_keys.kt:58:5
-	byPoint := groups
+//line map_data_class_keys.kt:59:5
 	fmt.Println(len(byPoint))
 	_t14 := byPoint[NewPoint(0, 0).AsKey()]
 //line map_data_class_keys.kt:60:35
@@ -559,25 +558,23 @@ func main() {
 	}
 //line map_data_class_keys.kt:61:5
 	fmt.Println(rt.ToStringNull(_t17))
-	result_8 := map[CellKey]*Cell{}
+	byCell := map[CellKey]*Cell{}
 //line map_data_class_keys.kt:62:24
 	for _, it := range cells {
 //line map_data_class_keys.kt:62:24
-		result_8[it.Copy(it.At, it.Color, "x", it.Id, it.On).AsKey()] = it
+		byCell[it.Copy(it.At, it.Color, "x", it.Id, it.On).AsKey()] = it
 	}
-//line map_data_class_keys.kt:62:5
-	byCell := result_8
+//line map_data_class_keys.kt:63:5
 	fmt.Println(len(byCell))
 	fmt.Println(rt.HasKey(byCell, NewCell(NewPoint(1, 0), ColorRed, "x", NewId(3), true).AsKey()))
 	fmt.Println(rt.HasKey(byCell, NewCell(NewPoint(1, 0), ColorRed, "x", NewId(3), false).AsKey()))
-	result_9 := map[CellKey]string{}
+	colorCells := map[CellKey]string{}
 //line map_data_class_keys.kt:66:28
 	for _, it := range cells {
 //line map_data_class_keys.kt:66:28
-		result_9[it.AsKey()] = it.Tag
+		colorCells[it.AsKey()] = it.Tag
 	}
-//line map_data_class_keys.kt:66:5
-	colorCells := result_9
+//line map_data_class_keys.kt:67:5
 	fmt.Println(rt.Str(rt.Lookup(colorCells, NewCell(NewPoint(0, 0), ColorGreen, "b", NewId(2), false).AsKey())))
 	_t19 := rt.Keys(colorCells)
 //line map_data_class_keys.kt:68:29

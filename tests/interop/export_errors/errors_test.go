@@ -126,3 +126,36 @@ func TestAnotherKotlinPackage(t *testing.T) {
 		t.Errorf("Overdraw = %v", err)
 	}
 }
+
+// P-139: the wrapper of a generic function has the type parameters of the body, and so has the method of a generic class.
+func TestGenericWrappers(t *testing.T) {
+	v, err := core.FirstOf([]string{"a", "b"})
+	if v != "a" || err != nil {
+		t.Fatalf("FirstOf = %q, %v", v, err)
+	}
+	n, err := core.FirstOf[int](nil)
+	var pe *core.ParseError
+	if n != 0 || !errors.As(err, &pe) || pe.Position != 2 {
+		t.Fatalf("FirstOf(nil) = %d, %v", n, err)
+	}
+	shelf := core.NewShelf([]int{10, 20})
+	if got, err := shelf.At(1); got != 20 || err != nil {
+		t.Fatalf("At(1) = %d, %v", got, err)
+	}
+	if _, err := shelf.At(5); err == nil || !strings.Contains(err.Error(), "no item 5") {
+		t.Fatalf("At(5) = %v", err)
+	}
+	// Kotlin code of another package calls the generic wrappers (with their type arguments) and throws again
+	if got := api.FirstName([]string{"x"}); got != "x" {
+		t.Errorf("FirstName = %q", got)
+	}
+	if got := api.FirstName(nil); got != "error at 2: no first element" {
+		t.Errorf("FirstName(nil) = %q", got)
+	}
+	if got := api.Shelved(shelf, 1); got != 30 {
+		t.Errorf("Shelved = %d", got)
+	}
+	if _, err := rt.Try(func() int { return api.Shelved(shelf, 9) }); err == nil || !strings.Contains(err.Error(), "no item 9") {
+		t.Errorf("Shelved(9) = %v", err)
+	}
+}

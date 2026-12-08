@@ -6,6 +6,7 @@ import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
 import gokotlin.backend.GoktOrigins
 import gokotlin.backend.GoktLowering
+import gokotlin.backend.TypeMapper
 import gokotlin.backend.codegen.TempNames
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
@@ -29,6 +30,8 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.util.isSubtypeOfClass
 import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.statements
@@ -367,7 +370,9 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                     out += s
                     return
                 }
+                val before = out.size
                 s.initializer?.let { s.initializer = value(it, out) }
+                nameHoistedAfter(s, out, before)
                 out += s
             }
             is IrSetValue -> { s.value = value(s.value, out); out += s }
@@ -391,6 +396,24 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             else -> out += s
         }
     }
+
+    /**
+     * `val titles = xs.filter { }.map { }`: the value is the last local that the hoisted blocks declared (`result_1`), named for being that value. It takes the name of [v], which IrToGo
+     * then prints as the same Go variable (a `val` that copies a local of its own name declares nothing), so the chain is the loops that fill `titles`, not `titles := result_1` (P-138).
+     */
+    private fun nameHoistedAfter(v: IrVariable, out: List<IrStatement>, from: Int) {
+        val r = (v.initializer as? IrGetValue)?.symbol?.owner as? IrVariable ?: return
+        if (v.isVar || (from until out.size).none { out[it] === r } || r.origin != IrDeclarationOrigin.DEFINED || v.origin != IrDeclarationOrigin.DEFINED) return
+        if (r.name.asString().startsWith("_t") || r.name.asString().startsWith("<") || v.name.asString().startsWith("_t") || v.name.asString().startsWith("<")) return
+        // [r] is one of the locals that this initializer hoisted (not a variable of the user), and the declaration of [v] is its only reader: the name was claimed against the user's variables
+        if (!sameGoType(r.type, v.type)) return
+        HoistedNames.renamed(r, r.name)
+        r.name = v.name
+    }
+
+    /** [from] is [to], or a subtype of it with the same nullability (`MutableList<String>` held as `List<String>`: both are the slice). */
+    private fun sameGoType(from: IrType, to: IrType): Boolean =
+        from == to || (from.isMarkedNullable() == to.isMarkedNullable() && to.classOrNull?.let { from.isSubtypeOfClass(it) } == true)
 
     /**
      * A statement after which the code is unreachable: an expression of type `Nothing` (`throw`, `return`, `error()`), or a variable that
@@ -847,7 +870,10 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         val spec = Builtins.intrinsic(callee) ?: return null
         if (!spec.isStatement) return null
         val owner = (callee.parent as? IrClass)?.kotlinFqName?.asString() ?: return if (c.type == builtIns.unitType) "unit" else null
-        return (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: if (c.type == builtIns.unitType) "unit" else null
+        val key = (owner + "." + callee.name.asString()).takeIf { it in valueForms } ?: return if (c.type == builtIns.unitType) "unit" else null
+        // an rt.HashSet's Add / Remove is an expression that already returns the Boolean (HashedCollections): no value form, no `!Has` + `Add` (P-138)
+        if (key.startsWith("kotlin.collections.MutableSet.") && c.arguments.firstOrNull()?.type?.let { TypeMapper.isHashed(it) } == true) return null
+        return key
     }
 
     private fun hasValueForm(c: IrCall): Boolean = formKey(c) != null

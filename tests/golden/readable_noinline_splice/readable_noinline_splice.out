@@ -1,0 +1,6 @@
+keep: inline part
+before
+keep: stored part
+42
+again
+again

@@ -20,14 +20,13 @@ func Bound() int {
 func main() {
 //line list_factory_and_range_map.kt:6:1
 	defer rt.Uncaught()
-	result := make([]int, 0, 5)
+	squares := make([]int, 0, 5)
 //line list_factory_and_range_map.kt:7:19
 	for i := 0; i < 5; i++ {
 //line list_factory_and_range_map.kt:7:19
-		result = append(result, i*i)
+		squares = append(squares, i*i)
 	}
-//line list_factory_and_range_map.kt:7:5
-	squares := result
+//line list_factory_and_range_map.kt:8:5
 	fmt.Println(rt.ToString(squares))
 	result_1 := &[]string{}
 //line list_factory_and_range_map.kt:9:17

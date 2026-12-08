@@ -56,6 +56,11 @@ fun deleteTodo(store: TodoStore, c: Context) {
 fun xmlSummary(store: TodoStore, c: Context) {
     val id = idOf(c) ?: return fail(c, StatusBadRequest, "bad id")
     val found = store.get(id) as? Lookup.Found ?: return fail(c, StatusNotFound, "todo $id not found")
-    val summary: H = mapOf("title" to found.todo.title, "done" to found.todo.done)
+    // P-137 (Q201): an `H` nested in another `H` (an `Any?` value) and in a list is still the Go gin.H when encoding/xml meets it
+    val meta: H = mapOf("id" to found.todo.id, "kind" to "meta")
+    val one: H = mapOf("name" to "one", "n" to 1)
+    val two: H = mapOf("name" to "two", "n" to 2)
+    val tags: List<H> = listOf(one, two)
+    val summary: H = mapOf("title" to found.todo.title, "done" to found.todo.done, "meta" to meta, "tags" to tags)
     c.xml(StatusOK, summary)
 }

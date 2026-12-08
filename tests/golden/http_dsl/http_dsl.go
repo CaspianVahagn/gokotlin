@@ -37,8 +37,8 @@ func NewItem(id int, name string) *Item {
 //line http_dsl.kt:23:1
 func Routing() *http.ServeMux {
 //line http_dsl.kt:23:27
-	_this_newServeMux_2 := http.NewServeMux()
-	_this_newServeMux_2.HandleFunc("GET /items/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /items/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:24:36
 		_t1 := "get " + r.PathValue("id")
 //line http_dsl.kt:24:36
@@ -49,7 +49,7 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, _t1))
 	})
 //line http_dsl.kt:25:5
-	_this_newServeMux_2.HandleFunc("POST /items", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("POST /items", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:25:32
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:25:32
@@ -58,7 +58,7 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, "created"))
 	})
 //line http_dsl.kt:26:5
-	_this_newServeMux_2.HandleFunc("PUT /items/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("PUT /items/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:26:36
 		_t1 := "put " + r.PathValue("id")
 //line http_dsl.kt:26:36
@@ -69,12 +69,12 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, _t1))
 	})
 //line http_dsl.kt:27:5
-	_this_newServeMux_2.HandleFunc("DELETE /items/{id}", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("DELETE /items/{id}", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:27:39
 		w.WriteHeader(204)
 	})
 //line http_dsl.kt:28:5
-	_this_newServeMux_2.HandleFunc("PATCH /items/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("PATCH /items/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:28:38
 		_t1 := "patch " + r.PathValue("id")
 //line http_dsl.kt:28:38
@@ -85,19 +85,19 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, _t1))
 	})
 //line http_dsl.kt:29:5
-	_this_newServeMux_2.HandleFunc("HEAD /items", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("HEAD /items", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:29:41
 		w.Header().Set("X-Count", "2")
 	})
 //line http_dsl.kt:30:5
-	_this_newServeMux_2.HandleFunc("OPTIONS /items", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("OPTIONS /items", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:30:44
 		w.Header().Set("Allow", "GET, POST")
 //line http_dsl.kt:30:73
 		w.WriteHeader(204)
 	})
 //line http_dsl.kt:31:5
-	_this_newServeMux_2.HandleFunc("/any", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/any", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:31:29
 		_t1 := "any " + r.Method
 //line http_dsl.kt:31:29
@@ -108,7 +108,7 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, _t1))
 	})
 //line http_dsl.kt:32:5
-	_this_newServeMux_2.HandleFunc("POST example.com/host", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("POST example.com/host", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:32:46
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:32:46
@@ -117,7 +117,7 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, "host route"))
 	})
 //line http_dsl.kt:33:5
-	_this_newServeMux_2.HandleFunc("GET /json", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /json", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:33:30
 		_t1 := NewItem(7, "pen")
 //line http_dsl.kt:33:30
@@ -128,7 +128,7 @@ func Routing() *http.ServeMux {
 		rt.Check(json.NewEncoder(w).Encode(_t1))
 	})
 //line http_dsl.kt:34:5
-	_this_newServeMux_2.HandleFunc("GET /json/list", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /json/list", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:34:35
 		_t1 := []int{1, 2, 3}
 //line http_dsl.kt:34:35
@@ -139,8 +139,8 @@ func Routing() *http.ServeMux {
 		rt.Check(json.NewEncoder(w).Encode(_t1))
 	})
 //line http_dsl.kt:35:21
-	_this_newServeMux_1_1 := http.NewServeMux()
-	_this_newServeMux_1_1.HandleFunc("GET /sub/a", func(w http.ResponseWriter, _ *http.Request) {
+	mux_1 := http.NewServeMux()
+	mux_1.HandleFunc("GET /sub/a", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:36:35
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:36:35
@@ -149,9 +149,9 @@ func Routing() *http.ServeMux {
 		rt.Must(io.WriteString(w, "sub a"))
 	})
 //line http_dsl.kt:35:5
-	_this_newServeMux_2.Handle("/sub/", _this_newServeMux_1_1)
+	mux.Handle("/sub/", mux_1)
 //line http_dsl.kt:38:2
-	return _this_newServeMux_2
+	return mux
 }
 
 //line http_dsl.kt:41:1
@@ -172,11 +172,11 @@ func Plain() *http.ServeMux {
 //line http_dsl.kt:48:1
 func Server1() *http.Server {
 //line http_dsl.kt:48:25
-	_this_server_1 := &http.Server{}
+	srv := &http.Server{}
 //line http_dsl.kt:48:25
-	_this_server_1.Addr = ":0"
-	_this_newServeMux_1 := http.NewServeMux()
-	_this_newServeMux_1.HandleFunc("GET /first", func(w http.ResponseWriter, _ *http.Request) {
+	srv.Addr = ":0"
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /first", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:50:35
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:50:35
@@ -185,12 +185,12 @@ func Server1() *http.Server {
 		rt.Must(io.WriteString(w, "first"))
 	})
 //line http_dsl.kt:49:5
-	_this_server_1.Handler = _this_newServeMux_1
+	srv.Handler = mux
 //line http_dsl.kt:52:5
 	{
 //line http_dsl.kt:52:5
-		_this_routes := http.NewServeMux()
-		_this_routes.HandleFunc("GET /second", func(w http.ResponseWriter, _ *http.Request) {
+		mux_1 := http.NewServeMux()
+		mux_1.HandleFunc("GET /second", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:53:36
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:53:36
@@ -199,7 +199,7 @@ func Server1() *http.Server {
 			rt.Must(io.WriteString(w, "second"))
 		})
 //line http_dsl.kt:54:9
-		_this_routes.HandleFunc("GET /blocked", func(w http.ResponseWriter, _ *http.Request) {
+		mux_1.HandleFunc("GET /blocked", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:54:37
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:54:37
@@ -208,76 +208,72 @@ func Server1() *http.Server {
 			rt.Must(io.WriteString(w, "never"))
 		})
 //line http_dsl.kt:52:5
-		_this_server_1.Handler = _this_routes
-	}
-//line http_dsl.kt:56:5
-	_t1 := func(w http.ResponseWriter, r *http.Request, next http.Handler) {
-		if rt.NotNil(r.URL).Path == "/blocked" {
-//line http_dsl.kt:57:43
-			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-//line http_dsl.kt:57:43
-			w.WriteHeader(403)
-//line http_dsl.kt:57:43
-			rt.Must(io.WriteString(w, "blocked by middleware"))
-		} else {
-//line http_dsl.kt:57:88
-			next.ServeHTTP(w, r)
-		}
+		srv.Handler = mux_1
 	}
 //line http_dsl.kt:56:5
 	{
 //line http_dsl.kt:56:5
-		_t2 := _this_server_1.Handler
+		_t1 := srv.Handler
 //line http_dsl.kt:56:5
-		var _t3 http.Handler
+		var _t2 http.Handler
 //line http_dsl.kt:56:5
-		if _t2 == nil {
+		if _t1 == nil {
 //line http_dsl.kt:56:5
-			_t3 = rt.NotNil(http.DefaultServeMux)
+			_t2 = rt.NotNil(http.DefaultServeMux)
 		} else {
 //line http_dsl.kt:56:5
-			_t3 = _t2
+			_t2 = _t1
 		}
 //line http_dsl.kt:56:5
-		next_1 := _t3
+		next := _t2
 //line http_dsl.kt:56:5
-		_this_server_1.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-//line http_dsl.kt:56:5
-			_t1(w, r, next_1)
+		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if rt.NotNil(r.URL).Path == "/blocked" {
+//line http_dsl.kt:57:43
+				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+//line http_dsl.kt:57:43
+				w.WriteHeader(403)
+//line http_dsl.kt:57:43
+				rt.Must(io.WriteString(w, "blocked by middleware"))
+			} else {
+//line http_dsl.kt:57:88
+				next.ServeHTTP(w, r)
+			}
 		})
 	}
-	return _this_server_1
+//line http_dsl.kt:59:2
+	return srv
 }
 
 //line http_dsl.kt:62:1
 func ServeForever() {
 //line http_dsl.kt:62:22
-	_this_listenAndServe := &http.Server{}
+	srv := &http.Server{}
 //line http_dsl.kt:62:22
-	_this_listenAndServe.Addr = ":8080"
-	_this_listenAndServe.ReadHeaderTimeout = time.Second * 2
-	_this_listenAndServe.ReadTimeout = time.Second * 5
-	_this_listenAndServe.WriteTimeout = time.Second * 10
-	_this_listenAndServe.IdleTimeout = time.Minute * 1
-	_this_listenAndServe.MaxHeaderBytes = 1 << 20
+	srv.Addr = ":8080"
+	srv.ReadHeaderTimeout = time.Second * 2
+	srv.ReadTimeout = time.Second * 5
+	srv.WriteTimeout = time.Second * 10
+	srv.IdleTimeout = time.Minute * 1
+	srv.MaxHeaderBytes = 1 << 20
 	{
 //line http_dsl.kt:68:5
-		_this_tlsConfig := &tls.Config{}
+		cfg := &tls.Config{}
 //line http_dsl.kt:68:17
-		_this_tlsConfig.MinVersion = 772
+		cfg.MinVersion = 772
 //line http_dsl.kt:68:5
-		_this_listenAndServe.TLSConfig = _this_tlsConfig
+		srv.TLSConfig = cfg
 	}
 //line http_dsl.kt:69:5
-	_this_listenAndServe.ConnState = func(conn net.Conn, _ http.ConnState) {
+	srv.ConnState = func(conn net.Conn, _ http.ConnState) {
 //line http_dsl.kt:69:30
 		fmt.Println("conn from " + rt.NotNil(conn.RemoteAddr()).String())
 	}
 //line http_dsl.kt:70:5
 	{
 //line http_dsl.kt:70:5
-		_this_routes := http.NewServeMux()
-		_this_routes.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
+		mux := http.NewServeMux()
+		mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
 //line http_dsl.kt:71:40
 			_t1 := "user " + r.PathValue("id")
 //line http_dsl.kt:71:40
@@ -288,15 +284,15 @@ func ServeForever() {
 			rt.Must(io.WriteString(w, _t1))
 		})
 //line http_dsl.kt:72:9
-		_this_routes.HandleFunc("POST /users", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("POST /users", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:72:36
 			w.WriteHeader(201)
 		})
 //line http_dsl.kt:70:5
-		_this_listenAndServe.Handler = _this_routes
+		srv.Handler = mux
 	}
 //line http_dsl.kt:62:22
-	rt.Check(_this_listenAndServe.ListenAndServe())
+	rt.Check(srv.ListenAndServe())
 }
 
 //line http_dsl.kt:77:1
@@ -308,23 +304,23 @@ func ServeStub() {
 //line http_dsl.kt:79:1
 func ServeSecure() {
 //line http_dsl.kt:79:21
-	_this_listenAndServeTLS := &http.Server{}
+	srv := &http.Server{}
 //line http_dsl.kt:79:21
-	_this_listenAndServeTLS.Addr = ":8443"
+	srv.Addr = ":8443"
 	{
 //line http_dsl.kt:80:5
-		_this_tlsConfig := &tls.Config{}
+		cfg := &tls.Config{}
 //line http_dsl.kt:80:17
-		_this_tlsConfig.MinVersion = 771
+		cfg.MinVersion = 771
 //line http_dsl.kt:80:5
-		_this_listenAndServeTLS.TLSConfig = _this_tlsConfig
+		srv.TLSConfig = cfg
 	}
 //line http_dsl.kt:81:5
 	{
 //line http_dsl.kt:81:5
-		_this_routes := http.NewServeMux()
+		mux := http.NewServeMux()
 //line http_dsl.kt:81:14
-		_this_routes.HandleFunc("GET /secure", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("GET /secure", func(w http.ResponseWriter, _ *http.Request) {
 //line http_dsl.kt:81:41
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 //line http_dsl.kt:81:41
@@ -333,10 +329,10 @@ func ServeSecure() {
 			rt.Must(io.WriteString(w, "secure"))
 		})
 //line http_dsl.kt:81:5
-		_this_listenAndServeTLS.Handler = _this_routes
+		srv.Handler = mux
 	}
 //line http_dsl.kt:79:21
-	rt.Check(_this_listenAndServeTLS.ListenAndServeTLS("cert.pem", "key.pem"))
+	rt.Check(srv.ListenAndServeTLS("cert.pem", "key.pem"))
 }
 
 //line http_dsl.kt:84:1

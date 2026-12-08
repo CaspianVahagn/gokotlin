@@ -1,5 +1,6 @@
 package core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +36,20 @@ suspend fun pause(ms: Long) {
 suspend fun timedOut(): Int = withTimeout(20) {
     delay(60_000)
     1
+}
+
+// P-139: the body ends with a CancellationException of its own (a cancelled inner job): context.Canceled for errors.Is, the CancellationException as the cause
+@Throws
+suspend fun selfCancelled(): Int {
+    delay(1)
+    throw CancellationException("gave up")
+}
+
+// P-139: a generic suspend function with @Throws
+@Throws
+suspend fun <T> later(x: T): T {
+    delay(1)
+    return x
 }
 
 // no @Throws: panics

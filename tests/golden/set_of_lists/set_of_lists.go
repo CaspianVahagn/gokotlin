@@ -14,37 +14,13 @@ func main() {
 //line set_of_lists.kt:3:1
 	defer rt.Uncaught()
 	seen := rt.HashSetOf[[]int]()
-	_t1 := []int{1, 2}
-//line set_of_lists.kt:5:18
-	_t2 := !seen.Has(_t1)
-//line set_of_lists.kt:5:18
-	seen.Add(_t1)
-//line set_of_lists.kt:5:5
-	fmt.Println(_t2)
-	_t3 := []int{1, 2}
-//line set_of_lists.kt:6:18
-	_t4 := !seen.Has(_t3)
-//line set_of_lists.kt:6:18
-	seen.Add(_t3)
-//line set_of_lists.kt:6:5
-	fmt.Println(_t4)
-	_t5 := []int{2, 1}
-//line set_of_lists.kt:7:18
-	_t6 := !seen.Has(_t5)
-//line set_of_lists.kt:7:18
-	seen.Add(_t5)
-//line set_of_lists.kt:7:5
-	fmt.Println(_t6)
+	fmt.Println(seen.Add([]int{1, 2}))
+	fmt.Println(seen.Add([]int{1, 2}))
+	fmt.Println(seen.Add([]int{2, 1}))
 	fmt.Println(seen.Len())
 	fmt.Println(seen.Has([]int{1, 2}))
 	fmt.Println(seen.Has([]int{3}))
-	_t7 := []int{2, 1}
-//line set_of_lists.kt:11:18
-	_t8 := seen.Has(_t7)
-//line set_of_lists.kt:11:18
-	seen.Remove(_t7)
-//line set_of_lists.kt:11:5
-	fmt.Println(_t8)
+	fmt.Println(seen.Remove([]int{2, 1}))
 	fmt.Println(rt.ToString(seen))
 //line set_of_lists.kt:14:5
 	paths := rt.HashMapOf[[]string, int]()
@@ -62,9 +38,9 @@ func main() {
 //line set_of_lists.kt:25:40
 		result := ""
 //line set_of_lists.kt:25:40
-		_t9 := len(k)
+		_t1 := len(k)
 //line set_of_lists.kt:25:40
-		for i := 0; i < _t9; i++ {
+		for i := 0; i < _t1; i++ {
 //line set_of_lists.kt:25:40
 			if i > 0 {
 //line set_of_lists.kt:25:40
@@ -89,11 +65,11 @@ func main() {
 	}
 //line set_of_lists.kt:29:5
 	fmt.Println(total)
-	_t10 := paths.Entries()
+	_t2 := paths.Entries()
 //line set_of_lists.kt:30:27
-	result_1 := make([]int, 0, len(_t10))
+	result_1 := make([]int, 0, len(_t2))
 //line set_of_lists.kt:30:27
-	for _, it := range _t10 {
+	for _, it := range _t2 {
 //line set_of_lists.kt:30:27
 		result_1 = append(result_1, len(it.Key)+it.Value)
 	}
@@ -103,16 +79,15 @@ func main() {
 	fmt.Println(rt.ToString(paths.Keys()))
 //line set_of_lists.kt:34:5
 	nums := [][]int{[]int{3, 1, 2}, []int{1, 2, 3}, []int{5}, []int{2, 3, 1}, []int{4, 4}}
-	groups_1 := rt.HashMapOf[[]int, [][]int]()
+	groups := rt.HashMapOf[[]int, [][]int]()
 //line set_of_lists.kt:35:23
 	for _, n := range nums {
 //line set_of_lists.kt:35:23
 		key := rt.SortedOrdered(n)
 //line set_of_lists.kt:35:23
-		groups_1.Put(key, append(groups_1.GetRef(key), n))
+		groups.Put(key, append(groups.GetRef(key), n))
 	}
-//line set_of_lists.kt:35:5
-	groups := groups_1
+//line set_of_lists.kt:36:5
 	fmt.Println(groups.Len())
 	fmt.Println(rt.ToStringNull(groups.GetRef([]int{1, 2, 3})))
 	result_2 := make([][]int, 0, len(nums))
@@ -122,14 +97,13 @@ func main() {
 		result_2 = append(result_2, rt.SortedOrdered(n))
 	}
 //line set_of_lists.kt:38:47
-	result_3 := rt.HashSetOf[[]int]()
+	unique := rt.HashSetOf[[]int]()
 //line set_of_lists.kt:38:47
 	for _, element := range result_2 {
 //line set_of_lists.kt:38:47
-		result_3.Add(element)
+		unique.Add(element)
 	}
-//line set_of_lists.kt:38:5
-	unique := result_3
+//line set_of_lists.kt:39:5
 	fmt.Println(unique.Len())
 	result_4 := make([][]int, 0, len(nums))
 //line set_of_lists.kt:40:18
@@ -157,24 +131,23 @@ func main() {
 //line set_of_lists.kt:41:24
 	for key, value := range groups.All() {
 //line set_of_lists.kt:41:24
-		_t11 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
+		_t3 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
 //line set_of_lists.kt:41:24
-		if len(_t11.Value) > 1 {
+		if len(_t3.Value) > 1 {
 //line set_of_lists.kt:41:24
 			result_6.Put(key, value)
 		}
 	}
 //line set_of_lists.kt:41:53
-	result_7 := rt.HashMapOf[[]int, int]()
+	sizes := rt.HashMapOf[[]int, int]()
 //line set_of_lists.kt:41:53
 	for key, value := range result_6.All() {
 //line set_of_lists.kt:41:53
-		_t12 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
+		_t4 := rt.Entry[[]int, [][]int]{Key: key, Value: value}
 //line set_of_lists.kt:41:53
-		result_7.Put(key, len(_t12.Value))
+		sizes.Put(key, len(_t4.Value))
 	}
-//line set_of_lists.kt:41:5
-	sizes := result_7
+//line set_of_lists.kt:42:5
 	fmt.Println(rt.ToString(sizes))
 //line set_of_lists.kt:44:5
 	fmt.Println(rt.Equals(rt.HashSetOf[[]int]([]int{1}, []int{1}), rt.HashSetOf[[]int]([]int{1})))

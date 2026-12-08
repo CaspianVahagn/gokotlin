@@ -31,17 +31,16 @@ func main() {
 		result_1 = append(result_1, it*2)
 	}
 //line collection_chain.kt:4:50
-	result_2 := []int{}
+	ys := []int{}
 //line collection_chain.kt:4:50
 	for _, it := range result_1 {
 //line collection_chain.kt:4:50
 		if it > 2 {
 //line collection_chain.kt:4:50
-			result_2 = append(result_2, it)
+			ys = append(ys, it)
 		}
 	}
-//line collection_chain.kt:4:5
-	ys := result_2
+//line collection_chain.kt:5:5
 	fmt.Println(len(ys))
 	for _, y := range ys {
 		fmt.Println(y)

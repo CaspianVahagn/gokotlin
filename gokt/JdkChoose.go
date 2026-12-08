@@ -73,17 +73,16 @@ func jdkLabel(j *JdkInfo, userHome string) string {
 //line src/main/kotlin/JdkChoose.kt:24:9
 func notOffered(candidates []*JdkInfo, userHome string) string {
 	lines := []string{}
-	result := []*JdkInfo{}
+	old := []*JdkInfo{}
 //line src/main/kotlin/JdkChoose.kt:26:26
 	for _, it := range candidates {
 //line src/main/kotlin/JdkChoose.kt:26:26
 		if !Usable(it) {
 //line src/main/kotlin/JdkChoose.kt:26:26
-			result = append(result, it)
+			old = append(old, it)
 		}
 	}
-//line src/main/kotlin/JdkChoose.kt:26:5
-	old := result
+//line src/main/kotlin/JdkChoose.kt:27:19
 	var _t1 int
 //line src/main/kotlin/JdkChoose.kt:27:19
 	if 6 < 0 {
@@ -185,17 +184,16 @@ func ChooseJdk(s *Settings, tui_ *tui.Tui, candidates []*JdkInfo) *JdkChoice {
 	}
 //line src/main/kotlin/JdkChoose.kt:55:5
 	userHome := HomeDir()
-	result := []*JdkInfo{}
+	offered := []*JdkInfo{}
 //line src/main/kotlin/JdkChoose.kt:56:30
 	for _, it := range candidates {
 //line src/main/kotlin/JdkChoose.kt:56:30
 		if Usable(it) {
 //line src/main/kotlin/JdkChoose.kt:56:30
-			result = append(result, it)
+			offered = append(offered, it)
 		}
 	}
-//line src/main/kotlin/JdkChoose.kt:56:5
-	offered := result
+//line src/main/kotlin/JdkChoose.kt:57:5
 	for {
 		answer := tui.Tui_form(tui_, func(this *tui.FormBuilder) *tui.Answer[*JdkPick] {
 //line src/main/kotlin/JdkChoose.kt:68:14

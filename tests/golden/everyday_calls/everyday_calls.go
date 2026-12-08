@@ -305,14 +305,13 @@ loop3:
 	}
 //line everyday_calls.kt:30:5
 	fmt.Println(rt.ToString(result_3))
-	result_4 := map[int]struct{}{}
+	ms := map[int]struct{}{}
 //line everyday_calls.kt:31:16
 	for element := range s {
 //line everyday_calls.kt:31:16
-		result_4[element] = struct{}{}
+		ms[element] = struct{}{}
 	}
-//line everyday_calls.kt:31:5
-	ms := result_4
+//line everyday_calls.kt:32:8
 	ms[7] = struct{}{}
 	fmt.Println(len(s))
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))

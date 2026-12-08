@@ -398,10 +398,40 @@ class GoCalls(private val host: ClassHost) {
      * alias as its abbreviation (or the variable it reads does).
      */
     private fun aliasConverted(go: GoExpr, arg: IrExpression, paramType: IrType, token: String, at: IrElement): GoExpr {
-        if (token.isNotEmpty() || goAlias(paramType) != null) return go
-        val alias = goAlias(arg.type) ?: ((arg as? IrGetValue)?.symbol?.owner)?.type?.let { goAlias(it) } ?: return go
-        return Conversion(GoType.Named(host.importPkg(alias.pkg, alias.pkgName.ifEmpty { null }), alias.name), go, host.pos(at))
+        if (token.isNotEmpty()) return go
+        return aliasAsAny(go, arg, paramType, at)
     }
+
+    /**
+     * Q186, P-137 (Q201): the value [arg] (Go form [go]) goes where [expected] is an `any`: a value whose declared type is the alias of a named Go map type is converted, `gin.H(h)`;
+     * a `List<H>` / `Map<K, H>` is converted element by element, `rt.ConvertAll[gin.H](xs)` / `rt.ConvertValues[gin.H](m)`, so that `H` nested in an `H`, in a list or in a map keeps
+     * its Go methods where Go finds it through the interface. [go] unchanged for anything else.
+     */
+    fun aliasAsAny(go: GoExpr, arg: IrExpression, expected: IrType?, at: IrElement): GoExpr {
+        if (expected == null || goAlias(expected) != null) return go
+        // converted already (the argument of a Go call went through `exprAs` first)
+        if (go is Conversion && go.type is GoType.Named || go is Call && (go.fn as? Selector)?.sel.let { it == "ConvertAll" || it == "ConvertValues" }) return go
+        val declared = ((arg as? IrGetValue)?.symbol?.owner)?.type
+        goAlias(arg.type)?.let { return Conversion(namedType(it), go, host.pos(at)) }
+        declared?.let { goAlias(it) }?.let { return Conversion(namedType(it), go, host.pos(at)) }
+        // a read-only list / map of aliased values: the slice or the map of the Go named type
+        if (!TypeMapper.isAny(expected)) return go
+        for (t in listOfNotNull(arg.type, declared)) {
+            val simple = t as? org.jetbrains.kotlin.ir.types.IrSimpleType ?: continue
+            val fq = simple.classFqName?.asString()
+            val args = simple.arguments.map { (it as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type }
+            val (fn, element) = when {
+                fq == "kotlin.collections.List" && args.size == 1 -> "ConvertAll" to args[0]
+                fq == "kotlin.collections.Map" && args.size == 2 -> "ConvertValues" to args[1]
+                else -> continue
+            }
+            val alias = element?.let { goAlias(it) } ?: continue
+            return Call(Selector(rt(), fn, host.pos(at)), listOf(go), targs = listOf(namedType(alias)), pos = host.pos(at))
+        }
+        return go
+    }
+
+    private fun namedType(alias: GoNamed): GoType = GoType.Named(host.importPkg(alias.pkg, alias.pkgName.ifEmpty { null }), alias.name)
 
     /** The Go type that the type annotation `@GoNamedType` of [t] names (the expansion of a stub alias such as `gin.H`), or null. */
     private fun goAlias(t: IrType): GoNamed? {

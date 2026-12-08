@@ -35,13 +35,12 @@ func main() {
 		}
 	}
 //line readable_collection_chain.kt:5:50
-	result_1 := make([]string, 0, len(result))
+	titles := make([]string, 0, len(result))
 //line readable_collection_chain.kt:5:50
 	for _, it := range result {
 //line readable_collection_chain.kt:5:50
-		result_1 = append(result_1, it.Title)
+		titles = append(titles, it.Title)
 	}
-//line readable_collection_chain.kt:5:5
-	titles := result_1
+//line readable_collection_chain.kt:6:5
 	fmt.Println(rt.ToString(titles))
 }

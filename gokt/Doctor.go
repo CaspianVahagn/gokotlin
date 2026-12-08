@@ -570,17 +570,16 @@ func Doctor(s *Settings, cwd string, env *JdkEnv, tui_ *tui.Tui, fix bool, run f
 			failed = true
 		}
 //line src/main/kotlin/Doctor.kt:153:30
-		total := 0
+		fixes := 0
 //line src/main/kotlin/Doctor.kt:153:30
 		for _, it := range findings {
 //line src/main/kotlin/Doctor.kt:153:30
 			if it.Fix != nil {
 //line src/main/kotlin/Doctor.kt:153:30
-				total += 1
+				fixes += 1
 			}
 		}
-//line src/main/kotlin/Doctor.kt:153:9
-		fixes := total
+//line src/main/kotlin/Doctor.kt:154:13
 		if fixes > 0 {
 			_t37 := run
 //line src/main/kotlin/Doctor.kt:155:26

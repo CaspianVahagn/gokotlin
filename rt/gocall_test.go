@@ -292,6 +292,7 @@ func TestTryCtxMapsCancellation(t *testing.T) {
 	defer stop()
 	boom := NewIllegalStateException(Ptr("boom"), nil)
 	cancelled := NewCancellationException(Ptr("cancelled"), nil)
+	timeout := NewTimeoutCancellationException(Ptr("Timed out waiting for 20 ms"), nil)
 	tests := []struct {
 		name    string
 		ctx     context.Context
@@ -301,7 +302,14 @@ func TestTryCtxMapsCancellation(t *testing.T) {
 		{"success", live, nil, func(err error) bool { return err == nil }},
 		{"cancelled ctx", done, cancelled, func(err error) bool { return err == context.Canceled }},
 		{"deadline", timedOut, cancelled, func(err error) bool { return err == context.DeadlineExceeded }},
-		{"own cancellation, live ctx", live, cancelled, func(err error) bool { return err == error(cancelled) }},
+		// P-139 (Q416): the cancellation of the body itself is the context error for errors.Is and the exception for errors.Unwrap / errors.As
+		{"own cancellation, live ctx", live, cancelled, func(err error) bool {
+			return errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) && errors.Unwrap(err) == error(cancelled)
+		}},
+		{"own timeout, live ctx", live, timeout, func(err error) bool {
+			var c CancellationException
+			return errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled) && errors.Unwrap(err) == error(timeout) && errors.As(err, &c)
+		}},
 		{"other exception, done ctx", done, boom, func(err error) bool { return err == error(boom) }},
 	}
 	for _, tc := range tests {
@@ -389,5 +397,38 @@ func TestConvertAll(t *testing.T) {
 	}
 	if ConvertAll[convCmd, func() convEvent](nil) != nil {
 		t.Fatal("a nil slice must stay nil")
+	}
+}
+
+func TestConvertValues(t *testing.T) {
+	type named map[string]any
+	tests := []struct {
+		name string
+		in   map[string]map[string]any
+		want map[string]named
+	}{
+		{"values", map[string]map[string]any{"a": {"x": 1}}, map[string]named{"a": {"x": 1}}},
+		{"nil", nil, nil},
+	}
+	for _, tc := range tests {
+		got := ConvertValues[named](tc.in)
+		if (got == nil) != (tc.want == nil) || len(got) != len(tc.want) {
+			t.Fatalf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+		for k, v := range tc.want {
+			if got[k]["x"] != v["x"] {
+				t.Errorf("%s: %s = %v, want %v", tc.name, k, got[k], v)
+			}
+		}
+	}
+}
+
+// P-139: a Kotlin caller of another Go package gets the exception of the body back, not a GoError.
+func TestMustCtxRethrowsOwnCancellation(t *testing.T) {
+	timeout := NewTimeoutCancellationException(Ptr("Timed out"), nil)
+	_, err := TryCtx(context.Background(), func() int { panic(timeout) })
+	got := thrown(func() { MustCtx(context.Background(), func() (int, error) { return 0, err }) })
+	if got != Throwable(timeout) {
+		t.Fatalf("MustCtx threw %v, want the TimeoutCancellationException itself", got)
 	}
 }

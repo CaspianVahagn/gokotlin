@@ -140,7 +140,7 @@
 </tr>
 <tr>
 <td><code dir="auto">chan T</code>, <code dir="auto">&lt;-chan T</code>, <code dir="auto">chan&lt;- T</code></td>
-<td><code dir="auto">Chan&lt;T&gt;</code>, <code dir="auto">RecvChan&lt;T&gt;</code>, <code dir="auto">SendChan&lt;T&gt;</code></td>
+<td><code dir="auto">Chan&lt;T&gt;</code>, <code dir="auto">RecvChan&lt;T&gt;</code>, <code dir="auto">SendChan&lt;T&gt;</code>; <code dir="auto">&lt;-chan time.Time</code> is a <code dir="auto">RecvValChan&lt;Time&gt;</code></td>
 </tr>
 <tr>
 <td><code dir="auto">any</code></td>
@@ -172,7 +172,7 @@
 </tr>
 </tbody>
 </table>
-<p>A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a <code dir="auto">typealias</code>: <code dir="auto">gin.HandlerFunc</code> is <code dir="auto">(Context) -&gt; Unit</code>, and <code dir="auto">gin.H</code> is <code dir="auto">Map&lt;String, Any?&gt;</code>. The alias keeps the Go type where Go needs it: a value declared as <code dir="auto">val h: H = mapOf(...)</code> that you pass to a Go <code dir="auto">any</code> parameter is converted back to <code dir="auto">gin.H</code>.</p>
+<p>A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a <code dir="auto">typealias</code>: <code dir="auto">gin.HandlerFunc</code> is <code dir="auto">(Context) -&gt; Unit</code>, and <code dir="auto">gin.H</code> is <code dir="auto">Map&lt;String, Any?&gt;</code>. The alias keeps the Go type where Go needs it: a value declared as <code dir="auto">val h: H = mapOf(...)</code> that you pass to a Go <code dir="auto">any</code> parameter is converted back to <code dir="auto">gin.H</code>. The same holds for an <code dir="auto">H</code> inside another <code dir="auto">H</code> (<code dir="auto">mapOf("meta" to meta)</code> with <code dir="auto">meta: H</code>) and for a <code dir="auto">List&lt;H&gt;</code> or <code dir="auto">Map&lt;String, H&gt;</code> that goes where an <code dir="auto">Any</code> is expected, so <code dir="auto">c.xml(...)</code> finds <code dir="auto">gin.H.MarshalXML</code> at every level. A <code dir="auto">mapOf(...)</code> written directly in the call is not converted: declare it as <code dir="auto">val h: H</code> first.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="nullability-of-a-go-result">Nullability of a Go result</h2><a class="sl-anchor-link" href="#nullability-of-a-go-result"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Nullability of a Go result”</span></a></div>
 <p>A Go result that is a pointer to a struct is <code dir="auto">T?</code>, so you write <code dir="auto">!!</code> (or <code dir="auto">?:</code>) to use it. The stub decides this from the Go signature and its doc comment, not from the call site. The rules, in order:</p>
 <ol>
