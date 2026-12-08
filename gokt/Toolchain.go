@@ -141,31 +141,30 @@ func JavaMajor(home string) int {
 			text_5 := _t8
 //line src/main/kotlin/Toolchain.kt:36:67
 			index_2 := strings.Index(text_5, "+")
-//line src/main/kotlin/Toolchain.kt:36:67
-			var _t10 string
+//line src/main/kotlin/Toolchain.kt:36:13
+			var num string
 //line src/main/kotlin/Toolchain.kt:36:67
 			if index_2 < 0 {
 //line src/main/kotlin/Toolchain.kt:36:67
-				_t10 = _t8
+				num = _t8
 			} else {
 //line src/main/kotlin/Toolchain.kt:36:67
-				_t10 = text_5[0:index_2]
+				num = text_5[0:index_2]
 			}
-//line src/main/kotlin/Toolchain.kt:36:13
-			num := _t10
-			_t11 := strutil.AtoiOrNil(num)
 //line src/main/kotlin/Toolchain.kt:37:20
-			var _t12 int
+			_t10 := strutil.AtoiOrNil(num)
 //line src/main/kotlin/Toolchain.kt:37:20
-			if _t11 == nil {
+			var _t11 int
+//line src/main/kotlin/Toolchain.kt:37:20
+			if _t10 == nil {
 //line src/main/kotlin/Toolchain.kt:37:41
-				_t12 = 0
+				_t11 = 0
 			} else {
 //line src/main/kotlin/Toolchain.kt:37:20
-				_t12 = *_t11
+				_t11 = *_t10
 			}
 //line src/main/kotlin/Toolchain.kt:37:13
-			return _t12
+			return _t11
 		}
 	}
 	return 0
@@ -248,18 +247,17 @@ func EnsureJdk(s *Settings, tui_ *tui.Tui, env *JdkEnv) *JdkChoice {
 //line src/main/kotlin/Toolchain.kt:86:1
 func DownloadJdk(s *Settings) *JdkChoice {
 	_t1 := s.JdkUrl
-//line src/main/kotlin/Toolchain.kt:87:15
-	var _t2 string
+//line src/main/kotlin/Toolchain.kt:87:5
+	var url string
 //line src/main/kotlin/Toolchain.kt:87:15
 	if _t1 == nil {
 //line src/main/kotlin/Toolchain.kt:87:27
-		_t2 = LatestJdkUrl()
+		url = LatestJdkUrl()
 	} else {
 //line src/main/kotlin/Toolchain.kt:87:15
-		_t2 = *_t1
+		url = *_t1
 	}
-//line src/main/kotlin/Toolchain.kt:87:5
-	url := _t2
+//line src/main/kotlin/Toolchain.kt:88:5
 	sums := strings.Fields(FetchText(url + ".sha256.txt"))
 	if len(sums) == 0 || len(sums[0]) != 64 {
 //line src/main/kotlin/Toolchain.kt:89:49
@@ -277,17 +275,17 @@ func DownloadJdk(s *Settings) *JdkChoice {
 //line src/main/kotlin/Toolchain.kt:93:5
 		}()
 		zip_ := strings.HasSuffix(url, ".zip")
-		var _t3 string
+		var _t2 string
 //line src/main/kotlin/Toolchain.kt:95:38
 		if zip_ {
 //line src/main/kotlin/Toolchain.kt:95:43
-			_t3 = "jdk.zip"
+			_t2 = "jdk.zip"
 		} else {
 //line src/main/kotlin/Toolchain.kt:95:58
-			_t3 = "jdk.tar.gz"
+			_t2 = "jdk.tar.gz"
 		}
 //line src/main/kotlin/Toolchain.kt:95:9
-		archive := filepath.Join(work, _t3)
+		archive := filepath.Join(work, _t2)
 		Note("downloading Temurin JDK " + strconv.Itoa(REQUIRED_JAVA))
 		Download(url, archive, rt.Ptr(sums[0]), "Temurin JDK "+strconv.Itoa(REQUIRED_JAVA))
 		unpacked := filepath.Join(work, "unpacked")
@@ -424,54 +422,53 @@ func NewerJdkUrl(s *Settings) *string {
 	}
 //line src/main/kotlin/Toolchain.kt:138:20
 	_t1 := DownloadedJdkUrl(s)
-//line src/main/kotlin/Toolchain.kt:138:20
-	var _t2 string
+//line src/main/kotlin/Toolchain.kt:138:5
+	var recorded string
 //line src/main/kotlin/Toolchain.kt:138:20
 	if _t1 == nil {
 //line src/main/kotlin/Toolchain.kt:138:43
 		return nil
 	} else {
 //line src/main/kotlin/Toolchain.kt:138:20
-		_t2 = *_t1
+		recorded = *_t1
 	}
-//line src/main/kotlin/Toolchain.kt:138:5
-	recorded := _t2
-	var _t3 *string
+//line src/main/kotlin/Toolchain.kt:139:18
+	var _t2 *string
 //line src/main/kotlin/Toolchain.kt:139:18
 	func() {
 //line src/main/kotlin/Toolchain.kt:139:18
 		defer func() {
 //line src/main/kotlin/Toolchain.kt:139:18
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line src/main/kotlin/Toolchain.kt:139:18
-				switch rt.ToThrowable(_t5).(type) {
+				switch rt.ToThrowable(_t4).(type) {
 				case *GoktException:
 //line src/main/kotlin/Toolchain.kt:139:68
-					_t3 = nil
+					_t2 = nil
 				default:
 //line src/main/kotlin/Toolchain.kt:139:18
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line src/main/kotlin/Toolchain.kt:139:18
 		}()
 //line src/main/kotlin/Toolchain.kt:139:24
-		_t3 = rt.Ptr(LatestJdkUrl())
+		_t2 = rt.Ptr(LatestJdkUrl())
 //line src/main/kotlin/Toolchain.kt:139:18
 	}()
 //line src/main/kotlin/Toolchain.kt:139:5
-	latest := _t3
-	var _t4 *string
+	latest := _t2
+	var _t3 *string
 //line src/main/kotlin/Toolchain.kt:140:16
 	if JdkOutdated(rt.Ptr(recorded), latest) {
 //line src/main/kotlin/Toolchain.kt:140:47
-		_t4 = latest
+		_t3 = latest
 	} else {
 //line src/main/kotlin/Toolchain.kt:140:59
-		_t4 = nil
+		_t3 = nil
 	}
 //line src/main/kotlin/Toolchain.kt:140:5
-	return _t4
+	return _t3
 }
 
 //line src/main/kotlin/Toolchain.kt:144:1

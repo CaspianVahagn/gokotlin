@@ -56,17 +56,16 @@ func TildePath(path string, userHome string) string {
 
 //line src/main/kotlin/JdkChoose.kt:18:9
 func jdkLabel(j *JdkInfo, userHome string) string {
-	var _t1 string
+	var vendor string
 //line src/main/kotlin/JdkChoose.kt:19:22
 	if len(j.Vendor) == 0 {
 //line src/main/kotlin/JdkChoose.kt:19:42
-		_t1 = ""
+		vendor = ""
 	} else {
 //line src/main/kotlin/JdkChoose.kt:19:50
-		_t1 = " " + j.Vendor
+		vendor = " " + j.Vendor
 	}
-//line src/main/kotlin/JdkChoose.kt:19:5
-	vendor := _t1
+//line src/main/kotlin/JdkChoose.kt:20:5
 	return "JDK " + j.Version + vendor + ", " + TildePath(j.Home, userHome) + " (" + j.Source + ")"
 }
 
@@ -83,20 +82,18 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 		}
 	}
 //line src/main/kotlin/JdkChoose.kt:27:19
-	var _t1 int
+	var end int
 //line src/main/kotlin/JdkChoose.kt:27:19
 	if 6 < 0 {
 //line src/main/kotlin/JdkChoose.kt:27:19
-		_t1 = 0
+		end = 0
 	} else if 6 < len(old) {
 //line src/main/kotlin/JdkChoose.kt:27:19
-		_t1 = 6
+		end = 6
 	} else {
 //line src/main/kotlin/JdkChoose.kt:27:19
-		_t1 = len(old)
+		end = len(old)
 	}
-//line src/main/kotlin/JdkChoose.kt:27:19
-	end := _t1
 //line src/main/kotlin/JdkChoose.kt:27:19
 	result_1 := make([]*JdkInfo, 0, end)
 //line src/main/kotlin/JdkChoose.kt:27:19
@@ -105,9 +102,9 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 		result_1 = append(result_1, old[i])
 	}
 //line src/main/kotlin/JdkChoose.kt:27:19
-	_t2 := result_1
+	_t1 := result_1
 //line src/main/kotlin/JdkChoose.kt:27:5
-	for _, j := range _t2 {
+	for _, j := range _t1 {
 //line src/main/kotlin/JdkChoose.kt:27:34
 		lines = append(lines, "JDK "+j.Version+" at "+TildePath(j.Home, userHome)+" ("+j.Source+"): too old, gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer")
 	}
@@ -119,9 +116,9 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 //line src/main/kotlin/JdkChoose.kt:29:18
 	result_2 := ""
 //line src/main/kotlin/JdkChoose.kt:29:18
-	_t3 := len(lines)
+	_t2 := len(lines)
 //line src/main/kotlin/JdkChoose.kt:29:18
-	for i := 0; i < _t3; i++ {
+	for i := 0; i < _t2; i++ {
 //line src/main/kotlin/JdkChoose.kt:29:18
 		if i > 0 {
 //line src/main/kotlin/JdkChoose.kt:29:18
@@ -256,28 +253,26 @@ func StoreJdk(s *Settings, home string) {
 func JdkLines(candidates []*JdkInfo, used *string, userHome string) []string {
 	lines := []string{}
 	for _, j := range candidates {
-		var _t1 string
+		var mark string
 //line src/main/kotlin/JdkChoose.kt:100:24
 		if rt.EqVal(used, j.Home) {
 //line src/main/kotlin/JdkChoose.kt:100:40
-			_t1 = "*"
+			mark = "*"
 		} else {
 //line src/main/kotlin/JdkChoose.kt:100:49
-			_t1 = " "
+			mark = " "
 		}
-//line src/main/kotlin/JdkChoose.kt:100:9
-		mark := _t1
-		var _t2 string
+//line src/main/kotlin/JdkChoose.kt:101:9
+		var note string
 //line src/main/kotlin/JdkChoose.kt:101:24
 		if Usable(j) {
 //line src/main/kotlin/JdkChoose.kt:101:35
-			_t2 = ""
+			note = ""
 		} else {
 //line src/main/kotlin/JdkChoose.kt:101:43
-			_t2 = " - too old, needs JDK " + strconv.Itoa(REQUIRED_JAVA)
+			note = " - too old, needs JDK " + strconv.Itoa(REQUIRED_JAVA)
 		}
-//line src/main/kotlin/JdkChoose.kt:101:9
-		note := _t2
+//line src/main/kotlin/JdkChoose.kt:102:15
 		lines = append(lines, mark+" "+jdkLabel(j, userHome)+note)
 	}
 	return lines
@@ -288,18 +283,17 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	if _, ok := flags["--set"]; ok {
 		path := rt.Deref(rt.Lookup(flags, "--set"))
 		_t1 := ReadJdk(path, "entered")
-//line src/main/kotlin/JdkChoose.kt:111:17
-		var _t2 *JdkInfo
+//line src/main/kotlin/JdkChoose.kt:111:9
+		var j *JdkInfo
 //line src/main/kotlin/JdkChoose.kt:111:17
 		if _t1 == nil {
 //line src/main/kotlin/JdkChoose.kt:111:45
 			panic(NewGoktException(path+" is no JDK: expected bin/java and a release file", 1))
 		} else {
 //line src/main/kotlin/JdkChoose.kt:111:17
-			_t2 = _t1
+			j = _t1
 		}
-//line src/main/kotlin/JdkChoose.kt:111:9
-		j := _t2
+//line src/main/kotlin/JdkChoose.kt:112:13
 		if !Usable(j) {
 //line src/main/kotlin/JdkChoose.kt:112:25
 			panic(NewGoktException(path+" is JDK "+strconv.Itoa(j.Major)+": gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", 1))
@@ -321,19 +315,18 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 			panic(NewGoktException("gokt jdk --choose needs a terminal: use gokt jdk --set <path>", 1))
 		}
 //line src/main/kotlin/JdkChoose.kt:125:22
-		_t3 := ChooseJdk(s, tui_, r.Candidates)
+		_t2 := ChooseJdk(s, tui_, r.Candidates)
+//line src/main/kotlin/JdkChoose.kt:125:9
+		var picked *JdkChoice
 //line src/main/kotlin/JdkChoose.kt:125:22
-		var _t4 *JdkChoice
-//line src/main/kotlin/JdkChoose.kt:125:22
-		if _t3 == nil {
+		if _t2 == nil {
 //line src/main/kotlin/JdkChoose.kt:125:57
 			panic(NewGoktException("no JDK was chosen", 1))
 		} else {
 //line src/main/kotlin/JdkChoose.kt:125:22
-			_t4 = _t3
+			picked = _t2
 		}
-//line src/main/kotlin/JdkChoose.kt:125:9
-		picked := _t4
+//line src/main/kotlin/JdkChoose.kt:126:9
 		fmt.Println("gokt: JDK " + strconv.Itoa(picked.Major) + " at " + picked.Home + " (" + picked.Source + ")")
 		return 0
 	}
@@ -347,23 +340,23 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	}
 //line src/main/kotlin/JdkChoose.kt:132:5
 	userHome := env.UserHome
-	_t5 := r.Candidates
+	_t3 := r.Candidates
 //line src/main/kotlin/JdkChoose.kt:133:41
-	_t6 := c
+	_t4 := c
 //line src/main/kotlin/JdkChoose.kt:133:44
-	var _t7 *string
+	var _t5 *string
 //line src/main/kotlin/JdkChoose.kt:133:44
-	if _t6 == nil {
+	if _t4 == nil {
 //line src/main/kotlin/JdkChoose.kt:133:44
-		_t7 = nil
+		_t5 = nil
 	} else {
 //line src/main/kotlin/JdkChoose.kt:133:44
-		_t7 = rt.Ptr(_t6.Home)
+		_t5 = rt.Ptr(_t4.Home)
 	}
 //line src/main/kotlin/JdkChoose.kt:133:18
-	_t8 := JdkLines(_t5, _t7, userHome)
+	_t6 := JdkLines(_t3, _t5, userHome)
 //line src/main/kotlin/JdkChoose.kt:133:5
-	for _, line := range _t8 {
+	for _, line := range _t6 {
 //line src/main/kotlin/JdkChoose.kt:133:61
 		fmt.Println("  " + line)
 	}

@@ -19,28 +19,27 @@ func Trace(label string, v int) int {
 
 //line export_defaults.kt:13:1
 func ParseUser(s string, strict bool, limit int) int {
-	var _t1 int
+	var n int
 //line export_defaults.kt:14:17
 	if strict {
 //line export_defaults.kt:14:25
-		_t1 = len(s) * 2
+		n = len(s) * 2
 	} else {
 //line export_defaults.kt:14:45
-		_t1 = len(s)
+		n = len(s)
 	}
-//line export_defaults.kt:14:5
-	n := _t1
-	var _t2 int
+//line export_defaults.kt:15:12
+	var _t1 int
 //line export_defaults.kt:15:16
 	if n > limit {
 //line export_defaults.kt:15:27
-		_t2 = limit
+		_t1 = limit
 	} else {
 //line export_defaults.kt:15:38
-		_t2 = n
+		_t1 = n
 	}
 //line export_defaults.kt:15:5
-	return _t2
+	return _t1
 }
 
 //line export_defaults.kt:13:1

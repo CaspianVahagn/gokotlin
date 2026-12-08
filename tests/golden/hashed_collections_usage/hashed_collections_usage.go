@@ -139,65 +139,63 @@ func main() {
 	byName := map[string]*rt.HashSet[[]int]{"x": rt.HashSetOf[[]int]([]int{7})}
 	fmt.Println(rt.ToStringNull(byName["x"]))
 	fmt.Println(rt.GetValue(byName, "x").Has([]int{7}))
-//line hashed_collections_usage.kt:53:39
-	var _t1 *rt.HashMap[[]int, int]
+//line hashed_collections_usage.kt:53:5
+	var maybe *rt.HashMap[[]int, int]
 //line hashed_collections_usage.kt:53:43
 	if idx.Rows.Len() > 1 {
 //line hashed_collections_usage.kt:53:62
-		_t1 = rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{0}, Value: 1})
+		maybe = rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{0}, Value: 1})
 	} else {
 //line hashed_collections_usage.kt:53:89
-		_t1 = nil
+		maybe = nil
 	}
-//line hashed_collections_usage.kt:53:5
-	maybe := _t1
-	_t2 := maybe
+//line hashed_collections_usage.kt:54:13
+	_t1 := maybe
 //line hashed_collections_usage.kt:54:20
-	var _t3 *int
+	var _t2 *int
 //line hashed_collections_usage.kt:54:20
-	if _t2 == nil {
+	if _t1 == nil {
 //line hashed_collections_usage.kt:54:20
-		_t3 = nil
+		_t2 = nil
 	} else {
 //line hashed_collections_usage.kt:54:20
-		_t3 = rt.Ptr(_t2.Len())
+		_t2 = rt.Ptr(_t1.Len())
 	}
 //line hashed_collections_usage.kt:54:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.Str(_t2))
 	cache := rt.HashMapOf[[]int, int]()
-	_t4 := cache.Lookup([]int{5})
+	_t3 := cache.Lookup([]int{5})
+//line hashed_collections_usage.kt:56:5
+	var v int
 //line hashed_collections_usage.kt:56:13
-	var _t5 int
-//line hashed_collections_usage.kt:56:13
-	if _t4 == nil {
+	if _t3 == nil {
 //line hashed_collections_usage.kt:56:33
-		_t5 = -1
+		v = -1
 	} else {
 //line hashed_collections_usage.kt:56:13
-		_t5 = *_t4
+		v = *_t3
 	}
-//line hashed_collections_usage.kt:56:5
-	v := _t5
+//line hashed_collections_usage.kt:57:5
 	fmt.Println(v)
 	cache.Put([]int{5}, 50)
-	_t6 := cache.Lookup([]int{5})
+	_t4 := cache.Lookup([]int{5})
 //line hashed_collections_usage.kt:59:13
-	var _t7 int
+	var _t5 int
 //line hashed_collections_usage.kt:59:13
-	if _t6 == nil {
+	if _t4 == nil {
 //line hashed_collections_usage.kt:59:33
-		_t7 = -1
+		_t5 = -1
 	} else {
 //line hashed_collections_usage.kt:59:13
-		_t7 = *_t6
+		_t5 = *_t4
 	}
 //line hashed_collections_usage.kt:59:5
-	fmt.Println(_t7)
-	_t8 := []int{5}
+	fmt.Println(_t5)
+	_t6 := []int{5}
 //line hashed_collections_usage.kt:60:5
-	removed := cache.Lookup(_t8)
+	removed := cache.Lookup(_t6)
 //line hashed_collections_usage.kt:60:25
-	cache.Remove(_t8)
+	cache.Remove(_t6)
 	fmt.Println(rt.Str(removed))
 	fmt.Println(cache.Len() == 0)
 	for k := range idx.Rows.All() {
@@ -205,11 +203,11 @@ func main() {
 		fmt.Println(rt.ToString(k))
 	}
 //line hashed_collections_usage.kt:64:29
-	_t9 := idx.Rows.Values()
+	_t7 := idx.Rows.Values()
 //line hashed_collections_usage.kt:64:29
-	result := make([]string, 0, len(_t9))
+	result := make([]string, 0, len(_t7))
 //line hashed_collections_usage.kt:64:29
-	for _, element := range _t9 {
+	for _, element := range _t7 {
 //line hashed_collections_usage.kt:64:29
 		result = append(result, element)
 	}

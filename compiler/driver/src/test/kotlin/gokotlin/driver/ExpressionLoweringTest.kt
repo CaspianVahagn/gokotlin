@@ -32,10 +32,10 @@ class ExpressionLoweringTest {
     private fun body(code: String, fn: String): String = code.substringAfter("func $fn(").substringBefore("\n}\n")
 
     @Test
-    fun `if as initializer uses one temporary assigned in each branch`(@TempDir dir: Path) {
+    fun `if as initializer declares the variable and assigns it in each branch`(@TempDir dir: Path) {
         val code = go(dir, "private fun f(x: Int): String {\n    val s = if (x > 0) \"pos\" else \"neg\"\n    return s\n}\n")
         val f = body(code, "f")
-        assertTrue("var _t1 string\n\tif x > 0 {\n\t\t_t1 = \"pos\"\n\t} else {\n\t\t_t1 = \"neg\"\n\t}\n\ts := _t1" in f, f)
+        assertTrue("var s string\n\tif x > 0 {\n\t\ts = \"pos\"\n\t} else {\n\t\ts = \"neg\"\n\t}" in f && "_t" !in f, f)
     }
 
     @Test
@@ -60,9 +60,10 @@ class ExpressionLoweringTest {
     }
 
     @Test
-    fun `else if chain shares one temporary`(@TempDir dir: Path) {
+    fun `else if chain assigns one variable`(@TempDir dir: Path) {
         val code = go(dir, "private fun f(x: Int): Int {\n    val v = if (x < 0) 1 else if (x == 0) 2 else 3\n    return v\n}\n")
-        assertEquals(1, Regex("var _t\\d+").findAll(body(code, "f")).count(), code)
+        assertEquals(1, Regex("var v int").findAll(body(code, "f")).count(), code) // P-141: the variable itself, no result temporary
+        assertFalse("_t" in body(code, "f"), code)
     }
 
     @Test
@@ -237,7 +238,8 @@ class ExpressionLoweringTest {
     fun `temporaries restart in every func literal and a closure variable is not boxed`(@TempDir dir: Path) {
         val code = go(dir, "private fun f(c: Boolean): Int {\n    var n = 0\n    val g = { x: Int -> n += x; if (c) 1 else 2 }\n    val h = if (c) 3 else 4\n    return g(1) + h\n}\n")
         val f = body(code, "f")
-        assertEquals(2, Regex("var _t1 int").findAll(f).count(), f) // one in the literal, one in f, same name, separate scopes
+        assertEquals(1, Regex("var _t1 int").findAll(f).count(), f) // the literal's (a lambda body is no declaration of a val); f declares h itself (P-141)
+        assertTrue("var h int" in f, f)
         assertFalse("Ref" in code || "&n" in code || "new(" in code, code)
         assertTrue("n += x" in f, f)
     }

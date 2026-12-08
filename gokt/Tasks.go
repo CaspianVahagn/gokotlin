@@ -176,18 +176,17 @@ func TasksText(entries []*Entry, source string) string {
 //line src/main/kotlin/Tasks.kt:28:25
 		_t1 = rt.Ptr(best)
 	}
-//line src/main/kotlin/Tasks.kt:28:17
-	var _t6 int
+//line src/main/kotlin/Tasks.kt:28:5
+	var width int
 //line src/main/kotlin/Tasks.kt:28:17
 	if _t1 == nil {
 //line src/main/kotlin/Tasks.kt:28:59
-		_t6 = 0
+		width = 0
 	} else {
 //line src/main/kotlin/Tasks.kt:28:17
-		_t6 = *_t1
+		width = *_t1
 	}
-//line src/main/kotlin/Tasks.kt:28:5
-	width := _t6
+//line src/main/kotlin/Tasks.kt:29:5
 	group := ""
 	for _, e := range entries {
 		if e.Group != group {
@@ -197,42 +196,42 @@ func TasksText(entries []*Entry, source string) string {
 			}
 //line src/main/kotlin/Tasks.kt:33:13
 			group = e.Group
-			var _t7 string
+			var _t6 string
 //line src/main/kotlin/Tasks.kt:34:27
 			if e.Gradle {
 //line src/main/kotlin/Tasks.kt:34:37
-				_t7 = group + " tasks (./gradlew, " + source + "):"
+				_t6 = group + " tasks (./gradlew, " + source + "):"
 			} else {
 //line src/main/kotlin/Tasks.kt:34:79
-				_t7 = group + ":"
+				_t6 = group + ":"
 			}
 //line src/main/kotlin/Tasks.kt:34:16
-			sb.WriteString(_t7)
+			sb.WriteString(_t6)
 //line src/main/kotlin/Tasks.kt:34:90
 			sb.WriteRune('\n')
 		}
 		sb.WriteString("  ")
 //line src/main/kotlin/Tasks.kt:36:32
-		var _t8 string
+		var _t7 string
 //line src/main/kotlin/Tasks.kt:36:36
 		if len(e.Summary) == 0 {
 //line src/main/kotlin/Tasks.kt:36:59
-			_t8 = e.Name
+			_t7 = e.Name
 		} else {
 //line src/main/kotlin/Tasks.kt:36:69
-			_t9 := strutil.PadEnd(e.Name, width, ' ') + "  "
+			_t8 := strutil.PadEnd(e.Name, width, ' ') + "  "
 //line src/main/kotlin/Tasks.kt:36:117
-			_t10 := strutil.Lines(e.Summary)
+			_t9 := strutil.Lines(e.Summary)
 //line src/main/kotlin/Tasks.kt:36:117
-			if len(_t10) == 0 {
+			if len(_t9) == 0 {
 //line src/main/kotlin/Tasks.kt:36:117
 				panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 			}
 //line src/main/kotlin/Tasks.kt:36:69
-			_t8 = _t9 + _t10[0]
+			_t7 = _t8 + _t9[0]
 		}
 //line src/main/kotlin/Tasks.kt:36:25
-		sb.WriteString(_t8)
+		sb.WriteString(_t7)
 //line src/main/kotlin/Tasks.kt:36:126
 		sb.WriteRune('\n')
 	}
@@ -330,29 +329,28 @@ func PaletteLabel(e *Entry, width int) string {
 //line src/main/kotlin/Tasks.kt:64:40
 		first = strutil.TrimEnd(first[0:sUMMARY_LENGTH-3]) + "..."
 	}
-//line src/main/kotlin/Tasks.kt:65:18
-	var _t5 int
+//line src/main/kotlin/Tasks.kt:65:5
+	var column int
 //line src/main/kotlin/Tasks.kt:65:22
 	if width > nAME_COLUMN {
 //line src/main/kotlin/Tasks.kt:65:43
-		_t5 = nAME_COLUMN
+		column = nAME_COLUMN
 	} else {
 //line src/main/kotlin/Tasks.kt:65:60
-		_t5 = width
+		column = width
 	}
-//line src/main/kotlin/Tasks.kt:65:5
-	column := _t5
-	var _t6 string
+//line src/main/kotlin/Tasks.kt:66:12
+	var _t5 string
 //line src/main/kotlin/Tasks.kt:66:16
 	if len(first) == 0 {
 //line src/main/kotlin/Tasks.kt:66:35
-		_t6 = e.Name
+		_t5 = e.Name
 	} else {
 //line src/main/kotlin/Tasks.kt:66:45
-		_t6 = strutil.PadEnd(e.Name, column, ' ') + "  " + first
+		_t5 = strutil.PadEnd(e.Name, column, ' ') + "  " + first
 	}
 //line src/main/kotlin/Tasks.kt:66:5
-	return _t6
+	return _t5
 }
 
 //line src/main/kotlin/Tasks.kt:70:1

@@ -10,55 +10,52 @@ import (
 
 //line expr_if.kt:1:1
 func Sign(x int) string {
-	var _t1 string
+	var s string
 //line expr_if.kt:2:17
 	if x > 0 {
 //line expr_if.kt:2:24
-		_t1 = "pos"
+		s = "pos"
 	} else {
 //line expr_if.kt:2:35
-		_t1 = "neg"
+		s = "neg"
 	}
-//line expr_if.kt:2:5
-	s := _t1
+//line expr_if.kt:3:5
 	return s
 }
 
 //line expr_if.kt:6:1
 func Classify(x int) string {
-	var _t1 string
+	var c string
 //line expr_if.kt:7:17
 	if x < 0 {
 //line expr_if.kt:7:24
-		_t1 = "negative"
+		c = "negative"
 	} else if x == 0 {
 //line expr_if.kt:7:52
-		_t1 = "zero"
+		c = "zero"
 	} else if x < 10 {
 //line expr_if.kt:7:76
-		_t1 = "small"
+		c = "small"
 	} else {
 //line expr_if.kt:7:89
-		_t1 = "large"
+		c = "large"
 	}
-//line expr_if.kt:7:5
-	c := _t1
+//line expr_if.kt:8:5
 	return c
 }
 
 //line expr_if.kt:11:1
 func Early(c bool) int {
-	var _t1 int
+	var v int
 //line expr_if.kt:12:17
 	if c {
 //line expr_if.kt:12:20
-		_t1 = 7
+		v = 7
 	} else {
 //line expr_if.kt:12:27
 		return -1
 	}
-//line expr_if.kt:12:5
-	v := _t1
+//line expr_if.kt:13:5
 	return v + 1
 }
 
@@ -137,23 +134,21 @@ func Loop() int {
 
 //line expr_if.kt:36:1
 func Nested(a int, b int) int {
-	var _t1 int
+	var r int
 //line expr_if.kt:37:17
 	if a > 0 {
 		t := a * 2
 		if b > 0 {
 //line expr_if.kt:39:20
-			_t1 = t + b
+			r = t + b
 		} else {
 //line expr_if.kt:39:31
-			_t1 = t - b
+			r = t - b
 		}
 	} else {
 //line expr_if.kt:40:12
-		_t1 = 0
+		r = 0
 	}
-//line expr_if.kt:37:5
-	r := _t1
 //line expr_if.kt:41:5
 	return r
 }

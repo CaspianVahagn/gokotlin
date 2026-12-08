@@ -22,20 +22,18 @@ func main() {
 //line go_arrays.kt:7:15
 	}()
 	fmt.Println(len(sum))
-	var _t1 int
+	var end int
 //line go_arrays.kt:9:17
 	if 4 < 0 {
 //line go_arrays.kt:9:17
-		_t1 = 0
+		end = 0
 	} else if 4 < len(sum) {
 //line go_arrays.kt:9:17
-		_t1 = 4
+		end = 4
 	} else {
 //line go_arrays.kt:9:17
-		_t1 = len(sum)
+		end = len(sum)
 	}
-//line go_arrays.kt:9:17
-	end := _t1
 //line go_arrays.kt:9:17
 	result := make([]int8, 0, end)
 //line go_arrays.kt:9:17

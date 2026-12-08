@@ -166,22 +166,20 @@ func main() {
 		consumed = true
 //line sequences_basic.kt:21:13
 		for {
-//line sequences_basic.kt:21:32
-			var _t1 *int
+//line sequences_basic.kt:21:13
+			var next *int
 //line sequences_basic.kt:21:36
 			if counter < 3 {
 //line sequences_basic.kt:21:49
-				_t2 := counter
+				_t1 := counter
 //line sequences_basic.kt:21:49
-				counter = _t2 + 1
+				counter = _t1 + 1
 //line sequences_basic.kt:21:49
-				_t1 = rt.Ptr(_t2)
+				next = rt.Ptr(_t1)
 			} else {
 //line sequences_basic.kt:21:64
-				_t1 = nil
+				next = nil
 			}
-//line sequences_basic.kt:21:13
-			next := _t1
 //line sequences_basic.kt:21:13
 			if next == nil || !yield(rt.Deref(next)) {
 //line sequences_basic.kt:21:13
@@ -226,18 +224,16 @@ func main() {
 	fmt.Println(rt.ToString(rt.SeqToList(func(yield func(int) bool) {
 //line sequences_basic.kt:33:21
 		for it := range numbers {
-//line sequences_basic.kt:33:34
-			var _t1 *int
+//line sequences_basic.kt:33:21
+			var mapped *int
 //line sequences_basic.kt:33:38
 			if it%3 == 0 {
 //line sequences_basic.kt:33:51
-				_t1 = rt.Ptr(it * 100)
+				mapped = rt.Ptr(it * 100)
 			} else {
 //line sequences_basic.kt:33:65
-				_t1 = nil
+				mapped = nil
 			}
-//line sequences_basic.kt:33:21
-			mapped := _t1
 //line sequences_basic.kt:33:21
 			if mapped != nil && !yield(rt.Deref(mapped)) {
 //line sequences_basic.kt:33:21

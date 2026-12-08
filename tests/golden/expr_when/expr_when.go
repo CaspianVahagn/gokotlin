@@ -10,50 +10,44 @@ import (
 
 //line expr_when.kt:1:1
 func Name(n int) string {
-	var _t1 string
+	var s string
 //line expr_when.kt:2:13
 	switch n {
 	case 1:
 //line expr_when.kt:3:14
-		_t1 = "one"
+		s = "one"
 	case 2:
 //line expr_when.kt:4:14
-		_t1 = "two"
+		s = "two"
 	default:
 //line expr_when.kt:5:17
-		_t1 = "many"
+		s = "many"
 	}
-//line expr_when.kt:2:5
-	s := _t1
-//line expr_when.kt:7:5
 	return s
 }
 
 //line expr_when.kt:10:1
 func Grade(score int) string {
-	var _t1 string
+	var g string
 	if score >= 90 {
 //line expr_when.kt:12:24
-		_t1 = "A"
+		g = "A"
 	} else if score >= 80 {
 //line expr_when.kt:13:24
-		_t1 = "B"
+		g = "B"
 	} else if score >= 70 {
 //line expr_when.kt:14:24
-		_t1 = "C"
+		g = "C"
 	} else {
 //line expr_when.kt:15:17
-		_t1 = "F"
+		g = "F"
 	}
-//line expr_when.kt:11:5
-	g := _t1
-//line expr_when.kt:17:5
 	return g
 }
 
 //line expr_when.kt:20:1
 func Risky(n int) int {
-	var _t1 int
+	var r int
 //line expr_when.kt:21:13
 	switch n {
 	case 0:
@@ -61,33 +55,27 @@ func Risky(n int) int {
 		return -1
 	case 1:
 //line expr_when.kt:23:14
-		_t1 = 10
+		r = 10
 	default:
 //line expr_when.kt:24:17
-		_t1 = 20
+		r = 20
 	}
-//line expr_when.kt:21:5
-	r := _t1
-//line expr_when.kt:26:5
 	return r + 1
 }
 
 //line expr_when.kt:29:1
 func Both(a bool, b bool) string {
-	var _t1 string
+	var x string
 	if a && b {
 //line expr_when.kt:31:19
-		_t1 = "both"
+		x = "both"
 	} else if a || b {
 //line expr_when.kt:32:19
-		_t1 = "one"
+		x = "one"
 	} else {
 //line expr_when.kt:33:17
-		_t1 = "none"
+		x = "none"
 	}
-//line expr_when.kt:30:5
-	x := _t1
-//line expr_when.kt:35:5
 	return x
 }
 

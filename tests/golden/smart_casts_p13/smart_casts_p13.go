@@ -80,18 +80,17 @@ func Cast(x any) int {
 func Boxed(n *int) string {
 	a := rt.AnyOrNil(n)
 	_t1 := n
-//line smart_casts_p13.kt:26:18
-	var _t2 any
+//line smart_casts_p13.kt:26:5
+	var b any
 //line smart_casts_p13.kt:26:18
 	if _t1 == nil {
 //line smart_casts_p13.kt:26:23
-		_t2 = "none"
+		b = "none"
 	} else {
 //line smart_casts_p13.kt:26:18
-		_t2 = rt.AnyOrNil(_t1)
+		b = rt.AnyOrNil(_t1)
 	}
-//line smart_casts_p13.kt:26:5
-	b := _t2
+//line smart_casts_p13.kt:27:5
 	return strconv.FormatBool(rt.Is[int](a)) + " " + rt.ToString(b)
 }
 

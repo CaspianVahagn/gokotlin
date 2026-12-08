@@ -132,31 +132,28 @@ func UiMode(env map[string]string, stdin *Stream, stdout *Stream, flags *UiFlags
 	plain := flags.Plain || map_text(env, "GOKT_PLAIN") == "1"
 	accessible := flags.Accessible || map_text(env, "GOKT_ACCESSIBLE") == "1"
 	ci := map_text(env, "CI") != "" && map_text(env, "CI") != "false" && map_text(env, "CI") != "0"
-	var _t1 UiKind
+	var kind UiKind
 //line src/main/kotlin/tui/Mode.kt:79:20
 	if plain {
-		_t1 = UiKindPlain
+		kind = UiKindPlain
 	} else if accessible {
-		_t1 = UiKindAccessible
+		kind = UiKindAccessible
 	} else if ci {
-		_t1 = UiKindPlain
+		kind = UiKindPlain
 	} else if map_text(env, "TERM") == "dumb" {
 		if stdin.IsTerminal {
 //line src/main/kotlin/tui/Mode.kt:86:38
-			_t1 = UiKindAccessible
+			kind = UiKindAccessible
 		} else {
 //line src/main/kotlin/tui/Mode.kt:86:61
-			_t1 = UiKindPlain
+			kind = UiKindPlain
 		}
 	} else if !stdin.IsTerminal || !stdout.IsTerminal {
 //line src/main/kotlin/tui/Mode.kt:88:16
-		_t1 = UiKindPlain
+		kind = UiKindPlain
 	} else {
-		_t1 = UiKindFull
+		kind = UiKindFull
 	}
-//line src/main/kotlin/tui/Mode.kt:79:5
-	kind := _t1
-//line src/main/kotlin/tui/Mode.kt:92:5
 	colors := kind == UiKindFull && map_text(env, "NO_COLOR") == ""
 	return NewUi(kind, yes, colors, plain && stdin.IsTerminal && !yes)
 }

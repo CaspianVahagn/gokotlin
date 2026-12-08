@@ -59,18 +59,17 @@ func NewRosePine(dark *bool) *RosePine {
 //line src/main/kotlin/tui/Theme.kt:62:14
 func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	_t1 := r.Dark
-//line src/main/kotlin/tui/Theme.kt:63:18
-	var _t2 bool
+//line src/main/kotlin/tui/Theme.kt:63:9
+	var dk bool
 //line src/main/kotlin/tui/Theme.kt:63:18
 	if _t1 == nil {
 //line src/main/kotlin/tui/Theme.kt:63:26
-		_t2 = isDark
+		dk = isDark
 	} else {
 //line src/main/kotlin/tui/Theme.kt:63:18
-		_t2 = *_t1
+		dk = *_t1
 	}
-//line src/main/kotlin/tui/Theme.kt:63:9
-	dk := _t2
+//line src/main/kotlin/tui/Theme.kt:64:9
 	s := huh.ThemeBase(dk)
 	pick := lipgloss.LightDark(dk)
 	iris := pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))

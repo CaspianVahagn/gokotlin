@@ -64,15 +64,15 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:24:5
 		defer func() {
 //line channels.kt:24:5
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line channels.kt:24:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.ClosedReceiveChannelException:
 //line channels.kt:27:9
 					fmt.Println("receive: " + rt.Str(e.Message()))
 				default:
 //line channels.kt:24:5
-					panic(_t10)
+					panic(_t9)
 				}
 			}
 //line channels.kt:24:5
@@ -101,15 +101,15 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:31:5
 		defer func() {
 //line channels.kt:31:5
-			if _t11 := recover(); _t11 != nil {
+			if _t10 := recover(); _t10 != nil {
 //line channels.kt:31:5
-				switch e := rt.ToThrowable(_t11).(type) {
+				switch e := rt.ToThrowable(_t10).(type) {
 				case rt.ClosedSendChannelException:
 //line channels.kt:34:9
 					fmt.Println("send: " + rt.Str(e.Message()))
 				default:
 //line channels.kt:31:5
-					panic(_t11)
+					panic(_t10)
 				}
 			}
 //line channels.kt:31:5
@@ -126,9 +126,9 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:37:19
 			defer func() {
 //line channels.kt:37:19
-				if _t12 := recover(); _t12 != nil {
+				if _t11 := recover(); _t11 != nil {
 //line channels.kt:37:19
-					switch e_1 := rt.ToThrowable(_t12).(type) {
+					switch e_1 := rt.ToThrowable(_t11).(type) {
 					case rt.Throwable:
 //line channels.kt:37:19
 						_t6 = rt.ResultFailure[int](e_1)
@@ -147,18 +147,17 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:37:19
 		break
 	}
-//line channels.kt:37:80
-	var _t9 rt.Throwable
+//line channels.kt:37:5
+	var failure rt.Throwable
 //line channels.kt:37:80
 	if _t6.IsFailure() {
 //line channels.kt:37:80
-		_t9 = _t6.Exception()
+		failure = _t6.Exception()
 	} else {
 //line channels.kt:37:80
-		_t9 = nil
+		failure = nil
 	}
-//line channels.kt:37:5
-	failure := _t9
+//line channels.kt:38:5
 	fmt.Println(rt.Is[rt.NoSuchElementException](failure))
 }
 

@@ -56,17 +56,15 @@ func main() {
 //line chunked_lists.kt:30:35
 	for start < len(_t1) {
 //line chunked_lists.kt:30:35
-		var _t2 int
+		var end int
 //line chunked_lists.kt:30:35
 		if start+2 < len(_t1) {
 //line chunked_lists.kt:30:35
-			_t2 = start + 2
+			end = start + 2
 		} else {
 //line chunked_lists.kt:30:35
-			_t2 = len(_t1)
+			end = len(_t1)
 		}
-//line chunked_lists.kt:30:35
-		end := _t2
 //line chunked_lists.kt:30:35
 		result = append(result, slices.Clone(_t1[start:end]))
 //line chunked_lists.kt:30:35
@@ -74,15 +72,15 @@ func main() {
 	}
 //line chunked_lists.kt:30:5
 	fmt.Println(rt.ToString(result))
-	_t3 := []int{1, 2, 3, 4}
+	_t2 := []int{1, 2, 3, 4}
 //line chunked_lists.kt:31:32
 	result_1 := [][]int{}
 //line chunked_lists.kt:31:32
-	_t4 := len(_t3) - 3 + 1
+	_t3 := len(_t2) - 3 + 1
 //line chunked_lists.kt:31:32
-	for start := 0; start < _t4; start++ {
+	for start := 0; start < _t3; start++ {
 //line chunked_lists.kt:31:32
-		result_1 = append(result_1, slices.Clone(_t3[start:start+3]))
+		result_1 = append(result_1, slices.Clone(_t2[start:start+3]))
 	}
 //line chunked_lists.kt:31:5
 	fmt.Println(rt.ToString(result_1))

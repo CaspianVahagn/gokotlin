@@ -131,20 +131,19 @@ func main() {
 //line expr_order.kt:37:5
 	fmt.Println(G(_t9, _t10))
 	fmt.Println(k)
-//line expr_order.kt:40:13
-	var _t11 int
+//line expr_order.kt:40:5
+	var v int
 //line expr_order.kt:40:17
 	if Cond(false) {
 //line expr_order.kt:40:30
-		_t11 = 1
+		v = 1
 	} else if Cond(true) {
 //line expr_order.kt:40:53
-		_t11 = 2
+		v = 2
 	} else {
 //line expr_order.kt:40:60
-		_t11 = 3
+		v = 3
 	}
-//line expr_order.kt:40:5
-	v := _t11
+//line expr_order.kt:41:5
 	fmt.Println(v)
 }

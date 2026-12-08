@@ -40,18 +40,17 @@ func main() {
 	Describe(NewFailure(rt.Ptr("box")))
 	name := rt.Ptr("kotlin")
 	_t1 := name
-//line not_null_assert_redundant.kt:17:13
-	var _t2 string
+//line not_null_assert_redundant.kt:17:5
+	var s string
 //line not_null_assert_redundant.kt:17:13
 	if _t1 == nil {
 //line not_null_assert_redundant.kt:17:21
-		_t2 = ""
+		s = ""
 	} else {
 //line not_null_assert_redundant.kt:17:13
-		_t2 = *_t1
+		s = *_t1
 	}
-//line not_null_assert_redundant.kt:17:5
-	s := _t2
+//line not_null_assert_redundant.kt:18:5
 	fmt.Println(len(s))
 	t := "abc"
 	fmt.Println(t)

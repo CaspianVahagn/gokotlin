@@ -116,49 +116,45 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 	}
 	_t1 := i
 //line src/main/kotlin/Main.kt:61:21
-	var _t2 int
+	var start int
 //line src/main/kotlin/Main.kt:61:21
 	if _t1 < 0 {
 //line src/main/kotlin/Main.kt:61:21
-		_t2 = 0
+		start = 0
 	} else if _t1 < len(argv) {
 //line src/main/kotlin/Main.kt:61:21
-		_t2 = _t1
+		start = _t1
 	} else {
 //line src/main/kotlin/Main.kt:61:21
-		_t2 = len(argv)
+		start = len(argv)
 	}
-//line src/main/kotlin/Main.kt:61:21
-	start := _t2
 //line src/main/kotlin/Main.kt:61:21
 	tail := make([]string, 0, len(argv)-start)
 //line src/main/kotlin/Main.kt:61:21
-	_t3 := len(argv)
+	_t2 := len(argv)
 //line src/main/kotlin/Main.kt:61:21
-	for i_1 := start; i_1 < _t3; i_1++ {
+	for i_1 := start; i_1 < _t2; i_1++ {
 //line src/main/kotlin/Main.kt:61:21
 		tail = append(tail, argv[i_1])
 	}
 //line src/main/kotlin/Main.kt:62:5
 	dashes := slices.Index(tail, "--")
-	var _t4 []string
+	var options []string
 //line src/main/kotlin/Main.kt:63:23
 	if dashes >= 0 {
 //line src/main/kotlin/Main.kt:63:41
-		var _t5 int
+		var end int
 //line src/main/kotlin/Main.kt:63:41
 		if dashes < 0 {
 //line src/main/kotlin/Main.kt:63:41
-			_t5 = 0
+			end = 0
 		} else if dashes < len(tail) {
 //line src/main/kotlin/Main.kt:63:41
-			_t5 = dashes
+			end = dashes
 		} else {
 //line src/main/kotlin/Main.kt:63:41
-			_t5 = len(tail)
+			end = len(tail)
 		}
-//line src/main/kotlin/Main.kt:63:41
-		end := _t5
 //line src/main/kotlin/Main.kt:63:41
 		result_1 := make([]string, 0, end)
 //line src/main/kotlin/Main.kt:63:41
@@ -167,13 +163,12 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 			result_1 = append(result_1, tail[i_2])
 		}
 //line src/main/kotlin/Main.kt:63:41
-		_t4 = result_1
+		options = result_1
 	} else {
 //line src/main/kotlin/Main.kt:63:59
-		_t4 = tail
+		options = tail
 	}
-//line src/main/kotlin/Main.kt:63:5
-	options := _t4
+//line src/main/kotlin/Main.kt:64:9
 	if slices.Contains(options, "--verbose") {
 //line src/main/kotlin/Main.kt:64:33
 		verbose = true
@@ -189,48 +184,46 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 		}
 	}
 //line src/main/kotlin/Main.kt:65:56
-	var _t6 []string
+	var _t3 []string
 //line src/main/kotlin/Main.kt:65:60
 	if dashes >= 0 {
 //line src/main/kotlin/Main.kt:65:78
-		var _t7 int
+		var start_1 int
 //line src/main/kotlin/Main.kt:65:78
 		if dashes < 0 {
 //line src/main/kotlin/Main.kt:65:78
-			_t7 = 0
+			start_1 = 0
 		} else if dashes < len(tail) {
 //line src/main/kotlin/Main.kt:65:78
-			_t7 = dashes
+			start_1 = dashes
 		} else {
 //line src/main/kotlin/Main.kt:65:78
-			_t7 = len(tail)
+			start_1 = len(tail)
 		}
-//line src/main/kotlin/Main.kt:65:78
-		start_1 := _t7
 //line src/main/kotlin/Main.kt:65:78
 		result_3 := make([]string, 0, len(tail)-start_1)
 //line src/main/kotlin/Main.kt:65:78
-		_t8 := len(tail)
+		_t4 := len(tail)
 //line src/main/kotlin/Main.kt:65:78
-		for i_3 := start_1; i_3 < _t8; i_3++ {
+		for i_3 := start_1; i_3 < _t4; i_3++ {
 //line src/main/kotlin/Main.kt:65:78
 			result_3 = append(result_3, tail[i_3])
 		}
 //line src/main/kotlin/Main.kt:65:78
-		_t6 = result_3
+		_t3 = result_3
 	} else {
 //line src/main/kotlin/Main.kt:65:96
-		_t6 = []string{}
+		_t3 = []string{}
 	}
 //line src/main/kotlin/Main.kt:65:16
-	rest := make([]string, 0, len(result_2)+len(_t6))
+	rest := make([]string, 0, len(result_2)+len(_t3))
 //line src/main/kotlin/Main.kt:65:16
 	for _, x := range result_2 {
 //line src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x)
 	}
 //line src/main/kotlin/Main.kt:65:16
-	for _, x_1 := range _t6 {
+	for _, x_1 := range _t3 {
 //line src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x_1)
 	}

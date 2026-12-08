@@ -37,31 +37,29 @@ func (b *Box) String() string {
 //line nullable_collections_more.kt:2:1
 func (b *Box) HashCode() int {
 //line nullable_collections_more.kt:2:1
-	var _t1 int
+	var result int
 //line nullable_collections_more.kt:2:1
 	if b.Items == nil {
 //line nullable_collections_more.kt:2:1
-		_t1 = 0
+		result = 0
 	} else {
 //line nullable_collections_more.kt:2:1
-		_t1 = rt.HashCodeNull(b.Items)
+		result = rt.HashCodeNull(b.Items)
 	}
 //line nullable_collections_more.kt:2:1
-	result := _t1
+	_t1 := result * 31
 //line nullable_collections_more.kt:2:1
-	_t2 := result * 31
-//line nullable_collections_more.kt:2:1
-	var _t3 int
+	var _t2 int
 //line nullable_collections_more.kt:2:1
 	if b.Index == nil {
 //line nullable_collections_more.kt:2:1
-		_t3 = 0
+		_t2 = 0
 	} else {
 //line nullable_collections_more.kt:2:1
-		_t3 = rt.HashCodeNull(b.Index)
+		_t2 = rt.HashCodeNull(b.Index)
 	}
 //line nullable_collections_more.kt:2:1
-	result = _t2 + _t3
+	result = _t1 + _t2
 //line nullable_collections_more.kt:2:1
 	return result
 }

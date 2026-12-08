@@ -370,6 +370,11 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                     out += s
                     return
                 }
+                // P-141: `val x: T? = if (c) a else b` / `when` (also as the value of an inlined block, `withTimeoutOrNull`): the variable is declared first and the branches assign it, no result temporary that is copied to it
+                if (s.origin == IrDeclarationOrigin.DEFINED && init != null && assignableWhen(init, s.type) != null) {
+                    declareThenAssign(s, init, out)
+                    return
+                }
                 val before = out.size
                 s.initializer?.let { s.initializer = value(it, out) }
                 nameHoistedAfter(s, out, before)
@@ -395,6 +400,25 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrExpression -> { val v = value(s, out); if (!hasNoEffect(v)) out += v }
             else -> out += s
         }
+    }
+
+    /** The `when` that [e] is, or that ends the plain block [e] (no statement before it never completes), when it is a branching value of type [type] with an `else`. */
+    private fun assignableWhen(e: IrExpression, type: IrType): IrWhen? = when {
+        e is IrWhen -> e.takeIf { !isLogical(it) && !it.type.isNothing() && it.type != builtIns.unitType && it.type == type && it.branches.any { b -> b is IrElseBranch } && hasHoist(it) }
+        e is IrContainerExpression && e.statements.isNotEmpty() && e.statements.dropLast(1).none { st -> st is IrExpression && neverCompletes(st) } ->
+            (e.statements.last() as? IrExpression)?.let { assignableWhen(it, type) }
+        else -> null
+    }
+
+    private fun declareThenAssign(v: IrVariable, e: IrExpression, out: MutableList<IrStatement>) {
+        if (e is IrContainerExpression) {
+            for (st in e.statements.dropLast(1)) statement(st, out)
+            declareThenAssign(v, e.statements.last() as IrExpression, out)
+            return
+        }
+        v.initializer = null
+        out += v
+        whenStmt(e as IrWhen, v, out)
     }
 
     /**

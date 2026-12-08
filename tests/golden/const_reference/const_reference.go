@@ -41,18 +41,15 @@ func main() {
 	fmt.Println(BIG)
 	fmt.Println(DEBUG)
 	fmt.Println(GREETING)
-	var _t2 string
+	var x string
 //line const_reference.kt:21:13
 	switch LIMIT {
 	case 25:
 //line const_reference.kt:22:15
-		_t2 = "default"
+		x = "default"
 	default:
 //line const_reference.kt:23:17
-		_t2 = "other"
+		x = "other"
 	}
-//line const_reference.kt:21:5
-	x := _t2
-//line const_reference.kt:25:5
 	fmt.Println(x)
 }

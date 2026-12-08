@@ -55,13 +55,16 @@ class IntrinsicLowering : GoktLowering {
             fun rereadable(e: IrExpression) = e is IrConst || e is IrGetValue || e is IrGetField || e is IrVararg ||
                 (e is IrCall && Builtins.classify(e.symbol.owner, e.arguments.size) is CalleeKind.PropertyRead && e.arguments.all { it == null || rereadable0(it) }) ||
                 kit.isStable(e)
+            // P-141: the read of an intrinsic `val` (`Dispatchers.Unconfined`, the ignored context of `launch(context) { }`) runs nothing: dropping it leaves the block where it is
+            fun droppable(e: IrExpression): Boolean = kit.isPure(e) ||
+                (e is IrCall && e.symbol.owner.correspondingPropertySymbol?.owner?.isVar == false && Builtins.intrinsic(e.symbol.owner) != null && e.arguments.all { it == null || droppable(it) })
             // a member of a companion object is package-level: its dispatch receiver is no argument of the template (Q146, as in IrToGo.expandIntrinsic)
             val callee = expression.symbol.owner
             val receiver = if ((callee.parent as? IrClass)?.isCompanion == true && callee.dispatchReceiverParameter != null) 1 else 0
             val uses = (0 until n).map { if (it < receiver) 0 else spec.uses(it - receiver, n - receiver) }
             val ordered = spec.inCallOrder(n - receiver)
             val moving = (receiver until n).filter { i -> args[i]?.let { !rereadable(it) } == true }
-            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !kit.isPure(a))) } ||
+            val needed = (0 until n).any { i -> val a = args[i]; a != null && ((uses[i] > 1 && !rereadable(a)) || (uses[i] == 0 && i >= receiver && !droppable(a))) } ||
                 (!ordered && moving.size > 1)
             // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
             val constSlice = outOfRangeConstantSlice(expression)
@@ -71,7 +74,7 @@ class IntrinsicLowering : GoktLowering {
             for (i in 0 until n) {
                 val a = args[i] ?: continue
                 if (uses[i] == 0) {
-                    if (i >= receiver && !kit.isPure(a)) pre += a
+                    if (i >= receiver && !droppable(a)) pre += a
                     continue
                 }
                 if (rereadable(a) && !(constSlice && i == 0)) continue

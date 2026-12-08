@@ -13,87 +13,85 @@ import (
 func main() {
 //line string_if_empty_generic.kt:2:1
 	defer rt.Uncaught()
-	var _t1 *string
+	var e *string
 //line string_if_empty_generic.kt:3:25
 	if len("") == 0 {
 //line string_if_empty_generic.kt:3:35
-		_t1 = nil
+		e = nil
 	} else {
 //line string_if_empty_generic.kt:3:25
-		_t1 = rt.Ptr("")
+		e = rt.Ptr("")
 	}
-//line string_if_empty_generic.kt:3:5
-	e := _t1
+//line string_if_empty_generic.kt:4:5
 	fmt.Println(e == nil)
-	var _t2 *string
+	var a *string
 //line string_if_empty_generic.kt:5:26
 	if len("a") == 0 {
 //line string_if_empty_generic.kt:5:36
-		_t2 = nil
+		a = nil
 	} else {
 //line string_if_empty_generic.kt:5:26
-		_t2 = rt.Ptr("a")
+		a = rt.Ptr("a")
 	}
-//line string_if_empty_generic.kt:5:5
-	a := _t2
+//line string_if_empty_generic.kt:6:5
 	fmt.Println(rt.Str(a))
-	var _t3 string
+	var _t1 string
 //line string_if_empty_generic.kt:7:17
 	if strutil.IsBlank(" ") {
 //line string_if_empty_generic.kt:7:27
-		_t3 = "x"
+		_t1 = "x"
 	} else {
 //line string_if_empty_generic.kt:7:17
-		_t3 = " "
+		_t1 = " "
 	}
 //line string_if_empty_generic.kt:7:5
-	fmt.Println(_t3)
-	var _t4 string
+	fmt.Println(_t1)
+	var _t2 string
 //line string_if_empty_generic.kt:8:16
 	if strutil.IsBlank("") {
 //line string_if_empty_generic.kt:8:26
-		_t4 = "y"
+		_t2 = "y"
 	} else {
 //line string_if_empty_generic.kt:8:16
-		_t4 = ""
+		_t2 = ""
 	}
 //line string_if_empty_generic.kt:8:5
-	fmt.Println(_t4)
-	var _t5 string
+	fmt.Println(_t2)
+	var _t3 string
 //line string_if_empty_generic.kt:9:19
 	if strutil.IsBlank("  z") {
 //line string_if_empty_generic.kt:9:29
-		_t5 = "w"
+		_t3 = "w"
 	} else {
 //line string_if_empty_generic.kt:9:19
-		_t5 = "  z"
+		_t3 = "  z"
 	}
 //line string_if_empty_generic.kt:9:5
-	fmt.Println(_t5)
-	_t6 := []int{}
+	fmt.Println(_t3)
+	_t4 := []int{}
 //line string_if_empty_generic.kt:10:30
-	var _t7 []int
+	var _t5 []int
 //line string_if_empty_generic.kt:10:30
-	if len(_t6) == 0 {
+	if len(_t4) == 0 {
 //line string_if_empty_generic.kt:10:40
-		_t7 = []int{1}
+		_t5 = []int{1}
 	} else {
 //line string_if_empty_generic.kt:10:30
-		_t7 = _t6
+		_t5 = _t4
 	}
 //line string_if_empty_generic.kt:10:5
-	fmt.Println(rt.ToString(_t7))
-	_t8 := []int{2}
+	fmt.Println(rt.ToString(_t5))
+	_t6 := []int{2}
 //line string_if_empty_generic.kt:11:23
-	var _t9 []int
+	var _t7 []int
 //line string_if_empty_generic.kt:11:23
-	if len(_t8) == 0 {
+	if len(_t6) == 0 {
 //line string_if_empty_generic.kt:11:33
-		_t9 = []int{1}
+		_t7 = []int{1}
 	} else {
 //line string_if_empty_generic.kt:11:23
-		_t9 = _t8
+		_t7 = _t6
 	}
 //line string_if_empty_generic.kt:11:5
-	fmt.Println(rt.ToString(_t9))
+	fmt.Println(rt.ToString(_t7))
 }

@@ -271,74 +271,73 @@ func main() {
 	asList := rt.ListOrNil(ml)
 	fmt.Println(rt.ToStringNull(asList))
 	_t12 := noMl
-//line nullable_collections.kt:85:27
-	var _t13 []int
+//line nullable_collections.kt:85:5
+	var orMl []int
 //line nullable_collections.kt:85:27
 	if _t12 == nil {
 //line nullable_collections.kt:85:35
-		_t13 = []int{0}
+		orMl = []int{0}
 	} else {
 //line nullable_collections.kt:85:27
-		_t13 = *_t12
+		orMl = *_t12
 	}
-//line nullable_collections.kt:85:5
-	orMl := _t13
+//line nullable_collections.kt:86:5
 	fmt.Println(rt.ToString(orMl))
 //line nullable_collections.kt:88:5
 	o := NewOrder(1, []string{"x"}, nil)
 	fmt.Println(rt.ToStringNull(o.Tags))
 	fmt.Println(rt.ToStringNull(o.Notes))
 	o.Notes = &[]string{"n"}
-	_t14 := o.Notes
+	_t13 := o.Notes
 //line nullable_collections.kt:92:14
-	if _t14 != nil {
+	if _t13 != nil {
 //line nullable_collections.kt:92:5
-		_t15 := _t14
+		_t14 := _t13
 //line nullable_collections.kt:92:14
-		*_t15 = append(*_t15, "m")
+		*_t14 = append(*_t14, "m")
 	}
 //line nullable_collections.kt:93:5
 	fmt.Println(rt.ToStringNull(o.Notes))
-	_t16 := NewOrder(2, nil, nil).Tags
+	_t15 := NewOrder(2, nil, nil).Tags
 //line nullable_collections.kt:94:34
-	var _t17 *int
+	var _t16 *int
 //line nullable_collections.kt:94:34
-	if _t16 == nil {
+	if _t15 == nil {
 //line nullable_collections.kt:94:34
-		_t17 = nil
+		_t16 = nil
 	} else {
 //line nullable_collections.kt:94:34
-		_t17 = rt.Ptr(len(_t16))
+		_t16 = rt.Ptr(len(_t15))
 	}
 //line nullable_collections.kt:94:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.Str(_t16))
 //line nullable_collections.kt:96:5
 	byKey := map[string][]int{"k": []int{1, 2}}
 	fmt.Println(rt.ToStringNull(byKey["k"]))
 	fmt.Println(rt.ToStringNull(byKey["z"]))
-	_t18 := byKey["z"]
+	_t17 := byKey["z"]
 //line nullable_collections.kt:99:25
-	var _t19 *int
+	var _t18 *int
 //line nullable_collections.kt:99:25
-	if _t18 == nil {
+	if _t17 == nil {
 //line nullable_collections.kt:99:25
-		_t19 = nil
+		_t18 = nil
 	} else {
 //line nullable_collections.kt:99:25
-		_t19 = rt.Ptr(len(_t18))
+		_t18 = rt.Ptr(len(_t17))
 	}
 //line nullable_collections.kt:99:13
-	var _t21 int
+	var _t20 int
 //line nullable_collections.kt:99:13
-	if _t19 == nil {
+	if _t18 == nil {
 //line nullable_collections.kt:99:33
-		_t21 = 0
+		_t20 = 0
 	} else {
 //line nullable_collections.kt:99:13
-		_t21 = *_t19
+		_t20 = *_t18
 	}
 //line nullable_collections.kt:99:5
-	fmt.Println(_t21)
+	fmt.Println(_t20)
 	lists := [][]int{[]int{1}, nil}
 	fmt.Println(rt.ToString(lists))
 	fmt.Println(len(lists))

@@ -277,7 +277,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-138 | Readable output, second half: noinline lambda temporaries, `_this_<type>` receiver names, forwarding `runSuspending` wrapper, dead locals (Q215, Q431, Q432, Q442, Q443; follow-up of P-130) | P-130 | scout |
 | [x] | P-139 | `@Throws` on generic functions, cancellation as context errors (Q407, Q416; split from P-133) | — | scout |
 | [x] | P-140 | Generic lowering gaps that emit invalid Go (`m[k] ?: throw` with a type-parameter value, missing `comparable` in generic class members), non-null Go channel results, `for` over `RecvValChan` (found by P-139) | P-129, P-137 | scout |
-| [ ] | P-141 | Readable output, third pass: dispatcher `launch`/`async` block temporaries, `val x = if/when` result temporary, beta reduction with name clashes (Q485) | P-138 | scout |
+| [x] | P-141 | Readable output, third pass: dispatcher `launch`/`async` block temporaries, `val x = if/when` result temporary, beta reduction with name clashes (Q485) | P-138 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

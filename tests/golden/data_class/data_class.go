@@ -98,31 +98,29 @@ func (n *Named) String() string {
 //line data_class.kt:4:1
 func (n *Named) HashCode() int {
 //line data_class.kt:4:1
-	var _t1 int
+	var result int
 //line data_class.kt:4:1
 	if n.Name == nil {
 //line data_class.kt:4:1
-		_t1 = 0
+		result = 0
 	} else {
 //line data_class.kt:4:1
-		_t1 = rt.HashString(rt.Deref(n.Name))
+		result = rt.HashString(rt.Deref(n.Name))
 	}
 //line data_class.kt:4:1
-	result := _t1
+	_t1 := result * 31
 //line data_class.kt:4:1
-	_t2 := result * 31
-//line data_class.kt:4:1
-	var _t3 int
+	var _t2 int
 //line data_class.kt:4:1
 	if n.Score == nil {
 //line data_class.kt:4:1
-		_t3 = 0
+		_t2 = 0
 	} else {
 //line data_class.kt:4:1
-		_t3 = rt.HashInt(rt.Deref(n.Score))
+		_t2 = rt.HashInt(rt.Deref(n.Score))
 	}
 //line data_class.kt:4:1
-	result = _t2 + _t3
+	result = _t1 + _t2
 //line data_class.kt:4:1
 	return result
 }

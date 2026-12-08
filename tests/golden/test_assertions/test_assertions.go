@@ -140,17 +140,15 @@ func main() {
 //line test_assertions.kt:24:23
 		{
 //line test_assertions.kt:24:23
-			var _t1 float64
+			var diff float64
 //line test_assertions.kt:24:23
 			if 1.0 > 1.05 {
 //line test_assertions.kt:24:23
-				_t1 = -0.050000000000000044
+				diff = -0.050000000000000044
 			} else {
 //line test_assertions.kt:24:23
-				_t1 = 0.050000000000000044
+				diff = 0.050000000000000044
 			}
-//line test_assertions.kt:24:23
-			diff := _t1
 //line test_assertions.kt:24:23
 			if !(diff <= 0.1) && 1.0 != 1.05 {
 //line test_assertions.kt:24:23
@@ -163,17 +161,15 @@ func main() {
 //line test_assertions.kt:25:23
 		{
 //line test_assertions.kt:25:23
-			var _t1 float64
+			var diff float64
 //line test_assertions.kt:25:23
 			if 1.0 > 1.5 {
 //line test_assertions.kt:25:23
-				_t1 = 1.0 - 1.5
+				diff = 1.0 - 1.5
 			} else {
 //line test_assertions.kt:25:23
-				_t1 = 1.5 - 1.0
+				diff = 1.5 - 1.0
 			}
-//line test_assertions.kt:25:23
-			diff := _t1
 //line test_assertions.kt:25:23
 			if !(diff <= 0.1) && 1.0 != 1.5 {
 //line test_assertions.kt:25:23
@@ -257,17 +253,16 @@ func main() {
 	}
 //line test_assertions.kt:34:5
 	fmt.Println(len(*s))
-	var _t1 *string
+	var none *string
 //line test_assertions.kt:35:29
 	if rt.EqVal(s, "text") {
 //line test_assertions.kt:35:42
-		_t1 = nil
+		none = nil
 	} else {
 //line test_assertions.kt:35:52
-		_t1 = rt.Ptr("x")
+		none = rt.Ptr("x")
 	}
-//line test_assertions.kt:35:5
-	none := _t1
+//line test_assertions.kt:36:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:36:23
 		if none == nil {

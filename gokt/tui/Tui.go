@@ -93,29 +93,28 @@ func (t *TuiException) Kind() string {
 //line src/main/kotlin/tui/Tui.kt:31:1
 func AbortMessage(e rt.Exception) string {
 	_t1 := e.Message()
-//line src/main/kotlin/tui/Tui.kt:32:13
-	var _t2 string
+//line src/main/kotlin/tui/Tui.kt:32:5
+	var m string
 //line src/main/kotlin/tui/Tui.kt:32:13
 	if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:32:26
 		return "the form was cancelled"
 	} else {
 //line src/main/kotlin/tui/Tui.kt:32:13
-		_t2 = *_t1
+		m = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:32:5
-	m := _t2
-	var _t3 string
+//line src/main/kotlin/tui/Tui.kt:33:12
+	var _t2 string
 //line src/main/kotlin/tui/Tui.kt:33:16
 	if strings.Contains(m, "interrupted") || strings.Contains(m, "killed") {
 //line src/main/kotlin/tui/Tui.kt:33:67
-		_t3 = "user aborted"
+		_t2 = "user aborted"
 	} else {
 //line src/main/kotlin/tui/Tui.kt:33:87
-		_t3 = m
+		_t2 = m
 	}
 //line src/main/kotlin/tui/Tui.kt:33:5
-	return _t3
+	return _t2
 }
 
 //line src/main/kotlin/tui/Tui.kt:37:1
@@ -332,32 +331,31 @@ func (t *Tui) theme() huh.Theme {
 //line src/main/kotlin/tui/Tui.kt:141:13
 func (t *Tui) darkOverride() *bool {
 	_t1 := rt.Lookup(t.Env, "GOKT_THEME")
-//line src/main/kotlin/tui/Tui.kt:142:20
-	var _t2 string
+//line src/main/kotlin/tui/Tui.kt:142:9
+	var name string
 //line src/main/kotlin/tui/Tui.kt:142:20
 	if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:142:41
-		_t2 = ""
+		name = ""
 	} else {
 //line src/main/kotlin/tui/Tui.kt:142:20
-		_t2 = *_t1
+		name = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:142:9
-	name := _t2
-	var _t3 *bool
+//line src/main/kotlin/tui/Tui.kt:143:16
+	var _t2 *bool
 //line src/main/kotlin/tui/Tui.kt:143:20
 	if name == "dark" {
 //line src/main/kotlin/tui/Tui.kt:143:36
-		_t3 = rt.Ptr(true)
+		_t2 = rt.Ptr(true)
 	} else if name == "light" {
 //line src/main/kotlin/tui/Tui.kt:143:67
-		_t3 = rt.Ptr(false)
+		_t2 = rt.Ptr(false)
 	} else {
 //line src/main/kotlin/tui/Tui.kt:143:78
-		_t3 = nil
+		_t2 = nil
 	}
 //line src/main/kotlin/tui/Tui.kt:143:9
-	return _t3
+	return _t2
 }
 
 //line src/main/kotlin/tui/Tui.kt:150:5
@@ -637,29 +635,26 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 		work(NewProgress(false, nil, total, label, t.writer()))
 		return
 	}
-	var _t1 *progress.Model
+	var bar *progress.Model
 //line src/main/kotlin/tui/Tui.kt:283:23
 	if t.Ui.Colors {
-		_t2 := t.darkOverride()
+		_t1 := t.darkOverride()
 //line src/main/kotlin/tui/Tui.kt:284:34
-		var _t3 bool
+		var _t2 bool
 //line src/main/kotlin/tui/Tui.kt:284:34
-		if _t2 == nil {
+		if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:284:52
-			_t3 = true
+			_t2 = true
 		} else {
 //line src/main/kotlin/tui/Tui.kt:284:34
-			_t3 = *_t2
+			_t2 = *_t1
 		}
 //line src/main/kotlin/tui/Tui.kt:284:13
-		pick := lipgloss.LightDark(_t3)
-		_t1 = rt.Ptr(progress.New(progress.WithWidth(30), progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8"))))))
+		pick := lipgloss.LightDark(_t2)
+		bar = rt.Ptr(progress.New(progress.WithWidth(30), progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8"))))))
 	} else {
-		_t1 = nil
+		bar = nil
 	}
-//line src/main/kotlin/tui/Tui.kt:283:9
-	bar := _t1
-//line src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
 	func() {
 //line src/main/kotlin/tui/Tui.kt:290:9
@@ -727,18 +722,17 @@ func (p *Progress) Set(units int64) {
 //line src/main/kotlin/tui/Tui.kt:320:20
 		return
 	}
-//line src/main/kotlin/tui/Tui.kt:321:23
-	var _t2 int
+//line src/main/kotlin/tui/Tui.kt:321:9
+	var percent int
 //line src/main/kotlin/tui/Tui.kt:321:27
 	if p.total <= 0 {
 //line src/main/kotlin/tui/Tui.kt:321:40
-		_t2 = 100
+		percent = 100
 	} else {
 //line src/main/kotlin/tui/Tui.kt:321:71
-		_t2 = int(p.done * 100 / p.total)
+		percent = int(p.done * 100 / p.total)
 	}
-//line src/main/kotlin/tui/Tui.kt:321:9
-	percent := _t2
+//line src/main/kotlin/tui/Tui.kt:322:13
 	if percent == p.drawn {
 //line src/main/kotlin/tui/Tui.kt:322:31
 		return

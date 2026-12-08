@@ -23,16 +23,16 @@ func main() {
 //line cancellation.kt:11:9
 				defer func() {
 //line cancellation.kt:11:9
-					if _t5 := recover(); _t5 != nil {
+					if _t1 := recover(); _t1 != nil {
 //line cancellation.kt:11:9
-						switch e := rt.ToThrowable(_t5).(type) {
+						switch e := rt.ToThrowable(_t1).(type) {
 						case rt.CancellationException:
 //line cancellation.kt:16:13
 							fmt.Println("sleeper cancelled: " + rt.Str(e.Message()))
 							panic(e)
 						default:
 //line cancellation.kt:11:9
-							panic(_t5)
+							panic(_t1)
 						}
 					}
 //line cancellation.kt:11:9
@@ -67,15 +67,15 @@ func main() {
 //line cancellation.kt:41:9
 				defer func() {
 //line cancellation.kt:41:9
-					if _t5 := recover(); _t5 != nil {
+					if _t1 := recover(); _t1 != nil {
 //line cancellation.kt:41:9
-						switch rt.ToThrowable(_t5).(type) {
+						switch rt.ToThrowable(_t1).(type) {
 						case rt.CancellationException:
 //line cancellation.kt:47:13
 							fmt.Println("worker stopped by ensureActive")
 						default:
 //line cancellation.kt:41:9
-							panic(_t5)
+							panic(_t1)
 						}
 					}
 //line cancellation.kt:41:9
@@ -95,15 +95,15 @@ func main() {
 //line cancellation.kt:54:5
 			defer func() {
 //line cancellation.kt:54:5
-				if _t5 := recover(); _t5 != nil {
+				if _t1 := recover(); _t1 != nil {
 //line cancellation.kt:54:5
-					switch e := rt.ToThrowable(_t5).(type) {
+					switch e := rt.ToThrowable(_t1).(type) {
 					case rt.TimeoutCancellationException:
 //line cancellation.kt:58:9
 						fmt.Println("timeout: " + rt.Str(e.Message()))
 					default:
 //line cancellation.kt:54:5
-						panic(_t5)
+						panic(_t1)
 					}
 				}
 //line cancellation.kt:54:5
@@ -126,35 +126,32 @@ func main() {
 			rt.Delay(ctx, 60000)
 			return "late"
 		})
-//line cancellation.kt:61:25
-		var _t1 *string
+//line cancellation.kt:61:5
+		var late *string
 //line cancellation.kt:61:25
 		if r.Second {
 //line cancellation.kt:61:25
-			_t1 = rt.Ptr(r.First)
+			late = rt.Ptr(r.First)
 		} else {
 //line cancellation.kt:61:25
-			_t1 = nil
+			late = nil
 		}
-//line cancellation.kt:61:5
-		late := _t1
 //line cancellation.kt:65:26
 		r_1 := rt.WithTimeoutPair(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) string {
 //line cancellation.kt:65:61
 			return "early"
 		})
-//line cancellation.kt:65:26
-		var _t2 *string
+//line cancellation.kt:65:5
+		var early *string
 //line cancellation.kt:65:26
 		if r_1.Second {
 //line cancellation.kt:65:26
-			_t2 = rt.Ptr(r_1.First)
+			early = rt.Ptr(r_1.First)
 		} else {
 //line cancellation.kt:65:26
-			_t2 = nil
+			early = nil
 		}
-//line cancellation.kt:65:5
-		early := _t2
+//line cancellation.kt:66:5
 		fmt.Println("late=" + rt.Str(late) + " early=" + rt.Str(early))
 //line cancellation.kt:69:5
 		plain := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -166,15 +163,15 @@ func main() {
 //line cancellation.kt:74:13
 						defer func() {
 //line cancellation.kt:74:13
-							if _t6 := recover(); _t6 != nil {
+							if _t2 := recover(); _t2 != nil {
 //line cancellation.kt:74:13
-								switch rt.ToThrowable(_t6).(type) {
+								switch rt.ToThrowable(_t2).(type) {
 								case rt.CancellationException:
 //line cancellation.kt:78:17
 									fmt.Println("plain cleanup was cancelled")
 								default:
 //line cancellation.kt:74:13
-									panic(_t6)
+									panic(_t2)
 								}
 							}
 //line cancellation.kt:74:13
@@ -217,19 +214,17 @@ func main() {
 //line cancellation.kt:99:49
 			return 40 + 2
 		}))
-//line cancellation.kt:100:48
-		_t3 := func(ctx context.Context, _this1 *rt.Scope) string {
+//line cancellation.kt:100:5
+		onDefault := rt.Async(this, func(ctx context.Context, _this1 *rt.Scope) string {
 //line cancellation.kt:100:59
 			return "default"
-		}
-//line cancellation.kt:100:5
-		onDefault := rt.Async(this, _t3)
-		_t4 := func(ctx context.Context, _this1 *rt.Scope) {
+		})
+//line cancellation.kt:101:69
+		this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 //line cancellation.kt:101:38
 			fmt.Println("unconfined launch")
-		}
-//line cancellation.kt:101:69
-		this.Launch(_t4).Join(ctx)
+		}).Join(ctx)
+//line cancellation.kt:102:5
 		fmt.Println(onDefault.Await(ctx))
 //line cancellation.kt:105:5
 		fmt.Println(rt.IsActive(rt.CurrentContext(ctx)))

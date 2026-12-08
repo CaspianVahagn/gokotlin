@@ -215,17 +215,15 @@ func Server1() *http.Server {
 //line http_dsl.kt:56:5
 		_t1 := srv.Handler
 //line http_dsl.kt:56:5
-		var _t2 http.Handler
+		var next http.Handler
 //line http_dsl.kt:56:5
 		if _t1 == nil {
 //line http_dsl.kt:56:5
-			_t2 = rt.NotNil(http.DefaultServeMux)
+			next = rt.NotNil(http.DefaultServeMux)
 		} else {
 //line http_dsl.kt:56:5
-			_t2 = _t1
+			next = _t1
 		}
-//line http_dsl.kt:56:5
-		next := _t2
 //line http_dsl.kt:56:5
 		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if rt.NotNil(r.URL).Path == "/blocked" {

@@ -49,17 +49,16 @@ func Temps(n int) int {
 	_t1_ := n + 1
 	my_name_ := _t1_ * 2
 	my_name := my_name_ + 1
-	var _t1 int
+	var x int
 //line naming.kt:28:17
 	if n > 0 {
 //line naming.kt:28:24
-		_t1 = _t1_
+		x = _t1_
 	} else {
 //line naming.kt:28:33
-		_t1 = my_name
+		x = my_name
 	}
-//line naming.kt:28:5
-	x := _t1
+//line naming.kt:29:5
 	return x + my_name_
 }
 

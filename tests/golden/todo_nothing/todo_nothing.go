@@ -10,17 +10,16 @@ import (
 
 //line todo_nothing.kt:1:1
 func Pick(flag bool) string {
-	var _t1 string
+	var s string
 //line todo_nothing.kt:2:25
 	if flag {
 //line todo_nothing.kt:2:31
-		_t1 = "yes"
+		s = "yes"
 	} else {
 //line todo_nothing.kt:2:42
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("no")), nil))
 	}
-//line todo_nothing.kt:2:5
-	s := _t1
+//line todo_nothing.kt:3:5
 	return s
 }
 
@@ -50,15 +49,15 @@ func main() {
 //line todo_nothing.kt:17:5
 		defer func() {
 //line todo_nothing.kt:17:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line todo_nothing.kt:17:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line todo_nothing.kt:20:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line todo_nothing.kt:17:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line todo_nothing.kt:17:5
@@ -66,32 +65,31 @@ func main() {
 		fmt.Println(Pick(false))
 //line todo_nothing.kt:17:5
 	}()
-//line todo_nothing.kt:22:18
-	var _t1 int
+//line todo_nothing.kt:22:5
+	var t int
 //line todo_nothing.kt:22:22
 	if false {
 //line todo_nothing.kt:22:29
 		panic(rt.NewNotImplementedError(rt.Ptr("An operation is not implemented."), nil))
 	} else {
 //line todo_nothing.kt:22:41
-		_t1 = 3
+		t = 3
 	}
-//line todo_nothing.kt:22:5
-	t := _t1
+//line todo_nothing.kt:23:5
 	fmt.Println(t)
 	func() {
 //line todo_nothing.kt:24:5
 		defer func() {
 //line todo_nothing.kt:24:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line todo_nothing.kt:24:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.NotImplementedError:
 //line todo_nothing.kt:27:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line todo_nothing.kt:24:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line todo_nothing.kt:24:5
@@ -104,15 +102,15 @@ func main() {
 //line todo_nothing.kt:29:5
 		defer func() {
 //line todo_nothing.kt:29:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line todo_nothing.kt:29:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NotImplementedError:
 //line todo_nothing.kt:32:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line todo_nothing.kt:29:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line todo_nothing.kt:29:5

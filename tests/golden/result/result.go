@@ -40,9 +40,9 @@ func Chain() int {
 //line result.kt:5:13
 			defer func() {
 //line result.kt:5:13
-				if _t11 := recover(); _t11 != nil {
+				if _t10 := recover(); _t10 != nil {
 //line result.kt:5:13
-					switch e_1 := rt.ToThrowable(_t11).(type) {
+					switch e_1 := rt.ToThrowable(_t10).(type) {
 					case rt.Throwable:
 //line result.kt:5:13
 						_t1 = rt.ResultFailure[int](e_1)
@@ -57,57 +57,56 @@ func Chain() int {
 //line result.kt:5:13
 		break
 	}
-//line result.kt:5:31
-	var _t3 *rt.Result[int]
+//line result.kt:5:5
+	var r *rt.Result[int]
 //line result.kt:5:31
 	if _t1.IsFailure() {
 //line result.kt:5:31
-		_t3 = rt.ResultFailure[int](_t1.Exception())
+		r = rt.ResultFailure[int](_t1.Exception())
 	} else {
 //line result.kt:5:31
-		_t4 := _t1.Value()
+		_t3 := _t1.Value()
 //line result.kt:5:31
-		_t3 = rt.ResultSuccess[int](_t4 * 2)
+		r = rt.ResultSuccess[int](_t3 * 2)
 	}
-//line result.kt:5:5
-	r := _t3
+//line result.kt:6:5
 	fmt.Println("is success " + strconv.FormatBool(!r.IsFailure()))
-	var _t5 string
+	var _t4 string
 //line result.kt:7:25
 	if r.IsFailure() {
 //line result.kt:7:25
-		_t6 := r.Exception()
+		_t5 := r.Exception()
 //line result.kt:7:57
-		_t5 = "err " + rt.Str(_t6.Message())
+		_t4 = "err " + rt.Str(_t5.Message())
 	} else {
 //line result.kt:7:25
-		_t7 := r.Value()
+		_t6 := r.Value()
 //line result.kt:7:37
-		_t5 = "ok " + strconv.Itoa(_t7)
+		_t4 = "ok " + strconv.Itoa(_t6)
 	}
 //line result.kt:7:5
-	fmt.Println("fold " + _t5)
-	var _t8 *int
+	fmt.Println("fold " + _t4)
+	var _t7 *int
 //line result.kt:8:14
 	if r.IsFailure() {
 //line result.kt:8:14
-		_t8 = nil
+		_t7 = nil
 	} else {
 //line result.kt:8:14
-		_t8 = rt.Ptr(r.Value())
+		_t7 = rt.Ptr(r.Value())
 	}
 //line result.kt:8:12
-	var _t10 int
+	var _t9 int
 //line result.kt:8:12
-	if _t8 == nil {
+	if _t7 == nil {
 //line result.kt:8:29
-		_t10 = -1
+		_t9 = -1
 	} else {
 //line result.kt:8:12
-		_t10 = *_t8
+		_t9 = *_t7
 	}
 //line result.kt:8:5
-	return _t10
+	return _t9
 }
 
 //line result.kt:12:1

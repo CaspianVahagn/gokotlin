@@ -258,20 +258,18 @@ loop6:
 		consumed = true
 //line sequences_lazy.kt:53:16
 		for {
-//line sequences_lazy.kt:53:35
-			var _t1 *int
+//line sequences_lazy.kt:53:16
+			var next *int
 //line sequences_lazy.kt:53:39
 			if n < 2 {
 //line sequences_lazy.kt:53:48
 				n++
 //line sequences_lazy.kt:53:48
-				_t1 = rt.Ptr(n)
+				next = rt.Ptr(n)
 			} else {
 //line sequences_lazy.kt:53:55
-				_t1 = nil
+				next = nil
 			}
-//line sequences_lazy.kt:53:16
-			next := _t1
 //line sequences_lazy.kt:53:16
 			if next == nil || !yield(rt.Deref(next)) {
 //line sequences_lazy.kt:53:16

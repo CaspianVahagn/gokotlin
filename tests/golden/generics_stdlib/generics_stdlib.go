@@ -256,17 +256,15 @@ func AllSame[T any](xs []T) bool {
 //line generics_stdlib.kt:28:1
 func Zipped[A, B any](a []A, b []B) []*rt.Pair[A, B] {
 //line generics_stdlib.kt:28:65
-	var _t1 int
+	var n int
 //line generics_stdlib.kt:28:65
 	if len(a) < len(b) {
 //line generics_stdlib.kt:28:65
-		_t1 = len(a)
+		n = len(a)
 	} else {
 //line generics_stdlib.kt:28:65
-		_t1 = len(b)
+		n = len(b)
 	}
-//line generics_stdlib.kt:28:65
-	n := _t1
 //line generics_stdlib.kt:28:65
 	result := make([]*rt.Pair[A, B], 0, n)
 //line generics_stdlib.kt:28:65
@@ -281,26 +279,24 @@ func Zipped[A, B any](a []A, b []B) []*rt.Pair[A, B] {
 //line generics_stdlib.kt:30:1
 func Tail[T any](xs []T) []T {
 //line generics_stdlib.kt:30:41
-	var _t1 int
+	var start int
 //line generics_stdlib.kt:30:41
 	if 1 < 0 {
 //line generics_stdlib.kt:30:41
-		_t1 = 0
+		start = 0
 	} else if 1 < len(xs) {
 //line generics_stdlib.kt:30:41
-		_t1 = 1
+		start = 1
 	} else {
 //line generics_stdlib.kt:30:41
-		_t1 = len(xs)
+		start = len(xs)
 	}
-//line generics_stdlib.kt:30:41
-	start := _t1
 //line generics_stdlib.kt:30:41
 	result := make([]T, 0, len(xs)-start)
 //line generics_stdlib.kt:30:41
-	_t2 := len(xs)
+	_t1 := len(xs)
 //line generics_stdlib.kt:30:41
-	for i := start; i < _t2; i++ {
+	for i := start; i < _t1; i++ {
 //line generics_stdlib.kt:30:41
 		result = append(result, xs[i])
 	}

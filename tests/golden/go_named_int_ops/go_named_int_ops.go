@@ -32,20 +32,17 @@ func main() {
 	fmt.Println(d != time.Second)
 	fmt.Println(fs.FileMode(493) == fs.FileMode(493)&fs.ModePerm)
 	_t1 := d
-//line go_named_int_ops.kt:26:17
-	var _t2 string
+//line go_named_int_ops.kt:26:5
+	var label string
 	if _t1 == time.Second {
 //line go_named_int_ops.kt:27:19
-		_t2 = "one second"
+		label = "one second"
 	} else if _t1 == time.Second*3 {
 //line go_named_int_ops.kt:28:23
-		_t2 = "three seconds"
+		label = "three seconds"
 	} else {
 //line go_named_int_ops.kt:29:17
-		_t2 = "other"
+		label = "other"
 	}
-//line go_named_int_ops.kt:26:5
-	label := _t2
-//line go_named_int_ops.kt:31:5
 	fmt.Println(label)
 }

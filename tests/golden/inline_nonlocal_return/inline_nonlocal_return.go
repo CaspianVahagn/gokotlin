@@ -70,17 +70,16 @@ func Labeled(limit int) string {
 
 //line inline_nonlocal_return.kt:25:1
 func Chosen(flag bool) int {
-	var _t1 int
+	var v int
 //line inline_nonlocal_return.kt:26:13
 	if flag {
 //line inline_nonlocal_return.kt:26:26
-		_t1 = 10
+		v = 10
 	} else {
 //line inline_nonlocal_return.kt:26:34
-		_t1 = 20
+		v = 20
 	}
-//line inline_nonlocal_return.kt:26:5
-	v := _t1
+//line inline_nonlocal_return.kt:27:5
 	return v + 1
 }
 

@@ -91,18 +91,17 @@ func IsFile(path string) bool {
 //line src/main/kotlin/Fs.kt:29:33
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:29:16
-	var _t4 fs.FileInfo
+//line src/main/kotlin/Fs.kt:29:5
+	var info fs.FileInfo
 //line src/main/kotlin/Fs.kt:29:16
 	if _t2 == nil {
 //line src/main/kotlin/Fs.kt:29:48
 		return false
 	} else {
 //line src/main/kotlin/Fs.kt:29:16
-		_t4 = _t2
+		info = _t2
 	}
-//line src/main/kotlin/Fs.kt:29:5
-	info := _t4
+//line src/main/kotlin/Fs.kt:30:5
 	return !info.IsDir()
 }
 
@@ -119,18 +118,17 @@ func ListNames(dir string) []string {
 //line src/main/kotlin/Fs.kt:35:44
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:35:19
-	var _t4 []fs.DirEntry
+//line src/main/kotlin/Fs.kt:35:5
+	var entries []fs.DirEntry
 //line src/main/kotlin/Fs.kt:35:19
 	if _t2 == nil {
 //line src/main/kotlin/Fs.kt:35:59
 		return []string{}
 	} else {
 //line src/main/kotlin/Fs.kt:35:19
-		_t4 = _t2
+		entries = _t2
 	}
-//line src/main/kotlin/Fs.kt:35:5
-	entries := _t4
+//line src/main/kotlin/Fs.kt:36:20
 	result := make([]string, 0, len(entries))
 //line src/main/kotlin/Fs.kt:36:20
 	for _, it := range entries {

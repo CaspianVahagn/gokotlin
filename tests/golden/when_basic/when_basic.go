@@ -31,22 +31,19 @@ func Small(x int) string {
 
 //line when_basic.kt:14:1
 func Word(s string) int {
-	var _t1 int
+	var n int
 //line when_basic.kt:15:13
 	switch s {
 	case "a", "b":
 //line when_basic.kt:16:21
-		_t1 = 1
+		n = 1
 	case "c":
 //line when_basic.kt:17:16
-		_t1 = 2
+		n = 2
 	default:
 //line when_basic.kt:18:17
-		_t1 = 0
+		n = 0
 	}
-//line when_basic.kt:15:5
-	n := _t1
-//line when_basic.kt:20:5
 	return n
 }
 

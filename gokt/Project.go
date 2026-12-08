@@ -142,39 +142,38 @@ func PinnedVersion(root string) *string {
 //line src/main/kotlin/Project.kt:67:25
 			continue
 		}
-//line src/main/kotlin/Project.kt:68:21
-		var _t1 *string
+//line src/main/kotlin/Project.kt:68:9
+		var found *string
 //line src/main/kotlin/Project.kt:68:25
 		if len(m[1]) != 0 {
 //line src/main/kotlin/Project.kt:68:44
-			_t1 = interpolated(m[1], build+"\n"+settings, properties)
+			found = interpolated(m[1], build+"\n"+settings, properties)
 		} else {
 //line src/main/kotlin/Project.kt:68:105
-			_t1 = definedValue(m[2], build+"\n"+settings, properties)
+			found = definedValue(m[2], build+"\n"+settings, properties)
 		}
-//line src/main/kotlin/Project.kt:68:9
-		found := _t1
+//line src/main/kotlin/Project.kt:69:13
 		if found != nil {
 //line src/main/kotlin/Project.kt:69:28
 			return rt.Ptr(NormalizeVersion(*found))
 		}
 	}
 //line src/main/kotlin/Project.kt:71:12
-	_t2 := catalogVersion(root)
+	_t1 := catalogVersion(root)
 //line src/main/kotlin/Project.kt:71:34
-	var _t3 *string
+	var _t2 *string
 //line src/main/kotlin/Project.kt:71:34
-	if _t2 == nil {
+	if _t1 == nil {
 //line src/main/kotlin/Project.kt:71:34
-		_t3 = nil
+		_t2 = nil
 	} else {
 //line src/main/kotlin/Project.kt:71:34
-		_t4 := *_t2
+		_t3 := *_t1
 //line src/main/kotlin/Project.kt:71:40
-		_t3 = rt.Ptr(NormalizeVersion(_t4))
+		_t2 = rt.Ptr(NormalizeVersion(_t3))
 	}
 //line src/main/kotlin/Project.kt:71:5
-	return _t3
+	return _t2
 }
 
 //line src/main/kotlin/Project.kt:75:1
@@ -196,29 +195,28 @@ func NormalizeVersion(v string) string {
 //line src/main/kotlin/Project.kt:78:1
 func VersionFor(cwd string) string {
 	_t1 := FindProjectRoot(cwd)
-//line src/main/kotlin/Project.kt:79:16
-	var _t2 string
+//line src/main/kotlin/Project.kt:79:5
+	var root string
 //line src/main/kotlin/Project.kt:79:16
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:79:40
 		return GOKT_VERSION
 	} else {
 //line src/main/kotlin/Project.kt:79:16
-		_t2 = *_t1
+		root = *_t1
 	}
-//line src/main/kotlin/Project.kt:79:5
-	root := _t2
-	_t3 := PinnedVersion(root)
 //line src/main/kotlin/Project.kt:80:12
-	var _t4 string
+	_t2 := PinnedVersion(root)
 //line src/main/kotlin/Project.kt:80:12
-	if _t3 == nil {
+	var _t3 string
+//line src/main/kotlin/Project.kt:80:12
+	if _t2 == nil {
 //line src/main/kotlin/Project.kt:80:35
-		_t4 = GOKT_VERSION
+		_t3 = GOKT_VERSION
 	} else {
 //line src/main/kotlin/Project.kt:80:12
-		_t4 = *_t3
+		_t3 = *_t2
 	}
 //line src/main/kotlin/Project.kt:80:5
-	return _t4
+	return _t3
 }

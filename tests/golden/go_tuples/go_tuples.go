@@ -29,38 +29,37 @@ func main() {
 	cut := rt.MakeTriple(strings.Cut("a:b", ":"))
 	fmt.Println(cut.First + strconv.FormatBool(cut.Third))
 //line go_tuples.kt:20:5
-	host, port, _t7 := net.SplitHostPort("localhost:8080")
+	host, port, _t6 := net.SplitHostPort("localhost:8080")
 //line go_tuples.kt:20:5
-	rt.Check(_t7)
+	rt.Check(_t6)
 	fmt.Println(host + " " + port)
 	fmt.Println(rt.ResultOf2(net.SplitHostPort("localhost")).IsFailure())
 	_t5 := rt.ResultOf2(net.SplitHostPort("example.org:80"))
-//line go_tuples.kt:23:54
-	var _t6 *rt.Pair[string, string]
+//line go_tuples.kt:23:5
+	var both *rt.Pair[string, string]
 //line go_tuples.kt:23:54
 	if _t5.IsFailure() {
 //line go_tuples.kt:23:54
-		_t6 = nil
+		both = nil
 	} else {
 //line go_tuples.kt:23:54
-		_t6 = _t5.Value()
+		both = _t5.Value()
 	}
-//line go_tuples.kt:23:5
-	both := _t6
+//line go_tuples.kt:24:5
 	fmt.Println(rt.ToString(both))
 	func() {
 //line go_tuples.kt:25:5
 		defer func() {
 //line go_tuples.kt:25:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line go_tuples.kt:25:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.GoError:
 //line go_tuples.kt:28:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line go_tuples.kt:25:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line go_tuples.kt:25:5

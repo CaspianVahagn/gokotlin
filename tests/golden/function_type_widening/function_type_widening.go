@@ -130,21 +130,20 @@ func Call(f func()) {
 //line function_type_widening.kt:34:1
 func Fallback(f func() string) string {
 	_t1 := f
-//line function_type_widening.kt:35:13
-	var _t2 func() string
+//line function_type_widening.kt:35:5
+	var g func() string
 //line function_type_widening.kt:35:13
 	if _t1 == nil {
 //line function_type_widening.kt:35:18
-		_t2 = func() string {
+		g = func() string {
 //line function_type_widening.kt:35:29
 			return "default"
 		}
 	} else {
 //line function_type_widening.kt:35:13
-		_t2 = _t1
+		g = _t1
 	}
-//line function_type_widening.kt:35:5
-	g := _t2
+//line function_type_widening.kt:36:5
 	return g()
 }
 

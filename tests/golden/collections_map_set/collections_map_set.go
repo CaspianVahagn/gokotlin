@@ -52,25 +52,24 @@ func main() {
 //line collections_map_set.kt:34:5
 	groups := map[int]*[]string{}
 	for _, w := range []string{"a", "bb", "cc", "d"} {
-		var _t1 int
+		var key int
 //line collections_map_set.kt:36:23
 		if w == "a" || w == "d" {
 //line collections_map_set.kt:36:45
-			_t1 = 1
+			key = 1
 		} else {
 //line collections_map_set.kt:36:52
-			_t1 = 2
+			key = 2
 		}
-//line collections_map_set.kt:36:9
-		key := _t1
+//line collections_map_set.kt:37:16
 		if _, ok := groups[key]; !ok {
 //line collections_map_set.kt:37:16
 			groups[key] = &[]string{}
 		}
 //line collections_map_set.kt:37:16
-		_t2 := groups[key]
+		_t1 := groups[key]
 //line collections_map_set.kt:37:50
-		*_t2 = append(*_t2, w)
+		*_t1 = append(*_t1, w)
 	}
 	fmt.Println(len(*rt.GetValue(groups, 1)))
 	fmt.Println(len(*rt.GetValue(groups, 2)))

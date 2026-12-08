@@ -28,68 +28,66 @@ func NewSettings(home string, noDownload bool, mavenUrl *string, jdkUrl *string,
 //line src/main/kotlin/Settings.kt:22:9
 func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 	configured := os.Getenv("GOKT_HOME")
-	var _t1 string
+	var home string
 //line src/main/kotlin/Settings.kt:24:28
 	if len(configured) != 0 {
 //line src/main/kotlin/Settings.kt:24:53
-		_t1 = configured
+		home = configured
 	} else {
 //line src/main/kotlin/Settings.kt:24:69
-		_t1 = filepath.Join(HomeDir(), ".gokt")
+		home = filepath.Join(HomeDir(), ".gokt")
 	}
-//line src/main/kotlin/Settings.kt:24:13
-	home := _t1
 //line src/main/kotlin/Settings.kt:27:17
-	_t2 := noDownloadFlag || os.Getenv("GOKT_NO_DOWNLOAD") == "1"
-	_t3 := os.Getenv("GOKT_MAVEN_URL")
+	_t1 := noDownloadFlag || os.Getenv("GOKT_NO_DOWNLOAD") == "1"
+	_t2 := os.Getenv("GOKT_MAVEN_URL")
 //line src/main/kotlin/Settings.kt:28:42
-	var _t4 *string
+	var _t3 *string
 //line src/main/kotlin/Settings.kt:28:42
-	if len(_t3) == 0 {
+	if len(_t2) == 0 {
 //line src/main/kotlin/Settings.kt:28:52
-		_t4 = nil
+		_t3 = nil
 	} else {
 //line src/main/kotlin/Settings.kt:28:42
-		_t4 = rt.Ptr(_t3)
+		_t3 = rt.Ptr(_t2)
 	}
 //line src/main/kotlin/Settings.kt:29:40
-	_t5 := os.Getenv("GOKT_JDK_URL")
+	_t4 := os.Getenv("GOKT_JDK_URL")
 //line src/main/kotlin/Settings.kt:29:40
-	var _t6 *string
+	var _t5 *string
 //line src/main/kotlin/Settings.kt:29:40
-	if len(_t5) == 0 {
+	if len(_t4) == 0 {
 //line src/main/kotlin/Settings.kt:29:50
-		_t6 = nil
+		_t5 = nil
 	} else {
 //line src/main/kotlin/Settings.kt:29:40
-		_t6 = rt.Ptr(_t5)
+		_t5 = rt.Ptr(_t4)
 	}
 //line src/main/kotlin/Settings.kt:30:42
-	_t7 := os.Getenv("GOKT_JAVA_HOME")
+	_t6 := os.Getenv("GOKT_JAVA_HOME")
 //line src/main/kotlin/Settings.kt:30:42
-	var _t8 *string
+	var _t7 *string
 //line src/main/kotlin/Settings.kt:30:42
-	if len(_t7) == 0 {
+	if len(_t6) == 0 {
 //line src/main/kotlin/Settings.kt:30:52
-		_t8 = nil
+		_t7 = nil
 	} else {
 //line src/main/kotlin/Settings.kt:30:42
-		_t8 = rt.Ptr(_t7)
+		_t7 = rt.Ptr(_t6)
 	}
 //line src/main/kotlin/Settings.kt:31:41
-	_t9 := os.Getenv("GOKT_JVM_HOME")
+	_t8 := os.Getenv("GOKT_JVM_HOME")
 //line src/main/kotlin/Settings.kt:31:41
-	var _t10 *string
+	var _t9 *string
 //line src/main/kotlin/Settings.kt:31:41
-	if len(_t9) == 0 {
+	if len(_t8) == 0 {
 //line src/main/kotlin/Settings.kt:31:51
-		_t10 = nil
+		_t9 = nil
 	} else {
 //line src/main/kotlin/Settings.kt:31:41
-		_t10 = rt.Ptr(_t9)
+		_t9 = rt.Ptr(_t8)
 	}
 //line src/main/kotlin/Settings.kt:25:13
-	return NewSettings(home, _t2, _t4, _t6, _t8, _t10)
+	return NewSettings(home, _t1, _t3, _t5, _t7, _t9)
 }
 
 //line src/main/kotlin/Settings.kt:38:1

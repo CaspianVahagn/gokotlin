@@ -37,67 +37,65 @@ func client() *http.Client {
 func OpenUrl(url string) io.ReadCloser {
 	if strings.HasPrefix(url, "file://") {
 		text := url
-//line src/main/kotlin/Http.kt:30:21
-		var _t1 string
+//line src/main/kotlin/Http.kt:30:9
+		var p string
 //line src/main/kotlin/Http.kt:30:21
 		if strings.HasPrefix(text, "file://") {
 //line src/main/kotlin/Http.kt:30:21
-			_t1 = text[len("file://"):]
+			p = text[len("file://"):]
 		} else {
 //line src/main/kotlin/Http.kt:30:21
-			_t1 = text
+			p = text
 		}
-//line src/main/kotlin/Http.kt:30:9
-		p := _t1
-		_t2 := rt.ResultOf(os.Open(p))
 //line src/main/kotlin/Http.kt:31:31
-		var _t3 *os.File
+		_t1 := rt.ResultOf(os.Open(p))
 //line src/main/kotlin/Http.kt:31:31
-		if _t2.IsFailure() {
+		var _t2 *os.File
 //line src/main/kotlin/Http.kt:31:31
-			_t3 = nil
+		if _t1.IsFailure() {
+//line src/main/kotlin/Http.kt:31:31
+			_t2 = nil
 		} else {
 //line src/main/kotlin/Http.kt:31:31
-			_t3 = _t2.Value()
+			_t2 = _t1.Value()
 		}
+//line src/main/kotlin/Http.kt:31:9
+		var f *os.File
 //line src/main/kotlin/Http.kt:31:17
-		var _t5 *os.File
-//line src/main/kotlin/Http.kt:31:17
-		if _t3 == nil {
+		if _t2 == nil {
 //line src/main/kotlin/Http.kt:31:46
 			panic(NewGoktException("cannot read "+p, 1))
 		} else {
 //line src/main/kotlin/Http.kt:31:17
-			_t5 = _t3
+			f = _t2
 		}
-//line src/main/kotlin/Http.kt:31:9
-		f := _t5
+//line src/main/kotlin/Http.kt:32:9
 		return f
 	}
-	var _t6 *http.Response
+	var _t4 *http.Response
 //line src/main/kotlin/Http.kt:34:16
 	func() {
 //line src/main/kotlin/Http.kt:34:16
 		defer func() {
 //line src/main/kotlin/Http.kt:34:16
-			if _t7 := recover(); _t7 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line src/main/kotlin/Http.kt:34:16
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Http.kt:37:9
 					panic(NewGoktException("cannot download "+url+": "+rt.Str(e.Message()), 1))
 				default:
 //line src/main/kotlin/Http.kt:34:16
-					panic(_t7)
+					panic(_t5)
 				}
 			}
 //line src/main/kotlin/Http.kt:34:16
 		}()
-		_t6 = rt.NotNil(rt.Must(client().Get(url)))
+		_t4 = rt.NotNil(rt.Must(client().Get(url)))
 //line src/main/kotlin/Http.kt:34:16
 	}()
 //line src/main/kotlin/Http.kt:34:5
-	resp := _t6
+	resp := _t4
 //line src/main/kotlin/Http.kt:39:9
 	if resp.StatusCode != 200 {
 		rt.Check(rt.NotNil(resp.Body).Close())

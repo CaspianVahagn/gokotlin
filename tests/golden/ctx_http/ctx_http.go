@@ -112,18 +112,16 @@ func main() {
 //line ctx_http.kt:52:14
 				return _t1
 			})
-//line ctx_http.kt:46:22
-			var _t1 *string
+//line ctx_http.kt:46:9
+			var inside *string
 //line ctx_http.kt:46:22
 			if r_1.Second {
 //line ctx_http.kt:46:22
-				_t1 = rt.Ptr(r_1.First)
+				inside = rt.Ptr(r_1.First)
 			} else {
 //line ctx_http.kt:46:22
-				_t1 = nil
+				inside = nil
 			}
-//line ctx_http.kt:46:9
-			inside := _t1
 //line ctx_http.kt:54:9
 			fmt.Println("withTimeoutOrNull: " + rt.Str(inside))
 			<-entered

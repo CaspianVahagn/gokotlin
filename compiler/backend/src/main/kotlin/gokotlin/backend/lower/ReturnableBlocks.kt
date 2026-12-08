@@ -440,7 +440,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     /**
      * The one read of [v] in [stmts] from [from] on is the call `v(a, b)` of its lambda [lambda]: the call becomes the lambda's body (`convertBody`, its `return`s leave the block), its
      * parameters variables of the arguments (a trivial argument replaces its parameter, [collapse]). False, and nothing changed, when the shape is another or a name of the body
-     * is one that code outside the lambda declares too (the body moves into a scope where that name could mean the other variable).
+     * is one that code outside the lambda declares too (P-141: such a local of the body is renamed, the body moves into a scope where that name could mean the other variable).
      */
     private fun betaReduce(stmts: MutableList<IrStatement>, from: Int, v: IrVariable, lambda: IrFunctionExpression): Boolean {
         val f = lambda.function
@@ -466,14 +466,21 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             override fun visitVariable(declaration: IrVariable) { inside += declaration.name.asString(); super.visitVariable(declaration) }
             override fun visitValueParameter(declaration: IrValueParameter) { inside += declaration.name.asString() }
         }, null)
-        var clash = false
+        val clashing = HashSet<String>()
         fn.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitFunction(declaration: IrFunction) { if (declaration !== f) super.visitFunction(declaration) }
-            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() in inside) clash = true; super.visitVariable(declaration) }
-            override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString() in inside) clash = true }
+            override fun visitVariable(declaration: IrVariable) { if (declaration.name.asString() in inside) clashing += declaration.name.asString(); super.visitVariable(declaration) }
+            override fun visitValueParameter(declaration: IrValueParameter) { if (declaration.name.asString() in inside) clashing += declaration.name.asString() }
         }, null)
-        if (clash) return false
+        // P-141: such a name is the other variable's in the scope the body moves to; the body's locals that carry it are renamed (the same name for every use of one variable)
+        if (clashing.isNotEmpty()) body0.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration.name.asString() in clashing) declaration.name = Name.identifier(fresh(declaration.name.asString()))
+                super.visitVariable(declaration)
+            }
+        }, null)
         val body = ArrayList<IrStatement>()
         val bind = ArrayList<Pair<IrValueParameter, IrVariable>>()
         for ((k, p) in f.parameters.withIndex()) {
