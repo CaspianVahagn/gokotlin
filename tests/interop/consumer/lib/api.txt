@@ -1,6 +1,6 @@
 # gokt api v1
 # written by gokt api-dump; checked by gokt api-check; do not edit by hand
-# rt github.com/CaspianVahagn/gokotlin/rt v0.2.0-alpha.9
+# rt github.com/CaspianVahagn/gokotlin/rt v0.3.0-alpha
 # uses rt = github.com/CaspianVahagn/gokotlin/rt
 shapes: func Explode(string) int
 shapes: func Largest([]Shape) *rt.Pair[string, float64]
