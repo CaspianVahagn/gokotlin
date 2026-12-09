@@ -6,6 +6,7 @@ import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.builders.declarations.IrValueParameterBuilder
+import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildValueParameter
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.descriptors.ClassKind
@@ -263,7 +264,28 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
 
     override fun visitAnonymousInitializer(declaration: IrAnonymousInitializer): IrStatement = hosted(declaration) { super.visitAnonymousInitializer(declaration) }
 
-    override fun visitField(declaration: IrField): IrStatement = hosted(declaration) { super.visitField(declaration) }
+    override fun visitField(declaration: IrField): IrStatement {
+        if (declaration.parent is IrFile && functions.isEmpty() && declaration.initializer != null) return topLevelInitializer(declaration)
+        return hosted(declaration) { super.visitField(declaration) }
+    }
+
+    /**
+     * P-144: the initializer of a top-level property is the body of a package-level `func() T { ... }()` (ExpressionToStatementLowering), so it is fused with a stand-in
+     * function as the host; its names are those of the initializer alone, as every property has a function literal of its own.
+     */
+    private fun topLevelInitializer(field: IrField): IrStatement {
+        val init = field.initializer!!
+        val host = ctx.irBuiltIns.irFactory.buildFun {
+            name = Name.identifier("<init-${field.name}>")
+            returnType = field.type
+            startOffset = init.startOffset
+            endOffset = init.endOffset
+        }
+        host.parent = field.parent
+        scopes[host] = FunctionNames(listOf(field))
+        functions += host
+        try { return super.visitField(field) } finally { functions.removeAt(functions.size - 1) }
+    }
 
     private fun hosted(d: IrDeclaration, visit: () -> IrStatement): IrStatement {
         val host = initHost?.takeIf { d.parent === it.parent && functions.isEmpty() } ?: return visit()
@@ -306,7 +328,7 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
 
     /** The segment that ends in [top] (inner to outer) and its source, or null when there is nothing to fuse (fewer than two calls). */
     private fun plan(top: IrCall): Plan? {
-        if (functions.isEmpty()) return null // a property initializer: no function to declare the loop's variables in
+        if (functions.isEmpty()) return null // a declaration that is no function body and has no host (a default value of a parameter)
         val ops = ArrayList<Op>()
         var x: IrExpression = top
         while (true) {

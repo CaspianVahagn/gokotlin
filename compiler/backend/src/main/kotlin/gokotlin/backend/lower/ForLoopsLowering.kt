@@ -6,11 +6,13 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.buildFun
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -60,6 +62,24 @@ class ForLoopsLowering : GoktLowering {
 
     private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val kit: IrKit) : IrElementTransformerVoid() {
         private var fn: IrFunction? = null
+
+        /**
+         * P-144: the initializer of a top-level property has no function around it, yet its inlined calls leave loops and temporaries. They are lowered with a
+         * stand-in function as the owner of the temporaries; ExpressionToStatementLowering later makes the statements the body of the package-level initializer.
+         */
+        override fun visitField(declaration: IrField): IrStatement {
+            val init = declaration.initializer
+            if (fn != null || init == null || declaration.parent !is IrFile) return super.visitField(declaration)
+            val host = ctx.irBuiltIns.irFactory.buildFun {
+                name = Name.identifier("<init-${declaration.name}>")
+                returnType = declaration.type
+                startOffset = init.startOffset
+                endOffset = init.endOffset
+            }
+            host.parent = file
+            fn = host
+            try { return super.visitField(declaration) } finally { fn = null }
+        }
 
         override fun visitFunction(declaration: IrFunction): IrStatement {
             val saved = fn

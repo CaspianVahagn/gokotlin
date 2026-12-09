@@ -280,7 +280,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-141 | Readable output, third pass: dispatcher `launch`/`async` block temporaries, `val x = if/when` result temporary, beta reduction with name clashes (Q485) | P-138 | scout |
 | [x] | P-142 | Fused loops for eager collection chains (`filter.map`, terminals without a slice, early exit), gated on effect-free lambdas; ADR replaces S2-04 "no fusion" | — | scout |
 | [x] | P-143 | Collection fusion gaps: user `inline` functions / getters / chains over the caller's lambdas, `withIndex`, lambdas with statements, readable fused output, `= xs.forEach { }` expression body, guide page on what fuses (Q488, Q490, Q491) | P-142 | major |
-| [ ] | P-144 | Top-level property initializers with inline collection calls compile (and fuse), found by P-143 (Q492) | P-143 | scout |
+| [x] | P-144 | Top-level property initializers with inline collection calls compile (and fuse), found by P-143 (Q492) | P-143 | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

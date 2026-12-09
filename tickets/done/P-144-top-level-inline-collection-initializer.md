@@ -20,11 +20,17 @@ A top-level property whose initializer calls an inline collection function (`val
 - golden `top_level_collection_init` (new): `map`, `filter { }.map { }.sum()`, two properties where the second reads the first, stdout equal to Kotlin
 
 ## Acceptance criteria
-- [ ] `val doubled = listOf(1, 2).map { it * 2 }` at the top level compiles and prints `[2, 4]`
-- [ ] initialization order of top-level properties unchanged (Kotlin: declaration order within a file)
-- [ ] a pure chain in a top-level initializer is one loop; one with an effect keeps Kotlin's order
-- [ ] Definition of Done (CLAUDE.md) satisfied
+- [x] `val doubled = listOf(1, 2).map { it * 2 }` at the top level compiles and prints `[2, 4]`
+- [x] initialization order of top-level properties unchanged (Kotlin: declaration order within a file)
+- [x] a pure chain in a top-level initializer is one loop; one with an effect keeps Kotlin's order
+- [x] Definition of Done (CLAUDE.md) satisfied
 
 ## Notes
 - Reproduction (P-143, 2026-12-09, also at commit 8c24d7b): `val xs = listOf(1, 2, 3)` then `val doubled = xs.map { it * 2 }` at the top level gives `unsupported: call to kotlin.collections.List.iterator has no Go mapping`, `for loop without an iterator`, `name '<iterator>' is not a valid Go identifier`. The ForLoopsLowering probably runs on function bodies only.
 - The collections guide lists this under Limits ("Today such an initializer does not compile at all (Q492)"); update that row when done.
+
+## Completion note
+2026-12-09. A top-level initializer was already wrapped by ExpressionToStatementLowering into `var X = func() T { ... }()` (S1-09), but `ForLoopsLowering` ran earlier with no enclosing function and left the `for` over an iterator. Fix: `ForLoopsLowering` and `CollectionChainFusion` get a `visitField` that, for a top-level field with an initializer, uses a stand-in function (`<init-name>`, parent the file) as the owner of the temporaries / the host of the fused loop. Host choice: the function literal per property (not a Go `init()`): Go's dependency-order initialisation (documented in dialect.md) stays as it is, nothing new runs outside the variable, and the output is the shape that initializers with statements already had. Fusion names are scoped to the one initializer (`FunctionNames(listOf(field))`), since each literal is a function of its own. Parameter defaults (Q488) untouched.
+- Golden `top_level_collection_init`: `map`, `filter{}.map{}.sum()`, second property reading the first, an effect chain (order `1234` kept), `first { }`; stdout equals Kotlin's.
+- Docs: `docs/dialect.md` (Fused chains), Q492 resolved, guide collections.mdx Limits row replaced, `reference/agents.md` extended; site republished.
+- Verification: `goldenTest -Pcase=top_level_collection_init`, `check`, `e2eTest`, docs `pnpm run publish` (see report).

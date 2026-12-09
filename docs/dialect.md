@@ -357,8 +357,12 @@ a terminal makes no list at all (`filter { }.count()` is a counter, `sumOf` a `t
   is a nil check without a copy; the loop after a barrier ranges over the barrier's list; a non-constant `joinToString` separator / prefix /
   postfix is evaluated once before the loop.
 - **Constructors.** A chain in a class property initializer or an `init` block is fused in the constructor (P-143).
-- Two statements (`val a = xs.filter { }` then `a.map { }`) are not fused, and neither is a chain in a top-level property initializer (such an
-  initializer with an inline collection call does not compile yet, Q492) or a parameter default value (Q488); a `Set`, `Array` or range receiver
+- **Top-level properties (P-144, Q492).** An initializer that needs statements (an inline collection call: a loop, a result list) is a package variable
+  with a function literal, `var Doubled = func() []int { ...loop...; return result }()`, like every initializer that is more than an expression. The
+  literal is the host of the loop: its temporaries are local to it and a chain in it is fused like one in a function (`val total = xs.filter { }.map { }.sum()`
+  is one loop). Go initialises package variables in dependency order, which is Kotlin's declaration order wherever Kotlin's program is valid
+  (see top-level properties); a chain with an effect keeps Kotlin's order of effects inside its own initializer.
+- Two statements (`val a = xs.filter { }` then `a.map { }`) are not fused, and neither is a chain in a parameter default value (Q488); a `Set`, `Array` or range receiver
   counts only for the first call (later calls are on the `List` it returns).
 - A function whose expression body is an inline call of type `Unit` (`fun show(xs: List<Int>) = xs.forEach { println(it) }`) is the Go of the
   block body `{ xs.forEach { println(it) } }` (Q490, P-143).
