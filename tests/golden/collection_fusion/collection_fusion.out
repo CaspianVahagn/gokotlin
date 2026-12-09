@@ -1,0 +1,52 @@
+[Kotlin in Action, Compilers, SICP, Dune]
+[]
+[5, 7]
+[1, 30]
+[10, 30]
+[1, 3]
+[Go, Kotlin in Action]
+[]
+[]
+[0:Go, 1:Kotlin in Action]
+4
+2
+2438
+Go
+1009
+false
+true
+true
+Kotlin in Action, Compilers, SICP, Dune
+[1-3-5]
+5
+7000000000
+7953
+2618
+12
+null
+Kotlin in Action
+null
+[4, 16, 36, 64, 100]
+[0, 1, 2]
+{Compilers=1986, Dune=1965, Go=2015, Kotlin in Action=2017, SICP=1985}
+{2=[Go], 4=[SICP, Dune], 9=[Compilers], 16=[Kotlin in Action]}
+[2, 4, 6]
+[10, 30]
+[COMPILERS, DUNE, KOTLIN IN ACTION, SICP]
+[2, 6]
+[4, 6]
+[[3, 4, 5], [4, 5, 6]]
+first: List is empty.
+first { }: Collection contains no element matching the predicate.
+reduce: Empty collection can't be reduced.
+[1, 1, 2]
+[0, 6, 12]
+[]
+[11, 8, 5]
+[20, 30]
+[4, 6]
+4.0
+ab
+[2]
+2
+[4, 6]

@@ -260,7 +260,7 @@ Locals that are read, assigned and then read, or incremented get no extra line (
 for the inline function** (unless something still refers to it, e.g. `::f`), **no closure** for an inlined lambda and no call of the stdlib
 function. Guarantees and limits:
 
-- **Straight-line results (P-130).** An inlined call whose value is used and that has no other exit than its final `return` leaves its statements in the enclosing statement list, no `var _t T; { ...; _t = v }; _t` block: `books.filter { it.pages > 300 }.map { it.title }` is `result := []*Book{}; for ...; result_1 := make([]string, 0, len(result)); for ...` and the value is `result_1` (golden `readable_collection_chain`). The locals of such a call are renamed (`result`, `result_1`, ...) so two calls in one function do not meet. A call used as a statement still keeps its own braces. A discarded constructor call (`Broken()` for its `init`) is the Go call `NewBroken()`.
+- **Straight-line results (P-130).** An inlined call whose value is used and that has no other exit than its final `return` leaves its statements in the enclosing statement list, no `var _t T; { ...; _t = v }; _t` block: `books.map { it.title }` is `result := make([]string, 0, len(books)); for ...` and the value is `result` (a chain of them whose lambdas pass the effect gate is one loop, see Fused chains, P-142; golden `readable_collection_chain`). The locals of such a call are renamed (`result`, `result_1`, ...) so two calls in one function do not meet. A call used as a statement still keeps its own braces. A discarded constructor call (`Broken()` for its `init`) is the Go call `NewBroken()`.
 
 - Arguments are evaluated once, in order, before the body. A constant or a read of a `val` is used directly; any other argument becomes a
   local (`_t<n>`, or the lambda parameter name).
@@ -319,13 +319,38 @@ function. Guarantees and limits:
 ### Transforms (S2-04)
 
 The transforms are `inline` Kotlin over `List<T>` (`stdlib/src/kotlin/collections/Transforms.kt`, `MapTransforms.kt`): each stage is a
-plain Go loop, the lambda is inlined (no closure) and the result is a new list. A chain runs one loop per stage, with no fusion:
-`xs.filter { it > 0 }.map { it * 2 }` is two `for _, it := range` loops, each with its `append`.
+plain Go loop, the lambda is inlined (no closure) and the result is a new list.
+
+**Fused chains (P-142, [ADR-0044](adr/0044-collection-chain-fusion.md)).** A chain whose lambdas have no effect and cannot throw is **one loop**:
+`books.filter { it.pages > 300 }.map { it.title }` is `result := make([]string, 0, len(books)); for _, it := range books { if it.Pages > 300 { result = append(result, it.Title) } }`,
+a terminal makes no list at all (`filter { }.count()` is a counter, `sumOf` a `total +=`, `first`, `any`, `find`, `take(n)` leave the loop with `break`).
+
+- **Stages:** `filter`, `filterNot`, `filterNotNull`, `filterIsInstance<T>()`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`.
+  **Terminals:** `count()` / `count { }`, `sum()`, `sumOf`, `fold`, `reduce`, `any`, `all`, `none`, `first()` / `first { }`, `firstOrNull`, `find`,
+  `forEach`, `joinToString`, `toList()`, `toSet()`, `associate`, `associateBy`, `associateWith`, `groupBy`. The first receiver may be a `List`, `Set`,
+  `Array` or `IntRange` (`(1..10).map { }.filter { }` is a counting loop).
+- **The gate.** A lambda is fused when it is local `val`s and one value made of: reads of locals, parameters, final properties with the default getter
+  and Go struct fields; arithmetic (integer `/` and `%` only by a non-zero constant); comparisons, `&&`, `||`, `!`; `==` of primitives, `String`, enums,
+  data classes without their own `equals`; string templates; `if` / `when`; `?.`, `?:`, `is`, `as?`; the constructor of a data class or `Pair` (`to`);
+  and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains`, `abs` ...). **Anything else keeps one loop per
+  stage**, with no warning and exactly the previous output: a call of your own function or a Go function, `println`, `!!`, `as`, indexing, `throw`, an
+  assignment, `return@filter`, an `object` property, a custom getter. This is what keeps Kotlin's order: `filter` runs on every element before `map`
+  runs on any (`f a, f b, m a, m b`, golden `collection_fusion_gate`).
+- **Barriers.** `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`, `withIndex` (Q488) and a stage that fails the gate end a segment;
+  the stages before and after it are fused separately (`filter { }.map { }.sorted().map { }` is two loops around `rt.SortedOrdered`). A terminal whose
+  lambda fails the gate (`forEach { println(it) }`) runs after the fused stages, over the one list they build.
+- **Names and lines.** The loop variable is the lambda's parameter (`it`, `b`); a stage that makes a new value from it names it after the next lambda's
+  parameter with a suffix on a clash (`it_1 := it * 2`). `val titles = xs.filter { }.map { }` makes `titles` the list. The `if` of a `filter` maps to
+  the `filter` line, the `append` to the `map` line, so a chain written over several lines steps line by line in a debugger.
+- **Capacity.** A fused list starts at the most elements it can get, filter or not: `make([]R, 0, len(xs))`, `min(n, len(xs))` for `take(n)`
+  (`max(min(n, len(xs)), 0)` when `n` is not a constant), the length of a set or range source; `[]R{}` only when the source has no cheap length.
+  One allocation of the final element type: never more bytes than the two loops it replaces, which sized the `map` step by the previous stage (Q489).
+- Two statements (`val a = xs.filter { }` then `a.map { }`) are not fused, and neither is a chain in a top-level property initializer (Q488).
 
 | Kotlin | Go |
 |---|---|
 | `forEach { }`, `forEachIndexed { i, x -> }`, `return@forEach` | `for _, x := range xs { }`, `for i := 0; i < n; i++`, `break` out of the body |
-| `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten` | a loop into `result := []R{}` (`slices.Grow` first when the size is known) |
+| `map`, `mapIndexed`, `filter`, `filterNot`, `filterIsInstance<T>()`, `flatMap`, `flatten`, `onEach { }` (P-142) | a loop into `result := []R{}` (`slices.Grow` first when the size is known) |
 | `distinct()` | a loop over a `map[T]struct{}` of the elements seen so far |
 | `reversed()`, `take(n)`, `drop(n)`, `plus(x)`, `minus(x)` | a loop copying the elements (`take` / `drop` copy, they do not share the backing array) |
 | `a + b`, `a - b` (`List` with `List` / `Set` / `Array` / an `Iterable` class; `Set` with an element, `Set` or `List`; `Map` with a `Pair` or a `Map`, `Map - key`) (P-63) | a new collection from loops over both; `xs + x` still appends one element (`plus(element)`), `xs + ys` is the `plus(elements)` form like Kotlin's `plus(Iterable)`. On a shared key of `Map + Map` the right side wins. A `Set` argument is a `Set` overload, not an `Iterable` (a set is a Go map) |

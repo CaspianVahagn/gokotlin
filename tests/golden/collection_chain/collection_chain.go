@@ -14,30 +14,18 @@ func main() {
 	defer rt.Uncaught()
 	xs := []int{-2, 1, 3}
 //line collection_chain.kt:4:17
-	result := []int{}
+	ys := make([]int, 0, len(xs))
 //line collection_chain.kt:4:17
 	for _, it := range xs {
 //line collection_chain.kt:4:17
 		if it > 0 {
-//line collection_chain.kt:4:17
-			result = append(result, it)
-		}
-	}
-//line collection_chain.kt:4:35
-	result_1 := make([]int, 0, len(result))
-//line collection_chain.kt:4:35
-	for _, it := range result {
-//line collection_chain.kt:4:35
-		result_1 = append(result_1, it*2)
-	}
 //line collection_chain.kt:4:50
-	ys := []int{}
+			it_1 := it * 2
 //line collection_chain.kt:4:50
-	for _, it := range result_1 {
+			if it_1 > 2 {
 //line collection_chain.kt:4:50
-		if it > 2 {
-//line collection_chain.kt:4:50
-			ys = append(ys, it)
+				ys = append(ys, it_1)
+			}
 		}
 	}
 //line collection_chain.kt:5:5

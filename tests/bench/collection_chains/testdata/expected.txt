@@ -1,0 +1,3 @@
+n=100 filterMap=67/[t9 t10 t11] mapFilter=32544 fourStages=23808 filterMapSum=42870 filterCount=50 mapReduce=48150 filterFold=91780 mapFirst=2812 filterTake=9 filterSumOf=28490 mapNotNullMap=3110 filterSortedMap=[t73 t46 t19]
+n=10000 filterMap=6990/[t9 t10 t11] mapFilter=3336660 fourStages=2832502 filterMapSum=4543500 filterCount=5000 mapReduce=4995000 filterFold=9776500 mapFirst=2812 filterTake=10 filterSumOf=2512530 mapNotNullMap=355400 filterSortedMap=[t73 t1073 t2073]
+n=100000 filterMap=69900/[t9 t10 t11] mapFilter=33366600 fourStages=28450792 filterMapSum=45435000 filterCount=50000 mapReduce=49950000 filterFold=97774000 mapFirst=2812 filterTake=10 filterSumOf=25020030 mapNotNullMap=3564800 filterSortedMap=[t73 t1073 t2073]

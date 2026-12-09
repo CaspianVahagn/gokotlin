@@ -56,3 +56,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0041 | embedded-resources-go-embed | Accepted | P-117 |
 | 0042 | go-build-constraints | Accepted | P-126 |
 | 0043 | hash-bucket-map | Accepted | P-25 |
+| 0044 | collection-chain-fusion | Accepted | P-142 |

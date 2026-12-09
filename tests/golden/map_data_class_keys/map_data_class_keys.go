@@ -612,21 +612,14 @@ func main() {
 	})
 //line map_data_class_keys.kt:68:5
 	fmt.Println(rt.ToString(result_11))
-	result_12 := make([]*Point, 0, len(cells))
+	result_12 := map[PointKey]struct{}{}
 //line map_data_class_keys.kt:69:19
 	for _, it := range cells {
-//line map_data_class_keys.kt:69:19
-		result_12 = append(result_12, it.At)
-	}
 //line map_data_class_keys.kt:69:33
-	result_13 := map[PointKey]struct{}{}
-//line map_data_class_keys.kt:69:33
-	for _, element := range result_12 {
-//line map_data_class_keys.kt:69:33
-		result_13[element.AsKey()] = struct{}{}
+		result_12[it.At.AsKey()] = struct{}{}
 	}
 //line map_data_class_keys.kt:69:5
-	fmt.Println(len(result_13))
+	fmt.Println(len(result_12))
 //line map_data_class_keys.kt:71:5
 	a := NewNode("a")
 	b := NewNode("a")
@@ -648,9 +641,9 @@ func main() {
 	fmt.Println(rt.HasKey(cells2, rt.KeyOfPair(&rt.Pair[int, int]{First: 9, Second: 9})))
 	_t20 := rt.EntriesBy(cells2, rt.PairKey[int, int].AsValue)
 //line map_data_class_keys.kt:90:35
-	result_14 := slices.Clone(_t20)
+	result_13 := slices.Clone(_t20)
 //line map_data_class_keys.kt:90:35
-	slices.SortStableFunc(result_14, func(a rt.Entry[*rt.Pair[int, int], rune], b rt.Entry[*rt.Pair[int, int], rune]) int {
+	slices.SortStableFunc(result_13, func(a rt.Entry[*rt.Pair[int, int], rune], b rt.Entry[*rt.Pair[int, int], rune]) int {
 //line map_data_class_keys.kt:90:35
 		x := a.Key.First*10 + a.Key.Second
 //line map_data_class_keys.kt:90:35
@@ -672,7 +665,7 @@ func main() {
 		return _t1
 	})
 //line map_data_class_keys.kt:90:35
-	_t21 := result_14
+	_t21 := result_13
 //line map_data_class_keys.kt:90:5
 	for _, _t22 := range _t21 {
 //line map_data_class_keys.kt:90:11
@@ -697,12 +690,12 @@ func main() {
 	fmt.Println(rt.HasKey(triples, rt.KeyOfTriple(&rt.Triple[int, string, bool]{First: 2, Second: "a", Third: true})))
 	_t23 := []*rt.Pair[int, int]{&rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 1, Second: 2}, &rt.Pair[int, int]{First: 3, Second: 4}}
 //line map_data_class_keys.kt:97:44
-	result_15 := map[rt.PairKey[int, int]]struct{}{}
+	result_14 := map[rt.PairKey[int, int]]struct{}{}
 //line map_data_class_keys.kt:97:44
 	for _, element := range _t23 {
 //line map_data_class_keys.kt:97:44
-		result_15[rt.KeyOfPair(element)] = struct{}{}
+		result_14[rt.KeyOfPair(element)] = struct{}{}
 	}
 //line map_data_class_keys.kt:97:5
-	fmt.Println(len(result_15))
+	fmt.Println(len(result_14))
 }

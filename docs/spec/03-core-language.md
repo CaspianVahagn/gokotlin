@@ -86,9 +86,14 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  K["list.filter { it > 0 }.map { it * 2 }"] --> Inl[inline filter, map]
-  Inl --> Loops["_t1 := []int{}<br/>for _, it := range list { if it > 0 { _t1 = append(_t1, it) } }<br/>_t2 := make([]int, 0, len(_t1))<br/>for _, it := range _t1 { _t2 = append(_t2, it*2) }"]
+  K["list.filter { it > 0 }.map { it * 2 }"] --> Gate{"every lambda passes<br/>the effect gate?"}
+  Gate -- yes --> Fuse[CollectionChainFusion: one loop]
+  Fuse --> One["result := make([]int, 0, len(list))<br/>for _, it := range list { if it > 0 { result = append(result, it*2) } }"]
+  Gate -- no --> Inl[inline filter, map]
+  Inl --> Loops["result := []int{}<br/>for _, it := range list { if it > 0 { result = append(result, it) } }<br/>result_1 := make([]int, 0, len(result))<br/>for _, it := range result { result_1 = append(result_1, it*2) }"]
 ```
+
+- chains of stdlib transforms whose lambdas have no effect and cannot throw are one loop per segment, terminals make no list ([ADR-0044](../adr/0044-collection-chain-fusion.md), P-142); a lambda that fails the gate keeps one loop per stage (Kotlin's eager order)
 
 - stdlib body written in Kotlin with `inline`; Go mapping via `@GoIntrinsic("strings.ToUpper")` only when better; the template language and the import handling are in `stdlib/README.md#goIntrinsic`
 - acceptance for every S2 ticket: output contains no call to the inlined stdlib function

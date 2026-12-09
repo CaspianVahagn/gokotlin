@@ -106,6 +106,14 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
 
     fun run() {
         fn.body!!.transformChildrenVoid(StripCasts())
+        // the locals of a fused chain (P-142) are numbered again with the hoisted locals of the inlined calls ([claim] in the transformer)
+        fn.body!!.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: IrVariable) {
+                FusedLocals.baseOf(declaration)?.let { declaration.name = Name.identifier(it) }
+                super.visitVariable(declaration)
+            }
+        }, null)
         prepare()
         mark(fn.body, true)
         Transformer().let { fn.body!!.transformChildrenVoid(it) }
@@ -190,7 +198,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                         pushed = true
                     }
                 }
-                is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars) userNames += e.name.asString()
+                is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars && !FusedLocals.isFused(e)) userNames += e.name.asString()
                 is IrValueParameter -> userNames += e.name.asString()
                 is IrSimpleFunction -> if (e !== fn) { if (site == null) userNames += e.name.asString(); functions += e }
                 else -> {}
@@ -345,7 +353,11 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     collapse(expression.statements) { it.origin == IrDeclarationOrigin.IR_TEMPORARY_VARIABLE }
                     expression
                 }
-                else -> expression
+                else -> {
+                    // a fused chain (P-142): its locals before the loop are named like the hoisted locals of an inlined call, in the order of the code
+                    for (st in expression.statements) if (st is IrVariable && FusedLocals.isOuter(st)) claim(st)
+                    expression
+                }
             }
         }
     }

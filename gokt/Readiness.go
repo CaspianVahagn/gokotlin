@@ -1006,53 +1006,44 @@ func checkStubs(root string, out *[]*Finding) {
 	} else if len(missing) > 0 {
 		_t2 := LevelWarn
 //line src/main/kotlin/Readiness.kt:353:76
-		var end int
+		result := ""
 //line src/main/kotlin/Readiness.kt:353:76
-		if 3 < 0 {
+		first := true
 //line src/main/kotlin/Readiness.kt:353:76
-			end = 0
-		} else if 3 < len(missing) {
+		taken := 0
 //line src/main/kotlin/Readiness.kt:353:76
-			end = 3
-		} else {
+		for _, element := range missing {
 //line src/main/kotlin/Readiness.kt:353:76
-			end = len(missing)
-		}
+			if taken >= 3 {
 //line src/main/kotlin/Readiness.kt:353:76
-		result := make([]string, 0, end)
+				break
+			}
 //line src/main/kotlin/Readiness.kt:353:76
-		for i := 0; i < end; i++ {
-//line src/main/kotlin/Readiness.kt:353:76
-			result = append(result, missing[i])
-		}
+			taken++
 //line src/main/kotlin/Readiness.kt:353:84
-		result_1 := ""
+			if !first {
 //line src/main/kotlin/Readiness.kt:353:84
-		_t3 := len(result)
-//line src/main/kotlin/Readiness.kt:353:84
-		for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Readiness.kt:353:84
-			if i > 0 {
-//line src/main/kotlin/Readiness.kt:353:84
-				result_1 += ", "
+				result += ", "
 			}
 //line src/main/kotlin/Readiness.kt:353:84
-			result_1 += result[i]
+			first = false
+//line src/main/kotlin/Readiness.kt:353:84
+			result += element
 		}
 //line src/main/kotlin/Readiness.kt:353:46
-		_t4 := "stale: no stub for " + result_1
+		_t3 := "stale: no stub for " + result
 //line src/main/kotlin/Readiness.kt:353:107
-		var _t5 string
+		var _t4 string
 //line src/main/kotlin/Readiness.kt:353:111
 		if len(missing) > 3 {
 //line src/main/kotlin/Readiness.kt:353:129
-			_t5 = " and " + strconv.Itoa(len(missing)-3) + " more"
+			_t4 = " and " + strconv.Itoa(len(missing)-3) + " more"
 		} else {
 //line src/main/kotlin/Readiness.kt:353:166
-			_t5 = ""
+			_t4 = ""
 		}
 //line src/main/kotlin/Readiness.kt:353:13
-		*out = append(*out, NewFinding(_t2, "stubs", _t4+_t5, run, NewFix("stubs", run, how)))
+		*out = append(*out, NewFinding(_t2, "stubs", _t3+_t4, run, NewFix("stubs", run, how)))
 	} else {
 		*out = append(*out, NewFinding(LevelOk, "stubs", "up to date for "+strconv.Itoa(len(imports))+" imports in "+strconv.Itoa(len(stubbed))+" packages", "", nil))
 	}

@@ -456,27 +456,20 @@ func main() {
 	fmt.Println(rt.EqVal(Parse("q"), LevelLow))
 	xs := []*int{rt.Ptr(1), nil, rt.Ptr(3)}
 	fmt.Println(len(xs))
-	result := []int{}
+	total := 0
 //line nullability.kt:104:16
 	for _, element := range xs {
 //line nullability.kt:104:16
 		if element != nil {
-//line nullability.kt:104:16
-			result = append(result, rt.Deref(element))
+//line nullability.kt:104:32
+			total += *element
 		}
-	}
-//line nullability.kt:104:32
-	total := 0
-//line nullability.kt:104:32
-	for _, element := range result {
-//line nullability.kt:104:32
-		total += element
 	}
 //line nullability.kt:104:5
 	fmt.Println(total)
 	_t5 := []int{1, 2, 3, 4}
 //line nullability.kt:105:32
-	result_1 := []int{}
+	total_1 := 0
 //line nullability.kt:105:32
 	for _, it := range _t5 {
 //line nullability.kt:105:32
@@ -491,37 +484,23 @@ func main() {
 		}
 //line nullability.kt:105:32
 		if value != nil {
-//line nullability.kt:105:32
-			result_1 = append(result_1, rt.Deref(value))
+//line nullability.kt:105:82
+			total_1 += *value
 		}
-	}
-//line nullability.kt:105:82
-	total_1 := 0
-//line nullability.kt:105:82
-	for _, element := range result_1 {
-//line nullability.kt:105:82
-		total_1 += element
 	}
 //line nullability.kt:105:5
 	fmt.Println(total_1)
 	words := []string{"1", "x", "30"}
-	result_2 := []int{}
+	total_2 := 0
 //line nullability.kt:107:19
 	for _, it := range words {
 //line nullability.kt:107:19
 		value := strutil.AtoiOrNil(it)
 //line nullability.kt:107:19
 		if value != nil {
-//line nullability.kt:107:19
-			result_2 = append(result_2, rt.Deref(value))
+//line nullability.kt:107:51
+			total_2 += *value
 		}
-	}
-//line nullability.kt:107:51
-	total_2 := 0
-//line nullability.kt:107:51
-	for _, element := range result_2 {
-//line nullability.kt:107:51
-		total_2 += element
 	}
 //line nullability.kt:107:5
 	fmt.Println(total_2)

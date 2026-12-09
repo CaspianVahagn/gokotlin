@@ -27,3 +27,12 @@ public fun <T> seq(producer: ((T) -> Boolean) -> Unit): kotlin.sequences.Sequenc
  */
 @GoIntrinsic("\$1(\$0)", unitTarget = "\$1(\$0)")
 public fun <C, T> callSuspending(ctx: C, block: suspend () -> T): T
+
+/**
+ * P-142: the call of a lambda of a fused collection chain. `CollectionChainFusion` builds one loop for `xs.filter { }.map { }` and applies each lambda to the
+ * element of that loop through these, so the IR inliner splices the lambda in as it does for the stdlib's own transforms (no closure, the lambda's lines kept).
+ */
+public inline fun <T, R> fusedApply(value: T, block: (T) -> R): R = block(value)
+
+/** P-142: as [fusedApply] for a lambda of two parameters (`mapIndexed`, `fold`, `reduce`). */
+public inline fun <A, B, R> fusedApply2(first: A, second: B, block: (A, B) -> R): R = block(first, second)

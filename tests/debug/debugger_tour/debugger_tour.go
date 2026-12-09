@@ -293,20 +293,15 @@ func main() {
 	fmt.Println(shape.Describe())
 	counter := NewCounter()
 	xs := []int{1, 2, 3}
-	result := make([]int, 0, len(xs))
+	doubled := make([]int, 0, len(xs))
 //line debugger_tour.kt:55:22
 	for _, it := range xs {
-//line debugger_tour.kt:55:22
-		result = append(result, it*2)
-	}
 //line debugger_tour.kt:55:37
-	doubled := []int{}
+		it_1 := it * 2
 //line debugger_tour.kt:55:37
-	for _, it := range result {
+		if it_1 > 2 {
 //line debugger_tour.kt:55:37
-		if it > 2 {
-//line debugger_tour.kt:55:37
-			doubled = append(doubled, it)
+			doubled = append(doubled, it_1)
 		}
 	}
 //line debugger_tour.kt:56:5

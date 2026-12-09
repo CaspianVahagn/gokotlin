@@ -313,24 +313,19 @@ func statMaxApply(s Stat, xs []int) string {
 
 //line enum_entry_bodies.kt:56:18
 func statEvensApply(s Stat, xs []int) string {
-	result := make([]int, 0, len(xs))
+	r := make([]int, 0, len(xs))
 //line enum_entry_bodies.kt:57:24
 	for _, it := range xs {
-//line enum_entry_bodies.kt:57:24
-		result = append(result, it*3)
-	}
 //line enum_entry_bodies.kt:57:39
-	r := []int{}
+		it_1 := it * 3
 //line enum_entry_bodies.kt:57:39
-	for _, it := range result {
+		if it_1%2 == 0 {
 //line enum_entry_bodies.kt:57:39
-		if it%2 == 0 {
-//line enum_entry_bodies.kt:57:39
-			r = append(r, it)
+			r = append(r, it_1)
 		}
 	}
 //line enum_entry_bodies.kt:58:33
-	result_2 := ""
+	result_1 := ""
 //line enum_entry_bodies.kt:58:33
 	_t1 := len(r)
 //line enum_entry_bodies.kt:58:33
@@ -338,13 +333,13 @@ func statEvensApply(s Stat, xs []int) string {
 //line enum_entry_bodies.kt:58:33
 		if i > 0 {
 //line enum_entry_bodies.kt:58:33
-			result_2 += ","
+			result_1 += ","
 		}
 //line enum_entry_bodies.kt:58:33
-		result_2 += strconv.Itoa(r[i])
+		result_1 += strconv.Itoa(r[i])
 	}
 //line enum_entry_bodies.kt:58:20
-	_t2 := "evens " + result_2 + " "
+	_t2 := "evens " + result_1 + " "
 //line enum_entry_bodies.kt:58:67
 	_t3 := len(xs)
 //line enum_entry_bodies.kt:58:13

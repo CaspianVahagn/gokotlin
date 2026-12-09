@@ -40,22 +40,15 @@ func main() {
 	fmt.Println(rt.ToString(result_1))
 	_t4 := rt.WithIndex(xs)
 //line with_index_map.kt:5:28
-	result_2 := []rt.IndexedValue[string]{}
+	result_2 := make([]string, 0, len(_t4))
 //line with_index_map.kt:5:28
 	for _, it := range _t4 {
 //line with_index_map.kt:5:28
 		if it.Index > 0 {
-//line with_index_map.kt:5:28
-			result_2 = append(result_2, it)
+//line with_index_map.kt:5:52
+			result_2 = append(result_2, it.Value)
 		}
 	}
-//line with_index_map.kt:5:52
-	result_3 := make([]string, 0, len(result_2))
-//line with_index_map.kt:5:52
-	for _, it := range result_2 {
-//line with_index_map.kt:5:52
-		result_3 = append(result_3, it.Value)
-	}
 //line with_index_map.kt:5:5
-	fmt.Println(rt.ToString(result_3))
+	fmt.Println(rt.ToString(result_2))
 }

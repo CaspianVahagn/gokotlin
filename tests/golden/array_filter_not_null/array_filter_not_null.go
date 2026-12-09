@@ -25,21 +25,14 @@ func main() {
 //line array_filter_not_null.kt:4:5
 	fmt.Println(rt.ToString(result))
 	numbers := []*int{nil, rt.Ptr(2), nil, rt.Ptr(4)}
-	result_1 := []int{}
+	total := 0
 //line array_filter_not_null.kt:6:21
 	for _, element := range numbers {
 //line array_filter_not_null.kt:6:21
 		if element != nil {
-//line array_filter_not_null.kt:6:21
-			result_1 = append(result_1, rt.Deref(element))
+//line array_filter_not_null.kt:6:37
+			total += *element
 		}
-	}
-//line array_filter_not_null.kt:6:37
-	total := 0
-//line array_filter_not_null.kt:6:37
-	for _, element := range result_1 {
-//line array_filter_not_null.kt:6:37
-		total += element
 	}
 //line array_filter_not_null.kt:6:5
 	fmt.Println(total)

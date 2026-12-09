@@ -95,6 +95,25 @@ public inline fun <T> List<T>.filterNot(predicate: (T) -> Boolean): List<T> {
     return result
 }
 
+/** P-142: the elements that are instances of [R], in order (a type test of each element, `x.(T)` in Go). */
+public inline fun <reified R> List<*>.filterIsInstance(): List<R> {
+    val result = mutableListOf<R>()
+    for (element in this) {
+        if (element is R) {
+            result.add(element)
+        }
+    }
+    return result
+}
+
+/** P-142: runs [action] on each element and returns the list itself (Kotlin's `onEach` of a collection). */
+public inline fun <T> List<T>.onEach(action: (T) -> Unit): List<T> {
+    for (element in this) {
+        action(element)
+    }
+    return this
+}
+
 /** `transform` returns a `List` (Kotlin: `Iterable`); the results are concatenated in order. */
 public inline fun <T, R> List<T>.flatMap(transform: (T) -> List<R>): List<R> {
     val result = mutableListOf<R>()

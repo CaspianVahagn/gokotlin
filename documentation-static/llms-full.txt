@@ -56,17 +56,13 @@ type Book struct {
 
 
 func Thick(books []*Book) []string {
-  result := []*Book{}
+  result := make([]string, 0, len(books))
   for _, it := range books {
     if it.Pages > 300 {
-      result = append(result, it)
+      result = append(result, it.Title)
     }
   }
-  result_1 := make([]string, 0, len(result))
-  for _, it := range result {
-    result_1 = append(result_1, it.Title)
-  }
-  return result_1
+  return result
 }
 ```
 
@@ -453,6 +449,18 @@ A list, a class with its own `equals` and a data class with a `List` field have 
 
 The price is that the second type exists only in concrete code. A generic function over `Set<K>` is a Go map function, so a call with a hashed key is a diagnostic at the call, and so is a Go function parameter of map type. Operations beyond the table (`m[k]`, `put`, `remove`, `containsKey`, `getOrDefault`, `add`, `contains`, `size`, `keys`, `values`, `entries`, literals, loops and what the stdlib writes with them) are reported, not generated wrong.
 
+## Why a chain is one loop only when its lambdas are pure
+
+[Section titled “Why a chain is one loop only when its lambdas are pure”](#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure)
+
+Kotlin’s list functions are eager: in `xs.filter { f(it) }.map { g(it) }` the `filter` runs on every element before the `map` runs on any. One Go loop runs `f(a), g(a), f(b), g(b)`. With a `println` in both lambdas, a throw in one of them, or a write the other one reads, the program would print or fail differently. A terminal that stops early (`first`, `any`, `take`) would also skip work that Kotlin does.
+
+[ADR-0044](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0044-collection-chain-fusion.md) (P-142) fuses a chain only when every lambda passes an **effect gate**: local `val`s and one value made of reads (locals, parameters, final properties, Go struct fields), arithmetic that cannot fail (integer `/` and `%` only by a non-zero constant), comparisons, `==` without user `equals`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, data class constructors and a short whitelist of pure stdlib calls. With such lambdas the order cannot be observed. Any other lambda is a barrier: that stage keeps its own loop, and the program prints exactly what it printed before.
+
+A terminal whose lambda has effects is a barrier too, not only the stages. `xs.filter { it !in seen }.forEach { seen.add(it) }` keeps duplicates in Kotlin (the filter sees the empty `seen` for every element) and would drop them in one loop. Such a terminal runs over the list the fused stages build.
+
+The pass runs before the IR inliner, while the chain is still the nested calls of the stdlib, and applies each lambda through a one-line inline helper (`fusedApply`), so the inliner splices it in like any other lambda and its `//line` stays on the line you wrote.
+
 ## Alternatives considered
 
 [Section titled “Alternatives considered”](#alternatives-considered)
@@ -464,6 +472,8 @@ The price is that the second type exists only in concrete code. A generic functi
 * **An insertion-ordered map**: a second map type that every Go boundary would have to convert (Q197).
 * **The data class struct by value as the key**: nested data class fields are pointers, so the key struct would be needed anyway.
 * **A hash-bucket map for every map**: the general answer, but a second map representation in generic code and at every Go boundary. It is used only where a Go map cannot do the job (see below).
+* **Fusing every chain and documenting that stages interleave**: changes the meaning of ordinary Kotlin (`println` in `filter` and `map`). The gate keeps Kotlin’s semantics without a diagnostic.
+* **Fusing in the Go output** (merging two adjacent loops): needs a proof that the second loop only reads the slice the first one fills, and breaks with every later change of the lowerings.
 
 ## What it costs you
 
@@ -476,14 +486,15 @@ The price is that the second type exists only in concrete code. A generic functi
 * A key compared by `equals` (a list, a class with its own `equals`, a `Double`) is slower than a Go map key: `rt.HashCode` and `rt.Equals` per probe.
 * Nullable keys, arrays and `Set` / `Map` / `MutableList` keys are not supported.
 * A pair is a pointer, so a `Pair<Int, Dog>` is not a `Pair<Any, Animal>` (Q125).
+* A chain with a function call, `println`, `!!` or indexing in a lambda keeps one loop and one intermediate list per stage. Move the call into a `val` before the chain to get one loop.
 
 ## Sources
 
 [Section titled “Sources”](#sources)
 
 * Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); D13 as amended by ADR-0004 (`*[]T`)
-* ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md), [0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md)
-* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219, Q484
+* ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md), [0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md), [0044](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0044-collection-chain-fusion.md)
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219, Q484, Q488
 
 # Go-native concurrency first
 
@@ -2136,7 +2147,7 @@ Why: [Classes and inheritance](/gokotlin/decisions/classes-and-inheritance/), [E
 
 > Lists, maps, sets, arrays and collection pipelines compiled to Go loops.
 
-The collection functions are `inline`, so each stage of a pipeline is a plain Go loop with no closure and no call to the stdlib. A chain runs one loop per stage, with no fusion.
+The collection functions are `inline`, so each stage of a pipeline is a plain Go loop with no closure and no call to the stdlib. A chain whose lambdas have no effects is **one loop**: no intermediate list, and a terminal such as `count`, `sumOf`, `first` or `any` builds no list at all and stops as early as Kotlin does.
 
 ## Example
 
@@ -2246,31 +2257,42 @@ b
 
 ```kotlin
 fun evens(xs: List<Int>) = xs.filter { it % 2 == 0 }.map { it * it }
+fun firstLong(words: List<String>) = words.map { it.trim() }.firstOrNull { it.length > 5 }
 ```
 
 ```go
 func Evens(xs []int) []int {
-  var _t1 []int
-  {
-    result := []int{}
-    for _, it := range xs {
-      if it%2 == 0 {
-        result = append(result, it)
-      }
-    }
-    _t1 = result
-  }
-  var _t3 []int
-  {
-    result := make([]int, 0, len(_t1))
-    for _, it := range _t1 {
+  result := make([]int, 0, len(xs))
+  for _, it := range xs {
+    if it%2 == 0 {
       result = append(result, it*it)
     }
-    _t3 = result
   }
-  return _t3
+  return result
+}
+
+
+func FirstLong(words []string) *string {
+  var first *string = nil
+  for _, it := range words {
+    it_1 := strutil.Trim(it)
+    if len(it_1) > 5 {
+      first = rt.Ptr(it_1)
+      break
+    }
+  }
+  return first
 }
 ```
+
+**When a chain is fused.** Every lambda of the chain must be free of effects and unable to throw: local `val`s and one value made of reads of locals, parameters and properties, arithmetic (integer `/` and `%` only by a non-zero constant), comparisons, `==`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains` …). Kotlin runs `filter` on every element before `map` runs on any; with such lambdas one loop cannot be told apart from that. A lambda that calls one of your functions, prints, uses `!!`, `as`, indexing or `return@filter` keeps one loop per stage, so its effects happen in Kotlin’s order:
+
+```kotlin
+val r = listOf("a", "b").filter { println("f $it"); true }.map { println("m $it"); it }
+// f a, f b, m a, m b
+```
+
+Fused stages: `filter`, `filterNot`, `filterNotNull`, `filterIsInstance`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`. Terminals: `count`, `sum`, `sumOf`, `fold`, `reduce`, `any`, `all`, `none`, `first`, `firstOrNull`, `find`, `forEach`, `joinToString`, `toList`, `toSet`, `associate*`, `groupBy`. `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`, `withIndex` end a segment: the stages on either side are fused separately. The details are in the [dialect reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md) and [why the gate](/gokotlin/decisions/collections/#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure).
 
 ## Types
 

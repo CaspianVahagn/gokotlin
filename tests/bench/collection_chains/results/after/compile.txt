@@ -1,0 +1,4 @@
+# after  2026-12-09T10:53:39+01:00  go version go1.27.2-X:nodwarf5 linux/amd64  8d6197c
+# median of 5 runs, milliseconds
+collection_chains gokt_build_ms=5754 go_build_pkg_ms=59 generated_go_lines=346
+stress gokt_build_ms=8026 go_build_pkg_ms=207 generated_go_lines=10360

@@ -25,21 +25,14 @@ func main() {
 //line readable_collection_chain.kt:3:1
 	defer rt.Uncaught()
 	books := []*Book{NewBook("Go", 180), NewBook("Kotlin in Action", 360), NewBook("Compilers", 1009)}
-	result := []*Book{}
+	titles := make([]string, 0, len(books))
 //line readable_collection_chain.kt:5:24
 	for _, it := range books {
 //line readable_collection_chain.kt:5:24
 		if it.Pages > 300 {
-//line readable_collection_chain.kt:5:24
-			result = append(result, it)
+//line readable_collection_chain.kt:5:50
+			titles = append(titles, it.Title)
 		}
-	}
-//line readable_collection_chain.kt:5:50
-	titles := make([]string, 0, len(result))
-//line readable_collection_chain.kt:5:50
-	for _, it := range result {
-//line readable_collection_chain.kt:5:50
-		titles = append(titles, it.Title)
 	}
 //line readable_collection_chain.kt:6:5
 	fmt.Println(rt.ToString(titles))

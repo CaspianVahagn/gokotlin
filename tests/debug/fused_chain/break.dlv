@@ -1,0 +1,11 @@
+# case: fused_chain (P-142): one loop for filter + map; stepping stops on the filter line, then on the map line for each element that passes
+break fused_chain.kt:5
+continue
+next
+print it.Title
+next
+next
+print it.Pages
+next
+next
+exit
