@@ -21,17 +21,13 @@ type Book struct {
 
 
 func Thick(books []*Book) []string {
-  result := []*Book{}
+  result := make([]string, 0, len(books))
   for _, it := range books {
     if it.Pages > 300 {
-      result = append(result, it)
+      result = append(result, it.Title)
     }
   }
-  result_1 := make([]string, 0, len(result))
-  for _, it := range result {
-    result_1 = append(result_1, it.Title)
-  }
-  return result_1
+  return result
 }
 ```
  The Go is real `gokt build` output, trimmed: the generated `String`, `Equals`, `HashCode` and `Copy` methods and the `//line` directives are left out. ## Install [Section titled “Install”](#install) Needs Go 1.26 or newer on `PATH`. A JDK 25 is only needed at build time; `gokt` downloads one if none is found. 
@@ -126,7 +122,7 @@ flowchart LR
   A["m[p] = v"] --> B["m[p.AsKey()] = v"]
   C["for ((k, v) in m)"] --> D["k := k.AsValue()"]
 ```
- Rules from the same ADR: * Allowed field types: integers, `Char`, `Boolean`, `String`, enums, value classes, nested data classes that are keys themselves. `Pair` and `Triple` of such components are keys (`rt.PairKey`). * Not allowed: nullable fields (a Go pointer compares by address), `Float` and `Double` (Go `==` differs from Kotlin’s `equals` on NaN and `0.0`; Q218), collections, other classes, a data class with its own `equals` / `hashCode`, an `init` block or non-constructor state (the instance read back is a new one built by the constructor). * A plain final class without `equals` is a key **by identity**, which is Kotlin’s default and what the Go pointer key does. * A type parameter is never a key (Q219): its Go type would have to be `*Point` and `PointKey` at once. * Everything else is stored by `hashCode` / `equals` (next section), except nullable keys, arrays and collection keys, which are a diagnostic naming the reason and the alternatives. Operations that are not key-aware are reported, not generated wrong. ## Why keys by `equals` are a second map type [Section titled “Why keys by equals are a second map type”](#why-keys-by-equals-are-a-second-map-type) A list, a class with its own `equals` and a data class with a `List` field have no Go value that `==` compares like Kotlin does ([ADR-0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md), P-25). The compiler picks, per key type: a Go map where `==` is `equals`, the key struct for data classes, and `*rt.HashMap[K, V]` / `*rt.HashSet[E]` for the rest: buckets by `rt.HashCode`, `rt.Equals` inside, entries in insertion order (what Kotlin’s `LinkedHashMap` prints, so output matches without sorting). Programs that compiled before are unchanged. The price is that the second type exists only in concrete code. A generic function over `Set<K>` is a Go map function, so a call with a hashed key is a diagnostic at the call, and so is a Go function parameter of map type. Operations beyond the table (`m[k]`, `put`, `remove`, `containsKey`, `getOrDefault`, `add`, `contains`, `size`, `keys`, `values`, `entries`, literals, loops and what the stdlib writes with them) are reported, not generated wrong. ## Alternatives considered [Section titled “Alternatives considered”](#alternatives-considered) * **`[]T` everywhere**: idiomatic and fast, but `add` in a callee or through an alias is silently lost. Making it correct would need escape analysis that rejects programs, which Kotlin does not. * **`*[]T` everywhere**: always correct, but every list is `&[]int{...}` and `len(*xs)` even where nothing is shared. * **A named struct `MutableList[T]`**: a receiver pointer is needed anyway, and every Go boundary converts. It remains the natural step if `MutableList` ever needs real methods. * **Copy-in/copy-out** of the header around calls: cannot express aliases or properties. * **An insertion-ordered map**: a second map type that every Go boundary would have to convert (Q197). * **The data class struct by value as the key**: nested data class fields are pointers, so the key struct would be needed anyway. * **A hash-bucket map for every map**: the general answer, but a second map representation in generic code and at every Go boundary. It is used only where a Go map cannot do the job (see below). ## What it costs you [Section titled “What it costs you”](#what-it-costs-you) * `List` is a snapshot of a `MutableList` where it outlives the statement, and a `List<Circle>` widened to `List<Shape>` is a copy. * `ConcurrentModificationException` is not detected: Go ranges over the header it saw at loop entry. * Map and set walks are in random order. Sort keys when the order matters. * A map key read back from a data-class keyed map is a new instance: `===` with the instance that was put in is false. * A key compared by `equals` (a list, a class with its own `equals`, a `Double`) is slower than a Go map key: `rt.HashCode` and `rt.Equals` per probe. * Nullable keys, arrays and `Set` / `Map` / `MutableList` keys are not supported. * A pair is a pointer, so a `Pair<Int, Dog>` is not a `Pair<Any, Animal>` (Q125). ## Sources [Section titled “Sources”](#sources) * Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); D13 as amended by ADR-0004 (`*[]T`) * ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md), [0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md) * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219, Q484
+ Rules from the same ADR: * Allowed field types: integers, `Char`, `Boolean`, `String`, enums, value classes, nested data classes that are keys themselves. `Pair` and `Triple` of such components are keys (`rt.PairKey`). * Not allowed: nullable fields (a Go pointer compares by address), `Float` and `Double` (Go `==` differs from Kotlin’s `equals` on NaN and `0.0`; Q218), collections, other classes, a data class with its own `equals` / `hashCode`, an `init` block or non-constructor state (the instance read back is a new one built by the constructor). * A plain final class without `equals` is a key **by identity**, which is Kotlin’s default and what the Go pointer key does. * A type parameter is never a key (Q219): its Go type would have to be `*Point` and `PointKey` at once. * Everything else is stored by `hashCode` / `equals` (next section), except nullable keys, arrays and collection keys, which are a diagnostic naming the reason and the alternatives. Operations that are not key-aware are reported, not generated wrong. ## Why keys by `equals` are a second map type [Section titled “Why keys by equals are a second map type”](#why-keys-by-equals-are-a-second-map-type) A list, a class with its own `equals` and a data class with a `List` field have no Go value that `==` compares like Kotlin does ([ADR-0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md), P-25). The compiler picks, per key type: a Go map where `==` is `equals`, the key struct for data classes, and `*rt.HashMap[K, V]` / `*rt.HashSet[E]` for the rest: buckets by `rt.HashCode`, `rt.Equals` inside, entries in insertion order (what Kotlin’s `LinkedHashMap` prints, so output matches without sorting). Programs that compiled before are unchanged. The price is that the second type exists only in concrete code. A generic function over `Set<K>` is a Go map function, so a call with a hashed key is a diagnostic at the call, and so is a Go function parameter of map type. Operations beyond the table (`m[k]`, `put`, `remove`, `containsKey`, `getOrDefault`, `add`, `contains`, `size`, `keys`, `values`, `entries`, literals, loops and what the stdlib writes with them) are reported, not generated wrong. ## Why a chain is one loop only when its lambdas are pure [Section titled “Why a chain is one loop only when its lambdas are pure”](#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure) Kotlin’s list functions are eager: in `xs.filter { f(it) }.map { g(it) }` the `filter` runs on every element before the `map` runs on any. One Go loop runs `f(a), g(a), f(b), g(b)`. With a `println` in both lambdas, a throw in one of them, or a write the other one reads, the program would print or fail differently. A terminal that stops early (`first`, `any`, `take`) would also skip work that Kotlin does. [ADR-0044](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0044-collection-chain-fusion.md) (P-142) fuses a chain only when every lambda passes an **effect gate**: local `val`s and one value made of reads (locals, parameters, final properties, Go struct fields), arithmetic that cannot fail (integer `/` and `%` only by a non-zero constant), comparisons, `==` without user `equals`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, data class constructors and a short whitelist of pure stdlib calls. With such lambdas the order cannot be observed. Any other lambda is a barrier: that stage keeps its own loop, and the program prints exactly what it printed before. A terminal whose lambda has effects is a barrier too, not only the stages. `xs.filter { it !in seen }.forEach { seen.add(it) }` keeps duplicates in Kotlin (the filter sees the empty `seen` for every element) and would drop them in one loop. Such a terminal runs over the list the fused stages build. The pass runs before the IR inliner, while the chain is still the nested calls of the stdlib, and applies each lambda through a one-line inline helper (`fusedApply`), so the inliner splices it in like any other lambda and its `//line` stays on the line you wrote. ## Alternatives considered [Section titled “Alternatives considered”](#alternatives-considered) * **`[]T` everywhere**: idiomatic and fast, but `add` in a callee or through an alias is silently lost. Making it correct would need escape analysis that rejects programs, which Kotlin does not. * **`*[]T` everywhere**: always correct, but every list is `&[]int{...}` and `len(*xs)` even where nothing is shared. * **A named struct `MutableList[T]`**: a receiver pointer is needed anyway, and every Go boundary converts. It remains the natural step if `MutableList` ever needs real methods. * **Copy-in/copy-out** of the header around calls: cannot express aliases or properties. * **An insertion-ordered map**: a second map type that every Go boundary would have to convert (Q197). * **The data class struct by value as the key**: nested data class fields are pointers, so the key struct would be needed anyway. * **A hash-bucket map for every map**: the general answer, but a second map representation in generic code and at every Go boundary. It is used only where a Go map cannot do the job (see below). * **Fusing every chain and documenting that stages interleave**: changes the meaning of ordinary Kotlin (`println` in `filter` and `map`). The gate keeps Kotlin’s semantics without a diagnostic. * **Fusing in the Go output** (merging two adjacent loops): needs a proof that the second loop only reads the slice the first one fills, and breaks with every later change of the lowerings. ## What it costs you [Section titled “What it costs you”](#what-it-costs-you) * `List` is a snapshot of a `MutableList` where it outlives the statement, and a `List<Circle>` widened to `List<Shape>` is a copy. * `ConcurrentModificationException` is not detected: Go ranges over the header it saw at loop entry. * Map and set walks are in random order. Sort keys when the order matters. * A map key read back from a data-class keyed map is a new instance: `===` with the instance that was put in is false. * A key compared by `equals` (a list, a class with its own `equals`, a `Double`) is slower than a Go map key: `rt.HashCode` and `rt.Equals` per probe. * Nullable keys, arrays and `Set` / `Map` / `MutableList` keys are not supported. * A pair is a pointer, so a `Pair<Int, Dog>` is not a `Pair<Any, Animal>` (Q125). * A chain with a function call, `println`, `!!` or indexing in a lambda keeps one loop and one intermediate list per stage. Move the call into a `val` before the chain to get one loop. ## Sources [Section titled “Sources”](#sources) * Rules: D13 to D15 in the [dialect rules](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md); D13 as amended by ADR-0004 (`*[]T`) * ADRs: [0004](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0004-mutablelist-representation.md), [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0024](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0024-map-keys-data-classes.md), [0043](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0043-hash-bucket-map.md), [0044](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0044-collection-chain-fusion.md) * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q4, Q11, Q15, Q64, Q67, Q68, Q72, Q73, Q197, Q198, Q218, Q219, Q484, Q488
 
 # Go-native concurrency first
 
@@ -640,7 +636,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 
 > Lists, maps, sets, arrays and collection pipelines compiled to Go loops.
 
-The collection functions are `inline`, so each stage of a pipeline is a plain Go loop with no closure and no call to the stdlib. A chain runs one loop per stage, with no fusion. ## Example [Section titled “Example”](#example) 
+The collection functions are `inline`, so each stage of a pipeline is a plain Go loop with no closure and no call to the stdlib. A chain whose lambdas have no effects is **one loop**: no intermediate list, and a terminal such as `count`, `sumOf`, `first` or `any` builds no list at all and stops as early as Kotlin does. ## Example [Section titled “Example”](#example) 
 ```kotlin
 data class Emp(val name: String, val dept: String, val salary: Int)
 
@@ -739,32 +735,39 @@ b
  ## Pipelines in Go [Section titled “Pipelines in Go”](#pipelines-in-go) 
 ```kotlin
 fun evens(xs: List<Int>) = xs.filter { it % 2 == 0 }.map { it * it }
+fun firstLong(words: List<String>) = words.map { it.trim() }.firstOrNull { it.length > 5 }
 ```
  
 ```go
 func Evens(xs []int) []int {
-  var _t1 []int
-  {
-    result := []int{}
-    for _, it := range xs {
-      if it%2 == 0 {
-        result = append(result, it)
-      }
-    }
-    _t1 = result
-  }
-  var _t3 []int
-  {
-    result := make([]int, 0, len(_t1))
-    for _, it := range _t1 {
+  result := make([]int, 0, len(xs))
+  for _, it := range xs {
+    if it%2 == 0 {
       result = append(result, it*it)
     }
-    _t3 = result
   }
-  return _t3
+  return result
+}
+
+
+func FirstLong(words []string) *string {
+  var first *string = nil
+  for _, it := range words {
+    it_1 := strutil.Trim(it)
+    if len(it_1) > 5 {
+      first = rt.Ptr(it_1)
+      break
+    }
+  }
+  return first
 }
 ```
- ## Types [Section titled “Types”](#types) | Kotlin | Go | | ------------------------------- | -------------------------------------------------------------- | | `List<T>` | `[]T` | | `MutableList<T>` | `*[]T`, or a bare `[]T` for a local that nobody else can reach | | `Map<K, V>`, `MutableMap<K, V>` | `map[K]V` | | `Set<T>`, `MutableSet<T>` | `map[T]struct{}` | | `IntArray`, `Array<T>` | `[]int`, `[]T` | | `Iterable<T>` | the interface `rt.Iterable[T]` | A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe. ## Order of maps and sets [Section titled “Order of maps and sets”](#order-of-maps-and-sets) `Map` and `Set` do not remember insertion order. Two things are ordered: * **Printing** (`println(m)`, `"$m"`) lists entries by key: numbers by value, strings alphabetically. * **`keys.sorted()`** gives the keys as a sorted list. Everything that walks a map or set is unspecified and differs between runs: `for ((k, v) in m)`, `m.values`, `m.filter { }`, `groupBy { }`. A program that needs an order writes: 
+ **When a chain is fused.** Every lambda of the chain must be free of effects and unable to throw: local `val`s and one value made of reads of locals, parameters and properties, arithmetic (integer `/` and `%` only by a non-zero constant), comparisons, `==`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains` …). Kotlin runs `filter` on every element before `map` runs on any; with such lambdas one loop cannot be told apart from that. A lambda that calls one of your functions, prints, uses `!!`, `as`, indexing or `return@filter` keeps one loop per stage, so its effects happen in Kotlin’s order: 
+```kotlin
+val r = listOf("a", "b").filter { println("f $it"); true }.map { println("m $it"); it }
+// f a, f b, m a, m b
+```
+ Fused stages: `filter`, `filterNot`, `filterNotNull`, `filterIsInstance`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`. Terminals: `count`, `sum`, `sumOf`, `fold`, `reduce`, `any`, `all`, `none`, `first`, `firstOrNull`, `find`, `forEach`, `joinToString`, `toList`, `toSet`, `associate*`, `groupBy`. `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`, `withIndex` end a segment: the stages on either side are fused separately. The details are in the [dialect reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md) and [why the gate](/gokotlin/decisions/collections/#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure). ## Types [Section titled “Types”](#types) | Kotlin | Go | | ------------------------------- | -------------------------------------------------------------- | | `List<T>` | `[]T` | | `MutableList<T>` | `*[]T`, or a bare `[]T` for a local that nobody else can reach | | `Map<K, V>`, `MutableMap<K, V>` | `map[K]V` | | `Set<T>`, `MutableSet<T>` | `map[T]struct{}` | | `IntArray`, `Array<T>` | `[]int`, `[]T` | | `Iterable<T>` | the interface `rt.Iterable[T]` | A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe. ## Order of maps and sets [Section titled “Order of maps and sets”](#order-of-maps-and-sets) `Map` and `Set` do not remember insertion order. Two things are ordered: * **Printing** (`println(m)`, `"$m"`) lists entries by key: numbers by value, strings alphabetically. * **`keys.sorted()`** gives the keys as a sorted list. Everything that walks a map or set is unspecified and differs between runs: `for ((k, v) in m)`, `m.values`, `m.filter { }`, `groupBy { }`. A program that needs an order writes: 
 ```kotlin
 for (k in m.keys.sorted()) { println("$k ${m.getValue(k)}") }
 ```
