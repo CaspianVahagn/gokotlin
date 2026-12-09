@@ -5,8 +5,15 @@ import gokotlin.backend.GoktLowering
 import gokotlin.backend.TypeMapper
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.builders.declarations.IrValueParameterBuilder
+import org.jetbrains.kotlin.ir.builders.declarations.buildValueParameter
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -65,21 +72,18 @@ class CollectionChainFusion : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val lib = FusionLib.find(module) ?: return
         for (file in module.files) {
-            if (isLibrary(file)) continue
+            // the stdlib and the compiler-shipped extensions: their inline bodies stay as written (they are fused where a program calls them, if at all)
+            if (UserCode.isLibrary(file)) continue
             file.transformChildrenVoid(Rewriter(lib, ctx))
         }
     }
-
-    /** The stdlib and the compiler-shipped extensions: their inline bodies stay as written (they are fused where a program calls them, if at all). */
-    private fun isLibrary(file: IrFile): Boolean =
-        file.fileEntry.name.startsWith("<") || file.packageFqName.asString().let { it == "kotlin" || it.startsWith("kotlin.") || it == "gokotlin" || it.startsWith("gokotlin.") }
 }
 
 // ------------------------------------------------------------ the table
 
 internal enum class FusionKind(val terminal: Boolean, val filterLike: Boolean = false) {
     FILTER(false, true), FILTER_NOT(false, true), FILTER_NOT_NULL(false, true), FILTER_IS_INSTANCE(false, true), MAP(false), MAP_INDEXED(false),
-    MAP_NOT_NULL(false, true), TAKE(false), TAKE_WHILE(false, true), ON_EACH(false), TO_LIST(false),
+    MAP_NOT_NULL(false, true), TAKE(false), TAKE_WHILE(false, true), ON_EACH(false), TO_LIST(false), WITH_INDEX(false),
     COUNT(true), SUM(true), SUM_OF(true), FOLD(true), REDUCE(true), ANY(true), ALL(true), NONE(true), FIRST(true), FIRST_OR_NULL(true), FOR_EACH(true),
     JOIN(true), TO_SET(true), ASSOCIATE(true), ASSOCIATE_BY(true), ASSOCIATE_WITH(true), GROUP_BY(true),
 }
@@ -98,7 +102,7 @@ private val TABLE: List<Row> = listOf(
     Row("filterNotNull", FusionKind.FILTER_NOT_NULL, setOf(Recv.LIST, Recv.ARRAY), 0, 0), Row("filterIsInstance", FusionKind.FILTER_IS_INSTANCE, L, 0, 0),
     Row("map", FusionKind.MAP, LSP, 1, 1), Row("mapIndexed", FusionKind.MAP_INDEXED, L, 1, 2), Row("mapNotNull", FusionKind.MAP_NOT_NULL, L, 1, 1),
     Row("take", FusionKind.TAKE, L, 1, 0), Row("takeWhile", FusionKind.TAKE_WHILE, L, 1, 1), Row("onEach", FusionKind.ON_EACH, L, 1, 1),
-    Row("toList", FusionKind.TO_LIST, LSP, 0, 0),
+    Row("toList", FusionKind.TO_LIST, LSP, 0, 0), Row("withIndex", FusionKind.WITH_INDEX, L, 0, 0),
     Row("count", FusionKind.COUNT, L, 0, 0), Row("count", FusionKind.COUNT, L, 1, 1), Row("sum", FusionKind.SUM, setOf(Recv.LIST, Recv.PROGRESSION), 0, 0),
     Row("sumOf", FusionKind.SUM_OF, L, 1, 1), Row("fold", FusionKind.FOLD, L, 2, 2), Row("reduce", FusionKind.REDUCE, L, 1, 2),
     Row("any", FusionKind.ANY, L, 0, 0), Row("any", FusionKind.ANY, L, 1, 1), Row("none", FusionKind.NONE, L, 0, 0), Row("none", FusionKind.NONE, L, 1, 1),
@@ -110,6 +114,17 @@ private val TABLE: List<Row> = listOf(
 )
 
 private val IDENT = Regex("[A-Za-z][A-Za-z0-9_]*")
+
+private val INDEXED_ACCESSORS = setOf("<get-index>", "<get-value>", "component1", "component2")
+
+/** G1: the stages that hand the element of `withIndex()` on as it is (the next one reads it too). */
+private val PASSES_INDEXED = setOf(FusionKind.FILTER, FusionKind.FILTER_NOT, FusionKind.TAKE_WHILE, FusionKind.TAKE, FusionKind.ON_EACH, FusionKind.TO_LIST)
+
+/** G1: the calls that apply their lambda to the element of `withIndex()` as it comes ([Fusion.apply]); the others (`groupBy`, `reduce`, ...) make the IndexedValue first. */
+private val SPLIT_READERS = setOf(
+    FusionKind.FILTER, FusionKind.FILTER_NOT, FusionKind.TAKE_WHILE, FusionKind.MAP, FusionKind.MAP_NOT_NULL, FusionKind.COUNT, FusionKind.SUM_OF, FusionKind.ANY,
+    FusionKind.NONE, FusionKind.ALL, FusionKind.FIRST, FusionKind.FIRST_OR_NULL, FusionKind.FOR_EACH, FusionKind.JOIN, FusionKind.ASSOCIATE,
+)
 
 private val NUMBERS = setOf("kotlin.Int", "kotlin.Long", "kotlin.Double")
 
@@ -126,7 +141,7 @@ private class FusionLib(
     val fusedApply: IrSimpleFunctionSymbol, val fusedApply2: IrSimpleFunctionSymbol, val mutableListOf: IrSimpleFunctionSymbol, val mutableSetOf: IrSimpleFunctionSymbol,
     val mutableMapOf: IrSimpleFunctionSymbol, val ensureCapacity: IrSimpleFunctionSymbol, val mapSet: IrSimpleFunctionSymbol, val listWithAppended: IrSimpleFunctionSymbol,
     val getOrZero: IrSimpleFunctionSymbol, val panicEmpty: IrSimpleFunctionSymbol, val panicUnsupported: IrSimpleFunctionSymbol, val progressionCount: IrSimpleFunctionSymbol,
-    val minInt: IrSimpleFunctionSymbol, val maxInt: IrSimpleFunctionSymbol,
+    val minInt: IrSimpleFunctionSymbol, val maxInt: IrSimpleFunctionSymbol, val indexedValue: IrSimpleFunctionSymbol,
 ) {
     companion object {
         private val PACKAGES = setOf("kotlin.collections", "kotlin.ranges", "kotlin.math", "gokotlin.internal")
@@ -156,6 +171,7 @@ private class FusionLib(
                 one("kotlin.ranges.progressionCount") { regular(it).firstOrNull()?.type?.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.ranges.IntProgression" } ?: return null,
                 one("kotlin.math.min") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
                 one("kotlin.math.max") { regular(it).all { p -> p.type.classOrNull?.owner?.kotlinFqName?.asString() == "kotlin.Int" } } ?: return null,
+                one("gokotlin.internal.indexedValue") ?: return null,
             )
         }
     }
@@ -208,7 +224,8 @@ private fun gated(op: Op, ctx: GoktContext): Boolean {
     val elem = elementOf(op.receiver.type, op.recv, ctx) ?: return false
     fun mapKey(): IrType? = (op.call.type as? IrSimpleType)?.arguments?.firstOrNull()?.typeOrNull
     return when (op.kind) {
-        FusionKind.TAKE -> FusionGate.expression(op.args[0]!!)
+        // `take(0)` (or a negative constant) takes nothing: left to the stdlib, the loop would have nothing to do
+        FusionKind.TAKE -> FusionGate.expression(op.args[0]!!) && (op.args[0] as? IrConst)?.let { (it.value as? Int ?: 0) > 0 } != false
         FusionKind.FOLD -> FusionGate.expression(op.args[0]!!)
         FusionKind.JOIN -> op.args.take(3).all { it == null || FusionGate.expression(it) } && (op.lambda != null || FusionGate.plainText(elem))
         FusionKind.TO_SET, FusionKind.ASSOCIATE_WITH -> FusionGate.equalsSafe(elem)
@@ -228,14 +245,47 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
         try { return super.visitFunction(declaration) } finally { functions.removeAt(functions.size - 1) }
     }
 
-    // the default value of a parameter is copied to the calls by a later pass, and the initializers and `init` blocks of a class (a local one too) are
-    // no body of the enclosing function: no fused loop there, the chain stays the stdlib calls
+    // the default value of a parameter is copied to the calls by a later pass: no fused loop there, the chain stays the stdlib calls
     override fun visitValueParameter(declaration: IrValueParameter): IrStatement = declaration
 
+    /** The constructor that runs the property initializers and `init` blocks of the class being visited (G4), null when they stay unfused. */
+    private var initHost: IrConstructor? = null
+
+    // the initializers of a class are no body of the enclosing function; P-143 (G4): those of a plain class run in its constructor (ClassLowering), so a chain there is
+    // fused with the constructor as the function, its names unique among everything that ends up in it
     override fun visitClass(declaration: IrClass): IrStatement {
         val outer = ArrayList(functions)
+        val outerHost = initHost
         functions.clear()
-        try { return super.visitClass(declaration) } finally { functions.clear(); functions.addAll(outer) }
+        initHost = initializerHost(declaration)?.also { scopes[it] = FunctionNames.ofClass(declaration) }
+        try { return super.visitClass(declaration) } finally { functions.clear(); functions.addAll(outer); initHost = outerHost }
+    }
+
+    override fun visitAnonymousInitializer(declaration: IrAnonymousInitializer): IrStatement = hosted(declaration) { super.visitAnonymousInitializer(declaration) }
+
+    override fun visitField(declaration: IrField): IrStatement = hosted(declaration) { super.visitField(declaration) }
+
+    private fun hosted(d: IrDeclaration, visit: () -> IrStatement): IrStatement {
+        val host = initHost?.takeIf { d.parent === it.parent && functions.isEmpty() } ?: return visit()
+        functions += host
+        try { return visit() } finally { functions.removeAt(functions.size - 1) }
+    }
+
+    /**
+     * The one constructor of [c] that runs its initializers (the others delegate to it), when [c] is a class whose initializers ClassLowering makes constructor
+     * statements: not an object, companion, enum, interface or value class (their initializers are package variables or functions of their own), not local.
+     */
+    private fun initializerHost(c: IrClass): IrConstructor? {
+        if (c.kind != ClassKind.CLASS || c.isCompanion || c.isValue || (c.parent !is IrFile && c.parent !is IrClass)) return null
+        val runs = c.declarations.filterIsInstance<IrConstructor>().filter { ctor ->
+            var found = false
+            ctor.body?.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+                override fun visitInstanceInitializerCall(expression: IrInstanceInitializerCall) { found = true }
+            }, null)
+            found
+        }
+        return runs.singleOrNull()
     }
 
     override fun visitCall(expression: IrCall): IrExpression {
@@ -271,7 +321,8 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
         var source = x
         // the innermost call must loop over something ForLoopsLowering makes a Go loop of
         while (ops.isNotEmpty() && !loopable(ops[0], source)) { source = ops[0].call; ops.removeAt(0) }
-        if (ops.size < 2) return null
+        // P-143 (R4): a lone `find { }` / `firstOrNull { }` is the fused terminal's loop too (`first = it; break`), not the stdlib's `return` out of a labelled loop
+        if (ops.size < 2 && !(ops.size == 1 && ops[0].kind == FusionKind.FIRST_OR_NULL && ops[0].lambda != null)) return null
         if (ops.any { it.kind.terminal } && !ops.last().kind.terminal) return null
         return Plan(ops, source)
     }
@@ -289,17 +340,23 @@ private class Rewriter(private val lib: FusionLib, private val ctx: GoktContext)
 }
 
 /** The names declared in a function (with the lambdas and local functions in it), counted by name; the names this pass adds are counted too. */
-private class FunctionNames(root: IrFunction) {
+private class FunctionNames(roots: List<IrElement>) {
+    constructor(root: IrFunction) : this(listOf(root)) { root.parameters.forEach { add(it.name.asString()) } }
+
     val counts = HashMap<String, Int>()
 
     init {
-        root.acceptChildren(object : IrVisitorVoid() {
+        for (root in roots) root.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitVariable(declaration: IrVariable) { add(declaration.name.asString()); super.visitVariable(declaration) }
             override fun visitValueParameter(declaration: IrValueParameter) { add(declaration.name.asString()); super.visitValueParameter(declaration) }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) { add(declaration.name.asString()); super.visitSimpleFunction(declaration) }
         }, null)
-        root.parameters.forEach { add(it.name.asString()) }
+    }
+
+    companion object {
+        /** G4: everything ClassLowering puts into the constructors of [c]: the constructors, the property initializers and the `init` blocks. */
+        fun ofClass(c: IrClass): FunctionNames = FunctionNames(c.declarations.filter { it is IrConstructor || it is IrAnonymousInitializer || it is IrProperty })
     }
 
     fun add(n: String) { counts.merge(n, 1, Int::plus) }
@@ -319,6 +376,8 @@ private sealed class Value(val type: IrType) {
     class Var(val v: IrVariable, type: IrType = v.type) : Value(type)
     class Cast(val v: IrVariable, type: IrType) : Value(type)
     class Expr(val e: IrExpression) : Value(e.type) { var used = false }
+    /** G1: the element after `withIndex()`, kept apart: the counter [index] and the element [value]; `rt.IndexedValue{...}` only where a stage uses it as a whole. */
+    class Indexed(val index: IrVariable, val value: Var, type: IrType) : Value(type)
 }
 
 /** Builds the loop of one segment: [ops] inner to outer over [source]; [top] is the outermost call, which the result replaces. */
@@ -337,14 +396,45 @@ private class Fusion(
     private val avoid = HashSet<String>()
     private val lambdaParams = HashMap<String, Int>()
 
+    /** G1: the stages and terminal after a `withIndex()` that read its element only as `index` / `value` (or destructure it): they get the counter and the element. */
+    private val splits = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Op, Boolean>())
+
+    /** G1: the names a reader's destructuring `{ (i, x) -> }` gives the counter and the element of each `withIndex()`. */
+    private val indexNamesOf = java.util.IdentityHashMap<Op, Pair<String?, String?>>()
+
     init {
         val params = java.util.IdentityHashMap<IrValueSymbol, Boolean>()
         for (op in ops) op.fn?.parameters?.forEach { params[it.symbol] = true; lambdaParams.merge(it.name.asString(), 1, Int::plus) }
+        // the readers of each `withIndex()`: up to the first stage that makes a new element (a filter, take, ... passes it on)
+        for ((k, op) in ops.withIndex()) {
+            if (op.kind != FusionKind.WITH_INDEX) continue
+            var names: Pair<String?, String?> = null to null
+            for (reader in ops.drop(k + 1)) {
+                val f = reader.fn
+                if (f != null && reader.kind in SPLIT_READERS && f.parameters.size == 1 && splittable(f)) {
+                    splits += reader
+                    val n = indexNames(f)
+                    if (names.first == null && names.second == null) names = n
+                    // the destructured `i` and `x` become the lambda's parameters: they name the counter and the element
+                    for (d in destructuring(f)) { params[d.symbol] = true; lambdaParams.merge(d.name.asString(), 1, Int::plus) }
+                }
+                if (reader.kind !in PASSES_INDEXED) break
+            }
+            indexNamesOf[op] = names
+        }
+        // P-143 (I3): a `val` of a lambda that only names its parameter again (the parameter of the caller's lambda inlined into `filter { p(it) }` of an inline function) is
+        // that value: the inliner collapses it into the loop's variable, so its name is no other variable's
         for (op in ops) for (a in op.args) a?.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitGetValue(expression: IrGetValue) { if (!params.containsKey(expression.symbol)) avoid += expression.symbol.owner.name.asString() }
             override fun visitSetValue(expression: IrSetValue) { avoid += expression.symbol.owner.name.asString(); super.visitSetValue(expression) }
-            override fun visitVariable(declaration: IrVariable) { avoid += declaration.name.asString(); super.visitVariable(declaration) }
+            override fun visitVariable(declaration: IrVariable) {
+                val init = declaration.initializer
+                if (!declaration.isVar && init is IrGetValue && params.containsKey(init.symbol)) { params[declaration.symbol] = true; return }
+                if (params.containsKey(declaration.symbol)) return // G1: a destructured `i` / `x` of a split lambda
+                avoid += declaration.name.asString()
+                super.visitVariable(declaration)
+            }
         }, null)
         for (op in ops) op.args.forEach { if (it is IrGetValue) avoid += it.symbol.owner.name.asString() }
         // the locals of the inline functions the lambdas call (a whitelisted stdlib function written in Kotlin): the inliner may put them into the loop body
@@ -400,12 +490,13 @@ private class Fusion(
         is Value.Var -> get(value.v, at, value.type)
         is Value.Cast -> IrTypeOperatorCallImpl(at.startOffset, at.endOffset, value.type, IrTypeOperator.IMPLICIT_CAST, value.type, get(value.v, at))
         is Value.Expr -> { check(!value.used) { "a fused value read twice" }; value.used = true; value.e }
+        is Value.Indexed -> call(lib.indexedValue, value.type, at, listOf(value.value.type), get(value.index, at), read(value.value, at))
     }
 
     private fun variable(name: String, type: IrType, init: IrExpression?, at: IrElement, isVar: Boolean, origin: IrDeclarationOrigin = IrDeclarationOrigin.DEFINED): IrVariable {
         val v = buildVariable(fn, at.startOffset, at.endOffset, origin, Name.identifier(name), type, isVar = isVar)
         v.initializer = init
-        genericOuter[name]?.let { FusedLocals.markOuter(v, it) } ?: run { if (name in genericLoop) FusedLocals.markLoop(v) }
+        genericOuter[name]?.let { FusedLocals.markOuter(v, it) } ?: run { if (name in genericLoop) FusedLocals.markLoop(v) else FusedLocals.markNamed(v) }
         return v
     }
 
@@ -435,6 +526,14 @@ private class Fusion(
     }
 
     private fun brk(at: IrElement) = IrBreakImpl(at.startOffset, at.endOffset, b.nothingType, loop)
+
+    /** `a && c` in fir2ir's shape (`if (a) c else false`). */
+    private fun andAnd(a: IrExpression, c: IrExpression): IrExpression {
+        val w = IrWhenImpl(a.startOffset, c.endOffset, b.booleanType, IrStatementOrigin.ANDAND)
+        w.branches += IrBranchImpl(a.startOffset, a.endOffset, a, c)
+        w.branches += IrElseBranchImpl(a.startOffset, a.endOffset, bool(true, a), bool(false, a))
+        return w
+    }
 
     private fun set(v: IrVariable, value: IrExpression, at: IrElement, origin: IrStatementOrigin? = null) = IrSetValueImpl(at.startOffset, at.endOffset, b.unitType, v.symbol, value, origin)
 
@@ -498,9 +597,110 @@ private class Fusion(
         return f.parameters.getOrNull(index)?.name?.asString()
     }
 
+    private fun isIndexedAccess(c: IrCall, p: IrValueParameter): Boolean =
+        c.symbol.owner.name.asString() in INDEXED_ACCESSORS && (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.collections.IndexedValue" &&
+            (c.arguments.getOrNull(0) as? IrGetValue)?.symbol == p.symbol
+
+    /**
+     * When the one parameter of [lambda] is read only as `p.index` / `p.value` (or `component1()` / `component2()` of a destructuring), the lambda becomes one of two
+     * parameters, the index and the element, and those reads read them: true. Otherwise nothing changes and the caller makes the IndexedValue.
+     */
+    /** True when the one parameter of [f] is read only as `p.index` / `p.value` / `p.component1()` / `p.component2()`. */
+    private fun splittable(f: IrSimpleFunction): Boolean {
+        val p = f.parameters.singleOrNull() ?: return false
+        if (p.type.classOrNull?.owner?.kotlinFqName?.asString() != "kotlin.collections.IndexedValue") return false
+        var other = false
+        f.body?.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitCall(expression: IrCall) {
+                if (isIndexedAccess(expression, p)) expression.arguments.drop(1).forEach { it?.accept(this, null) } else super.visitCall(expression)
+            }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == p.symbol) other = true }
+        }, null)
+        return !other
+    }
+
+    /** The leading `val i = p.component1()` / `val x = p.component2()` of a destructuring lambda over an IndexedValue. */
+    private fun destructuring(f: IrSimpleFunction): List<IrVariable> {
+        val p = f.parameters.singleOrNull() ?: return emptyList()
+        val out = ArrayList<IrVariable>()
+        for (st in (f.body as? IrBlockBody)?.statements.orEmpty()) {
+            val d = st as? IrVariable ?: break
+            val c = d.initializer as? IrCall ?: break
+            if (d.isVar || !isIndexedAccess(c, p)) break
+            out += d
+        }
+        return out
+    }
+
+    /**
+     * The lambda of a reader in [splits] becomes one of two parameters, the index and the element: `p.index` / `p.component1()` read the first, `p.value` /
+     * `p.component2()` the second, and the destructured `val i` / `val x` are those parameters (so the inliner collapses them into the counter and the element).
+     */
+    private fun splitIndexed(lambda: IrFunctionExpression, ix: Value.Indexed) {
+        val f = lambda.function
+        val p = f.parameters.single()
+        val decls = destructuring(f)
+        fun isIndex(c: IrCall) = c.symbol.owner.name.asString().let { it == "<get-index>" || it == "component1" }
+        val iName = decls.firstOrNull { isIndex(it.initializer as IrCall) }?.name?.asString() ?: ix.index.name.asString()
+        val vName = decls.firstOrNull { !isIndex(it.initializer as IrCall) }?.name?.asString() ?: ix.value.v.name.asString()
+        val index = buildValueParameter(f, p.startOffset, p.endOffset, iName, b.intType)
+        val value = buildValueParameter(f, p.startOffset, p.endOffset, vName, ix.value.type)
+        val byDecl = java.util.IdentityHashMap<IrValueSymbol, IrValueParameter>()
+        for (d in decls) byDecl[d.symbol] = if (isIndex(d.initializer as IrCall)) index else value
+        (f.body as IrBlockBody).statements.removeAll { s -> decls.any { it === s } }
+        f.body?.transformChildrenVoid(object : IrElementTransformerVoid() {
+            override fun visitGetValue(expression: IrGetValue): IrExpression {
+                val target = byDecl[expression.symbol] ?: return expression
+                return IrGetValueImpl(expression.startOffset, expression.endOffset, target.type, target.symbol, null)
+            }
+            override fun visitCall(expression: IrCall): IrExpression {
+                expression.transformChildrenVoid(this)
+                if (!isIndexedAccess(expression, p)) return expression
+                val target = if (isIndex(expression)) index else value
+                return IrGetValueImpl(expression.startOffset, expression.endOffset, target.type, target.symbol, null)
+            }
+        })
+        f.parameters = listOf(index, value)
+        lambda.type = ctx.irBuiltIns.functionN(2).typeWith(b.intType, ix.value.type, f.returnType)
+    }
+
+    private fun buildValueParameter(f: IrSimpleFunction, s: Int, e: Int, name: String, type: IrType): IrValueParameter =
+        ctx.irBuiltIns.irFactory.buildValueParameter(IrValueParameterBuilder().also {
+            it.startOffset = s; it.endOffset = e; it.name = Name.identifier(name); it.type = type; it.kind = IrParameterKind.Regular
+        }, f)
+
+    /** The names a destructuring `{ (i, x) -> }` gives the index and the element (`val i = p.component1()` first in the body), null where it gives none. */
+    private fun indexNames(f: IrSimpleFunction): Pair<String?, String?> {
+        val p = f.parameters.singleOrNull() ?: return null to null
+        var index: String? = null
+        var value: String? = null
+        for (st in (f.body as? IrBlockBody)?.statements.orEmpty()) {
+            val d = st as? IrVariable ?: break
+            val c = d.initializer as? IrCall ?: break
+            if (!isIndexedAccess(c, p)) break
+            when (c.symbol.owner.name.asString()) { "component1" -> index = d.name.asString(); "component2" -> value = d.name.asString(); else -> break }
+        }
+        return index to value
+    }
+
+    /** True when the lambda [f] is `{ it }`: it returns its parameter, as it is. */
+    private fun returnsParameter(f: IrSimpleFunction): Boolean {
+        val ret = (f.body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn ?: return false
+        val p = f.parameters.singleOrNull() ?: return false
+        return ret.returnTargetSymbol == f.symbol && (ret.value as? IrGetValue)?.symbol == p.symbol && TypeMapper.map(p.type).let { it != null && it == TypeMapper.map(f.returnType) }
+    }
+
     /** The lambda of [op] applied to [args]: `fusedApply(x) { ... }`, inlined later with the parameters collapsed into the variables. */
     private fun apply(op: Op, args: List<Value>, out: MutableList<IrStatement>): IrExpression {
         val lambda = op.lambda!!
+        val indexed = args.singleOrNull() as? Value.Indexed
+        // G1: `{ it.index ... it.value }` / `{ (i, x) -> }` after `withIndex()` reads the counter and the element, no IndexedValue is made
+        if (indexed != null && op in splits) {
+            splitIndexed(lambda, indexed)
+            val r = lambda.function.returnType
+            return call(lib.fusedApply2, r, op.call, listOf(b.intType, indexed.value.type, r), get(indexed.index, op.call), read(indexed.value, op.call), lambda)
+        }
         val params = lambda.function.parameters
         val vars = args.mapIndexed { k, a -> asVar(a, params[k].name.asString(), out, op.call) }
         val r = lambda.function.returnType
@@ -522,6 +722,7 @@ private class Fusion(
         if (first.recv == Recv.PROGRESSION) spillRange(srcExpr as IrCall)
         else if (source !is IrGetValue && source !is IrConst && (readTwice || !FusionGate.expression(source))) {
             val t = kit.temp(fn, source)
+            FusedLocals.markTemp(t)
             pre += t
             srcExpr = get(t, source)
         }
@@ -533,18 +734,31 @@ private class Fusion(
         val argVals = java.util.IdentityHashMap<IrExpression, IrVariable?>()
         fun once(e: IrExpression): () -> IrExpression {
             if (e is IrConst || (e is IrGetValue)) return { e.deepCopyWithSymbols(fn) }
-            val t = argVals.getOrPut(e) { kit.temp(fn, e).also { pre += it } }!!
+            val t = argVals.getOrPut(e) { kit.temp(fn, e).also { FusedLocals.markTemp(it); pre += it } }!!
             return { get(t, e) }
         }
-        val takeN = stages.firstOrNull { it.kind == FusionKind.TAKE }?.let { once(it.args[0]!!) }
+        // every `take(n)` its own `n` (P-143: P-142 compared each against the first one's)
+        val takes = java.util.IdentityHashMap<Op, () -> IrExpression>()
+        for (op in stages) if (op.kind == FusionKind.TAKE) takes[op] = once(op.args[0]!!)
+        val takeN = stages.firstOrNull { it.kind == FusionKind.TAKE }?.let { takes.getValue(it) }
 
         val acc = prologue(elem, src = ::src, capacity = { capacity(::src, takeN) })
 
-        val loopVarName = loopName(if (first.kind == FusionKind.MAP_INDEXED) first.fn?.parameters?.getOrNull(1)?.name?.asString() else first.fn?.parameters?.firstOrNull()?.name?.asString(), "element")
+        val loopVarName = loopName(when (first.kind) {
+            FusionKind.MAP_INDEXED -> first.fn?.parameters?.getOrNull(1)?.name?.asString()
+            // `xs.withIndex().map { (i, x) -> }`: the element is `x`, else `value` (`it.value`)
+            FusionKind.WITH_INDEX -> indexNamesOf[first]?.second ?: "value"
+            else -> first.fn?.parameters?.firstOrNull()?.name?.asString()
+        }, "element")
         val loopVar = variable(loopVarName, elem, null, first.call, isVar = false, origin = IrDeclarationOrigin.FOR_LOOP_VARIABLE)
         val body = ArrayList<IrStatement>()
-        emit(0, Value.Var(loopVar), body, takeN, acc)
-        pre += forLoop(src(), srcType, loopVar, body, first.call)
+        emit(0, Value.Var(loopVar), body, takes, acc)
+        val forLoop = forLoop(src(), srcType, loopVar, body, first.call)
+        // R3: `take(n)` breaks right after its n-th element, so an `n` that is not a positive constant needs `n > 0` around the loop (`take(0)` takes nothing, nor does a
+        // negative `n` in the dialect, S2-09)
+        val guards = stages.filter { it.kind == FusionKind.TAKE && (it.args[0] as? IrConst)?.value.let { v -> v !is Int || v <= 0 } }
+            .map { op -> kit.cmp(Cmp.GT, takes.getValue(op)(), const(0, op.call), op.call)!! }
+        pre += if (guards.isEmpty()) forLoop else ifThen(guards.reduce { a, c -> andAnd(a, c) }, listOf(forLoop), first.call)
         val value = epilogue(acc)
         if (value != null) pre += value
         return IrBlockImpl(top.startOffset, top.endOffset, if (value != null) top.type else b.unitType, null, pre)
@@ -627,9 +841,13 @@ private class Fusion(
                 val v = decl(variable(outerName("first", generic = true), type, null, at, isVar = true))
                 Acc(v, decl(variable(outerName("found", generic = true), b.booleanType, bool(false, at), at, isVar = true)))
             }
-            FusionKind.FIRST_OR_NULL -> Acc(decl(variable(outerName("first", generic = true), type, nullConst(type, at), at, isVar = true)), null)
+            // R4: `var first *T`: the zero value of the Go type of a nullable class type is its `null` (a `T?` of a type parameter keeps `= null`)
+            FusionKind.FIRST_OR_NULL -> Acc(decl(variable(outerName("first", generic = true), type, if (type.isMarkedNullable() && type.classOrNull != null) null else nullConst(type, at), at, isVar = true)), null)
             FusionKind.FOR_EACH -> Acc(null, null)
             FusionKind.JOIN -> {
+                // G7: a separator that is no constant and no read is evaluated once, before the loop (it passed the gate: the order is free)
+                val sep0 = t.args[0]
+                if (sep0 != null && sep0 !is IrConst && sep0 !is IrGetValue) separator = decl(variable(outerName("separator", generic = true), sep0.type, sep0, at, isVar = false))
                 val prefix = t.args[1] ?: defaultArg(t, 1)
                 val r = decl(variable(outerName("result", generic = true), b.stringType, prefix, at, isVar = true))
                 // `joinToString("")`: no separator, so no flag for the first element
@@ -638,6 +856,9 @@ private class Fusion(
             else -> error("not a terminal: ${t.kind}")
         }
     }
+
+    /** The separator of `joinToString` in a local (G7), when it is not a constant or a read. */
+    private var separator: IrVariable? = null
 
     private fun noSeparator(t: Op): Boolean = (t.args[0] ?: defaultArg(t, 0)).let { it is IrConst && it.value == "" }
 
@@ -674,14 +895,14 @@ private class Fusion(
     }
 
     /** The statements of stage [i] and everything after it for one element [value], into [out]. */
-    private fun emit(i: Int, value: Value, out: MutableList<IrStatement>, takeN: (() -> IrExpression)?, acc: Acc) {
+    private fun emit(i: Int, value: Value, out: MutableList<IrStatement>, takes: Map<Op, () -> IrExpression>, acc: Acc) {
         if (i == stages.size) { step(value, out, acc); return }
         val op = stages[i]
         val at = op.call
-        fun rest(v: Value, into: MutableList<IrStatement>) = emit(i + 1, v, into, takeN, acc)
+        fun rest(v: Value, into: MutableList<IrStatement>) = emit(i + 1, v, into, takes, acc)
         when (op.kind) {
             FusionKind.FILTER, FusionKind.FILTER_NOT -> {
-                val v = asVar(value, op.fn!!.parameters[0].name.asString(), out, at)
+                val v = value as? Value.Indexed ?: asVar(value, op.fn!!.parameters[0].name.asString(), out, at)
                 val test = apply(op, listOf(v), out)
                 val then = ArrayList<IrStatement>()
                 rest(v, then)
@@ -710,7 +931,14 @@ private class Fusion(
                 rest(Value.Expr(apply(op, listOf(Value.Var(index), value), out)), out)
                 out += increment(index, at)
             }
-            FusionKind.MAP_NOT_NULL -> {
+            // R2: `mapNotNull { it }` is `filterNotNull()`: no copy of the element
+            FusionKind.MAP_NOT_NULL -> if (returnsParameter(op.fn!!)) {
+                val v = asVar(value, readerName(i + 1) ?: op.fn!!.parameters[0].name.asString(), out, at)
+                val then = ArrayList<IrStatement>()
+                val nonNull = v.type.makeNotNull()
+                rest(if (sameGo(v.type, nonNull)) Value.Var(v.v, nonNull) else Value.Cast(v.v, nonNull), then)
+                out += ifThen(not(isNull(get(v.v, at, v.type), at), at, IrStatementOrigin.EXCLEQ), then, at)
+            } else {
                 val f = op.fn!!
                 val r = f.returnType
                 val nonNull = r.makeNotNull()
@@ -721,18 +949,29 @@ private class Fusion(
                 rest(if (same) Value.Var(x, nonNull) else Value.Cast(x, nonNull), then)
                 out += ifThen(not(isNull(get(x, at), at), at, IrStatementOrigin.EXCLEQ), then, at)
             }
+            // R3: the element goes on, then `taken++; if taken == n { break }`: the loop ends with the n-th element, not at the (n+1)-th (`n > 0` is checked around the loop)
             FusionKind.TAKE -> {
                 val start = ops.first().call
                 val taken = variable(outerName("taken", generic = true), b.intType, const(0, start), start, isVar = true)
                 pre += taken
-                out += ifThen(kit.cmp(Cmp.GE, get(taken, at), takeN!!(), at)!!, listOf(brk(at)), at)
-                out += increment(taken, at)
                 rest(value, out)
+                out += increment(taken, at)
+                out += ifThen(call(b.eqeqSymbol, b.booleanType, at, emptyList(), get(taken, at), takes.getValue(op)(), origin = IrStatementOrigin.EQEQ), listOf(brk(at)), at)
             }
             FusionKind.TAKE_WHILE -> {
-                val v = asVar(value, op.fn!!.parameters[0].name.asString(), out, at)
+                val v = value as? Value.Indexed ?: asVar(value, op.fn!!.parameters[0].name.asString(), out, at)
                 out += ifThen(not(apply(op, listOf(v), out), at), listOf(brk(at)), at)
                 rest(v, out)
+            }
+            // G1: a counter of the elements that reach the stage (declared `val` like the index of `mapIndexed`), counted after the stages behind it
+            FusionKind.WITH_INDEX -> {
+                val start = ops.first().call
+                val (iName, vName) = indexNamesOf[op] ?: (null to null)
+                val index = variable(outerName(iName ?: "index"), b.intType, const(0, start), start, isVar = false)
+                pre += index
+                val v = asVar(value, vName ?: "value", out, at)
+                rest(Value.Indexed(index, v, (op.call.type as IrSimpleType).arguments[0].typeOrNull!!), out)
+                out += increment(index, at)
             }
             // a lambda that passed the gate has no effect: nothing to run
             FusionKind.ON_EACH, FusionKind.TO_LIST -> rest(value, out)
@@ -767,7 +1006,7 @@ private class Fusion(
             }
             FusionKind.ALL -> out += ifThen(not(apply(t, listOf(value), out), at), listOf(set(acc.main!!, bool(false, at), at), brk(at)), at)
             FusionKind.FIRST, FusionKind.FIRST_OR_NULL -> {
-                val v = if (t.lambda != null) asVar(value, t.fn!!.parameters[0].name.asString(), out, at) else value
+                val v = if (t.lambda != null && value !is Value.Indexed) asVar(value, t.fn!!.parameters[0].name.asString(), out, at) else value
                 val hit = ArrayList<IrStatement>()
                 hit += set(acc.main!!, read(v, at), at)
                 acc.flag?.let { hit += set(it, bool(true, at), at) }
@@ -776,9 +1015,9 @@ private class Fusion(
             }
             FusionKind.FOR_EACH -> out += coerce(apply(t, listOf(value), out))
             FusionKind.JOIN -> {
-                val sep = t.args[0] ?: defaultArg(t, 0)
+                val sep = separator?.let { get(it, at) } ?: (t.args[0] ?: defaultArg(t, 0)).deepCopyWithSymbols(fn)
                 if (acc.flag != null) {
-                    out += ifThen(not(get(acc.flag, at), at), listOf(set(acc.main!!, plus(get(acc.main, at), sep.deepCopyWithSymbols(fn), at), at, IrStatementOrigin.PLUSEQ)), at)
+                    out += ifThen(not(get(acc.flag, at), at), listOf(set(acc.main!!, plus(get(acc.main, at), sep, at), at, IrStatementOrigin.PLUSEQ)), at)
                     out += set(acc.flag, bool(false, at), at)
                 }
                 val text = if (t.lambda != null) apply(t, listOf(value), out) else read(value, at)
@@ -845,6 +1084,14 @@ internal object FusedLocals {
     fun markOuter(v: IrVariable, base: String) { kinds[v] = base }
     fun markLoop(v: IrVariable) { kinds[v] = "" }
     fun isFused(v: IrVariable): Boolean = kinds.containsKey(v)
+    private val named = java.util.Collections.synchronizedMap(java.util.WeakHashMap<IrVariable, Boolean>())
+    /** P-143 (I4): a variable named after the user's lambda parameter (`it`, `b`); in a chain inside an inlined `inline` function it keeps that name, not the one of `fusedApply`'s parameter. */
+    fun markNamed(v: IrVariable) { named[v] = true }
+    fun keepsName(v: IrVariable): Boolean = named.containsKey(v)
+    private val temps = java.util.Collections.synchronizedMap(java.util.WeakHashMap<IrVariable, Boolean>())
+    /** P-143 (R1): the temporary of a segment's source or of an argument (`n` of `take`): one whose value is an inlined call ending in a `val` of its own is that `val`. */
+    fun markTemp(v: IrVariable) { temps[v] = true }
+    fun isTemp(v: IrVariable): Boolean = temps.containsKey(v)
     fun isOuter(v: IrVariable): Boolean = !kinds[v].isNullOrEmpty()
     /** The name the pass started from (`result` for `result_1`): the inliner's naming numbers it again among the hoisted locals. */
     fun baseOf(v: IrVariable): String? = kinds[v]?.takeIf { it.isNotEmpty() }

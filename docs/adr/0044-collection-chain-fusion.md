@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (P-142). Replaces S2-04's "a chain runs one loop per stage, with no fusion" for the chains the gate admits.
+Accepted (P-142), amended by P-143 (see the end). Replaces S2-04's "a chain runs one loop per stage, with no fusion" for the chains the gate admits.
 
 ## Date
 
@@ -37,3 +37,23 @@ Kotlin's list operations are **eager**: `filter` runs on every element before `m
 - A terminal with effects (`forEach { println(it) }`) after two or more gated stages runs over the one list the fused stages build: one intermediate list instead of one per stage.
 - The bench (`tests/bench/collection_chains`, results in the P-142 completion note): terminals after stages allocate nothing (`filter.count`, `filter.sumOf`, `map.reduce`: 5x to 38x), early exits stop the stages (`map.firstOrNull`, `filter.take`), chains into a list are faster as well, `filter.map` included (numbers in the completion note; with the first capacity rule, growing from zero, it was 0.7x to 0.9x at large sizes, Q489). Compile time is unchanged (stress project of 480 chains: 7803 ms with the pass, 7887 ms without, medians of 9).
 - `filterIsInstance<T>()` and `onEach { }` of a list are new stdlib functions (the ticket's stages).
+
+## Amendment (P-143, 2026-12-09): inline functions, statements, `withIndex`, constructors
+
+**Decision: the program's own inline functions are inlined before the pass.** `Phases` runs `InlinePhase(userOnly = true)` (the IR inliner restricted to `inline` functions declared in user files, applied to user files), then `CollectionChainFusion`, then the full `InlinePhase` for the stdlib. Of the two ways the ticket offered (look through a user inline body from the gate with a per-run cache, or inline the user functions first), this one was chosen because:
+
+- **I3 needs it anyway.** In `inline fun <T, R> List<T>.selectThen(p: (T) -> Boolean, f: (T) -> R) = filter { p(it) }.map { f(it) }` the stage lambdas call the parameters `p` and `f`; whether the chain may be fused depends on the lambdas of each call. After the first round the chain is a copy per call site with those lambdas spliced in, and the pass fuses (or refuses) each copy on its own. A look-through gate would have to substitute arguments itself and still could not fuse the chain inside the callee.
+- **One judge.** The gate judges an inlined body as what it is after inlining: `INLINE_ARGS_CONTAINER` / `RETURNABLE_BLOCK` / `INLINED_BLOCK` with the argument temporaries as local `val`s. No second interpretation of a callee next to the inliner's own (default arguments, named arguments, extension and dispatch receivers, reified type parameters, inline getters are all already resolved by the inliner).
+- **Nothing else changes.** Chains of stdlib calls are still the nested calls the pass matches (the stdlib is not inlined in round one); every golden without a user inline function produced the same Go.
+
+**Why the gate stays sound.** Fusion is invisible when every fused lambda is effect-free and total (point 2). An inlined body is accepted only when it passes the same rules as a lambda written in place: its statements are local `val`s / `var`s of its own and statements that pass the gate, its value is the final `return` to its own block (any other `return`, a non-local `return` included, is refused), and calls inside it are judged as calls (a non-inline function, `println`, `!!`, `/` by a variable are refused as before). An inline function parameter call (`p(it)`) is no longer a call after round one: it is the caller's lambda, spliced in, and judged as such, so `selectThen({ println(it); true }, { it })` keeps two loops. Recursion cannot reach the pass: the frontend refuses a recursive inline function, and recursion through a non-inline function is a call. Nesting is limited to **three** inlined function blocks below a lambda (`INLINE_DEPTH`); deeper bodies are refused, so the gate's work per lambda stays bounded.
+
+**G2: statements and confined `var`s.** A lambda (or an inlined body) may contain `if` / `when` statements, increments and assignments, as long as every variable assigned is declared inside it (`own`) and every part passes the gate; a `lateinit` var is refused. An assignment to an outer `var` is still refused (it is an effect that the order of loops could expose).
+
+**G1: `withIndex()` is a stage.** It keeps a counter of the elements that reach it (`index := 0` before the loop, `index++` after the rest of the stages for the element). The readers of its `IndexedValue` that only take `index` / `value` apart (destructuring or the properties) get the counter and the element as two parameters (`fusedApply2`), so no `IndexedValue` is made; where the `IndexedValue` itself is the result (`withIndex().filter { }` into a list, `first { }`) it is built once per element that reaches that point, `rt.IndexedValue[T]{Index: i, Value: x}`.
+
+**G4: constructors.** Initializers of class properties and `init` blocks of a class with one constructor are fused with the constructor as the function that declares the loop's locals (they run there, `ClassLowering` moves them). Top-level property initializers and default values of parameters stay unfused (no function body; a default value is copied into each call).
+
+**Readability (R1 to R4, I4).** After a barrier the next loop ranges over the barrier's list (no `_t1 := result_1`); `mapNotNull { it }` is a nil check without a copy; `take(n)` breaks right after the n-th element (`taken++; if taken == n { break }`), the loop wrapped in `if n > 0 { }` for a non-constant `n` so `take(0)` and negative `n` do not iterate; a single `find { }` / `firstOrNull { }` is the terminal's `var first *T; for ... { first = it; break }`; the loop variable of a chain inside an inline function keeps the lambda's parameter name.
+
+**Compile time.** The extra inliner round walks user files only, inlines only user inline functions and is skipped when no user file declares one: the bench `stress` project (480 chains) builds within noise of the previous compiler (7937 ms against 7846 ms at commit 8c24d7b, medians of 16 alternating runs; numbers in the P-143 completion note).

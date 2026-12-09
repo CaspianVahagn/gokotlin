@@ -1,6 +1,9 @@
 package gokotlin.driver
 
+import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktDiagnostics
 import gokotlin.backend.lower.FusionGate
+import gokotlin.backend.lower.InlinePhase
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.FrontendResult
@@ -23,7 +26,9 @@ import java.nio.file.Path
 
 /**
  * P-142: the effect gate of the collection chain fusion ([FusionGate]) on the IR of real lambdas (before any lowering), one function per construct of the
- * ticket's scope: `ok_*` must pass, `no_*` must be refused. Plus the Go of a fused and an unfused chain through the whole compiler.
+ * ticket's scope: `ok_*` must pass, `no_*` must be refused. Plus the Go of a fused and an unfused chain through the whole compiler. P-143: the lambdas are judged as the pass
+ * sees them, after the first round of the inliner (the program's `inline` functions inlined: I1, I2, the depth limit, a parameter call with its argument lambda),
+ * and with statements and confined `var`s (G2).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CollectionChainFusionTest {
@@ -36,7 +41,9 @@ class CollectionChainFusionTest {
 
         class Book(val title: String, val pages: Int, var count: Int, val subtitle: String?, val any: Any, val tags: List<String>, val price: Double, val owner: Owner, val at: Point) {
             val big: Boolean get() = pages > 300
+            val heavy: Boolean inline get() = pages > 900
             lateinit var late: String
+            inline fun isLong(): Boolean = pages > 300
         }
         class Owner(val name: String) {
             override fun equals(other: Any?): Boolean = other is Owner && other.name == name
@@ -48,6 +55,28 @@ class CollectionChainFusionTest {
         enum class Level { LOW, HIGH }
         fun check(b: Book): Boolean = b.pages > 0
         fun five(): Int = 5
+        var hits = 0
+
+        inline fun longBook(b: Book): Boolean = b.pages > 300
+        inline fun Book.thin(): Boolean = pages < 100
+        val Book.thick: Boolean inline get() = pages > 500
+        inline fun score(b: Book, k: Int = 2): Int { val p = b.pages; val q = p * k; return q + 1 }
+        inline fun level1(b: Book): Boolean = level2(b)
+        inline fun level2(b: Book): Boolean = level3(b)
+        inline fun level3(b: Book): Boolean = b.pages > 1
+        inline fun deep1(b: Book): Boolean = deep2(b)
+        inline fun deep2(b: Book): Boolean = deep3(b)
+        inline fun deep3(b: Book): Boolean = deep4(b)
+        inline fun deep4(b: Book): Boolean = b.pages > 1
+        inline fun <T : Comparable<T>> atLeast(x: T, min: T): Boolean = x >= min
+        inline fun loud(b: Book): Boolean { println(b.title); return b.pages > 0 }
+        inline fun viaCheck(b: Book): Boolean = check(b)
+        inline fun counted(b: Book): Boolean { hits++; return b.pages > 0 }
+        inline fun firstChar(b: Book): Char = b.subtitle!![0]
+        fun again(b: Book, n: Int): Boolean = if (n == 0) b.pages > 0 else rec(b, n - 1)
+        inline fun rec(b: Book, n: Int): Boolean = again(b, n)
+        inline fun test(b: Book, p: (Book) -> Boolean): Boolean = p(b)
+        inline fun early(b: Book): Boolean { if (b.pages < 0) return false; return b.pages > 3 }
 
         fun ok_localRead(xs: List<Book>): List<Book> { val k = 3; return xs.filter { it.pages > k } }
         fun ok_paramRead(xs: List<Book>, k: Int): List<Book> = xs.filter { it.pages > k }
@@ -73,6 +102,19 @@ class CollectionChainFusionTest {
         fun ok_intByDouble(xs: List<Book>): List<Book> = xs.filter { it.pages / 2.0 > 1.0 }
         fun ok_enumAndConstants(xs: List<Book>): List<Book> = xs.filter { Level.LOW.ordinal < it.pages && 'a' < 'b' }
         fun ok_emptyUnitLambda(xs: List<Book>): List<Book> = xs.onEach { }
+        fun ok_ifStatement(xs: List<Book>): List<Book> = xs.filter { var n = it.pages; if (it.count > 2) n *= 2; n > 500 }
+        fun ok_whenStatementAndIncrement(xs: List<Book>): List<Book> = xs.filter { var s = 0; when { it.pages > 400 -> s += 2; it.pages > 200 -> s++ }; s > 0 }
+        fun ok_localVar(xs: List<Book>): List<Book> = xs.filter { var t = it.pages; t > 0 }
+        fun ok_valueStatement(xs: List<Book>): List<Book> = xs.filter { it.pages; true }
+        fun ok_inlineFunction(xs: List<Book>): List<Book> = xs.filter { longBook(it) }
+        fun ok_inlineExtension(xs: List<Book>): List<Book> = xs.filter { it.thin() }
+        fun ok_inlineMember(xs: List<Book>): List<Book> = xs.filter { it.isLong() }
+        fun ok_inlineGetter(xs: List<Book>): List<Book> = xs.filter { it.thick }
+        fun ok_inlineMemberGetter(xs: List<Book>): List<Book> = xs.filter { it.heavy }
+        fun ok_inlineLocalValsAndDefault(xs: List<Book>): List<Book> = xs.filter { score(it) > 3 && score(k = 3, b = it) > 4 }
+        fun ok_inlineThreeLevels(xs: List<Book>): List<Book> = xs.filter { level1(it) }
+        fun ok_inlineGeneric(xs: List<Book>): List<Book> = xs.filter { atLeast(it.pages, 10) && atLeast(it.title, "K") }
+        fun ok_inlineParameterCall(xs: List<Book>): List<Book> = xs.filter { test(it) { b -> b.pages > 1 } }
         fun no_printingUnitLambda(xs: List<Book>): List<Book> = xs.onEach { println(it) }
 
         fun no_userCall(xs: List<Book>): List<Book> = xs.filter { check(it) }
@@ -88,8 +130,6 @@ class CollectionChainFusionTest {
         fun no_assignment(xs: List<Book>): List<Book> { var n = 0; return xs.filter { n++ > 0 } }
         fun no_labelledReturn(xs: List<Book>): List<Book> = xs.filter { if (it.pages > 3) return@filter true; false }
         fun no_nonLocalReturn(xs: List<Book>): List<Book> { xs.filter { if (it.pages < 0) return emptyList(); true }; return xs }
-        fun no_twoStatements(xs: List<Book>): List<Book> = xs.filter { it.pages; true }
-        fun no_localVar(xs: List<Book>): List<Book> = xs.filter { var t = it.pages; t > 0 }
         fun no_objectRead(xs: List<Book>): List<Book> = xs.filter { it.pages > Config.limit }
         fun no_customGetter(xs: List<Book>): List<Book> = xs.filter { it.big }
         fun no_lateinit(xs: List<Book>): List<Book> = xs.filter { it.late.isEmpty() }
@@ -98,6 +138,16 @@ class CollectionChainFusionTest {
         fun no_templateOfClass(xs: List<Book>): List<Book> = xs.filter { "${'$'}{it.owner}".isEmpty() }
         fun no_nestedLambda(xs: List<Book>): List<Book> = xs.filter { it.tags.any { t -> t.isEmpty() } }
         fun no_containsWithUserEquals(xs: List<Book>, os: List<Owner>): List<Book> = xs.filter { it.owner in os }
+        fun no_outerVarInIf(xs: List<Book>): List<Book> { var n = 0; return xs.filter { if (it.pages > 3) n = 1; true } }
+        fun no_inlineFourLevels(xs: List<Book>): List<Book> = xs.filter { deep1(it) }
+        fun no_inlineEffect(xs: List<Book>): List<Book> = xs.filter { loud(it) }
+        fun no_inlineNonInlineCall(xs: List<Book>): List<Book> = xs.filter { viaCheck(it) }
+        fun no_inlineWritesOuter(xs: List<Book>): List<Book> = xs.filter { counted(it) }
+        fun no_inlineThrows(xs: List<Book>): List<Book> = xs.filter { firstChar(it) == 'a' }
+        fun no_inlineRecursive(xs: List<Book>): List<Book> = xs.filter { rec(it, 2) }
+        fun no_inlineEarlyReturn(xs: List<Book>): List<Book> = xs.filter { early(it) }
+        fun no_inlineParameterCallWithEffect(xs: List<Book>): List<Book> = xs.filter { test(it) { b -> println(b.title); true } }
+        fun no_inlineOfCustomGetter(xs: List<Book>): List<Book> = xs.filter { longBook(it) && it.big }
 
         fun ok_takeArgument(xs: List<Book>, k: Int): List<Book> = xs.take(k + 1)
         fun no_takeArgument(xs: List<Book>): List<Book> = xs.take(five())
@@ -112,7 +162,9 @@ class CollectionChainFusionTest {
         Files.writeString(src, source)
         val fe = FrontendBridge.analyze(listOf(src), FrontendOptions(root = repo, stubSources = bindings.stubsFor("fusion_gate", listOf(src))))
         assertTrue(fe is FrontendResult.Success, fe.toString())
-        for (file in (fe as FrontendResult.Success).userFiles) for (fn in file.declarations.filterIsInstance<IrSimpleFunction>()) {
+        // P-143: the gate runs after the first round of the inliner, which inlines the program's own `inline` functions (I1-I3)
+        InlinePhase(userOnly = true).lower((fe as FrontendResult.Success).irModule, GoktContext(fe.irBuiltIns, GoktDiagnostics()))
+        for (file in fe.userFiles) for (fn in file.declarations.filterIsInstance<IrSimpleFunction>()) {
             val name = fn.name.asString()
             if (!name.startsWith("ok_") && !name.startsWith("no_")) continue
             fn.body!!.acceptChildren(object : IrVisitorVoid() {
@@ -140,6 +192,14 @@ class CollectionChainFusionTest {
         val no = lambdas.filterKeys { it.startsWith("no_") }
         assertEquals(source.lines().count { it.startsWith("fun no_") && ("filter" in it || "onEach" in it) }, no.size, no.keys.toString())
         for ((name, l) in no) assertNotNull(FusionGate.lambdaRefusal(l.function), name)
+    }
+
+    @Test
+    fun `an inline body is judged as inlined, to a depth of three`() {
+        assertTrue(FusionGate.lambdaRefusal(lambdas.getValue("no_inlineFourLevels").function)!!.contains("deeper than 3"))
+        assertTrue(FusionGate.lambdaRefusal(lambdas.getValue("no_inlineEffect").function)!!.contains("println"))
+        assertTrue(FusionGate.lambdaRefusal(lambdas.getValue("no_inlineOfCustomGetter").function)!!.contains("custom getter"))
+        assertTrue(FusionGate.lambdaRefusal(lambdas.getValue("no_outerVarInIf").function)!!.contains("does not declare"))
     }
 
     @Test

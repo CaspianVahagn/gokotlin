@@ -383,7 +383,17 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrSetValue -> { s.value = value(s.value, out); out += s }
             is IrSetField -> { s.value = value(s.value, out); out += s }
             // a return of a `Nothing` value (`fun f(): Int = TODO()`) is unreachable: the value is a statement, the return is dropped
-            is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out) else { s.value = value(s.value, out); out += s }
+            is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out) else {
+                s.value = value(s.value, out)
+                // P-143 (B1): `fun f(xs: List<Int>) = xs.forEach { println(it) }`: what is left of the inlined call is a block (the inliner's argument container) or the
+                // loop of type Unit; it is a statement of the function, as in the block body `{ xs.forEach { } }`, and the return keeps no value
+                val v = s.value
+                if ((v is IrContainerExpression || v is IrLoop) && v.type.isUnit() && (s.returnTargetSymbol.owner as? IrSimpleFunction)?.returnType?.isUnit() == true) {
+                    statement(v, out)
+                    s.value = unitValue(v)
+                }
+                out += s
+            }
             is IrThrow -> { s.value = value(s.value, out); out += s }
             is IrTypeOperatorCall ->
                 if (s.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT) statement(s.argument, out)
@@ -431,6 +441,9 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         if (r.name.asString().startsWith("_t") || r.name.asString().startsWith("<") || v.name.asString().startsWith("_t") || v.name.asString().startsWith("<")) return
         // [r] is one of the locals that this initializer hoisted (not a variable of the user), and the declaration of [v] is its only reader: the name was claimed against the user's variables
         if (!sameGoType(r.type, v.type)) return
+        // P-143: a value of a fused loop (named after the next lambda's parameter, `it_1`) that is the user's local of the lambda before it (`var score = 0; ...; score`)
+        // takes that local's name: the local is the value, nothing writes it after the lambda (the gate admits no closures)
+        if (FusedLocals.keepsName(v) && !FusedLocals.isFused(r) && !TypeMapper.isMutableList(r.type)) { v.name = r.name; return }
         HoistedNames.renamed(r, r.name)
         r.name = v.name
     }

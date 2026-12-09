@@ -14,40 +14,42 @@ func main() {
 //line with_index_map.kt:1:1
 	defer rt.Uncaught()
 	xs := []string{"a", "b", "c"}
-	_t1 := rt.WithIndex(xs)
+	result := make([]string, 0, len(xs))
+//line with_index_map.kt:3:16
+	index := 0
+//line with_index_map.kt:3:16
+	for _, value := range xs {
 //line with_index_map.kt:3:28
-	result := make([]string, 0, len(_t1))
-//line with_index_map.kt:3:28
-	for _, it := range _t1 {
-//line with_index_map.kt:3:28
-		result = append(result, strconv.Itoa(it.Index)+it.Value)
+		result = append(result, strconv.Itoa(index)+value)
+//line with_index_map.kt:3:16
+		index++
 	}
 //line with_index_map.kt:3:5
 	fmt.Println(rt.ToString(result))
-	_t2 := rt.WithIndex(xs)
+	result_1 := make([]string, 0, len(xs))
+//line with_index_map.kt:4:16
+	i := 0
+//line with_index_map.kt:4:16
+	for _, x := range xs {
 //line with_index_map.kt:4:28
-	result_1 := make([]string, 0, len(_t2))
-//line with_index_map.kt:4:28
-	for _, _t3 := range _t2 {
-//line with_index_map.kt:4:35
-		i_1 := _t3.Index
-//line with_index_map.kt:4:38
-		x_1 := _t3.Value
-//line with_index_map.kt:4:28
-		result_1 = append(result_1, x_1+strconv.Itoa(i_1))
+		result_1 = append(result_1, x+strconv.Itoa(i))
+//line with_index_map.kt:4:16
+		i++
 	}
 //line with_index_map.kt:4:5
 	fmt.Println(rt.ToString(result_1))
-	_t4 := rt.WithIndex(xs)
+	result_2 := make([]string, 0, len(xs))
+//line with_index_map.kt:5:16
+	index_1 := 0
+//line with_index_map.kt:5:16
+	for _, value := range xs {
 //line with_index_map.kt:5:28
-	result_2 := make([]string, 0, len(_t4))
-//line with_index_map.kt:5:28
-	for _, it := range _t4 {
-//line with_index_map.kt:5:28
-		if it.Index > 0 {
+		if index_1 > 0 {
 //line with_index_map.kt:5:52
-			result_2 = append(result_2, it.Value)
+			result_2 = append(result_2, value)
 		}
+//line with_index_map.kt:5:16
+		index_1++
 	}
 //line with_index_map.kt:5:5
 	fmt.Println(rt.ToString(result_2))

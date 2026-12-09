@@ -36,3 +36,7 @@ public inline fun <T, R> fusedApply(value: T, block: (T) -> R): R = block(value)
 
 /** P-142: as [fusedApply] for a lambda of two parameters (`mapIndexed`, `fold`, `reduce`). */
 public inline fun <A, B, R> fusedApply2(first: A, second: B, block: (A, B) -> R): R = block(first, second)
+
+/** P-143: the element of a fused `withIndex()` stage that a later stage uses as a whole (`rt.IndexedValue[T]{Index: i, Value: x}`, the Go struct value of [IndexedValue]). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.IndexedValue[\$T0]{Index: \$0, Value: \$1}")
+public fun <T> indexedValue(index: Int, value: T): IndexedValue<T>

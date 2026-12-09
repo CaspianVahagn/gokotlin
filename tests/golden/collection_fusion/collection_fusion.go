@@ -299,18 +299,21 @@ func FirstLong(books []*Book, n int) []string {
 //line collection_fusion.kt:24:64
 	taken := 0
 //line collection_fusion.kt:24:64
-	for _, it := range books {
+	if n > 0 {
 //line collection_fusion.kt:24:64
-		if it.Pages > 100 {
-//line collection_fusion.kt:24:90
-			if taken >= n {
-//line collection_fusion.kt:24:90
-				break
-			}
-//line collection_fusion.kt:24:90
-			taken++
+		for _, it := range books {
+//line collection_fusion.kt:24:64
+			if it.Pages > 100 {
 //line collection_fusion.kt:24:98
-			result = append(result, it.Title)
+				result = append(result, it.Title)
+//line collection_fusion.kt:24:90
+				taken++
+//line collection_fusion.kt:24:90
+				if taken == n {
+//line collection_fusion.kt:24:90
+					break
+				}
+			}
 		}
 	}
 //line collection_fusion.kt:24:114
@@ -631,7 +634,7 @@ func Reduced(books []*Book) int {
 //line collection_fusion.kt:44:1
 func FirstBig(xs []int) *int {
 //line collection_fusion.kt:44:40
-	var first *int = nil
+	var first *int
 //line collection_fusion.kt:44:40
 	for _, it := range xs {
 //line collection_fusion.kt:44:55
@@ -651,7 +654,7 @@ func FirstBig(xs []int) *int {
 //line collection_fusion.kt:45:1
 func Found(books []*Book) *Book {
 //line collection_fusion.kt:45:45
-	var first *Book = nil
+	var first *Book
 //line collection_fusion.kt:45:45
 	for _, it := range books {
 //line collection_fusion.kt:45:45
@@ -672,7 +675,7 @@ func Found(books []*Book) *Book {
 //line collection_fusion.kt:46:1
 func FirstOfNone(xs []int) *int {
 //line collection_fusion.kt:46:43
-	var first *int = nil
+	var first *int
 //line collection_fusion.kt:46:43
 	for _, it := range xs {
 //line collection_fusion.kt:46:43
@@ -1049,9 +1052,507 @@ func Scaled(xs []int) []int {
 	return result
 }
 
-//line collection_fusion.kt:91:1
+//line collection_fusion.kt:92:1
+func Indexed1(xs []string) []string {
+//line collection_fusion.kt:92:51
+	result := make([]string, 0, len(xs))
+//line collection_fusion.kt:92:51
+	index := 0
+//line collection_fusion.kt:92:51
+	for _, value := range xs {
+//line collection_fusion.kt:92:63
+		result = append(result, strconv.Itoa(index)+value)
+//line collection_fusion.kt:92:51
+		index++
+	}
+//line collection_fusion.kt:92:101
+	return result
+}
+
+//line collection_fusion.kt:93:1
+func Indexed2(xs []string) []string {
+//line collection_fusion.kt:93:51
+	result := make([]string, 0, len(xs))
+//line collection_fusion.kt:93:51
+	i := 0
+//line collection_fusion.kt:93:51
+	for _, it := range xs {
+//line collection_fusion.kt:93:51
+		if it != "b" {
+//line collection_fusion.kt:93:84
+			result = append(result, strconv.Itoa(i)+it)
+//line collection_fusion.kt:93:72
+			i++
+		}
+	}
+//line collection_fusion.kt:93:108
+	return result
+}
+
+//line collection_fusion.kt:94:1
+func Indexed3(xs []string) []rt.IndexedValue[string] {
+//line collection_fusion.kt:94:65
+	result := make([]rt.IndexedValue[string], 0, len(xs))
+//line collection_fusion.kt:94:65
+	index := 0
+//line collection_fusion.kt:94:65
+	for _, it := range xs {
+//line collection_fusion.kt:94:65
+		if it != "b" {
+//line collection_fusion.kt:94:98
+			if index%2 == 0 {
+//line collection_fusion.kt:94:98
+				result = append(result, rt.IndexedValue[string]{Index: index, Value: it})
+			}
+//line collection_fusion.kt:94:86
+			index++
+		}
+	}
+//line collection_fusion.kt:94:126
+	return result
+}
+
+//line collection_fusion.kt:95:1
+func Indexed4(xs []int) int {
+//line collection_fusion.kt:95:39
+	total := 0
+//line collection_fusion.kt:95:39
+	i := 0
+//line collection_fusion.kt:95:39
+	for _, it := range xs {
+//line collection_fusion.kt:95:39
+		if it > 1 {
+//line collection_fusion.kt:95:69
+			total += i * it
+//line collection_fusion.kt:95:57
+			i++
+		}
+	}
+//line collection_fusion.kt:95:94
+	return total
+}
+
+//line collection_fusion.kt:96:1
+func Indexed5(xs []string) rt.IndexedValue[string] {
+//line collection_fusion.kt:96:59
+	var first rt.IndexedValue[string]
+//line collection_fusion.kt:96:59
+	found := false
+//line collection_fusion.kt:96:59
+	index := 0
+//line collection_fusion.kt:96:59
+	for _, value := range xs {
+//line collection_fusion.kt:96:71
+		if len(value) > 1 {
+//line collection_fusion.kt:96:71
+			first = rt.IndexedValue[string]{Index: index, Value: value}
+//line collection_fusion.kt:96:71
+			found = true
+//line collection_fusion.kt:96:71
+			break
+		}
+//line collection_fusion.kt:96:59
+		index++
+	}
+//line collection_fusion.kt:96:71
+	if !found {
+//line collection_fusion.kt:96:71
+		panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
+	}
+//line collection_fusion.kt:96:100
+	return first
+}
+
+//line collection_fusion.kt:97:1
+func Indexed6(xs []string) []string {
+//line collection_fusion.kt:97:51
+	result := make([]string, 0, min(2, len(xs)))
+//line collection_fusion.kt:97:51
+	i := 0
+//line collection_fusion.kt:97:51
+	taken := 0
+//line collection_fusion.kt:97:51
+	for _, x := range xs {
+//line collection_fusion.kt:97:71
+		result = append(result, strconv.Itoa(i)+x)
+//line collection_fusion.kt:97:63
+		taken++
+//line collection_fusion.kt:97:63
+		if taken == 2 {
+//line collection_fusion.kt:97:63
+			break
+		}
+//line collection_fusion.kt:97:51
+		i++
+	}
+//line collection_fusion.kt:97:95
+	return result
+}
+
+//line collection_fusion.kt:98:1
+func Indexed7(xs []string) []string {
+//line collection_fusion.kt:98:51
+	result := make([]string, 0, len(xs))
+//line collection_fusion.kt:98:51
+	index := 0
+//line collection_fusion.kt:98:51
+	k := 0
+//line collection_fusion.kt:98:51
+	for _, value := range xs {
+//line collection_fusion.kt:98:63
+		iv := rt.IndexedValue[string]{Index: index, Value: value}
+//line collection_fusion.kt:98:63
+		result = append(result, strconv.Itoa(k)+strconv.Itoa(iv.Index)+iv.Value)
+//line collection_fusion.kt:98:63
+		k++
+//line collection_fusion.kt:98:51
+		index++
+	}
+//line collection_fusion.kt:98:113
+	return result
+}
+
+//line collection_fusion.kt:101:1
+func DoubledOld(books []*Book) []string {
+//line collection_fusion.kt:101:57
+	result := make([]string, 0, len(books))
+//line collection_fusion.kt:101:57
+	for _, it := range books {
+		n := it.Pages
+		if it.Year < 2000 {
+//line collection_fusion.kt:103:25
+			n = n * 2
+		}
+//line collection_fusion.kt:101:57
+		if n > 500 {
+//line collection_fusion.kt:105:3
+			result = append(result, it.Title)
+		}
+	}
+//line collection_fusion.kt:105:19
+	return result
+}
+
+//line collection_fusion.kt:106:1
+func Scores(books []*Book) []int {
+//line collection_fusion.kt:106:50
+	result := make([]int, 0, len(books))
+//line collection_fusion.kt:106:50
+	for _, it := range books {
+		score := 0
+//line collection_fusion.kt:109:9
+		if it.Pages > 400 {
+//line collection_fusion.kt:109:27
+			score += 2
+		} else if it.Pages > 200 {
+//line collection_fusion.kt:110:27
+			score += 1
+		}
+		if it.Year > 2010 {
+//line collection_fusion.kt:112:27
+			score++
+		}
+		if score > 0 {
+//line collection_fusion.kt:114:3
+			result = append(result, score)
+		}
+	}
+//line collection_fusion.kt:114:20
+	return result
+}
+
+type Library struct {
+	Books      []*Book
+	LongTitles []string
+	Recent     int
+	Pages      int
+}
+
+//line collection_fusion.kt:117:14
+func NewLibrary(books []*Book) *Library {
+//line collection_fusion.kt:117:14
+	l := &Library{Books: books}
+	_t1 := l.Books
+//line collection_fusion.kt:118:28
+	result := &[]string{}
+//line collection_fusion.kt:118:28
+	*result = slices.Grow(*result, len(_t1))
+//line collection_fusion.kt:118:28
+	for _, it := range _t1 {
+//line collection_fusion.kt:118:28
+		if it.Pages > 300 {
+//line collection_fusion.kt:118:54
+			*result = append(*result, it.Title)
+		}
+	}
+//line collection_fusion.kt:118:5
+	l.LongTitles = *result
+	l.Recent = 0
+//line collection_fusion.kt:121:24
+	count := 0
+//line collection_fusion.kt:121:24
+	for _, it := range l.Books {
+//line collection_fusion.kt:121:24
+		if it.Year > 1990 {
+//line collection_fusion.kt:121:50
+			count++
+		}
+	}
+//line collection_fusion.kt:121:9
+	l.Recent = count
+//line collection_fusion.kt:123:23
+	total := 0
+//line collection_fusion.kt:123:23
+	for _, it := range l.Books {
+//line collection_fusion.kt:123:40
+		total += it.Pages
+	}
+//line collection_fusion.kt:123:5
+	l.Pages = total
+//line collection_fusion.kt:117:14
+	return l
+}
+
+//line collection_fusion.kt:127:1
+func JoinedWith(books []*Book, sep string) string {
+	separator := sep + sep
+//line collection_fusion.kt:128:11
+	result := "<" + sep
+//line collection_fusion.kt:128:11
+	first := true
+//line collection_fusion.kt:128:11
+	for _, it := range books {
+//line collection_fusion.kt:128:11
+		if it.Pages > 100 {
+//line collection_fusion.kt:128:37
+			if !first {
+//line collection_fusion.kt:128:37
+				result += separator
+			}
+//line collection_fusion.kt:128:37
+			first = false
+//line collection_fusion.kt:128:37
+			result += it.Title
+		}
+	}
+//line collection_fusion.kt:128:114
+	return result + sep + ">"
+}
+
+//line collection_fusion.kt:131:1
+func TopTitles(books []*Book) []string {
+//line collection_fusion.kt:131:56
+	result := make([]*rt.Pair[string, int], 0, len(books))
+//line collection_fusion.kt:131:56
+	for _, it := range books {
+//line collection_fusion.kt:131:56
+		if it.Pages > 100 {
+//line collection_fusion.kt:131:82
+			result = append(result, &rt.Pair[string, int]{First: it.Title, Second: it.Year})
+		}
+	}
+//line collection_fusion.kt:131:110
+	result_1 := slices.Clone(result)
+//line collection_fusion.kt:131:110
+	slices.SortStableFunc(result_1, func(a *rt.Pair[string, int], b *rt.Pair[string, int]) int {
+//line collection_fusion.kt:131:110
+		x := a.Second
+//line collection_fusion.kt:131:110
+		y := b.Second
+//line collection_fusion.kt:131:110
+		var _t1 int
+//line collection_fusion.kt:131:110
+		if x > y {
+//line collection_fusion.kt:131:110
+			_t1 = -1
+		} else if x < y {
+//line collection_fusion.kt:131:110
+			_t1 = 1
+		} else {
+//line collection_fusion.kt:131:110
+			_t1 = 0
+		}
+//line collection_fusion.kt:131:110
+		return _t1
+	})
+//line collection_fusion.kt:131:143
+	result_2 := make([]string, 0, min(2, len(result_1)))
+//line collection_fusion.kt:131:143
+	taken := 0
+//line collection_fusion.kt:131:143
+	for _, it := range result_1 {
+//line collection_fusion.kt:131:160
+		result_2 = append(result_2, it.First)
+//line collection_fusion.kt:131:160
+		taken++
+//line collection_fusion.kt:131:160
+		if taken == 2 {
+//line collection_fusion.kt:131:160
+			break
+		}
+	}
+//line collection_fusion.kt:131:167
+	return result_2
+}
+
+//line collection_fusion.kt:134:1
+func Present(xs []*int) []int {
+//line collection_fusion.kt:134:45
+	result := make([]int, 0, len(xs))
+//line collection_fusion.kt:134:45
+	for _, it := range xs {
+//line collection_fusion.kt:134:45
+		if it != nil {
+//line collection_fusion.kt:134:63
+			it_1 := *it
+//line collection_fusion.kt:134:63
+			result = append(result, it_1*9/10)
+		}
+	}
+//line collection_fusion.kt:134:82
+	return result
+}
+
+//line collection_fusion.kt:137:1
+func FirstThree(books []*Book) []string {
+//line collection_fusion.kt:137:57
+	result := make([]string, 0, min(3, len(books)))
+//line collection_fusion.kt:137:57
+	taken := 0
+//line collection_fusion.kt:137:57
+	for _, it := range books {
+//line collection_fusion.kt:137:57
+		if it.Pages > 100 {
+//line collection_fusion.kt:137:100
+			result = append(result, it.Title)
+//line collection_fusion.kt:137:100
+			taken++
+//line collection_fusion.kt:137:100
+			if taken == 3 {
+//line collection_fusion.kt:137:100
+				break
+			}
+		}
+	}
+//line collection_fusion.kt:137:107
+	return result
+}
+
+//line collection_fusion.kt:138:1
+func TwoTakes(xs []int, a int, b int) []int {
+//line collection_fusion.kt:138:61
+	result := make([]int, 0, max(min(a, len(xs)), 0))
+//line collection_fusion.kt:138:61
+	taken := 0
+//line collection_fusion.kt:138:61
+	taken_1 := 0
+//line collection_fusion.kt:138:61
+	if a > 0 && b > 0 {
+//line collection_fusion.kt:138:61
+		for _, it := range xs {
+//line collection_fusion.kt:138:84
+			it_1 := it * 2
+//line collection_fusion.kt:138:84
+			if it_1 > 2 {
+//line collection_fusion.kt:138:102
+				result = append(result, it_1)
+//line collection_fusion.kt:138:102
+				taken_1++
+//line collection_fusion.kt:138:102
+				if taken_1 == b {
+//line collection_fusion.kt:138:102
+					break
+				}
+			}
+//line collection_fusion.kt:138:76
+			taken++
+//line collection_fusion.kt:138:76
+			if taken == a {
+//line collection_fusion.kt:138:76
+				break
+			}
+		}
+	}
+//line collection_fusion.kt:138:109
+	return result
+}
+
+//line collection_fusion.kt:139:1
+func TakeCount(xs []int, n int) int {
+//line collection_fusion.kt:139:48
+	count := 0
+//line collection_fusion.kt:139:48
+	taken := 0
+//line collection_fusion.kt:139:48
+	if n > 0 {
+//line collection_fusion.kt:139:48
+		for range xs {
+//line collection_fusion.kt:139:71
+			count++
+//line collection_fusion.kt:139:63
+			taken++
+//line collection_fusion.kt:139:63
+			if taken == n {
+//line collection_fusion.kt:139:63
+				break
+			}
+		}
+	}
+//line collection_fusion.kt:139:78
+	return count
+}
+
+//line collection_fusion.kt:142:1
+func FirstThick(books []*Book) *string {
+//line collection_fusion.kt:142:52
+	var first *Book
+//line collection_fusion.kt:142:52
+	for _, it := range books {
+//line collection_fusion.kt:142:52
+		if it.Pages > 1000 {
+//line collection_fusion.kt:142:52
+			first = it
+//line collection_fusion.kt:142:52
+			break
+		}
+	}
+//line collection_fusion.kt:142:52
+	_t1 := first
+//line collection_fusion.kt:142:78
+	var _t2 *string
+//line collection_fusion.kt:142:78
+	if _t1 == nil {
+//line collection_fusion.kt:142:78
+		_t2 = nil
+	} else {
+//line collection_fusion.kt:142:78
+		_t2 = rt.Ptr(_t1.Title)
+	}
+//line collection_fusion.kt:142:83
+	return _t2
+}
+
+//line collection_fusion.kt:143:1
+func FirstClassic(books []*Book) *Book {
+//line collection_fusion.kt:143:52
+	var first *Book
+//line collection_fusion.kt:143:52
+	for _, it := range books {
+//line collection_fusion.kt:143:52
+		if it.Year < 1970 {
+//line collection_fusion.kt:143:52
+			first = it
+//line collection_fusion.kt:143:52
+			break
+		}
+	}
+//line collection_fusion.kt:143:82
+	return first
+}
+
+//line collection_fusion.kt:145:1
 func main() {
-//line collection_fusion.kt:91:1
+//line collection_fusion.kt:145:1
 	defer rt.Uncaught()
 	books := []*Book{NewBook("Go", 180, 2015), NewBook("Kotlin in Action", 360, 2017), NewBook("Compilers", 1009, 1986), NewBook("SICP", 657, 1985), NewBook("Dune", 412, 1965)}
 	fmt.Println(rt.ToString(Titles(books)))
@@ -1081,17 +1582,17 @@ func main() {
 	fmt.Println(rt.Str(FirstBig([]int{1, 4, 5})))
 	fmt.Println(rt.Str(FirstBig([]int{1, 2})))
 	_t1 := Found(books)
-//line collection_fusion.kt:119:27
+//line collection_fusion.kt:173:27
 	var _t2 *string
-//line collection_fusion.kt:119:27
+//line collection_fusion.kt:173:27
 	if _t1 == nil {
-//line collection_fusion.kt:119:27
+//line collection_fusion.kt:173:27
 		_t2 = nil
 	} else {
-//line collection_fusion.kt:119:27
+//line collection_fusion.kt:173:27
 		_t2 = rt.Ptr(_t1.Title)
 	}
-//line collection_fusion.kt:119:5
+//line collection_fusion.kt:173:5
 	fmt.Println(rt.Str(_t2))
 	fmt.Println(rt.Str(FirstOfNone([]int{1, 2})))
 	fmt.Println(rt.ToString(SquaresEven()))
@@ -1105,162 +1606,162 @@ func main() {
 	fmt.Println(rt.ToString(Outer([]int{1, 2, 3})))
 	fmt.Println(rt.ToString(Nested([]int{1, 2, 3}, []int{2, 3})))
 	func() {
-//line collection_fusion.kt:131:5
+//line collection_fusion.kt:185:5
 		defer func() {
-//line collection_fusion.kt:131:5
-			if _t7 := recover(); _t7 != nil {
-//line collection_fusion.kt:131:5
-				switch e := rt.ToThrowable(_t7).(type) {
+//line collection_fusion.kt:185:5
+			if _t9 := recover(); _t9 != nil {
+//line collection_fusion.kt:185:5
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.NoSuchElementException:
-//line collection_fusion.kt:134:9
+//line collection_fusion.kt:188:9
 					fmt.Println("first: " + rt.Str(e.Message()))
 				default:
-//line collection_fusion.kt:131:5
-					panic(_t7)
-				}
-			}
-//line collection_fusion.kt:131:5
-		}()
-		_t3 := []int{1, 2}
-//line collection_fusion.kt:132:30
-		var first int
-//line collection_fusion.kt:132:30
-		found := false
-//line collection_fusion.kt:132:30
-		for _, it := range _t3 {
-//line collection_fusion.kt:132:30
-			if it > 5 {
-//line collection_fusion.kt:132:48
-				first = it
-//line collection_fusion.kt:132:48
-				found = true
-//line collection_fusion.kt:132:48
-				break
-			}
-		}
-//line collection_fusion.kt:132:48
-		if !found {
-//line collection_fusion.kt:132:48
-			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
-		}
-//line collection_fusion.kt:132:9
-		fmt.Println(first)
-//line collection_fusion.kt:131:5
-	}()
-//line collection_fusion.kt:136:5
-	func() {
-//line collection_fusion.kt:136:5
-		defer func() {
-//line collection_fusion.kt:136:5
-			if _t8 := recover(); _t8 != nil {
-//line collection_fusion.kt:136:5
-				switch e := rt.ToThrowable(_t8).(type) {
-				case rt.NoSuchElementException:
-//line collection_fusion.kt:139:9
-					fmt.Println("first { }: " + rt.Str(e.Message()))
-				default:
-//line collection_fusion.kt:136:5
-					panic(_t8)
-				}
-			}
-//line collection_fusion.kt:136:5
-		}()
-		_t4 := []int{1, 2}
-//line collection_fusion.kt:137:30
-		var first_1 int
-//line collection_fusion.kt:137:30
-		found_1 := false
-//line collection_fusion.kt:137:30
-		for _, it := range _t4 {
-//line collection_fusion.kt:137:45
-			it_1 := it * 2
-//line collection_fusion.kt:137:45
-			if it_1 > 5 {
-//line collection_fusion.kt:137:45
-				first_1 = it_1
-//line collection_fusion.kt:137:45
-				found_1 = true
-//line collection_fusion.kt:137:45
-				break
-			}
-		}
-//line collection_fusion.kt:137:45
-		if !found_1 {
-//line collection_fusion.kt:137:45
-			panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
-		}
-//line collection_fusion.kt:137:9
-		fmt.Println(first_1)
-//line collection_fusion.kt:136:5
-	}()
-//line collection_fusion.kt:141:5
-	func() {
-//line collection_fusion.kt:141:5
-		defer func() {
-//line collection_fusion.kt:141:5
-			if _t9 := recover(); _t9 != nil {
-//line collection_fusion.kt:141:5
-				switch e := rt.ToThrowable(_t9).(type) {
-				case rt.UnsupportedOperationException:
-//line collection_fusion.kt:144:9
-					fmt.Println("reduce: " + rt.Str(e.Message()))
-				default:
-//line collection_fusion.kt:141:5
+//line collection_fusion.kt:185:5
 					panic(_t9)
 				}
 			}
-//line collection_fusion.kt:141:5
+//line collection_fusion.kt:185:5
+		}()
+		_t3 := []int{1, 2}
+//line collection_fusion.kt:186:30
+		var first int
+//line collection_fusion.kt:186:30
+		found := false
+//line collection_fusion.kt:186:30
+		for _, it := range _t3 {
+//line collection_fusion.kt:186:30
+			if it > 5 {
+//line collection_fusion.kt:186:48
+				first = it
+//line collection_fusion.kt:186:48
+				found = true
+//line collection_fusion.kt:186:48
+				break
+			}
+		}
+//line collection_fusion.kt:186:48
+		if !found {
+//line collection_fusion.kt:186:48
+			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+		}
+//line collection_fusion.kt:186:9
+		fmt.Println(first)
+//line collection_fusion.kt:185:5
+	}()
+//line collection_fusion.kt:190:5
+	func() {
+//line collection_fusion.kt:190:5
+		defer func() {
+//line collection_fusion.kt:190:5
+			if _t10 := recover(); _t10 != nil {
+//line collection_fusion.kt:190:5
+				switch e := rt.ToThrowable(_t10).(type) {
+				case rt.NoSuchElementException:
+//line collection_fusion.kt:193:9
+					fmt.Println("first { }: " + rt.Str(e.Message()))
+				default:
+//line collection_fusion.kt:190:5
+					panic(_t10)
+				}
+			}
+//line collection_fusion.kt:190:5
+		}()
+		_t4 := []int{1, 2}
+//line collection_fusion.kt:191:30
+		var first_1 int
+//line collection_fusion.kt:191:30
+		found_1 := false
+//line collection_fusion.kt:191:30
+		for _, it := range _t4 {
+//line collection_fusion.kt:191:45
+			it_1 := it * 2
+//line collection_fusion.kt:191:45
+			if it_1 > 5 {
+//line collection_fusion.kt:191:45
+				first_1 = it_1
+//line collection_fusion.kt:191:45
+				found_1 = true
+//line collection_fusion.kt:191:45
+				break
+			}
+		}
+//line collection_fusion.kt:191:45
+		if !found_1 {
+//line collection_fusion.kt:191:45
+			panic(rt.NewNoSuchElementException(rt.Ptr("Collection contains no element matching the predicate."), nil))
+		}
+//line collection_fusion.kt:191:9
+		fmt.Println(first_1)
+//line collection_fusion.kt:190:5
+	}()
+//line collection_fusion.kt:195:5
+	func() {
+//line collection_fusion.kt:195:5
+		defer func() {
+//line collection_fusion.kt:195:5
+			if _t11 := recover(); _t11 != nil {
+//line collection_fusion.kt:195:5
+				switch e := rt.ToThrowable(_t11).(type) {
+				case rt.UnsupportedOperationException:
+//line collection_fusion.kt:198:9
+					fmt.Println("reduce: " + rt.Str(e.Message()))
+				default:
+//line collection_fusion.kt:195:5
+					panic(_t11)
+				}
+			}
+//line collection_fusion.kt:195:5
 		}()
 		_t5 := []int{}
-//line collection_fusion.kt:142:34
+//line collection_fusion.kt:196:34
 		var a int
-//line collection_fusion.kt:142:34
+//line collection_fusion.kt:196:34
 		empty := true
-//line collection_fusion.kt:142:34
+//line collection_fusion.kt:196:34
 		for _, it := range _t5 {
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 			c := it * 2
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 			if empty {
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 				a = c
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 				empty = false
 			} else {
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 				a = a + c
 			}
 		}
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 		if empty {
-//line collection_fusion.kt:142:49
+//line collection_fusion.kt:196:49
 			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
 		}
-//line collection_fusion.kt:142:9
+//line collection_fusion.kt:196:9
 		fmt.Println(a)
-//line collection_fusion.kt:141:5
+//line collection_fusion.kt:195:5
 	}()
-//line collection_fusion.kt:147:5
+//line collection_fusion.kt:201:5
 	seen := []int{}
 	_t6 := []int{1, 1, 2}
-//line collection_fusion.kt:148:21
+//line collection_fusion.kt:202:21
 	result := make([]int, 0, len(_t6))
-//line collection_fusion.kt:148:21
+//line collection_fusion.kt:202:21
 	for _, it := range _t6 {
-//line collection_fusion.kt:148:36
+//line collection_fusion.kt:202:36
 		it_2 := it * 1
-//line collection_fusion.kt:148:36
+//line collection_fusion.kt:202:36
 		if !slices.Contains(seen, it_2) {
-//line collection_fusion.kt:148:36
+//line collection_fusion.kt:202:36
 			result = append(result, it_2)
 		}
 	}
-//line collection_fusion.kt:148:59
+//line collection_fusion.kt:202:59
 	for _, it := range result {
-//line collection_fusion.kt:148:74
+//line collection_fusion.kt:202:74
 		seen = append(seen, it)
 	}
-//line collection_fusion.kt:149:5
+//line collection_fusion.kt:203:5
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.ToString(Ranges(5)))
 	fmt.Println(rt.ToString(Ranges(0)))
@@ -1272,4 +1773,60 @@ func main() {
 	fmt.Println(rt.ToString(Stepped([]int{1, -5})))
 	fmt.Println(Strings([]any{"a", nil, 1, "b"}))
 	fmt.Println(rt.ToString(Scaled([]int{1, 2, 3})))
+	letters := []string{"a", "b", "cc", "d"}
+	fmt.Println(rt.ToString(Indexed1(letters)))
+//line collection_fusion.kt:215:33
+	fmt.Println(rt.ToString(Indexed2(letters)))
+//line collection_fusion.kt:215:87
+	_t7 := Indexed3(letters)
+//line collection_fusion.kt:215:87
+	result_1 := make([]string, 0, len(_t7))
+//line collection_fusion.kt:215:87
+	for _, it := range _t7 {
+//line collection_fusion.kt:215:87
+		result_1 = append(result_1, strconv.Itoa(it.Index)+":"+it.Value)
+	}
+//line collection_fusion.kt:215:61
+	fmt.Println(rt.ToString(result_1))
+//line collection_fusion.kt:215:123
+	fmt.Println(Indexed4([]int{1, 2, 3, 4}))
+	_t8 := Indexed5(letters)
+//line collection_fusion.kt:216:5
+	fmt.Println(strconv.Itoa(_t8.Index) + ":" + _t8.Value)
+//line collection_fusion.kt:216:67
+	fmt.Println(rt.ToString(Indexed6(letters)))
+//line collection_fusion.kt:216:95
+	fmt.Println(rt.ToString(Indexed7(letters)))
+	fmt.Println(rt.ToString(DoubledOld(books)))
+//line collection_fusion.kt:217:33
+	fmt.Println(rt.ToString(Scores(books)))
+	library := NewLibrary(books)
+	fmt.Println(rt.ToString(library.LongTitles))
+//line collection_fusion.kt:219:34
+	fmt.Println(library.Recent)
+//line collection_fusion.kt:219:59
+	fmt.Println(library.Pages)
+	fmt.Println(JoinedWith(books, ";"))
+//line collection_fusion.kt:220:38
+	fmt.Println(JoinedWith([]*Book{}, ","))
+	fmt.Println(rt.ToString(TopTitles(books)))
+//line collection_fusion.kt:221:32
+	fmt.Println(rt.ToString(Present([]*int{rt.Ptr(100), nil, rt.Ptr(50)})))
+	fmt.Println(rt.ToString(FirstThree(books)))
+//line collection_fusion.kt:222:33
+	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3, 4, 5, 6, 7}, 5, 2)))
+//line collection_fusion.kt:222:87
+	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3}, 0, 2)))
+//line collection_fusion.kt:222:129
+	fmt.Println(rt.ToString(TwoTakes([]int{1, 2, 3}, 3, -1)))
+	fmt.Println(TakeCount([]int{1, 2, 3}, 2))
+//line collection_fusion.kt:223:45
+	fmt.Println(TakeCount([]int{1, 2, 3}, 0))
+//line collection_fusion.kt:223:85
+	fmt.Println(TakeCount([]int{1, 2, 3}, 7))
+	fmt.Println(rt.Str(FirstThick(books)))
+//line collection_fusion.kt:224:33
+	fmt.Println(rt.Str(FirstThick([]*Book{})))
+//line collection_fusion.kt:224:67
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](FirstClassic(books))))
 }

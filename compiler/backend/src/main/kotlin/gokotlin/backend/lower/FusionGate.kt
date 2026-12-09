@@ -12,10 +12,13 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.expressions.*
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.isEnumClass
@@ -51,15 +54,15 @@ object FusionGate {
         val st = body.statements
         if (st.isEmpty()) return if (f.returnType.isUnit()) null else "empty lambda" // `onEach { }`
         val w = Walker()
-        for (s in st.dropLast(1)) {
-            val v = s as? IrVariable ?: return "a statement other than a local val: ${s::class.simpleName}"
-            if (v.isVar || v.isLateinit) return "a local var"
-            val init = v.initializer ?: return "a local val without a value"
-            if (!w.ok(init)) return w.reason
+        val last = st.last()
+        val value = (last as? IrReturn)?.takeIf { it.returnTargetSymbol == f.symbol }
+        // P-143 (G2): statements before the value: local `val`s and `var`s, `if` / `when` statements, assignments of the lambda's own locals; a Unit lambda may end in one
+        for (s in if (value != null || !f.returnType.isUnit()) st.dropLast(1) else st) if (!w.statement(s)) return w.reason
+        if (value == null) {
+            if (f.returnType.isUnit() && last !is IrReturn) return null
+            return if (last is IrReturn) "a non-local return" else "the lambda does not end in its value"
         }
-        val last = st.last() as? IrReturn ?: return "the lambda does not end in its value"
-        if (last.returnTargetSymbol != f.symbol) return "a non-local return"
-        return if (w.ok(last.value)) null else w.reason
+        return if (w.ok(value.value)) null else w.reason
     }
 
     /** True when the expression [e] (the `n` of `take(n)`, the initial value of `fold`, the separator of `joinToString`) passes the gate. */
@@ -160,32 +163,73 @@ object FusionGate {
         return "$container.${f.name.asString()}/${f.parameters.size}"
     }
 
+    /** P-143: how deep the program's own `inline` functions may nest in a lambda (`isVip` calling `isBig` calling `atLeast`); a fourth level is refused. */
+    const val INLINE_DEPTH = 3
+
     private class Walker {
         var reason: String = ""
 
+        /** The locals declared by the code being judged (the lambda, the inlined bodies in it): the only variables it may assign (G2). */
+        private val own = HashSet<IrValueSymbol>()
+
+        /** The nesting of the inlined bodies of the program's `inline` functions around the expression being judged. */
+        private var depth = 0
+
         private fun no(why: String): Boolean { reason = why; return false }
+
+        /** A statement of the lambda (or of an inlined body) before its value: a local `val` / `var`, or an expression that passes ([ok]): an `if`, an assignment of an own local. */
+        fun statement(s: IrStatement): Boolean = when (s) {
+            is IrVariable -> {
+                if (s.isLateinit) no("a lateinit local")
+                else if (s.initializer?.let(::ok) == false) false
+                else { own += s.symbol; true }
+            }
+            is IrExpression -> ok(s)
+            else -> no("a ${s::class.simpleName} in the lambda")
+        }
 
         fun ok(e: IrExpression): Boolean = when (e) {
             is IrConst -> true
             is IrGetValue -> if ((e.symbol.owner as? IrVariable)?.isLateinit == true) no("a lateinit local") else true
+            // G2: an assignment of a local of the lambda (`var n = it.pages; if (n > 3) n *= 2`); one of a variable outside is an effect
+            is IrSetValue -> if (e.symbol !in own) no("an assignment of ${e.symbol.owner.name}, which the lambda does not declare") else ok(e.value)
             is IrGetField -> e.receiver?.let(::ok) ?: true
             is IrGetEnumValue -> true
             // `Unit` (the value of a lambda that ends in a Unit call); any other object may run its `init` on the first read
             is org.jetbrains.kotlin.ir.expressions.IrGetObjectValue -> if (e.symbol.owner.kotlinFqName.asString() == "kotlin.Unit") true else no("the object ${e.symbol.owner.name}")
             is IrStringConcatenation -> e.arguments.all { if (!plainText(it.type)) no("a string template of ${it.type.classOrNull?.owner?.name} (its toString may be user code)") else ok(it) }
             is IrTypeOperatorCall -> if (e.operator !in TYPE_OPS) no("type operator ${e.operator}") else ok(e.argument)
-            is IrReturnableBlock -> no("an inlined block")
+            is IrReturnableBlock -> inlined(e)
             is IrWhen -> e.branches.all { ok(it.condition) && ok(it.result) }
-            is IrBlock -> e.statements.all { s ->
-                when {
-                    s is IrVariable -> if (s.isVar) no("a local var") else s.initializer?.let(::ok) ?: no("a local without a value")
-                    s is IrExpression -> ok(s)
-                    else -> no("a ${s::class.simpleName} in a block")
-                }
-            }
+            is IrBlock -> e.statements.all(::statement)
             is IrCall -> call(e)
             is IrConstructorCall -> constructor(e)
             else -> no(e::class.simpleName ?: "an unknown expression")
+        }
+
+        /**
+         * P-143 (I1-I3): the body of a call of the program's own `inline` function (or of a lambda argument of one), inlined by the first round of the inliner before this
+         * pass: its parameters are locals bound to the arguments, so the body is judged as it runs here, with the arguments substituted. It passes when its
+         * statements pass and it ends in the one `return` of its value (any other `return` leaves it early: refused); a recursion has no inline form (the frontend refuses
+         * it; one through a non-inline function is a call), and nesting deeper than [INLINE_DEPTH] is refused.
+         */
+        private fun inlined(rb: IrReturnableBlock): Boolean {
+            val ofFunction = rb.statements.any { it is IrInlinedFunctionBlock && it.inlinedFunctionSymbol != null }
+            if (ofFunction && depth == INLINE_DEPTH) return no("inline functions nested deeper than $INLINE_DEPTH")
+            val st = rb.statements.flatMap { if (it is IrInlinedFunctionBlock) it.statements else listOf(it) }
+            if (ofFunction) depth++
+            try {
+                val last = st.lastOrNull() ?: return true
+                for (s in st.dropLast(1)) if (!statement(s)) return false
+                return when {
+                    last is IrReturn && last.returnTargetSymbol == rb.symbol -> ok(last.value)
+                    last is IrReturn -> no("a return out of an inlined body")
+                    rb.type.isUnit() -> statement(last)
+                    else -> no("an inlined body that does not end in its value")
+                }
+            } finally {
+                if (ofFunction) depth--
+            }
         }
 
         private fun arguments(c: IrFunctionAccessExpression): Boolean {
@@ -235,6 +279,10 @@ object FusionGate {
                     c.arguments.getOrNull(1)?.type?.let(::equalsSafe) != true) return no("contains of an element whose equals may be user code")
                 if (k == "kotlin.String.plus/2" && c.arguments.getOrNull(1)?.type?.let(::plainText) != true) return no("String + a value whose toString may be user code")
                 return arguments(c)
+            }
+            // `x >= min` in an inline function over `T : Comparable<T>`, inlined with `T` = `Int` / `String` (P-143): the primitive comparison
+            if (k == "kotlin.Comparable.compareTo/2") {
+                return if (c.arguments.all { it != null && plainText(it.type) && !it.type.isMarkedNullable() }) arguments(c) else no("compareTo of values whose compareTo may be user code")
             }
             // `componentN()` of a data class (a lambda's destructuring)
             if (g.origin == IrDeclarationOrigin.GENERATED_DATA_CLASS_MEMBER && name.startsWith("component")) return arguments(c)

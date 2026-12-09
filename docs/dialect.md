@@ -273,7 +273,8 @@ function. Guarantees and limits:
 - Supported scope functions: `let`, `run` (both forms), `with`, `apply`, `also`, `takeIf`, `takeUnless` (their result is `T?`: `Int?` is `*int`, S3-09), plus `repeat(n) { }`, which becomes `for it := 0; it < n; it++`. Lambdas with a receiver work on primitive and `String`
   receivers (`this` is the receiver local); on a class instance they read the fields through plain selectors (`with(p) { x + y }` is `p.X + p.Y`, S3-01).
 - A user `inline fun <T>` with a local of type `T` keeps the Go type of the call's type argument, a type parameter of the caller included (`mutableListOf<T>()` is `[]T{}`, S3-23).
-- Not supported: `inline` property accessors (`val x inline get()`). An inline class is a [value class](#value-classes-s3-14).
+- `inline` property accessors (`val Order.big: Boolean inline get() = total > 500`) are inlined at each read like an inline function (the getter is still
+  emitted as a Go function, `Order_getBig`). An inline class is a [value class](#value-classes-s3-14).
 
 ### Collections (S2-03)
 
@@ -325,18 +326,19 @@ plain Go loop, the lambda is inlined (no closure) and the result is a new list.
 `books.filter { it.pages > 300 }.map { it.title }` is `result := make([]string, 0, len(books)); for _, it := range books { if it.Pages > 300 { result = append(result, it.Title) } }`,
 a terminal makes no list at all (`filter { }.count()` is a counter, `sumOf` a `total +=`, `first`, `any`, `find`, `take(n)` leave the loop with `break`).
 
-- **Stages:** `filter`, `filterNot`, `filterNotNull`, `filterIsInstance<T>()`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`.
+- **Stages:** `filter`, `filterNot`, `filterNotNull`, `filterIsInstance<T>()`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`,
+  `withIndex()` (a counter in the loop; a lambda that takes `index` and `value` apart gets them as two locals, no `IndexedValue` is made, P-143).
   **Terminals:** `count()` / `count { }`, `sum()`, `sumOf`, `fold`, `reduce`, `any`, `all`, `none`, `first()` / `first { }`, `firstOrNull`, `find`,
   `forEach`, `joinToString`, `toList()`, `toSet()`, `associate`, `associateBy`, `associateWith`, `groupBy`. The first receiver may be a `List`, `Set`,
   `Array` or `IntRange` (`(1..10).map { }.filter { }` is a counting loop).
-- **The gate.** A lambda is fused when it is local `val`s and one value made of: reads of locals, parameters, final properties with the default getter
+- **The gate.** A lambda is fused when it is local `val`s, `var`s of its own, `if` / `when` statements and assignments to its own `var`s (P-143), and one value made of: reads of locals, parameters, final properties with the default getter
   and Go struct fields; arithmetic (integer `/` and `%` only by a non-zero constant); comparisons, `&&`, `||`, `!`; `==` of primitives, `String`, enums,
   data classes without their own `equals`; string templates; `if` / `when`; `?.`, `?:`, `is`, `as?`; the constructor of a data class or `Pair` (`to`);
   and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains`, `abs` ...). **Anything else keeps one loop per
   stage**, with no warning and exactly the previous output: a call of your own function or a Go function, `println`, `!!`, `as`, indexing, `throw`, an
-  assignment, `return@filter`, an `object` property, a custom getter. This is what keeps Kotlin's order: `filter` runs on every element before `map`
+  assignment to a `var` declared outside the lambda, `return@filter`, an `object` property, a custom getter that is not `inline`. This is what keeps Kotlin's order: `filter` runs on every element before `map`
   runs on any (`f a, f b, m a, m b`, golden `collection_fusion_gate`).
-- **Barriers.** `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`, `withIndex` (Q488) and a stage that fails the gate end a segment;
+- **Barriers.** `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed` and a stage that fails the gate end a segment;
   the stages before and after it are fused separately (`filter { }.map { }.sorted().map { }` is two loops around `rt.SortedOrdered`). A terminal whose
   lambda fails the gate (`forEach { println(it) }`) runs after the fused stages, over the one list they build.
 - **Names and lines.** The loop variable is the lambda's parameter (`it`, `b`); a stage that makes a new value from it names it after the next lambda's
@@ -345,7 +347,21 @@ a terminal makes no list at all (`filter { }.count()` is a counter, `sumOf` a `t
 - **Capacity.** A fused list starts at the most elements it can get, filter or not: `make([]R, 0, len(xs))`, `min(n, len(xs))` for `take(n)`
   (`max(min(n, len(xs)), 0)` when `n` is not a constant), the length of a set or range source; `[]R{}` only when the source has no cheap length.
   One allocation of the final element type: never more bytes than the two loops it replaces, which sized the `map` step by the previous stage (Q489).
-- Two statements (`val a = xs.filter { }` then `a.map { }`) are not fused, and neither is a chain in a top-level property initializer (Q488).
+- **Inline functions (P-143, ADR-0044 amendment).** The program's own `inline` functions are inlined before the pass, so a call of one in a lambda
+  (`filter { isVip(it) }`, an `inline` getter `it.big`, up to three inline functions deep) is judged by its body with the arguments in place, and a
+  chain inside an inline function is fused at each call with the caller's lambdas (`selectThen({ it.paid }, { it.id })`; an argument lambda that
+  prints keeps one loop per stage). The loop variable keeps the lambda's name (`it`). An inline function of your own used as a stage
+  (`orders.keep { }.map { }`) is not a stage: it runs its own loop (only the stdlib's stages are known).
+- **Readable shapes (P-143).** `take(n)` appends and then `taken++; if taken == n { break }` (wrapped in `if n > 0 { }` when `n` is not a constant,
+  so `take(0)` does not iterate); a lone `find { }` / `firstOrNull { }` is `var first *T; for ... { if ... { first = it; break } }`; `mapNotNull { it }`
+  is a nil check without a copy; the loop after a barrier ranges over the barrier's list; a non-constant `joinToString` separator / prefix /
+  postfix is evaluated once before the loop.
+- **Constructors.** A chain in a class property initializer or an `init` block is fused in the constructor (P-143).
+- Two statements (`val a = xs.filter { }` then `a.map { }`) are not fused, and neither is a chain in a top-level property initializer (such an
+  initializer with an inline collection call does not compile yet, Q492) or a parameter default value (Q488); a `Set`, `Array` or range receiver
+  counts only for the first call (later calls are on the `List` it returns).
+- A function whose expression body is an inline call of type `Unit` (`fun show(xs: List<Int>) = xs.forEach { println(it) }`) is the Go of the
+  block body `{ xs.forEach { println(it) } }` (Q490, P-143).
 
 | Kotlin | Go |
 |---|---|

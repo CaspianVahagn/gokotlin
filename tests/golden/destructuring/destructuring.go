@@ -181,11 +181,11 @@ func main() {
 //line destructuring.kt:53:1
 func LetDestructure(p *rt.Pair[int, int]) int {
 //line destructuring.kt:53:55
-	a_1 := p.First
+	a := p.First
 //line destructuring.kt:53:58
-	b_1 := p.Second
+	b := p.Second
 //line destructuring.kt:53:76
-	return a_1*10 + b_1
+	return a*10 + b
 }
 
 //line destructuring.kt:55:1

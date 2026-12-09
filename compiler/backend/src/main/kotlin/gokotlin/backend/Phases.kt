@@ -37,6 +37,8 @@ fun interface GoktLowering {
  *
  * Collection chains (P-142, ADR-0044): [CollectionChainFusion] runs first, before the inliner, while `xs.filter { }.map { }` is still the nested calls of the stdlib's
  * transforms; a chain whose lambdas pass its effect gate becomes one loop (fir2ir's `for` shape, the lambdas applied through `fusedApply`, which the inliner then splices in).
+ * P-143 (ADR-0044 amendment): `InlinePhase(userOnly = true)` runs before it and inlines the program's own inline functions only, so the gate judges their bodies with the
+ * arguments in place and a chain inside one is fused per call site with the caller's lambdas; the full [InlinePhase] after the fusion inlines the stdlib.
  * Data classes (S3-02): [DataClassLowering] follows [ClassLowering]; its `componentN` calls become field reads. Nested classes (P-15): [NestedClassLowering] lifts them to the file level right after the inliner. Anonymous objects (S3-17): [LocalObjectLowering] right after the inliner (every inlined copy of an object is lifted), so the class lowerings see them as file-level classes. Delegation (S3-16): [DelegationLowering] reads a `by lazy` value through the Lazy (no property reference reaches the backend). Current order (S2-01 .. S1-06): the chain fusion ([CollectionChainFusion], P-142), the IR inliner ([InlinePhase], first after it: every later pass sees the inlined bodies, so a lambda
  * passed to `repeat` is already a counting loop for [ForLoopsLowering]), then [DestructuringLowering] (S3-27: `val (a, b) = 1 to "x"` reads the arguments, no pair is made), then [ReturnableBlocks] (inlined-function blocks and
  * their `return`s become plain blocks, a result temporary and, only where a return is not the last statement, a labeled loop),
@@ -54,7 +56,7 @@ fun interface GoktLowering {
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        CollectionChainFusion(), InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
+        InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

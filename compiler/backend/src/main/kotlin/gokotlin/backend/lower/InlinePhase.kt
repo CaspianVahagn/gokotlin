@@ -21,12 +21,14 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.impl.IrRichFunctionReferenceImpl
 import org.jetbrains.kotlin.ir.types.classOrFail
+import org.jetbrains.kotlin.ir.util.fileOrNull
 import org.jetbrains.kotlin.ir.util.isInlineParameter
 import org.jetbrains.kotlin.ir.util.selectSAMOverriddenFunction
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -46,7 +48,7 @@ import org.jetbrains.kotlin.ir.util.KotlinMangler
  * `PreSerialization*FunctionInlining` are internal API, so the public base class is used with an own [InlineFunctionResolver].
  */
 @OptIn(CompilerConfiguration.Internals::class)
-class InlinePhase : GoktLowering {
+class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
         val settings = LanguageVersionSettingsImpl(LanguageVersion.LATEST_STABLE, ApiVersion.LATEST_STABLE)
         val configuration = CompilerConfiguration()
@@ -66,20 +68,48 @@ class InlinePhase : GoktLowering {
             override val sharedVariablesManager: SharedVariablesManager by lazy { unsupported() }
             override val irMangler: KotlinMangler.IrMangler = org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir.JsManglerIr
         }
-        val resolver = object : InlineFunctionResolver() {
-            override fun getFunctionDeclaration(symbol: IrFunctionSymbol): IrFunction? {
-                if (!symbol.isBound) return null
-                val f = symbol.owner as? IrSimpleFunction ?: return null
-                return if (f.isInline && f.body != null) f else null
-            }
+        fun inlined(symbol: IrFunctionSymbol): IrFunction? {
+            if (!symbol.isBound) return null
+            val f = symbol.owner as? IrSimpleFunction ?: return null
+            if (userOnly && f.fileOrNull?.let(UserCode::isUser) != true) return null
+            return if (f.isInline && f.body != null) f else null
         }
-        module.files.forEach { MarkReified.lower(it) }
-        module.files.forEach { UpgradeInlineLambdas(resolver).lower(it) }
+        val resolver = object : InlineFunctionResolver() {
+            override fun getFunctionDeclaration(symbol: IrFunctionSymbol): IrFunction? = inlined(symbol)
+        }
+        // P-143: the first round inlines the program's own inline functions only, in the program's files (nothing else calls them)
+        val files = if (userOnly) module.files.filter(UserCode::isUser) else module.files
+        if (userOnly && files.none(::declaresInline)) return
+        files.forEach { MarkReified.lower(it) }
+        files.forEach { UpgradeInlineLambdas(::inlined).lower(it) }
         val inliner = object : FunctionInlining(lowering, resolver) {}
-        module.files.forEach { inliner.lower(it) }
+        files.forEach { inliner.lower(it) }
     }
 
     private fun unsupported(): Nothing = error("not available in the gokotlin inliner context")
+
+    /** Whether [file] declares an inline function or accessor with a body (the first round has nothing to do without one). */
+    private fun declaresInline(file: IrFile): Boolean {
+        var found = false
+        file.acceptChildrenVoid(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (!found) element.acceptChildrenVoid(this) }
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) {
+                if (declaration.isInline && declaration.body != null) found = true else super.visitSimpleFunction(declaration)
+            }
+        })
+        return found
+    }
+}
+
+/**
+ * The program's own code, as opposed to the stdlib, the compiler-shipped extensions (`kotlin.*`, `gokotlin.*`) and the Go binding stubs (`go.*`): the files whose
+ * collection chains [CollectionChainFusion] fuses and whose `inline` functions the first round of [InlinePhase] inlines (P-143).
+ */
+internal object UserCode {
+    fun isLibrary(file: IrFile): Boolean =
+        file.fileEntry.name.startsWith("<") || file.packageFqName.asString().let { it == "kotlin" || it.startsWith("kotlin.") || it == "gokotlin" || it.startsWith("gokotlin.") }
+
+    fun isUser(file: IrFile): Boolean = !isLibrary(file) && !file.packageFqName.asString().let { it == "go" || it.startsWith("go.") }
 }
 
 /**
@@ -107,13 +137,13 @@ private object MarkReified : IrVisitorVoid() {
  * (not `noinline`), so every other lambda keeps the shape [gokotlin.backend.IrToGo] prints as a Go func literal. A `noinline`
  * lambda and a `::f` reference stay a value (called through the parameter variable).
  */
-private class UpgradeInlineLambdas(private val resolver: InlineFunctionResolver) : IrElementTransformerVoid() {
+private class UpgradeInlineLambdas(private val inlined: (IrFunctionSymbol) -> IrFunction?) : IrElementTransformerVoid() {
     fun lower(file: IrFile) = file.transformChildrenVoid(this)
 
     override fun visitCall(expression: IrCall): IrExpression {
         expression.transformChildrenVoid(this)
         val callee = expression.symbol.takeIf { it.isBound }?.owner
-        if (callee == null || !callee.isInline || callee.body == null) return expression
+        if (callee == null || inlined(expression.symbol) == null) return expression
         for ((i, p) in callee.parameters.withIndex()) {
             val arg = expression.arguments.getOrNull(i) as? IrFunctionExpression ?: continue
             if (!p.isInlineParameter()) continue

@@ -50,3 +50,29 @@ ab
 [2]
 2
 [4, 6]
+[0a, 1b, 2cc, 3d]
+[0a, 1cc, 2d]
+[0:a, 2:d]
+11
+2:cc
+[0a, 1b]
+[00a, 11b, 22cc, 33d]
+[Compilers, SICP, Dune]
+[1, 2, 2, 2, 2]
+[Kotlin in Action, Compilers, SICP, Dune]
+2
+2618
+<;Go;;Kotlin in Action;;Compilers;;SICP;;Dune;>
+<,,>
+[Kotlin in Action, Go]
+[90, 45]
+[Go, Kotlin in Action, Compilers]
+[4, 6]
+[]
+[]
+2
+0
+3
+Compilers
+null
+Book(title=Dune, pages=412, year=1965)

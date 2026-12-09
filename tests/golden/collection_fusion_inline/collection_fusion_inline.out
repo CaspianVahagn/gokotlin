@@ -1,0 +1,47 @@
+[bob, dan]
+[ANN, CY, DAN]
+[BOB, DAN]
+3540
+true
+1
+1
+[1, 3, 4]
+[1, 2, 3, 4]
+[1, 2, 3, 4]
+[2, 4]
+[2, 3, 4]
+[1500, 700, 950]
+[bob, cy, dan]
+[1, 2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[12000, 70000, 95000]
+[130, 710, 960]
+[ann, cy, dan]
+[ann, cy, dan, ann]
+[ann, cy, dan]
+[2, 4]
+check 1
+check 2
+check 3
+check 4
+name 1
+name 3
+name 4
+[ann, cy, dan]
+[ann, cy, dan]
+loud 1
+loud 2
+loud 3
+loud 4
+map 1
+map 3
+map 4
+[ann, cy, dan]
+[1, 3, 2]
+[60, 350, 475]
+[1, 2, 3, 4]
+[4, 4, 4]
+[1, 3, 4]
+divide: / by zero
+npe

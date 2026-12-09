@@ -74,30 +74,18 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 			name = text[0:index]
 		}
 //line src/main/kotlin/Launcher.kt:34:32
-		_t2 := c.Flags
+		var flag *Flag
 //line src/main/kotlin/Launcher.kt:34:32
-		var _t3 *Flag
+		for _, it := range c.Flags {
 //line src/main/kotlin/Launcher.kt:34:32
-	loop:
+			if it.Name == name {
 //line src/main/kotlin/Launcher.kt:34:32
-		for {
+				flag = it
 //line src/main/kotlin/Launcher.kt:34:32
-			for _, it := range _t2 {
-//line src/main/kotlin/Launcher.kt:34:32
-				if it.Name == name {
-//line src/main/kotlin/Launcher.kt:34:32
-					_t3 = it
-//line src/main/kotlin/Launcher.kt:34:32
-					break loop
-				}
+				break
 			}
-//line src/main/kotlin/Launcher.kt:34:32
-			_t3 = nil
-//line src/main/kotlin/Launcher.kt:34:32
-			break
 		}
-//line src/main/kotlin/Launcher.kt:34:13
-		flag := _t3
+//line src/main/kotlin/Launcher.kt:35:17
 		if flag == nil {
 			l.usageError(c, "unknown option '"+a+"' for gokt "+c.Name)
 			return nil
@@ -113,37 +101,37 @@ func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 //line src/main/kotlin/Launcher.kt:46:33
 			index_1 := strings.Index(text_1, "=")
 //line src/main/kotlin/Launcher.kt:46:33
-			var _t4 string
+			var _t2 string
 //line src/main/kotlin/Launcher.kt:46:33
 			if index_1 < 0 {
 //line src/main/kotlin/Launcher.kt:46:33
-				_t4 = a
+				_t2 = a
 			} else {
 //line src/main/kotlin/Launcher.kt:46:33
-				_t4 = text_1[index_1+len("="):]
+				_t2 = text_1[index_1+len("="):]
 			}
 //line src/main/kotlin/Launcher.kt:46:17
-			found[name] = _t4
+			found[name] = _t2
 		} else {
-			_t5 := i
+			_t3 := i
 //line src/main/kotlin/Launcher.kt:48:30
-			var _t6 *string
+			var _t4 *string
 //line src/main/kotlin/Launcher.kt:48:30
 			for {
 //line src/main/kotlin/Launcher.kt:48:30
-				if _t5 < 0 || _t5 >= len(args) {
+				if _t3 < 0 || _t3 >= len(args) {
 //line src/main/kotlin/Launcher.kt:48:30
-					_t6 = nil
+					_t4 = nil
 //line src/main/kotlin/Launcher.kt:48:30
 					break
 				}
 //line src/main/kotlin/Launcher.kt:48:30
-				_t6 = rt.Ptr(args[_t5])
+				_t4 = rt.Ptr(args[_t3])
 //line src/main/kotlin/Launcher.kt:48:30
 				break
 			}
 //line src/main/kotlin/Launcher.kt:48:17
-			v := _t6
+			v := _t4
 			if v == nil || strings.HasPrefix(*v, "--") {
 				l.usageError(c, flag.Name+" needs a value "+*flag.Value)
 				return nil
@@ -282,28 +270,18 @@ func (l *Launcher) helpTopic(name string) int {
 	if root != nil {
 		_t1 := l.loadTasks(*root, false).Tasks
 //line src/main/kotlin/Launcher.kt:102:53
-		var _t2 *GradleTask
+		var task *GradleTask
 //line src/main/kotlin/Launcher.kt:102:53
-	loop:
+		for _, it := range _t1 {
 //line src/main/kotlin/Launcher.kt:102:53
-		for {
+			if it.Name == name {
 //line src/main/kotlin/Launcher.kt:102:53
-			for _, it := range _t1 {
+				task = it
 //line src/main/kotlin/Launcher.kt:102:53
-				if it.Name == name {
-//line src/main/kotlin/Launcher.kt:102:53
-					_t2 = it
-//line src/main/kotlin/Launcher.kt:102:53
-					break loop
-				}
+				break
 			}
-//line src/main/kotlin/Launcher.kt:102:53
-			_t2 = nil
-//line src/main/kotlin/Launcher.kt:102:53
-			break
 		}
-//line src/main/kotlin/Launcher.kt:102:13
-		task := _t2
+//line src/main/kotlin/Launcher.kt:103:17
 		if task != nil {
 			fmt.Print(TaskHelp(task))
 			if IsFile(filepath.Join(*root, "gradlew")) {

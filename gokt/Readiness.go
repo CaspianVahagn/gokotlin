@@ -1013,13 +1013,6 @@ func checkStubs(root string, out *[]*Finding) {
 		taken := 0
 //line src/main/kotlin/Readiness.kt:353:76
 		for _, element := range missing {
-//line src/main/kotlin/Readiness.kt:353:76
-			if taken >= 3 {
-//line src/main/kotlin/Readiness.kt:353:76
-				break
-			}
-//line src/main/kotlin/Readiness.kt:353:76
-			taken++
 //line src/main/kotlin/Readiness.kt:353:84
 			if !first {
 //line src/main/kotlin/Readiness.kt:353:84
@@ -1029,6 +1022,13 @@ func checkStubs(root string, out *[]*Finding) {
 			first = false
 //line src/main/kotlin/Readiness.kt:353:84
 			result += element
+//line src/main/kotlin/Readiness.kt:353:76
+			taken++
+//line src/main/kotlin/Readiness.kt:353:76
+			if taken == 3 {
+//line src/main/kotlin/Readiness.kt:353:76
+				break
+			}
 		}
 //line src/main/kotlin/Readiness.kt:353:46
 		_t3 := "stale: no stub for " + result

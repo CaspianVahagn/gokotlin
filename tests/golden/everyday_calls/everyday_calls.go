@@ -59,28 +59,19 @@ loop2:
 	}
 //line everyday_calls.kt:6:5
 	fmt.Println(_t2)
-	var _t4 *int
+	var first *int
 //line everyday_calls.kt:7:16
-loop3:
+	for _, it := range xs {
 //line everyday_calls.kt:7:16
-	for {
+		if it > 9 {
 //line everyday_calls.kt:7:16
-		for _, it := range xs {
+			first = rt.Ptr(it)
 //line everyday_calls.kt:7:16
-			if it > 9 {
-//line everyday_calls.kt:7:16
-				_t4 = rt.Ptr(it)
-//line everyday_calls.kt:7:16
-				break loop3
-			}
+			break
 		}
-//line everyday_calls.kt:7:16
-		_t4 = nil
-//line everyday_calls.kt:7:16
-		break
 	}
 //line everyday_calls.kt:7:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.Str(first))
 	fmt.Println(slices.Index(xs, 3))
 	total := 0
 //line everyday_calls.kt:9:15
@@ -98,66 +89,66 @@ loop3:
 	}
 //line everyday_calls.kt:10:5
 	fmt.Println(rt.FormatDouble(total_1))
-	var _t5 int
+	var _t4 int
 //line everyday_calls.kt:11:13
 	if 1 > 2 {
 //line everyday_calls.kt:11:13
-		_t5 = 1
+		_t4 = 1
 	} else {
 //line everyday_calls.kt:11:13
-		_t5 = 2
+		_t4 = 2
 	}
 //line everyday_calls.kt:11:5
-	fmt.Println(_t5)
-	var _t6 int
+	fmt.Println(_t4)
+	var _t5 int
 //line everyday_calls.kt:12:13
 	if 1 < 2 {
 //line everyday_calls.kt:12:13
-		_t6 = 1
+		_t5 = 1
 	} else {
 //line everyday_calls.kt:12:13
-		_t6 = 2
+		_t5 = 2
 	}
 //line everyday_calls.kt:12:5
-	fmt.Println(_t6)
-	var _t7 float64
+	fmt.Println(_t5)
+	var _t6 float64
 //line everyday_calls.kt:13:13
 	if 2.5 > 1.5 {
 //line everyday_calls.kt:13:13
-		_t7 = 2.5
+		_t6 = 2.5
 	} else {
 //line everyday_calls.kt:13:13
-		_t7 = 1.5
+		_t6 = 1.5
 	}
 //line everyday_calls.kt:13:5
-	fmt.Println(rt.FormatDouble(_t7))
-	var _t8 string
+	fmt.Println(rt.FormatDouble(_t6))
+	var _t7 string
 //line everyday_calls.kt:14:13
 	if "b" < "a" {
 //line everyday_calls.kt:14:13
-		_t8 = "b"
+		_t7 = "b"
 	} else {
 //line everyday_calls.kt:14:13
-		_t8 = "a"
+		_t7 = "a"
 	}
 //line everyday_calls.kt:14:5
-	fmt.Println(_t8)
+	fmt.Println(_t7)
 	if len(xs) == 0 {
 //line everyday_calls.kt:15:16
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:15:16
-	_t9 := xs[0]
+	_t8 := xs[0]
 //line everyday_calls.kt:15:16
-	best := _t9 * 2
+	best := _t8 * 2
 //line everyday_calls.kt:15:16
-	_t10 := len(xs)
+	_t9 := len(xs)
 //line everyday_calls.kt:15:16
-	for i_2 := 1; i_2 < _t10; i_2++ {
+	for i_2 := 1; i_2 < _t9; i_2++ {
 //line everyday_calls.kt:15:16
-		_t11 := xs[i_2]
+		_t10 := xs[i_2]
 //line everyday_calls.kt:15:16
-		v := _t11 * 2
+		v := _t10 * 2
 //line everyday_calls.kt:15:16
 		if v > best {
 //line everyday_calls.kt:15:16
@@ -171,17 +162,17 @@ loop3:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:16:16
-	_t12 := xs[0]
+	_t11 := xs[0]
 //line everyday_calls.kt:16:16
-	best_1 := _t12 * 2
+	best_1 := _t11 * 2
 //line everyday_calls.kt:16:16
-	_t13 := len(xs)
+	_t12 := len(xs)
 //line everyday_calls.kt:16:16
-	for i_3 := 1; i_3 < _t13; i_3++ {
+	for i_3 := 1; i_3 < _t12; i_3++ {
 //line everyday_calls.kt:16:16
-		_t14 := xs[i_3]
+		_t13 := xs[i_3]
 //line everyday_calls.kt:16:16
-		v := _t14 * 2
+		v := _t13 * 2
 //line everyday_calls.kt:16:16
 		if v < best_1 {
 //line everyday_calls.kt:16:16
@@ -195,17 +186,17 @@ loop3:
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line everyday_calls.kt:17:16
-	_t15 := xs[0]
+	_t14 := xs[0]
 //line everyday_calls.kt:17:16
-	best_2 := float64(_t15) * 0.5
+	best_2 := float64(_t14) * 0.5
 //line everyday_calls.kt:17:16
-	_t16 := len(xs)
+	_t15 := len(xs)
 //line everyday_calls.kt:17:16
-	for i_4 := 1; i_4 < _t16; i_4++ {
+	for i_4 := 1; i_4 < _t15; i_4++ {
 //line everyday_calls.kt:17:16
-		_t17 := xs[i_4]
+		_t16 := xs[i_4]
 //line everyday_calls.kt:17:16
-		v := float64(_t17) * 0.5
+		v := float64(_t16) * 0.5
 //line everyday_calls.kt:17:16
 		if v > best_2 {
 //line everyday_calls.kt:17:16
@@ -229,9 +220,9 @@ loop3:
 	fmt.Println(rt.ToString(result))
 	result_1 := []int{}
 //line everyday_calls.kt:19:16
-	_t18 := len(xs)
+	_t17 := len(xs)
 //line everyday_calls.kt:19:16
-	for i := 0; i < _t18; i++ {
+	for i := 0; i < _t17; i++ {
 //line everyday_calls.kt:19:16
 		unused_var := xs[i]
 //line everyday_calls.kt:19:16
@@ -242,48 +233,48 @@ loop3:
 	}
 //line everyday_calls.kt:19:5
 	fmt.Println(rt.ToString(result_1))
-	var _t19 *int
+	var _t18 *int
 //line everyday_calls.kt:20:16
 	for {
 //line everyday_calls.kt:20:16
 		if 9 < 0 || 9 >= len(xs) {
 //line everyday_calls.kt:20:16
-			_t19 = nil
+			_t18 = nil
 //line everyday_calls.kt:20:16
 			break
 		}
 //line everyday_calls.kt:20:16
-		_t19 = rt.Ptr(xs[9])
+		_t18 = rt.Ptr(xs[9])
 //line everyday_calls.kt:20:16
 		break
 	}
 //line everyday_calls.kt:20:5
-	fmt.Println(rt.Str(_t19))
-	var _t20 *int
+	fmt.Println(rt.Str(_t18))
+	var _t19 *int
 //line everyday_calls.kt:21:16
 	for {
 //line everyday_calls.kt:21:16
 		if 1 < 0 || 1 >= len(xs) {
 //line everyday_calls.kt:21:16
-			_t20 = nil
+			_t19 = nil
 //line everyday_calls.kt:21:16
 			break
 		}
 //line everyday_calls.kt:21:16
-		_t20 = rt.Ptr(xs[1])
+		_t19 = rt.Ptr(xs[1])
 //line everyday_calls.kt:21:16
 		break
 	}
 //line everyday_calls.kt:21:5
-	fmt.Println(rt.Str(_t20))
+	fmt.Println(rt.Str(_t19))
 	fmt.Println(len(xs) > 0)
-	_t21 := []int{}
+	_t20 := []int{}
 //line everyday_calls.kt:23:5
-	fmt.Println(len(_t21) > 0)
+	fmt.Println(len(_t20) > 0)
 	fmt.Println(len(s) > 0)
-	_t22 := map[int]int{1: 2}
+	_t21 := map[int]int{1: 2}
 //line everyday_calls.kt:25:5
-	fmt.Println(len(_t22) > 0)
+	fmt.Println(len(_t21) > 0)
 	result_2 := &[]int{}
 //line everyday_calls.kt:26:19
 	*result_2 = slices.Grow(*result_2, len(xs))
@@ -317,15 +308,15 @@ loop3:
 	fmt.Println(rt.ToString(rt.SortedKeys(ms)))
 	fmt.Println(len([]rune("h\u00e9llo")))
 //line everyday_calls.kt:37:35
-	_t23 := []string{"a", "b", "c"}
+	_t22 := []string{"a", "b", "c"}
 //line everyday_calls.kt:37:35
 	result_5 := ""
 //line everyday_calls.kt:37:35
-	_t24 := len(_t23)
+	_t23 := len(_t22)
 //line everyday_calls.kt:37:35
-	for i_5 := 0; i_5 < _t24; i_5++ {
+	for i_5 := 0; i_5 < _t23; i_5++ {
 //line everyday_calls.kt:37:35
-		result_5 += _t23[i_5]
+		result_5 += _t22[i_5]
 	}
 //line everyday_calls.kt:37:5
 	fmt.Println(result_5)

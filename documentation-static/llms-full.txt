@@ -461,6 +461,8 @@ A terminal whose lambda has effects is a barrier too, not only the stages. `xs.f
 
 The pass runs before the IR inliner, while the chain is still the nested calls of the stdlib, and applies each lambda through a one-line inline helper (`fusedApply`), so the inliner splices it in like any other lambda and its `//line` stays on the line you wrote.
 
+Your own `inline` functions are inlined before the pass (P-143, an amendment of ADR-0044). The gate then sees their bodies with the arguments in place, so `filter { isVip(it) }` with an `inline fun isVip` is judged by what `isVip` does, and a chain inside an inline function is judged at each call with that call’s lambdas. Nothing new is trusted: an inlined body passes the same gate as a lambda you write (up to three inline functions deep), and a body with an effect, a throw, a call of a plain function or a write to an outside `var` keeps one loop per stage. A plain function stays a call: judging it would need an effect analysis of every function the program calls, which the gate does not do.
+
 ## Alternatives considered
 
 [Section titled “Alternatives considered”](#alternatives-considered)
@@ -486,7 +488,7 @@ The pass runs before the IR inliner, while the chain is still the nested calls o
 * A key compared by `equals` (a list, a class with its own `equals`, a `Double`) is slower than a Go map key: `rt.HashCode` and `rt.Equals` per probe.
 * Nullable keys, arrays and `Set` / `Map` / `MutableList` keys are not supported.
 * A pair is a pointer, so a `Pair<Int, Dog>` is not a `Pair<Any, Animal>` (Q125).
-* A chain with a function call, `println`, `!!` or indexing in a lambda keeps one loop and one intermediate list per stage. Move the call into a `val` before the chain to get one loop.
+* A chain with a call of a plain (not `inline`) function, `println`, `!!` or indexing in a lambda keeps one loop and one intermediate list per stage. Move the call into a `val` before the chain, or make the function `inline`, to get one loop.
 
 ## Sources
 
@@ -2255,44 +2257,808 @@ b
 
 [Section titled “Pipelines in Go”](#pipelines-in-go)
 
+A chain of collection calls is compiled to Go loops. Whether it is **one loop** (fused) or **one loop per call** depends on the lambdas, not on the calls. All examples below use this class; the Go code is the compiler’s output with the `//line` comments left out.
+
 ```kotlin
-fun evens(xs: List<Int>) = xs.filter { it % 2 == 0 }.map { it * it }
-fun firstLong(words: List<String>) = words.map { it.trim() }.firstOrNull { it.length > 5 }
+data class Order(val id: Int, val customer: String, val total: Int, val paid: Boolean)
+```
+
+**When a chain is fused.** Every lambda of the chain must be free of effects and unable to throw: local `val`s and one value made of reads of locals, parameters and properties, arithmetic (integer `/` and `%` only by a non-zero constant), comparisons, `==`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains` …). Kotlin runs `filter` on every element before `map` runs on any; with such lambdas one loop cannot be told apart from that. A single call (`xs.filter { }` alone) is not a chain and keeps its own loop.
+
+### Fused: one loop
+
+[Section titled “Fused: one loop”](#fused-one-loop)
+
+**Three stages.** The value of a `map` gets its own name (`it_1`) when it differs from the element. The result list reserves room for every element of the source:
+
+```kotlin
+fun bigTotals(orders: List<Order>): List<Int> =
+    orders.map { it.total * 2 }.filter { it > 100 }.map { it + 1 }
 ```
 
 ```go
-func Evens(xs []int) []int {
-  result := make([]int, 0, len(xs))
-  for _, it := range xs {
-    if it%2 == 0 {
-      result = append(result, it*it)
+func BigTotals(orders []*Order) []int {
+  result := make([]int, 0, len(orders))
+  for _, it := range orders {
+    it_1 := it.Total * 2
+    if it_1 > 100 {
+      result = append(result, it_1+1)
+    }
+  }
+  return result
+}
+```
+
+**Terminal with one value: no list at all.** `sumOf`, `sum`, `count`, `fold`, `reduce` add up in the loop:
+
+```kotlin
+fun paidRevenue(orders: List<Order>): Int =
+    orders.filter { it.paid }.sumOf { it.total }
+
+
+fun unpaidCount(orders: List<Order>): Int =
+    orders.filter { !it.paid }.count()
+```
+
+```go
+func PaidRevenue(orders []*Order) int {
+  total := 0
+  for _, it := range orders {
+    if it.Paid {
+      total += it.Total
+    }
+  }
+  return total
+}
+
+
+func UnpaidCount(orders []*Order) int {
+  count := 0
+  for _, it := range orders {
+    if !it.Paid {
+      count++
+    }
+  }
+  return count
+}
+```
+
+**Early exit.** `any`, `all`, `none`, `first`, `firstOrNull`, `find` and `take(n)` stop the loop; Kotlin would have built every intermediate list first:
+
+```kotlin
+fun anyLarge(orders: List<Order>): Boolean =
+    orders.map { it.total }.any { it > 10_000 }
+
+
+fun firstThreeBig(orders: List<Order>): List<String> =
+    orders.filter { it.total > 500 }.map { it.customer }.take(3)
+```
+
+```go
+func AnyLarge(orders []*Order) bool {
+  found := false
+  for _, it := range orders {
+    it_1 := it.Total
+    if it_1 > 10000 {
+      found = true
+      break
+    }
+  }
+  return found
+}
+
+
+func FirstThreeBig(orders []*Order) []string {
+  result := make([]string, 0, min(3, len(orders)))
+  taken := 0
+  for _, it := range orders {
+    if it.Total > 500 {
+      result = append(result, it.Customer)
+      taken++
+      if taken == 3 {
+        break
+      }
+    }
+  }
+  return result
+}
+```
+
+**Nulls and types.** `mapNotNull`, `filterNotNull` and `filterIsInstance` are a nil check or a type assertion inside the loop:
+
+```kotlin
+sealed interface Shape
+data class Circle(val r: Int) : Shape
+data class Square(val side: Int) : Shape
+
+
+fun discounted(prices: List<Int?>): List<Int> =
+    prices.mapNotNull { it }.map { it * 9 / 10 }
+
+
+fun circleAreas(shapes: List<Shape>): List<Int> =
+    shapes.filterIsInstance<Circle>().map { 3 * it.r * it.r }
+```
+
+```go
+func Discounted(prices []*int) []int {
+  result := make([]int, 0, len(prices))
+  for _, it := range prices {
+    if it != nil {
+      it_1 := *it
+      result = append(result, it_1*9/10)
     }
   }
   return result
 }
 
 
-func FirstLong(words []string) *string {
-  var first *string = nil
-  for _, it := range words {
-    it_1 := strutil.Trim(it)
-    if len(it_1) > 5 {
-      first = rt.Ptr(it_1)
-      break
+func CircleAreas(shapes []Shape) []int {
+  result := make([]int, 0, len(shapes))
+  for _, element := range shapes {
+    if _t1, _t2 := element.(*Circle); _t2 {
+      it := _t1
+      result = append(result, 3*it.R*it.R)
     }
   }
-  return first
+  return result
 }
 ```
 
-**When a chain is fused.** Every lambda of the chain must be free of effects and unable to throw: local `val`s and one value made of reads of locals, parameters and properties, arithmetic (integer `/` and `%` only by a non-zero constant), comparisons, `==`, string templates, `if` / `when`, `?.` / `?:` / `is` / `as?`, and a few pure stdlib calls (`length`, `isEmpty`, `startsWith`, `uppercase`, `size`, `contains` …). Kotlin runs `filter` on every element before `map` runs on any; with such lambdas one loop cannot be told apart from that. A lambda that calls one of your functions, prints, uses `!!`, `as`, indexing or `return@filter` keeps one loop per stage, so its effects happen in Kotlin’s order:
+**`joinToString` as the terminal** builds the string in the loop:
 
 ```kotlin
-val r = listOf("a", "b").filter { println("f $it"); true }.map { println("m $it"); it }
-// f a, f b, m a, m b
+fun customers(orders: List<Order>): String =
+    orders.filter { it.paid }.map { it.customer }.joinToString(", ")
 ```
 
-Fused stages: `filter`, `filterNot`, `filterNotNull`, `filterIsInstance`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile`. Terminals: `count`, `sum`, `sumOf`, `fold`, `reduce`, `any`, `all`, `none`, `first`, `firstOrNull`, `find`, `forEach`, `joinToString`, `toList`, `toSet`, `associate*`, `groupBy`. `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`, `withIndex` end a segment: the stages on either side are fused separately. The details are in the [dialect reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md) and [why the gate](/gokotlin/decisions/collections/#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure).
+```go
+func Customers(orders []*Order) string {
+  result := ""
+  first := true
+  for _, it := range orders {
+    if it.Paid {
+      if !first {
+        result += ", "
+      }
+      first = false
+      result += it.Customer
+    }
+  }
+  return result
+}
+```
+
+**An index, statements, constructors.** `withIndex()` is a counter in the loop (no `IndexedValue` is made when the lambda takes `index` and `value` apart). A lambda may have `if` / `when` statements and `var`s of its own. A chain in a class property initializer or an `init` block is fused in the constructor:
+
+```kotlin
+fun ranked(orders: List<Order>): List<String> =
+    orders.filter { it.paid }.withIndex().map { (i, o) -> "${i + 1}. ${o.customer}" }
+
+
+fun bonus(orders: List<Order>): List<Int> =
+    orders.map {
+        var points = it.total / 100
+        if (it.paid) points += 5
+        points
+    }.filter { it > 5 }
+```
+
+```go
+func Ranked(orders []*Order) []string {
+  result := make([]string, 0, len(orders))
+  i := 0
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, strconv.Itoa(i+1)+". "+it.Customer)
+      i++
+    }
+  }
+  return result
+}
+
+
+func Bonus(orders []*Order) []int {
+  result := make([]int, 0, len(orders))
+  for _, it := range orders {
+    points := it.Total / 100
+    if it.Paid {
+      points += 5
+    }
+    if points > 5 {
+      result = append(result, points)
+    }
+  }
+  return result
+}
+```
+
+**A sort splits the chain.** `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked` and `windowed` need the whole list, so the stages before them are one fused loop and the stages after them another:
+
+```kotlin
+fun topCustomers(orders: List<Order>): List<String> =
+    orders.filter { it.paid }.map { it.customer to it.total }
+        .sortedByDescending { it.second }
+        .map { it.first }.take(2)
+```
+
+```go
+func TopCustomers(orders []*Order) []string {
+  result := make([]*rt.Pair[string, int], 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, &rt.Pair[string, int]{First: it.Customer, Second: it.Total})
+    }
+  }
+  result_1 := slices.Clone(result)
+  slices.SortStableFunc(result_1, func(a *rt.Pair[string, int], b *rt.Pair[string, int]) int {
+    x := a.Second
+    y := b.Second
+    var _t1 int
+    if x > y {
+      _t1 = -1
+    } else if x < y {
+      _t1 = 1
+    } else {
+      _t1 = 0
+    }
+    return _t1
+  })
+  result_2 := make([]string, 0, min(2, len(result_1)))
+  taken := 0
+  for _, it := range result_1 {
+    result_2 = append(result_2, it.First)
+    taken++
+    if taken == 2 {
+      break
+    }
+  }
+  return result_2
+}
+```
+
+### Not fused: one loop per call
+
+[Section titled “Not fused: one loop per call”](#not-fused-one-loop-per-call)
+
+**An effect in a lambda.** Printing (or any other effect) keeps Kotlin’s order: every `filter` call before the first `map` call. Fused, the output would interleave:
+
+```kotlin
+fun logged(orders: List<Order>): List<String> =
+    orders.filter { println("check ${it.id}"); it.paid }.map { it.customer }
+```
+
+```go
+func Logged(orders []*Order) []string {
+  result := []*Order{}
+  for _, it := range orders {
+    fmt.Println("check " + strconv.Itoa(it.Id))
+    if it.Paid {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Customer)
+  }
+  return result_1
+}
+```
+
+**A call of your own function.** The compiler does not look into `isVip`, so it may have an effect or throw (an `inline` function it does look into, see [Inline functions and fusion](#inline-functions-and-fusion)):
+
+```kotlin
+fun isVip(o: Order): Boolean = o.total > 900
+
+
+fun vipNames(orders: List<Order>): List<String> =
+    orders.filter { isVip(it) }.map { it.customer }
+```
+
+```go
+func VipNames(orders []*Order) []string {
+  result := []*Order{}
+  for _, it := range orders {
+    if IsVip(it) {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Customer)
+  }
+  return result_1
+}
+```
+
+Write the condition into the lambda (`filter { it.total > 900 }`) and the chain is one loop again.
+
+**Something that can throw.** `!!`, `as`, indexing and `/` or `%` by a value that is not a constant can throw. Which exception a fused loop throws first could differ from Kotlin’s, so the chain is not fused:
+
+```kotlin
+fun lengths(names: List<String?>): List<Int> =
+    names.map { it!! }.map { it.length }
+
+
+fun shares(orders: List<Order>, parts: Int): List<Int> =
+    orders.filter { it.paid }.map { it.total / parts }
+```
+
+```go
+func Lengths(names []*string) []int {
+  result := make([]string, 0, len(names))
+  for _, it := range names {
+    result = append(result, rt.Deref(it))
+  }
+  result_1 := make([]int, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, len(it))
+  }
+  return result_1
+}
+
+
+func Shares(orders []*Order, parts int) []int {
+  result := []*Order{}
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]int, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Total/parts)
+  }
+  return result_1
+}
+```
+
+**An effect in the terminal.** The stages before it are still one loop; the terminal runs afterwards on the finished list, as in Kotlin:
+
+```kotlin
+fun printPaid(orders: List<Order>) {
+    orders.filter { it.paid }.map { it.customer }.forEach { println(it) }
+}
+```
+
+```go
+func PrintPaid(orders []*Order) {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it.Customer)
+    }
+  }
+  for _, it := range result {
+    fmt.Println(it)
+  }
+}
+```
+
+This matters when a later stage writes what an earlier one reads. The function below looks as if it kept the first order of each customer, but in Kotlin (and in Go) `filter` has seen the whole list before `onEach` adds anything, so it keeps every order:
+
+```kotlin
+fun firstOfEach(orders: List<Order>): List<Order> {
+    val seen = mutableSetOf<String>()
+    return orders.filter { it.customer !in seen }.onEach { seen.add(it.customer) }
+}
+```
+
+```go
+func FirstOfEach(orders []*Order) []*Order {
+  seen := map[string]struct{}{}
+  result := []*Order{}
+  for _, it := range orders {
+    if _, ok := seen[it.Customer]; !ok {
+      result = append(result, it)
+    }
+  }
+  for _, it := range result {
+    seen[it.Customer] = struct{}{}
+  }
+  return result
+}
+```
+
+### Inline functions and fusion
+
+[Section titled “Inline functions and fusion”](#inline-functions-and-fusion)
+
+The compiler looks into your own `inline` functions. Calling one in a lambda is like writing its body there: the chain is fused when that body passes the same check as a lambda. A function that is not `inline` is a call the compiler cannot see into (see [above](#not-fused-one-loop-per-call)).
+
+**An inline function in a lambda** (up to three inline functions deep, one calling the next):
+
+```kotlin
+inline fun isVip(o: Order): Boolean = o.total > 900
+
+
+fun vipCustomers(orders: List<Order>): List<String> =
+    orders.filter { isVip(it) }.map { it.customer }
+```
+
+```go
+func VipCustomers(orders []*Order) []string {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Total > 900 {
+      result = append(result, it.Customer)
+    }
+  }
+  return result
+}
+```
+
+**An inline getter**, as an extension or a member. A getter that is not `inline` is still a call:
+
+```kotlin
+val Order.big: Boolean inline get() = total > 500
+
+
+fun bigCustomers(orders: List<Order>): List<String> =
+    orders.filter { it.big }.map { it.customer }
+```
+
+```go
+func BigCustomers(orders []*Order) []string {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Total > 500 {
+      result = append(result, it.Customer)
+    }
+  }
+  return result
+}
+```
+
+**A chain inside an inline function, over the caller’s lambdas.** `selectThen` is fused at each call, with the lambdas of that call. When one of them has an effect, that call keeps one loop per stage and Kotlin’s order:
+
+```kotlin
+inline fun <T, R> List<T>.selectThen(keep: (T) -> Boolean, pick: (T) -> R): List<R> =
+    filter { keep(it) }.map { pick(it) }
+
+
+fun paidIds(orders: List<Order>): List<Int> =
+    orders.selectThen({ it.paid }, { it.id })
+
+
+fun loggedIds(orders: List<Order>): List<Int> =
+    orders.selectThen({ println("check ${it.id}"); it.paid }, { it.id })
+```
+
+```go
+func PaidIds(orders []*Order) []int {
+  result := make([]int, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it.Id)
+    }
+  }
+  return result
+}
+
+
+func LoggedIds(orders []*Order) []int {
+  result := []*Order{}
+  for _, it_1 := range orders {
+    fmt.Println("check " + strconv.Itoa(it_1.Id))
+    if it_1.Paid {
+      result = append(result, it_1)
+    }
+  }
+  result_1 := make([]int, 0, len(result))
+  for _, it_2 := range result {
+    result_1 = append(result_1, it_2.Id)
+  }
+  return result_1
+}
+```
+
+**A whole chain in an inline function** is fused where it is called; the loop variable keeps the lambda’s name:
+
+```kotlin
+inline fun paidCustomers(orders: List<Order>): List<String> =
+    orders.filter { it.paid }.map { it.customer }
+
+
+fun customersOfPaid(orders: List<Order>): List<String> =
+    paidCustomers(orders)
+```
+
+```go
+func CustomersOfPaid(orders []*Order) []string {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it.Customer)
+    }
+  }
+  return result
+}
+```
+
+**Not fused: an inline function used as a stage.** `keep` works like `filter`, but the compiler only knows the stdlib’s stages. Your function runs its own loop and the chain goes on from its result:
+
+```kotlin
+inline fun <T> List<T>.keep(predicate: (T) -> Boolean): List<T> {
+    val kept = mutableListOf<T>()
+    for (x in this) if (predicate(x)) kept.add(x)
+    return kept
+}
+
+
+fun keptCustomers(orders: List<Order>): List<String> =
+    orders.keep { it.paid }.map { it.customer }
+```
+
+```go
+func KeptCustomers(orders []*Order) []string {
+  kept := []*Order{}
+  for _, it := range orders {
+    if it.Paid {
+      kept = append(kept, it)
+    }
+  }
+  result := make([]string, 0, len(kept))
+  for _, it := range kept {
+    result = append(result, it.Customer)
+  }
+  return result
+}
+```
+
+Treating any function as a stage would need a promise that it walks the list once, in order, and keeps or maps each element. Kotlin has no way to state that. Write the chain with stdlib stages, or put the whole chain into the inline function (the example before this one).
+
+### How to write a chain that fuses
+
+[Section titled “How to write a chain that fuses”](#how-to-write-a-chain-that-fuses)
+
+**Put the condition in the lambda, or make the helper `inline`.** A call of a plain function keeps two loops:
+
+```kotlin
+fun bigSpender(o: Order): Boolean = o.total > 900
+
+
+fun spenders(orders: List<Order>): List<String> =
+    orders.filter { bigSpender(it) }.map { it.customer }
+```
+
+```go
+func Spenders(orders []*Order) []string {
+  result := []*Order{}
+  for _, it := range orders {
+    if BigSpender(it) {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Customer)
+  }
+  return result_1
+}
+```
+
+```kotlin
+fun spendersInLambda(orders: List<Order>): List<String> =
+    orders.filter { it.total > 900 }.map { it.customer }
+```
+
+```go
+func SpendersInLambda(orders []*Order) []string {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Total > 900 {
+      result = append(result, it.Customer)
+    }
+  }
+  return result
+}
+```
+
+**Use `filterNotNull()` or `mapNotNull`, not `filter { it != null }` with `!!`.** `!!` can throw, so the chain keeps two loops:
+
+```kotlin
+fun noteLengthsChecked(notes: List<String?>): List<Int> =
+    notes.filter { it != null }.map { it!!.length }
+```
+
+```go
+func NoteLengthsChecked(notes []*string) []int {
+  result := []*string{}
+  for _, it := range notes {
+    if it != nil {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]int, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, len(rt.Deref(it)))
+  }
+  return result_1
+}
+```
+
+```kotlin
+fun noteLengths(notes: List<String?>): List<Int> =
+    notes.filterNotNull().map { it.length }
+```
+
+```go
+func NoteLengths(notes []*string) []int {
+  result := make([]int, 0, len(notes))
+  for _, element := range notes {
+    if element != nil {
+      it := *element
+      result = append(result, len(it))
+    }
+  }
+  return result
+}
+```
+
+**Print in the terminal, not in a stage.** A `println` in `map` keeps one loop per stage. A `forEach` at the end runs after the fused stages:
+
+```kotlin
+fun printedInStage(orders: List<Order>): List<String> =
+    orders.filter { it.paid }.map { println(it.customer); it.customer }
+```
+
+```go
+func PrintedInStage(orders []*Order) []string {
+  result := []*Order{}
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    fmt.Println(it.Customer)
+    result_1 = append(result_1, it.Customer)
+  }
+  return result_1
+}
+```
+
+```kotlin
+fun printPaidCustomers(orders: List<Order>) =
+    orders.filter { it.paid }.map { it.customer }.forEach { println(it) }
+```
+
+```go
+func PrintPaidCustomers(orders []*Order) {
+  result := make([]string, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it.Customer)
+    }
+  }
+  for _, it := range result {
+    fmt.Println(it)
+  }
+}
+```
+
+**Divide by a constant, or compute the divisor before the chain.** `/` by a parameter can throw (division by zero), so the chain keeps two loops:
+
+```kotlin
+fun halves(orders: List<Order>, parts: Int): List<Int> =
+    orders.filter { it.paid }.map { it.total / parts }
+```
+
+```go
+func Halves(orders []*Order, parts int) []int {
+  result := []*Order{}
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it)
+    }
+  }
+  result_1 := make([]int, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Total/parts)
+  }
+  return result_1
+}
+```
+
+```kotlin
+fun halvesByTwo(orders: List<Order>): List<Int> =
+    orders.filter { it.paid }.map { it.total / 2 }
+
+
+fun fractions(orders: List<Order>, parts: Int): List<Double> {
+    val factor = 1.0 / parts
+    return orders.filter { it.paid }.map { it.total * factor }
+}
+```
+
+```go
+func HalvesByTwo(orders []*Order) []int {
+  result := make([]int, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, it.Total/2)
+    }
+  }
+  return result
+}
+
+
+func Fractions(orders []*Order, parts int) []float64 {
+  factor := 1.0 / float64(parts)
+  result := make([]float64, 0, len(orders))
+  for _, it := range orders {
+    if it.Paid {
+      result = append(result, float64(it.Total)*factor)
+    }
+  }
+  return result
+}
+```
+
+**Put the whole chain into the inline function, not one stage.** An inline function used as a stage runs its own loop, even when it only calls `filter`:
+
+```kotlin
+inline fun <T> List<T>.paidOnly(paid: (T) -> Boolean): List<T> = filter { paid(it) }
+
+
+fun ownStage(orders: List<Order>): List<String> =
+    orders.paidOnly { it.paid }.map { it.customer }
+```
+
+```go
+func OwnStage(orders []*Order) []string {
+  result := []*Order{}
+  for _, it_1 := range orders {
+    if it_1.Paid {
+      result = append(result, it_1)
+    }
+  }
+  result_1 := make([]string, 0, len(result))
+  for _, it := range result {
+    result_1 = append(result_1, it.Customer)
+  }
+  return result_1
+}
+```
+
+`paidCustomers` [above](#inline-functions-and-fusion) holds the whole chain and is one loop at every call.
+
+### Limits
+
+[Section titled “Limits”](#limits)
+
+These cases keep one loop per call, by design or for now:
+
+| Case                                                                     | Why                                                                                                                                                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| your own function used as a stage (`orders.keep { }.map { }`)            | the compiler only knows the stdlib’s stages; any other function needs a promise Kotlin cannot state (see above)                                           |
+| a terminal with an effect (`forEach { println(it) }`)                    | it runs after the fused stages, on the list they build, because fused it could see a different order ([the `seen` example](#not-fused-one-loop-per-call)) |
+| a chain in a top-level property (`val paid = orders.filter { }.map { }`) | there is no function body to put the loop in. Today such an initializer does not compile at all (Q492)                                                    |
+| a chain in the default value of a parameter                              | a default value is copied into each call. A lambda in a default value does not compile yet (Q488)                                                         |
+| a `Set`, an `Array` or a range after the first call                      | after the first call the value is a `List` (`set.filter { }.map { }` fuses; the later calls are the `List` versions)                                      |
+| two statements (`val a = xs.filter { }` then `a.map { }`)                | `a` is a list of its own that later code may read again                                                                                                   |
+| more than three inline functions, one calling the next                   | the compiler stops looking at depth three                                                                                                                 |
+
+A class property initializer and an `init` block are fused: they run in the constructor.
+
+### Summary
+
+[Section titled “Summary”](#summary)
+
+| Kotlin                                                                                                                                            | Go                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `filter`, `filterNot`, `filterNotNull`, `filterIsInstance`, `map`, `mapNotNull`, `mapIndexed`, `onEach`, `take(n)`, `takeWhile` with pure lambdas | one loop, the result list reserves `len(source)`                     |
+| ending in `count`, `sum`, `sumOf`, `fold`, `reduce`                                                                                               | one loop, no list                                                    |
+| ending in `any`, `all`, `none`, `first`, `firstOrNull`, `find`, `take(n)`                                                                         | one loop with `break`                                                |
+| ending in `joinToString`, `toList`, `toSet`, `associate*`, `groupBy`                                                                              | one loop into the result                                             |
+| `withIndex`, `if` / `when` statements and own `var`s in a lambda, a call of your `inline` function or getter                                      | fused like the rest                                                  |
+| `sorted*`, `reversed`, `distinct`, `flatMap`, `chunked`, `windowed`                                                                               | ends a fused segment; the stages on either side are fused separately |
+| a lambda with an effect, a call of your function, `!!`, `as`, indexing, `/` by a variable, `return@filter`                                        | one loop per call, Kotlin’s order                                    |
+| a terminal lambda with an effect (`forEach { println(it) }`)                                                                                      | the stages before it fused, the terminal afterwards                  |
+
+The details are in the [dialect reference](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/dialect.md) and [why the gate](/gokotlin/decisions/collections/#why-a-chain-is-one-loop-only-when-its-lambdas-are-pure).
 
 ## Types
 

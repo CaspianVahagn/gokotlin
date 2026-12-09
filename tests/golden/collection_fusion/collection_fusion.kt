@@ -88,6 +88,60 @@ fun scaled(xs: List<Int>): List<Int> {
     return xs.map { it * k }.filter { it > k }
 }
 
+// P-143 (G1): withIndex() is a stage: a counter of the elements that reach it, no IndexedValue unless a stage uses it as a whole
+fun indexed1(xs: List<String>): List<String> = xs.withIndex().map { it.index.toString() + it.value }
+fun indexed2(xs: List<String>): List<String> = xs.filter { it != "b" }.withIndex().map { (i, x) -> "$i$x" }
+fun indexed3(xs: List<String>): List<IndexedValue<String>> = xs.filter { it != "b" }.withIndex().filter { it.index % 2 == 0 }
+fun indexed4(xs: List<Int>): Int = xs.filter { it > 1 }.withIndex().sumOf { (i, x) -> i * x }
+fun indexed5(xs: List<String>): IndexedValue<String> = xs.withIndex().first { it.value.length > 1 }
+fun indexed6(xs: List<String>): List<String> = xs.withIndex().take(2).map { (i, x) -> "$i$x" }
+fun indexed7(xs: List<String>): List<String> = xs.withIndex().mapIndexed { k, iv -> "$k${iv.index}${iv.value}" }
+
+// G2: if / when statements and vars of the lambda's own
+fun doubledOld(books: List<Book>): List<String> = books.filter {
+    var n = it.pages
+    if (it.year < 2000) n = n * 2
+    n > 500
+}.map { it.title }
+fun scores(books: List<Book>): List<Int> = books.map {
+    var score = 0
+    when {
+        it.pages > 400 -> score += 2
+        it.pages > 200 -> score += 1
+    }
+    if (it.year > 2010) { score++ }
+    score
+}.filter { it > 0 }
+
+// G4: the property initializers and init blocks of a class run in its constructor
+class Library(val books: List<Book>) {
+    val longTitles = books.filter { it.pages > 300 }.map { it.title }
+    var recent = 0
+    init {
+        recent = books.filter { it.year > 1990 }.count()
+    }
+    val pages = books.map { it.pages }.sum()
+}
+
+// G7: a separator that is no constant is evaluated once
+fun joinedWith(books: List<Book>, sep: String): String =
+    books.filter { it.pages > 100 }.joinToString(sep + sep, prefix = "<" + sep, postfix = sep + ">") { it.title }
+
+// R1: after a barrier the next loop ranges over the barrier's list
+fun topTitles(books: List<Book>): List<String> = books.filter { it.pages > 100 }.map { it.title to it.year }.sortedByDescending { it.second }.map { it.first }.take(2)
+
+// R2: mapNotNull { it } copies nothing
+fun present(xs: List<Int?>): List<Int> = xs.mapNotNull { it }.map { it * 9 / 10 }
+
+// R3: take(n) stops with the n-th element; two takes; a count after take
+fun firstThree(books: List<Book>): List<String> = books.filter { it.pages > 100 }.map { it.title }.take(3)
+fun twoTakes(xs: List<Int>, a: Int, b: Int): List<Int> = xs.map { it * 2 }.take(a).filter { it > 2 }.take(b)
+fun takeCount(xs: List<Int>, n: Int): Int = xs.map { it + 1 }.take(n).count()
+
+// R4: a lone find / firstOrNull is the fused terminal's loop
+fun firstThick(books: List<Book>): String? = books.find { it.pages > 1000 }?.title
+fun firstClassic(books: List<Book>): Book? = books.firstOrNull { it.year < 1970 }
+
 fun main() {
     val books = listOf(Book("Go", 180, 2015), Book("Kotlin in Action", 360, 2017), Book("Compilers", 1009, 1986), Book("SICP", 657, 1985), Book("Dune", 412, 1965))
     println(titles(books))
@@ -157,4 +211,15 @@ fun main() {
     println(stepped(listOf(1, -5)))
     println(strings(listOf("a", null, 1, "b")))
     println(scaled(listOf(1, 2, 3)))
+    val letters = listOf("a", "b", "cc", "d")
+    println(indexed1(letters)); println(indexed2(letters)); println(indexed3(letters).map { "${it.index}:${it.value}" }); println(indexed4(listOf(1, 2, 3, 4)))
+    println(indexed5(letters).let { "${it.index}:${it.value}" }); println(indexed6(letters)); println(indexed7(letters))
+    println(doubledOld(books)); println(scores(books))
+    val library = Library(books)
+    println(library.longTitles); println(library.recent); println(library.pages)
+    println(joinedWith(books, ";")); println(joinedWith(emptyList(), ","))
+    println(topTitles(books)); println(present(listOf(100, null, 50)))
+    println(firstThree(books)); println(twoTakes(listOf(1, 2, 3, 4, 5, 6, 7), 5, 2)); println(twoTakes(listOf(1, 2, 3), 0, 2)); println(twoTakes(listOf(1, 2, 3), 3, -1))
+    println(takeCount(listOf(1, 2, 3), 2)); println(takeCount(listOf(1, 2, 3), 0)); println(takeCount(listOf(1, 2, 3), 7))
+    println(firstThick(books)); println(firstThick(emptyList())); println(firstClassic(books))
 }

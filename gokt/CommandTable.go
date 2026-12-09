@@ -98,31 +98,22 @@ func newCommandTable() *CommandTableType {
 
 //line src/main/kotlin/CommandTable.kt:152:5
 func (c *CommandTableType) Find(name string) *Command {
-//line src/main/kotlin/CommandTable.kt:152:49
+//line src/main/kotlin/CommandTable.kt:152:40
 	_t1 := c.Commands
 //line src/main/kotlin/CommandTable.kt:152:49
-	var _t2 *Command
+	var first *Command
 //line src/main/kotlin/CommandTable.kt:152:49
-loop:
+	for _, it := range _t1 {
 //line src/main/kotlin/CommandTable.kt:152:49
-	for {
+		if name == it.Name || slices.Contains(it.Aliases, name) {
 //line src/main/kotlin/CommandTable.kt:152:49
-		for _, it := range _t1 {
+			first = it
 //line src/main/kotlin/CommandTable.kt:152:49
-			if name == it.Name || slices.Contains(it.Aliases, name) {
-//line src/main/kotlin/CommandTable.kt:152:49
-				_t2 = it
-//line src/main/kotlin/CommandTable.kt:152:49
-				break loop
-			}
+			break
 		}
-//line src/main/kotlin/CommandTable.kt:152:49
-		_t2 = nil
-//line src/main/kotlin/CommandTable.kt:152:49
-		break
 	}
 //line src/main/kotlin/CommandTable.kt:152:102
-	return _t2
+	return first
 }
 
 //line src/main/kotlin/CommandTable.kt:154:13

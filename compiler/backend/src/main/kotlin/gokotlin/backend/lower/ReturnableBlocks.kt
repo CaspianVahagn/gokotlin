@@ -99,6 +99,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     private val b = ctx.irBuiltIns
     private val calleeVars = ArrayList<Pair<IrVariable, IntArray>>()
     private val userNames = HashSet<String>()
+    private val userNameCount = HashMap<String, Int>() // how many user declarations (parameters, variables, local functions) have the name
+    private val userVars = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<IrVariable, Boolean>())
+    private fun userName(n: String) { userNames += n; userNameCount.merge(n, 1, Int::plus) }
     private val stmtBlocks = java.util.IdentityHashMap<IrElement, Boolean>()
     private val functions = ArrayList<IrFunction>().apply { add(fn) }
     private val aliasName = java.util.IdentityHashMap<IrVariable, String>() // user temporary -> user name of the parameter that aliased it
@@ -169,7 +172,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     }
 
     private fun prepare() {
-        fn.parameters.forEach { userNames += it.name.asString() }
+        fn.parameters.forEach { userName(it.name.asString()) }
         nameReceivers()
         val lambdaParamStack = ArrayList<Set<String>>()
         // `site` null: user code; otherwise the call-site range everything below is mapped to; `range`: the outermost call site
@@ -198,9 +201,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                         pushed = true
                     }
                 }
-                is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars && !FusedLocals.isFused(e)) userNames += e.name.asString()
-                is IrValueParameter -> userNames += e.name.asString()
-                is IrSimpleFunction -> if (e !== fn) { if (site == null) userNames += e.name.asString(); functions += e }
+                is IrVariable -> if (site != null) calleeVars += e to site else if (e !in receiverVars && !FusedLocals.isFused(e)) { userName(e.name.asString()); userVars += e }
+                is IrValueParameter -> userName(e.name.asString())
+                is IrSimpleFunction -> if (e !== fn) { if (site == null) userName(e.name.asString()); functions += e }
                 else -> {}
             }
             if (e is IrInlinedFunctionBlock && childSite == null && site != null) { /* lambda written at the call site: user code again */ }
@@ -218,7 +221,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
             val n = v.name.asString()
             if (n.startsWith("<") || n.startsWith("_t")) continue
             val names = seen.getOrPut(site) { HashSet() }
-            if (n in userNames || n in names) v.name = Name.identifier(fresh(n))
+            // P-143 (I4): the variable of a fused loop named after the lambda's parameter: the pass chose it against every variable the loop reads, and the user's lambda
+            // parameter of that name (I3) is collapsed into it
+            if ((n in userNames && !FusedLocals.keepsName(v)) || n in names) v.name = Name.identifier(fresh(n))
             names += v.name.asString()
         }
     }
@@ -228,7 +233,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
     private fun claim(v: IrVariable) {
         val n = v.name.asString()
         if (n.startsWith("<") || n.startsWith("_t")) return
-        if (n in hoisted || n in userNames) v.name = Name.identifier(fresh(n))
+        // P-143: a local of the user's lambda (`map { var points = ...; points }`) hoisted with the lambda's body keeps its name unless another declaration has it
+        val ownName = v in userVars && userNameCount[n] == 1
+        if (n in hoisted || (n in userNames && !ownName)) v.name = Name.identifier(fresh(n))
         hoisted += v.name.asString()
     }
 
@@ -356,6 +363,9 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                 else -> {
                     // a fused chain (P-142): its locals before the loop are named like the hoisted locals of an inlined call, in the order of the code
                     for (st in expression.statements) if (st is IrVariable && FusedLocals.isOuter(st)) claim(st)
+                    // P-143 (R1): the source of a fused loop after a barrier (`sortedBy { }`) is the list the barrier's inlined body declares (`result_1`), not a copy of
+                    // it (after the claims: the spliced locals were named with their own block)
+                    if (expression.statements.any { it is IrVariable && FusedLocals.isTemp(it) }) collapse(expression.statements) { FusedLocals.isTemp(it) }
                     expression
                 }
             }
@@ -418,7 +428,7 @@ private class FunctionPass(private val fn: IrFunction, ctx: GoktContext, private
                     val o = (init as? IrGetValue)?.symbol?.owner
                     if (o is IrVariable) {
                         val alias = if (inlinedParam(v) && !v.name.asString().startsWith("<")) v.name.asString() else aliasName[v]
-                        if (alias != null) { if (o.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && calleeVars.any { it.first === o }) preferred[o] = alias else aliasName[o] = alias }
+                        if (alias != null && !FusedLocals.keepsName(o)) { if (o.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && calleeVars.any { it.first === o }) preferred[o] = alias else aliasName[o] = alias }
                     }
                     stmts.removeAt(i)
                     for (j in i until stmts.size) stmts[j] = stmts[j].transform(Replace(v.symbol, init), null) as IrStatement
