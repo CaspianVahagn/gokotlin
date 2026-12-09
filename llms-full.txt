@@ -7813,7 +7813,7 @@ curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/insta
 go install github.com/CaspianVahagn/gokotlin/gokt@latest
 ```
 
-* A specific version: `curl -fsSL .../install.sh | sh -s -- v0.2.0-alpha.4`.
+* A specific version: `curl -fsSL .../install.sh | sh -s -- v0.3.0-alpha`.
 * Another directory: set `GOKT_INSTALL_DIR=/usr/local/bin`.
 * Windows: download `gokt-<version>-windows-amd64.exe` from the GitHub releases, or use `go install`.
 
