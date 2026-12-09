@@ -39,9 +39,10 @@ else
   (cd "$out" && sha256sum --quiet -c SHA256SUMS) || { echo "github-release: $out does not match its SHA256SUMS" >&2; exit 2; }
 fi
 echo "github-release: assets in $out:"; ls -1 "$out"
-# a pre-release tag (vX.Y.Z-alpha.N, -beta.N, -rc.N) becomes a GitHub pre-release, so it is not shown as the latest release
-pre=()
-case $tag in *-alpha*|*-beta*|*-rc*) pre=(--prerelease);; esac
+# a numbered pre-release tag (vX.Y.Z-alpha.N, -beta.N, -rc.N) becomes a GitHub pre-release, so it is not shown as the latest release;
+# a plain version and an unnumbered stage (v0.3.0-alpha, owner decision 2026-12-09) are full releases and marked latest
+pre=(--latest)
+case $tag in *-alpha.*|*-beta.*|*-rc.*) pre=(--prerelease);; esac
 if [ "$dry" = --dry-run ]; then
   echo "github-release: dry run, would run: gh release create $tag $out/* --title $tag --generate-notes${pre:+ ${pre[*]}}"
   exit 0

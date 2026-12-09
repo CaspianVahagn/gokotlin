@@ -3954,7 +3954,7 @@ curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/insta
 # or with Go
 go install github.com/CaspianVahagn/gokotlin/gokt@latest
 ```
- * A specific version: `curl -fsSL .../install.sh | sh -s -- v0.2.0-alpha.4`. * Another directory: set `GOKT_INSTALL_DIR=/usr/local/bin`. * Windows: download `gokt-<version>-windows-amd64.exe` from the GitHub releases, or use `go install`. ## Check the setup [Section titled “Check the setup”](#check-the-setup) 
+ * A specific version: `curl -fsSL .../install.sh | sh -s -- v0.3.0-alpha`. * Another directory: set `GOKT_INSTALL_DIR=/usr/local/bin`. * Windows: download `gokt-<version>-windows-amd64.exe` from the GitHub releases, or use `go install`. ## Check the setup [Section titled “Check the setup”](#check-the-setup) 
 ```bash
 gokt doctor
 ```

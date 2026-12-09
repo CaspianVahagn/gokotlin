@@ -2,7 +2,7 @@
 # Installs the native `gokt` launcher from a GitHub release of gokotlin (P-86).
 #
 #   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh -s -- v0.2.0-alpha.4
+#   curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/install.sh | sh -s -- v0.3.0-alpha
 #
 # Without a version argument (or GOKT_VERSION) it takes the newest release, a pre-release included.
 # The binary is checked against the release's SHA256SUMS before it is installed.
