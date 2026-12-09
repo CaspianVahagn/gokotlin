@@ -3031,17 +3031,16 @@ func OwnStage(orders []*Order) []string {
 
 These cases keep one loop per call, by design or for now:
 
-| Case                                                                     | Why                                                                                                                                                       |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| your own function used as a stage (`orders.keep { }.map { }`)            | the compiler only knows the stdlib’s stages; any other function needs a promise Kotlin cannot state (see above)                                           |
-| a terminal with an effect (`forEach { println(it) }`)                    | it runs after the fused stages, on the list they build, because fused it could see a different order ([the `seen` example](#not-fused-one-loop-per-call)) |
-| a chain in a top-level property (`val paid = orders.filter { }.map { }`) | there is no function body to put the loop in. Today such an initializer does not compile at all (Q492)                                                    |
-| a chain in the default value of a parameter                              | a default value is copied into each call. A lambda in a default value does not compile yet (Q488)                                                         |
-| a `Set`, an `Array` or a range after the first call                      | after the first call the value is a `List` (`set.filter { }.map { }` fuses; the later calls are the `List` versions)                                      |
-| two statements (`val a = xs.filter { }` then `a.map { }`)                | `a` is a list of its own that later code may read again                                                                                                   |
-| more than three inline functions, one calling the next                   | the compiler stops looking at depth three                                                                                                                 |
+| Case                                                          | Why                                                                                                                                                       |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| your own function used as a stage (`orders.keep { }.map { }`) | the compiler only knows the stdlib’s stages; any other function needs a promise Kotlin cannot state (see above)                                           |
+| a terminal with an effect (`forEach { println(it) }`)         | it runs after the fused stages, on the list they build, because fused it could see a different order ([the `seen` example](#not-fused-one-loop-per-call)) |
+| a chain in the default value of a parameter                   | a default value is copied into each call. A lambda in a default value does not compile yet (Q488)                                                         |
+| a `Set`, an `Array` or a range after the first call           | after the first call the value is a `List` (`set.filter { }.map { }` fuses; the later calls are the `List` versions)                                      |
+| two statements (`val a = xs.filter { }` then `a.map { }`)     | `a` is a list of its own that later code may read again                                                                                                   |
+| more than three inline functions, one calling the next        | the compiler stops looking at depth three                                                                                                                 |
 
-A class property initializer and an `init` block are fused: they run in the constructor.
+A class property initializer and an `init` block are fused: they run in the constructor. A top-level property is fused too: its initializer is a function literal that runs once at package initialisation (`val paid = orders.filter { }.map { }` is `var Paid = func() []Order { ... }()`).
 
 ### Summary
 
@@ -7204,6 +7203,69 @@ val n2 = atoi("42")                                // throws GoError on failure;
 val (before, after, found) = cut("a=b", "=")       // Go multiple results
 ```
 
+* **Collection chains fuse** into one Go loop when every lambda is effect-free and cannot throw ([guide](/gokotlin/guide/collections/#pipelines-in-go)):
+
+  * terminals (`count`, `sumOf`, `fold`, `reduce`, `any`, `first`, `take`, `joinToString`) build no list, and `any`, `first`, `take` stop early;
+  * your own `inline` functions and `inline` getters inside a lambda are looked through (up to three levels deep);
+  * a chain inside an `inline` function is fused at each call site, with the caller’s lambdas;
+  * top-level property initializers and class property / `init` initializers are fused too (`var VipTotal = func() int { ... }()`).
+
+```kotlin
+inline fun Order.isVip(): Boolean = paid && total > 100
+val vipTotal = orders.filter { it.isVip() }.sumOf { it.total }
+fun firstIds(orders: List<Order>) = orders.filter { it.paid }.map { it.id }.take(2).joinToString(",")
+```
+
+```go
+var VipTotal = func() int {
+  total := 0
+  for _, it := range Orders {
+    var _t1 bool
+    if it.Paid {
+      _t1 = it.Total > 100
+    } else {
+      _t1 = false
+    }
+    if _t1 {
+      total += it.Total
+    }
+  }
+  return total
+}()
+
+
+func FirstIds(orders []*Order) string {
+  result := ""
+  first := true
+  taken := 0
+  for _, it := range orders {
+    if it.Paid {
+      if !first {
+        result += ","
+      }
+      first = false
+      result += strconv.Itoa(it.Id)
+      taken++
+      if taken == 2 {
+        break
+      }
+    }
+  }
+  return result
+}
+```
+
+Write chains so they fuse:
+
+| Instead of                                                         | Write                                                                             |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| a plain helper in a lambda (`filter { isVip(it) }`)                | make the helper `inline`, or write the condition in the lambda                    |
+| `filter { it != null }.map { it!! }`                               | `filterNotNull()` or `mapNotNull { }`                                             |
+| `println` or another effect in a stage (`map { println(it); it }`) | keep the stages pure, print in `forEach { }` at the end                           |
+| `/` or `%` by a variable (it can throw)                            | divide by a constant, or compute the quotient outside the chain                   |
+| your own function as a stage (`orders.keep { }.map { }`)           | stdlib stages, or the whole chain inside one `inline` function                    |
+| `sorted*`, `distinct`, `flatMap` in the middle                     | they split the chain into two loops (fine, just not one); put filters before them |
+
 * Trailing lambdas, default and named arguments, `vararg` and spread `*arr`, local functions, closures by reference.
 * `buildList`, `buildMap`, `generateSequence`, `repeat(n) { }`, labels (`break@outer`).
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface`, operator overloading, `@GoName`.
@@ -7220,23 +7282,25 @@ val (before, after, found) = cut("a=b", "=")       // Go multiple results
 
 [Section titled “What differs from JVM Kotlin (the surprises)”](#what-differs-from-jvm-kotlin-the-surprises)
 
-| Topic                        | Rule                                                                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` size                   | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                      |
-| String length                | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                              |
-| Map/Set order                | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                         |
-| Class equality               | `==` on a class without `equals` compares pointers; data classes generate `equals`                                                                                     |
-| `toString` default           | `Name@hash`, hash differs per run                                                                                                                                      |
-| Top-level init order         | Go dependency order, not textual                                                                                                                                       |
-| Enum init blocks             | run at program start before `main`                                                                                                                                     |
-| Doubles                      | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                    |
-| `hashCode`                   | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                            |
-| Exceptions                   | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                      |
-| Concurrency                  | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting |
-| Coroutines                   | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                      |
-| Ranges                       | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                            |
-| `MutableList` kept as `List` | a snapshot, later `add` is not seen                                                                                                                                    |
-| Generic members              | only on final members of final classes                                                                                                                                 |
+| Topic                              | Rule                                                                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Int` size                         | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                               |
+| String length                      | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                                       |
+| Map/Set order                      | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                                  |
+| Class equality                     | `==` on a class without `equals` compares pointers; data classes generate `equals`                                                                                              |
+| `toString` default                 | `Name@hash`, hash differs per run                                                                                                                                               |
+| Top-level init order               | Go dependency order, not textual                                                                                                                                                |
+| Enum init blocks                   | run at program start before `main`                                                                                                                                              |
+| Doubles                            | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                             |
+| `hashCode`                         | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                                     |
+| Exceptions                         | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                               |
+| Concurrency                        | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting          |
+| Coroutines                         | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                               |
+| Ranges                             | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                     |
+| `MutableList` kept as `List`       | a snapshot, later `add` is not seen                                                                                                                                             |
+| Generic members                    | only on final members of final classes                                                                                                                                          |
+| Effect in a terminal               | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                    |
+| Chains that stay one loop per call | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions |
 
 ## What fails and what to write instead
 
