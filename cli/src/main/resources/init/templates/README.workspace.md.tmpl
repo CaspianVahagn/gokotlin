@@ -1,0 +1,22 @@
+# @@NAME@@
+
+A gokotlin workspace: one Gradle build with several gokotlin projects. Each project is a directory with its own `go.mod`, `gokt.yaml` and
+`src/main/kotlin`; an app has one `fun main`, a library has none.
+
+```bash
+gokt add lib core                  # a library project core/
+gokt add app server --uses core    # an app project server/ that compiles the Kotlin sources of core/ with its own
+gokt add dep server core           # a dependency of an existing app on a library
+./gradlew :server:goktRun          # run one app (arguments: --args="a b")
+./gradlew goktBuild goktTest       # build and test every project
+cd server && gokt run              # inside a project the gokt commands work as in a single project
+```
+
+`gokt add` writes the `include(...)` lines of `settings.gradle.kts` and the `use` lines of `go.work` between the `gokt:projects` markers; keep the markers.
+The plugin version is declared once in `build.gradle.kts`, the projects apply the plugin without a version. A new project's Go module path is
+`@@MODULE@@/<name>` (`gokt.modulePrefix` in `gradle.properties`, or `--module`).
+
+Needs: JDK 25 for Gradle, Go 1.26, Delve for debugging (`dlv`); Go and Delve are looked up on PATH.
+
+Open the directory in IntelliJ IDEA (File | Open, import as a Gradle project); every project is a module. Never click "Configure Kotlin in project"; it edits the build files.
+@@SETUP@@

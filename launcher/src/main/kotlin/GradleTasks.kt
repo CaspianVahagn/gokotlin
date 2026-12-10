@@ -160,7 +160,7 @@ fun jsonString(text: String): String {
 
 /** The tasks of the cache of [root] (see [readTaskCache]), or null: a missing wrapper means there is nothing to read, an empty list. */
 fun cachedTasks(root: String): TaskList? {
-    if (!isFile(join(root, "gradlew"))) return TaskList(emptyList(), "no Gradle wrapper")
+    if (!isFile(join(gradleRootFor(root), "gradlew"))) return TaskList(emptyList(), "no Gradle wrapper")
     val cached = readTaskCache(root) ?: return null
     return TaskList(cached, "cache")
 }

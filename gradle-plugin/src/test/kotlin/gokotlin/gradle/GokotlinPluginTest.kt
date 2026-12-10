@@ -679,4 +679,102 @@ class GokotlinPluginTest {
             parts[1] to (parts[3] to parts[5])
         }
     }
+
+    /** `gokt <args>` of the installed distribution in [dir] (exit code 0 expected); its settings then include the copy of the plugin build instead of the checkout's. */
+    private fun scaffold(dir: File, vararg args: String) {
+        val (code, out) = gokt(dir, *args)
+        assertEquals(0, code, "gokt ${args.joinToString(" ")}: $out")
+    }
+
+    private fun usePluginCopy(root: File) = edit(root.resolve("settings.gradle.kts")) { it.replace("includeBuild(\"${repo.resolve("gradle-plugin").path}\")", "includeBuild(\"${pluginCopy.path}\")") }
+
+    @Test
+    fun `a workspace of a library and two apps runs each app, skips the library, tests all and gives every project its IDE model (P-169)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        scaffold(top, "init", "ws", "--workspace", "--local-rt", repo.resolve("rt").path)
+        val ws = top.resolve("ws")
+        scaffold(ws, "add", "lib", "core")
+        scaffold(ws, "add", "app", "app-a", "--uses", "core")
+        scaffold(ws, "add", "app", "app-b", "--uses", "core")
+        usePluginCopy(ws)
+        // the app's test imports go.strings: so does its program (`gokt stubs` binds the imports of the sources, not of the tests)
+        ws.resolve("app-a/src/main/kotlin/Main.kt").writeText("import core.greeting\nimport go.strings.toUpper\n\nfun main() {\n    println(toUpper(greeting(\"app-a\")))\n}\n")
+
+        val r = runner(ws, ":app-a:goktRun", ":app-b:goktRun", "goktTest").build()
+        assertTrue(r.output.contains("HELLO, APP-A\n") && r.output.contains("HELLO, GOKOTLIN\n"), r.output)
+        for (task in listOf(":app-a:goktRun", ":app-b:goktRun", ":core:goktTest", ":app-a:goktTest", ":app-b:goktTest")) assertEquals(TaskOutcome.SUCCESS, r.task(task)?.outcome, task)
+
+        // goktRun by name runs the programs one after the other and skips the library; the second run reuses the configuration cache
+        repeat(2) { i ->
+            val all = runner(ws, "goktRun", "--console=plain").build()
+            assertEquals(TaskOutcome.SKIPPED, all.task(":core:goktRun")?.outcome, all.output)
+            assertTrue(all.output.contains(":core:goktRun skipped: this project is a library"), all.output)
+            assertTrue(all.output.contains("HELLO, APP-A\n") && all.output.contains("HELLO, GOKOTLIN\n"), all.output)
+            if (i == 1) assertTrue(all.output.contains("Reusing configuration cache."), all.output)
+        }
+        // in an app's directory only that app runs
+        val one = runner(ws.resolve("app-b"), "goktRun", "-q").build()
+        assertFalse(one.output.contains("HELLO, APP-A"), one.output)
+
+        // the IDE model of each project: go imports, the stdlib and the library's sources resolve
+        val probe = runner(ws, "-PideProbe", "--continue", ":app-a:compileKotlin", ":app-b:compileKotlin", ":core:compileKotlin").buildAndFail()
+        assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
+    }
+
+    @Test
+    fun `a project added to a single project leaves the root as it was, and both run and test (P-170)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        scaffold(top, "init", "app0", "--module", "example.com/app0", "--local-rt", repo.resolve("rt").path)
+        val root = top.resolve("app0")
+        usePluginCopy(root)
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(root, "goktBuild").build()))
+        val gen = genFiles(root)
+
+        scaffold(root, "add", "lib", "core")
+        scaffold(root, "add", "app", "app1", "--uses", "core")
+        // in the root, goktRun is the root program's only, and its build has nothing to do: the new projects are no input of the root
+        val run = runner(root, "goktRun", "--console=plain").build()
+        assertTrue(run.output.contains("gokt: gen/ is up to date"), run.output)
+        assertEquals(TaskOutcome.SKIPPED, run.task(":app1:goktRun")?.outcome, run.output)
+        assertTrue(run.output.contains(":app1:goktRun skipped: Gradle runs in the gokotlin program"), run.output)
+        assertEquals(1, Regex("HELLO, GOKOTLIN\n").findAll(run.output).count(), run.output)
+        assertEquals(gen, genFiles(root))
+
+        val app1 = runner(root, ":app1:goktRun", "goktTest").build()
+        assertTrue(app1.output.contains("HELLO, GOKOTLIN"), app1.output)
+        for (task in listOf(":goktTest", ":core:goktTest", ":app1:goktTest")) assertEquals(TaskOutcome.SUCCESS, app1.task(task)?.outcome, task)
+
+        // the root uses the library too (gokt add dep . core): its IDE model and its program see it
+        scaffold(root, "add", "dep", ".", "core")
+        root.resolve("src/main/kotlin/Main.kt").writeText("import core.greeting\nimport go.strings.toUpper\n\nfun main() {\n    println(toUpper(greeting(\"app0\")))\n}\n")
+        assertTrue(runner(root, "goktRun", "-q").build().output.contains("HELLO, APP0\n"))
+        val probe = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app1:compileKotlin", ":core:compileKotlin").buildAndFail()
+        assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
+    }
+
+    @Test
+    fun `a hand-written build with a version catalog gets a library that its root program uses (P-170)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val root = dir.resolve("shop").toFile().also { it.mkdirs() }
+        val settings = "// the shop, written by hand\nrootProject.name = \"shop\"\n\npluginManagement {\n    includeBuild(\"${pluginCopy.path}\")\n    repositories { gradlePluginPortal(); mavenCentral() }\n}\n"
+        root.resolve("settings.gradle.kts").writeText(settings)
+        root.resolve("gradle").mkdirs()
+        root.resolve("gradle/libs.versions.toml").writeText("[plugins]\ngokotlin = { id = \"io.github.caspianvahagn.gokotlin\" }\n")
+        val build = "plugins {\n    alias(libs.plugins.gokotlin)\n}\n\nrepositories { mavenCentral() }\n\ngokotlin {\n    goktHome = file(\"${goktHome.path}\")\n    bindDir = file(\"${repo.resolve("bind").path}\")\n}\n\n// a task of the user's own\ntasks.register(\"hello\") { doLast { println(\"hi\") } }\n"
+        root.resolve("build.gradle.kts").writeText(build)
+        root.resolve("go.mod").writeText("module example.com/shop\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt").path}\n")
+        root.resolve("gokt.yaml").writeText("# the shop\nsource: src/main/kotlin # sources\n")
+        root.resolve("src/main/kotlin").mkdirs()
+        root.resolve("src/main/kotlin/Main.kt").writeText("import core.greeting\n\nfun main() {\n    println(greeting(\"shop\"))\n}\n")
+
+        scaffold(root, "add", "lib", "core")
+        scaffold(root, "add", "dep", ".", "core")
+        assertEquals(build, root.resolve("build.gradle.kts").readText())
+        assertTrue(root.resolve("settings.gradle.kts").readText().startsWith(settings))
+        assertEquals("# the shop\nsource: src/main/kotlin # sources\n\ndependencies:\n  - path: ./core\n", root.resolve("gokt.yaml").readText())
+        val r = runner(root, "goktRun", ":core:goktTest", "hello", "-q").build()
+        assertTrue(r.output.contains("hello, shop\n") && r.output.contains("hi\n"), r.output)
+    }
 }

@@ -203,7 +203,7 @@ fun uncoveredImports(imports: List<String>, stubbed: List<String>): List<String>
     return out
 }
 
-private fun hasWrapper(root: String): Boolean = isFile(join(root, "gradlew"))
+private fun hasWrapper(root: String): Boolean = isFile(join(gradleRootFor(root), "gradlew"))
 
 /** True when [file] has an executable bit (Windows has none: always true there). */
 private fun isExecutable(file: String): Boolean {
@@ -258,7 +258,9 @@ private fun checkPlugin(root: String, launcherVersion: String, out: MutableList<
     return pinned
 }
 
-private fun checkGradle(root: String, out: MutableList<Finding>) {
+private fun checkGradle(project: String, out: MutableList<Finding>) {
+    // the wrapper and gradle.properties of a workspace are in the root of the build (P-169)
+    val root = gradleRootFor(project)
     if (!hasWrapper(root)) {
         out.add(Finding(Level.WARN, "gradle", "no Gradle wrapper (gradlew): the Gradle tasks are not available", "gradle wrapper --gradle-version $GRADLE_MAX (or copy it from a gokt init project)"))
         return
@@ -300,7 +302,7 @@ private fun checkTools(root: String, env: ReadinessEnv, out: MutableList<Finding
     }
     val gradle = pins["gradle"]
     if (gradle != null) {
-        val wrapper = wrapperVersion(root)
+        val wrapper = wrapperVersion(gradleRootFor(root))
         val pinned = versionNumbers(gradle)
         if (wrapper != null && pinned != "" && !wrapper.startsWith(pinned) && !pinned.startsWith(wrapper)) {
             out.add(Finding(Level.WARN, "mise gradle", "pins gradle $gradle, the wrapper is $wrapper", "mise use gradle@$wrapper, or ./gradlew wrapper --gradle-version ${versionNumbers(gradle)}"))
@@ -387,11 +389,15 @@ fun applyFix(root: String, fix: Fix, run: (String, List<String>, String) -> Int)
             return if (code == 0) null else "go get $RT_MODULE@${fix.arg} failed (exit $code)"
         }
         "plugin" -> {
-            val file = join(root, "build.gradle.kts")
-            val text = readText(file)
-            val updated = withPluginVersion(text, fix.arg) ?: return "no plugin line to change in build.gradle.kts"
-            writeText(file, updated)
-            return null
+            // a project of a workspace has no version line: the one of the root of the build is changed (P-169)
+            for (file in listOf(join(root, "build.gradle.kts"), join(gradleRootFor(root), "build.gradle.kts"))) {
+                val updated = if (isFile(file)) withPluginVersion(readText(file), fix.arg) else null
+                if (updated != null) {
+                    writeText(file, updated)
+                    return null
+                }
+            }
+            return "no plugin line to change in build.gradle.kts"
         }
         "gradle-properties" -> {
             val file = fix.arg
@@ -417,7 +423,7 @@ fun applyFix(root: String, fix: Fix, run: (String, List<String>, String) -> Int)
             return null
         }
         "stubs" -> {
-            val code = if (fix.arg == "gradle") run(join(root, "gradlew"), listOf("goktStubs", "--console=plain"), root) else run("gokt", listOf("bind"), root)
+            val code = if (fix.arg == "gradle") run(join(gradleRootFor(root), "gradlew"), listOf("goktStubs", "--console=plain"), root) else run("gokt", listOf("bind"), root)
             return if (code == 0) null else "${fix.label} failed (exit $code)"
         }
         else -> return "unknown fix ${fix.kind}"

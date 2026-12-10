@@ -4,7 +4,7 @@
 #  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
 #  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass; the stripped binary is at most 15 MB (ADR-0040 section 5,
 #     the unstripped size is printed; GOKT_SIZE_BUDGET_MB=<n> lowers or raises the limit for a scratch run that proves the gate fails: it is not a way to lift the limit, change SIZE_BUDGET_MB below with a note in the ADR)
-#  3. `gokt init` of the launcher writes the same files and prints the same text as the JVM CLI
+#  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170) of the launcher write the same files and print the same text as the JVM CLI, refusals included
 #  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
@@ -63,7 +63,7 @@ scaffold() { # <dir> <program source>
 
 step "3/5 gokt init: same files, same text as the JVM CLI"
 mkdir -p "$work/init/jvm" "$work/init/native"
-for variant in "--module example.com/demo" "" "--name Shop --gokt-version 0.3.0 --maven-local" "--local-rt $repo/rt --module example.com/demo"; do
+for variant in "--module example.com/demo" "" "--name Shop --gokt-version 0.3.0 --maven-local" "--local-rt $repo/rt --module example.com/demo" "--workspace" "--workspace --module example.com/ws --gokt-version 0.3.0 --maven-local" "--workspace --local-rt $repo/rt"; do
   rm -rf "$work/init/jvm/demo" "$work/init/native/demo"
   # shellcheck disable=SC2086
   (cd "$work/init/jvm" && "$jvm/bin/gokt-jvm" init demo $variant >"$work/init/jvm.out" 2>"$work/init/jvm.err"; echo $? >"$work/init/jvm.rc")
@@ -85,6 +85,37 @@ for variant in "--module a/b" "--local-rt /nonexistent"; do
   done
   for f in rc out err; do cmp -s "$work/init/jvm/jvm.$f" "$work/init/native/native.$f" || die "gokt init $variant (refused): $f differs"; done
 done
+# gokt add (P-169, P-170): a workspace and a grown single project, with the refusals (an existing name, a bad name, a program as a library, broken markers) that write nothing
+addflow() { # <gokt command...>: runs in the current directory, which holds the projects; prints every exit code
+  "$@" init ws --workspace --module example.com/ws; echo "rc=$?"
+  (cd ws && "$@" add lib core; echo "rc=$?"
+    "$@" add app app-a --uses core; echo "rc=$?"
+    (cd core && "$@" add app app-b --uses=core; echo "rc=$?")
+    "$@" add app app-a; echo "rc=$?"
+    "$@" add lib type; echo "rc=$?"
+    "$@" add app x --uses app-a; echo "rc=$?"
+    "$@" add dep core app-a; echo "rc=$?"
+    "$@" add dep app-a core; echo "rc=$?"
+    "$@" add lib util; echo "rc=$?"
+    "$@" add dep app-b util; echo "rc=$?"
+    "$@" add frob; echo "rc=$?"
+    printf '// gokt:projects end\n' >> go.work
+    "$@" add lib broken; echo "rc=$?")
+  "$@" init app0 --module example.com/app0 --gokt-version 0.3.0 >/dev/null 2>&1
+  (cd app0 && "$@" add lib core; echo "rc=$?"
+    "$@" add app app1 --uses core; echo "rc=$?"
+    "$@" add app app2 --uses .; echo "rc=$?"
+    "$@" add dep . core; echo "rc=$?"
+    "$@" add dep . core; echo "rc=$?")
+  "$@" add lib nowhere; echo "rc=$?"
+}
+rm -rf "$work/add" && mkdir -p "$work/add/jvm" "$work/add/native"
+(cd "$work/add/jvm" && set +e && addflow "$jvm/bin/gokt-jvm" >"$work/add/jvm.out" 2>"$work/add/jvm.err")
+(cd "$work/add/native" && set +e && addflow env -u JAVA_HOME PATH=/usr/bin:/bin "$gokt" >"$work/add/native.out" 2>"$work/add/native.err")
+sed -i "s#$work/add/jvm#X#g" "$work/add/jvm.out" "$work/add/jvm.err"; sed -i "s#$work/add/native#X#g" "$work/add/native.out" "$work/add/native.err"
+for f in out err; do cmp -s "$work/add/jvm.$f" "$work/add/native.$f" || { diff "$work/add/jvm.$f" "$work/add/native.$f" >&2 || true; die "gokt add: $f differs"; }; done
+diff -r "$work/add/jvm" "$work/add/native" -x '*.out' -x '*.err' || die "gokt add: the files differ"
+[ "$(grep -c '^rc=0$' "$work/add/native.out")" = 11 ] || { cat "$work/add/native.out" "$work/add/native.err" >&2; die "gokt add: not the expected exit codes"; }
 echo "   init: identical"
 
 step "4/5 build, run, bind through the launcher = the JVM CLI; signals are forwarded"

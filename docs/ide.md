@@ -86,6 +86,12 @@ The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note 
 5. Open `src/main/kotlin/Main.kt`: no red code; Ctrl+click `toUpper` opens `build/gokt/bindings/go/strings.kt`; Ctrl+click `println` opens a file below `build/gokt/stdlib/kotlin/`. Put `val x: Int = "x"` at the end: the error shows. Undo.
 6. Record the result (and whether step 4 was needed) in the S8-06 ticket and Q224.
 
+## Several projects in one Gradle build (P-169, P-170)
+
+`gokt init <dir> --workspace` writes a Gradle root without a project of its own; `gokt add app|lib <name>` adds a gokotlin project as a subproject (`<name>/` with its own `go.mod`, `gokt.yaml`, `build.gradle.kts`), and it does the same next to an existing single project, which stays the root project (`docs/dialect.md`, `gokt add`). For the IDE each project is a Gradle module with the model of the section above: its own `build/gokt/stdlib`, `build/gokt/bindings` and analysis source roots. A library that an app lists (`dependencies: - path: ../core`) is also a source root of the app's module (P-145), so `import core.greeting` resolves in the app and Go-to-declaration opens `core/src/main/kotlin/...`. The plugin is declared once in the root (`apply false` in a workspace, applied in a root project) and shared by all modules: one warm compiler for the build. `.run/<name>-goktRun` / `-goktDebug` run `:<name>:goktRun`.
+
+Checked without the IDE (TestKit, `GokotlinPluginTest`): `./gradlew -PideProbe --continue :app-a:compileKotlin :app-b:compileKotlin :core:compileKotlin` reports no `e: file:` line for a workspace of a library and two apps, nor for a root project that uses a library (`gokt add dep . core`). Pending user verification in IntelliJ: the library's directory is a source root of its own module and of each app that lists it; IntelliJ gives a directory to one module only, so a red reference or a "duplicate content root" notice in an app that uses a library is a known limit (Q511). The go imports of an app's tests are stubbed only when the app's sources import the same package (`gokt bind` reads the sources, not the tests; Q512).
+
 ## The native `gokt` next to Gradle (P-102c)
 
 Inside a project `gokt` knows about the Gradle build. It is an addition: every command typed with arguments (`gokt build`, `gokt run`) still passes the output of the JVM CLI through unchanged.

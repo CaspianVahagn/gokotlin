@@ -2,16 +2,17 @@
 usage: gokt <command> [options]
 
 commands:
-  gokt init [dir]                            create a project: go.mod, Gradle build, a hello world
-  gokt build [options]                       compile src/main/kotlin to Go below gen/; does nothing when no input changed
-  gokt run [options] [-- args...]            build, then go run the program
-  gokt test [options] [-- go test flags...]  build with the Kotlin tests (src/test/kotlin), then go test ./...
-  gokt debug [options] [-- args...]          build with absolute //line paths and start headless Delve
-  gokt bind [options]                        write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory
-  gokt export --out <dir> [options]          write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK
-  gokt api-dump [options]                    write the exported Go surface of the library (gen/, built with --export-check first) to api.txt
-  gokt api-check [options]                   fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
-  gokt clean [--all]                         remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
+  gokt init [dir]                                   create a project: go.mod, Gradle build, a hello world
+  gokt add app|lib <name> | dep <project> <lib>...  add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
+  gokt build [options]                              compile src/main/kotlin to Go below gen/; does nothing when no input changed
+  gokt run [options] [-- args...]                   build, then go run the program
+  gokt test [options] [-- go test flags...]         build with the Kotlin tests (src/test/kotlin), then go test ./...
+  gokt debug [options] [-- args...]                 build with absolute //line paths and start headless Delve
+  gokt bind [options]                               write the Go binding stubs to build/gokt/bindings without compiling (what the IDE reads); prints the directory
+  gokt export --out <dir> [options]                 write the library as a self-contained Go module (go.mod, packages without gen/, api.txt) that Go developers go get without a JDK
+  gokt api-dump [options]                           write the exported Go surface of the library (gen/, built with --export-check first) to api.txt
+  gokt api-check [options]                          fail when the exported Go surface differs from the committed api.txt (prints - for what is gone or changed, + for what is new)
+  gokt clean [--all]                                remove gen/ and build/gokt; keeps the gokt-bind binary and the binding cache (sources and go.mod are never touched)
 
 options of every command: --help, --version, --verbose; `gokt <command> --help` lists the options of a command
 
@@ -31,10 +32,23 @@ options:
   --local-rt <gokotlin checkout>/rt  depend on a gokotlin checkout instead of the published artifacts (development)
   --gokt-version <vX.Y.Z>            the gokotlin release the project uses (default: the version of this gokt)
   --maven-local                      also resolve from mavenLocal() (release dry run)
+  --workspace                        create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths
   --help                             print this text (also `gokt <command> --help`) and exit 0
   --verbose                          show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
 exit code: 0 ok, 1 project or compile error, 2 usage or internal error
+=== help add
+usage: gokt add app|lib <name> | dep <project> <lib>...
+
+add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build
+
+options:
+  --uses <lib,lib>           the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project
+  --module <go module path>  the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)
+  --help                     print this text (also `gokt <command> --help`) and exit 0
+  --verbose                  show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
+
+exit code: 0 ok (also: a dependency that is listed already), 1 the project exists or a file cannot be edited safely (then nothing is written), 2 usage error
 === help build
 usage: gokt build [options]
 

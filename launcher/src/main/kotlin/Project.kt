@@ -1,5 +1,6 @@
 import go.os.getwd
 import go.path.filepath.join
+import go.path.filepath.relResult
 import go.regexp.mustCompile
 import go.regexp.quoteMeta
 
@@ -53,11 +54,41 @@ private fun catalogVersion(root: String): String? {
 }
 
 /**
+ * The root of the Gradle build that the project at [projectRoot] belongs to (P-169, P-170): the nearest directory with `settings.gradle.kts` (or `settings.gradle`) from [projectRoot]
+ * upwards, when that is [projectRoot] itself or its settings name the project (`"app-a"`, `":app-a"`); else [projectRoot]. The wrapper, `gradle.properties` and the plugin version of a
+ * workspace live there.
+ */
+fun gradleRootFor(projectRoot: String): String {
+    var d = projectRoot
+    while (true) {
+        val kts = join(d, "settings.gradle.kts")
+        val groovy = join(d, "settings.gradle")
+        if (isFile(kts) || isFile(groovy)) {
+            if (d == projectRoot) return d
+            val rel = relResult(d, projectRoot).getOrNull()?.replace("\\", "/") ?: return projectRoot
+            val settings = if (isFile(kts)) readText(kts) else readText(groovy)
+            return if (settings.contains("\"$rel\"") || settings.contains("\":${rel.replace("/", ":")}\"") || settings.contains("'$rel'") || settings.contains("':${rel.replace("/", ":")}'")) d else projectRoot
+        }
+        val up = parentOf(d)
+        if (up == d) return projectRoot
+        d = up
+    }
+}
+
+/**
  * The gokotlin release a project pins (ADR-0033 #2, P-132): the version of the plugin line `id("io.github.caspianvahagn.gokotlin") version "v0.2.0"` of `build.gradle.kts`
  * (or `settings.gradle.kts`), where the version may also be a variable (`val goktVersion = "v0.2.0"`, `gradle.properties`) or `"$goktVersion"`, or the plugin comes from a version
  * catalog (`alias(libs.plugins.gokotlin)`, `gradle/libs.versions.toml`). Null when there is no such line (outside a project, a project without Gradle).
  */
 fun pinnedVersion(root: String): String? {
+    val own = pinnedIn(root)
+    if (own != null) return own
+    // a project of a workspace applies the plugin without a version: the root of the build declares it (P-169)
+    val build = gradleRootFor(root)
+    return if (build == root) null else pinnedIn(build)
+}
+
+private fun pinnedIn(root: String): String? {
     val build = readIfFile(join(root, "build.gradle.kts"))
     val settings = readIfFile(join(root, "settings.gradle.kts"))
     if (build.isEmpty() && settings.isEmpty()) return null

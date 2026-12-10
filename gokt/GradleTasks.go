@@ -507,8 +507,8 @@ func JsonString(text string) string {
 
 //line src/main/kotlin/GradleTasks.kt:162:1
 func CachedTasks(root string) *TaskList {
-	if !IsFile(filepath.Join(root, "gradlew")) {
-//line src/main/kotlin/GradleTasks.kt:163:41
+	if !IsFile(filepath.Join(GradleRootFor(root), "gradlew")) {
+//line src/main/kotlin/GradleTasks.kt:163:56
 		return NewTaskList([]*GradleTask{}, "no Gradle wrapper")
 	}
 //line src/main/kotlin/GradleTasks.kt:164:18

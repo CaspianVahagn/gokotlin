@@ -149,117 +149,125 @@ func (l *Launcher) VersionLine() string {
 	return "gokt " + GOKT_VERSION + " (Kotlin " + KOTLIN_VERSION + ")"
 }
 
-//line src/main/kotlin/Launcher.kt:62:13
+//line src/main/kotlin/Launcher.kt:63:13
 func (l *Launcher) gradlew(root string) string {
-//line src/main/kotlin/Launcher.kt:62:60
-	var _t1 string
-//line src/main/kotlin/Launcher.kt:62:64
+//line src/main/kotlin/Launcher.kt:63:54
+	_t1 := GradleRootFor(root)
+//line src/main/kotlin/Launcher.kt:63:75
+	var _t2 string
+//line src/main/kotlin/Launcher.kt:63:79
 	if "linux" == "windows" {
-//line src/main/kotlin/Launcher.kt:62:94
-		_t1 = "gradlew.bat"
+//line src/main/kotlin/Launcher.kt:63:109
+		_t2 = "gradlew.bat"
 	} else {
-//line src/main/kotlin/Launcher.kt:62:113
-		_t1 = "gradlew"
+//line src/main/kotlin/Launcher.kt:63:128
+		_t2 = "gradlew"
 	}
-//line src/main/kotlin/Launcher.kt:62:123
-	return filepath.Join(root, _t1)
+//line src/main/kotlin/Launcher.kt:63:138
+	return filepath.Join(_t1, _t2)
 }
 
 //line src/main/kotlin/Launcher.kt:65:13
+func (l *Launcher) hasGradlew(root string) bool {
+//line src/main/kotlin/Launcher.kt:65:97
+	return IsFile(filepath.Join(GradleRootFor(root), "gradlew"))
+}
+
+//line src/main/kotlin/Launcher.kt:68:13
 func (l *Launcher) javaHome(root string) *string {
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 	var _t1 *string
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 	func() {
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 		defer func() {
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 			if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 				switch rt.ToThrowable(_t3).(type) {
 				case *GoktException:
-//line src/main/kotlin/Launcher.kt:68:9
+//line src/main/kotlin/Launcher.kt:71:9
 					_t1 = nil
 				default:
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 					panic(_t3)
 				}
 			}
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 		}()
 		_t2 := ResolveJdk(l.s, JdkEnvProcess(root)).Choice
-//line src/main/kotlin/Launcher.kt:66:53
+//line src/main/kotlin/Launcher.kt:69:53
 		if _t2 == nil {
-//line src/main/kotlin/Launcher.kt:66:53
+//line src/main/kotlin/Launcher.kt:69:53
 			_t1 = nil
 		} else {
-//line src/main/kotlin/Launcher.kt:66:53
+//line src/main/kotlin/Launcher.kt:69:53
 			_t1 = rt.Ptr(_t2.Home)
 		}
-//line src/main/kotlin/Launcher.kt:65:51
+//line src/main/kotlin/Launcher.kt:68:51
 	}()
-//line src/main/kotlin/Launcher.kt:69:6
+//line src/main/kotlin/Launcher.kt:72:6
 	return _t1
 }
 
-//line src/main/kotlin/Launcher.kt:72:13
+//line src/main/kotlin/Launcher.kt:75:13
 func (l *Launcher) loadTasks(root string, refresh bool) *TaskList {
 	if !refresh {
 		cached := CachedTasks(root)
 		if cached != nil {
-//line src/main/kotlin/Launcher.kt:75:33
+//line src/main/kotlin/Launcher.kt:78:33
 			return cached
 		}
 	}
-//line src/main/kotlin/Launcher.kt:77:13
-	if !IsFile(filepath.Join(root, "gradlew")) {
-//line src/main/kotlin/Launcher.kt:77:45
+//line src/main/kotlin/Launcher.kt:80:13
+	if !l.hasGradlew(root) {
+//line src/main/kotlin/Launcher.kt:80:32
 		return NewTaskList([]*GradleTask{}, "no Gradle wrapper")
 	}
-//line src/main/kotlin/Launcher.kt:78:9
+//line src/main/kotlin/Launcher.kt:81:9
 	env := GradleEnvironment(l.javaHome(root))
 	gradle := func(args []string) *string {
-//line src/main/kotlin/Launcher.kt:79:87
+//line src/main/kotlin/Launcher.kt:82:87
 		return CaptureIn(root, env, l.gradlew(root), args)
 	}
-//line src/main/kotlin/Launcher.kt:80:9
+//line src/main/kotlin/Launcher.kt:83:9
 	return tui.Tui_withSpinnerResult(l.tui, "Reading the Gradle tasks", rt.Ptr("gokt: reading the Gradle tasks (./gradlew goktTasks)"), func() *TaskList {
-//line src/main/kotlin/Launcher.kt:80:148
+//line src/main/kotlin/Launcher.kt:83:148
 		return FetchTasks(root, gradle)
 	})
 }
 
-//line src/main/kotlin/Launcher.kt:84:13
+//line src/main/kotlin/Launcher.kt:87:13
 func (l *Launcher) tasksCommand(flags map[string]string) int {
 	root := FindProjectRoot(l.cwd())
 	var list *TaskList
-//line src/main/kotlin/Launcher.kt:86:24
+//line src/main/kotlin/Launcher.kt:89:24
 	if root == nil {
-//line src/main/kotlin/Launcher.kt:86:38
+//line src/main/kotlin/Launcher.kt:89:38
 		list = NewTaskList([]*GradleTask{}, "no project")
 	} else {
-//line src/main/kotlin/Launcher.kt:86:79
+//line src/main/kotlin/Launcher.kt:89:79
 		list = l.loadTasks(*root, rt.HasKey(flags, "--refresh"))
 	}
-//line src/main/kotlin/Launcher.kt:87:9
+//line src/main/kotlin/Launcher.kt:90:9
 	entries := EntriesOf(CommandTable().Commands, list.Tasks)
 	if _, ok := flags["--json"]; ok {
-//line src/main/kotlin/Launcher.kt:88:42
+//line src/main/kotlin/Launcher.kt:91:42
 		fmt.Println(TasksJson(entries))
 	} else {
-//line src/main/kotlin/Launcher.kt:88:75
+//line src/main/kotlin/Launcher.kt:91:75
 		fmt.Print(TasksText(entries, list.Source))
 	}
-//line src/main/kotlin/Launcher.kt:89:13
+//line src/main/kotlin/Launcher.kt:92:13
 	if root != nil && len(list.Tasks) == 0 {
-//line src/main/kotlin/Launcher.kt:89:51
+//line src/main/kotlin/Launcher.kt:92:51
 		Eprintln("gokt: no Gradle tasks (" + list.Source + ")")
 	}
-//line src/main/kotlin/Launcher.kt:90:9
+//line src/main/kotlin/Launcher.kt:93:9
 	return 0
 }
 
-//line src/main/kotlin/Launcher.kt:94:13
+//line src/main/kotlin/Launcher.kt:97:13
 func (l *Launcher) helpTopic(name string) int {
 	command := CommandTable().Find(name)
 	if command != nil {
@@ -269,29 +277,29 @@ func (l *Launcher) helpTopic(name string) int {
 	root := FindProjectRoot(l.cwd())
 	if root != nil {
 		_t1 := l.loadTasks(*root, false).Tasks
-//line src/main/kotlin/Launcher.kt:102:53
+//line src/main/kotlin/Launcher.kt:105:53
 		var task *GradleTask
-//line src/main/kotlin/Launcher.kt:102:53
+//line src/main/kotlin/Launcher.kt:105:53
 		for _, it := range _t1 {
-//line src/main/kotlin/Launcher.kt:102:53
+//line src/main/kotlin/Launcher.kt:105:53
 			if it.Name == name {
-//line src/main/kotlin/Launcher.kt:102:53
+//line src/main/kotlin/Launcher.kt:105:53
 				task = it
-//line src/main/kotlin/Launcher.kt:102:53
+//line src/main/kotlin/Launcher.kt:105:53
 				break
 			}
 		}
-//line src/main/kotlin/Launcher.kt:103:17
+//line src/main/kotlin/Launcher.kt:106:17
 		if task != nil {
 			fmt.Print(TaskHelp(task))
-			if IsFile(filepath.Join(*root, "gradlew")) {
+			if l.hasGradlew(*root) {
 				detail := CaptureIn(*root, GradleEnvironment(l.javaHome(*root)), l.gradlew(*root), []string{"-q", "--console=plain", "help", "--task", name})
 				if detail != nil && len(strutil.Trim(*detail)) != 0 {
-//line src/main/kotlin/Launcher.kt:107:71
+//line src/main/kotlin/Launcher.kt:110:71
 					fmt.Print("\ngradle help --task " + name + ":\n" + *detail)
 				}
 			}
-//line src/main/kotlin/Launcher.kt:109:17
+//line src/main/kotlin/Launcher.kt:112:17
 			return 0
 		}
 	}
@@ -299,180 +307,180 @@ func (l *Launcher) helpTopic(name string) int {
 	return 2
 }
 
-//line src/main/kotlin/Launcher.kt:117:13
+//line src/main/kotlin/Launcher.kt:120:13
 func (l *Launcher) runEntry(root string, e *Entry) int {
 	if e.Gradle {
 		Note("./gradlew " + e.Name)
 		return RunInherited(l.gradlew(root), []string{e.Name}, GradleEnvironment(l.javaHome(root)), rt.Ptr(root))
 	}
 	_t1 := CommandTable().Find(e.Name)
-//line src/main/kotlin/Launcher.kt:122:9
+//line src/main/kotlin/Launcher.kt:125:9
 	var c *Command
-//line src/main/kotlin/Launcher.kt:122:17
+//line src/main/kotlin/Launcher.kt:125:17
 	if _t1 == nil {
-//line src/main/kotlin/Launcher.kt:122:46
+//line src/main/kotlin/Launcher.kt:125:46
 		return 2
 	} else {
-//line src/main/kotlin/Launcher.kt:122:17
+//line src/main/kotlin/Launcher.kt:125:17
 		c = _t1
 	}
-//line src/main/kotlin/Launcher.kt:123:9
+//line src/main/kotlin/Launcher.kt:126:9
 	args := []string{}
 	if AsksForArguments(c) {
-//line src/main/kotlin/Launcher.kt:124:115
+//line src/main/kotlin/Launcher.kt:127:115
 		_t2 := strings.Split(strutil.Trim(l.tui.Input("Arguments for gokt "+c.Name+" "+c.Synopsis, "", nil, func(this *tui.InputBuilder) {})), " ")
-//line src/main/kotlin/Launcher.kt:124:115
+//line src/main/kotlin/Launcher.kt:127:115
 		result := []string{}
-//line src/main/kotlin/Launcher.kt:124:115
+//line src/main/kotlin/Launcher.kt:127:115
 		for _, it := range _t2 {
-//line src/main/kotlin/Launcher.kt:124:115
+//line src/main/kotlin/Launcher.kt:127:115
 			if len(it) != 0 {
-//line src/main/kotlin/Launcher.kt:124:115
+//line src/main/kotlin/Launcher.kt:127:115
 				result = append(result, it)
 			}
 		}
-//line src/main/kotlin/Launcher.kt:124:34
+//line src/main/kotlin/Launcher.kt:127:34
 		args = result
 	}
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 	_t3 := []string{c.Name}
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 	_t4 := args
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 	result_1 := make([]string, 0, len(_t3)+len(_t4))
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 	for _, x := range _t3 {
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 	for _, x_1 := range _t4 {
-//line src/main/kotlin/Launcher.kt:125:24
+//line src/main/kotlin/Launcher.kt:128:24
 		result_1 = append(result_1, x_1)
 	}
-//line src/main/kotlin/Launcher.kt:125:9
+//line src/main/kotlin/Launcher.kt:128:9
 	return l.Execute(result_1)
 }
 
-//line src/main/kotlin/Launcher.kt:129:13
+//line src/main/kotlin/Launcher.kt:132:13
 func (l *Launcher) palette(root string) int {
 	list := l.loadTasks(root, false)
 	_t1 := PickEntry(l.tui, EntriesOf(CommandTable().Commands, list.Tasks))
-//line src/main/kotlin/Launcher.kt:131:9
+//line src/main/kotlin/Launcher.kt:134:9
 	var entry *Entry
-//line src/main/kotlin/Launcher.kt:131:21
+//line src/main/kotlin/Launcher.kt:134:21
 	if _t1 == nil {
-//line src/main/kotlin/Launcher.kt:131:85
+//line src/main/kotlin/Launcher.kt:134:85
 		return 2
 	} else {
-//line src/main/kotlin/Launcher.kt:131:21
+//line src/main/kotlin/Launcher.kt:134:21
 		entry = _t1
 	}
-//line src/main/kotlin/Launcher.kt:132:9
+//line src/main/kotlin/Launcher.kt:135:9
 	return l.runEntry(root, entry)
 }
 
-//line src/main/kotlin/Launcher.kt:136:13
+//line src/main/kotlin/Launcher.kt:139:13
 func (l *Launcher) syncCommand() int {
 	_t1 := FindProjectRoot(l.cwd())
-//line src/main/kotlin/Launcher.kt:137:9
+//line src/main/kotlin/Launcher.kt:140:9
 	var root string
-//line src/main/kotlin/Launcher.kt:137:20
+//line src/main/kotlin/Launcher.kt:140:20
 	if _t1 == nil {
-//line src/main/kotlin/Launcher.kt:137:46
+//line src/main/kotlin/Launcher.kt:140:46
 		panic(NewGoktException("gokt sync: no go.mod here or above", 1))
 	} else {
-//line src/main/kotlin/Launcher.kt:137:20
+//line src/main/kotlin/Launcher.kt:140:20
 		root = *_t1
 	}
-//line src/main/kotlin/Launcher.kt:138:13
-	if IsFile(filepath.Join(root, "gradlew")) && PinnedVersion(root) != nil {
+//line src/main/kotlin/Launcher.kt:141:13
+	if l.hasGradlew(root) && PinnedVersion(root) != nil {
 		Note("./gradlew goktSync")
 		return RunInherited(l.gradlew(root), []string{"goktSync"}, GradleEnvironment(l.javaHome(root)), rt.Ptr(root))
 	}
 	version := VersionFor(l.cwd())
 	bound := Delegate(l.s, version, []string{"bind"}, l.tui)
 	if bound != 0 {
-//line src/main/kotlin/Launcher.kt:144:25
+//line src/main/kotlin/Launcher.kt:147:25
 		return bound
 	}
-//line src/main/kotlin/Launcher.kt:145:9
+//line src/main/kotlin/Launcher.kt:148:9
 	return Delegate(l.s, version, []string{"build"}, l.tui)
 }
 
-//line src/main/kotlin/Launcher.kt:149:13
+//line src/main/kotlin/Launcher.kt:152:13
 func (l *Launcher) readinessNote() {
 	_t1 := FindProjectRoot(l.cwd())
-//line src/main/kotlin/Launcher.kt:150:9
+//line src/main/kotlin/Launcher.kt:153:9
 	var root string
-//line src/main/kotlin/Launcher.kt:150:20
+//line src/main/kotlin/Launcher.kt:153:20
 	if _t1 == nil {
-//line src/main/kotlin/Launcher.kt:150:46
+//line src/main/kotlin/Launcher.kt:153:46
 		return
 	} else {
-//line src/main/kotlin/Launcher.kt:150:20
+//line src/main/kotlin/Launcher.kt:153:20
 		root = *_t1
 	}
-//line src/main/kotlin/Launcher.kt:151:9
+//line src/main/kotlin/Launcher.kt:154:9
 	var go_ *string
-//line src/main/kotlin/Launcher.kt:151:22
+//line src/main/kotlin/Launcher.kt:154:22
 	if !rt.ResultOf(exec.LookPath("go")).IsFailure() {
-//line src/main/kotlin/Launcher.kt:151:65
+//line src/main/kotlin/Launcher.kt:154:65
 		go_ = Capture("go", []string{"env", "GOVERSION"})
 	} else {
-//line src/main/kotlin/Launcher.kt:151:112
+//line src/main/kotlin/Launcher.kt:154:112
 		go_ = nil
 	}
-//line src/main/kotlin/Launcher.kt:152:9
+//line src/main/kotlin/Launcher.kt:155:9
 	lines := ReadinessSummary(CheckProject(root, NewReadinessEnv(go_, nil, GOKT_VERSION)), 3)
 	for _, line := range lines {
-//line src/main/kotlin/Launcher.kt:153:29
+//line src/main/kotlin/Launcher.kt:156:29
 		Eprintln(l.tui.Paint(tui.RoleWarning, "gokt: "+line))
 	}
 }
 
-//line src/main/kotlin/Launcher.kt:156:5
+//line src/main/kotlin/Launcher.kt:159:5
 func (l *Launcher) Execute(argv []string) int {
 	var _t1 *string
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 	for {
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 		if len(argv) == 0 {
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 			_t1 = nil
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 			break
 		}
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 		_t1 = rt.Ptr(argv[0])
-//line src/main/kotlin/Launcher.kt:157:26
+//line src/main/kotlin/Launcher.kt:160:26
 		break
 	}
-//line src/main/kotlin/Launcher.kt:157:9
+//line src/main/kotlin/Launcher.kt:160:9
 	first := _t1
 	if first == nil {
-//line src/main/kotlin/Launcher.kt:160:13
+//line src/main/kotlin/Launcher.kt:163:13
 		root := FindProjectRoot(l.cwd())
 		if root != nil && l.tui.Ui.Kind != tui.UiKindPlain && !l.tui.Ui.Yes {
-//line src/main/kotlin/Launcher.kt:161:77
+//line src/main/kotlin/Launcher.kt:164:77
 			return l.palette(*root)
 		}
-//line src/main/kotlin/Launcher.kt:162:20
+//line src/main/kotlin/Launcher.kt:165:20
 		_t2 := os.Stderr
-//line src/main/kotlin/Launcher.kt:162:28
+//line src/main/kotlin/Launcher.kt:165:28
 		_t3 := CommandTable()
-//line src/main/kotlin/Launcher.kt:162:13
+//line src/main/kotlin/Launcher.kt:165:13
 		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t2), _t3.Usage(_t3.Commands)))
 		return 2
 	}
 	if rt.EqVal(first, "help") && len(argv) > 1 {
-//line src/main/kotlin/Launcher.kt:165:47
+//line src/main/kotlin/Launcher.kt:168:47
 		return l.helpTopic(argv[1])
 	}
-//line src/main/kotlin/Launcher.kt:166:13
+//line src/main/kotlin/Launcher.kt:169:13
 	if rt.EqVal(first, "--help") || rt.EqVal(first, "-h") || rt.EqVal(first, "help") {
 		_t4 := CommandTable()
-//line src/main/kotlin/Launcher.kt:167:13
+//line src/main/kotlin/Launcher.kt:170:13
 		fmt.Print(_t4.Usage(_t4.Commands))
 		return 0
 	}
@@ -480,108 +488,108 @@ func (l *Launcher) Execute(argv []string) int {
 		fmt.Println(l.VersionLine())
 		root := FindProjectRoot(l.cwd())
 		var pinned *string
-//line src/main/kotlin/Launcher.kt:173:30
+//line src/main/kotlin/Launcher.kt:176:30
 		if root != nil {
-//line src/main/kotlin/Launcher.kt:173:44
+//line src/main/kotlin/Launcher.kt:176:44
 			pinned = PinnedVersion(*root)
 		} else {
-//line src/main/kotlin/Launcher.kt:173:69
+//line src/main/kotlin/Launcher.kt:176:69
 			pinned = nil
 		}
-//line src/main/kotlin/Launcher.kt:174:17
+//line src/main/kotlin/Launcher.kt:177:17
 		if pinned != nil && !rt.EqVal(pinned, GOKT_VERSION) {
-//line src/main/kotlin/Launcher.kt:174:59
+//line src/main/kotlin/Launcher.kt:177:59
 			fmt.Println("this project uses gokotlin " + *pinned + " (build.gradle.kts); its commands run that version")
 		}
-//line src/main/kotlin/Launcher.kt:175:13
+//line src/main/kotlin/Launcher.kt:178:13
 		return 0
 	}
-//line src/main/kotlin/Launcher.kt:178:13
+//line src/main/kotlin/Launcher.kt:181:13
 	if rt.EqVal(first, "tui-demo") {
-//line src/main/kotlin/Launcher.kt:178:34
+//line src/main/kotlin/Launcher.kt:181:34
 		return TuiDemo(l.tui)
 	}
-//line src/main/kotlin/Launcher.kt:179:9
+//line src/main/kotlin/Launcher.kt:182:9
 	command := CommandTable().Find(*first)
 	if command == nil {
-//line src/main/kotlin/Launcher.kt:182:13
+//line src/main/kotlin/Launcher.kt:185:13
 		root := FindProjectRoot(l.cwd())
 		var known *TaskList
-//line src/main/kotlin/Launcher.kt:183:29
+//line src/main/kotlin/Launcher.kt:186:29
 		if root == nil {
-//line src/main/kotlin/Launcher.kt:183:43
+//line src/main/kotlin/Launcher.kt:186:43
 			known = nil
 		} else {
-//line src/main/kotlin/Launcher.kt:183:53
+//line src/main/kotlin/Launcher.kt:186:53
 			known = CachedTasks(*root)
 		}
-//line src/main/kotlin/Launcher.kt:184:17
+//line src/main/kotlin/Launcher.kt:187:17
 		var _t5 bool
-//line src/main/kotlin/Launcher.kt:184:17
+//line src/main/kotlin/Launcher.kt:187:17
 		if root != nil && known != nil {
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 			_t6 := known.Tasks
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 			found := false
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 			for _, it := range _t6 {
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 				if rt.EqVal(first, it.Name) {
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 					found = true
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 					break
 				}
 			}
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 			_t5 = found
 		} else {
-//line src/main/kotlin/Launcher.kt:184:62
+//line src/main/kotlin/Launcher.kt:187:62
 			_t5 = false
 		}
-//line src/main/kotlin/Launcher.kt:184:17
+//line src/main/kotlin/Launcher.kt:187:17
 		if _t5 {
 			return RunInherited(l.gradlew(*root), argv, GradleEnvironment(l.javaHome(*root)), rt.Ptr(*root))
 		}
 		Note("unknown command '" + *first + "'")
 		_t7 := os.Stderr
-//line src/main/kotlin/Launcher.kt:188:28
+//line src/main/kotlin/Launcher.kt:191:28
 		_t8 := CommandTable()
-//line src/main/kotlin/Launcher.kt:188:13
+//line src/main/kotlin/Launcher.kt:191:13
 		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t7), _t8.Usage(_t8.Commands)))
 		return 2
 	}
 	var start int
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 	if 1 < len(argv) {
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 		start = 1
 	} else {
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 		start = len(argv)
 	}
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 	rest := make([]string, 0, len(argv)-start)
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 	_t9 := len(argv)
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 	for i := start; i < _t9; i++ {
-//line src/main/kotlin/Launcher.kt:191:25
+//line src/main/kotlin/Launcher.kt:194:25
 		rest = append(rest, argv[i])
 	}
-//line src/main/kotlin/Launcher.kt:192:33
+//line src/main/kotlin/Launcher.kt:195:33
 	beforeDashes := []string{}
-//line src/main/kotlin/Launcher.kt:192:33
+//line src/main/kotlin/Launcher.kt:195:33
 	for _, it := range rest {
-//line src/main/kotlin/Launcher.kt:192:33
+//line src/main/kotlin/Launcher.kt:195:33
 		if !(it != "--") {
-//line src/main/kotlin/Launcher.kt:192:33
+//line src/main/kotlin/Launcher.kt:195:33
 			break
 		}
-//line src/main/kotlin/Launcher.kt:192:33
+//line src/main/kotlin/Launcher.kt:195:33
 		beforeDashes = append(beforeDashes, it)
 	}
-//line src/main/kotlin/Launcher.kt:193:13
+//line src/main/kotlin/Launcher.kt:196:13
 	if slices.Contains(beforeDashes, "--help") || slices.Contains(beforeDashes, "-h") {
 		fmt.Print(CommandTable().Help(command))
 		return 0
@@ -594,130 +602,138 @@ func (l *Launcher) Execute(argv []string) int {
 		}
 		return RunInit(opts)
 	}
+	if command.Name == "add" {
+		opts := ParseAdd(rest)
+		if opts == nil {
+			Eprintln("usage: gokt add " + ADD_USAGE + "  (gokt add --help)")
+			return 2
+		}
+		return RunAdd(opts, l.cwd())
+	}
 	if command.Name == "clean" {
 		_t10 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:206:13
+//line src/main/kotlin/Launcher.kt:217:13
 		var flags map[string]string
-//line src/main/kotlin/Launcher.kt:206:25
+//line src/main/kotlin/Launcher.kt:217:25
 		if _t10 == nil {
-//line src/main/kotlin/Launcher.kt:206:54
+//line src/main/kotlin/Launcher.kt:217:54
 			return 2
 		} else {
-//line src/main/kotlin/Launcher.kt:206:25
+//line src/main/kotlin/Launcher.kt:217:25
 			flags = _t10
 		}
-//line src/main/kotlin/Launcher.kt:207:13
+//line src/main/kotlin/Launcher.kt:218:13
 		return Clean(l.cwd(), rt.HasKey(flags, "--all"))
 	}
 	if command.Name == "doctor" {
 		_t11 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:210:13
+//line src/main/kotlin/Launcher.kt:221:13
 		var flags map[string]string
-//line src/main/kotlin/Launcher.kt:210:25
+//line src/main/kotlin/Launcher.kt:221:25
 		if _t11 == nil {
-//line src/main/kotlin/Launcher.kt:210:54
+//line src/main/kotlin/Launcher.kt:221:54
 			return 2
 		} else {
-//line src/main/kotlin/Launcher.kt:210:25
+//line src/main/kotlin/Launcher.kt:221:25
 			flags = _t11
 		}
-//line src/main/kotlin/Launcher.kt:211:13
+//line src/main/kotlin/Launcher.kt:222:13
 		return Doctor(l.s, l.cwd(), JdkEnvProcess(l.cwd()), l.tui, rt.HasKey(flags, "--fix"), nil)
 	}
 	if command.Name == "tasks" {
 		_t12 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:214:13
+//line src/main/kotlin/Launcher.kt:225:13
 		var flags map[string]string
-//line src/main/kotlin/Launcher.kt:214:25
+//line src/main/kotlin/Launcher.kt:225:25
 		if _t12 == nil {
-//line src/main/kotlin/Launcher.kt:214:54
+//line src/main/kotlin/Launcher.kt:225:54
 			return 2
 		} else {
-//line src/main/kotlin/Launcher.kt:214:25
+//line src/main/kotlin/Launcher.kt:225:25
 			flags = _t12
 		}
-//line src/main/kotlin/Launcher.kt:215:13
+//line src/main/kotlin/Launcher.kt:226:13
 		return l.tasksCommand(flags)
 	}
 	if command.Name == "sync" {
 		_t13 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:218:13
+//line src/main/kotlin/Launcher.kt:229:13
 		if _t13 == nil {
-//line src/main/kotlin/Launcher.kt:218:42
+//line src/main/kotlin/Launcher.kt:229:42
 			return 2
 		} else {
 		}
-//line src/main/kotlin/Launcher.kt:219:13
+//line src/main/kotlin/Launcher.kt:230:13
 		return l.syncCommand()
 	}
 	if command.Name == "jdk" {
 		_t14 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:222:13
+//line src/main/kotlin/Launcher.kt:233:13
 		var flags map[string]string
-//line src/main/kotlin/Launcher.kt:222:25
+//line src/main/kotlin/Launcher.kt:233:25
 		if _t14 == nil {
-//line src/main/kotlin/Launcher.kt:222:54
+//line src/main/kotlin/Launcher.kt:233:54
 			return 2
 		} else {
-//line src/main/kotlin/Launcher.kt:222:25
+//line src/main/kotlin/Launcher.kt:233:25
 			flags = _t14
 		}
-//line src/main/kotlin/Launcher.kt:223:13
+//line src/main/kotlin/Launcher.kt:234:13
 		return JdkCommand(l.s, l.tui, JdkEnvProcess(l.cwd()), flags)
 	}
 	if command.Name == "setup" {
 		_t15 := l.parseFlags(command, rest)
-//line src/main/kotlin/Launcher.kt:226:13
+//line src/main/kotlin/Launcher.kt:237:13
 		var flags map[string]string
-//line src/main/kotlin/Launcher.kt:226:25
+//line src/main/kotlin/Launcher.kt:237:25
 		if _t15 == nil {
-//line src/main/kotlin/Launcher.kt:226:54
+//line src/main/kotlin/Launcher.kt:237:54
 			return 2
 		} else {
-//line src/main/kotlin/Launcher.kt:226:25
+//line src/main/kotlin/Launcher.kt:237:25
 			flags = _t15
 		}
-//line src/main/kotlin/Launcher.kt:227:26
+//line src/main/kotlin/Launcher.kt:238:26
 		_t16 := l.s
-//line src/main/kotlin/Launcher.kt:227:29
+//line src/main/kotlin/Launcher.kt:238:29
 		_t17 := rt.Lookup(flags, "--version")
-//line src/main/kotlin/Launcher.kt:227:49
+//line src/main/kotlin/Launcher.kt:238:49
 		var _t18 *string
-//line src/main/kotlin/Launcher.kt:227:49
+//line src/main/kotlin/Launcher.kt:238:49
 		if _t17 == nil {
-//line src/main/kotlin/Launcher.kt:227:49
+//line src/main/kotlin/Launcher.kt:238:49
 			_t18 = nil
 		} else {
-//line src/main/kotlin/Launcher.kt:227:49
+//line src/main/kotlin/Launcher.kt:238:49
 			_t19 := *_t17
-//line src/main/kotlin/Launcher.kt:227:55
+//line src/main/kotlin/Launcher.kt:238:55
 			_t18 = rt.Ptr(NormalizeVersion(_t19))
 		}
-//line src/main/kotlin/Launcher.kt:227:29
+//line src/main/kotlin/Launcher.kt:238:29
 		var _t21 string
-//line src/main/kotlin/Launcher.kt:227:29
+//line src/main/kotlin/Launcher.kt:238:29
 		if _t18 == nil {
-//line src/main/kotlin/Launcher.kt:227:81
+//line src/main/kotlin/Launcher.kt:238:81
 			_t21 = VersionFor(l.cwd())
 		} else {
-//line src/main/kotlin/Launcher.kt:227:29
+//line src/main/kotlin/Launcher.kt:238:29
 			_t21 = *_t18
 		}
-//line src/main/kotlin/Launcher.kt:227:13
+//line src/main/kotlin/Launcher.kt:238:13
 		return Setup(_t16, _t21, l.tui)
 	}
 	if l.tui.Ui.Kind != tui.UiKindPlain && !l.tui.Ui.Yes && (command.Name == "build" || command.Name == "run" || command.Name == "test" || command.Name == "debug") {
-//line src/main/kotlin/Launcher.kt:229:164
+//line src/main/kotlin/Launcher.kt:240:164
 		l.readinessNote()
 	}
-//line src/main/kotlin/Launcher.kt:230:9
+//line src/main/kotlin/Launcher.kt:241:9
 	return Delegate(l.s, VersionFor(l.cwd()), argv, l.tui)
 }
 
-//line src/main/kotlin/Launcher.kt:235:1
+//line src/main/kotlin/Launcher.kt:246:1
 func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
-//line src/main/kotlin/Launcher.kt:238:9
+//line src/main/kotlin/Launcher.kt:249:9
 	if jdk.Home == JdkHomeIn(DownloadedJdk(s)) && !s.NoDownload {
 		newer := NewerJdkUrl(s)
 		if newer != nil {
@@ -728,22 +744,22 @@ func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	fmt.Println("gokt: JDK " + strconv.Itoa(jdk.Major) + " at " + jdk.Home + " (" + jdk.Source + ")")
 	EnsureCompiler(s, version)
 	_t1 := "gokt: compiler " + version + " ready"
-//line src/main/kotlin/Launcher.kt:247:47
+//line src/main/kotlin/Launcher.kt:258:47
 	var _t2 string
-//line src/main/kotlin/Launcher.kt:247:51
+//line src/main/kotlin/Launcher.kt:258:51
 	if s.JvmHome != nil {
-//line src/main/kotlin/Launcher.kt:247:70
+//line src/main/kotlin/Launcher.kt:258:70
 		_t2 = " (GOKT_JVM_HOME)"
 	} else {
-//line src/main/kotlin/Launcher.kt:247:94
+//line src/main/kotlin/Launcher.kt:258:94
 		_t2 = " in " + JarsDir(s, version)
 	}
-//line src/main/kotlin/Launcher.kt:247:5
+//line src/main/kotlin/Launcher.kt:258:5
 	fmt.Println(_t1 + _t2)
 	if len(os.Getenv("GOKT_BIND")) == 0 && len(os.Getenv("GOKT_BIND_DIR")) == 0 && s.JvmHome == nil {
-//line src/main/kotlin/Launcher.kt:248:110
+//line src/main/kotlin/Launcher.kt:259:110
 		fmt.Println("gokt: gokt-bind " + version + " ready at " + EnsureBind(s, version))
 	}
-//line src/main/kotlin/Launcher.kt:249:5
+//line src/main/kotlin/Launcher.kt:260:5
 	return 0
 }

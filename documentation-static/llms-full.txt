@@ -7228,6 +7228,8 @@ myapp/
 
 ```bash
 gokt init demo            # new project
+gokt init ws --workspace  # Gradle root for several projects; then in ws/:
+gokt add lib core ; gokt add app api --uses core ; gokt add dep api core
 gokt run [-- args]        # build + run
 gokt build                # Kotlin -> gen/ (diagnostics: file.kt:line:col: error: ...)
 gokt test [-- -v -run X]  # kotlin.test via go test
@@ -7454,6 +7456,8 @@ A library is a project without `fun main`. Add `@Throws(E::class)` for `(T, erro
 
 `dependencies:` in `gokt.yaml` (`- path: ../lib` or `- module: github.com/x/lib@v1.2.3`) compiles a library’s Kotlin sources with your project, so its receiver lambdas, default arguments, sealed types and `inline` functions work as in Kotlin; the library’s Kotlin package `a.b` is `gen/a/b` of your project. A library is a gokotlin project without `fun main` (its `source`, its tests are not compiled). Errors, each with a position or the place: an `internal` declaration of a library used from your code, a Kotlin package declared in two of {project, libraries}, `fun main` in a library, `import go.<module>` of a gokotlin dependency (use the Kotlin API), `path:` inside a library. Do not symlink or copy shared packages into `src/main/kotlin` any more.
 
+Several programs (one `fun main` each) live in one Gradle build as one project per directory: `gokt init ws --workspace`, then `gokt add app <name> [--uses lib]` / `gokt add lib <name>` (also next to an existing project, which stays the root project; `.` names it, `gokt add dep . core`). gokt edits `settings.gradle.kts` and `go.work` only between `// gokt:projects begin` / `end`; a refused edit (exit 1) writes nothing and prints the line to add. Run one program with `./gradlew :<name>:goktRun` or `gokt run` in its directory; `./gradlew goktTest` tests all.
+
 ## Debugging and tests
 
 [Section titled “Debugging and tests”](#debugging-and-tests)
@@ -7610,24 +7614,26 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 
 > The gokt commands and their options.
 
-| Command                                            | Does                                                                                                                                                                                                            |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gokt init [dir]`                                  | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                                                                                                                      |
-| `gokt build`                                       | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                                                                                                                      |
-| `gokt run [-- args]`                               | build, then start the program (its exit code is the program’s, P-167)                                                                                                                                           |
-| `gokt test [-- go test flags]`                     | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                                                                                                                              |
-| `gokt debug`                                       | build with absolute `//line` paths and start Delve                                                                                                                                                              |
-| `gokt bind`                                        | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                                                                                                                         |
-| `gokt export --out <dir>`                          | write a Kotlin library as a Go module that Go users `go get` without a JDK                                                                                                                                      |
-| `gokt api-dump`, `gokt api-check`                  | record and check the exported Go API in `api.txt`                                                                                                                                                               |
-| `gokt clean [--all]`                               | remove `gen/` and `build/gokt`                                                                                                                                                                                  |
-| `gokt` (no arguments, on a terminal, in a project) | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                                                                                                                         |
-| `gokt tasks [--refresh] [--json]`                  | list the commands and the Gradle tasks with their descriptions                                                                                                                                                  |
-| `gokt help <command\|task>`                        | the help of a command, or the description of a Gradle task                                                                                                                                                      |
-| `gokt sync`                                        | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                                                           |
-| `gokt doctor [--fix]`                              | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK |
-| `gokt jdk [--choose \| --set <path> \| --unset]`   | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                        |
-| `gokt setup`                                       | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                       |
+| Command                                                | Does                                                                                                                                                                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gokt init [dir]`                                      | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                                                                                                                      |
+| `gokt init <dir> --workspace`                          | create the root of a Gradle build for several gokotlin projects (no project of its own)                                                                                                                         |
+| `gokt add app\|lib <name>`, `gokt add dep <app> <lib>` | add a project to the Gradle build (directory, `settings.gradle.kts`, `go.work`), or a library to an app’s `dependencies:`                                                                                       |
+| `gokt build`                                           | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                                                                                                                      |
+| `gokt run [-- args]`                                   | build, then start the program (its exit code is the program’s, P-167)                                                                                                                                           |
+| `gokt test [-- go test flags]`                         | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                                                                                                                              |
+| `gokt debug`                                           | build with absolute `//line` paths and start Delve                                                                                                                                                              |
+| `gokt bind`                                            | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                                                                                                                         |
+| `gokt export --out <dir>`                              | write a Kotlin library as a Go module that Go users `go get` without a JDK                                                                                                                                      |
+| `gokt api-dump`, `gokt api-check`                      | record and check the exported Go API in `api.txt`                                                                                                                                                               |
+| `gokt clean [--all]`                                   | remove `gen/` and `build/gokt`                                                                                                                                                                                  |
+| `gokt` (no arguments, on a terminal, in a project)     | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                                                                                                                         |
+| `gokt tasks [--refresh] [--json]`                      | list the commands and the Gradle tasks with their descriptions                                                                                                                                                  |
+| `gokt help <command\|task>`                            | the help of a command, or the description of a Gradle task                                                                                                                                                      |
+| `gokt sync`                                            | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                                                           |
+| `gokt doctor [--fix]`                                  | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK |
+| `gokt jdk [--choose \| --set <path> \| --unset]`       | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                        |
+| `gokt setup`                                           | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                       |
 
 `gokt <command> --help` lists the options. `--verbose` works on every command (before it or after it, but not after `--`) and is the same as `GOKT_VERBOSE=1`.
 
@@ -7660,6 +7666,29 @@ gokt init [dir] [--module <go module path>] [--name <app>] [--force]
 ```
 
 Without `--module` the module path becomes `example.com/<directory name>`. A non-empty directory is refused without `--force`.
+
+`gokt init <dir> --workspace [--module <prefix>]` writes the root of a build for several projects instead: `settings.gradle.kts`, a root `build.gradle.kts` that declares the plugin once (`apply false`), the wrapper, `gradle.properties` (`gokt.modulePrefix`), `go.work`, `.gitignore`, a README. No `go.mod`, `gokt.yaml` or sources: those come with `gokt add`.
+
+## `gokt add`
+
+[Section titled “gokt add”](#gokt-add)
+
+```bash
+gokt add app <name> [--uses <lib>,<lib>] [--module <go module path>]
+gokt add lib <name> [--module <go module path>]
+gokt add dep <app> <lib>...
+```
+
+Runs in the root of a Gradle build or in any directory below it, in a workspace and next to an existing single project alike (that project stays the root project, its `gen/` does not change).
+
+* `app` and `lib` create `<name>/` with `go.mod` (module `<prefix>/<name>`), `gokt.yaml`, `build.gradle.kts`, `src/main/kotlin` and `src/test/kotlin`: an app gets `Main.kt` and `program: <name>` (as a Go identifier: `app-a` is `app_a`), `--uses core` lists `- path: ../core`, and `.run/<name>-goktRun` / `-goktDebug` configurations; a library gets `src/main/kotlin/<name>/Library.kt` (package `<name>`, one public function) and a test.
+* `include("<name>")` goes into the block between `// gokt:projects begin` and `// gokt:projects end` of `settings.gradle.kts`, `use ./<name>` into the same block of `go.work` (created when missing). A file without the markers gets them appended once; nothing else in the file is touched.
+* `dep` appends `- path: ../<lib>` to the `dependencies:` of the app’s `gokt.yaml`, after its items, keeping comments (`.` is the root project: `gokt add dep . core` writes `- path: ./core`). A library that is listed already is a no-op.
+* An existing name, a program named as a library, `dep` for a library project, or a file that gokt cannot edit safely (markers that are not one pair, a `dependencies:` that is not a list) exit 1 and write nothing; the message shows the line to add by hand. A bad name is exit 2.
+
+To share code of an existing app: `gokt add lib core`, move the shared packages into `core/src/main/kotlin` by hand, then `gokt add dep . core`.
+
+Then `./gradlew :<name>:goktRun`, or `gokt run` in `<name>/`. `./gradlew goktRun` by name runs every program of the build one after the other and skips the libraries; started in a program’s directory (or in a root that is a program) it runs only that one. `./gradlew goktTest` tests every project.
 
 ## `gokt build`
 

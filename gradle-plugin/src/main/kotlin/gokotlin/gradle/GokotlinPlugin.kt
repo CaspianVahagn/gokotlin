@@ -26,7 +26,9 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
  * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
  *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe).
  * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
- * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher. `goktSync` (P-101): `goktStdlib` + `goktStubs` + `goktBuild` (+ `goktApiCheck` when `api.txt` exists), the one task that brings a project up to date; the IntelliJ plugin runs it after a Gradle sync.
+ * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher.
+ * 4. Several gokotlin projects in one build (P-169, P-170): each applies the plugin, the root declares it once (`apply false`); `goktRun` / `goktDebug` selected by name run only
+ *    the program that is meant ([ProgramSelection]) and never two at once ([GoktTerminal]). `goktSync` (P-101): `goktStdlib` + `goktStubs` + `goktBuild` (+ `goktApiCheck` when `api.txt` exists), the one task that brings a project up to date; the IntelliJ plugin runs it after a Gradle sync.
  *
  * No Kotlin compiler internals: only the Kotlin Gradle plugin's public API.
  */
@@ -197,8 +199,18 @@ class GokotlinPlugin : Plugin<Project> {
             t.listing.set(project.provider { GoktTasksTask.listing(project) })
             t.outputs.upToDateWhen { false }
         }
+        // P-169: one program on the terminal at a time in a build with several gokotlin projects (a service per class loader of this plugin: a build that loads it twice gets two)
+        val terminal = project.gradle.sharedServices.registerIfAbsent("gokotlinTerminal-" + System.identityHashCode(GokotlinPlugin::class.java.classLoader), GoktTerminal::class.java) {
+            it.maxParallelUsages.set(1)
+        }
         project.afterEvaluate {
             if (!ext.runTasks.get()) return@afterEvaluate
+            // P-169, P-170: `./gradlew goktRun` skips the libraries, and in a program project the programs of the projects below it
+            fun GoktCommandTask.program(name: String) {
+                usesService(terminal)
+                val selection = ProgramSelection.of(project, name)
+                onlyIf("the project is the program that the task name selects") { t -> selection.shouldRun { t.logger.lifecycle(it) } }
+            }
             project.tasks.register("goktBuild", GoktBuildTask::class.java) { t ->
                 t.wire("build", "Compiles the Kotlin sources to Go below gen/ (gokt build)")
                 t.genDir.convention(layout.projectDirectory.dir("gen"))
@@ -206,6 +218,7 @@ class GokotlinPlugin : Plugin<Project> {
             project.tasks.register("goktRun", GoktRunTask::class.java) { t ->
                 t.wire("run", "Builds and runs the program (gokt run); program arguments: --args=\"a b\"")
                 t.outputs.upToDateWhen { false } // runs a program: never up to date, never cached
+                t.program("goktRun")
             }
             project.tasks.register("goktTest", GoktTestTask::class.java) { t ->
                 t.wire("build", "Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
@@ -252,6 +265,7 @@ class GokotlinPlugin : Plugin<Project> {
             project.tasks.register("goktDebug", GoktDebugTask::class.java) { t ->
                 t.wire("debug", "Builds with absolute //line paths and starts headless Delve (gokt debug); --break=File.kt:20, --listen=127.0.0.1:2345")
                 t.outputs.upToDateWhen { false }
+                t.program("goktDebug")
             }
         }
     }

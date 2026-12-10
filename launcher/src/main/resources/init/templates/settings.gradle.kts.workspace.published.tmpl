@@ -1,0 +1,12 @@
+
+// the gokt compiler (com.github.CaspianVahagn.gokotlin:cli) and the Kotlin build tools of every project resolve from here
+dependencyResolutionManagement {
+    repositories {
+@@MAVEN_LOCAL@@        mavenCentral()
+        maven("https://jitpack.io") { content { includeGroupAndSubgroups("com.github.CaspianVahagn") } }
+    }
+}
+
+// The gokotlin projects of this workspace, one directory each: gokt add writes the include lines between the markers; keep them.
+// gokt:projects begin
+// gokt:projects end

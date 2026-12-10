@@ -1,0 +1,9 @@
+package @@PACKAGE@@
+
+import kotlin.test.*
+
+// `gokt test` in this project (and ./gradlew :@@NAME@@:goktTest) runs this with `go test` (P-45)
+@Test
+fun greetingNamesTheCaller() {
+    assertEquals("hello, gokotlin", greeting("gokotlin"))
+}

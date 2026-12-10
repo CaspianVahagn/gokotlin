@@ -59,7 +59,10 @@ class Launcher(private val s: Settings, private val tui: Tui) {
 
     fun versionLine(): String = "gokt $GOKT_VERSION (Kotlin $KOTLIN_VERSION)"
 
-    private fun gradlew(root: String): String = join(root, if (go.runtime.GOOS == "windows") "gradlew.bat" else "gradlew")
+    /** The wrapper of the build that the project at [root] belongs to (the root of a workspace, P-169); Gradle started in [root] runs the tasks of that project. */
+    private fun gradlew(root: String): String = join(gradleRootFor(root), if (go.runtime.GOOS == "windows") "gradlew.bat" else "gradlew")
+
+    private fun hasGradlew(root: String): Boolean = isFile(join(gradleRootFor(root), "gradlew"))
 
     /** The JDK 25 that gokt found (never downloads), for `JAVA_HOME` of `./gradlew`; null when there is none or it cannot be told. */
     private fun javaHome(root: String): String? = try {
@@ -74,7 +77,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             val cached = cachedTasks(root)
             if (cached != null) return cached
         }
-        if (!isFile(join(root, "gradlew"))) return TaskList(emptyList(), "no Gradle wrapper")
+        if (!hasGradlew(root)) return TaskList(emptyList(), "no Gradle wrapper")
         val env = gradleEnvironment(javaHome(root))
         val gradle = { args: List<String> -> captureIn(root, env, gradlew(root), args) }
         return tui.withSpinnerResult("Reading the Gradle tasks", "gokt: reading the Gradle tasks (./gradlew goktTasks)") { fetchTasks(root, gradle) }
@@ -102,7 +105,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             val task = loadTasks(root, false).tasks.firstOrNull { it.name == name }
             if (task != null) {
                 print(taskHelp(task))
-                if (isFile(join(root, "gradlew"))) {
+                if (hasGradlew(root)) {
                     val detail = captureIn(root, gradleEnvironment(javaHome(root)), gradlew(root), listOf("-q", "--console=plain", "help", "--task", name))
                     if (detail != null && detail.trim().isNotEmpty()) print("\ngradle help --task $name:\n" + detail)
                 }
@@ -135,7 +138,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
     /** `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. */
     private fun syncCommand(): Int {
         val root = findProjectRoot(cwd()) ?: throw GoktException("gokt sync: no go.mod here or above")
-        if (isFile(join(root, "gradlew")) && pinnedVersion(root) != null) {
+        if (hasGradlew(root) && pinnedVersion(root) != null) {
             note("./gradlew goktSync")
             return runInherited(gradlew(root), listOf("goktSync"), gradleEnvironment(javaHome(root)), root)
         }
@@ -201,6 +204,14 @@ class Launcher(private val s: Settings, private val tui: Tui) {
                 return 2
             }
             return runInit(opts)
+        }
+        if (command.name == "add") {
+            val opts = parseAdd(rest)
+            if (opts == null) {
+                eprintln("usage: gokt add $ADD_USAGE  (gokt add --help)")
+                return 2
+            }
+            return runAdd(opts, cwd())
         }
         if (command.name == "clean") {
             val flags = parseFlags(command, rest) ?: return 2

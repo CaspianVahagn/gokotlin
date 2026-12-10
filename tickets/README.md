@@ -305,9 +305,21 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-166 | Bind Go `[]byte` as `ByteArray`; ADR-0009 amendment (GK-036) | P-154, P-160 | scout |
 | [x] | P-167 | `gokt run` exits with the program's code; compiler version in the build cache key (GK-032) | — | drone |
 | [x] | P-168 | `gokt init` template lists `dependencies:` / `program:`; stub KDoc for thrown errors of multi-result Go calls (GK-037, GK-033) | — | drone |
-| [ ] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
-| [ ] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
+| [x] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
+| [x] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
 | [ ] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | major |
+| [ ] | P-172 | Native `gokt` at the root of a workspace (no `go.mod`): `gokt tasks`, palette, `gokt sync`, `gokt doctor` across the projects (found in P-169) | P-169 | major |
+| [ ] | P-173 | `gokt bind` / `goktStubs` bind the `go.*` imports of the tests too (Q512, found in P-169) | — | major |
+| [ ] | P-174 | `gokt add --move-root`: move a root project into a subdirectory, the root becomes a workspace (Q515, deferred from P-170) | P-170 | major |
+| [ ] | P-175 | `@GoEmbed` resources of a dependency go with its code (GK-039, blocker) | — | major |
+| [ ] | P-176 | List lookups use data-class equality like `==` (GK-043) | — | major |
+| [ ] | P-177 | `as? T` in an inline reified member of a generic class emits broken Go (GK-048) | P-156, P-157 | major |
+| [ ] | P-178 | `gokt build` in a directory with `gokt.yaml` but no `go.mod` must not build the parent project (GK-040) | — | major |
+| [ ] | P-179 | A program with `dependencies:` gets a complete `go.mod`/`go.sum` (GK-041) | — | major |
+| [ ] | P-180 | `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044) | — | major |
+| [ ] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
+| [ ] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
+| [ ] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

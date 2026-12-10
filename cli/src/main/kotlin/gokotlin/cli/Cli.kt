@@ -82,11 +82,17 @@ object Cli {
         val beforeDashes = rest.takeWhile { it != "--" }
         if ("--help" in beforeDashes || "-h" in beforeDashes) { out.print(CommandTable.help(command)); return 0 }
         try {
-            val p = if (command.name == "init") null else parse(command, rest)
+            val p = if (command.name == "init" || command.name == "add") null else parse(command, rest)
             return when (command.name) {
                 "init" -> {
                     val opts = Init.parse(rest, err) ?: run { err.println("usage: gokt ${command.name} ${command.synopsis}  (gokt init --help)"); return 2 }
-                    try { Init.run(opts, out, err) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); 1 }
+                    // the directory is relative to [cwd] (the working directory of a process; a test passes another)
+                    val dir = InitOptions(cwd.resolve(opts.dir), opts.module, opts.name, opts.force, opts.localRt?.let { cwd.resolve(it) }, opts.version, opts.mavenLocal, opts.workspace)
+                    try { Init.run(dir, out, err) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); 1 }
+                }
+                "add" -> {
+                    val opts = Add.parse(rest, err) ?: run { err.println("usage: gokt add ${Add.USAGE}  (gokt add --help)"); return 2 }
+                    Add.run(opts, cwd, out, err)
                 }
                 "clean" -> Clean.run(cwd, p!!.has("--all"), out, err)
                 "api-dump", "api-check" -> ApiDump.run(command.name, cwd, p!!.last("--dir"), p.last(if (command.name == "api-dump") "--out" else "--api"), p.has("--strict"), out, err, env)

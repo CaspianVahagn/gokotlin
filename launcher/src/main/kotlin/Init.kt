@@ -26,6 +26,8 @@ class InitOptions(
     val version: String?,
     /** Also resolve from `mavenLocal()` (a release dry run, docs/release.md). */
     val mavenLocal: Boolean,
+    /** The root of a Gradle build for several gokotlin projects (P-169): no `go.mod`, no sources; [module] is the prefix of the projects' module paths. */
+    val workspace: Boolean = false,
 )
 
 /** The files of `gokt init` (src/main/resources/init, copied from cli/src/main/resources/init and the Gradle wrapper by scripts/launcher-gen.go). */
@@ -41,9 +43,12 @@ private fun template(name: String, vars: List<Pair<String, String>>): String {
     return text
 }
 
+/** A template of the scaffold for `gokt add` (Add.kt). */
+fun addTemplate(name: String, vars: List<Pair<String, String>>): String = template(name, vars)
+
 private fun isControl(c: Char): Boolean = c.code < 32 || (c.code in 127..159)
 
-/** `init [dir] [--module p] [--name n] [--force] [--local-rt d] [--gokt-version v] [--maven-local]`; null with a message on stderr for a bad command line. */
+/** `init [dir] [--module p] [--name n] [--force] [--local-rt d] [--gokt-version v] [--maven-local] [--workspace]`; null with a message on stderr for a bad command line. */
 fun parseInit(args: List<String>): InitOptions? {
     var dir: String? = null
     var module: String? = null
@@ -52,6 +57,7 @@ fun parseInit(args: List<String>): InitOptions? {
     var localRt: String? = null
     var version: String? = null
     var mavenLocal = false
+    var workspace = false
     var i = 0
     while (i < args.size) {
         val a = args[i]
@@ -70,6 +76,8 @@ fun parseInit(args: List<String>): InitOptions? {
             force = true
         } else if (a == "--maven-local") {
             mavenLocal = true
+        } else if (a == "--workspace") {
+            workspace = true
         } else if (a.startsWith("--")) {
             note("unknown option '$a' for init")
             return null
@@ -81,15 +89,15 @@ fun parseInit(args: List<String>): InitOptions? {
         }
         i++
     }
-    return InitOptions(dir ?: "", module, name, force, localRt, version, mavenLocal)
+    return InitOptions(dir ?: "", module, name, force, localRt, version, mavenLocal, workspace)
 }
 
-/** Derives `example.com/<directory name>` the way the JVM CLI does. */
-private fun deriveModule(dirName: String): String {
+/** The last part of a derived module path, the way the JVM CLI makes it: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`. */
+fun deriveModulePart(dirName: String): String {
     val sb = StringBuilder()
     for (c in dirName.lowercase()) sb.append(if (c.isLetterOrDigit() || c == '-' || c == '_' || c == '.') c else '-')
     val s = sb.toString().trim('-', '.')
-    return "example.com/" + if (s.isEmpty()) "app" else s
+    return if (s.isEmpty()) "app" else s
 }
 
 /** `gokt init`: writes a minimal project that builds, runs and opens in IntelliJ (S8-07). Returns the exit code. */
@@ -111,19 +119,22 @@ fun runInit(o: InitOptions): Int {
         note("the project name '$name' must not contain quotes, backslashes, '$' or control characters")
         return 2
     }
-    val module = o.module ?: deriveModule(dirName)
+    val module = o.module ?: ("example.com/" + deriveModulePart(dirName))
     if (module.isBlank() || module.any { it.isWhitespace() || it == '"' }) {
         note("'$module' is not a Go module path")
         return 2
     }
-    if (o.module == null) println("gokt: no --module given: using $module (derived from the directory name); edit go.mod to change it")
+    if (o.module == null) {
+        if (o.workspace) println("gokt: no --module given: using $module as the prefix of the projects' module paths ($module/<name>); edit gokt.modulePrefix in gradle.properties to change it")
+        else println("gokt: no --module given: using $module (derived from the directory name); edit go.mod to change it")
+    }
     val version = o.version ?: GOKT_VERSION
 
     val files = mutableListOf<Pair<String, ByteArray>>() // path below target -> content; written in this order
     fun text(path: String, content: String) {
         files.add(Pair(path, content.encodeToByteArray()))
     }
-    val vars = mutableListOf("NAME" to name, "MODULE" to module, "VERSION" to version, "RT_VERSION" to version)
+    val vars = mutableListOf("NAME" to name, "MODULE" to module, "VERSION" to version, "RT_VERSION" to version, "RUN" to "", "TASK" to "")
     fun set(key: String, value: String) {
         val at = vars.indexOfFirst { it.first == key }
         if (at >= 0) vars[at] = Pair(key, value) else vars.add(Pair(key, value))
@@ -131,6 +142,7 @@ fun runInit(o: InitOptions): Int {
     val mavenLocalPlugin = if (o.mavenLocal) "        mavenLocal()\n" else ""
     val mavenLocalProject = if (o.mavenLocal) "    mavenLocal()\n" else ""
     val localRt = o.localRt
+    val setup = if (localRt != null) "local" else "published"
     if (localRt != null) {
         val rt = clean(abs(localRt))
         val repo = dir(rt)
@@ -142,23 +154,32 @@ fun runInit(o: InitOptions): Int {
         set("RT_VERSION", "v0.0.0")
         set("RT_REPLACE", "\nreplace github.com/CaspianVahagn/gokotlin/rt => $rt")
         set("SETUP", "\nThis project depends on the gokotlin checkout $repo (go.mod `replace`, the Gradle plugin as an included build, the compiler from\n`$repo/cli/build/install/gokt`: run `./gradlew :cli:installDist` there first). It is not portable; published artifacts replace this (docs/release.md).\n")
-        text("settings.gradle.kts", template("settings.gradle.kts.local.tmpl", vars))
-        text("build.gradle.kts", template("build.gradle.kts.local.tmpl", vars))
     } else {
         set("RT_REPLACE", "")
         set("SETUP", "")
-        text("settings.gradle.kts", template("settings.gradle.kts.published.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalPlugin)))
-        text("build.gradle.kts", template("build.gradle.kts.published.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalProject)))
     }
-    text("go.mod", template("go.mod.tmpl", vars).replace("\n\n\n", "\n\n").trimEnd() + "\n")
-    text("gokt.yaml", template("gokt.yaml.tmpl", vars))
-    text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
-    text("src/test/kotlin/MainTest.kt", template("MainTest.kt.tmpl", vars))
-    text(".gitignore", template("gitignore.tmpl", vars))
-    text("gradle.properties", template("gradle.properties.tmpl", vars))
-    text("README.md", template("README.md.tmpl", vars))
-    text(".run/goktRun.run.xml", template("run-goktRun.xml.tmpl", vars))
-    text(".run/goktDebug.run.xml", template("run-goktDebug.xml.tmpl", vars))
+    if (o.workspace) {
+        // P-169: the root of a build for several projects; `gokt add` writes the projects and the lines between the markers
+        val withPlugin = vars + listOf("MAVEN_LOCAL" to mavenLocalPlugin)
+        text("settings.gradle.kts", template("settings.gradle.kts.$setup.tmpl", withPlugin) + template("settings.gradle.kts.workspace.$setup.tmpl", withPlugin))
+        text("build.gradle.kts", template("build.gradle.kts.workspace.$setup.tmpl", vars))
+        text("go.work", BuildFiles.newGoWork(template("go.work.tmpl", vars), "1.26", emptyList()))
+        text(".gitignore", template("gitignore.tmpl", vars))
+        text("gradle.properties", template("gradle.properties.tmpl", vars) + template("gradle.properties.workspace.tmpl", vars))
+        text("README.md", template("README.workspace.md.tmpl", vars))
+    } else {
+        text("settings.gradle.kts", template("settings.gradle.kts.$setup.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalPlugin)))
+        text("build.gradle.kts", template("build.gradle.kts.$setup.tmpl", vars + listOf("MAVEN_LOCAL" to mavenLocalProject)))
+        text("go.mod", template("go.mod.tmpl", vars).replace("\n\n\n", "\n\n").trimEnd() + "\n")
+        text("gokt.yaml", template("gokt.yaml.tmpl", vars))
+        text("src/main/kotlin/Main.kt", template("Main.kt.tmpl", vars))
+        text("src/test/kotlin/MainTest.kt", template("MainTest.kt.tmpl", vars))
+        text(".gitignore", template("gitignore.tmpl", vars))
+        text("gradle.properties", template("gradle.properties.tmpl", vars))
+        text("README.md", template("README.md.tmpl", vars))
+        text(".run/goktRun.run.xml", template("run-goktRun.xml.tmpl", vars))
+        text(".run/goktDebug.run.xml", template("run-goktDebug.xml.tmpl", vars))
+    }
     for (f in listOf("gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "gradlew", "gradlew.bat")) files.add(Pair(f, resource(f)))
 
     for ((path, bytes) in files) {
@@ -182,6 +203,7 @@ fun runInit(o: InitOptions): Int {
     } else {
         println("gokt: published setup: gokotlin $version from https://jitpack.io (Go module github.com/CaspianVahagn/gokotlin/rt $version)")
     }
-    println("gokt: next: cd $target && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")
+    if (o.workspace) println("gokt: next: cd $target && gokt add app <name>   (gokt add lib <name> for a library, --uses <lib> to depend on it; then ./gradlew :<name>:goktRun, or gokt run in <name>/)")
+    else println("gokt: next: cd $target && gokt run   (needs Go 1.26 on PATH; with Gradle instead: ./gradlew goktRun, needs JDK 25)")
     return 0
 }

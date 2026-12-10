@@ -29,8 +29,18 @@ object CommandTable {
                 Flag("--local-rt", "<gokotlin checkout>/rt", "depend on a gokotlin checkout instead of the published artifacts (development)"),
                 Flag("--gokt-version", "<vX.Y.Z>", "the gokotlin release the project uses (default: the version of this gokt)"),
                 Flag("--maven-local", null, "also resolve from mavenLocal() (release dry run)"),
+                Flag("--workspace", null, "create the root of a Gradle build for several gokotlin projects instead (no go.mod, no sources; gokt add adds them); --module is the prefix of their module paths"),
             ),
             positional = true,
+        ),
+        Command(
+            "add", emptyList(), "app|lib <name> | dep <project> <lib>...", "add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.work), or a dependency of an app on a library of the build",
+            listOf(
+                Flag("--uses", "<lib,lib>", "the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project"),
+                Flag("--module", "<go module path>", "the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)"),
+            ),
+            positional = true,
+            exit = "0 ok (also: a dependency that is listed already), 1 the project exists or a file cannot be edited safely (then nothing is written), 2 usage error",
         ),
         Command(
             "build", emptyList(), "[options]", "compile src/main/kotlin to Go below gen/; does nothing when no input changed",
