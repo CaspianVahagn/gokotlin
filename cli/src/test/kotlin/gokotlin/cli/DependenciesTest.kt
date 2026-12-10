@@ -205,6 +205,76 @@ class DependenciesTest {
         assertTrue(log.contains("'Hidden' is internal"), log)
     }
 
+    /** P-171: the library of [greeter] plus `greet/Modes.kt`, and an app whose `Main.kt` is [main]; the build must fail with [errors] (`line:col` -> part of the message) and nothing else. */
+    private fun boundary(tmp: Path, main: String, errors: List<Pair<String, String>>) {
+        val modes = "package greet\n\ninternal enum class HiddenMode { FAST, SLOW }\n\ninternal annotation class Marker\n\nannotation class Uses(val k: kotlin.reflect.KClass<*>)\n\nopen class Base {\n    internal fun peek(): Hidden = Hidden(1)\n    internal val kept: List<Hidden> = listOf()\n    fun size() = 1\n}\n"
+        project(tmp.resolve("lib"), "example.com/greet", null, greeter + mapOf("src/main/kotlin/greet/Modes.kt" to modes))
+        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = main)
+        val log = Captured()
+        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true)
+        val text = log.toString()
+        val reported = Regex("""Main\.kt:(\d+:\d+): error: (.*)""").findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        for ((at, message) in errors) assertTrue(reported.any { it.first == at && it.second.contains(message) }, "expected $at $message in:\n$text")
+        assertEquals(errors.map { it.first }.toSet(), reported.map { it.first }.toSet(), text)
+        assertEquals(if (errors.isEmpty()) 0 else 1, outcome.exitCode, text)
+    }
+
+    @Test
+    fun `an internal enum entry and an internal type used only as a type argument are reported at the use`(@TempDir tmp: Path) {
+        boundary(tmp, "package app\n\nimport greet.*\n\nprivate fun count(xs: List<Hidden>): Int = xs.size\n\nfun main() {\n    println(HiddenMode.FAST)\n    println(count(listOf()))\n}\n", listOf(
+            "8:24" to "'FAST' (a member of the internal 'HiddenMode') is internal in the dependency path: ../lib",
+            "5:19" to "'Hidden' is internal in the dependency path: ../lib",
+            "9:19" to "'Hidden' is internal", // the inferred type argument of listOf()
+        ))
+    }
+
+    @Test
+    fun `internal types are reported in every place a type is named, annotations included`(@TempDir tmp: Path) {
+        val main = """
+            |package app
+            |
+            |import greet.*
+            |
+            |@Marker
+            |fun marked() = 1
+            |
+            |private class Box<T : Comparable<HiddenMode>>(val t: T)
+            |
+            |private class Holder : Comparable<Map<String, Array<Hidden>>> {
+            |    override fun compareTo(other: Map<String, Array<Hidden>>): Int = 0
+            |}
+            |
+            |private fun Hidden.ext() = 1
+            |
+            |fun main(args: Array<String>) {
+            |    val any: Any = args
+            |    println(any is List<*> && any as? List<Hidden> != null)
+            |    println(emptyList<HiddenMode>().size)
+            |    println(HiddenMode.entries.size)
+            |}
+            |
+            |@Uses(Hidden::class)
+            |private fun tagged() = ::secret
+            |""".trimMargin()
+        boundary(tmp, main, listOf(
+            "5:1" to "'Marker' is internal in the dependency path: ../lib", // the annotation
+            "8:19" to "'HiddenMode' is internal", // a bound of a type parameter (its type argument)
+            "10:1" to "'Hidden' is internal", // a supertype's nested type argument
+            "11:28" to "'Hidden' is internal", // the overriding function's parameter
+            "14:13" to "'Hidden' is internal", // an extension receiver
+            "18:31" to "'Hidden' is internal", // as?
+            "19:13" to "'HiddenMode' is internal", // an explicit type argument of a call
+            "20:24" to "'entries' (a member of the internal 'HiddenMode')", // a member of the internal enum
+            "23:7" to "'Hidden' is internal", // a class literal as an annotation argument
+            "24:24" to "'secret' is internal", // a callable reference
+        ))
+    }
+
+    @Test
+    fun `a class may extend a public class of a dependency that has internal members, they are not used`(@TempDir tmp: Path) {
+        boundary(tmp, "package app\n\nimport greet.*\n\nclass Sub : Base()\n\nfun main() {\n    println(Sub().size())\n}\n", emptyList())
+    }
+
     @Test
     fun `the library itself may use its own internal declarations`(@TempDir tmp: Path) {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter + mapOf("src/main/kotlin/greet/Use.kt" to "package greet\n\nfun useSecret(): Int = secret() + Hidden(1).n + open(2).helper()\n"))
