@@ -108,9 +108,11 @@ object Driver {
      * [libraryFiles] (P-145, ADR-0045): the sources of the gokotlin libraries the project depends on, each with the name of its library. They are compiled like the project's own files; a use of an `internal`
      * declaration of one of them in a file of the project is an error ([gokotlin.backend.LibraryBoundary]).
      * [resources] (P-117, ADR-0041): the directory the patterns of `@GoEmbed` are resolved against; the matched files are copied below the directory of the Go package of the declaration. Null: no resources (a pattern matches nothing).
+     * [libraryResources] (P-175): the resources directory of each library of [libraryFiles], by library name: a `@GoEmbed` in a file of a library is resolved against the resources of the project that
+     * declares it, not against [resources]; its files are copied below the library package's directory like the project's own.
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap()): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap(), libraryResources: Map<String, Path> = emptyMap()): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles, libraryResources)
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
         val read = BuildTags.read(sources, root)
         if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
@@ -133,7 +135,7 @@ object Driver {
         return CompileResult(0, diagnostics.toList(), files)
     }
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.let { goPackageImports(it, root) }.map { unresolvedLibraryName(it) }
@@ -176,15 +178,19 @@ object Driver {
             val file = goFileName(f.fileEntry.name, g.test)
             if (!outNames.add(dirOf(f).resolve(file).toString())) return CompileResult(1, rendered + "${rel(f.fileEntry.name)}: error: two sources produce the same output file '$file'", emptyList())
         }
-        // `@GoEmbed` (P-117): the patterns must match; the files are copied after the Go files are written
-        val embedCopies = java.util.TreeMap<String, Pair<Path, java.util.TreeSet<String>>>()
+        // `@GoEmbed` (P-117): the patterns must match; the files are copied after the Go files are written. A declaration in a library resolves against that library's resources (P-175).
+        val libraryOfFile = libraryFiles.mapKeys { it.key.toString() }
+        val embedCopies = java.util.TreeMap<String, Triple<Path, Path, java.util.TreeSet<String>>>() // package dir -> (dir, resources dir, files)
         val embedProblems = ArrayList<String>()
         for (e in toGo.embeds) {
-            val found = Embeds.resolve(resources, e.patterns)
+            val library = libraryOfFile[e.file]
+            val from = if (library != null) libraryResources[library] else resources
+            val found = Embeds.resolve(from, e.patterns, library)
             if (found.problem != null) { embedProblems += "${rel(e.file)}:${e.line}:${e.col}: error: ${found.problem}"; continue }
             if (e.kind != "fs" && found.files.size != 1) { embedProblems += "${rel(e.file)}:${e.line}:${e.col}: error: @GoEmbed of a ${if (e.kind == "string") "String" else "ByteArray"} embeds one file, '${e.patterns.single()}' matches ${found.files.size}: ${found.files.joinToString()} (go.embed.FS embeds several)"; continue }
             val dir = packages?.invoke(e.kotlinPackage)?.dir ?: outDir
-            embedCopies.getOrPut(dir.toString()) { dir to java.util.TreeSet() }.second += found.files
+            // one Go package belongs to one project (a Kotlin package in two of them is an error, ADR-0045 #5), so one directory has one resources directory
+            embedCopies.getOrPut(dir.toString()) { Triple(dir, from!!, java.util.TreeSet()) }.third += found.files
         }
         if (embedProblems.isNotEmpty()) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() } + embedProblems, emptyList())
         fun linePath(f: String): String {
@@ -211,7 +217,7 @@ object Driver {
             written.add(target)
         }
         if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)
-        for ((dir, files) in embedCopies.values) Embeds.copy(resources!!, files, dir)
+        for ((dir, from, files) in embedCopies.values) Embeds.copy(from, files, dir)
         return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
     }
 

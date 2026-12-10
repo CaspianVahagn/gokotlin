@@ -1,0 +1,3 @@
+# P-175 (GK-039): the library's @GoEmbed resolves against lib/src/main/resources, its files are copied next to its package (gen/store)
+dependencies:
+  - path: lib

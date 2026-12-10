@@ -220,6 +220,34 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktBuild reruns when a resource of a path dependency changes and copies it next to the library package (P-175)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val lib = dir.resolve("store-lib").toFile()
+        lib.resolve("src/main/kotlin/store").mkdirs()
+        lib.resolve("src/main/resources/migrations").mkdirs()
+        lib.resolve("go.mod").writeText("module example.com/storelib\n\ngo 1.26\n")
+        lib.resolve("src/main/kotlin/store/Store.kt").writeText(
+            "package store\n\nimport go.embed.FS\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"migrations\")\nval migrations: FS = embedded()\n\nfun first(): String = migrations.readFile(\"migrations/001.sql\").decodeToString()\n",
+        )
+        lib.resolve("src/main/resources/migrations/001.sql").writeText("one\n")
+        project.resolve("gokt.yaml").writeText("dependencies:\n  - path: ../store-lib\n")
+        project.resolve("src/main/kotlin/Main.kt").writeText("import store.first\n\nfun main() {\n    print(first())\n}\n")
+        build(project, TaskOutcome.SUCCESS, "first build")
+        assertEquals("one\n", project.resolve("gen/store/migrations/001.sql").readText(), "the library's resource is next to its package")
+        build(project, TaskOutcome.UP_TO_DATE, "nothing changed")
+
+        lib.resolve("src/main/resources/migrations/001.sql").writeText("two\n")
+        build(project, TaskOutcome.SUCCESS, "an edited resource of the library")
+        assertEquals("two\n", project.resolve("gen/store/migrations/001.sql").readText())
+        build(project, TaskOutcome.UP_TO_DATE, "settled")
+
+        lib.resolve("src/main/resources/migrations/002.sql").writeText("x\n")
+        build(project, TaskOutcome.SUCCESS, "an added resource of the library")
+        assertEquals("x\n", project.resolve("gen/store/migrations/002.sql").readText())
+    }
+
+    @Test
     fun `goktBuild reruns when a replaced local module changes, which go_mod does not show (P-48, Q36)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)

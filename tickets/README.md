@@ -311,7 +311,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-172 | Native `gokt` at the root of a workspace (no `go.mod`): `gokt tasks`, palette, `gokt sync`, `gokt doctor` across the projects (found in P-169) | P-169 | major |
 | [ ] | P-173 | `gokt bind` / `goktStubs` bind the `go.*` imports of the tests too (Q512, found in P-169) | — | major |
 | [ ] | P-174 | `gokt add --move-root`: move a root project into a subdirectory, the root becomes a workspace (Q515, deferred from P-170) | P-170 | major |
-| [ ] | P-175 | `@GoEmbed` resources of a dependency go with its code (GK-039, blocker) | — | major |
+| [x] | P-175 | `@GoEmbed` resources of a dependency go with its code (GK-039, blocker) | — | major |
 | [x] | P-176 | List lookups use data-class equality like `==` (GK-043) | — | major |
 | [x] | P-177 | `as? T` in an inline reified member of a generic class emits broken Go (GK-048) | P-156, P-157 | major |
 | [ ] | P-178 | `gokt build` in a directory with `gokt.yaml` but no `go.mod` must not build the parent project (GK-040) | — | major |

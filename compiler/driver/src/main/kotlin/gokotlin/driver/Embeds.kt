@@ -19,7 +19,9 @@ object Embeds {
     /** Files (relative to the resources directory, `/`-separated, sorted) or the first problem of a pattern list. */
     class Resolved(val files: List<String>, val problem: String?)
 
-    fun resolve(resources: Path?, patterns: List<String>): Resolved {
+    /** [library] names the dependency whose resources [resources] are (P-175), null for the project's own. */
+    fun resolve(resources: Path?, patterns: List<String>, library: String? = null): Resolved {
+        val where = if (library == null) DIR else "$DIR of the dependency $library"
         val found = TreeSet<String>()
         for (raw in patterns) {
             val all = raw.startsWith("all:")
@@ -32,7 +34,7 @@ object Embeds {
                 if (Files.isDirectory(m)) collect(base!!, m, all, found) else found += rel(base!!, m)
             }
             if (found.size == before && matches.none { Files.isRegularFile(it) }) {
-                val why = if (base == null) "the project has no $DIR directory" else if (matches.isEmpty()) "nothing below $DIR matches" else "the directory has no embeddable file (names that start with '.' or '_' need the prefix all:)"
+                val why = if (base == null) (if (library == null) "the project has no $DIR directory" else "the dependency $library has no $DIR directory") else if (matches.isEmpty()) "nothing below $where matches" else "the directory has no embeddable file (names that start with '.' or '_' need the prefix all:)"
                 return Resolved(emptyList(), "@GoEmbed pattern '$raw' matches no files: $why")
             }
         }

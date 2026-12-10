@@ -164,7 +164,8 @@ class GokotlinPlugin : Plugin<Project> {
             goSum.from(layout.projectDirectory.file("go.sum"))
             config.from(layout.projectDirectory.file(ProjectConfig.FILE))
             dependencySources.from(project.provider {
-                pathLibraries.get().flatMap { (dir, source) -> listOf<Any>(project.fileTree(source) { it.include("**/*.kt") }, dir.resolve("go.mod").toFile(), dir.resolve(ProjectConfig.FILE).toFile()) }
+                // P-175: and their resources, which the library's `@GoEmbed` declarations embed into the project's gen/
+                pathLibraries.get().flatMap { (dir, source) -> listOf<Any>(project.fileTree(source) { it.include("**/*.kt") }, dir.resolve("go.mod").toFile(), dir.resolve(ProjectConfig.FILE).toFile(), project.fileTree(dir.resolve(ProjectConfig.RESOURCES).toFile())) }
             })
             configSource.set(projectConfig.map { it.source })
             sourceRoot.set(project.provider { projectDir.toPath().relativize(ext.sourceDir.get().asFile.toPath()).toString().replace('\\', '/') })

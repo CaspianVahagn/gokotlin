@@ -1,0 +1,4 @@
+store schema v2
+001_users.sql: create table users (id int);
+002_orders.sql: create table orders (id int, user_id int);
+app: 900_app.sql

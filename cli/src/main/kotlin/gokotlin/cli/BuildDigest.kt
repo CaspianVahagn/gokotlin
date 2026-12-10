@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * The next build with the same digest and an untouched `gen/` does nothing.
  *
  * Inputs ([parts], each is a sha256 of its own): the Kotlin sources (path and content), `go.mod`, `go.sum`, the files of the local `replace` targets ([LocalReplaces]),
- * `gokt.yaml`, the dependencies (P-145: the sources of a `path:` library, the resolved version of a `module:` one), the files below `src/main/resources` (P-117), whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
+ * `gokt.yaml`, the dependencies (P-145: the sources and, P-175, the resources of a `path:` library, the resolved version of a `module:` one), the files below `src/main/resources` (P-117), whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
  * transitive binding) and the `go` environment that changes `go list` (`GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, Q36).
  */
 class BuildDigest private constructor(val parts: Map<String, String>) {
@@ -53,12 +53,13 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
             ))
         }
 
-        /** `<name>` for a module dependency; for a `path:` one the name and the path and hash of every source, `go.mod` and `gokt.yaml` below its project. */
+        /** `<name>` for a module dependency; for a `path:` one the name and the path and hash of every source, `go.mod`, `gokt.yaml` and the files below `src/main/resources` of its project. */
         private fun dependencyLine(lib: Library): String {
             if (!lib.isPath) return lib.name
             fun hash(f: Path) = if (Files.isRegularFile(f)) sha256(Files.readAllBytes(f)) else "absent"
             val files = lib.sources.joinToString(",") { "${lib.sourceDir.relativize(it).toString().replace('\\', '/')}:${sha256(Files.readAllBytes(it))}" }
-            return "${lib.name} go.mod=${hash(lib.dir.resolve("go.mod"))} gokt.yaml=${hash(lib.dir.resolve("gokt.yaml"))} $files"
+            // its resources (P-175): the files its `@GoEmbed` declarations embed are copied into the project's gen/
+            return "${lib.name} go.mod=${hash(lib.dir.resolve("go.mod"))} gokt.yaml=${hash(lib.dir.resolve("gokt.yaml"))} resources=${treeDigest(lib.resourcesDir)} $files"
         }
 
         private fun goVersion(env: Map<String, String>): String = try { BindingCache.goToolchainVersion(env) } catch (e: BindException) { "go unavailable" }

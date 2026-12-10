@@ -132,7 +132,7 @@ abstract class GoktCommandTask : DefaultTask() {
     /** `gokt.yaml` (may be absent): the settings that the CLI reads, `bind.transitive` and `bind.extra` among them (P-03). */
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val config: ConfigurableFileCollection
     /**
-     * The Kotlin sources, `go.mod` and `gokt.yaml` of the `path:` dependencies of `gokt.yaml` (P-145, ADR-0045): they are compiled with the project but live beside it, so a change
+     * The Kotlin sources, `go.mod`, `gokt.yaml` and `src/main/resources` (P-175) of the `path:` dependencies of `gokt.yaml` (P-145, ADR-0045): they are compiled with the project but live beside it, so a change
      * in a library reruns the task. A `module:` dependency is a version in `gokt.yaml`, which [config] covers.
      */
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val dependencySources: ConfigurableFileCollection

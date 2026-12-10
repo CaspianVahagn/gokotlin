@@ -411,6 +411,69 @@ class DependenciesTest {
         assertTrue(Files.readString(tmp.resolve("app/gen/greet/Greet.go")).contains("\"goodbye \""))
     }
 
+    // ---- P-175 (GK-039): `@GoEmbed` of a library resolves against the library's resources
+
+    private val store = mapOf("src/main/kotlin/store/Store.kt" to "package store\n\nimport go.embed.FS\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"migrations\")\nval migrations: FS = embedded()\n\nfun first(): String = migrations.readFile(\"migrations/001.sql\").decodeToString()\n")
+    private val storeResources = mapOf("src/main/resources/migrations/001.sql" to "create table a;\n", "src/main/resources/migrations/002.sql" to "create table b;\n")
+
+    /** An app with its own `migrations` (the same pattern as the library's, other files) and a use of the library. */
+    private fun storeApp(dir: Path, yaml: String) = app(dir, yaml, main = "package app\n\nimport go.embed.FS\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\nimport store.first\n\n@GoEmbed(\"migrations\")\nval own: FS = embedded()\n\nfun main() {\n    println(first())\n}\n",
+        files = mapOf("src/main/resources/migrations/app.sql" to "app\n"))
+
+    private fun files(dir: Path): List<String> = Files.walk(dir).use { s -> s.filter { Files.isRegularFile(it) && !it.toString().endsWith(".go") }.map { dir.relativize(it).toString().replace('\\', '/') }.sorted().toList() }
+
+    @Test
+    fun `a library's GoEmbed resolves against the library's resources and its files go next to its package, the project's against its own`(@TempDir tmp: Path) {
+        project(tmp.resolve("lib"), "example.com/store", null, store + storeResources)
+        storeApp(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
+        val log = Captured()
+        assertEquals(0, Gokt.build(tmp.resolve("app"), log.stream, bindDir).exitCode, log.toString())
+        assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")), "the library's files, below its package directory")
+        assertEquals("create table a;\n", Files.readString(tmp.resolve("app/gen/store/migrations/001.sql")))
+        assertEquals(listOf("migrations/app.sql"), files(tmp.resolve("app/gen/cmd/app")), "the project's own files, unchanged by the library")
+        assertTrue(Files.readString(tmp.resolve("app/gen/store/Store.go")).contains("//go:embed migrations"))
+
+        assertTrue(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "nothing changed")
+        write(tmp.resolve("lib/src/main/resources/migrations/003.sql"), "create table c;\n")
+        val again = Captured()
+        val rebuilt = Gokt.build(tmp.resolve("app"), again.stream, bindDir)
+        assertEquals(0, rebuilt.exitCode, again.toString())
+        assertFalse(rebuilt.skipped, "a new resource of the library rebuilds the project")
+        assertEquals(listOf("migrations/001.sql", "migrations/002.sql", "migrations/003.sql"), files(tmp.resolve("app/gen/store")))
+        Files.delete(tmp.resolve("lib/src/main/resources/migrations/003.sql"))
+        assertFalse(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "a removed resource of the library rebuilds the project")
+        assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")), "a removed resource does not stay behind")
+    }
+
+    @Test
+    fun `a module library's resources come from the module and go next to its package`(@TempDir tmp: Path) {
+        // String embeds: no `go.embed` import, so nothing is bound and the offline proxy of the test needs no Go module of gokt-bind
+        val p = proxy(tmp)
+        val text = mapOf("src/main/kotlin/store/Store.kt" to "package store\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"migrations/001.sql\")\nval a: String = embedded()\n\n@GoEmbed(\"migrations/002.sql\")\nval b: String = embedded()\n\nfun first(): String = a + b\n")
+        p.publish("example.com/store", "v1.0.0", goModOf("example.com/store"), null, text + storeResources)
+        app(tmp.resolve("app"), "dependencies:\n  - module: example.com/store@v1.0.0\n", main = "package app\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\nimport store.first\n\n@GoEmbed(\"migrations/app.sql\")\nval own: String = embedded()\n\nfun main() {\n    println(first() + own)\n}\n",
+            files = mapOf("src/main/resources/migrations/app.sql" to "app\n"))
+        val log = Captured()
+        assertEquals(0, Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true, env = p.env).exitCode, log.toString())
+        assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")))
+        assertEquals("create table b;\n", Files.readString(tmp.resolve("app/gen/store/migrations/002.sql")))
+        assertEquals(listOf("migrations/app.sql"), files(tmp.resolve("app/gen/cmd/app")))
+    }
+
+    @Test
+    fun `a library's GoEmbed that matches nothing in the library names the dependency, not the project's resources`(@TempDir tmp: Path) {
+        project(tmp.resolve("lib"), "example.com/store", null, store)
+        storeApp(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
+        val log = Captured()
+        assertEquals(1, Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true).exitCode, log.toString())
+        assertTrue(Regex("""Store\.kt:8:1: error: @GoEmbed pattern 'migrations' matches no files: the dependency path: \.\./lib has no src/main/resources directory""").containsMatchIn(log.toString()), log.toString())
+
+        write(tmp.resolve("lib/src/main/resources/other/x.sql"), "x\n")
+        val again = Captured()
+        assertEquals(1, Gokt.build(tmp.resolve("app"), again.stream, bindDir, noCache = true).exitCode, again.toString())
+        assertTrue(again.toString().contains("@GoEmbed pattern 'migrations' matches no files: nothing below src/main/resources of the dependency path: ../lib matches"), again.toString())
+    }
+
     @Test
     fun `the build digest follows the dependencies, the resolved versions of modules and the dependency list`(@TempDir tmp: Path) {
         val p = proxy(tmp)

@@ -29,7 +29,7 @@ Go's rules that shape the design: the directive sits directly above a package-le
 
 - A project without `@GoEmbed` is unchanged; the digest format changes once (every project rebuilds once).
 - `docs/dialect.md` and the docs site (`guide/embedding-files`, `reference/agents.md`) describe the feature.
-- Resources of dependencies or other modules are not embedded (out of scope), and there is no `getResource`.
+- Resources of dependencies or other modules are not embedded (out of scope), and there is no `getResource`. (Amended by P-175: a gokotlin library of `dependencies:` brings its own `src/main/resources`, see ADR-0045 "Amended in P-175"; resources of Go modules are still not embedded.)
 - The launcher migration (`Resources.kt` to `@GoEmbed`) is P-118.
 - A pattern shared by two `@GoEmbed` in the same package that differ in `all:` is resolved by Go, not by the copy: the copy holds the union of the files, Go applies its own hidden-file rule to the directory.
 

@@ -47,6 +47,9 @@ class ProjectLayout private constructor(
     /** Every file of a library with the name of the library (`path: ../lib`, `github.com/x/y@v1.2.3`): what the compiler checks `internal` against. */
     val libraryOf: Map<Path, String> = libraries.flatMap { l -> l.sources.map { it to l.name } }.toMap()
 
+    /** The resources directory of each library by name (P-175): where the `@GoEmbed` patterns of its sources are resolved. */
+    val libraryResources: Map<String, Path> = libraries.associate { it.name to it.resourcesDir }
+
     /** `bind.nonNull` of the project and of its libraries (P-160, ADR-0048): one set of stubs serves all of their sources, so the lists add up. Sorted, distinct. */
     val bindNonNull: List<String> get() = (config.bindNonNull + libraries.flatMap { it.bindNonNull }).distinct().sorted()
 

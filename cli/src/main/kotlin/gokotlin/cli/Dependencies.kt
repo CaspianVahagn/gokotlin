@@ -29,6 +29,9 @@ class Library(
     val bindNonNull: List<String> = emptyList(),
 ) {
     val isPath: Boolean get() = version == null
+
+    /** Its `src/main/resources` (P-175): the `@GoEmbed` patterns of its sources are resolved here, and the matched files go next to its packages in the project's `gen/`. */
+    val resourcesDir: Path get() = dir.resolve(ProjectConfig.RESOURCES)
 }
 
 /** Downloads a Go module and says where it is: `go mod download -json m@v` (the module cache), or a stand-in in tests. */

@@ -78,6 +78,29 @@ class ExportTest {
     }
 
     @Test
+    fun `an exported project carries the embedded files of its library next to the library's package (P-175)`(@TempDir dir: Path, @TempDir out: Path) {
+        val lib = dir.resolve("lib")
+        val app = dir.resolve("app")
+        Files.createDirectories(lib); Files.createDirectories(app)
+        Files.writeString(lib.resolve("go.mod"), "module example.com/store\n\ngo 1.26\n")
+        Files.createDirectories(lib.resolve("src/main/kotlin/store"))
+        Files.writeString(lib.resolve("src/main/kotlin/store/Store.kt"), "package store\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\n\n@GoEmbed(\"sql/001.sql\")\nval first: String = embedded()\n\nfun schema(): String = first\n")
+        Files.createDirectories(lib.resolve("src/main/resources/sql"))
+        Files.writeString(lib.resolve("src/main/resources/sql/001.sql"), "create table a;\n")
+        project(app, "shapes/Shapes.kt" to shapes + "\nfun schema(): String = store.schema()\n")
+        Files.writeString(app.resolve("gokt.yaml"), "dependencies:\n  - path: ../lib\n")
+        val r = gokt(app, "export", "--out", out.toString())
+        assertEquals(0, r.code, r.err)
+        assertEquals("create table a;\n", Files.readString(out.resolve("store/sql/001.sql")), tree(out).keys.toString())
+        assertEquals(0, gokt(app, "export", "--out", out.toString(), "--check").code, "the library's embedded file is part of the tree --check compares")
+
+        Files.writeString(out.resolve("go.mod"), Files.readString(out.resolve("go.mod")) + "\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val build = ProcessBuilder("go", "build", "./...").directory(out.toFile()).redirectErrorStream(true).also { it.environment()["GOFLAGS"] = "-mod=mod"; it.environment()["GOPROXY"] = "off"; it.environment()["GOWORK"] = "off" }.start()
+        val log = build.inputStream.readBytes().decodeToString()
+        assertEquals(0, build.waitFor(), log)
+    }
+
+    @Test
     fun `--out the staging directory of the export is an error, not an empty tree with exit 0 (Q420)`(@TempDir dir: Path) {
         project(dir, "shapes/Shapes.kt" to shapes)
         for (out in listOf("build/gokt/export", dir.resolve("build/gokt/export").toString(), "build/gokt/export/sub")) {
