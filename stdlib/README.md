@@ -63,7 +63,7 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 
 ## `@GoIntrinsic`
 
-`@GoIntrinsic(target, into = "", statement = false, refTarget = "", unorderedTarget = "", unitTarget = "")` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
+`@GoIntrinsic(target, into = "", statement = false, refTarget = "", unorderedTarget = "", unitTarget = "", equalsTarget = "")` (package `gokotlin.internal`, stdlib-internal) maps a function, a property getter (`@get:`) or a constructor onto Go. A call of a body-less function that has no mapping is an error at the call (`call of f: a function without a body needs a @GoIntrinsic mapping`).
 
 `target` is a Go expression, parsed when the call is generated:
 
@@ -86,6 +86,7 @@ The mappings are intent; the backend tickets (S0-05, S2-06) own the exact emissi
 - Go has no generic methods, so templates call package functions (`slices.Contains($0, $1)`), not methods of the receiver.
 - `unorderedTarget` is the template for a call whose first type argument is a type parameter or a class of the program (S3-23): no Go `cmp.Ordered` type. `sorted()` is `slices.Sorted(slices.Values($0))` for `Int` / `String` and `rt.Sorted($0)` (the order of `rt.Compare`) for a `T : Comparable<T>` or a class that implements `Comparable`.
 - `unitTarget` is the template for a call whose first type argument is `Unit` (P-27): a function type with a `Unit` result has no Go result, so a generic Go function `F[T any](f func() T)` cannot take its block. `runBlocking { println() }` is `rt.RunBlockingUnit(...)`, `runBlocking { 42 }` is `rt.RunBlocking(...)`.
+- `equalsTarget` is the template for a call on a list or array (`$0`) whose element type does not compare with Go's `==` as Kotlin's `equals` does (P-176): anything but a non-null `Int` / `Long` / `Short` / `Byte` / `Char` / `Boolean` / `String` / unsigned type, an enum, a final class without `equals` or a Go struct class (a pointer). `contains` is `slices.Contains($0, $1)` for `List<Int>` and `` `rt`.ListContains($0, $1) `` (the equality of `==`) for a data class, an interface, `Any`, a type parameter, a nullable element or `Double`.
 - **Type parameters of inline functions:** declare them plain (no `reified`). The IR inliner would replace a non-reified type parameter by `Any?` (Q60); `InlinePhase` marks the type parameters of every `inline` function reified in the IR before inlining, so the locals of the body keep the Go type of the caller's type argument, a type parameter of a generic user function included (S3-23).
 
 ## Constants (S0-09)

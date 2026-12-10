@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -77,15 +76,15 @@ func (r *Registry[K]) Has(k K) bool {
 //line generic_class_key_comparable.kt:15:5
 func (r *Registry[K]) Position(k K) int {
 //line generic_class_key_comparable.kt:15:47
-	return slices.Index(*r.order, k)
+	return rt.ListIndexOf(*r.order, k)
 }
 
-type Bag[T comparable] struct {
+type Bag[T any] struct {
 	items []T
 }
 
 //line generic_class_key_comparable.kt:18:13
-func NewBag[T comparable](items []T) *Bag[T] {
+func NewBag[T any](items []T) *Bag[T] {
 //line generic_class_key_comparable.kt:18:13
 	return &Bag[T]{items: items}
 }
@@ -93,7 +92,7 @@ func NewBag[T comparable](items []T) *Bag[T] {
 //line generic_class_key_comparable.kt:19:5
 func (b *Bag[T]) Has(x T) bool {
 //line generic_class_key_comparable.kt:19:47
-	return slices.Contains(b.items, x)
+	return rt.ListContains(b.items, x)
 }
 
 //line generic_class_key_comparable.kt:22:1

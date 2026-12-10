@@ -295,7 +295,7 @@
 </tr>
 <tr>
 <td>Class equality</td>
-<td><code dir="auto">==</code> on a class without <code dir="auto">equals</code> compares pointers; data classes generate <code dir="auto">equals</code></td>
+<td><code dir="auto">==</code> on a class without <code dir="auto">equals</code> compares pointers; data classes generate <code dir="auto">equals</code>; <code dir="auto">in</code>, <code dir="auto">contains</code>, <code dir="auto">indexOf</code>, <code dir="auto">lastIndexOf</code>, <code dir="auto">remove(x)</code> on lists use the same <code dir="auto">==</code> (data classes by <code dir="auto">equals</code>, P-176)</td>
 </tr>
 <tr>
 <td><code dir="auto">toString</code> default</td>

@@ -1,0 +1,16 @@
+true
+[Log(stream=stderr, text=y), Log(stream=stdout, text=x)]
+false
+2
+[Log(stream=stdout, text=x)]
+false
+true
+true
+[Exit(code=0)]
+true
+[Log(stream=stdout, text=x), Log(stream=stdout, text=x)]
+[Exit(code=1), Log(stream=stdout, text=x)]
+[Exit(code=1)]
+[Log(stream=stdout, text=x), Exit(code=1), Log(stream=stdout, text=x)]
+true
+[2]

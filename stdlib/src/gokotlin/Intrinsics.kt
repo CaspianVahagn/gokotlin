@@ -18,6 +18,9 @@ package gokotlin.internal
  * (`sorted()`: `slices.Sorted` for `Int`, `rt.Sorted` for a `T : Comparable<T>`, which orders with `rt.Compare`; S3-23).
  * [unitTarget] is the template for a call whose first type argument is `Unit`: a function type with a `Unit` result has no Go result, so a generic Go function
  * `F[T any](f func() T)` cannot take it and rt has a second, non-generic one (`runBlocking { println() }` is `rt.RunBlockingUnit`; P-27).
+ * [equalsTarget] is the template for a call on a list or array (`$0`) whose elements do not compare with Go's `==` as Kotlin's `equals` does: a class with an
+ * equals (a data class), an interface, `Any`, a type parameter, a nullable element, a `Double` (`contains`: `slices.Contains` for `Int` / `String`,
+ * `rt.ListContains` for a data class or a sealed interface; P-176).
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.CONSTRUCTOR)
-public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "", val unitTarget: String = "")
+public annotation class GoIntrinsic(val target: String, val into: String = "", val statement: Boolean = false, val refTarget: String = "", val unorderedTarget: String = "", val unitTarget: String = "", val equalsTarget: String = "")

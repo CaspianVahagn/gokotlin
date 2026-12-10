@@ -181,9 +181,17 @@ public fun <T> Array<T>.contentToString(): String
 @GoIntrinsic("slices.Clone(\$0)")
 public fun <T> Array<T>.toList(): List<T>
 
-/** `x in array` (P-114, Q453): [element] equals one of the elements (`slices.Contains`, `==` of Go like `List.contains`). */
-@GoIntrinsic("slices.Contains(\$0, \$1)")
+/** `x in array` (P-114, Q453): [element] equals one of the elements, by the equality of `==` like `List.contains` (P-176: `slices.Contains` for Int / String / an enum). */
+@GoIntrinsic("slices.Contains(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListContains(\$0, \$1)")
 public operator fun <T> Array<T>.contains(element: T): Boolean
+
+/** The index of the first element equal to [element] (`==`), or -1 (P-176). */
+@GoIntrinsic("slices.Index(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListIndexOf(\$0, \$1)")
+public fun <T> Array<T>.indexOf(element: T): Int
+
+/** The index of the last element equal to [element] (`==`), or -1 (P-176). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LastIndex(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListLastIndexOf(\$0, \$1)")
+public fun <T> Array<T>.lastIndexOf(element: T): Int
 
 public inline fun BooleanArray(size: Int, init: (Int) -> Boolean): BooleanArray {
     val result = BooleanArray(size)

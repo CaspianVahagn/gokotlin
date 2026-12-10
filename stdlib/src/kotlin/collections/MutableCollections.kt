@@ -59,7 +59,7 @@ public interface MutableMap<K, V> : Map<K, V> {
 @GoIntrinsic("\$2", into = "\$0[\$1]")
 public operator fun <K, V> MutableMap<K, V>.set(key: K, value: V)
 
-/** `list.remove(x)`: the first element equal to [element]. Written over `indexOf` / `removeAt`, no Go function exists. */
+/** `list.remove(x)`: the first element equal to [element] by `==` (P-176). Written over `indexOf` / `removeAt`, no Go function exists. */
 public inline fun <E> MutableList<E>.remove(element: E): Boolean {
     val index = indexOf(element)
     if (index >= 0) removeAt(index)

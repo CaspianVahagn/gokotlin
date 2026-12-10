@@ -232,3 +232,42 @@ func RangeLen[T ~int | ~int64](first, last, step T) int {
 	}
 	return int((first-last)/-step) + 1
 }
+
+// ListIndexOf is `xs.indexOf(x)` of a list whose elements compare with equals, not with Go's `==` (P-176, GK-043): a class with an equals (a data
+// class), an interface, Any, a type parameter, a box of a nullable value, a Double. It is the index of the first element equal to x, or -1. As on the
+// JVM, x is the receiver of equals (`x.equals(e)`, null only equal to null), the equality of Kotlin's `x == e` (Equals). x is an `any`: the argument
+// of a `List<Message>` may be a `*Log`, which Go would not infer as the element type of the slice.
+func ListIndexOf[E any](xs []E, x any) int {
+	for i := range xs {
+		if Equals(x, xs[i]) {
+			return i
+		}
+	}
+	return -1
+}
+
+// ListLastIndexOf is `xs.lastIndexOf(x)` of a list whose elements compare with equals (see ListIndexOf): the index of the last equal element, or -1.
+func ListLastIndexOf[E any](xs []E, x any) int {
+	for i := len(xs) - 1; i >= 0; i-- {
+		if Equals(x, xs[i]) {
+			return i
+		}
+	}
+	return -1
+}
+
+// ListContains is `x in xs` / `xs.contains(x)` of a list whose elements compare with equals (see ListIndexOf).
+func ListContains[E any](xs []E, x any) bool {
+	return ListIndexOf(xs, x) >= 0
+}
+
+// LastIndex is `xs.lastIndexOf(x)` of a list whose elements compare with Go's `==` (Int, String, an enum, ...): slices.Index from the end, -1
+// when no element is x.
+func LastIndex[S ~[]E, E comparable](xs S, x E) int {
+	for i := len(xs) - 1; i >= 0; i-- {
+		if xs[i] == x {
+			return i
+		}
+	}
+	return -1
+}

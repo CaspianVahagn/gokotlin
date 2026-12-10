@@ -390,7 +390,7 @@ public inline operator fun <T> Set<T>.minus(elements: Set<T>): Set<T> {
     return result
 }
 
-/** `xs - element`: a new list without the first element equal to [element] (`slices.Index`). */
+/** `xs - element`: a new list without the first element equal to [element] (`indexOf`: `slices.Index`, or `rt.ListIndexOf` for a data class element, P-176). */
 public inline operator fun <T> List<T>.minus(element: T): List<T> {
     val index = indexOf(element)
     val result = mutableListOf<T>()

@@ -34,7 +34,8 @@ public interface Collection<out E> : Iterable<E> {
     @GoIntrinsic("len(\$0) == 0")
     public fun isEmpty(): Boolean
 
-    @GoIntrinsic("slices.Contains(\$0, \$1)")
+    // P-176 (GK-043): the equality of `==`; `slices.Contains` (Go's `==`) only for elements whose `==` is `equals` (Int, String, an enum, ...)
+    @GoIntrinsic("slices.Contains(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListContains(\$0, \$1)")
     public operator fun contains(element: @UnsafeVariance E): Boolean
 }
 
@@ -42,8 +43,31 @@ public interface List<out E> : Collection<E> {
     @GoIntrinsic("\$0[\$1]")
     public operator fun get(index: Int): E
 
-    @GoIntrinsic("slices.Index(\$0, \$1)")
+    @GoIntrinsic("slices.Index(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListIndexOf(\$0, \$1)")
     public fun indexOf(element: @UnsafeVariance E): Int
+
+    @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.LastIndex(\$0, \$1)", equalsTarget = "`github.com/CaspianVahagn/gokotlin/rt`.ListLastIndexOf(\$0, \$1)")
+    public fun lastIndexOf(element: @UnsafeVariance E): Int
+}
+
+/** True when every element of [elements] is in the list, by the equality of `==` (P-176). */
+public inline fun <T> List<T>.containsAll(elements: List<T>): Boolean {
+    for (x in elements) {
+        if (!contains(x)) {
+            return false
+        }
+    }
+    return true
+}
+
+/** True when every element of the set [elements] is in the list (a `Set` is a Go map, not a slice, so it has its own form). */
+public inline fun <T> List<T>.containsAll(elements: Set<T>): Boolean {
+    for (x in elements) {
+        if (!contains(x)) {
+            return false
+        }
+    }
+    return true
 }
 
 public interface Set<out E> : Collection<E> {

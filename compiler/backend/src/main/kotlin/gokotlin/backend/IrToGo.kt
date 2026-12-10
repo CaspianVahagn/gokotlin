@@ -2442,8 +2442,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val spec1 = if (spec0.refTarget != null && (at as? IrExpression)?.type?.let { TypeMapper.isNilable(it) && !TypeMapper.isBoxed(it) } == true) spec0.forReference() else spec0
             // `sorted()` of a `T : Comparable<T>` or of a class: no `cmp.Ordered`, the order is `rt.Compare` (S3-23)
             val spec2 = if (spec1.unorderedTarget != null && (at as? IrCall)?.typeArguments?.firstOrNull()?.let { TypeMapper.hasNoGoOrder(it) } == true) spec1.forUnordered() else spec1
+            // P-176 (GK-043): `x in xs` / `indexOf` of a list or array whose elements compare with equals (a data class, an interface ...) is `rt.ListContains`, not `slices.Contains`
+            val spec3 = if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
-            val spec = if (spec2.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec2.forUnit() else spec2
+            val spec = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
             val reported = diagnostics.all.size
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
             val keyed = hashedType == null && (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
@@ -2487,6 +2489,22 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /** The data class that is the key of the `Set` / `Map` type [t] (nullable or not), when it is stored as its key struct (P-18, ADR-0024); null for any other type. */
         private fun keyedCollection(t: IrType): IrType? = MapKeys.keyedType(t)
+
+        /**
+         * P-176 (GK-043): true when the elements of the list or array [collection] compare with Go's `==` exactly as Kotlin's `equals` does, so a lookup
+         * (`contains`, `indexOf`, `lastIndexOf`) may be `slices.Contains` / `slices.Index`: a non-null `Int`, `Long`, `Char`, `Boolean`, `String`, unsigned
+         * value, enum, the pointer of a final class without an equals (identity), or the pointer of a Go struct class. Anything else (a data class, an interface,
+         * `Any`, a type parameter, a nullable element, which is a box or nil, a `Double` / `Float`, compared by bits as on the JVM, a value class, a list, a
+         * star projection) takes the `equalsTarget` (`rt.ListContains`, the equality of `==`).
+         */
+        private fun goEqualElement(collection: IrType?): Boolean {
+            val element = ((collection as? IrSimpleType)?.arguments?.firstOrNull() as? IrTypeProjection)?.type ?: return false
+            if (element !is IrSimpleType || element.isMarkedNullable()) return false
+            if (TypeMapper.fqName(element) in GO_EQUAL_ELEMENTS || TypeMapper.isEnum(element) || TypeMapper.isRtEnum(element)) return true
+            TypeMapper.goClass(element)?.let { return !GoStub.isInterface(it) && TypeMapper.map(element) is GoType.Pointer }
+            val cls = TypeMapper.userClass(element) ?: return false
+            return cls.kind == ClassKind.CLASS && cls.modality == Modality.FINAL && !cls.isValue && !cls.isInner && !classes.hasEquals(cls) && TypeMapper.map(element) is GoType.Pointer
+        }
 
         /** The key struct of the instance [g] of the key type [key]: `p.AsKey()` of a data class, `rt.KeyOfPair(p)` of a `Pair` (`KeyOfTriple`). */
         private fun asKey(g: GoExpr, p: SourcePos?, key: IrType): GoExpr {
@@ -3497,6 +3515,12 @@ private object Reported : Exception() { private fun readResolve(): Any = Reporte
 private val VALUE_BUILTINS = setOf("len", "cap", "append", "make", "new", "min", "max", "complex", "real", "imag")
 
 private val READ_LOOPS = setOf(GoktOrigins.RANGE_VALUE, GoktOrigins.RANGE_KEY, GoktOrigins.RANGE_PAIR)
+
+/** The element types whose Go `==` is Kotlin's `equals` (P-176): `slices.Contains` serves their lists. Not `Double` / `Float`: `==` of Go is IEEE, `equals` compares the bits. */
+private val GO_EQUAL_ELEMENTS = setOf(
+    "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte", "kotlin.Char", "kotlin.Boolean", "kotlin.String",
+    "kotlin.UInt", "kotlin.ULong", "kotlin.UShort", "kotlin.UByte",
+)
 
 private class VarargPart(val expr: IrExpression, val spread: Boolean)
 

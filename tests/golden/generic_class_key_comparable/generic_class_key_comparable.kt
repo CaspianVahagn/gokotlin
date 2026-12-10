@@ -1,4 +1,4 @@
-// P-140: a type parameter of a generic class used as a map key, set element or via indexOf/contains in its members is comparable.
+// P-140: a type parameter of a generic class used as a map key or set element in its members is comparable; indexOf/contains need no comparable (P-176).
 class Registry<K> {
     private val seen = mutableSetOf<K>()
     private val counts = mutableMapOf<K, Int>()

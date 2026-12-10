@@ -1,6 +1,9 @@
 package rt
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestCollectionToString(t *testing.T) {
 	list := []int{1, 2, 3}
@@ -180,5 +183,48 @@ func TestRangeLen(t *testing.T) {
 	}
 	if got := RangeLen(int64(1), int64(3), int64(1)); got != 3 {
 		t.Errorf("int64: %d", got)
+	}
+}
+
+// eqShape stands for an interface of the program (a sealed interface): its implementations here are eqPoint (a data class) and plainBox (a class
+// without equals).
+type eqShape interface{}
+
+func TestListEquality(t *testing.T) {
+	p1, p2 := &eqPoint{1}, &eqPoint{2}
+	b := &plainBox{1}
+	var nilPoint *eqPoint
+	shapes := []eqShape{p1, b, p2, &eqPoint{1}}
+	points := []*eqPoint{p2, p1, &eqPoint{1}}
+	cases := []struct {
+		name         string
+		index, last  int
+		got, gotLast int
+	}{
+		{"data class by equals", 1, 2, ListIndexOf(points, &eqPoint{1}), ListLastIndexOf(points, &eqPoint{1})},
+		{"missing", -1, -1, ListIndexOf(points, &eqPoint{3}), ListLastIndexOf(points, &eqPoint{3})},
+		{"empty", -1, -1, ListIndexOf([]*eqPoint{}, p1), ListLastIndexOf([]*eqPoint(nil), p1)},
+		{"interface elements", 0, 3, ListIndexOf(shapes, &eqPoint{1}), ListLastIndexOf(shapes, &eqPoint{1})},
+		{"class without equals by identity", 1, 1, ListIndexOf(shapes, b), ListLastIndexOf(shapes, b)},
+		{"other instance without equals", -1, -1, ListIndexOf(shapes, &plainBox{1}), ListLastIndexOf(shapes, &plainBox{1})},
+		{"null element", 1, 2, ListIndexOf([]*eqPoint{p1, nil, nil}, nil), ListLastIndexOf([]*eqPoint{p1, nil, nil}, nil)},
+		{"typed nil pointer is null", 1, 1, ListIndexOf([]*eqPoint{p1, nil}, nilPoint), ListLastIndexOf([]*eqPoint{p1, nil}, nilPoint)},
+		{"null is no element", -1, -1, ListIndexOf([]*eqPoint{p1}, nil), ListLastIndexOf([]*eqPoint{p1}, nil)},
+		{"boxes by value", 1, 1, ListIndexOf([]*int{nil, rt1(1000)}, rt1(1000)), ListLastIndexOf([]*int{nil, rt1(1000)}, rt1(1000))},
+		{"NaN equals NaN", 0, 0, ListIndexOf([]float64{math.NaN()}, math.NaN()), ListLastIndexOf([]float64{math.NaN()}, math.NaN())},
+		{"-0.0 is not 0.0", -1, -1, ListIndexOf([]float64{0.0}, math.Copysign(0, -1)), ListLastIndexOf([]float64{0.0}, math.Copysign(0, -1))},
+		{"lists by elements", 1, 1, ListIndexOf([][]int{{1}, {1, 2}}, []int{1, 2}), ListLastIndexOf([][]int{{1}, {1, 2}}, []int{1, 2})},
+		{"comparable LastIndex", 0, 2, ListIndexOf([]string{"a", "b", "a"}, "a"), LastIndex([]string{"a", "b", "a"}, "a")},
+		{"comparable LastIndex missing", -1, -1, ListIndexOf([]int{1}, 2), LastIndex([]int{1}, 2)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.got != c.index || c.gotLast != c.last {
+				t.Errorf("index %d, last %d; want %d, %d", c.got, c.gotLast, c.index, c.last)
+			}
+		})
+	}
+	if !ListContains(shapes, &eqPoint{2}) || ListContains(shapes, &eqPoint{5}) || ListContains([]eqShape(nil), p1) {
+		t.Errorf("ListContains does not follow ListIndexOf")
 	}
 }

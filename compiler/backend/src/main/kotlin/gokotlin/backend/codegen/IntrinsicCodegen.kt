@@ -32,7 +32,7 @@ class IntrinsicException(message: String) : Exception(message)
  * without a value (`delete(m, k)`). A target that is only a (qualified)
  * function name is a call with all arguments (`fmt.Println` is `fmt.Println($*)`).
  */
-class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null, val unitTarget: String? = null) {
+class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = false, val refTarget: String? = null, val unorderedTarget: String? = null, val unitTarget: String? = null, val equalsTarget: String? = null) {
     // `ctx` alone is the context of the calling suspend function (a value, `goContext()` of P-34), not a function to call
     val target: String = if (target != "ctx" && FUNCTION_NAME.matches(target)) "$target($*)" else target
 
@@ -69,6 +69,9 @@ class IntrinsicSpec(target: String, val into: String?, val statement: Boolean = 
 
     /** The spec to use when the first type argument is `Unit` (see `GoIntrinsic.unitTarget`): [unitTarget] as the target. */
     fun forUnit(): IntrinsicSpec = if (unitTarget == null) this else IntrinsicSpec(unitTarget, into, statement)
+
+    /** The spec to use when the elements of the receiver do not compare with Go's `==` (see `GoIntrinsic.equalsTarget`, P-176): [equalsTarget] as the target. */
+    fun forEquals(): IntrinsicSpec = if (equalsTarget == null) this else IntrinsicSpec(equalsTarget, into, statement)
 
     val isStatement: Boolean get() = into != null || statement
     override fun toString(): String = if (into == null) target else "$into = $target"
