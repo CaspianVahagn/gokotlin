@@ -387,8 +387,20 @@ func (l *Launcher) syncCommand() int {
 	var root string
 //line src/main/kotlin/Launcher.kt:140:20
 	if _t1 == nil {
+//line src/main/kotlin/Launcher.kt:140:66
+		_t2 := ProjectWithoutGoMod(l.cwd())
+//line src/main/kotlin/Launcher.kt:140:66
+		var _t3 string
+//line src/main/kotlin/Launcher.kt:140:66
+		if _t2 == nil {
+//line src/main/kotlin/Launcher.kt:140:96
+			_t3 = "gokt sync: no go.mod here or above"
+		} else {
+//line src/main/kotlin/Launcher.kt:140:66
+			_t3 = *_t2
+		}
 //line src/main/kotlin/Launcher.kt:140:46
-		panic(NewGoktException("gokt sync: no go.mod here or above", 1))
+		panic(NewGoktException(_t3, 1))
 	} else {
 //line src/main/kotlin/Launcher.kt:140:20
 		root = *_t1

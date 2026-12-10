@@ -125,8 +125,9 @@ fun main() {
     exit(3)
 }'
 scaffold "$work/p/jvm" "$prog"; cp -R "$work/p/jvm" "$work/p/native"
-viajvm() { (cd "$work/p/jvm" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" "$@"); }
-vialauncher() { (cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" "$@"); }
+# $sub: a directory below the project to run in (P-178)
+viajvm() { (cd "$work/p/jvm/${sub:-}" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" "$@"); }
+vialauncher() { (cd "$work/p/native/${sub:-}" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" "$@"); }
 run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit code
   local n=$1; shift
   set +e
@@ -147,6 +148,21 @@ run_both run run -- a b
 run_both bind bind
 run_both bad build --nope
 [ "$(cat "$work/bad.nat.rc")" = 2 ] || die "a usage error must exit 2"
+# P-178 (GK-040): a gokt.yaml without a go.mod stops the search for the project: exit 1 with the same message, the parent project is not built; a subdirectory names its project
+for who in jvm native; do
+  mkdir -p "$work/p/$who/app/src/main/kotlin"
+  printf 'source: src/main/kotlin\n' > "$work/p/$who/app/gokt.yaml"
+  printf 'fun main() { println("app") }\n' > "$work/p/$who/app/src/main/kotlin/Main.kt"
+done
+parent_files() { (cd "$work/p/native" && find gen build/gokt -type f -exec sha256sum {} + | sort); }
+parent_before=$(parent_files)
+sub=app run_both nogomod build
+sub=app/src/main/kotlin run_both nogomod2 clean
+[ "$(cat "$work/nogomod.nat.rc")" = 1 ] && grep -qx 'gokt: app/gokt.yaml found but no go.mod in app/: .*' "$work/nogomod.nat.err" || die "gokt build next to a gokt.yaml without go.mod: $(cat "$work/nogomod.nat.err")"
+[ "$parent_before" = "$(parent_files)" ] || die "gokt build in app/ changed the parent project"
+rm -rf "$work/p/jvm/app" "$work/p/native/app"
+sub=src run_both subdir build
+grep -qx 'gokt: project P' "$work/subdir.nat.err" || die "gokt build in src/ does not name its project: $(cat "$work/subdir.nat.err")"
 printf 'fun main() { val x: Int = "no" }\n' > "$work/p/jvm/src/main/kotlin/Main.kt"; cp "$work/p/jvm/src/main/kotlin/Main.kt" "$work/p/native/src/main/kotlin/Main.kt"
 run_both broken build
 [ "$(cat "$work/broken.nat.rc")" = 1 ] || die "a compile error must exit 1"

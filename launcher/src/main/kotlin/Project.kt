@@ -4,15 +4,42 @@ import go.path.filepath.relResult
 import go.regexp.mustCompile
 import go.regexp.quoteMeta
 
-/** The directory with a `go.mod`, [start] or its nearest parent; null outside a project. */
-fun findProjectRoot(start: String): String? {
+/**
+ * The directory of the project that contains [start]: [start] or its nearest parent with a `go.mod` or a `gokt.yaml` (P-178, GK-040: the search stops at the first `gokt.yaml`, so a
+ * project without a `go.mod` is never mistaken for the project of a parent directory); null outside a project. The JVM CLI searches the same way (`ProjectLayout.findRoot`).
+ */
+fun findProjectDir(start: String): String? {
     var d = absolute(start)
     while (true) {
-        if (isFile(join(d, "go.mod"))) return d
+        if (isFile(join(d, "go.mod")) || isFile(join(d, "gokt.yaml"))) return d
         val up = parentOf(d)
         if (up == d) return null
         d = up
     }
+}
+
+/** The directory with a `go.mod` of the project that contains [start] ([findProjectDir]); null outside a project and for a `gokt.yaml` without a `go.mod` ([projectWithoutGoMod]). */
+fun findProjectRoot(start: String): String? {
+    val d = findProjectDir(start) ?: return null
+    return if (isFile(join(d, "go.mod"))) d else null
+}
+
+/** The problem of [start] when its project directory has a `gokt.yaml` and no `go.mod` (P-178), else null. */
+fun projectWithoutGoMod(start: String): String? {
+    val d = findProjectDir(start) ?: return null
+    return if (isFile(join(d, "go.mod"))) null else noGoModMessage(d)
+}
+
+/** The message of a directory [dir] with a `gokt.yaml` and no `go.mod` (P-178): the text of the JVM CLI (`ProjectLayout.noGoMod`). */
+fun noGoModMessage(dir: String): String {
+    val base = go.path.filepath.base(dir)
+    val name = if (base == "/" || base == ".") dir else "$base/"
+    return "${name}gokt.yaml found but no go.mod in $name: a gokotlin project is a Go module, run go mod init <module> in $dir (gokt init or gokt add app|lib writes a new project)"
+}
+
+/** `gokt: project <root>` when [root] is not the working directory [cwd] or under `--verbose` (P-178), as the JVM CLI does. */
+fun announceRoot(root: String, cwd: String) {
+    if (root != absolute(cwd) || verboseOutput()) note("project $root")
 }
 
 private val pluginLine = mustCompile("""id\s*\(\s*"io\.github\.caspianvahagn\.gokotlin"\s*\)\s*version\s*(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))""")
@@ -107,6 +134,7 @@ fun normalizeVersion(v: String): String = if (v.startsWith("v")) v else "v$v"
 
 /** The version the commands of this directory use: the one the project pins, else the version of this `gokt`. */
 fun versionFor(cwd: String): String {
-    val root = findProjectRoot(cwd) ?: return GOKT_VERSION
+    // a project without a go.mod (P-178) still pins its version: the JVM compiler of that version says what is wrong
+    val root = findProjectDir(cwd) ?: return GOKT_VERSION
     return pinnedVersion(root) ?: GOKT_VERSION
 }

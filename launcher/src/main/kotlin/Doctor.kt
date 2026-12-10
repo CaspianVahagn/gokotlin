@@ -65,7 +65,12 @@ fun doctor(
     val root = findProjectRoot(cwd)
     val pinned = if (root != null) pinnedVersion(root) else null
     val version = pinned ?: GOKT_VERSION
-    if (root == null) show("--", "project", "no go.mod here or above: commands use the version of this gokt, $version")
+    val withoutGoMod = if (root == null) projectWithoutGoMod(cwd) else null
+    if (withoutGoMod != null) {
+        // P-178: a gokt.yaml without a go.mod is a broken project, not the project of a parent directory
+        show("FAIL", "project", withoutGoMod)
+        failed = true
+    } else if (root == null) show("--", "project", "no go.mod here or above: commands use the version of this gokt, $version")
     else if (pinned == null) show("--", "project", "$root: no gokotlin plugin line in build.gradle.kts, using the version of this gokt, $version")
     else show("ok", "project", "$root pins gokotlin $pinned (build.gradle.kts)")
 

@@ -91,14 +91,31 @@ class ProjectLayout private constructor(
         private val QUALIFIED_GO = Regex("""(?<![\w.`])go\.((?:[\w`]+\.)*[\w`]+)""")
         private val MAIN = Regex("""^fun\s+main\s*\(""", RegexOption.MULTILINE)
 
-        /** The directory with a `go.mod`, [start] or its nearest parent. */
+        /**
+         * The directory with a `go.mod`, [start] or its nearest parent. The search stops at the first directory with a `gokt.yaml` (P-178, GK-040): that directory is the project,
+         * and without a `go.mod` it is an error ([noGoMod]), never the project of a parent directory. The native `gokt` searches the same way (`launcher/src/main/kotlin/Project.kt`).
+         */
         fun findRoot(start: Path): Path {
             var dir: Path? = start.toAbsolutePath().normalize()
             while (dir != null) {
                 if (Files.isRegularFile(dir.resolve("go.mod"))) return dir
+                if (Files.isRegularFile(dir.resolve(ProjectConfig.FILE))) throw ProjectException(noGoMod(dir))
                 dir = dir.parent
             }
             throw ProjectException("no go.mod found in $start or any parent directory: run gokt inside a Go module (go mod init <module>)")
+        }
+
+        /** The message of a directory [dir] with a `gokt.yaml` and no `go.mod` (P-178); the native `gokt` prints the same (`noGoModMessage`). */
+        fun noGoMod(dir: Path): String {
+            val name = dir.fileName?.toString()?.let { "$it/" } ?: dir.toString()
+            return "${name}gokt.yaml found but no go.mod in $name: a gokotlin project is a Go module, run go mod init <module> in $dir (gokt init or gokt add app|lib writes a new project)"
+        }
+
+        /**
+         * `gokt: project <root>` on [err] when [root] is not [cwd] or under `GOKT_VERBOSE=1` / `--verbose` (P-178): which project a command works on, when it is not the working directory.
+         */
+        fun announceRoot(root: Path, cwd: Path, env: Map<String, String>, err: java.io.PrintStream) {
+            if (root != cwd.toAbsolutePath().normalize() || gokotlin.driver.verboseEnabled(env)) err.println("gokt: project $root")
         }
 
         /**

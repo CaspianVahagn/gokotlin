@@ -89,6 +89,7 @@ object Export {
      */
     fun run(cwd: Path, outArg: String, noLine: Boolean, check: Boolean, bindTransitive: Boolean?, out: PrintStream, err: PrintStream, env: Map<String, String>): Int {
         val layout = try { ProjectLayout.load(cwd, env = env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
+        ProjectLayout.announceRoot(layout.root, cwd, env, err)
         val outDir = cwd.resolve(outArg).toAbsolutePath().normalize()
         val work = layout.root.resolve("build/gokt")
         val stage = work.resolve("export")

@@ -8,9 +8,10 @@ private val KEPT = listOf("gokt-bind", "gokt-api", "bin", "cache")
 fun clean(cwd: String, all: Boolean): Int {
     val root = findProjectRoot(cwd)
     if (root == null) {
-        note("no go.mod found in $cwd or any parent directory: run gokt inside a Go module (go mod init <module>)")
+        note(projectWithoutGoMod(cwd) ?: "no go.mod found in $cwd or any parent directory: run gokt inside a Go module (go mod init <module>)")
         return 1
     }
+    announceRoot(root, cwd)
     val gen = join(root, "gen")
     val work = join(root, "build", "gokt")
     val removed = mutableListOf<String>()

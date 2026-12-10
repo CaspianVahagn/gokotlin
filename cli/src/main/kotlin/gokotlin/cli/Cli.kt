@@ -94,7 +94,7 @@ object Cli {
                     val opts = Add.parse(rest, err) ?: run { err.println("usage: gokt add ${Add.USAGE}  (gokt add --help)"); return 2 }
                     Add.run(opts, cwd, out, err)
                 }
-                "clean" -> Clean.run(cwd, p!!.has("--all"), out, err)
+                "clean" -> Clean.run(cwd, p!!.has("--all"), out, err, env)
                 "api-dump", "api-check" -> ApiDump.run(command.name, cwd, p!!.last("--dir"), p.last(if (command.name == "api-dump") "--out" else "--api"), p.has("--strict"), out, err, env)
                 "export" -> Export.run(cwd, p!!.last("--out") ?: throw UsageError("gokt export needs --out <dir>"), p.has("--no-line"), p.has("--check"), bindTransitive(p), out, err, env)
                 "bind" -> bind(p!!, cwd, out, err, env)

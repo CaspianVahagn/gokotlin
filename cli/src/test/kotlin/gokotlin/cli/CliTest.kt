@@ -198,6 +198,37 @@ class CliTest {
     }
 
     @Test
+    fun `a gokt_yaml without go_mod stops the project search, the parent project is untouched, the root is named when it is not the cwd (P-178, GK-040)`(@TempDir dir: Path) {
+        val parent = helloProject(dir)
+        val app = parent.resolve("app")
+        Files.createDirectories(app.resolve("src/main/kotlin"))
+        Files.writeString(app.resolve("gokt.yaml"), "source: src/main/kotlin\n")
+        Files.writeString(app.resolve("build.gradle.kts"), "plugins { id(\"io.github.caspianvahagn.gokotlin\") }\n")
+        Files.writeString(app.resolve("src/main/kotlin/Main.kt"), "fun main() { println(\"app\") }\n")
+        val expected = "gokt: app/gokt.yaml found but no go.mod in app/: a gokotlin project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)"
+        for (cwd in listOf(app, app.resolve("src/main/kotlin"))) {
+            for (cmd in listOf("build", "run", "test", "bind", "stubs", "clean")) {
+                val r = gokt(cwd, cmd)
+                assertEquals(1, r.code, "$cmd: ${r.err}")
+                assertEquals(expected, r.err.trimEnd(), cmd)
+            }
+        }
+        assertFalse(Files.exists(parent.resolve("gen")), "the parent project is not built")
+        assertFalse(Files.exists(parent.resolve("build")))
+
+        val sub = gokt(parent.resolve("src/main/kotlin/hello"), "build")
+        assertEquals(0, sub.code, sub.err)
+        assertTrue(sub.err.lines().contains("gokt: project $parent"), sub.err)
+        val here = gokt(parent, "build")
+        assertFalse(here.err.contains("gokt: project"), here.err)
+        val verbose = gokt(parent, "--verbose", "build")
+        assertTrue(verbose.err.lines().contains("gokt: project $parent"), verbose.err)
+        val clean = gokt(parent.resolve("src"), "clean")
+        assertEquals(0, clean.code, clean.err)
+        assertEquals("gokt: project $parent", clean.err.trimEnd())
+    }
+
+    @Test
     fun `two files with fun main are listed`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))

@@ -30,6 +30,7 @@ object Gokt {
         goVersion: (() -> String)? = null, tags: List<String>? = null, toolchain: String? = null,
     ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
+        ProjectLayout.announceRoot(layout.root, cwd, env, err)
         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
@@ -81,6 +82,7 @@ object Gokt {
      */
     fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, bindTransitive: Boolean? = null, env: Map<String, String> = System.getenv(), tags: List<String>? = null): Path? {
         val layout = try { ProjectLayout.load(cwd, env = env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
+        ProjectLayout.announceRoot(layout.root, cwd, env, err)
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
         return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, layout.config) { env[it] }, layout.config.bindExtra, env, goTags, layout.bindNonNull) {
             Dependencies.syncGoMod(layout.root, layout.libraries, env)

@@ -13,8 +13,9 @@ object Clean {
      * Removes `gen/` and the work directory `build/gokt` of the project that contains [cwd]; with [all] also the `gokt-bind` binary and the binding cache (otherwise they stay:
      * building `gokt-bind` costs seconds and `go install` may be offline). Kotlin sources, `go.mod` and everything else in `build/` stay. Returns the exit code.
      */
-    fun run(cwd: Path, all: Boolean, out: PrintStream = System.out, err: PrintStream = System.err): Int {
+    fun run(cwd: Path, all: Boolean, out: PrintStream = System.out, err: PrintStream = System.err, env: Map<String, String> = System.getenv()): Int {
         val root = try { ProjectLayout.findRoot(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
+        ProjectLayout.announceRoot(root, cwd, env, err)
         val gen = root.resolve("gen")
         val work = root.resolve("build/gokt")
         val removed = ArrayList<String>()

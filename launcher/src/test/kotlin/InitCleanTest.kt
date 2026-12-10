@@ -115,6 +115,31 @@ class InitCleanTest {
     }
 
     @Test
+    fun `a gokt_yaml without a go_mod stops the project search, the parent project is untouched (P-178)`() {
+        val gen = project()
+        writeText(join(gen, "build.gradle.kts"), "plugins { id(\"io.github.caspianvahagn.gokotlin\") version \"v9.9.9\" }\n")
+        val app = join(gen, "app")
+        writeText(join(app, "gokt.yaml"), "source: src/main/kotlin\n")
+        writeText(join(app, "src", "main", "kotlin", "Main.kt"), "fun main() {}\n")
+        val deep = join(app, "src", "main", "kotlin")
+        for (cwd in listOf(app, deep)) {
+            assertEquals(app, findProjectDir(cwd))
+            assertEquals(null, findProjectRoot(cwd), "the parent's go.mod is not this project's")
+            assertEquals("app/gokt.yaml found but no go.mod in app/: a gokotlin project is a Go module, run go mod init <module> in $app (gokt init or gokt add app|lib writes a new project)", projectWithoutGoMod(cwd))
+            assertEquals(1, clean(cwd, false))
+            assertEquals(GOKT_VERSION, versionFor(cwd), "the version is not the parent's pin")
+        }
+        assertTrue(exists(join(gen, "gen", "cmd", "x", "Main.go")), "the parent's gen/ is untouched")
+        assertTrue(exists(join(gen, "build", "gokt", "last-build")))
+        // with a go.mod the directory is the project; a directory without either keeps searching upwards
+        writeText(join(app, "go.mod"), "module example.com/app\n")
+        assertEquals(app, findProjectRoot(deep))
+        assertEquals(null, projectWithoutGoMod(deep))
+        assertEquals(gen, findProjectRoot(join(gen, "src", "main")))
+        assertEquals("v9.9.9", versionFor(join(gen, "src", "main")))
+    }
+
+    @Test
     fun `clean outside a project is exit 1`() {
         assertEquals(1, clean(join(tempDir(), "nowhere"), false).let { if (findProjectRoot(join(tempDir(), "nowhere")) == null) it else 1 })
     }

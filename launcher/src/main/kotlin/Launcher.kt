@@ -137,7 +137,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
 
     /** `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. */
     private fun syncCommand(): Int {
-        val root = findProjectRoot(cwd()) ?: throw GoktException("gokt sync: no go.mod here or above")
+        val root = findProjectRoot(cwd()) ?: throw GoktException(projectWithoutGoMod(cwd()) ?: "gokt sync: no go.mod here or above")
         if (hasGradlew(root) && pinnedVersion(root) != null) {
             note("./gradlew goktSync")
             return runInherited(gradlew(root), listOf("goktSync"), gradleEnvironment(javaHome(root)), root)

@@ -18,9 +18,22 @@ var kEPT = []string{"gokt-bind", "gokt-api", "bin", "cache"}
 func Clean(cwd string, all bool) int {
 	root := FindProjectRoot(cwd)
 	if root == nil {
-		Note("no go.mod found in " + cwd + " or any parent directory: run gokt inside a Go module (go mod init <module>)")
+		_t1 := ProjectWithoutGoMod(cwd)
+//line src/main/kotlin/Clean.kt:11:14
+		var _t2 string
+//line src/main/kotlin/Clean.kt:11:14
+		if _t1 == nil {
+//line src/main/kotlin/Clean.kt:11:42
+			_t2 = "no go.mod found in " + cwd + " or any parent directory: run gokt inside a Go module (go mod init <module>)"
+		} else {
+//line src/main/kotlin/Clean.kt:11:14
+			_t2 = *_t1
+		}
+//line src/main/kotlin/Clean.kt:11:9
+		Note(_t2)
 		return 1
 	}
+	AnnounceRoot(*root, cwd)
 	gen := filepath.Join(*root, "gen")
 	work := filepath.Join(*root, "build", "gokt")
 	removed := []string{}
@@ -32,65 +45,65 @@ func Clean(cwd string, all bool) int {
 		entries := ListNames(work)
 		for _, e := range entries {
 			if !all && slices.Contains(kEPT, e) {
-//line src/main/kotlin/Clean.kt:24:36
+//line src/main/kotlin/Clean.kt:25:36
 				continue
 			}
-//line src/main/kotlin/Clean.kt:25:13
+//line src/main/kotlin/Clean.kt:26:13
 			rt.Check(os.RemoveAll(filepath.Join(work, e)))
 			removed = append(removed, filepath.Join("build", "gokt", e))
 		}
-		var _t1 bool
-//line src/main/kotlin/Clean.kt:28:13
+		var _t3 bool
+//line src/main/kotlin/Clean.kt:29:13
 		if all {
-//line src/main/kotlin/Clean.kt:28:13
-			_t1 = true
+//line src/main/kotlin/Clean.kt:29:13
+			_t3 = true
 		} else {
-//line src/main/kotlin/Clean.kt:28:28
+//line src/main/kotlin/Clean.kt:29:28
 			holds := true
-//line src/main/kotlin/Clean.kt:28:28
+//line src/main/kotlin/Clean.kt:29:28
 			for _, it := range entries {
-//line src/main/kotlin/Clean.kt:28:28
+//line src/main/kotlin/Clean.kt:29:28
 				if !!slices.Contains(kEPT, it) {
-//line src/main/kotlin/Clean.kt:28:28
+//line src/main/kotlin/Clean.kt:29:28
 					holds = false
-//line src/main/kotlin/Clean.kt:28:28
+//line src/main/kotlin/Clean.kt:29:28
 					break
 				}
 			}
-//line src/main/kotlin/Clean.kt:28:28
-			_t1 = holds
+//line src/main/kotlin/Clean.kt:29:28
+			_t3 = holds
 		}
-//line src/main/kotlin/Clean.kt:28:13
-		if _t1 {
-//line src/main/kotlin/Clean.kt:28:49
+//line src/main/kotlin/Clean.kt:29:13
+		if _t3 {
+//line src/main/kotlin/Clean.kt:29:49
 			rt.Check(os.RemoveAll(work))
 		}
 	}
-//line src/main/kotlin/Clean.kt:30:13
-	var _t2 string
-//line src/main/kotlin/Clean.kt:30:17
+//line src/main/kotlin/Clean.kt:31:13
+	var _t4 string
+//line src/main/kotlin/Clean.kt:31:17
 	if len(removed) == 0 {
-//line src/main/kotlin/Clean.kt:30:36
-		_t2 = "gokt: nothing to clean"
+//line src/main/kotlin/Clean.kt:31:36
+		_t4 = "gokt: nothing to clean"
 	} else {
-//line src/main/kotlin/Clean.kt:30:91
+//line src/main/kotlin/Clean.kt:31:91
 		result := ""
-//line src/main/kotlin/Clean.kt:30:91
-		_t3 := len(removed)
-//line src/main/kotlin/Clean.kt:30:91
-		for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Clean.kt:30:91
+//line src/main/kotlin/Clean.kt:31:91
+		_t5 := len(removed)
+//line src/main/kotlin/Clean.kt:31:91
+		for i := 0; i < _t5; i++ {
+//line src/main/kotlin/Clean.kt:31:91
 			if i > 0 {
-//line src/main/kotlin/Clean.kt:30:91
+//line src/main/kotlin/Clean.kt:31:91
 				result += ", "
 			}
-//line src/main/kotlin/Clean.kt:30:91
+//line src/main/kotlin/Clean.kt:31:91
 			result += removed[i]
 		}
-//line src/main/kotlin/Clean.kt:30:66
-		_t2 = "gokt: removed " + result
+//line src/main/kotlin/Clean.kt:31:66
+		_t4 = "gokt: removed " + result
 	}
-//line src/main/kotlin/Clean.kt:30:5
-	fmt.Println(_t2)
+//line src/main/kotlin/Clean.kt:31:5
+	fmt.Println(_t4)
 	return 0
 }
