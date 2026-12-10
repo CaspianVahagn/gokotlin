@@ -111,6 +111,7 @@
 <ul>
 <li>Each <code dir="auto">try</code> allocates a closure.</li>
 <li><code dir="auto">GoError.cause</code> is always <code dir="auto">null</code>: a Go <code dir="auto">error</code> is not a <code dir="auto">Throwable</code>.</li>
+<li><code dir="auto">GoError.message</code> is the Go <code dir="auto">err.Error()</code> text (<code dir="auto">strconv.Atoi: parsing "x": invalid syntax</code>); <code dir="auto">GoError.err</code> is the Go <code dir="auto">error</code> value, typed <code dir="auto">Any</code>. There is no <code dir="auto">error()</code> method.</li>
 <li><code dir="auto">catch (e: Exception)</code> also catches <code dir="auto">CancellationException</code>, as on the JVM; rethrow it in coroutine code.</li>
 <li>Stack frames show Go function names (<code dir="auto">main.Level2</code>, <code dir="auto">main.(*C).m</code>), not JVM ones.</li>
 <li><code dir="auto">assert</code> and <code dir="auto">recoverCatching</code> are not provided.</li>
