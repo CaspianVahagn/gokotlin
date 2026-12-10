@@ -65,3 +65,22 @@ func (o Opt[T]) IsNull() bool { return !o.ok }
 
 // Any is the `T?` as an `Any?` (what a template, `println` or an `Any?` parameter takes): null, or the value (the box of an `Int?` unwrapped).
 func (o Opt[T]) Any() any { return o.optAny() }
+
+// AsOpt is Kotlin's `x as? T` where T is a type parameter of a generic declaration (P-177): the `T?` of x when it holds a T, else null.
+// A failed cast is null even for a T without nil (`Int`), where AsOrNil would give the zero value.
+func AsOpt[T any](x any) Opt[T] {
+	v, ok := x.(T)
+	if !ok {
+		return Opt[T]{}
+	}
+	return OptNil(v)
+}
+
+// AsOptCast is Kotlin's `x as T?` where T is a type parameter of a generic declaration (P-177): null for a null x, the `T?` of x when it
+// holds a T, a ClassCastException for another type (see As).
+func AsOptCast[T any](x any, to string) Opt[T] {
+	if x == nil {
+		return Opt[T]{}
+	}
+	return OptNil(As[T](x, to))
+}

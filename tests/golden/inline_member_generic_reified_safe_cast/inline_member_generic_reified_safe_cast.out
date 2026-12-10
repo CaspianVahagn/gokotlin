@@ -1,0 +1,22 @@
+[check s 1, let s 1, elvis s 1, eq s 1, is s 1, nested s 1, nullable s 1]
+[nullable s null]
+[nullable s null, int s 0]
+[pair s 2 3, nullable s null]
+4
+null
+null
+0
+null
+4
+4
+cce
+cce nullable
+b: 7
+b: not a match
+9
+null
+top: null
+top: x
+x
+null
+w

@@ -1663,7 +1663,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * `is`, `!is`, `as`, `as?` and the implicit cast of a smart cast (S3-06, S3-08, ADR-0002). The operand is a Go interface value: `Any`, an
          * interface or an open class of the user's code. The target is a primitive (`Int`, `String`, ...), `Any`, or a class or interface of the user's
          * code. `x is T` is `rt.Is[T](x)`; `x as T` is `rt.As[T](x, "T")`, which panics with the ClassCastException message (ADR-0005); `x as? T` is
-         * `rt.AsOrNil[T](x)`, or `rt.AsPtrOrNil[T](x)` (the box `*T`) for a primitive; a smart cast is the assertion `x.(T)`, or the narrowed temporary
+         * `rt.AsOrNil[T](x)`, or `rt.AsPtrOrNil[T](x)` (the box `*T`) for a primitive, or `rt.AsOpt[T](x)` (the `rt.Opt[T]`) for a type parameter `T` (P-177); a smart cast is the assertion `x.(T)`, or the narrowed temporary
          * of an `if` ([guarded]). An implicit cast to the Go type that the operand already has (a null check's smart cast) is the operand itself.
          */
         private fun typeOperator(e: IrTypeOperatorCall): GoExpr? {
@@ -1718,10 +1718,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val goT = operatorTarget(plain) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
                 val rt = Ident(imports.use(Templates.RT))
                 val x = anyOf(arg, expr(arg) ?: return null)
+                // P-177: `x as T?` of a type parameter `T` of a generic declaration is a `T?`, an `rt.Opt[T]` (Q112)
+                val cast = when {
+                    TypeMapper.isOpt(e.typeOperand) -> "AsOptCast"
+                    TypeMapper.isPrimitive(plain.typeOperand) -> "AsPtrOrNilCast"
+                    else -> "AsOrNilCast"
+                }
                 return when (e.operator) {
                     IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p)
                     IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "IsOrNil"), listOf(x), targs = listOf(goT), pos = p), p)
-                    else -> Call(Selector(rt, if (TypeMapper.isPrimitive(plain.typeOperand)) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(goT), pos = p)
+                    else -> Call(Selector(rt, cast), listOf(x, BasicLit.string(TypeMapper.describe(plain.typeOperand), p)), targs = listOf(goT), pos = p)
                 }
             }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
@@ -1744,6 +1750,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p), p)
                 IrTypeOperator.SAFE_CAST ->
                     if (TypeMapper.isPrimitive(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
+                    // P-177 (GK-048): `x as? T` of a type parameter `T` (the Go copy of an inline reified member of a generic class) is a `T?`, an `rt.Opt[T]` (Q112);
+                    // `rt.AsOrNil` would give a `T`, and the zero value instead of null for an `Int` argument
+                    else if (TypeMapper.isOpt(e.type)) Call(Selector(rt, "AsOpt"), listOf(x), targs = listOf(goTarget), pos = p)
                     else Call(Selector(rt, "AsOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
                 IrTypeOperator.CAST -> Call(Selector(rt, "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
                 else -> TypeAssert(x, goTarget, p)

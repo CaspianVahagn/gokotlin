@@ -64,3 +64,50 @@ func TestLookupOpt(t *testing.T) {
 		t.Errorf("LookupOpt missing = %v, want null", o)
 	}
 }
+
+func TestAsOpt(t *testing.T) {
+	type cls struct{ n int }
+	c := &cls{1}
+	var nilc *cls
+	tests := []struct {
+		name string
+		got  Opt[any]
+		null bool
+		text string
+	}{
+		{"int holds int", erasedOpt(AsOpt[int](3)), false, "3"},
+		{"int holds zero", erasedOpt(AsOpt[int](0)), false, "0"},
+		{"int of another type is null, not zero", erasedOpt(AsOpt[int]("s")), true, "null"},
+		{"int of nil", erasedOpt(AsOpt[int](nil)), true, "null"},
+		{"class holds class", erasedOpt(AsOpt[*cls](c)), false, ""},
+		{"class of another type", erasedOpt(AsOpt[*cls](3)), true, "null"},
+		{"class of a typed nil", erasedOpt(AsOpt[*cls](nilc)), true, "null"},
+		{"AsOptCast of nil", erasedOpt(AsOptCast[int](nil, "T")), true, "null"},
+		{"AsOptCast of a value", erasedOpt(AsOptCast[int](5, "T")), false, "5"},
+		{"AsOptCast of zero", erasedOpt(AsOptCast[int](0, "T")), false, "0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got.IsNull() != tc.null {
+				t.Fatalf("null = %v, want %v", tc.got.IsNull(), tc.null)
+			}
+			if tc.text != "" && ToString(tc.got) != tc.text {
+				t.Fatalf("ToString = %q, want %q", ToString(tc.got), tc.text)
+			}
+		})
+	}
+	if AsOpt[*cls](c).Get() != c {
+		t.Fatal("AsOpt keeps the value")
+	}
+	if r := recovered(func() { AsOptCast[int]("s", "T") }); r == nil {
+		t.Fatal("AsOptCast of another type must be a ClassCastException")
+	}
+}
+
+// erasedOpt is o as an Opt[any] (the cases of TestAsOpt have different Ts).
+func erasedOpt[T any](o Opt[T]) Opt[any] {
+	if o.IsNull() {
+		return None[any]()
+	}
+	return Some[any](o.Get())
+}
