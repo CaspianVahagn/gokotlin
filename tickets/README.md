@@ -329,4 +329,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | DOC-01 | Docs site scaffold: Astro + Starlight + Neo Grotesque (coast), static build into `documentation-static/`, gh-pages publish script, README link | — | drone |
 | [x] | DOC-02 | Docs content: getting started, language guide with verified examples (trailing lambdas, scope functions, ...), Go interop, agent reference | DOC-01 | scout |
 | [x] | DOC-03 | Docs content: design decisions, the "why" behind the dialect from open questions, ADRs and D1-D22 | DOC-01 | scout |
-| [ ] | DOC-04 | Docs: gokotlin library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |
+| [x] | DOC-04 | Docs: gokotlin library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |
