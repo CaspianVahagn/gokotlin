@@ -2265,6 +2265,26 @@ b
 [1, 2, 3, 4, 5]
 ```
 
+## Looking up elements
+
+[Section titled “Looking up elements”](#looking-up-elements)
+
+`x in xs`, `contains`, `indexOf`, `lastIndexOf`, `remove(x)`, `xs - x` and `containsAll` compare with the same equality as `==`. A data class matches by its `equals`, an interface (a sealed interface too) by the `equals` of the element’s class, a class without `equals` by identity. A `Double` compares by its bits as in Kotlin (`NaN` is found, `-0.0` is not `0.0`). Lists of `Int`, `String`, enums and plain final classes are `slices.Contains` / `slices.Index`; every other element type is `rt.ListContains` / `rt.ListIndexOf` / `rt.ListLastIndexOf`.
+
+```kotlin
+sealed interface Message
+data class Log(val text: String) : Message
+
+
+fun main() {
+    val ms: List<Message> = listOf(Log("x"))
+    println(Log("x") in ms)
+    println(listOf(Log("x"), Log("x")).lastIndexOf(Log("x")))
+}
+```
+
+prints `true` and `1`.
+
 ## Pipelines in Go
 
 [Section titled “Pipelines in Go”](#pipelines-in-go)
@@ -4433,7 +4453,7 @@ Go infers type arguments when it can. When it cannot, the compiler writes them (
 * A generic **member** is only supported on a final member of a final class. Generic members of interfaces, open or abstract classes, `abstract`, `open` and `override` generic members, and generic local functions or lambdas are reported with their position.
 * A bound that is a final class of the program is not supported.
 * A type parameter as the key of a `Map` or `Set` works (`fun <T> countDistinct(s: Set<T>)` is `[T comparable]`); a call that instantiates it with a data class or `Pair` is reported, because their keys are key structs in Go.
-* The same holds inside a generic class: a type parameter that its members use as a map key or set element, or in `contains` / `indexOf` / `in` of a list, is `comparable` on the struct and its methods (`type Registry[K comparable] struct`). `m[k] ?: default` with a type-parameter value type works in generic code.
+* The same holds inside a generic class: a type parameter that its members use as a map key or set element is `comparable` on the struct and its methods (`type Registry[K comparable] struct`). `m[k] ?: default` with a type-parameter value type works in generic code. `contains` / `indexOf` / `in` of a list need no `comparable`: they compare with `==` at run time, so a data class may instantiate such a type parameter.
 * `is Box<Int>` is impossible, the type argument is erased as on the JVM. `Box<*>` of a generic class works.
 * A `List<Circle>` given as `List<Shape>` is a copy (`rt.WidenList`). A `List<Double>` given as `List<Double?>` is a copy of the values’ addresses (`rt.PtrList`); the same for a `Map` is a diagnostic (use `mapValues { }`). Interfaces such as `Source<Circle>` are not widened.
 * `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is `false` and a warning.
@@ -7402,25 +7422,25 @@ Write chains so they fuse:
 
 [Section titled “What differs from JVM Kotlin (the surprises)”](#what-differs-from-jvm-kotlin-the-surprises)
 
-| Topic                              | Rule                                                                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` size                         | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                               |
-| String length                      | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                                       |
-| Map/Set order                      | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                                  |
-| Class equality                     | `==` on a class without `equals` compares pointers; data classes generate `equals`                                                                                              |
-| `toString` default                 | `Name@hash`, hash differs per run                                                                                                                                               |
-| Top-level init order               | Go dependency order, not textual                                                                                                                                                |
-| Enum init blocks                   | run at program start before `main`                                                                                                                                              |
-| Doubles                            | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                             |
-| `hashCode`                         | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                                     |
-| Exceptions                         | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                               |
-| Concurrency                        | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting          |
-| Coroutines                         | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                               |
-| Ranges                             | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                     |
-| `MutableList` kept as `List`       | a snapshot, later `add` is not seen                                                                                                                                             |
-| Generic members                    | only on final members of final classes                                                                                                                                          |
-| Effect in a terminal               | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                    |
-| Chains that stay one loop per call | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions |
+| Topic                              | Rule                                                                                                                                                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Int` size                         | 64-bit; wraps at 2^63. `3_000_000_000` is a `Long`; write `.toInt()` for an `Int`                                                                                                                        |
+| String length                      | bytes. `"héllo".length == 6`, `runeCount()` is 5; `substring`, `indexOf` use byte indexes                                                                                                                |
+| Map/Set order                      | none. Printing and `keys.sorted()` are ordered; iteration is random. Sort keys before you walk                                                                                                           |
+| Class equality                     | `==` on a class without `equals` compares pointers; data classes generate `equals`; `in`, `contains`, `indexOf`, `lastIndexOf`, `remove(x)` on lists use the same `==` (data classes by `equals`, P-176) |
+| `toString` default                 | `Name@hash`, hash differs per run                                                                                                                                                                        |
+| Top-level init order               | Go dependency order, not textual                                                                                                                                                                         |
+| Enum init blocks                   | run at program start before `main`                                                                                                                                                                       |
+| Doubles                            | print like Kotlin (`1.0`, `1.0E10`)                                                                                                                                                                      |
+| `hashCode`                         | Kotlin’s formulas for data classes, identity hash otherwise                                                                                                                                              |
+| Exceptions                         | catching works; the stack shows Go function names; `GoError.cause` is always null                                                                                                                        |
+| Concurrency                        | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting                                   |
+| Coroutines                         | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                                                        |
+| Ranges                             | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                                              |
+| `MutableList` kept as `List`       | a snapshot, later `add` is not seen                                                                                                                                                                      |
+| Generic members                    | only on final members of final classes                                                                                                                                                                   |
+| Effect in a terminal               | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                                             |
+| Chains that stay one loop per call | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                          |
 
 ## What fails and what to write instead
 
