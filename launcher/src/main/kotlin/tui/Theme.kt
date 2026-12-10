@@ -62,7 +62,7 @@ class RosePine(
     override fun theme(isDark: Boolean): Styles? {
         val dk = dark ?: isDark
         val s = themeBase(dk)
-        val pick = lightDark(dk)
+        val pick = lightDark(dk)!!
         val iris = pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!)
         val love = pick(color(Palette.LOVE_DAWN)!!, color(Palette.LOVE_MAIN)!!)
         val pine = pick(color(Palette.PINE_DAWN)!!, color(Palette.PINE_MAIN)!!)

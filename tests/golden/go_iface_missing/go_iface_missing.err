@@ -1,1 +1,2 @@
-go_iface_missing.kt:4:1: error: unsupported: class Half does not implement Write of the Go interface io.Writer (member `write` is missing)
+go_iface_missing.kt:4:1: error: Class 'Half' is not abstract and does not implement abstract member:
+fun write(p: List<Byte>): Int

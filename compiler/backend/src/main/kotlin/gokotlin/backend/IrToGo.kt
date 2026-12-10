@@ -111,7 +111,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val entry = file.fileEntry
             val line = entry.getLineNumber(r.decl.startOffset) + 1
             val col = entry.getColumnNumber(r.decl.startOffset) + 1
-            diagnostics.report(GoktDiagnostic(entry.name, line, col, "`${(r.decl as? IrDeclarationWithName)?.name}` is `${r.actual}` in Go: `${r.wanted}` is taken by another declaration", warning = true))
+            // P-163 (ADR-0047): the warning names who kept the name and how to choose another one
+            val what = r.what.ifEmpty { "`${(r.decl as? IrDeclarationWithName)?.name}`" }
+            val taken = if (r.holder != null) "`${r.wanted}` is taken by ${r.holder} (on a clash a type keeps its name, then a property, then a function)" else "`${r.wanted}` is taken by another declaration"
+            diagnostics.report(GoktDiagnostic(entry.name, line, col, "$what is `${r.actual}` in Go: $taken; choose its Go name with @GoName(\"...\")", warning = true))
         }
     }
 
@@ -866,7 +869,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 is IrContinue -> jump(e, isBreak = false, out)
                 is IrTypeOperatorCall ->
                     // a smart cast whose value is discarded (`requireNotNull(x)` as a statement, Q137) only has its operand to evaluate
-                    if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST) statement(e.argument, out) else unsupported(e, typeOperatorProblem(e))
+                    if (e.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT || e.operator == IrTypeOperator.IMPLICIT_CAST) statement(e.argument, out)
+                    // a cast whose value is discarded still throws (P-157: `force<T>(x)` as a statement): the value is assigned to the blank identifier
+                    else if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) expr(e)?.let { out += Assign(listOf(Ident("_", pos(e))), "=", listOf(it), pos(e)) }
+                    else unsupported(e, typeOperatorProblem(e))
                 is IrBlock -> when (e.origin) {
                     null -> out += block(e)
                     GoktOrigins.GO_MULTI -> goMulti(e, out)
@@ -1699,6 +1705,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
+            // `x as T` / `x as? T` of a non-null operand whose static type is already a subtype of `T` (P-157: a reified `T` substituted by the type of the smart-cast operand): the value, no assertion
+            if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
+                from != null && from == target &&
+                TypeMapper.userClass(arg.type)?.let { operand -> TypeMapper.userClass(e.typeOperand)?.let { isSubclass(operand, it) } } == true) return expr(arg)
             // `x is T?` / `x as T?` (Q96): null passes, anything else is tested or cast as `T`
             if (e.typeOperand.isMarkedNullable() && (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF || e.operator == IrTypeOperator.CAST)) {
                 val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, e.operator, e.typeOperand.makeNotNull(), arg)
@@ -1789,7 +1799,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          */
         private fun operatorTarget(e: IrTypeOperatorCall): GoType? {
             val operand = e.argument.type
-            if (!TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
+            // P-157: a cast (not a test or a smart cast) of a value whose static type is a class of the program asserts on it as an `any` (a reified `T` inlined with an unrelated operand type)
+            val classOperand = (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && TypeMapper.userClass(operand) != null
+            if (!classOperand && !TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
@@ -1835,7 +1847,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         }
 
         private fun typeOperatorMessage(e: IrTypeOperatorCall): String =
-            "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)"
+            "${e.operator.name.lowercase().replace('_', ' ')} from ${TypeMapper.describe(e.argument.type)} to ${TypeMapper.describe(e.typeOperand)} (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)${if (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) ". `if (x is T)` smart casts the operand without a cast" else ""}"
 
         /**
          * `x!!` (S3-09): the value of a box (`rt.Deref(n)`) or the reference itself (`rt.NotNil(c)`); both panic with `NullPointerException` when
@@ -2285,6 +2297,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                         return Unary("&", addressable, p)
                     }
                 }
+            }
+            // P-146 (Q493): `a.slice(1..2)` / `a.slice(0 until n)` read the two bounds of the range written at the call (a range is no value): `rt.SliceRange(a, 1, 2)`
+            if (callee.name.asString() == "slice" && args.size == 2 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin" &&
+                TypeMapper.fqName(args[1]?.type ?: return null) == "kotlin.ranges.IntRange") {
+                val range = args[1]?.let { simpleRange(it) } ?: run { unsupported(c, "slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)"); return null }
+                val recv = expr(args[0] ?: return null) ?: return null
+                val first = expr(range.first) ?: return null
+                val last = expr(range.last) ?: return null
+                return Call(Selector(Ident(imports.use(Templates.RT)), if (range.exclusive) "SliceRangeUntil" else "SliceRange"), listOf(recv, first, last), pos = p)
             }
             // P-06: `(a..b).asSequence()` / `(a until b).asSequence()` read the range expression (a range is no value): `rt.SeqRange(a, b)`
             if (callee.name.asString() == "asSequence" && args.size == 1 && (callee.parent as? IrPackageFragment)?.packageFqName?.asString() == "kotlin.sequences" &&

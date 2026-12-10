@@ -22,13 +22,18 @@ import org.jetbrains.kotlin.config.messageCollector
 import org.jetbrains.kotlin.config.moduleName
 import org.jetbrains.kotlin.diagnostics.Severity as KSeverity
 import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl
+import org.jetbrains.kotlin.diagnostics.KtDiagnostic
 import org.jetbrains.kotlin.fir.DependencyListForCliModule
+import org.jetbrains.kotlin.fir.analysis.diagnostics.wasm.FirWasmErrorsDefaultMessages
 import org.jetbrains.kotlin.fir.backend.Fir2IrConfiguration
 import org.jetbrains.kotlin.fir.backend.Fir2IrExtensions
 import org.jetbrains.kotlin.fir.backend.Fir2IrVisibilityConverter
 import org.jetbrains.kotlin.fir.pipeline.AllModulesFrontendOutput
+import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.pipeline.buildResolveAndCheckFirViaLightTree
 import org.jetbrains.kotlin.fir.pipeline.convertToIrAndActualize
+import org.jetbrains.kotlin.fir.pipeline.runCheckers
+import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir.JsManglerIr
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
 import org.jetbrains.kotlin.js.config.wasmCompilation
@@ -90,7 +95,7 @@ internal object Pipeline {
                 { false }, { _, _ -> true }, null,
             )
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
-            if (diagnostics.hasErrors) return fail()
+            if (hasErrors(diagnostics)) return fail()
 
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
@@ -99,7 +104,15 @@ internal object Pipeline {
             val valueProblems = ValueClassGuard.run(outputs.flatMap { it.fir })
             if (valueProblems.isNotEmpty()) return fail(valueProblems.map { constDiagnostic(it, options, "VALUE_CLASS") })
 
-            val ir = AllModulesFrontendOutput(outputs).convertToIrAndActualize(
+            // P-155: `FirOverrideChecker.Regular` & co. are `MppCheckerKind.Platform` (the common pass skips them: no override type,
+            // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
+            // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
+            // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
+            val userPathSet = userSources.mapTo(HashSet()) { it.path }
+            fun platformCheckers() {
+                for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, diagnostics, MppCheckerKind.Platform)
+            }
+            val ir = try { AllModulesFrontendOutput(outputs).convertToIrAndActualize(
                 Fir2IrExtensions.Default,
                 Fir2IrConfiguration.forKlibCompilation(configuration, diagnostics),
                 emptyList<IrGenerationExtension>(),
@@ -109,8 +122,13 @@ internal object Pipeline {
                 ::IrTypeSystemContextImpl,
                 null,
                 { emptyList() },
-            )
-            if (diagnostics.hasErrors) return fail()
+            ) } catch (e: Exception) {
+                platformCheckers() // an override error in the source may be what fir2ir stumbled over
+                if (hasErrors(diagnostics)) return fail()
+                throw e
+            }
+            platformCheckers()
+            if (hasErrors(diagnostics)) return fail()
 
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
@@ -122,10 +140,17 @@ internal object Pipeline {
         }
     }
 
+    /** Wasm interop rules (`WRONG_JS_INTEROP_TYPE`, ...) come with the platform checker set; the dialect needs `external fun` (ADR-0001). */
+    private fun isPlatformNoise(d: KtDiagnostic) = FirWasmErrorsDefaultMessages.MAP.containsKey(d.factory) || d.factory == FirErrors.ABSTRACT_MEMBER_NOT_IMPLEMENTED_BY_ENUM_ENTRY
+
+    private fun hasErrors(diagnostics: DiagnosticsCollectorImpl) =
+        diagnostics.diagnostics.any { it.severity == KSeverity.ERROR && !isPlatformNoise(it) }
+
     private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
-        for ((file, list) in diagnostics.diagnosticsByFile) {
+        for ((file, all) in diagnostics.diagnosticsByFile) {
+            val list = all.filterNot(::isPlatformNoise)
             val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for (d in list) {

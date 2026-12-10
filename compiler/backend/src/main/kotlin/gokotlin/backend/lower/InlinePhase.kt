@@ -21,7 +21,16 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.impl.IrRichFunctionReferenceImpl
 import org.jetbrains.kotlin.ir.types.classOrFail
+import org.jetbrains.kotlin.ir.types.AbstractIrTypeSubstitutor
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.util.TypeRemapper
+import org.jetbrains.kotlin.ir.types.defaultType
+import org.jetbrains.kotlin.ir.util.deepCopyWithSymbols
 import org.jetbrains.kotlin.ir.util.fileOrNull
+import org.jetbrains.kotlin.ir.util.originalOfPreparedInlineFunctionCopy
+import org.jetbrains.kotlin.ir.util.parentClassOrNull
+import org.jetbrains.kotlin.ir.util.remapTypes
 import org.jetbrains.kotlin.ir.util.isInlineParameter
 import org.jetbrains.kotlin.ir.util.selectSAMOverriddenFunction
 import org.jetbrains.kotlin.ir.IrElement
@@ -82,6 +91,7 @@ class InlinePhase(private val userOnly: Boolean = false) : GoktLowering {
         if (userOnly && files.none(::declaresInline)) return
         files.forEach { MarkReified.lower(it) }
         files.forEach { UpgradeInlineLambdas(::inlined).lower(it) }
+        files.forEach { SpecializeGenericReceivers(::inlined).lower(it) }
         val inliner = object : FunctionInlining(lowering, resolver) {}
         files.forEach { inliner.lower(it) }
     }
@@ -160,5 +170,39 @@ private class UpgradeInlineLambdas(private val inlined: (IrFunctionSymbol) -> Ir
         }
         val sam = e.type.classOrFail.owner.selectSAMOverriddenFunction().symbol
         return IrRichFunctionReferenceImpl(e.startOffset, e.endOffset, e.type, null, sam, f, e.origin, false, false, false, false)
+    }
+}
+
+/**
+ * P-156 (GK-035): the inliner erases the type parameters of the callee's class (`S` of `class B<S> { inline fun <reified T> on(..) }`): they are not visible at
+ * the call site, and only the function's own parameters are substituted from the call's type arguments. The body would print `S` as `any`. Before inlining,
+ * a call of an inline member whose dispatch receiver has type arguments (`B<Tally>`, or a subclass of it) is pointed at a copy of the member in which the class's
+ * type parameters are substituted by the receiver's arguments (a type parameter of the caller stays as it is, it is visible after inlining). The copy is not a member
+ * of the class: only the call refers to it, and the inlined block still names the original ([originalOfPreparedInlineFunctionCopy]). A call on `this` inside the
+ * class, a star projection and a receiver without type arguments need no copy.
+ */
+private class SpecializeGenericReceivers(private val inlined: (IrFunctionSymbol) -> IrFunction?) : IrElementTransformerVoid() {
+    fun lower(file: IrFile) = file.transformChildrenVoid(this)
+
+    override fun visitCall(expression: IrCall): IrExpression {
+        expression.transformChildrenVoid(this)
+        val callee = inlined(expression.symbol) as? IrSimpleFunction ?: return expression
+        val owner = callee.parentClassOrNull?.takeIf { it.typeParameters.isNotEmpty() } ?: return expression
+        val receiverIndex = callee.parameters.indexOfFirst { it.kind == IrParameterKind.DispatchReceiver }.takeIf { it >= 0 } ?: return expression
+        val receiverType = expression.arguments.getOrNull(receiverIndex)?.type as? IrSimpleType ?: return expression
+        val substitutor = AbstractIrTypeSubstitutor.forSuperClass(owner.symbol, receiverType) ?: return expression
+        val own = owner.typeParameters
+        val mapped = own.map { substitutor.substitute(it.defaultType) }
+        if (mapped.zip(own).all { (t, p) -> (t as? IrSimpleType)?.classifier == p.symbol }) return expression
+        val copy = callee.deepCopyWithSymbols(callee.parent)
+        copy.remapTypes(object : TypeRemapper {
+            override fun enterScope(irTypeParametersContainer: org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer) {}
+            override fun leaveScope() {}
+            override fun remapType(type: IrType): IrType = substitutor.substitute(type)
+        })
+        copy.originalOfPreparedInlineFunctionCopy = callee.originalOfPreparedInlineFunctionCopy ?: callee
+        copy.transformChildrenVoid(this)
+        expression.symbol = copy.symbol
+        return expression
     }
 }

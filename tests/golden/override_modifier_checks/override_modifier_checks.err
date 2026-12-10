@@ -1,0 +1,8 @@
+override_modifier_checks.kt:11:5: error: 'g' in 'A' is final and cannot be overridden.
+override_modifier_checks.kt:12:21: error: Type of 'val x: Long' is not a subtype of overridden property 'val x: Int' defined in 'A'.
+override_modifier_checks.kt:13:14: error: 'var' property 'var y: Int' defined in 'A' cannot be overridden by 'val' property 'val y: Int'.
+override_modifier_checks.kt:17:5: error: Cannot change access privilege internal for 'h' in 'A'.
+override_modifier_checks.kt:24:1: error: Class 'F' is not abstract and does not implement abstract member:
+fun q(a: Int): Int
+override_modifier_checks.kt:25:5: error: 'q' overrides nothing. Potential signatures for overriding:
+fun q(a: Int): Int

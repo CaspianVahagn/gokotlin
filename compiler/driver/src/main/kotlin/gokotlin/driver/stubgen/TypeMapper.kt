@@ -142,7 +142,9 @@ class TypeMapper(
         if (decl == null) opaque.add(t.pkg, t.name, t.args.size, t.pkgName)
         val args = if (t.args.isEmpty()) "" else t.args.joinToString(", ", "<", ">") { map(it, Pos.ELEMENT) }
         val text = NameMapper.qualified(t.pkg, t.name, pkg) + args
-        return if (decl != null && isNilable(decl) && !isEmptyInterface(decl) && pos != Pos.RECEIVED) "$text?" else text
+        // P-154: a defined func type is nilable where Go may hold `nil` (a result, a field, a parameter), not inside another type
+        val nilable = decl != null && pos != Pos.RECEIVED && ((isNilable(decl) && !isEmptyInterface(decl)) || (isFuncType(decl) && pos != Pos.ELEMENT))
+        return if (nilable) "$text?" else text
     }
 
     /** An interface value can be `nil` anywhere (`http.ListenAndServe(addr, nil)`). */
@@ -152,6 +154,16 @@ class TypeMapper(
 
     private fun isNilable(decl: BindType): Boolean = decl.kind == "interface" ||
         (decl.kind == "alias" && decl.underlying?.let { u -> u.kind == "interface" || (u.kind == "named" && u.pkg.isNotEmpty() && index.type(u.pkg, u.name)?.let(::isNilable) == true) } == true)
+
+    /**
+     * P-154: a defined Go func type (`type Cmd func() Msg`, bubbletea) or an alias of one, or of a func type: its Kotlin type is a function type (or a class that can be called),
+     * which Go holds as `nil` like any func value. The rule 1 of the stubs writes a function value `(…)?` in a result, so the named form is `Cmd?` too.
+     */
+    private fun isFuncType(decl: BindType): Boolean = when (decl.kind) {
+        "named" -> decl.underlying?.kind == "func"
+        "alias" -> decl.underlying?.let { u -> u.kind == "func" || (u.kind == "named" && u.pkg.isNotEmpty() && index.type(u.pkg, u.name)?.let(::isFuncType) == true) } == true
+        else -> false
+    }
 
     private fun pointer(t: TypeRef, pos: Pos): String {
         val e = t.elem!!

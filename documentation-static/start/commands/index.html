@@ -74,7 +74,7 @@
 </tr>
 <tr>
 <td><code dir="auto">gokt run [-- args]</code></td>
-<td>build, then <code dir="auto">go run</code> the program</td>
+<td>build, then start the program (its exit code is the program’s, P-167)</td>
 </tr>
 <tr>
 <td><code dir="auto">gokt test [-- go test flags]</code></td>
@@ -160,7 +160,7 @@
 <li><code dir="auto">--tests</code> compiles <code dir="auto">src/test/kotlin</code> without running it.</li>
 <li><code dir="auto">--export-check</code> builds as a library whose exported Go names are a promise (<a href="/gokotlin/interop/export-to-go/">Export to Go</a>).</li>
 </ul>
-<p>Exit codes: 0 ok, 1 project or compile error, 2 usage error or internal compiler error. <code dir="auto">gokt run</code> and <code dir="auto">gokt debug</code> return the exit code of the program.</p>
+<p>Exit codes: 0 ok, 1 project or compile error, 2 usage error or internal compiler error. <code dir="auto">gokt run</code> and <code dir="auto">gokt debug</code> return the exit code of the program; <code dir="auto">gokt run</code> prints no <code dir="auto">exit status</code> line (P-167). A build that fails before the program starts is 1, a <code dir="auto">go</code> that cannot be started is 127.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="gokt-test"><code dir="auto">gokt test</code></h2><a class="sl-anchor-link" href="#gokt-test"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “gokt test”</span></a></div>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">gokt</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">test</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-v</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">TestCalcTest_addition</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-race</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="gokt test -- -v -run TestCalcTest_addition -race"><div></div></button></div></figure></div>
 <p>Everything after <code dir="auto">--</code> goes to <code dir="auto">go test</code>. See <a href="/gokotlin/guide/testing/">Testing</a>.</p>

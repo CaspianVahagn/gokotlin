@@ -12,6 +12,7 @@ import gokotlin.goast.Ident
 import gokotlin.goast.Selector
 import gokotlin.goast.Slice
 import gokotlin.goast.Star
+import gokotlin.goast.TypeExpr
 import gokotlin.goast.Unary
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -155,7 +156,7 @@ class GoCalls(private val host: ClassHost) {
         return gokotlin.goast.Binary(stub.name, receiver, converted, p)
     }
 
-    /** `&pkg.T{}`: the zero value of a Go struct (`T()` in Kotlin). */
+    /** `&pkg.T{}`: the zero value of a Go struct (`T()` in Kotlin); `make(pkg.M)` / `pkg.S{}` for a defined map / slice type (P-158). */
     fun constructor(c: IrConstructorCall): GoExpr? {
         val cls = c.symbol.owner.parent as IrClass
         val stub = GoStub.of(c.symbol.owner)
@@ -165,7 +166,7 @@ class GoCalls(private val host: ClassHost) {
             val arg = c.arguments.firstOrNull() ?: run { host.unsupported(c, "constructor of ${cls.name} without a value"); return null }
             return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), host.expr(arg) ?: return null, host.pos(c))
         }
-        if (stub == null || stub.recv != "zero") { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
+        if (stub == null || (stub.recv != "zero" && stub.recv != "make" && stub.recv != "empty")) { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
         val tokens = GoStub.of(cls)?.typeParams.orEmpty()
         for ((i, t) in (c.type as? org.jetbrains.kotlin.ir.types.IrSimpleType)?.arguments.orEmpty().withIndex()) {
             val arg = (t as? org.jetbrains.kotlin.ir.types.IrTypeProjection)?.type ?: run { host.unsupported(c, "the zero value of the generic Go type ${cls.name} with a star projection"); return null }
@@ -175,6 +176,11 @@ class GoCalls(private val host: ClassHost) {
             if (tokens.getOrNull(i) == "!" && TypeMapper.classOf(arg) != null) {
                 host.unsupported(c, "the type argument ${TypeMapper.describe(arg)} of the generic Go type ${cls.name}: the Go type uses the type parameter ${cls.typeParameters.getOrNull(i)?.name} both as a pointer and as a bare value, which a class (a pointer in Kotlin, a struct by value in Go) cannot serve without a conversion (use a Go type that is not a struct: a number, String, Boolean, an interface; Q159)"); return null
             }
+        }
+        // P-158 (GK-019): a defined map type is `make(T)` (its zero value, a nil map, panics on a write), a defined slice type the empty `T{}`; Kotlin holds both as the Go value
+        if (stub.recv == "make" || stub.recv == "empty") {
+            val type = host.goType(c, c.type) ?: return null
+            return if (stub.recv == "make") Call(Ident("make", host.pos(c)), listOf(TypeExpr(type)), pos = host.pos(c)) else CompositeLit(type, pos = host.pos(c))
         }
         val type = (host.goType(c, c.type) as? GoType.Pointer)?.elem ?: return null
         return Unary("&", CompositeLit(type, pos = host.pos(c)), host.pos(c))

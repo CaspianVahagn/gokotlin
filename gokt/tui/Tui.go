@@ -377,7 +377,7 @@ func (t *Tui) Paint(role Role, text string) string {
 		_t2 = *_t1
 	}
 //line src/main/kotlin/tui/Tui.kt:152:9
-	pick := lipgloss.LightDark(_t2)
+	pick := rt.NotNil(lipgloss.LightDark(_t2))
 	var _t3 color.Color
 //line src/main/kotlin/tui/Tui.kt:153:20
 	switch role {
@@ -650,8 +650,8 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 			_t2 = *_t1
 		}
 //line src/main/kotlin/tui/Tui.kt:284:13
-		pick := lipgloss.LightDark(_t2)
-		bar = rt.Ptr(progress.New(progress.WithWidth(30), progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8"))))))
+		pick := rt.NotNil(lipgloss.LightDark(_t2))
+		bar = rt.Ptr(progress.New(rt.NotNil(progress.WithWidth(30)), rt.NotNil(progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8")))))))
 	} else {
 		bar = nil
 	}
@@ -795,7 +795,7 @@ func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 			_t2 = *_t1
 		}
 //line src/main/kotlin/tui/Tui.kt:352:13
-		pick := lipgloss.LightDark(_t2)
+		pick := rt.NotNil(lipgloss.LightDark(_t2))
 		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))))
 		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4"))))
 	}

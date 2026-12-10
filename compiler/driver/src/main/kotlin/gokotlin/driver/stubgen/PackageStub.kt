@@ -139,6 +139,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val scope = NameScope(RESERVED)
         val body = ArrayList<String>()
         if (t.kind == "struct") body += "@gokotlin.GoName(recv = \"zero\")\npublic constructor()"
+        emptyConstructor(t)?.let { body += it }
         if (!isInterface) {
             for (f in t.fields) body += field(f, scope, "")
             for (p in promoted(t)) p.field?.let { body += field(it, scope, p.via) }
@@ -162,6 +163,20 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             sb.append("}")
         }
         return sb.toString()
+    }
+
+    /**
+     * P-158 (GK-019): a defined map type that stays a class (`http.Header`, `url.Values`, moby's `client.Filters`) is made empty by `Header()`, the Go `make(http.Header)`: its zero value is a
+     * nil map, which panics on the first write. A defined slice type (`sort.StringSlice`, `net.IP`) gets `StringSlice()`, the empty slice `sort.StringSlice{}`. Null for any other type.
+     */
+    private fun emptyConstructor(t: BindType): String? {
+        if (t.kind != "named") return null
+        val self = t.name
+        return when (t.underlying?.kind) {
+            "map" -> "/** An empty $self that can be written to: Go's `make($self)` (the zero value of a map type is nil, which panics on a write). */\n@gokotlin.GoName(recv = \"make\")\npublic constructor()"
+            "slice" -> "/** An empty $self: Go's `$self{}`. */\n@gokotlin.GoName(recv = \"empty\")\npublic constructor()"
+            else -> null
+        }
     }
 
     /**
@@ -270,7 +285,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
             val sig = signature(call, received = recv == "interface" || override, nonNull = owner != null && !override && isFluent(owner, m))
             val sb = StringBuilder()
-            kdoc(m.doc, "", sb)
+            kdoc(kdocText(m.doc, m.results, sig.error), "", sb)
             sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
             sb.append("public ${if (override) "override " else ""}fun ${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (twin && sig.error) {
@@ -354,6 +369,17 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
     private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "", val names: List<String> = emptyList(), val variadic: Boolean = false)
 
+    /**
+     * The Kotlin element type of a variadic parameter. P-164 (GK-026): a Go variadic of a func, interface or pointer element takes `nil` (bubbletea's
+     * `Batch(cmds ...Cmd)` drops nil commands), so the element is nullable like a parameter that Kotlin passes; a func literal is parenthesised for the `?`.
+     * A received value (a callback's parameter) keeps its non-null element.
+     */
+    private fun variadicElement(elem: TypeRef, received: Boolean): String {
+        if (received) return types.map(elem, Pos.RECEIVED)
+        val text = types.map(elem, Pos.PARAM)
+        return if (elem.kind == "func") "($text)?" else text
+    }
+
     private fun signature(c: Callable, received: Boolean = false, nonNull: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
         val used = HashSet<String>() // lookups only
@@ -366,7 +392,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             names += name
             if (c.variadic && i == c.params.lastIndex) {
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
-                "vararg $name: ${types.map(elem, if (received) Pos.RECEIVED else Pos.ELEMENT)}"
+                "vararg $name: ${variadicElement(elem, received)}"
             } else "$name: ${types.map(p.type, pos)}${if (i == 0 && nilFirst) "?" else ""}"
         }.joinToString(", ")
         // P-131 (Q440, ADR-0009): `Err() error` (`context.Context`, `bufio.Scanner`, `sql.Rows`) is an accessor, not a failing call: nil means "no error yet", so it is the value `GoError?`
@@ -396,6 +422,34 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     /** The conversions of [types] for the `params` / `returns` of `@GoName` (S5-07): comma separated, empty when no type needs one. */
     private fun convs(types: List<TypeRef>): String = this.types.let { m -> types.map { m.conv(it) } }.let { cs -> if (cs.all { it.isEmpty() }) "" else cs.joinToString(",") }
 
+    /**
+     * P-168 (GK-033): the KDoc of a function or method whose Go result is a tuple with an error (`(T, error)`, `(T1, T2, error)`) starts with that Go result list: the
+     * error is thrown as `GoError`, and the stub's Kotlin result does not show it. The Go doc follows, after a blank line.
+     */
+    private fun kdocText(doc: String, results: List<BindParam>, error: Boolean): String {
+        if (!error || results.size < 2) return doc
+        val go = "Go: (" + results.joinToString(", ") { goText(it.type) } + "); a non-nil error is thrown as GoError"
+        return if (doc.isBlank()) go else "$go\n\n$doc"
+    }
+
+    /** The Go spelling of [t] for a doc comment: a type of another package is qualified by its package name, `[]byte` and `any` are written as Go writes them. */
+    private fun goText(t: TypeRef): String = when (t.kind) {
+        "basic" -> if (t.name == "uint8") "byte" else t.name
+        "named" -> {
+            val qualifier = if (t.pkg.isEmpty() || t.pkg == pkg.path) "" else t.pkgName.ifEmpty { t.pkg.substringAfterLast('/') } + "."
+            qualifier + t.name + if (t.args.isEmpty()) "" else t.args.joinToString(", ", "[", "]") { goText(it) }
+        }
+        "pointer" -> "*" + goText(t.elem!!)
+        "slice" -> "[]" + goText(t.elem!!)
+        "array" -> "[${t.len}]" + goText(t.elem!!)
+        "map" -> "map[${goText(t.key!!)}]" + goText(t.elem!!)
+        "chan" -> (if (t.dir == "recv") "<-chan " else if (t.dir == "send") "chan<- " else "chan ") + goText(t.elem!!)
+        "interface" -> if (t.methods.isEmpty() && t.embeds.isEmpty() && t.unions.isEmpty()) "any" else "interface{...}"
+        "struct" -> "struct{...}"
+        "func" -> "func(...)"
+        else -> t.name.ifEmpty { t.kind }
+    }
+
     private fun function(f: BindFunc): String {
         return try {
             // P-26 (Q157): a type parameter with a core type (`S ~[]E`) is the slice / map itself in Kotlin (`List<E>`); it has no Kotlin type parameter, `typeParams` of `@GoName` says how Go writes it
@@ -409,7 +463,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             val tokens = typeTokens(f.typeParams, f.params.map { it.type } + f.results.map { it.type }, cores)
             val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
             val sb = StringBuilder()
-            kdoc(f.doc, "", sb)
+            kdoc(kdocText(f.doc, f.results, sig.error), "", sb)
             sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens)).append('\n')
             sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (sig.error) {

@@ -14,7 +14,7 @@ package gokotlin
  * - [name]: the Go name (`ServeHTTP`; the Kotlin name is `serveHTTP`). Empty for the synthesised members (`recv = "copy"`).
  * - [pkg]: the import path of the Go package (`net/http`).
  * - [recv]: how a method is called: `"value"` (the receiver is a `T`), `"pointer"` (a `*T`), `"interface"` (a method of a Go interface), `"zero"` (the
- *   constructor of a struct class: the zero value `T{}`), `"copy"` (the `copy()` of a struct class: a Go struct copy), `"call"` (the `invoke` of a named function type: calling
+ *   constructor of a struct class: the zero value `T{}`), `"make"` / `"empty"` (the constructor of a defined map / slice type: `make(T)` / `T{}`, P-158), `"copy"` (the `copy()` of a struct class: a Go struct copy), `"call"` (the `invoke` of a named function type: calling
  *   the func value), `""` for a function, a field, a variable or a constant. A promoted method of an embedded field has [via] set.
  * - [error]: the Go function's last result is an `error`, which the stub turns into a thrown `GoError` (the Kotlin result type is what comes before it).
  * - [asResult]: this is the `fResult` twin of a function whose last result is an `error`: it returns a `Result` instead of throwing.

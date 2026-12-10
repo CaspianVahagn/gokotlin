@@ -1,3 +1,2 @@
-go_iface_open_unsupported.kt:11:1: error: unsupported: class Label gets String of the Go interface fmt.Stringer only from a superclass (member `string` is inherited): declare it in Label itself
-go_iface_open_unsupported.kt:19:14: error: unsupported: member write overrides a member of a Kotlin supertype and the Go method Write, which needs a wrapper of the Go signature: the Go name Write cannot have both signatures (P-46: let the supertype implement the Go interface)
-go_iface_open_unsupported.kt:23:1: error: unsupported: class Both implements the Go interfaces hash.Hash and io/fs.FileInfo, whose methods Size have different signatures: one Go method cannot satisfy both (P-46)
+go_iface_open_unsupported.kt:9:1: error: unsupported: class Label gets String of the Go interface fmt.Stringer only from a superclass (member `string` is inherited): declare it in Label itself
+go_iface_open_unsupported.kt:17:14: error: unsupported: member write overrides a member of a Kotlin supertype and the Go method Write, which needs a wrapper of the Go signature: the Go name Write cannot have both signatures (P-46: let the supertype implement the Go interface)

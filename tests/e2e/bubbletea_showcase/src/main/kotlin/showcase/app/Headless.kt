@@ -90,6 +90,6 @@ fun runHeadless() {
     // the real loop, with scripted input and a buffer as output: no terminal
     val loop = counterApp(Palette(false))
     val out = Builder()
-    val final = newProgram(loop, withInput(newReader("++-+q")), withOutput(out), withWindowSize(40, 10)).run()
+    val final = newProgram(loop, withInput(newReader("++-+q"))!!, withOutput(out)!!, withWindowSize(40, 10)!!).run()
     check((final as TuiModel).plain() == "count: 2", "the loop counted 2 keys of '++-+q' and quit")
 }

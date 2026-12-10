@@ -840,4 +840,93 @@ class CliTest {
         assertTrue(Files.isRegularFile(project.resolve("gen/hello/util/UtilTest_test.go")), "next to the code of package hello.util")
         assertTrue(r.program.contains("--- PASS: TestInUtilTest_twice"), r.program)
     }
+
+    @Test
+    fun `a test declaration used from another package is an error at each use, the tests of one package share their helpers (P-159, GK-029)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Util.kt"), "package hello.util\n\nfun twice(n: Int): Int = n * 2\n")
+        Files.createDirectories(project.resolve("src/test/kotlin/hello/util"))
+        Files.writeString(project.resolve("src/test/kotlin/hello/util/Fixtures.kt"), """
+            |package hello.util
+            |
+            |const val TEST_IMAGE = "alpine:3"
+            |
+            |fun fixtureTwice(n: Int): Int = twice(n)
+            |
+            |class Fixture(val n: Int) { fun doubled() = twice(n) }
+            |
+            |enum class Mode { FAST, SLOW }
+            |""".trimMargin())
+        Files.writeString(project.resolve("src/test/kotlin/hello/util/UtilTest.kt"), """
+            |package hello.util
+            |
+            |import kotlin.test.*
+            |
+            |class UtilTest {
+            |    @Test fun helpers() {
+            |        assertEquals("alpine:3", TEST_IMAGE)
+            |        assertEquals(6, fixtureTwice(3))
+            |        assertEquals(8, Fixture(4).doubled())
+            |        assertEquals(Mode.FAST, Mode.valueOf("FAST"))
+            |    }
+            |}
+            |""".trimMargin())
+        // the tests of package hello.util use the helpers of its other test file: fine
+        val same = goktTest(project, "--", "-v")
+        assertEquals(0, same.code, same.err + same.program)
+        assertTrue(same.program.contains("--- PASS: TestUtilTest_helpers"), same.program)
+
+        writeKotlinTest(project, """
+            import hello.util.TEST_IMAGE
+            import hello.util.Fixture
+            import hello.util.fixtureTwice
+
+            class MainTest {
+                @Test fun crossPackage() {
+                    assertEquals("alpine:3", TEST_IMAGE)
+                    assertEquals(6, fixtureTwice(3))
+                    val f: Fixture = Fixture(4)
+                    assertEquals(8, f.doubled())
+                    assertEquals(hello.util.Mode.FAST, hello.util.Mode.SLOW)
+                    val all = listOf<Fixture>()
+                    assertTrue(all.isEmpty())
+                }
+            }
+        """)
+        val cross = goktTest(project)
+        assertEquals(1, cross.code, cross.err + cross.program)
+        val err = cross.err
+        val msg = "is declared in the tests of hello.util; test declarations are not visible to other packages (Go _test.go)"
+        assertTrue(Regex("""src/test/kotlin/hello/MainTest\.kt:11:\d+: error: 'TEST_IMAGE' $msg""".replace("(", "\\(").replace(")", "\\)")).containsMatchIn(err), err)
+        for ((line, name) in listOf(12 to "'fixtureTwice'", 13 to "'Fixture'", 14 to "'Fixture.doubled'", 15 to "'Mode.FAST'", 15 to "'Mode.SLOW'", 16 to "'Fixture'")) {
+            assertTrue(err.contains(Regex("""MainTest\.kt:$line:\d+: error: $name """)), "line $line, $name: $err")
+        }
+        assertFalse(err.contains("UtilTest.kt"), "uses inside hello.util are fine: $err")
+        assertFalse(Files.exists(project.resolve("gen/cmd/hello/MainTest_test.go")), "nothing is generated")
+    }
+
+    // ---- P-167 (GK-032): `gokt run` exits with the status of the program ----
+
+    @Test
+    fun `gokt run exits with the status of the program and prints no exit status line (P-167, GK-032)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Main.kt"), "package hello\n\nimport go.os.*\n\nfun main() {\n    println(\"before the exit\")\n    exit(3)\n}\n")
+        val program = ByteArrayOutputStream()
+        val err = Captured()
+        assertEquals(3, Cli.execute(listOf("run"), project, err.stream, err.stream, program), err.toString())
+        assertEquals("before the exit\n", program.toString())
+        assertFalse(err.toString().contains("exit status"), err.toString())
+    }
+
+    @Test
+    fun `a new compiler version is a new build - the same toolchain is a skip, another one rebuilds gen (P-04, GK-032)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        val first = Gokt.build(project, Captured().stream, bindDir, toolchain = "gokt 0.4.0")
+        assertEquals(0, first.exitCode)
+        assertTrue(Gokt.build(project, Captured().stream, bindDir, toolchain = "gokt 0.4.0").skipped, "the same toolchain is a skip")
+        val log = Captured()
+        val next = Gokt.build(project, log.stream, bindDir, toolchain = "gokt 0.5.0")
+        assertEquals(0, next.exitCode, log.toString())
+        assertFalse(next.skipped, "a new compiler rebuilds gen/: $log")
+    }
 }

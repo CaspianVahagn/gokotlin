@@ -19,6 +19,8 @@ class InitCleanTest {
         assertTrue(readText(join(dir, "build.gradle.kts")).contains("version \"v1.2.3\""))
         assertTrue(readText(join(dir, "settings.gradle.kts")).contains("rootProject.name = \"demo\""))
         assertTrue(readText(join(dir, "gokt.yaml")).contains("source: src/main/kotlin"))
+        // P-168 (GK-037): `program:` and `dependencies:` are in the template, commented out with an example
+        assertTrue(readText(join(dir, "gokt.yaml")).let { it.contains("# program: genki") && it.contains("# dependencies:") && it.contains("#   - path: ../lib") })
         assertTrue(isFile(join(dir, "src", "main", "kotlin", "Main.kt")))
         assertTrue(isFile(join(dir, "gradle", "wrapper", "gradle-wrapper.jar")))
         assertTrue(isFile(join(dir, ".run", "goktRun.run.xml")))

@@ -8,6 +8,18 @@ import gokotlin.internal.GoIntrinsic
 // that the loop makes for each pair (no allocation). Like the List transforms, the result is a new map and the loops are inline.
 // The order of the entries of a Go map is random (D14).
 
+/** A new mutable map with the entries of this one (P-161, GK-020). An inline loop, not `maps.Clone`: a nil map clones to nil, and a copy must be a usable map. */
+public inline fun <K, V> Map<K, V>.toMutableMap(): MutableMap<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        result[key] = value
+    }
+    return result
+}
+
+/** A new map with the entries of this one (a copy, as in Kotlin; P-161, GK-020). */
+public inline fun <K, V> Map<K, V>.toMap(): Map<K, V> = toMutableMap()
+
 /** The `Map.Entry` of a key and a value: a Go struct value, made by the loops below only. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Entry[\$T0, \$T1]{Key: \$0, Value: \$1}")
 public fun <K, V> mapEntry(key: K, value: V): Map.Entry<K, V>

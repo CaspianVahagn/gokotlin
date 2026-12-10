@@ -39,6 +39,10 @@ class InitTest {
         assertEquals("module example.com/hello\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n", goMod)
         val config = ProjectConfig.parse(Files.readString(a.resolve("gokt.yaml")))
         assertEquals("src/main/kotlin", config.source); assertEquals(true, config.bindTransitive); assertEquals(emptyList<String>(), config.bindExtra)
+        // P-168 (GK-037): `program:` and `dependencies:` are in the template, commented out with an example (the file still parses with the defaults)
+        val yaml = Files.readString(a.resolve("gokt.yaml"))
+        assertTrue(yaml.contains("# program: genki") && yaml.contains("# dependencies:") && yaml.contains("#   - path: ../lib"), yaml)
+        assertEquals(null, config.program); assertEquals(emptyList<ProjectConfig.Dependency>(), config.dependencies)
         assertTrue(Files.readString(a.resolve(".gitignore")).lines().containsAll(listOf("gen/", "build/", ".gradle/")))
 
         // a second run in the same directory fails and changes nothing; --force overwrites

@@ -15,7 +15,7 @@ fun main() {
 
     val (ctx, cancel) = withCancel(background())
     println("before: ${ctx!!.err()?.message}")
-    cancel()
+    cancel!!()
     println("after: ${ctx!!.err()?.message}")
 
     // Q418: iter.Seq[[]byte] and iter.Seq[reflect.Value] (a struct by value) are Sequences of converted elements

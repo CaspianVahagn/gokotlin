@@ -47,6 +47,19 @@ class DriverTest {
     }
 
     @Test
+    fun `on a name clash the type keeps its name and the warning names the function, who holds the name and GoName (P-163)`(@TempDir dir: Path) {
+        val (r, out) = compileText(dir, "c.kt", "fun pipeline(n: Int): Pipeline = Pipeline(n)\n\nclass Pipeline(val n: Int)\n\nfun config() = config + 1\n\nval config = 1\n\n@gokotlin.GoName(\"MakeSink\") fun sink() = Sink()\n\nclass Sink\n\nfun main() {\n    println(pipeline(config()).n)\n    println(sink())\n}\n")
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        val rule = "(on a clash a type keeps its name, then a property, then a function); choose its Go name with @GoName(\"...\")"
+        assertEquals(listOf(
+            "src/c.kt:1:1: warning: function `pipeline` is `Pipeline_2` in Go: `Pipeline` is taken by class `Pipeline` $rule",
+            "src/c.kt:5:1: warning: function `config` is `Config_2` in Go: `Config` is taken by property `config` $rule",
+        ), r.diagnostics.filter { "warning" in it }, r.diagnostics.toString())
+        val go = Files.readString(out.resolve("c.go"))
+        assertTrue("type Pipeline struct" in go && "func Pipeline_2(n int) *Pipeline" in go && "var Config = 1" in go && "func MakeSink() *Sink" in go && "type Sink struct" in go, go)
+    }
+
+    @Test
     fun `frontend errors give exit code 1`(@TempDir dir: Path) {
         val (r, _) = compileText(dir, "e.kt", "fun main() { val x: Int = \"s\" }\n")
         assertEquals(1, r.exitCode)

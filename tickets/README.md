@@ -282,7 +282,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-143 | Collection fusion gaps: user `inline` functions / getters / chains over the caller's lambdas, `withIndex`, lambdas with statements, readable fused output, `= xs.forEach { }` expression body, guide page on what fuses (Q488, Q490, Q491) | P-142 | major |
 | [x] | P-144 | Top-level property initializers with inline collection calls compile (and fuse), found by P-143 (Q492) | P-143 | scout |
 | [x] | P-145 | gokotlin-to-gokotlin library dependency that keeps the Kotlin surface (receiver lambdas, defaults, sealed, inline); ADR-0045 (GK-001) | — | scout |
-| [ ] | P-146 | `Array` slice operations: `drop`, `take`, `dropLast`, `takeLast`, `slice` (GK-003, Q53) | — | drone |
+| [x] | P-146 | `Array` slice operations: `drop`, `take`, `dropLast`, `takeLast`, `slice` (GK-003, Q53) | — | drone |
 | [x] | P-147 | Fused results stay bare slices when passed to constructors, stored in fields or held as `List?` (GK-006) | — | scout |
 | [x] | P-148 | `gokotlin.*` annotations: imports in the agents reference, import hint in the unresolved-reference diagnostic (GK-004) | — | drone |
 | [x] | P-149 | Program directory name: `program` key in `gokt.yaml` (GK-007) | — | drone |
@@ -290,6 +290,24 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-151 | **High priority.** Stdlib gaps from genki: `String.toByteArray()`, `String(bytes)`, `List<Byte>.decodeToString()` without double copy, `MutableList.sort*`, `assertNotNull` contract (GK-009, GK-012, GK-013) | — | drone |
 | [x] | P-152 | **High priority.** Docs: `go { }` needs no import, `ptr` for Go out-params, `unmarshal` writes `val`s, `GoError.message` (GK-010, GK-011, GK-014, GK-015) | — | drone |
 | [x] | P-153 | **High priority.** Go struct embedding from Kotlin: `@GoEmbedded` property, ADR in the ticket (GK-016) | — | scout |
+| [x] | P-154 | Stubs: a named Go func type (`tea.Cmd`) is `Cmd?` like an anonymous func value, so `Cmd?` overrides of `tea.Model` are valid Kotlin (IDE error in genki) | — | drone |
+| [x] | P-155 | **High priority.** The compiler accepts overrides with a wider return type (`String?` for `String`): enable Kotlin's override type checks (ADR-0001) | P-154 | scout |
+| [x] | P-156 | **High priority.** Inline reified member of a generic class: substitute the class type parameters (no Go `any`) (GK-035) | — | scout |
+| [x] | P-157 | **High priority.** Reified `as T` / `as? T` lower like non-generic casts; identity cast is a no-op (GK-023) | — | scout |
+| [x] | P-158 | **High priority.** Named Go map / slice types constructible: `Header()` -> `make(http.Header)` (GK-019) | — | scout |
+| [x] | P-159 | **High priority.** Diagnostic for a test-source declaration referenced from another package (GK-029) | — | scout |
+| [ ] | P-160 | Non-null Go interface results: `(T, error)` and a `bind.nonNull` list in `gokt.yaml`; ADR (GK-025) | P-154 | scout |
+| [x] | P-161 | Stdlib gaps: `toMutableMap`, `toMap`, `String.dropLast`, `Array.joinToString` (GK-020) | — | drone |
+| [ ] | P-162 | `go.*` vs `gokotlin.*` name collisions: one `Int.seconds`, `background()`, qualified ambiguity diagnostics (GK-021, GK-030) | P-160 | scout |
+| [x] | P-163 | Type/function name clash in Go: the function yields, the type keeps its name; ADR (GK-031, GK-005) | — | scout |
+| [x] | P-164 | Nullable vararg spread into a Go variadic (GK-026) | P-154 | drone |
+| [x] | P-165 | Diagnostic for `import go.crypto.sha256` (package as a qualifier) (GK-028) | — | drone |
+| [ ] | P-166 | Bind Go `[]byte` as `ByteArray`; ADR-0009 amendment (GK-036) | P-154, P-160 | scout |
+| [x] | P-167 | `gokt run` exits with the program's code; compiler version in the build cache key (GK-032) | — | drone |
+| [x] | P-168 | `gokt init` template lists `dependencies:` / `program:`; stub KDoc for thrown errors of multi-result Go calls (GK-037, GK-033) | — | drone |
+| [ ] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
+| [ ] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
+| [ ] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | drone |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
@@ -297,3 +315,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | DOC-01 | Docs site scaffold: Astro + Starlight + Neo Grotesque (coast), static build into `documentation-static/`, gh-pages publish script, README link | — | drone |
 | [x] | DOC-02 | Docs content: getting started, language guide with verified examples (trailing lambdas, scope functions, ...), Go interop, agent reference | DOC-01 | scout |
 | [x] | DOC-03 | Docs content: design decisions, the "why" behind the dialect from open questions, ADRs and D1-D22 | DOC-01 | scout |
+| [ ] | DOC-04 | Docs: gokotlin library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |

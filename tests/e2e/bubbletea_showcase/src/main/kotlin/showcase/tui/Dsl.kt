@@ -25,7 +25,7 @@ fun quitCmd(): Cmd? = { quit()!! }
 fun noCmd(): Cmd? = null
 
 /** A command that delivers [msg] after [d]: `after(Millisecond * 100) { StepMsg(1) }`. */
-fun after(d: Duration, msg: () -> Any): Cmd = tick(d) { t -> msg() }
+fun after(d: Duration, msg: () -> Any): Cmd = tick(d) { t -> msg() }!!
 
 /** Runs [model] on the terminal. */
 fun runTui(model: TuiModel) {

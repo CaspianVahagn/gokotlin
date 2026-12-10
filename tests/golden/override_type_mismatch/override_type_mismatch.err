@@ -1,0 +1,14 @@
+override_type_mismatch.kt:12:1: error: Class 'C' is not abstract and does not implement abstract member:
+fun a(x: String): Unit
+override_type_mismatch.kt:13:23: error: Return type of 'fun s(): String?' is not a subtype of the return type of the overridden member 'fun s(): String' defined in 'I'.
+override_type_mismatch.kt:14:23: error: Return type of 'fun p(): Pair<Int, String?>' is not a subtype of the return type of the overridden member 'fun p(): Pair<Int, String>' defined in 'I'.
+override_type_mismatch.kt:15:23: error: Return type of 'fun c(): (() -> Int)?' is not a subtype of the return type of the overridden member 'fun c(): () -> Int' defined in 'I'.
+override_type_mismatch.kt:16:5: error: 'a' overrides nothing. Potential signatures for overriding:
+fun a(x: String): Unit
+override_type_mismatch.kt:17:21: error: Type of 'val v: String?' is not a subtype of overridden property 'val v: String' defined in 'I'.
+override_type_mismatch.kt:20:1: error: Class 'D' is not abstract and does not implement abstract members:
+fun s(): String
+fun p(): Pair<Int, String>
+fun c(): () -> Int
+fun a(x: String): Unit
+val v: String

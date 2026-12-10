@@ -1,0 +1,64 @@
+# Handoff 2026-12-10: genki findings wave (P-146 .. P-168)
+
+Read CLAUDE.md first. The tickets are the contract; this file records state, traps and what is next. Nothing is committed: everything
+below is uncommitted work on top of `0afc71d` (Version 0.4.0-alpha). Source of the findings:
+`/home/caspian/development/gokotlin/genki/docs/gokotlin-findings.md` (GK-019 .. GK-038, reproducers and desired Go in each entry).
+
+## State
+
+| Ticket | Status | Notes |
+|---|---|---|
+| P-146 | done | `Array.slice(IntRange)` via `IrToGo` reading a range literal at the call, `rt.SliceRange` / `SliceRangeUntil` |
+| P-154 | done | defined Go func types (`tea.Cmd`) nilable in result / field / param; added `!!` at functional-option calls (see P-160) |
+| P-155 | done | platform FIR checkers (`runCheckers(..., MppCheckerKind.Platform)`) on user files after fir2ir; Wasm noise filtered; ADR-0001 amended; Q503 |
+| P-156 | done | `SpecializeGenericReceivers` in `InlinePhase.kt`: per-call copy of an inline member with class type args substituted |
+| P-157 | done | reified `as T` / `as? T`; identity cast no-op when Go types equal |
+| P-161 | done | `toMap`, `toMutableMap`, `String.dropLast` & co., `Array.joinToString` |
+| P-164 | code in tree, unverified | `PackageStub.variadicElement`: `vararg cmds: Cmd?`; golden `go_nullable_vararg` needs its `.go` |
+| P-165 | code in tree, unverified | `Driver.goPackageImports` rewrites `Packages cannot be imported.`; golden `go_package_import_qualifier` needs its `.err` (actual text: `go_package_import_qualifier.kt:2:18: error: Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>`) |
+| P-167 | code in tree, unverified | `cli/.../Main.kt` `run` builds a binary and returns the child's exit code; new `CliTest` cases not run; cache key already has the toolchain fingerprint (re-verify the genki "up to date after version bump" claim) |
+| P-168 | code in tree, unverified | init templates in `cli/` and `launcher/` resources; stub KDoc for multi-result calls; `launcherSync` failed earlier (cause unknown, may have been the then-broken frontend) |
+| P-158 | done | defined Go map / slice types: stub `@GoName(recv = "make" / "empty") constructor()` (`PackageStub.emptyConstructor`), `GoCalls.constructor` emits `make(T)` / `T{}`; golden `go_named_map_slice`; Q504 (no `Header(map)` conversion) |
+| P-159 | done | `backend/TestBoundary.kt` (run by `Driver` with `packages`): a use of a test-source declaration from another Go package is an error at each use; `CliTest` P-159 case; Q505 |
+| P-163 | done | `GoNaming.resolve` ranks clashing names: type > value > function (ADR-0047); rename warning names the holder and suggests `@GoName`; golden `name_clash_type_function`, `DriverTest`; no existing golden changed |
+| P-160 -> P-162, P-166 | open | stub nullability chain (same `TypeMapper` code); P-160 must also remove P-154's extra `!!` |
+| DOC-04 | open, last | docs site page for gokotlin library dependencies + `reference/agents.md` refresh for the whole wave |
+
+Routing (owner said "use major for complex tasks"): major for P-158, P-159, P-163, P-160, P-166; scout for P-162 and the P-164/165/167/168 wrap-up; scout for DOC-04 (it now verifies Gradle multi-project setups end to end). One heavy agent at a time.
+
+The drone's final checkpoint report on P-164/165/167/168 (which of the steps below ran) is appended under "Drone checkpoint" once it arrives.
+
+Last full `goldenTest` (no agent running): 387 passed, 1 failed (`go_package_import_qualifier`, missing `.err`).
+
+## Next steps for P-164 / P-165 / P-167 / P-168
+
+1. Write `tests/golden/go_package_import_qualifier/go_package_import_qualifier.err` from the real output; no stray `Unresolved reference` lines.
+2. `goldenTest -Pcase=go_nullable_vararg -PupdateGolden`; the `.go` passes the slice as `X(cmds...)`.
+3. `mise exec -- ./gradlew :cli:test` (new exit-code and toolchain tests included).
+4. `./gradlew launcherSync`, then `launcherCheck` (step 1 fails while `gokt/init/templates/gokt.yaml.tmpl` is stale).
+5. `e2eTest` (`bubbletea_showcase` with `vararg cmds: Cmd?`).
+6. `./gradlew build`.
+7. Completion notes, `tickets/tbd` -> `tickets/done` (files are untracked: `git add` then `git mv`, or plain `mv`), `[x]` in `tickets/README.md`.
+
+## Owner decisions taken 2026-12-10 (already in the tickets)
+
+- GK-025 / P-160: `(T, error)` results non-null, plus `gokt.yaml` `bind.nonNull:` list.
+- GK-036 / P-166: bind Go `[]byte` as `ByteArray`.
+- GK-031 / P-163: on a type/function clash the function yields.
+- GK-028 / GK-029 (P-165, P-159): diagnostics only this round.
+
+## Traps
+
+- Several agents in one working tree break each other's Gradle runs (`ClassNotFoundException`, `NoClassDefFoundError`, jars rebuilt
+  mid-test). Run one heavy agent at a time, or snapshot the tree (`rsync` to `/tmp/...`) for long suites.
+- `-PupdateGolden` does not write a diagnostic case's `.err`; write it by hand.
+- Never `-PupdateGolden` without `-Pcase=<name>`.
+- `launcherSync` regenerates the committed `gokt/`; any change to `launcher/` sources or its resources needs it before `launcherCheck`.
+
+## Added later on 2026-12-10
+
+- P-169 (major, one agent together with P-170, after P-168): Gradle workspace with several gokotlin projects; `gokt init --workspace`, `gokt add app|lib` edit the `.kts` files and `go.work`. One `fun main` per project stays.
+- DOC-04 now depends on P-169 and documents the workspace as the main multi-program layout.
+- Later the same day: P-164, P-165, P-167, P-168 verified (build, goldenTest, e2eTest, launcherCheck, `:cli:test` green) and moved to done. Next: major on P-158 -> P-159 -> P-163, then major P-160 -> P-166, scout P-162, scout P-169, scout DOC-04.
+- P-170 (major by owner request, after P-169): `gokt add app|lib|dep` in an existing single project (it stays the Gradle root; new projects next to it). DOC-04 depends on it.
+- P-171 (drone): P-145 boundary gaps found by P-159.

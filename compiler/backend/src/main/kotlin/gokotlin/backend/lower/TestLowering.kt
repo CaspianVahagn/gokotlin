@@ -150,10 +150,15 @@ class TestLowering : GoktLowering {
 
     private fun upper(s: String) = s.replaceFirstChar { it.uppercaseChar() }
 
-    private companion object {
-        val TEST = FqName("kotlin.test.Test")
-        val BEFORE = FqName("kotlin.test.BeforeTest")
-        val AFTER = FqName("kotlin.test.AfterTest")
-        val IGNORE = FqName("kotlin.test.Ignore")
+    companion object {
+        private val TEST = FqName("kotlin.test.Test")
+        private val BEFORE = FqName("kotlin.test.BeforeTest")
+        private val AFTER = FqName("kotlin.test.AfterTest")
+        private val IGNORE = FqName("kotlin.test.Ignore")
+
+        /** True when [file] has a `@Test` function that [TestLowering] turns into a Go test (top level, or a member of a top-level class), before the lowering ran: the file is a `_test.go` file. */
+        fun hasTests(file: IrFile): Boolean = file.declarations.any { d ->
+            (d is IrSimpleFunction && d.hasAnnotation(TEST)) || (d is IrClass && d.declarations.any { m -> m is IrSimpleFunction && !m.isFakeOverride && m.hasAnnotation(TEST) })
+        }
     }
 }

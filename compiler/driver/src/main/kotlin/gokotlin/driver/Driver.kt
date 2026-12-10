@@ -58,6 +58,25 @@ internal fun unboundGoPackages(ds: List<gokotlin.frontend.Diagnostic>, root: Pat
 }
 
 /**
+ * P-165 (GK-028): `import go.crypto.sha256` names a Go package as a qualifier, which gokotlin does not have (a Go package is imported with `.*` or by member). The frontend
+ * says `Packages cannot be imported.` at the import and `Unresolved reference 'sha256'` at each use: the import gets the message with the two forms that work, and the
+ * unresolved uses of the name in the same file are its consequences, so they are dropped.
+ */
+internal fun goPackageImports(ds: List<gokotlin.frontend.Diagnostic>, root: Path?): List<gokotlin.frontend.Diagnostic> {
+    val imports = HashSet<Pair<String?, String>>() // (file, last segment of the Go path)
+    val mapped = ds.map { d ->
+        if (d.severity != Severity.ERROR || d.file == null || d.line <= 0 || !d.message.startsWith("Packages cannot be imported")) return@map d
+        val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return@map d
+        val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return@map d
+        val go = Regex("""^\s*import\s+(go(?:\.[\w`]+)+)\s*$""").find(line)?.groupValues?.get(1) ?: return@map d
+        imports += d.file to go.substringAfterLast('.')
+        d.copy(message = "Go packages are imported with .* or by member: import $go.* or import $go.<member>")
+    }
+    if (imports.isEmpty()) return mapped
+    return mapped.filterNot { d -> d.file != null && imports.any { (file, name) -> file == d.file && d.message.startsWith("Unresolved reference '$name'") } }
+}
+
+/**
  * P-148 (GK-004): `Unresolved reference 'GoTags'.` where `GoTags` is a public top-level declaration of a `gokotlin.*` library package (the annotations of `gokotlin`, the
  * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. Other messages are unchanged.
  */
@@ -80,7 +99,8 @@ object Driver {
      * and a dependency cycle between packages, or a use of the `main` package by another, is a diagnostic (Go has no import cycles and cannot import `main`).
      * [env] is the environment of `gofmt` (null: the one of this process; a warm compiler passes the one of the request, P-49).
      * [testSources] (P-45) are the Kotlin tests: they, and every file with a `@Test` function, are written as `<name>_test.go` (`GoFile.test`), which `go test` compiles with the
-     * package and `go build` leaves out; two sources that would produce the same file name are an error.
+     * package and `go build` leaves out; two sources that would produce the same file name are an error. With [packages], a use of a test declaration from another Go package is an error
+     * (P-159, [gokotlin.backend.TestBoundary]): `go test` would not find it.
      * [exportCheck] (P-37, ADR-0030 #3): the program is a library whose exported Go names are a promise; an exported overload or an exported name that the compiler had to number
      * (`Show_Int`, `Counter_2`) is an error with `@GoName` as the fix. Off for a normal build (the mangling stays, no error).
      * [marksDir] (P-43): where [MARKS_FILE] is written when the packages have `internal` or `protected` exports (`gen/` of the project; default [outDir]).
@@ -115,7 +135,7 @@ object Driver {
     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
-        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.map { unresolvedLibraryName(it) }
+        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.let { goPackageImports(it, root) }.map { unresolvedLibraryName(it) }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }
@@ -136,6 +156,11 @@ object Driver {
         // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project
         if (libraryFiles.isNotEmpty()) {
             gokotlin.backend.LibraryBoundary.check(fe.userFiles, libraryFiles.mapKeys { it.key.toString() }, diagnostics)
+            if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
+        }
+        // P-159 (GK-029): a test source is a `_test.go` file, which no other Go package sees; a use from another package is an error here, not in `go test`
+        if (packages != null) {
+            gokotlin.backend.TestBoundary.check(fe.userFiles, testNames, { f -> packages(f.packageFqName.asString()).importPath }, diagnostics)
             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
         }
         Phases.run(fe.irModule, ctx)

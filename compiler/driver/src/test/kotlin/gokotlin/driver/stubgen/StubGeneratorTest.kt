@@ -316,8 +316,67 @@ class StubGeneratorTest {
         val ctx = named("Context", "gin")
         val text = one("context", types = namedType("CancelFunc", func()) + "," + namedType("HandlerFunc", func(params = p("c", ptr(ctx)))) + "," + struct("Context"),
             funcs = fn("Handle", params = p("h", named("HandlerFunc", "context"))))
-        assertHas(text, "public typealias CancelFunc = @gokotlin.GoNamedType(name = \"CancelFunc\", pkg = \"context\") () -> Unit", "public typealias HandlerFunc = @gokotlin.GoNamedType(name = \"HandlerFunc\", pkg = \"context\") (go.gin.Context) -> Unit", "fun handle(h: HandlerFunc)")
+        assertHas(text, "public typealias CancelFunc = @gokotlin.GoNamedType(name = \"CancelFunc\", pkg = \"context\") () -> Unit", "public typealias HandlerFunc = @gokotlin.GoNamedType(name = \"HandlerFunc\", pkg = \"context\") (go.gin.Context) -> Unit", "fun handle(h: HandlerFunc?)")
         assertLacks(text, "class CancelFunc", "class HandlerFunc")
+    }
+
+    @Test fun `P-154 a defined func type is nullable in a result, a field, a parameter and an interface method, not in an element`() {
+        val cmd = named("Cmd", "tea")
+        val model = named("Model", "tea")
+        val text = one("tea",
+            types = namedType("Cmd", func(results = p("", any))) + "," +
+                iface("Model", methods = method("Init", results = p("", cmd)) + "," + method("Update", params = p("msg", any), results = p("", model) + "," + p("", cmd))) + "," +
+                struct("Program", fields = field("Start", cmd)),
+            funcs = fn("Batch", params = p("cmds", slice(cmd)), variadic = true, results = p("", cmd)) + "," +
+                fn("Many", results = p("", slice(cmd))) + "," + fn("Run", params = p("c", cmd)),
+        )
+        assertHas(text,
+            "public external interface Model", "fun init(): Cmd?", "fun update(msg: Any?): Pair<Model?, Cmd?>",
+            "public var start: Cmd?", "fun batch(vararg cmds: Cmd?): Cmd?", "fun many(): List<Cmd>", "fun run(c: Cmd?)",
+        )
+        assertLacks(text, "fun batch(vararg cmds: Cmd):", "fun many(): List<Cmd?>", "fun init(): Cmd\n", "fun update(msg: Any?): Pair<Model?, Cmd>")
+    }
+
+    @Test fun `P-164 a variadic of a func, interface or pointer element takes nil, a variadic of a value and a list element do not`() {
+        val cmd = named("Cmd", "tea")
+        val node = named("Node", "tea")
+        val text = one("tea",
+            types = namedType("Cmd", func(results = p("", any))) + "," + struct("Node", fields = field("N", int)) + "," +
+                iface("Sink", methods = method("Write", params = p("b", slice(int)), results = p("", int))),
+            funcs = fn("Batch", params = p("cmds", slice(cmd)), variadic = true, results = p("", cmd)) + "," +
+                fn("Nodes", params = p("ns", slice(ptr(node))), variadic = true) + "," +
+                fn("Literal", params = p("fs", slice(func(results = p("", any)))), variadic = true) + "," +
+                fn("Sinks", params = p("ss", slice(named("Sink", "tea"))), variadic = true) + "," +
+                fn("Ints", params = p("xs", slice(int)), variadic = true) + "," +
+                fn("Lists", params = p("xss", slice(slice(int))), variadic = true) + "," +
+                fn("Pointers", params = p("ps", slice(ptr(node)))),
+        )
+        assertHas(text,
+            "fun batch(vararg cmds: Cmd?): Cmd?", "fun nodes(vararg ns: Node?)", "fun literal(vararg fs: (() -> Any?)?)",
+            "fun sinks(vararg ss: Sink?)", "fun ints(vararg xs: Int)", "fun lists(vararg xss: List<Int>)", "fun pointers(ps: List<Node>)",
+        )
+        assertLacks(text, "fun ints(vararg xs: Int?)", "fun lists(vararg xss: List<Int?>)", "fun pointers(ps: List<Node?>)")
+    }
+
+    @Test fun `P-168 a function whose Go result is a tuple with an error says so in its KDoc, a single error does not (GK-033)`() {
+        val text = one("net",
+            funcs = fn("Read", results = p("", int) + "," + p("", slice(basic("uint8"))) + "," + p("", error)) + "," +
+                fn("Next", results = p("", int) + "," + p("", error), doc = "Next reads the next value.") + "," +
+                fn("Close", results = p("", error)),
+        )
+        assertHas(text,
+            " * Go: (int, []byte, error); a non-nil error is thrown as GoError",
+            " * Go: (int, error); a non-nil error is thrown as GoError\n *\n * Next reads the next value.",
+        )
+        assertLacks(text, "Go: (error)")
+    }
+
+    @Test fun `P-154 an alias of a defined func type is nullable like its target`() {
+        val cmd = named("Cmd", "tea")
+        val alias = named("Alias", "tea")
+        val text = one("tea", types = namedType("Cmd", func(results = p("", any))) + "," + """{"name":"Alias","kind":"alias","underlying":$cmd}""",
+            funcs = fn("Make", results = p("", alias)))
+        assertHas(text, "public typealias Alias = Cmd", "fun make(): Alias?")
     }
 
     @Test fun `a named function type with methods, with an error result or with a struct parameter stays a class that can be called`() {
@@ -338,6 +397,24 @@ class StubGeneratorTest {
         assertHas(text, "public typealias Names = @gokotlin.GoNamedType(name = \"Names\", pkg = \"gin\") List<String>")
         // a slice of bytes needs a conversion: not an alias
         assertHas(text, "public external class Raw")
+    }
+
+    @Test fun `a defined map type with methods is made by make, a defined slice type by an empty literal (P-158)`() {
+        val text = one("net/http", types = namedType("Header", map(string, slice(string)), methods = method("Set", params = p("k", string) + "," + p("v", string))) + "," +
+            namedType("Names", slice(string), methods = method("Len", results = p("", int))) + "," +
+            namedType("Handler", func(params = p("n", int)), methods = method("Serve", params = p("n", int))) + "," +
+            namedType("Mode", basic("uint32"), methods = method("String", results = p("", string))) + "," + struct("Server"))
+        assertHas(text,
+            "@gokotlin.GoName(name = \"Header\", pkg = \"net/http\", recv = \"value\")\npublic external class Header {\n" +
+                "    /** An empty Header that can be written to: Go's `make(Header)` (the zero value of a map type is nil, which panics on a write). */\n" +
+                "    @gokotlin.GoName(recv = \"make\")\n    public constructor()\n",
+            "@gokotlin.GoName(name = \"Names\", pkg = \"net/http\", recv = \"value\")\npublic external class Names {\n" +
+                "    /** An empty Names: Go's `Names{}`. */\n    @gokotlin.GoName(recv = \"empty\")\n    public constructor()\n",
+        )
+        // only the map and slice types: a func, an integer type and a struct keep their own constructors
+        assertEquals(2, Regex("""recv = "make"|recv = "empty"""").findAll(text).count(), text)
+        // an aliasable map type (no methods Kotlin calls) is the Kotlin Map and gets nothing
+        assertLacks(one("gin", types = namedType("H", map(string, any))), "recv = \"make\"")
     }
 
     @Test fun `a type with Close returning an error gets a use extension, another Close does not (Q145)`() {

@@ -71,7 +71,7 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	}
 //line src/main/kotlin/tui/Theme.kt:64:9
 	s := huh.ThemeBase(dk)
-	pick := lipgloss.LightDark(dk)
+	pick := rt.NotNil(lipgloss.LightDark(dk))
 	iris := pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
 	love := pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
 	pine := pick(rt.NotNil(lipgloss.Color("#286983")), rt.NotNil(lipgloss.Color("#31748f")))

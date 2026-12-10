@@ -494,6 +494,48 @@ public inline fun DoubleArray.take(n: Int): List<Double> = asList().take(n)
 public inline fun DoubleArray.dropLast(n: Int): List<Double> = asList().take(size - n)
 public inline fun DoubleArray.takeLast(n: Int): List<Double> = asList().drop(size - n)
 
+// `joinToString` (P-161, GK-020): the `List` forms over `asList()` (the same memory), so the text of an array is the text of its list.
+public inline fun <T> Array<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun <T> Array<T>.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (T) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun BooleanArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun BooleanArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Boolean) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun CharArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun CharArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Char) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun ByteArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun ByteArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Byte) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun ShortArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun ShortArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Short) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun IntArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun IntArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Int) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun LongArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun LongArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Long) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun FloatArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun FloatArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Float) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+public inline fun DoubleArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = ""): String = asList().joinToString(separator, prefix, postfix)
+public inline fun DoubleArray.joinToString(separator: String = ", ", prefix: String = "", postfix: String = "", transform: (Double) -> String): String = asList().joinToString(separator, prefix, postfix, transform)
+
+// `slice(indices)` takes a range that is written at the call (`a.slice(1..2)`, `a.slice(0 until n)`, `a.slice(1..<n)`): the backend reads the two bounds
+// (a range is no value) and calls `rt.SliceRange` / `rt.SliceRangeUntil`, a new list; an empty range gives an empty list, a bound outside the array a
+// Go slice-bounds panic (Kotlin: an exception). A range in a variable (`a.slice(r)`) is a diagnostic (P-146, Q493).
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun <T> Array<T>.slice(indices: kotlin.ranges.IntRange): List<T>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun BooleanArray.slice(indices: kotlin.ranges.IntRange): List<Boolean>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun CharArray.slice(indices: kotlin.ranges.IntRange): List<Char>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun ByteArray.slice(indices: kotlin.ranges.IntRange): List<Byte>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun ShortArray.slice(indices: kotlin.ranges.IntRange): List<Short>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun IntArray.slice(indices: kotlin.ranges.IntRange): List<Int>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun LongArray.slice(indices: kotlin.ranges.IntRange): List<Long>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun FloatArray.slice(indices: kotlin.ranges.IntRange): List<Float>
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
+public fun DoubleArray.slice(indices: kotlin.ranges.IntRange): List<Double>
+
 // Bytes and strings (S5-07): a Go `[]byte` of a binding stub is a `List<Byte>`, which is the same Go slice as a `ByteArray` (a `[]int8`, D3).
 
 /** The UTF-8 bytes of the string (a copy). */

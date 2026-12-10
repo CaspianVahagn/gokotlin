@@ -146,3 +146,28 @@ func TestSortDescendingInPlace(t *testing.T) {
 		t.Errorf("SortDescendingFunc = %v, want NaN 3 1", fs)
 	}
 }
+
+func TestSliceRange(t *testing.T) {
+	a := []int{10, 20, 30, 40}
+	tests := []struct {
+		name string
+		got  []int
+		want []int
+	}{
+		{"inclusive", SliceRange(a, 1, 2), []int{20, 30}},
+		{"until", SliceRangeUntil(a, 0, 4), []int{10, 20, 30, 40}},
+		{"empty inclusive", SliceRange(a, 2, 1), []int{}},
+		{"empty until", SliceRangeUntil(a, 3, 3), []int{}},
+		{"empty out of bounds", SliceRange(a, 9, 1), []int{}},
+	}
+	for _, tc := range tests {
+		if tc.got == nil || !slices.Equal(tc.got, tc.want) {
+			t.Errorf("%s = %v, want %v", tc.name, tc.got, tc.want)
+		}
+	}
+	got := SliceRange(a, 0, 1)
+	got[0] = 99
+	if a[0] != 10 {
+		t.Errorf("SliceRange shares memory with the array: %v", a)
+	}
+}

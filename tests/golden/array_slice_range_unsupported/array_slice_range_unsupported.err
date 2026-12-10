@@ -1,0 +1,2 @@
+array_slice_range_unsupported.kt:4:5: error: unsupported: type kotlin.ranges.IntRange
+array_slice_range_unsupported.kt:5:15: error: unsupported: slice() of a range that is not written `a..b`, `a until b` or `a..<b` at the call (a range is not a value; write the bounds, or use `drop` / `take`)

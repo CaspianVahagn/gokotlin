@@ -27,7 +27,7 @@ object Gokt {
         cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, debug: Boolean = false,
         noCache: Boolean = false, bindTransitive: Boolean? = null,
         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
-        goVersion: (() -> String)? = null, tags: List<String>? = null,
+        goVersion: (() -> String)? = null, tags: List<String>? = null, toolchain: String? = null,
     ): BuildOutcome {
         val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
@@ -35,7 +35,7 @@ object Gokt {
         val gen = layout.root.resolve("gen")
         val transitive = resolveBindTransitive(bindTransitive, layout.config) { env[it] }
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, layout) }
-        val before = try { BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck, tags = goTags) } catch (e: java.io.IOException) { null }
+        val before = try { BuildDigest.compute(layout, debug, transitive, toolchain = toolchain ?: BuildDigest.toolchainFingerprint(), env = env, tests = tests, exportCheck = exportCheck, tags = goTags) } catch (e: java.io.IOException) { null }
         if (!noCache && before != null && BuildDigest.upToDate(work, before, gen)) {
             err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
             return BuildOutcome(0, layout, skipped = true)
@@ -52,7 +52,7 @@ object Gokt {
         }
         // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
         runCatching {
-            val after = BuildDigest.compute(layout, debug, transitive, env = env, tests = tests, exportCheck = exportCheck, tags = goTags)
+            val after = BuildDigest.compute(layout, debug, transitive, toolchain = toolchain ?: BuildDigest.toolchainFingerprint(), env = env, tests = tests, exportCheck = exportCheck, tags = goTags)
             if (before != null && after.parts["sources"] == before.parts["sources"]) BuildDigest.store(work, after, gen)
         }
         return BuildOutcome(0, layout)
@@ -119,20 +119,31 @@ object Gokt {
         } catch (e: java.io.IOException) { /* the command that follows reports a missing go */ }
     }
 
-    /** `go run ./gen/cmd/<main> args`, stdio inherited (the program's stdout goes to [stdout] when given); returns the exit code of the program. */
+    /**
+     * `gokt run args`: the program is built with `go build` (the tags of the project) to `build/gokt/run/<main>` and started with stdio inherited (its stdout goes to
+     * [stdout] when given); returns the exit code of the program. P-167 (GK-032): the program is started directly, not by `go run`, which prints `exit status N` and
+     * exits 1, so `gokt run` exits with the status of the program. 1 is a build that failed (gokt's own failure, before the program starts), 127 is `go` that cannot be started.
+     */
     fun run(layout: ProjectLayout, args: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null, tags: List<String>? = null, env: Map<String, String> = System.getenv()): Int {
         if (!layout.isProgram) { err.println("gokt: nothing to run: no file declares fun main"); return 1 }
         fetchModules(layout, err)
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
-        val pb = ProcessBuilder(listOf("go", "run") + tagArgs(goTags) + listOf(layout.goTarget) + args).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
+        val binary = layout.root.resolve("build/gokt/run").resolve(layout.goTarget.substringAfterLast('/')).toAbsolutePath()
+        java.nio.file.Files.createDirectories(binary.parent)
+        val build = ProcessBuilder(listOf("go", "build", "-o", binary.toString()) + tagArgs(goTags) + listOf(layout.goTarget)).directory(layout.root.toFile())
+            .redirectInput(ProcessBuilder.Redirect.INHERIT).redirectOutput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
+        build.environment().putIfAbsent("GOWORK", "off")
+        build.environment().putIfAbsent("GOFLAGS", "-mod=mod")
+        try {
+            if (build.start().waitFor() != 0) return 1
+        } catch (e: java.io.IOException) { err.println("gokt: cannot run go: ${e.message}. Is Go installed and on PATH?"); return 127 }
+        val pb = ProcessBuilder(listOf(binary.toString()) + args).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
-        pb.environment().putIfAbsent("GOWORK", "off")
-        pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
         return try {
             val p = pb.start()
             if (stdout != null) p.inputStream.copyTo(stdout)
             p.waitFor()
-        } catch (e: java.io.IOException) { err.println("gokt: cannot run go: ${e.message}. Is Go installed and on PATH?"); 127 }
+        } catch (e: java.io.IOException) { err.println("gokt: cannot start $binary: ${e.message}"); 127 }
     }
 
     /**

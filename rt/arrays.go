@@ -63,3 +63,17 @@ func SortDescendingOrdered[T cmp.Ordered](a []T) {
 func SortDescendingFunc[T any](a []T) {
 	slices.SortStableFunc(a, func(x, y T) int { return Compare(y, x) })
 }
+
+// SliceRange is `a.slice(from..last)` of an array: a new slice of the elements from `from` to `last` (both inclusive). An empty range
+// (`from > last`) gives an empty slice whatever the bounds; a bound outside the array is a Go slice-bounds panic (Kotlin: an exception).
+func SliceRange[T any](a []T, from, last int) []T {
+	return SliceRangeUntil(a, from, last+1)
+}
+
+// SliceRangeUntil is `a.slice(from until to)` (`from..<to`): the elements from `from` (inclusive) to `to` (exclusive), see [SliceRange].
+func SliceRangeUntil[T any](a []T, from, to int) []T {
+	if from >= to {
+		return []T{}
+	}
+	return slices.Clone(a[from:to:len(a)])
+}

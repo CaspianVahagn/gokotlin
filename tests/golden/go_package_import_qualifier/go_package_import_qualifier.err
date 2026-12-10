@@ -1,0 +1,1 @@
+go_package_import_qualifier.kt:2:18: error: Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>

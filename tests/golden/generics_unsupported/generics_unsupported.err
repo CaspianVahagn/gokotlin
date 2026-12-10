@@ -1,3 +1,4 @@
+generics_unsupported.kt:11:10: warning: Type 'Fixed' is final, so the value of the type parameter is predetermined.
 generics_unsupported.kt:2:5: error: unsupported: generic member apply of Mapper: a Go method and a Go interface method cannot have type parameters, and a lifted package function cannot dispatch virtually, so a generic member must be a final member of a final class (ADR-0003)
 generics_unsupported.kt:6:14: error: unsupported: generic member pick of Base: a Go method and a Go interface method cannot have type parameters, and a lifted package function cannot dispatch virtually, so a generic member must be a final member of a final class (ADR-0003)
 generics_unsupported.kt:11:6: error: unsupported: bound Fixed of type parameter T: a bound must be an interface or an open class of the user's code, a final class has no Go constraint (ADR-0003)

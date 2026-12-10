@@ -505,8 +505,6 @@ func main() {
 //line array_slice_ops.kt:34:5
 	fmt.Println(rt.ToString(result_15))
 	bytes_ := []int8{1, 2, 3}
-//line array_slice_ops.kt:35:5
-	_ = bytes_
 	doubles := []float64{1.5, 2.5}
 	_t48 := doubles
 //line array_slice_ops.kt:37:21
@@ -533,4 +531,12 @@ func main() {
 	}
 //line array_slice_ops.kt:37:5
 	fmt.Println(rt.ToString(result_16))
+//line array_slice_ops.kt:39:5
+	fmt.Println(rt.ToString(rt.SliceRange(names, 1, 2)))
+	fmt.Println(rt.ToString(rt.SliceRangeUntil(nums, 0, len(nums)-3)))
+	fmt.Println(rt.ToString(rt.SliceRangeUntil(nums, 1, 3)))
+	fmt.Println(rt.ToString(rt.SliceRange(names, 2, 1)))
+	fmt.Println(rt.ToString(rt.SliceRange(args, 0, -1)))
+	picked := rt.SliceRange(bytes_, 0, 1)
+	fmt.Println(len(picked))
 }

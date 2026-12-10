@@ -5,7 +5,7 @@ import gokotlin.concurrent.*
 fun main() {
     // tea.Tick: the lambda takes the time that Go passes by value
     val cmd = tick(5.minutes, { t: Time -> "tick at " + t.format("15:04") })
-    println(cmd())
+    println(cmd!!())
     val p = Point()
     p.x = 3
     p.y = 4

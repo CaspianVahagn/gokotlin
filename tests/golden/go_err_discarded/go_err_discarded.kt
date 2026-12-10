@@ -12,7 +12,7 @@ class Sink : Base(), Writer
 
 fun main() {
     val (ctx, cancel) = withCancel(background())
-    cancel()
+    cancel!!()
     ctx!!.err()
     println(ctx.err() != null)
 }

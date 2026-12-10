@@ -268,6 +268,12 @@ public inline fun String.drop(n: Int): String {
     return if (count <= 0) text else if (count < text.length) text.substring(count) else ""
 }
 
+/** The string without its last [n] bytes (like `substring`, D7); a negative [n] drops nothing (Kotlin throws). P-161, GK-020. */
+public inline fun String.dropLast(n: Int): String = take(length - n)
+
+/** The last [n] bytes (like `substring`, D7), all of them when the string is shorter; a negative [n] gives "" (Kotlin throws). P-161, GK-020. */
+public inline fun String.takeLast(n: Int): String = drop(length - n)
+
 /** The string, or the result of [defaultValue] when it is empty; `R` is a supertype of the receiver, so `s.ifEmpty { null }` is `String?` (Q400, P-79). */
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER", "CONFLICTING_UPPER_BOUNDS")
 public inline fun <C, R> C.ifEmpty(defaultValue: () -> R): R where C : String, C : R = if (isEmpty()) defaultValue() else this

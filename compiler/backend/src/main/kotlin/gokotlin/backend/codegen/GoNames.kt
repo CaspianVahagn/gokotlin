@@ -108,7 +108,7 @@ object GoNameRules {
  *
  * Package level ([top], [property]): case by visibility, escape, overload mangling (`parse_String`, `parse_Int` when several
  * functions end up with one name), then clashes of whatever kind (`foo` / `Foo` both exported, a property and a function, two
- * files) are resolved by a numeric suffix (`Foo_2`) in declaration order. Members (S3-01) are meant to join the same scheme:
+ * files) are resolved by a numeric suffix (`Foo_2`): a type keeps the name, then a value, then a function (P-163, ADR-0047), declaration order within one kind. Members (S3-01) are meant to join the same scheme:
  * they register entries in [PackageScope] with their own desired names.
  *
  * Locals ([local]): a name is kept as written unless it is invalid, a keyword, a predeclared identifier, an import qualifier,
@@ -773,13 +773,15 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         }
         val count = HashMap<String, Int>()
         for (e in entries) if (!e.escaped) count.merge(e.desired, 1, Int::plus)
-        // 1. names that nobody else wants, 2. clashing plain names (first one wins, the rest get `_2`, `_3`), 3. escaped names
+        // 1. names that nobody else wants, 2. clashing plain names (the rest get `_2`, `_3`), 3. escaped names. P-163 (ADR-0047): of the clashing ones a Go type keeps the name,
+        // then a value (a property, an object, an enum entry), then a function; declaration order decides within one rank (`sortedBy` is stable)
         for (e in entries) if (!e.escaped && count.getValue(e.desired) == 1) e.goName = scope.numbered(e.desired)
-        for (e in entries) if (!e.escaped && count.getValue(e.desired) > 1) e.goName = scope.numbered(e.desired)
+        for (e in entries.filter { !it.escaped && count.getValue(it.desired) > 1 }.sortedBy(::clashRank)) e.goName = scope.numbered(e.desired)
         for (e in entries) if (e.escaped) e.goName = scope.suffixed(e.desired)
         // a name that the rules could not keep (`foo` and `Foo` both public, a property and a function `name`) got a number: the user is told (Q56)
         for (e in entries) if (!e.escaped && e.goName != e.desired && e.decl is IrDeclaration) {
-            val rename = Rename(e.decl, e.desired, e.goName)
+            val holder = all.firstOrNull { it !== e && it.goName == e.desired }
+            val rename = Rename(e.decl, e.desired, e.goName, kindAndName(e), holder?.let(::kindAndName))
             renamed += rename
             // when exporting, an exported name that depends on the order of the declarations is an error (ADR-0030 #3, Q86)
             if (exportCheck && onSurface && isApi(e)) {
@@ -838,6 +840,35 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
 
     /** True when the Go name of [e] is part of what a Go consumer can name: exported, and not in a test file. */
     private fun isApi(e: Entry): Boolean = (e.decl as? IrDeclaration)?.let { it.fileOrNull !in testFiles } == true && e.goName.firstOrNull()?.isUpperCase() == true
+
+    /**
+     * P-163 (ADR-0047): who keeps a Go name that several declarations want: 0 a Go type (a class, interface, enum, the type of an object and the structs and func types made for a class),
+     * 1 a value (a property, a field, an object or companion value, an enum entry, a table), 2 a function (a function, method, accessor, constructor `NewX` and the other generated functions).
+     */
+    private fun clashRank(e: Entry): Int = when (val d = e.decl) {
+        is IrClass -> 0
+        is ObjectPart -> when (d.part) { "key", "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; else -> 1 }
+        is IrSimpleFunction, is IrConstructor, is ThrowsBody, is InitKey -> 2
+        else -> if (e.isFunction) 2 else 1
+    }
+
+    /** `class `Pipeline``, `function `pipeline``, `property `config``: what a rename warning calls [e]. */
+    private fun kindAndName(e: Entry): String = when (val d = e.decl) {
+        is IrClass -> when (d.kind) {
+            ClassKind.INTERFACE -> "interface"
+            ClassKind.ENUM_CLASS -> "enum class"
+            ClassKind.OBJECT -> "object"
+            ClassKind.ANNOTATION_CLASS -> "annotation class"
+            else -> "class"
+        } + " `${d.name}`"
+        is ObjectPart -> if (d.part == "global") "object `${d.obj.name}`" else "`${e.goName}` of `${d.obj.name}`"
+        is IrSimpleFunction -> d.correspondingPropertySymbol?.owner?.let { "property `${it.name}`" } ?: "function `${d.name}`"
+        is IrConstructor -> "the constructor of `${(d.parent as? IrClass)?.name}`"
+        is IrProperty -> "property `${d.name}`"
+        is IrEnumEntry -> "enum entry `${d.name}`"
+        is IrDeclarationWithName -> "`${d.name}`"
+        else -> "`${e.goName}`"
+    }
 
     private fun describe(e: Entry): String = when (val d = e.decl) {
         is IrConstructor -> if (d.origin == GoktOrigins.GO_OVERLOAD) "the constructor variant of `${(d.parent as? IrClass)?.name}` that @GoOverloads makes" else "constructor of `${(d.parent as? IrClass)?.name}`"
@@ -946,7 +977,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     }
 
     /** A declaration of the program whose Go name is not the one the rules give it, because another declaration has it already (Q56). */
-    class Rename(val decl: IrDeclaration, val wanted: String, val actual: String) {
+    /** [what] names the renamed declaration (`function `pipeline``), [holder] the one that kept [wanted] (null when no declaration of the scope did: a reserved or a supertype's name). */
+    class Rename(val decl: IrDeclaration, val wanted: String, val actual: String, val what: String = "", val holder: String? = null) {
         /** Already an error of the export check ([problems]): the warning is not printed as well. */
         var reported = false
     }
@@ -996,7 +1028,7 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     /**
      * The members of one class or interface share one Go namespace (fields and methods of a struct), so they are resolved in a scope of their
      * own, in declaration order, with the same rules as the package level: case by visibility, escape, overload mangling of methods, `_2` on a
-     * clash (a property `count` and a function `count()` are both `Count`: the first declared keeps it).
+     * clash (a property `count` and a function `count()` are both `Count`: the property keeps it, P-163; two of one kind: the first declared).
      * A property with a custom accessor keeps its backing field as the unexported `x_`; its accessors are the methods `X` / `SetX`.
      * The default accessors of a property vanish (a read is the field), except where the property is part of an interface ([hasAccessorMethods]).
      * A member that overrides an interface member takes the name of the member it overrides (the Go method set must match), and so does a

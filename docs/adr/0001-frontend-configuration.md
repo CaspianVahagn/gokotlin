@@ -113,3 +113,14 @@ instead. Its FIR APIs are listed in the table above.
 ## Added in P-125
 
 `frontend/ConstReferences.kt` (bridge only) uses one more internal: `org.jetbrains.kotlin.fir.pipeline.wasInlined`, the attribute that fir2ir's `ConstInliner` sets on an `IrConst` it made from a read of a `const val` (the constant keeps the offsets of the read). The pass reads the source text at those offsets and, for the plain name of a unique top-level `String` / `Int` / `Long` / `Boolean` const with the same value, puts the read back as the property's getter call, so the Go code says `SCHEMA` instead of repeating the text. It depends on the `ConstInliner` behaviour (the marker, use-site offsets). If a Kotlin bump removes or changes it, the pass is fail-safe: the marker missing (null) or a `LinkageError` / any exception, an unreadable source file, or a name that does not match leaves the constants folded, the same Go with the value inlined; only the goldens `const_reference`, `int_consts`, `int64_semantics` and `toplevel_props` would change.
+
+## Amended in P-155
+
+The common checkers (`resolveAndCheckFir`, `MppCheckerKind.Common`) miss the override checks: `FirOverrideChecker.Regular` (return and property type mismatch on override, `final` override, access privilege, `overrides nothing`), `FirNotImplementedOverrideChecker`, `FirImplementationMismatchChecker.Regular` are `MppCheckerKind.Platform` (only their `ForExpectClass` forms are common), so an override with a wider return type compiled silently. The bridge now calls `org.jetbrains.kotlin.fir.pipeline.runCheckers(session, scopeSession, files, collector, MppCheckerKind.Platform)` (an extension of `FirSession`; `runPlatformCheckers` is still not called, the Wasm session components stay unregistered). Constraints found:
+
+- That pass also runs the Wasm checkers (`WRONG_JS_INTEROP_TYPE`, ...). Diagnostics whose factory is in `FirWasmErrorsDefaultMessages.MAP` are dropped from the error gate and from the output (`isPlatformNoise`).
+- It runs **after** fir2ir, on the user's files only. Before fir2ir, with a shared or a fresh `ScopeSession`, it makes fir2ir leave an unbound `IrFunctionFakeOverrideSymbol` on calls to inherited members (`List<Byte>.size` in an override of a Go interface method); on the Go stub files alone it did the same. If fir2ir throws, the checkers run in the handler and their errors replace the exception.
+- After fir2ir `ABSTRACT_MEMBER_NOT_IMPLEMENTED_BY_ENUM_ENTRY` is reports enum entries with a body that do implement the member (cause not analysed); it is dropped (Q503).
+- The stdlib and the stubs are not checked in a build; a one-off run over all files found nothing in the stdlib.
+
+Internal APIs added to the table: `runCheckers` (`org.jetbrains.kotlin.fir.pipeline`), `MppCheckerKind` (`...fir.analysis.checkers`), `FirWasmErrorsDefaultMessages`, `FirErrors` (`...fir.analysis.diagnostics[.wasm]`), `KtDiagnostic.factory` (bridge only).

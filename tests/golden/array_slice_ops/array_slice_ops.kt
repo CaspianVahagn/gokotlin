@@ -35,4 +35,12 @@ fun main(args: Array<String>) {
     val bytes = byteArrayOf(1, 2, 3)
     val doubles = doubleArrayOf(1.5, 2.5)
     println(doubles.dropLast(1))
+
+    println(names.slice(1..2))
+    println(nums.slice(0 until nums.size - 3))
+    println(nums.slice(1..<3))
+    println(names.slice(2..1))
+    println(args.slice(0..-1))
+    val picked = bytes.slice(0..1)
+    println(picked.size)
 }

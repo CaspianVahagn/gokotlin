@@ -111,8 +111,8 @@ run_both build build --no-cache
 diff -r "$work/p/jvm/gen" "$work/p/native/gen" || die "gen/ differs"
 run_both again build
 run_both run run -- a b
-# `go run` turns the program's exit status 3 into its own exit code 1 ("exit status 3" on stderr): the launcher must pass that on as it is
-[ "$(cat "$work/run.nat.rc")" = 1 ] && grep -qx 'args=a,b' "$work/run.nat.out" && grep -q 'exit status 3' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
+# P-167 (GK-032): `gokt run` exits with the program's status 3 and prints no "exit status" line (the program is started directly, not by go run)
+[ "$(cat "$work/run.nat.rc")" = 3 ] && grep -qx 'args=a,b' "$work/run.nat.out" && ! grep -q 'exit status' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
 run_both bind bind
 run_both bad build --nope
 [ "$(cat "$work/bad.nat.rc")" = 2 ] || die "a usage error must exit 2"
