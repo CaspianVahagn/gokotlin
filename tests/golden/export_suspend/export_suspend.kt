@@ -1,5 +1,6 @@
 // `suspend` seen from Go (P-42, ADR-0030 #6): the function is `F(ctx, ...)`; with @Throws it is `(T, error)` and a cancelled ctx is ctx.Err(); the body is what Kotlin code of the same package calls
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 
 class FetchException(message: String) : Exception(message)
 
@@ -57,15 +58,18 @@ fun main() = runBlocking {
     println(c.next())
     println("hi".shout())
     println(twice({ it + 3 }, 1))
+    // the job signals that its body runs before it is cancelled: a job cancelled before it starts never runs its body (P-185)
+    val started = Channel<Unit>()
     val job = launch {
         try {
+            started.send(Unit)
             pause(60_000)
         } catch (e: CancellationException) {
             println("cancelled")
             throw e
         }
     }
-    yield()
+    started.receive()
     job.cancelAndJoin()
     println("done")
 }

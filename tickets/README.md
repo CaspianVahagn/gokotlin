@@ -321,7 +321,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [ ] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
 | [ ] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |
-| [ ] | P-185 | Golden `export_suspend` is timing-dependent | — | major |
+| [x] | P-185 | Golden `export_suspend` is timing-dependent | — | major |
 | [ ] | P-186 | `go.work` written by `gokt init --workspace` / `gokt add` lists a `go` line older than its modules (GK-049) | P-169, P-170 | major |
 | [ ] | P-187 | Unresolved extension in a destructuring declaration: one error with an import hint instead of a cascade (GK-030 remainder) | P-162 | major |
 

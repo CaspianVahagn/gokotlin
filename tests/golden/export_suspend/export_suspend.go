@@ -10,62 +10,62 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line export_suspend.kt:4:1
+//line export_suspend.kt:5:1
 type FetchException struct {
 	rt.ExceptionBase
 }
 
-//line export_suspend.kt:4:21
+//line export_suspend.kt:5:21
 func NewFetchException(message string) *FetchException {
-//line export_suspend.kt:4:21
+//line export_suspend.kt:5:21
 	f := &FetchException{}
-//line export_suspend.kt:4:1
+//line export_suspend.kt:5:1
 	rt.InitThrowable(&f.ThrowableBase, f, rt.Ptr(message), nil)
-//line export_suspend.kt:4:21
+//line export_suspend.kt:5:21
 	return f
 }
 
-//line export_suspend.kt:4:1
+//line export_suspend.kt:5:1
 func (f *FetchException) Kind() string {
-//line export_suspend.kt:4:1
+//line export_suspend.kt:5:1
 	return "FetchException"
 }
 
-//line export_suspend.kt:7:9
+//line export_suspend.kt:8:9
 func fetch(ctx context.Context, n int) int {
 	rt.Delay(ctx, 1)
 	if n < 0 {
-//line export_suspend.kt:9:16
+//line export_suspend.kt:10:16
 		panic(NewFetchException("negative"))
 	}
-//line export_suspend.kt:10:5
+//line export_suspend.kt:11:5
 	return n * 2
 }
 
-//line export_suspend.kt:7:9
+//line export_suspend.kt:8:9
 func Fetch(ctx context.Context, n int) (int, error) {
-//line export_suspend.kt:7:9
+//line export_suspend.kt:8:9
 	return rt.TryCtx(ctx, func() int {
-//line export_suspend.kt:7:9
+//line export_suspend.kt:8:9
 		return fetch(ctx, n)
 	})
 }
 
-//line export_suspend.kt:14:9
+//line export_suspend.kt:15:9
 func pause(ctx context.Context, ms int64) {
 	rt.Delay(ctx, ms)
 }
 
-//line export_suspend.kt:14:9
+//line export_suspend.kt:15:9
 func Pause(ctx context.Context, ms int64) error {
-//line export_suspend.kt:14:9
+//line export_suspend.kt:15:9
 	return rt.TryCtxErr(ctx, func() {
-//line export_suspend.kt:14:9
+//line export_suspend.kt:15:9
 		pause(ctx, ms)
 	})
 }
 
-//line export_suspend.kt:19:9
+//line export_suspend.kt:20:9
 func Plain(ctx context.Context, n int) int {
 	rt.Delay(ctx, 1)
 	return n
@@ -79,76 +79,76 @@ type Counter struct {
 	N int
 }
 
-//line export_suspend.kt:28:14
+//line export_suspend.kt:29:14
 func NewCounter(n int) *Counter {
-//line export_suspend.kt:28:14
+//line export_suspend.kt:29:14
 	return &Counter{N: n}
 }
 
-//line export_suspend.kt:29:22
+//line export_suspend.kt:30:22
 func (c *Counter) Next(ctx context.Context) int {
 	rt.Delay(ctx, 1)
 	c.N++
-//line export_suspend.kt:31:9
+//line export_suspend.kt:32:9
 	return c.N
 }
 
-//line export_suspend.kt:35:13
+//line export_suspend.kt:36:13
 func (c *Counter) add(ctx context.Context, by int) int {
 	rt.Delay(ctx, 1)
 	c.N += by
 	return c.N
 }
 
-//line export_suspend.kt:35:13
+//line export_suspend.kt:36:13
 func (c *Counter) Add(ctx context.Context, by int) (int, error) {
-//line export_suspend.kt:35:13
+//line export_suspend.kt:36:13
 	return rt.TryCtx(ctx, func() int {
-//line export_suspend.kt:35:13
+//line export_suspend.kt:36:13
 		return c.add(ctx, by)
 	})
 }
 
-//line export_suspend.kt:42:9
+//line export_suspend.kt:43:9
 func String_shout(ctx context.Context, s string) string {
-//line export_suspend.kt:42:55
+//line export_suspend.kt:43:55
 	return strings.ToUpper(s) + "!"
 }
 
-//line export_suspend.kt:44:9
+//line export_suspend.kt:45:9
 func Twice(ctx context.Context, f func(context.Context, int) int, n int) int {
-//line export_suspend.kt:44:66
+//line export_suspend.kt:45:66
 	return f(ctx, f(ctx, n))
 }
 
-//line export_suspend.kt:46:1
+//line export_suspend.kt:47:1
 func main() {
-//line export_suspend.kt:46:1
+//line export_suspend.kt:47:1
 	defer rt.Uncaught()
-//line export_suspend.kt:46:14
+//line export_suspend.kt:47:14
 	rt.RunBlockingUnit(func(ctx context.Context, this *rt.Scope) {
 		fmt.Println(fetch(ctx, 4))
 		func() {
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 			defer func() {
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 				if _t1 := recover(); _t1 != nil {
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 					switch e := rt.ToThrowable(_t1).(type) {
 					case *FetchException:
-//line export_suspend.kt:51:9
+//line export_suspend.kt:52:9
 						fmt.Println("caught " + rt.Str(e.Message()))
 					default:
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 						panic(_t1)
 					}
 				}
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 			}()
 			fetch(ctx, -1)
-//line export_suspend.kt:48:5
+//line export_suspend.kt:49:5
 		}()
-//line export_suspend.kt:53:5
+//line export_suspend.kt:54:5
 		pause(ctx, 1)
 		fmt.Println(Plain(ctx, 3))
 		c := NewCounter(1)
@@ -156,35 +156,36 @@ func main() {
 		fmt.Println(c.Next(ctx))
 		fmt.Println(String_shout(ctx, "hi"))
 		fmt.Println(Twice(ctx, func(ctx context.Context, it int) int {
-//line export_suspend.kt:59:27
+//line export_suspend.kt:60:27
 			return it + 3
 		}, 1))
-//line export_suspend.kt:60:5
+		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			func() {
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 				defer func() {
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 					if _t2 := recover(); _t2 != nil {
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 						switch e := rt.ToThrowable(_t2).(type) {
 						case rt.CancellationException:
-//line export_suspend.kt:64:13
+//line export_suspend.kt:68:13
 							fmt.Println("cancelled")
 							panic(e)
 						default:
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 							panic(_t2)
 						}
 					}
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 				}()
+				rt.Send(ctx, started, struct{}{})
 				pause(ctx, 60000)
-//line export_suspend.kt:61:9
+//line export_suspend.kt:64:9
 			}()
 		})
-//line export_suspend.kt:68:5
-		rt.Yield(ctx)
+//line export_suspend.kt:72:13
+		rt.Receive(ctx, started)
 		job.CancelAndJoin(ctx)
 		fmt.Println("done")
 	})
