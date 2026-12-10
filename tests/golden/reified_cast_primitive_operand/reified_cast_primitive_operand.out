@@ -1,0 +1,48 @@
+null
+s
+4
+null
+t
+6
+yes no
+b.cast<Int>("x"): ClassCastException
+b.cast<PingA>(null): NullPointerException
+s
+null
+null
+null
+7
+null
+null
+null
+null
+null
+3
+1
+true
+force<Int>("x"): ClassCastException
+force<PingA>(null): NullPointerException
+nullableCast<Int>("x"): ClassCastException
+42
+3
+null
+n2
+2
+3
+null
+null
+null
+force<Int>(none): NullPointerException
+6
+q
+null
+false
+true
+false
+true
+false
+3
+true
+5
+null
+null

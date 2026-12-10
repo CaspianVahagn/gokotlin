@@ -63,6 +63,7 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.makeNotNull
+import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.Modality
@@ -1488,7 +1489,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (t.operator != IrTypeOperator.INSTANCEOF) return null
             val v = (t.argument as? IrGetValue)?.symbol?.owner ?: return null
             val local = (v is IrValueParameter && v.kind == IrParameterKind.Regular) || (v is IrVariable && !v.isVar)
-            return t.takeIf { local && operatorTarget(it) != null }
+            // P-184: a primitive or a box is no interface value, so no Go assertion narrows it (its test is `rt.Is` of [castOperand] in [typeOperator])
+            return t.takeIf { local && valueOperand(it.argument) == null && operatorTarget(it) != null }
         }
 
         /**
@@ -1708,6 +1710,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // `x is T` of a value whose static type is a user class: the static types decide the answer, so no run-time test (S3-21, Q110)
             if (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) staticTypeTest(e)?.let { return it }
+            // P-184 (Q517): an operand of a primitive or `String` type, a box of one, or `null` (a reified cast after inlining): the static types decide
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && !TypeMapper.isTypeParam(e.typeOperand)) valueOperand(arg)?.let { return valueOperandOperator(e, it) }
             // `x as T` / `x as? T` of a non-null operand whose static type is already a subtype of `T` (P-157: a reified `T` substituted by the type of the smart-cast operand): the value, no assertion
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && !arg.type.isMarkedNullable() && !e.typeOperand.isMarkedNullable() &&
                 from != null && from == target &&
@@ -1717,7 +1721,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 val plain = IrTypeOperatorCallImpl(e.startOffset, e.endOffset, e.type, e.operator, e.typeOperand.makeNotNull(), arg)
                 val goT = operatorTarget(plain) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
                 val rt = Ident(imports.use(Templates.RT))
-                val x = anyOf(arg, expr(arg) ?: return null)
+                val x = castOperand(arg, expr(arg) ?: return null)
                 // P-177: `x as T?` of a type parameter `T` of a generic declaration is a `T?`, an `rt.Opt[T]` (Q112)
                 val cast = when {
                     TypeMapper.isOpt(e.typeOperand) -> "AsOptCast"
@@ -1732,7 +1736,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             val goTarget = operatorTarget(e) ?: run { unsupported(e, typeOperatorProblem(e)); return null }
             structTarget(e.typeOperand)?.let { st ->
-                val sx = anyOf(arg, expr(arg) ?: return null)
+                val sx = castOperand(arg, expr(arg) ?: return null)
                 val srt = Ident(imports.use(Templates.RT))
                 fun call(name: String, vararg args: GoExpr) = Call(Selector(srt, name), args.toList(), targs = listOf(st), pos = p)
                 return when (e.operator) {
@@ -1743,7 +1747,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
             }
             // the operand of a type parameter type is converted to `any` first: Go asserts only on interface values
-            val x = anyOf(arg, expr(arg) ?: return null)
+            val x = castOperand(arg, expr(arg) ?: return null)
             val rt by lazy { Ident(imports.use(Templates.RT)) } // only the run-time tests import rt (a smart cast is an assertion)
             return when (e.operator) {
                 IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p)
@@ -1804,6 +1808,101 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun isSubclass(c: IrClass, ancestor: IrClass): Boolean =
             c == ancestor || c.superTypes.any { s -> s.classOrNull?.takeIf { it.isBound }?.owner?.let { isSubclass(it, ancestor) } == true }
 
+        /** The [ValueOperand] kind of [arg], or null for any other operand (`Any`, an interface, a class, a type parameter, a `null` that is not the literal). */
+        private fun valueOperand(arg: IrExpression): ValueOperand? {
+            val t = arg.type
+            return when {
+                TypeMapper.isPrimitive(t) -> ValueOperand.VALUE
+                t.isMarkedNullable() && TypeMapper.isBoxed(t) && TypeMapper.isPrimitive(t.makeNotNull()) -> ValueOperand.BOXED
+                arg is IrConst && arg.value == null && t.isMarkedNullable() && t.classFqName?.asString() == "kotlin.Nothing" -> ValueOperand.NULL
+                else -> null
+            }
+        }
+
+        /** [g], the Go value of the operand [arg] of a type test or cast, as the `any` that a Go type assertion takes: a box is unwrapped (`rt.AnyOrNil`, nil for null). */
+        private fun castOperand(arg: IrExpression, g: GoExpr): GoExpr =
+            if (valueOperand(arg) == ValueOperand.BOXED) Call(Selector(Ident(imports.use(Templates.RT)), "AnyOrNil"), listOf(g), pos = g.pos) else anyOf(arg, g)
+
+        /**
+         * P-184 (Q517): `is`, `as`, `as?` of an operand of kind [kind] (a reified `T` inlined with `"x"`, `n` or `null`; also written directly) to a target that is not a type parameter.
+         * A primitive is an instance of `Any` and of its own class only, so the static types decide, as on the JVM: the same type is the value (`as T?` / `as? T` its box `rt.Ptr`),
+         * `Any` is the value as an `any`, `null as T?` / `null as? T` and a safe cast that cannot succeed are null, a test is a constant (`rt.Const` keeps an operand with an effect).
+         * What must throw stays a run-time assertion on the value as an `any`, which has the message of every other cast: `rt.As` (ClassCastException, NullPointerException for
+         * `null as T`) and `rt.AsPtrOrNilCast` / `rt.AsOrNilCast` for `as T?`. A box is tested against nil, `as` / `as?` of a box that can fail assert on `rt.AnyOrNil(x)`.
+         * An operand other than a literal is never dropped: a safe cast that cannot succeed is then `rt.AsPtrOrNil` / `rt.AsOrNil`, which evaluates it. A supertype other than
+         * `Any` (`Comparable`, `CharSequence`, `Number`) and a target that is no class or interface of the program, primitive or exception stay unsupported.
+         */
+        private fun valueOperandOperator(e: IrTypeOperatorCall, kind: ValueOperand): GoExpr? {
+            val p = pos(e)
+            val arg = e.argument
+            val target = e.typeOperand.makeNotNull()
+            val nullable = e.typeOperand.isMarkedNullable()
+            val targetClass = target.classOrNull?.takeIf { it.isBound }?.owner
+            val operandClass = arg.type.makeNotNull().classOrNull?.takeIf { it.isBound }?.owner
+            val instance = when {
+                kind == ValueOperand.NULL -> false
+                TypeMapper.isAny(target) -> true
+                targetClass != null && targetClass == operandClass -> true
+                else -> false
+            }
+            // a target that a primitive can be an instance of beyond `Any` and itself (`Comparable<Int>`, `CharSequence`), or one that is no class of the table: as before (S3-08)
+            val nameable = TypeMapper.isAny(target) || TypeMapper.isPrimitive(target) || TypeMapper.isException(target) ||
+                TypeMapper.userClass(target)?.let { it.kind != ClassKind.ENUM_CLASS && !it.isValue } == true
+            if (!nameable || (!instance && targetClass != null && operandClass != null && isSubclass(operandClass, targetClass))) { unsupported(e, typeOperatorProblem(e)); return null }
+            val rt by lazy { Ident(imports.use(Templates.RT)) }
+            val literal = arg is IrConst
+            fun constant(answer: Boolean): GoExpr? =
+                if (literal) Ident(answer.toString(), p) else Call(Selector(rt, "Const"), listOf(expr(arg) ?: return null, Ident(answer.toString(), p)), pos = p)
+            fun typedNil(t: IrType): GoExpr? = goType(e, t)?.let { Conversion(it, Ident("nil", p), p) }
+            when (e.operator) {
+                IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {
+                    val negated = e.operator == IrTypeOperator.NOT_INSTANCEOF
+                    return when (kind) {
+                        ValueOperand.VALUE -> constant(instance != negated)
+                        ValueOperand.NULL -> constant(nullable != negated)
+                        // a box is an instance of its own type when it is not null (`is Int`), of an unrelated `T?` when it is null (`is PingA?`)
+                        ValueOperand.BOXED -> when {
+                            instance && !nullable -> Binary(if (negated) "==" else "!=", expr(arg) ?: return null, Ident("nil", p), p)
+                            !instance && nullable -> Binary(if (negated) "!=" else "==", expr(arg) ?: return null, Ident("nil", p), p)
+                            else -> constant(nullable != negated)
+                        }
+                    }
+                }
+                IrTypeOperator.CAST, IrTypeOperator.SAFE_CAST -> {}
+                else -> { unsupported(e, typeOperatorProblem(e)); return null }
+            }
+            val safe = e.operator == IrTypeOperator.SAFE_CAST
+            val goTarget = goType(e, target) ?: return null
+            val boxTarget = TypeMapper.isBoxed(target.makeNullable())
+            val to = BasicLit.string(TypeMapper.describe(target), p)
+            // `null as T?`, `null as? T`: null of the result type; `null as T`: the NullPointerException of `rt.As`
+            if (kind == ValueOperand.NULL) return if (safe || nullable) typedNil(target.makeNullable()) else Call(Selector(rt, "As"), listOf(Ident("nil", p), to), targs = listOf(goTarget), pos = p)
+            val x = expr(arg) ?: return null
+            if (kind == ValueOperand.VALUE) {
+                if (instance) return when {
+                    TypeMapper.isAny(target) -> Conversion(GoType.Any(), x, p)
+                    // the box of the value (`rt.Ptr`, see [box]): an untyped constant whose Go default type is not the target's gets the type argument
+                    safe || nullable -> Call(Selector(rt, "Ptr"), listOf(x), targs = if (TypeMapper.fqName(target) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(x)) emptyList() else listOf(goTarget), pos = p)
+                    else -> x
+                }
+                return when {
+                    // `"x" as? Int`: null; the operand is evaluated unless it is a literal
+                    safe -> if (literal) typedNil(target.makeNullable()) else Call(Selector(rt, if (boxTarget) "AsPtrOrNil" else "AsOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
+                    // `"x" as Int` / `"x" as Int?`: the ClassCastException of the run-time cast
+                    nullable -> Call(Selector(rt, if (boxTarget) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(x, to), targs = listOf(goTarget), pos = p)
+                    else -> Call(Selector(rt, "As"), listOf(x, to), targs = listOf(goTarget), pos = p)
+                }
+            }
+            // a box: null passes `as?` and `as T?`, `as T` is the NullPointerException of `rt.As`
+            val unboxed = Call(Selector(rt, "AnyOrNil"), listOf(x), pos = p)
+            if (instance && (safe || nullable)) return if (TypeMapper.isAny(target)) unboxed else x
+            return when {
+                safe -> Call(Selector(rt, if (boxTarget) "AsPtrOrNil" else "AsOrNil"), listOf(unboxed), targs = listOf(goTarget), pos = p)
+                nullable -> Call(Selector(rt, if (boxTarget) "AsPtrOrNilCast" else "AsOrNilCast"), listOf(unboxed, to), targs = listOf(goTarget), pos = p)
+                else -> Call(Selector(rt, "As"), listOf(unboxed, to), targs = listOf(goTarget), pos = p)
+            }
+        }
+
         /**
          * The Go type that a type test or cast of [e] names, or null when the operator is not supported (reported by [typeOperatorProblem]).
          * The operand is `Any` or a Go interface value (an interface or an open class of the user's code); a `T?` target is not a test of a
@@ -1813,7 +1912,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val operand = e.argument.type
             // P-157: a cast (not a test or a smart cast) of a value whose static type is a class of the program asserts on it as an `any` (a reified `T` inlined with an unrelated operand type)
             val classOperand = (e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST) && TypeMapper.userClass(operand) != null
-            if (!classOperand && !TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
+            // P-184: a primitive, a box of one or `null` cast to (or tested for) a type parameter is asserted on as an `any` ([castOperand]); other targets are [valueOperandOperator]'s
+            val valueToTypeParam = e.operator != IrTypeOperator.IMPLICIT_CAST && valueOperand(e.argument) != null && TypeMapper.isTypeParam(e.typeOperand)
+            if (!classOperand && !valueToTypeParam &&!TypeMapper.isAny(operand) && !TypeMapper.isInterface(operand) && !TypeMapper.isTypeParam(operand) && !TypeMapper.isErased(operand)) return null
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
@@ -3523,6 +3624,9 @@ private val GO_EQUAL_ELEMENTS = setOf(
 )
 
 private class VarargPart(val expr: IrExpression, val spread: Boolean)
+
+/** P-184 (Q517): the kinds of operand of a type operator that are no Go interface value: a primitive or `String` value, a box of one (`Int?`, `*int`), the `null` literal. */
+private enum class ValueOperand { VALUE, BOXED, NULL }
 
 /** A local value narrowed by an `if (x is T)` (S3-08): the Go name of its narrowed temporary, its Go type, and whether the branch reads it. */
 private class Narrowing(val name: String, val type: GoType) { var used = false; var struct: GoType.Named? = null }
