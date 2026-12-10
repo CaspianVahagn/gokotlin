@@ -78,6 +78,10 @@
 <td><code dir="auto">rt.AsOrNil[T](x)</code>; for a primitive <code dir="auto">rt.AsPtrOrNil[T](x)</code></td>
 </tr>
 <tr>
+<td><code dir="auto">x as? T</code>, <code dir="auto">x as T?</code> with <code dir="auto">T</code> a type parameter of the generic declaration</td>
+<td><code dir="auto">rt.AsOpt[T](x)</code>, <code dir="auto">rt.AsOptCast[T](x, "T")</code>: the <code dir="auto">rt.Opt[T]</code> of <code dir="auto">T?</code></td>
+</tr>
+<tr>
 <td>smart cast after <code dir="auto">is</code></td>
 <td>comma-ok temporary: <code dir="auto">if _t1, _t2 := x.(T); _t2 { ... }</code></td>
 </tr>

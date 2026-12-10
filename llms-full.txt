@@ -235,12 +235,13 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 
 [Section titled “The rule”](#the-rule)
 
-| Kotlin                | Go                                                        |
-| --------------------- | --------------------------------------------------------- |
-| `x is T`              | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`       |
-| `x as T`              | `rt.As[T](x, "T")`                                        |
-| `x as? T`             | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)` |
-| smart cast after `is` | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`   |
+| Kotlin                                                                    | Go                                                                   |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `x is T`                                                                  | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                  |
+| `x as T`                                                                  | `rt.As[T](x, "T")`                                                   |
+| `x as? T`                                                                 | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`            |
+| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?` |
+| smart cast after `is`                                                     | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`              |
 
 A failed `as` is a catchable `ClassCastException`. For a null operand it is a `NullPointerException`.
 
@@ -4438,6 +4439,7 @@ Go infers type arguments when it can. When it cannot, the compiler writes them (
 * `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is `false` and a warning.
 * `m as T` and `m as? T` work in an `inline` function with a reified `T` (`m as T` panics with a `ClassCastException` when `m` is not a `T`, `m as? T` is `null`); after `if (m is T)` the cast is the value itself.
 * An `inline` member of a generic class sees the receiver’s type arguments: `inline fun <reified T> on(noinline f: (S, T) -> Pair<S, Int>)` of `class B<S>`, called on a `B<Tally>`, uses `Tally` for `S`.
+* Inside such a member, `val t = m as? T; if (t != null) …`, `(m as? T)?.let { }` and `m as? T ?: return null` work too. Pass the reified function a value of type `Any`: `safe<Int>("x")` with a `String` literal is not supported yet. An unchecked `x as? S` of a non-reified type parameter is a real check in Go: a value of another type gives `null` (the JVM lets it through).
 * Inside a generic function the standard collection functions work on `T` (`xs.map(f)`, `xs.sorted()` for `T : Comparable<T>`).
 
 Why: [Generics](/gokotlin/decisions/generics/).
