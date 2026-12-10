@@ -6,7 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/huh/v2 v2.0.3
 	charm.land/lipgloss/v2 v2.1.1
-	github.com/CaspianVahagn/gokotlin/rt v0.4.0-alpha
+	github.com/CaspianVahagn/gokotlin/rt v0.5.0-alpha
 	github.com/charmbracelet/x/term v0.2.2
 )
 
