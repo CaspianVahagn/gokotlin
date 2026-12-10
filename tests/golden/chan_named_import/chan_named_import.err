@@ -1,0 +1,2 @@
+chan_named_import.kt:1:28: error: Unresolved reference 'Chan'. (Chan is in package kotlin, which every file imports: no import needed)
+chan_named_import.kt:2:28: error: Unresolved reference 'go'. (go is in package kotlin, which every file imports: import kotlin.go as spawn)

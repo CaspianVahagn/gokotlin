@@ -316,7 +316,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-177 | `as? T` in an inline reified member of a generic class emits broken Go (GK-048) | P-156, P-157 | major |
 | [ ] | P-178 | `gokt build` in a directory with `gokt.yaml` but no `go.mod` must not build the parent project (GK-040) | — | major |
 | [ ] | P-179 | A program with `dependencies:` gets a complete `go.mod`/`go.sum` (GK-041) | — | major |
-| [ ] | P-180 | `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044) | — | major |
+| [x] | P-180 | `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044) | — | major |
 | [ ] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
 | [ ] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [ ] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |

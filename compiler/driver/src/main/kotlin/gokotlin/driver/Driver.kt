@@ -79,14 +79,34 @@ internal fun goPackageImports(ds: List<gokotlin.frontend.Diagnostic>, root: Path
 /**
  * P-148 (GK-004): `Unresolved reference 'GoTags'.` where `GoTags` is a public top-level declaration of a `gokotlin.*` library package (the annotations of `gokotlin`, the
  * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. P-162: a name that moved from a library to a
- * Go binding (`background`) gets the binding's import (`import go.context.background`). Other messages are unchanged.
+ * Go binding (`background`) gets the binding's import (`import go.context.background`). P-180 (GK-044): the last name of an import directive that a default-imported package of the stdlib
+ * declares (`import gokotlin.concurrent.Chan`; `Chan`, `go`, `defer`, `select` are in package `kotlin`) says that it needs no import ([root] resolves a relative [d] file to read the
+ * line). Other messages are unchanged.
  */
-internal fun unresolvedLibraryName(d: gokotlin.frontend.Diagnostic): gokotlin.frontend.Diagnostic {
+internal fun unresolvedLibraryName(d: gokotlin.frontend.Diagnostic, root: Path? = null): gokotlin.frontend.Diagnostic {
     if (d.severity != Severity.ERROR) return d
     val name = Regex("""^Unresolved reference '(\w+)'\.$""").find(d.message)?.groupValues?.get(1) ?: return d
+    defaultImportedName(d, name, root)?.let { return d.copy(message = "${d.message} ($it)") }
     val packages = LibraryNames.packagesOf(name).ifEmpty { LibraryNames.goPackagesOf(name) }
     if (packages.isEmpty()) return d
     return d.copy(message = "${d.message} (" + packages.joinToString(" or ") { "import $it.$name" } + ")")
+}
+
+/**
+ * P-180: the hint for an unresolved [name] that is the last name of the import directive on the line of [d] and that a default-imported package declares
+ * (`Chan is in package kotlin, which every file imports: no import needed`; with an alias the import that works), or null.
+ */
+private fun defaultImportedName(d: gokotlin.frontend.Diagnostic, name: String, root: Path?): String? {
+    val pkg = LibraryNames.defaultImportPackageOf(name) ?: return null
+    if (d.file == null || d.line <= 0) return null
+    val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return null
+    val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return null
+    val import = Regex("""^\s*import\s+(?:[\w`]+\.)+`?(\w+)`?(?:\s+as\s+(\w+))?\s*;?\s*$""").find(line) ?: return null
+    val last = import.groups[1] ?: return null
+    // the unresolved name is the imported one, not a package segment before it (`import gokotlin.nosuch.Chan`)
+    if (last.value != name || last.range.first != d.col - 1) return null
+    val alias = import.groups[2]?.value
+    return "$name is in package $pkg, which every file imports: " + if (alias != null) "import $pkg.$name as $alias" else "no import needed"
 }
 
 /** The compile sequence of spec 01-pipeline.md: analyze, lower, generate, print, gofmt, write. Deterministic. */
@@ -138,7 +158,7 @@ object Driver {
     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
-        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.let { goPackageImports(it, root) }.map { unresolvedLibraryName(it) }
+        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.let { goPackageImports(it, root) }.map { unresolvedLibraryName(it, root) }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }
