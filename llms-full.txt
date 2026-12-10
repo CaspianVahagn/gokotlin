@@ -1010,17 +1010,18 @@ val r = atoiResult("x")       // a Result, nothing thrown
 
 The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md) and its amendments):
 
-| Go                                                   | Kotlin                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| trailing `error` result                              | thrown as `GoError`; the `fResult` twin returns `Result<R>`                 |
-| several results                                      | `Pair` (two) or `Triple` (three); `val (a, b) = f()` assigns directly       |
-| `[]T`                                                | `List<T>` (parameter, result), `MutableList<T>` (field, variable)           |
-| pointer result / field                               | `T?`; a pointer parameter of a function Kotlin calls is also nullable       |
-| interface                                            | nullable everywhere, except parameters of Go callbacks                      |
-| `uint`, `uint64`, `uint16`, `byte`                   | `UInt`, `ULong`, `UShort`, `UByte`; `int32` is `Int`, converted at the call |
-| struct                                               | `external class`, held as a pointer; a by-value parameter gets a copy       |
-| named func, map, slice type with no callable methods | `typealias`                                                                 |
-| `iter.Seq[V]` / `iter.Seq2[K,V]`                     | `Sequence<V>` / `Sequence<Pair<K,V>>`                                       |
+| Go                                                                      | Kotlin                                                                                                                            |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| trailing `error` result                                                 | thrown as `GoError`; the `fResult` twin returns `Result<R>`                                                                       |
+| several results                                                         | `Pair` (two) or `Triple` (three); `val (a, b) = f()` assigns directly                                                             |
+| `[]T`                                                                   | `List<T>` (parameter, result), `MutableList<T>` (field, variable)                                                                 |
+| pointer result / field                                                  | `T?`; a pointer parameter of a function Kotlin calls is also nullable                                                             |
+| the value of `(T, error)`, a functional option, a `bind.nonNull` symbol | `T`, checked at the call ([ADR-0048](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0048-non-null-go-results.md)) |
+| interface                                                               | nullable everywhere, except parameters of Go callbacks                                                                            |
+| `uint`, `uint64`, `uint16`, `byte`                                      | `UInt`, `ULong`, `UShort`, `UByte`; `int32` is `Int`, converted at the call                                                       |
+| struct                                                                  | `external class`, held as a pointer; a by-value parameter gets a copy                                                             |
+| named func, map, slice type with no callable methods                    | `typealias`                                                                                                                       |
+| `iter.Seq[V]` / `iter.Seq2[K,V]`                                        | `Sequence<V>` / `Sequence<Pair<K,V>>`                                                                                             |
 
 ## Why
 
@@ -1031,6 +1032,8 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 **Errors as exceptions.** Kotlin has one error style. A function that fails throws `GoError`; code that prefers values calls the `fResult` twin. A method of a Go interface has no twin, because a Kotlin class implementing the interface would have to implement it; an extension function is provided instead (Q157).
 
 **Nullability from Go’s conventions.** A pointer parameter of a function that Kotlin calls is nullable, because Go accepts `nil` in many places that no signature marks (`big.Int.Exp` with no modulus, `tls.Config` of a transport), and a non-null argument needs no check. A `nil` that Go cannot take is a Go run-time panic, which becomes a Kotlin exception (Q7, Q158).
+
+**Non-null where Go’s convention says so, checked at the call** ([ADR-0048](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0048-non-null-go-results.md)). The value of a `(T, error)` result is there when no error was thrown, a functional option (`progress.WithWidth(30)`) is never nil, and `bind.nonNull` in `gokt.yaml` names more symbols (the `context` constructors are listed by default). These results are non-null in Kotlin, so a `!!` is not needed. Nothing in a Go type guarantees it, so the generated Go checks each such value where Go returns it (`rt.NonNil`): a `nil` is a `NullPointerException` at that call, naming the Go function, and not a nil that a later statement or a Go library dereferences far away. The `fResult` twin keeps `T?` for functions that do return `nil, nil`. Rejected: trusting the convention without a check (the failure would surface far from its cause) and reading function bodies for `return nil` (the binder sees types and docs only).
 
 **Unsigned types.** Go’s unsigned integers are Kotlin’s unsigned types, so a value above the signed range keeps its value and `byte` is `UByte` (Q155). Because `UInt` is 64 bit like `Int`, `uint` and `UInt` are the same Go type and need no conversion ([Numbers](/gokotlin/decisions/numbers/)).
 
@@ -1057,7 +1060,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 
 * A class as a type argument of a Go generic where the Go signature uses the type parameter both as `*T` and bare (`weak.Make`) is reported (Q159).
 * A Go struct is held as a pointer and passed by value as a copy; `===` of a Go `error` is reported (a new wrapper per read, Q162).
-* `[]byte` is `List<Byte>`, not `String`; convert with `encodeToByteArray()` / `decodeToString()`.
+* `[]byte` is `ByteArray` (the same Go slice, nothing copied), not `String`; convert with `toByteArray()` / `decodeToString()` / `String(bytes)`. It was `List<Byte>` before P-166, which needed `asList()` at every call.
 * A non-null `var` that goes to a `*string`, `*bool`, `*int` parameter is passed as `&x`; a `val` there is reported instead of written into a copy. A `*int32` and other pointers to Go integer types that Kotlin has no type for are reported: use `sync/atomic`’s typed values.
 * A class as the type argument of a generic Go struct is its pointer (`NewSelect[*Jdk]()`); a member that takes `*T` of such a struct is reported, use an `Accessor`.
 * An untyped Go integer constant gets the sized integer type that its package converts it to (`tls.VersionTLS13` is a `UShort`); one it never uses, or uses as `int`, stays `Int` (P-131, Q429).
@@ -1067,7 +1070,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 [Section titled “Sources”](#sources)
 
 * Spec decisions T13 to T15 in [00-decisions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/00-decisions.md), spec [06 Go interop](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/spec/06-go-interop.md)
-* ADRs: [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md), [0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md), [0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md), [0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md), [0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), [0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md), [0038](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0038-stdlib-ext-sources.md), [0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md)
+* ADRs: [0007](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0007-pair-triple-in-rt.md), [0009](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0009-go-binding-stubs.md), [0013](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0013-go-blank-import-and-plain-named-types.md), [0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md), [0018](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0018-go-named-type-aliases-and-interface-supertypes.md), [0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), [0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md), [0038](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0038-stdlib-ext-sources.md), [0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md), [0048](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0048-non-null-go-results.md)
 * Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q7, Q155, Q156, Q157, Q158, Q159, Q162, Q429
 
 # Interfaces and Go interfaces
@@ -1273,6 +1276,8 @@ Smart casts of `Int?` read the box (`*n + 1`) without a `*` in Kotlin source. `x
 The question in ADR-0019 was whether `List<Int>?` should be `*[]T`. Both a Go slice and a Go map already have `nil`, and `*[]T` is already the boxed `MutableList` (ADR-0004), so a pointer type would have collided: `MutableList<T>?` and `List<T>?` would need different boxes and every conversion would need `&x` or `*x`. The chosen representation needs one **invariant: every collection the program creates is non-nil.** Literals are non-nil, and the places that could produce a nil slice are fixed: `sorted()` uses `rt.SortedOrdered` (not `slices.Sorted`, which returns nil for no elements) and `rt.Values`, `rt.SortedKeys`, `rt.Keys` allocate. Where `nil` is meant, the generated code says so: `rt.ToStringNull`, `rt.EqualsNull`, `rt.HashCodeNull`.
 
 Values that come from Go: a nil slice or map is `null` where the Kotlin type is nullable, and an empty collection where it is not. A Go function that returns `nil, nil` therefore reads naturally.
+
+Nullable arrays (`ByteArray?`, P-166) follow the same rule and the same invariant (`make`, literals, `[]byte(s)` and `slices.Clone` of a non-nil slice are never nil). They became necessary once a Go `[]byte` was bound as `ByteArray`: `Result<ByteArray>.getOrNull()` and the nullable prefix of `strconv.AppendInt` are `ByteArray?`.
 
 ### Pointers that come from Go
 
@@ -5053,7 +5058,7 @@ func City(n *string) int {
 }
 ```
 
-An empty collection that your program creates is never `null`: `emptyList()`, `filter { }` without a match and `emptyMap()` are non-nil. A nil slice or map coming from a Go library is `null` where the Kotlin type is nullable and an empty collection where it is not.
+An empty collection that your program creates is never `null`: `emptyList()`, `filter { }` without a match and `emptyMap()` are non-nil. A nil slice or map coming from a Go library is `null` where the Kotlin type is nullable and an empty collection where it is not. Nullable arrays (`ByteArray?`, `IntArray?`) work the same way: `readFileResult(path).getOrNull() ?: return null` gives `null` for a failed read, and `b?.size`, `b!!` and `println(b)` (`null`) behave as in Kotlin. `==` of two arrays is reported, because Kotlin compares references; use `contentEquals`.
 
 ## Differs from JVM Kotlin
 
@@ -5061,7 +5066,7 @@ An empty collection that your program creates is never `null`: `emptyList()`, `f
 
 * `x!!` where the compiler already knows `x` is not null is a warning (`Unnecessary non-null assertion`) and the value itself.
 * A `T?` where `T` is a type parameter needs a nullable type argument at the call site for `List<T?>` (`Nest<Int?>`, not `Nest<Int>`), see [Generics](/gokotlin/guide/generics/).
-* `x!!` on a result of a Go library follows the stub types: pointer results are nullable.
+* `x!!` on a result of a Go library follows the stub types: pointer and interface results are nullable, except the value of a `(T, error)` result, functional options and the symbols of `bind.nonNull`, which are non-null and checked at the call ([binding rules](/gokotlin/interop/bindings/#nullability-of-a-go-result)).
 
 Why: [Nullability](/gokotlin/decisions/nullability/).
 
@@ -5655,7 +5660,7 @@ Adjacent literals merge at compile time, and `strconv` and `rt` are imported onl
 
 `length`, `s[i]`, `substring`, `indexOf`, `take`, `drop`, `takeLast` and `dropLast` (P-161) count **bytes**. `runeCount()`, `runes()` and `for (c in s)` count code points.
 
-**Bytes.** `"text".toByteArray()` and `"text".encodeToByteArray()` give the UTF-8 bytes (a `ByteArray`); `String(bytes)` and `bytes.decodeToString()` (or `list.decodeToString()` on a `List<Byte>`) give the string back in one conversion. A `Charset` argument is not supported (Q496).
+**Bytes.** `"text".toByteArray()` and `"text".encodeToByteArray()` give the UTF-8 bytes (a `ByteArray`); `String(bytes)` and `bytes.decodeToString()` (or `list.decodeToString()` on a `List<Byte>`) give the string back in one conversion. A Go `[]byte` is a `ByteArray`, so these work directly with Go calls: `w.write(s.toByteArray())`, `String(json.marshal(x))`. A `Charset` argument is not supported (Q496).
 
 * `"héllo".length` is `6`, `"héllo".runeCount()` is `5`.
 * `s[1]` is the `Char` (code point) that starts at byte 1. `s[2]` of `"héllo"` is a continuation byte and gives U+FFFD.
@@ -5912,7 +5917,7 @@ Functions, methods, fields and variables are lowerCamel (`ServeHTTP` is `serveHT
 | Go                                                  | Kotlin                                                                                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `func ListenAndServe(addr string, h Handler) error` | `fun listenAndServe(addr: String, handler: Handler?)` that throws `GoError`; `listenAndServeResult(...)` returns `Result<Unit>` |
-| `([]byte, error)`                                   | `List<Byte>`, throws; `readFileResult` returns `Result<List<Byte>>`                                                             |
+| `([]byte, error)`                                   | `ByteArray`, throws; `readFileResult` returns `Result<ByteArray>`                                                               |
 | `(a, b string)`                                     | `Pair<String, String>`                                                                                                          |
 | `*T`                                                | `T?` as a parameter, result and field; `T` inside another type (`[]*T` is `List<T>`)                                            |
 | `*string`, `*int`                                   | `String?`, `Int?`                                                                                                               |
@@ -5939,27 +5944,51 @@ A named function, map or slice type that Kotlin sees as the plain Kotlin type be
 
 [Section titled “Nullability of a Go result”](#nullability-of-a-go-result)
 
-A Go result that is a pointer to a struct is `T?`, so you write `!!` (or `?:`) to use it. The stub decides this from the Go signature and its doc comment, not from the call site. The rules, in order:
+A Go result that can hold `nil` (a pointer, an interface, a func, a channel) is `T?` unless the stub knows better, so `!!` is needed only where the stub says `T?`. The stub decides from the Go signature, its doc comment and `bind.nonNull` in `gokt.yaml`, not from the call site. The rules, in order:
 
-1. A pointer to a struct is `T?`. A struct by value (`time.Time`) is `T`. An interface result is `T?` (`GoError?`, `Any?`); a function value is `(...)?`; a channel is `Chan<T>?`. A slice or a map is never `null` in a result.
-2. A pointer result is `T` only for a function of its package whose only result is a pointer to one of its structs (no `error`), whatever its name (`New...`, `Must...`, `Default`), or for a method with parameters that returns its own type (a builder step, `Input.Title(s)`), and only when the doc comment does not say `nil`.
-3. A doc that says `nil` keeps `T?` (`os.NewFile`).
+1. **Non-null and checked at the call.** Three cases are `T`, and the generated Go checks the value where Go hands it over (`rt.NonNil(x, "url.Parse")`): a `nil` that Go returns anyway is a `NullPointerException` at that call, naming the Go function, never a nil that fails later.
 
-| Go                                           | Kotlin stub | Rule                                                     |
-| -------------------------------------------- | ----------- | -------------------------------------------------------- |
-| `sql.Open(driver, dsn) (*DB, error)`         | `DB?`       | a function, `error` result                               |
-| `(*DB).Query(query, args...) (*Rows, error)` | `Rows?`     | `error` result                                           |
-| `(*DB).Begin() (*Tx, error)`                 | `Tx?`       | `error` result                                           |
-| `time.LoadLocation(name) (*Location, error)` | `Location?` | `error` result                                           |
-| `(*Client).Get(url) (*Response, error)`      | `Response?` | `error` result                                           |
-| `http.NewServeMux() *ServeMux`               | `ServeMux`  | one pointer result, no `error`                           |
-| `json.NewDecoder(r) *Decoder`                | `Decoder`   | one pointer result, no `error`                           |
-| `httptest.NewServer(handler) *Server`        | `Server`    | one pointer result, no `error`                           |
-| `os.NewFile(fd, name) *File`                 | `File?`     | the doc says `nil` for an invalid descriptor             |
-| `regexp.MustCompile(s) *Regexp`              | `Regexp`    | one pointer result, no `error`, the name does not matter |
-| `regexp.Compile(s) (*Regexp, error)`         | `Regexp?`   | `error` result                                           |
+   * **`(T, error)`**: the value of a function or method that also returns an `error` (the error is thrown, so the value is there): `parse(s): URL`, `open(name): File`, `dial(...): Conn`. The `fResult` twin keeps `Result<T?>`. A doc that says the value can be nil without an error keeps `T?` (`http.ProxyFromEnvironment`); two or three values with an error, `error` and `any` values stay as they are.
+   * **Functional options**: a function whose only result is a func type of its own package and that takes no value of that type: `progress.withWidth(30): Option`, `lipgloss.lightDark(dark): LightDarkFunc`, `tea.tick(d) { ... }: Cmd`. `tea.batch(...)` takes commands and stays `Cmd?`.
+   * **`bind.nonNull`**: Go symbols that you list in `gokt.yaml` (below), and the `context` constructors, `Request.Context` and `signal.NotifyContext`, which are always listed: `background()`, `val (ctx, cancel) = withCancel(background())` need no `!!`.
 
-The signature decides, not the name: `regexp.MustCompile`, `strings.NewReplacer` and `exec.Command` are all non-null. Use `!!` only where the stub says `T?`: the compiler reports a `!!` on a non-null result as unnecessary, and that warning is the stub’s answer.
+2. A pointer to a struct is otherwise `T?`. A struct by value (`time.Time`) is `T`. An interface result is `T?` (`GoError?`, `Any?`); a function value is `(...)?`; a channel is `Chan<T>?`. A slice or a map is never `null` in a result.
+
+3. A single pointer result without `error` is `T` (trusted, no check) for a function of its package whose only result is a pointer to one of its structs, whatever its name (`New...`, `Must...`, `Default`), or for a method with parameters that returns its own type (a builder step, `Input.Title(s)`), and only when the doc comment does not say `nil`.
+
+4. A doc that says `nil` keeps `T?` (`os.NewFile`).
+
+gokt.yaml
+
+```yaml
+bind:
+  nonNull:
+    - charm.land/lipgloss/v2.Color      # a function: color("#e0def4") is a Color
+    - encoding/base64.StdEncoding       # a package variable
+    - net/http.Request.Context          # a method: <import path>.<Type>.<Method> (listed by default)
+```
+
+A symbol that names nothing bound, a constant or a method of a Go interface is reported as a warning when the stubs are generated (`gokt: bind.nonNull: '...' ... (ignored)`). The lists in the `gokt.yaml` of your gokotlin libraries (`dependencies:`) count too.
+
+| Go                                                 | Kotlin stub                            | Rule                                                     |
+| -------------------------------------------------- | -------------------------------------- | -------------------------------------------------------- |
+| `sql.Open(driver, dsn) (*DB, error)`               | `DB`; `openResult(...)`: `Result<DB?>` | `(T, error)`, checked                                    |
+| `(*DB).Query(query, args...) (*Rows, error)`       | `Rows`                                 | `(T, error)`, checked                                    |
+| `(*DB).Begin() (*Tx, error)`                       | `Tx`                                   | `(T, error)`, checked                                    |
+| `time.LoadLocation(name) (*Location, error)`       | `Location`                             | `(T, error)`, checked                                    |
+| `(*Client).Get(url) (*Response, error)`            | `Response`                             | `(T, error)`; the doc’s “When err is nil” does not count |
+| `http.ProxyFromEnvironment(req) (*url.URL, error)` | `URL?`                                 | the doc says “A nil URL and nil error”                   |
+| `context.Background() Context`                     | `Context`                              | listed by default, checked                               |
+| `lipgloss.Color(s) color.Color`                    | `Color?`; `Color` with `bind.nonNull`  | an interface result                                      |
+| `progress.WithWidth(w) Option`                     | `Option`                               | a functional option, checked                             |
+| `http.NewServeMux() *ServeMux`                     | `ServeMux`                             | one pointer result, no `error`                           |
+| `json.NewDecoder(r) *Decoder`                      | `Decoder`                              | one pointer result, no `error`                           |
+| `httptest.NewServer(handler) *Server`              | `Server`                               | one pointer result, no `error`                           |
+| `os.NewFile(fd, name) *File`                       | `File?`                                | the doc says `nil` for an invalid descriptor             |
+| `regexp.MustCompile(s) *Regexp`                    | `Regexp`                               | one pointer result, no `error`, the name does not matter |
+| `regexp.Compile(s) (*Regexp, error)`               | `Regexp`                               | `(T, error)`, checked                                    |
+
+The signature decides, not the name: `regexp.MustCompile`, `strings.NewReplacer` and `exec.Command` are all non-null. Use `!!` only where the stub says `T?`: the compiler reports a `!!` on a non-null result as unnecessary, and that warning is the stub’s answer. Code written before these rules has such `!!` on `(T, error)` calls and on the `context` functions: remove them. A Kotlin class that implements a Go interface method with a `(T, error)` result returns `T`.
 
 ## Package names that differ from the import path
 
@@ -5973,7 +6002,7 @@ The generated Go writes a package with its real name, the one in its `package` c
 
 A class can implement a Go interface whose methods use a defined type such as Bubble Tea’s `type Cmd func() Msg`. In Kotlin the member keeps the plain types (`Cmd` is `() -> Msg`, a nil command is `null` on a `Cmd?`), and the generated Go method has the type of the interface (`func (a *App) Init() tea.Cmd`), so the class satisfies the interface. A Go function that returns a pointer is nullable in Kotlin and does not fit `() -> Msg`: write `{ quit()!! }`.
 
-A defined func type is nullable where Go can hold `nil`: a result, a field or a parameter is `Cmd?`, so `override fun init(): Cmd?` and `override fun update(msg: Msg): Pair<Model?, Cmd?>` are the signatures of `tea.Model` and the IDE accepts them. A Go variadic of a func, interface or pointer element takes `nil` (P-164: `tea.Batch` drops nil commands), so `vararg cmds: Cmd?` passes them on to `tea.batch(*cmds)`. An element of a `List` (`List<Cmd>`) is non-null, so a `Cmd?` value is filtered out before it is put in a list.
+A defined func type is nullable where Go can hold `nil`: a result, a field or a parameter is `Cmd?`, so `override fun init(): Cmd?` and `override fun update(msg: Msg): Pair<Model?, Cmd?>` are the signatures of `tea.Model` and the IDE accepts them. A Go variadic of a func, interface or pointer element takes `nil` (P-164: `tea.Batch` drops nil commands), so `vararg cmds: Cmd?` passes them on to `tea.batch(*cmds)`. A function of the package that makes a command without taking one (`tea.tick(d) { ... }`, a functional option such as `progress.withWidth(30)`) is non-null. An element of a `List` (`List<Cmd>`) is non-null, so a `Cmd?` value is filtered out before it is put in a list.
 
 ## Go structs in interface values, named empty interfaces
 
@@ -6205,6 +6234,8 @@ func CutIt(s string) string {
 
 The `error` that a Go function returns last is thrown as a `GoError`. `e.message` is its text and `e.err` is the Go error itself, so `errors.Is` and `errors.As` work on the original. `message` is the Go `err.Error()` text; there is no `error()` method. Every fallible function also has a twin `fResult` that returns a `Result` instead of throwing (`atoiResult`). On a Go interface, `reader.readResult(buf)` is an extension function after `import go.io.readResult`.
 
+Because the error is thrown, the value of a `(T, error)` result is non-null: `parse(s)` is a `URL`, `open(name)` a `File`, `dial(network, address)` a `Conn`, with no `!!`. The generated Go checks it at the call (`rt.NonNil(rt.Must(url.Parse(s)), "url.Parse")`), so a Go function that returns `nil` without an error is a `NullPointerException` there; the `fResult` twin keeps the nullable value (`Result<URL?>`) for such a function. The [binding rules](/gokotlin/interop/bindings/#nullability-of-a-go-result) list the other non-null results, and `bind.nonNull` in `gokt.yaml` adds your own.
+
 A Go out-parameter takes `ptr(x)` on a `var`: `var id = 0L; unmarshal(bytes, ptr(id))` is `json.Unmarshal(bytes, &id)`. The same holds for a `*T` parameter and for an `any` or `vararg dest: Any?` parameter such as `rows.Scan`; `ptr(x)` needs a variable, a field or a list element.
 
 A Kotlin lambda that Go calls (a validator, a handler, a callback) reports failure the Go way: through its `error` result. An exception that leaves the lambda is a Go panic in the calling Go code. Catch inside the lambda and return a `GoError`, or `null` for success. To get a `GoError` with your own message, catch the one that `errors.New` throws:
@@ -6243,13 +6274,15 @@ Two or three results are a `Pair` or `Triple`, and `val (a, b) = f()` assigns th
   req.header = h
   ```
 
-* `[]byte` is `List<Byte>`. `"text".encodeToByteArray()` and `bytes.decodeToString()` convert to and from `String`. `asList()` shares the memory.
+* `[]byte` is `ByteArray` everywhere: parameters, results, fields, function values (`(ByteArray) -> ByteArray`), `[][]byte` (`List<ByteArray>`). It is the same Go slice, so nothing is copied: `json.unmarshal(line.toByteArray(), v)`, `w.write(s.toByteArray())`, `String(json.marshal(x))`, and `r.read(buf)` fills `buf`. A field `m.body` is the Go field’s memory. `ByteArray?` (for example `readFileResult(path).getOrNull()`) is `null` for a nil slice.
+
+* Up to 0.4.0-alpha `[]byte` was `List<Byte>` (changed by P-166). To migrate, pass `s.toByteArray()` where `s.bytes()` was passed and `buf` where `buf.asList()` was. Declare `ByteArray` where you wrote `List<Byte>`, including `override fun write(p: ByteArray)`, and drop the `.toByteArray()` before `.decodeToString()`. The compiler reports each place as a type mismatch.
 
 * `uint32` and `int32` are converted at the call; `uint`, `uint8`, `uint16`, `uint64` map to `UInt`, `UByte`, `UShort`, `ULong`.
 
 * Named integer types (`time.Duration`, `os.FileMode`, `syscall.Signal`) are made like a constructor call: `Duration(5L)`. Arithmetic and comparison use Go’s operators: `Second * 30`, `d > Second`.
 
-* A Go array `[N]byte` is a `List<Byte>`. A result is a copy.
+* A Go array `[N]byte` is a `ByteArray`. A result is a copy.
 
 * A Go `nil` slice is `null` where the Kotlin type is nullable, and an empty list where it is not.
 
@@ -6331,7 +6364,7 @@ A Go function that blocks takes a `context.Context`. The recommended way is to p
 * `===` on a Go `error` is rejected, because every read wraps the error. `==` compares the errors.
 * A `*int32` and other pointers to Go integer types that Kotlin has no type for are rejected: use the typed values of `sync/atomic` (`atomic.Int32`).
 * A lambda assigned to a Go function field converts its arguments and result at the boundary.
-* A Go package variable of a pointer type is nullable like every pointer: `go.os.stdout` is `File?`, write `stdout!!.fd()`.
+* A Go package variable of a pointer type is nullable like every pointer: `go.os.stdout` is `File?`, write `stdout!!.fd()`, or list it in `bind.nonNull` of `gokt.yaml` (`os.Stdout`) to make it a `File`, checked when it is read.
 * A lambda where Go takes a function with a struct by value (`tea.Tick(d, func(time.Time) Msg)`) is written `{ t: Time -> ... }`: Go passes the value, the lambda gets the pointer Kotlin holds (a copy, so changes inside do not reach Go). A struct result is returned the same way.
 * Assigning a `MutableList` to a Go slice field copies the slice at that moment; later `add` calls are not seen by Go.
 * A generic Go function that uses a class type parameter both as `*T` and bare in one signature is reported, and so is a member of a generic Go struct that takes `*T` when the type argument is a class.
@@ -6537,7 +6570,7 @@ val templates: FS = embedded()
 val templatesWithHidden: FS = embedded()
 
 
-fun template(name: String): String = templates.readFile("templates/" + name).toByteArray().decodeToString()
+fun template(name: String): String = templates.readFile("templates/" + name).decodeToString()
 ```
 
 `src/main/kotlin/Main.kt`:
@@ -6608,7 +6641,7 @@ An `FS` is `var _embed_Files embed.FS` and `var Files = &_embed_Files`. A `Strin
 * A changed, added or removed resource rebuilds, with `gokt build` and with the Gradle task `goktBuild`.
 * A `String` or `ByteArray` names one file; use `FS` for several.
 * Errors with `file.kt:line:col`: a pattern that matches nothing, is absolute or contains `..`, a matched `.go` file (Go would compile it), a `var`, `lateinit`, nullable, member or wrongly typed property, an initializer other than `embedded()`.
-* `FS.readFile` gives a `List<Byte>`: `.toByteArray().decodeToString()` makes text.
+* `FS.readFile` gives a `ByteArray`: `.decodeToString()` or `String(bytes)` makes text.
 
 Why it is built this way: [ADR-0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md) and [Go interop decisions](/gokotlin/decisions/go-interop/).
 
@@ -6864,8 +6897,8 @@ import go.fmt.fprintf
 
 
 class Upper(private val out: StringBuilder) : Writer {
-    override fun write(p: List<Byte>): Int {
-        out.append(p.toByteArray().decodeToString().uppercase())
+    override fun write(p: ByteArray): Int {
+        out.append(p.decodeToString().uppercase())
         return p.size
     }
 }
@@ -7068,9 +7101,9 @@ class Todo(
 
 fun main() {
     val t = Todo(1, "write docs", false, "hidden", Address("Oslo"))
-    println(marshal(t).toByteArray().decodeToString())
+    println(String(marshal(t)))
     val back = Todo()
-    unmarshal("""{"id": 7, "title": "read", "done": true, "address": {"city": "Rome"}}""".encodeToByteArray().asList(), back)
+    unmarshal("""{"id": 7, "title": "read", "done": true, "address": {"city": "Rome"}}""".toByteArray(), back)
     println("${back.id} ${back.title} ${back.done} ${back.address}")
 }
 ```
@@ -7182,7 +7215,7 @@ gokotlin is Kotlin syntax with Go semantics, compiled to Go source. This page is
 ```text
 myapp/
   go.mod                 Go module, requires github.com/CaspianVahagn/gokotlin/rt
-  gokt.yaml              source: src/main/kotlin, bind.transitive, bind.extra, build.tags, program, dependencies
+  gokt.yaml              source: src/main/kotlin, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies
   src/main/kotlin/*.kt   sources (Kotlin package = Go package; the one with fun main = package main)
   src/test/kotlin/*.kt   kotlin.test tests
   gen/                   generated Go, never edit, never commit
@@ -7208,39 +7241,40 @@ Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Ru
 
 [Section titled “Type mapping”](#type-mapping)
 
-| Kotlin                                         | Go                                                                                                                                              |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Int` (64-bit) / `Long` / `Short` / `Byte`     | `int` / `int64` / `int16` / `int8`                                                                                                              |
-| `UInt` (64-bit) / `ULong` / `UShort` / `UByte` | `uint` / `uint64` / `uint16` / `uint8`                                                                                                          |
-| `Double` / `Float` / `Boolean` / `Char`        | `float64` / `float32` / `bool` / `rune`                                                                                                         |
-| `String`                                       | `string` (UTF-8; `length` counts bytes; use `runeCount()`)                                                                                      |
-| `Any`, `Any?`                                  | `any`                                                                                                                                           |
-| `Unit`, `Nothing`                              | no result, `panic`                                                                                                                              |
-| class                                          | struct, used as `*T`; constructor `NewT(...)`                                                                                                   |
-| open / abstract class                          | interface `T` + struct `TBase` (virtual calls through `self`)                                                                                   |
-| interface                                      | Go interface; defaults are package functions with forwarders                                                                                    |
-| enum class                                     | `type E int`, constants `EValue`, table methods                                                                                                 |
-| sealed interface / class                       | Go interface with marker; `when` is a type switch                                                                                               |
-| value class (one property)                     | named Go type of the property                                                                                                                   |
-| data class                                     | struct with generated `String`, `Equals`, `HashCode`, `Copy`                                                                                    |
-| `@GoEmbedded var env: Envelope`                | anonymous field `*Envelope` (json flattens it); Kotlin `m.env.v`, Go `m.Envelope.V`; final classes and Go structs only, no tag on it (ADR-0046) |
-| `object`                                       | unexported struct + one value; companion members are `<Class><Member>`                                                                          |
-| `T?` of a class or interface                   | same type, `nil`                                                                                                                                |
-| `Int?`, `String?`, enum `?`                    | `*int`, `*string`, `*E` (`rt.Ptr(v)`)                                                                                                           |
-| a non-null `var` passed to a Go `*T` parameter | `&x` (Go writes into the variable); a `val` there is an error                                                                                   |
-| `List<T>` / `MutableList<T>`                   | `[]T` / `*[]T`                                                                                                                                  |
-| `Map<K,V>` / `Set<T>`                          | `map[K]V` / `map[T]struct{}`                                                                                                                    |
-| `Sequence<T>`                                  | `iter.Seq[T]`                                                                                                                                   |
-| `Pair`, `Triple`                               | `*rt.Pair`, `*rt.Triple`                                                                                                                        |
-| `(A) -> R`                                     | `func(A) R`; `suspend` adds `context.Context` first                                                                                             |
-| `T.() -> R`                                    | `func(*T) R`                                                                                                                                    |
-| generic class / function                       | Go generics; generic members of a final class are package functions `Box_map`                                                                   |
-| extension `fun String.f()`                     | `String_f(s)`                                                                                                                                   |
-| exception                                      | `panic(*rt.Throwable)`; `try` is `defer` and `recover`                                                                                          |
-| `suspend fun f()`                              | `F(ctx context.Context, ...)`                                                                                                                   |
-| Go `error` result                              | thrown `GoError`; twin `fResult` returns `Result`                                                                                               |
-| Go multiple results                            | `Pair`, `Triple` (`val (a, b) = f()`)                                                                                                           |
-| Go `[]byte`                                    | `List<Byte>`                                                                                                                                    |
+| Kotlin                                                                                | Go                                                                                                                                              |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Int` (64-bit) / `Long` / `Short` / `Byte`                                            | `int` / `int64` / `int16` / `int8`                                                                                                              |
+| `UInt` (64-bit) / `ULong` / `UShort` / `UByte`                                        | `uint` / `uint64` / `uint16` / `uint8`                                                                                                          |
+| `Double` / `Float` / `Boolean` / `Char`                                               | `float64` / `float32` / `bool` / `rune`                                                                                                         |
+| `String`                                                                              | `string` (UTF-8; `length` counts bytes; use `runeCount()`)                                                                                      |
+| `Any`, `Any?`                                                                         | `any`                                                                                                                                           |
+| `Unit`, `Nothing`                                                                     | no result, `panic`                                                                                                                              |
+| class                                                                                 | struct, used as `*T`; constructor `NewT(...)`                                                                                                   |
+| open / abstract class                                                                 | interface `T` + struct `TBase` (virtual calls through `self`)                                                                                   |
+| interface                                                                             | Go interface; defaults are package functions with forwarders                                                                                    |
+| enum class                                                                            | `type E int`, constants `EValue`, table methods                                                                                                 |
+| sealed interface / class                                                              | Go interface with marker; `when` is a type switch                                                                                               |
+| value class (one property)                                                            | named Go type of the property                                                                                                                   |
+| data class                                                                            | struct with generated `String`, `Equals`, `HashCode`, `Copy`                                                                                    |
+| `@GoEmbedded var env: Envelope`                                                       | anonymous field `*Envelope` (json flattens it); Kotlin `m.env.v`, Go `m.Envelope.V`; final classes and Go structs only, no tag on it (ADR-0046) |
+| `object`                                                                              | unexported struct + one value; companion members are `<Class><Member>`                                                                          |
+| `T?` of a class or interface                                                          | same type, `nil`                                                                                                                                |
+| `Int?`, `String?`, enum `?`                                                           | `*int`, `*string`, `*E` (`rt.Ptr(v)`)                                                                                                           |
+| a non-null `var` passed to a Go `*T` parameter                                        | `&x` (Go writes into the variable); a `val` there is an error                                                                                   |
+| `List<T>` / `MutableList<T>`                                                          | `[]T` / `*[]T`                                                                                                                                  |
+| `Map<K,V>` / `Set<T>`                                                                 | `map[K]V` / `map[T]struct{}`                                                                                                                    |
+| `Sequence<T>`                                                                         | `iter.Seq[T]`                                                                                                                                   |
+| `Pair`, `Triple`                                                                      | `*rt.Pair`, `*rt.Triple`                                                                                                                        |
+| `(A) -> R`                                                                            | `func(A) R`; `suspend` adds `context.Context` first                                                                                             |
+| `T.() -> R`                                                                           | `func(*T) R`                                                                                                                                    |
+| generic class / function                                                              | Go generics; generic members of a final class are package functions `Box_map`                                                                   |
+| extension `fun String.f()`                                                            | `String_f(s)`                                                                                                                                   |
+| exception                                                                             | `panic(*rt.Throwable)`; `try` is `defer` and `recover`                                                                                          |
+| `suspend fun f()`                                                                     | `F(ctx context.Context, ...)`                                                                                                                   |
+| Go `error` result                                                                     | thrown `GoError`; twin `fResult` returns `Result`                                                                                               |
+| Go `(T, error)`, `context.Background()`, a functional option, a `bind.nonNull` symbol | non-null `T` (no `!!`), checked at the call (`rt.NonNil`); the twin is `Result<T?>`                                                             |
+| Go multiple results                                                                   | `Pair`, `Triple` (`val (a, b) = f()`)                                                                                                           |
+| Go `[]byte`                                                                           | `ByteArray` (`s.toByteArray()` in, `String(b)` / `b.decodeToString()` out; was `List<Byte>` before P-166)                                       |
 
 Public is exported (capitalized), `private` and `internal` are unexported. A Go keyword as a name gets `_` (`type_`). Overloads are mangled by parameter types.
 
@@ -8018,6 +8052,7 @@ source: src/main/kotlin     # the Kotlin sources, relative to this directory
 bind:
   transitive: true          # also bind the packages that the API of the imported ones names (one level)
   extra: [crypto/x509]      # more Go import paths to bind completely
+  nonNull: [charm.land/lipgloss/v2.Color]   # Go functions, Type.Methods and variables whose results are non-null (checked at the call)
 build:
   tags: [fast]              # Go build tags for the binder, go run and go test (also --tags, GOKT_TAGS)
 program: genki              # the program directory gen/cmd/genki (a Go identifier): go build ./gen/cmd/genki gives the binary genki
