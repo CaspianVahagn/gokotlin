@@ -12,38 +12,38 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line http_dsl_smoke.kt:6:1
+//line http_dsl_smoke.kt:8:1
 func main() {
-//line http_dsl_smoke.kt:6:1
+//line http_dsl_smoke.kt:8:1
 	defer rt.Uncaught()
 	srv := &http.Server{}
-//line http_dsl_smoke.kt:7:15
+//line http_dsl_smoke.kt:9:15
 	srv.Addr = ":8080"
 	srv.ReadTimeout = time.Second * 5
 	srv.WriteTimeout = time.Millisecond * 250
 	srv.MaxHeaderBytes = 1 << 20
 	{
-//line http_dsl_smoke.kt:11:9
+//line http_dsl_smoke.kt:13:9
 		mux := http.NewServeMux()
 		mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
-//line http_dsl_smoke.kt:12:44
+//line http_dsl_smoke.kt:14:44
 			_t1 := "user " + r.PathValue("id")
-//line http_dsl_smoke.kt:12:44
+//line http_dsl_smoke.kt:14:44
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-//line http_dsl_smoke.kt:12:44
+//line http_dsl_smoke.kt:14:44
 			w.WriteHeader(200)
-//line http_dsl_smoke.kt:12:44
+//line http_dsl_smoke.kt:14:44
 			rt.Must(io.WriteString(w, _t1))
 		})
-//line http_dsl_smoke.kt:13:13
+//line http_dsl_smoke.kt:15:13
 		mux.HandleFunc("POST /users", func(w http.ResponseWriter, _ *http.Request) {
-//line http_dsl_smoke.kt:13:40
+//line http_dsl_smoke.kt:15:40
 			w.WriteHeader(201)
 		})
-//line http_dsl_smoke.kt:11:9
+//line http_dsl_smoke.kt:13:9
 		srv.Handler = mux
 	}
-//line http_dsl_smoke.kt:16:5
+//line http_dsl_smoke.kt:18:5
 	fmt.Println(srv.Addr)
 	fmt.Println(rt.FormatDouble(srv.ReadTimeout.Seconds()))
 	fmt.Println(srv.MaxHeaderBytes)
@@ -56,52 +56,52 @@ func main() {
 	fmt.Println(rec2.Code)
 }
 
-//line http_dsl_smoke.kt:28:1
+//line http_dsl_smoke.kt:30:1
 func Guarded() *http.Server {
-//line http_dsl_smoke.kt:28:37
+//line http_dsl_smoke.kt:30:37
 	srv := &http.Server{}
-//line http_dsl_smoke.kt:28:37
+//line http_dsl_smoke.kt:30:37
 	srv.Addr = ""
 	{
-//line http_dsl_smoke.kt:29:5
+//line http_dsl_smoke.kt:31:5
 		mux := http.NewServeMux()
-//line http_dsl_smoke.kt:29:14
+//line http_dsl_smoke.kt:31:14
 		mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
-//line http_dsl_smoke.kt:29:39
+//line http_dsl_smoke.kt:31:39
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-//line http_dsl_smoke.kt:29:39
+//line http_dsl_smoke.kt:31:39
 			w.WriteHeader(200)
-//line http_dsl_smoke.kt:29:39
+//line http_dsl_smoke.kt:31:39
 			rt.Must(io.WriteString(w, "pong"))
 		})
-//line http_dsl_smoke.kt:29:5
+//line http_dsl_smoke.kt:31:5
 		srv.Handler = mux
 	}
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 	{
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 		_t1 := srv.Handler
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 		var next http.Handler
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 		if _t1 == nil {
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 			next = rt.NotNil(http.DefaultServeMux)
 		} else {
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 			next = _t1
 		}
-//line http_dsl_smoke.kt:30:5
+//line http_dsl_smoke.kt:32:5
 		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == "DELETE" {
-//line http_dsl_smoke.kt:31:37
+//line http_dsl_smoke.kt:33:37
 				w.WriteHeader(405)
 			} else {
-//line http_dsl_smoke.kt:31:59
+//line http_dsl_smoke.kt:33:59
 				next.ServeHTTP(w, r)
 			}
 		})
 	}
-//line http_dsl_smoke.kt:33:2
+//line http_dsl_smoke.kt:35:2
 	return srv
 }

@@ -11,114 +11,114 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line concurrent_context.kt:7:1
+//line concurrent_context.kt:8:1
 type RequestId struct {
 	Value string
 }
 
-//line concurrent_context.kt:7:16
+//line concurrent_context.kt:8:16
 func NewRequestId(value string) *RequestId {
-//line concurrent_context.kt:7:16
+//line concurrent_context.kt:8:16
 	return &RequestId{Value: value}
 }
 
 var RequestKey = NewRequestId("key")
 
-//line concurrent_context.kt:12:1
+//line concurrent_context.kt:13:1
 func Describe(ctx context.Context) string {
 	deadline := func() *rt.Pair[*time.Time, bool] {
-//line concurrent_context.kt:13:24
+//line concurrent_context.kt:14:24
 		_t1, _t2 := ctx.Deadline()
-//line concurrent_context.kt:13:24
+//line concurrent_context.kt:14:24
 		return &rt.Pair[*time.Time, bool]{First: rt.Ptr(_t1), Second: _t2}
-//line concurrent_context.kt:13:24
+//line concurrent_context.kt:14:24
 	}().Second
 	id := rt.AsOrNilCast[*RequestId](ctx.Value(RequestKey), "RequestId")
 	_t1 := id
-//line concurrent_context.kt:15:41
+//line concurrent_context.kt:16:41
 	var _t2 *string
-//line concurrent_context.kt:15:41
+//line concurrent_context.kt:16:41
 	if _t1 == nil {
-//line concurrent_context.kt:15:41
+//line concurrent_context.kt:16:41
 		_t2 = nil
 	} else {
-//line concurrent_context.kt:15:41
+//line concurrent_context.kt:16:41
 		_t2 = rt.Ptr(_t1.Value)
 	}
-//line concurrent_context.kt:15:5
+//line concurrent_context.kt:16:5
 	return "deadline=" + strconv.FormatBool(deadline) + " id=" + rt.Str(_t2)
 }
 
-//line concurrent_context.kt:18:1
+//line concurrent_context.kt:19:1
 func main() {
-//line concurrent_context.kt:18:1
+//line concurrent_context.kt:19:1
 	defer rt.Uncaught()
-//line concurrent_context.kt:20:5
+//line concurrent_context.kt:21:5
 	fmt.Println(time.Second * 2)
 	fmt.Println(time.Millisecond * 1500)
 	fmt.Println(time.Minute * 3)
 	fmt.Println(time.Minute * 90)
 	fmt.Println(time.Hour*2 + time.Minute*30)
 	fmt.Println(time.Microsecond*250 + time.Nanosecond*5)
-//line concurrent_context.kt:27:5
-	root := context.Background()
+//line concurrent_context.kt:28:5
+	root := rt.NonNil(context.Background(), "context.Background")
 	fmt.Println(Describe(root))
-//line concurrent_context.kt:31:5
+//line concurrent_context.kt:32:5
 	ctx, cancel := context.WithCancel(root)
 	_t2 := time.Hour * 1
-//line concurrent_context.kt:32:5
+//line concurrent_context.kt:33:5
 	child, cancelChild := context.WithTimeout(ctx, _t2)
 	defer func() {
-//line concurrent_context.kt:33:13
+//line concurrent_context.kt:34:13
 		cancelChild()
-//line concurrent_context.kt:33:11
+//line concurrent_context.kt:34:11
 	}()
 	fmt.Println("running: done=" + strconv.FormatBool(ctx.Done() != nil) + " child deadline=" + strconv.FormatBool(func() *rt.Pair[*time.Time, bool] {
-//line concurrent_context.kt:34:73
+//line concurrent_context.kt:35:73
 		_t1, _t2 := child.Deadline()
-//line concurrent_context.kt:34:73
+//line concurrent_context.kt:35:73
 		return &rt.Pair[*time.Time, bool]{First: rt.Ptr(_t1), Second: _t2}
-//line concurrent_context.kt:34:73
+//line concurrent_context.kt:35:73
 	}().Second))
 	cancel()
 	fmt.Println("cancelled: " + strconv.FormatBool(IsDone(child)))
-//line concurrent_context.kt:39:35
+//line concurrent_context.kt:40:35
 	_t4 := time.Millisecond * 5
-//line concurrent_context.kt:39:5
+//line concurrent_context.kt:40:5
 	timed, stopTimed := context.WithTimeout(root, _t4)
 	defer func() {
-//line concurrent_context.kt:40:13
+//line concurrent_context.kt:41:13
 		stopTimed()
-//line concurrent_context.kt:40:11
+//line concurrent_context.kt:41:11
 	}()
 	fmt.Println("timeout: " + Describe(timed))
 	_t6 := rt.Ptr(time.Now().Add(time.Hour * 1))
-//line concurrent_context.kt:42:5
+//line concurrent_context.kt:43:5
 	dated, stopDated := context.WithDeadline(root, *_t6)
 	defer func() {
-//line concurrent_context.kt:43:13
+//line concurrent_context.kt:44:13
 		stopDated()
-//line concurrent_context.kt:43:11
+//line concurrent_context.kt:44:11
 	}()
 	fmt.Println("deadline: " + Describe(dated))
-//line concurrent_context.kt:47:23
+//line concurrent_context.kt:48:23
 	_t8 := RequestKey
-//line concurrent_context.kt:47:23
+//line concurrent_context.kt:48:23
 	_t9 := NewRequestId("req-7")
-//line concurrent_context.kt:47:5
+//line concurrent_context.kt:48:5
 	withId := context.WithValue(root, _t8, _t9)
 	fmt.Println("value: " + Describe(withId))
 	inner, stopInner := context.WithCancel(withId)
 	defer func() {
-//line concurrent_context.kt:50:13
+//line concurrent_context.kt:51:13
 		stopInner()
-//line concurrent_context.kt:50:11
+//line concurrent_context.kt:51:11
 	}()
 	fmt.Println("inherited: " + Describe(inner))
 }
 
-//line concurrent_context.kt:55:1
+//line concurrent_context.kt:56:1
 func IsDone(ctx context.Context) bool {
-//line concurrent_context.kt:55:54
+//line concurrent_context.kt:56:54
 	return rt.WrapError(ctx.Err()) != nil
 }

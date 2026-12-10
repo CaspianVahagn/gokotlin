@@ -3,6 +3,7 @@ import go.crypto.tls.Conn
 import go.crypto.tls.VersionTLS12
 import go.crypto.tls.VersionTLS13
 import go.net.http.*
+import gokotlin.concurrent.*
 import gokotlin.http.*
 
 // P-98: every exported field of http.Server (Go 1.26) is set once inside one server { } block, the struct fields through their blocks.

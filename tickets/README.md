@@ -298,7 +298,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-159 | **High priority.** Diagnostic for a test-source declaration referenced from another package (GK-029) | — | scout |
 | [x] | P-160 | Non-null Go interface results: `(T, error)` and a `bind.nonNull` list in `gokt.yaml`; ADR (GK-025) | P-154 | scout |
 | [x] | P-161 | Stdlib gaps: `toMutableMap`, `toMap`, `String.dropLast`, `Array.joinToString` (GK-020) | — | drone |
-| [ ] | P-162 | `go.*` vs `gokotlin.*` name collisions: one `Int.seconds`, `background()`, qualified ambiguity diagnostics (GK-021, GK-030) | P-160 | major |
+| [x] | P-162 | `go.*` vs `gokotlin.*` name collisions: one `Int.seconds`, `background()`, qualified ambiguity diagnostics (GK-021, GK-030) | P-160 | major |
 | [x] | P-163 | Type/function name clash in Go: the function yields, the type keeps its name; ADR (GK-031, GK-005) | — | scout |
 | [x] | P-164 | Nullable vararg spread into a Go variadic (GK-026) | P-154 | drone |
 | [x] | P-165 | Diagnostic for `import go.crypto.sha256` (package as a qualifier) (GK-028) | — | drone |

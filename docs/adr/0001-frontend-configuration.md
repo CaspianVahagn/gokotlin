@@ -60,6 +60,7 @@ All FIR/CLI items live only in `:compiler:frontend-bridge` (T11); IR items may b
 | sessions | `DependencyListForCliModule`, `FirWasmSessionFactory` (indirect) | `org.jetbrains.kotlin.fir`, `.fir.session` | bridge |
 | FIR | `buildResolveAndCheckFirViaLightTree`, `runPlatformCheckers` (not called), `SingleModuleFrontendOutput`, `AllModulesFrontendOutput` | `org.jetbrains.kotlin.fir.pipeline` | bridge |
 | FIR | `KtIoFileSourceFile`, `KtSourceFile`, `DiagnosticsCollectorImpl`, `KtDiagnostic` | `org.jetbrains.kotlin`, `.diagnostics.impl` | bridge |
+| FIR | `AmbiguityMessages`: `KtDiagnosticWithParameters1/2/3`, `FirDiagnosticRenderers.SYMBOL`, `FirBasedSymbol`, `FirCallableSymbol.callableId`, `FirConstructorSymbol`, `CallableId.isLocal` (opt-in `ClassIdBasedLocality`), `asSingleFqName` | `org.jetbrains.kotlin.diagnostics`, `.fir.analysis.diagnostics`, `.fir.symbols[.impl]`, `.name` | bridge (`frontend/AmbiguityMessages.kt`, P-162) |
 | FIR | `ValueClassGuard`: `FirVisitorVoid`, `FirElement`, `FirFile`, `FirRegularClass`, `FirConstructor` (`isPrimary`, `valueParameters`), `FirDeclarationStatus.isValue`, `DirectDeclarationsAccess` (opt-in) | `org.jetbrains.kotlin.fir.visitors`, `.fir`, `.fir.declarations` | bridge (`frontend/ValueClassGuard.kt`, S3-14) |
 | fir2ir | `convertToIrAndActualize`, `Fir2IrActualizedResult`, `Fir2IrConfiguration.forKlibCompilation`, `Fir2IrExtensions.Default`, `Fir2IrVisibilityConverter.Default` | `org.jetbrains.kotlin.fir.pipeline`, `.fir.backend` | bridge |
 | fir2ir | `JsManglerIr`, `IrTypeSystemContextImpl`, `DefaultBuiltIns.Instance` | `org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir`, `.ir.types`, `.builtins` | bridge |
@@ -124,3 +125,9 @@ The common checkers (`resolveAndCheckFir`, `MppCheckerKind.Common`) miss the ove
 - The stdlib and the stubs are not checked in a build; a one-off run over all files found nothing in the stdlib.
 
 Internal APIs added to the table: `runCheckers` (`org.jetbrains.kotlin.fir.pipeline`), `MppCheckerKind` (`...fir.analysis.checkers`), `FirWasmErrorsDefaultMessages`, `FirErrors` (`...fir.analysis.diagnostics[.wasm]`), `KtDiagnostic.factory` (bridge only).
+
+## Amended in P-162
+
+`frontend/AmbiguityMessages.kt` (bridge only) rewrites the message of the ambiguity errors whose candidates are a `Collection<FirBasedSymbol<*>>` (`OVERLOAD_RESOLUTION_AMBIGUITY`, `ASSIGN_OPERATOR_AMBIGUITY`, `ITERATOR_AMBIGUITY`, `HAS_NEXT_FUNCTION_AMBIGUITY`, `NEXT_AMBIGUITY`, `COMPONENT_FUNCTION_AMBIGUITY`, `DELEGATE_SPECIAL_FUNCTION_AMBIGUITY`): each candidate line gets its fully qualified name, and candidates that are top-level declarations of different packages get the imports that choose one. The diagnostic id is unchanged. Fail-safe: when Kotlin's message does not end with the candidates as `FirDiagnosticRenderers.SYMBOL` renders them (one per line), or anything throws, the message is Kotlin's.
+
+Internal APIs added to the table: `KtDiagnosticWithParameters1/2/3` (`.a`, `.b`, `.c`, `org.jetbrains.kotlin.diagnostics`), `FirDiagnosticRenderers.SYMBOL` (`...fir.analysis.diagnostics`), `FirBasedSymbol`, `FirCallableSymbol.callableId`, `FirConstructorSymbol` (`...fir.symbols[.impl]`), `CallableId.isLocal` with the opt-in `ClassIdBasedLocality`, `CallableId.asSingleFqName`, `ClassId.asSingleFqName` (`org.jetbrains.kotlin.name`).

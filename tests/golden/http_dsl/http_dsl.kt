@@ -5,6 +5,8 @@ import go.log.Logger
 import go.net.http.*
 import go.net.http.httptest.newRecorder
 import go.net.http.httptest.newRequest
+import gokotlin.concurrent.minutes
+import gokotlin.concurrent.seconds
 import gokotlin.http.*
 
 // P-98: the routing and answer part of the net/http DSL, with go.net.http.* and gokotlin.http.* imported together:

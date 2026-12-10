@@ -36,6 +36,17 @@ class UnresolvedLibraryNameTest {
     }
 
     @Test
+    fun `a name that moved from a library to a Go binding gets the binding's import (P-162)`() {
+        assertEquals(listOf("gokotlin.concurrent"), LibraryNames.packagesOf("seconds"))
+        assertEquals(emptyList<String>(), LibraryNames.packagesOf("background"))
+        assertEquals(listOf("go.context"), LibraryNames.goPackagesOf("background"))
+        assertEquals(emptyList<String>(), LibraryNames.goPackagesOf("seconds"))
+        assertEquals("Unresolved reference 'background'. (import go.context.background)", unresolvedLibraryName(error("Unresolved reference 'background'.")).message)
+        assertEquals("Unresolved reference 'todo'. (import go.context.todo)", unresolvedLibraryName(error("Unresolved reference 'todo'.")).message)
+        assertEquals("Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)", unresolvedLibraryName(error("Unresolved reference 'seconds'.")).message)
+    }
+
+    @Test
     fun `other messages and other severities are unchanged`() {
         for (message in listOf(
             "Unresolved reference 'NoSuchLibraryName'.",

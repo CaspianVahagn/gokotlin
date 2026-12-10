@@ -16,41 +16,41 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line http_dsl_server.kt:10:1
+//line http_dsl_server.kt:11:1
 func Configured() *http.Server {
-//line http_dsl_server.kt:10:28
+//line http_dsl_server.kt:11:28
 	srv := &http.Server{}
-//line http_dsl_server.kt:10:28
+//line http_dsl_server.kt:11:28
 	srv.Addr = ":9090"
 	srv.Addr = ":9091"
 	{
-//line http_dsl_server.kt:12:5
+//line http_dsl_server.kt:13:5
 		mux := http.NewServeMux()
-//line http_dsl_server.kt:12:14
+//line http_dsl_server.kt:13:14
 		mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) {
-//line http_dsl_server.kt:12:39
+//line http_dsl_server.kt:13:39
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-//line http_dsl_server.kt:12:39
+//line http_dsl_server.kt:13:39
 			w.WriteHeader(200)
-//line http_dsl_server.kt:12:39
+//line http_dsl_server.kt:13:39
 			rt.Must(io.WriteString(w, "pong"))
 		})
-//line http_dsl_server.kt:12:5
+//line http_dsl_server.kt:13:5
 		srv.Handler = mux
 	}
-//line http_dsl_server.kt:13:5
+//line http_dsl_server.kt:14:5
 	srv.DisableGeneralOptionsHandler = true
 	{
-//line http_dsl_server.kt:14:5
+//line http_dsl_server.kt:15:5
 		cfg := &tls.Config{}
 		cfg.MinVersion = 771
 		cfg.MaxVersion = 772
 		cfg.ServerName = "example.com"
 		cfg.NextProtos = []string{"h2", "http/1.1"}
-//line http_dsl_server.kt:14:5
+//line http_dsl_server.kt:15:5
 		srv.TLSConfig = cfg
 	}
-//line http_dsl_server.kt:20:5
+//line http_dsl_server.kt:21:5
 	srv.ReadTimeout = time.Second * 5
 	srv.ReadHeaderTimeout = time.Second * 2
 	srv.WriteTimeout = time.Second * 10
@@ -58,28 +58,28 @@ func Configured() *http.Server {
 	srv.MaxHeaderBytes = 1 << 20
 	srv.MaxHeaderValueCount = 50
 	srv.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){"custom": func(_ *http.Server, _ *tls.Conn, _ http.Handler) {
-//line http_dsl_server.kt:26:81
+//line http_dsl_server.kt:27:81
 		fmt.Println("custom protocol")
 	}}
-//line http_dsl_server.kt:27:5
+//line http_dsl_server.kt:28:5
 	srv.ConnState = func(conn net.Conn, state http.ConnState) {
-//line http_dsl_server.kt:27:34
+//line http_dsl_server.kt:28:34
 		fmt.Println("conn " + rt.NotNil(conn.RemoteAddr()).Network() + " " + strconv.FormatBool(state == http.StateNew))
 	}
-//line http_dsl_server.kt:28:5
+//line http_dsl_server.kt:29:5
 	srv.ErrorLog = log.New(io.Discard, "http: ", 0)
 	srv.BaseContext = func(_ net.Listener) context.Context {
-//line http_dsl_server.kt:29:38
+//line http_dsl_server.kt:30:38
 		return rt.NonNil(context.Background(), "context.Background")
 	}
-//line http_dsl_server.kt:30:5
+//line http_dsl_server.kt:31:5
 	srv.ConnContext = func(ctx context.Context, _ net.Conn) context.Context {
-//line http_dsl_server.kt:30:34
+//line http_dsl_server.kt:31:34
 		return ctx
 	}
-//line http_dsl_server.kt:31:5
+//line http_dsl_server.kt:32:5
 	{
-//line http_dsl_server.kt:31:5
+//line http_dsl_server.kt:32:5
 		cfg_1 := &http.HTTP2Config{}
 		cfg_1.MaxConcurrentStreams = 250
 		cfg_1.MaxReadFrameSize = 1 << 15
@@ -87,27 +87,27 @@ func Configured() *http.Server {
 		cfg_1.PingTimeout = time.Millisecond * 500
 		cfg_1.WriteByteTimeout = time.Second * 2
 		cfg_1.PermitProhibitedCipherSuites = false
-//line http_dsl_server.kt:31:5
+//line http_dsl_server.kt:32:5
 		srv.HTTP2 = cfg_1
 	}
-//line http_dsl_server.kt:39:5
+//line http_dsl_server.kt:40:5
 	{
-//line http_dsl_server.kt:39:5
+//line http_dsl_server.kt:40:5
 		p := &http.Protocols{}
 		p.SetHTTP1(true)
 		p.SetHTTP2(true)
 		p.SetUnencryptedHTTP2(false)
-//line http_dsl_server.kt:39:5
+//line http_dsl_server.kt:40:5
 		srv.Protocols = p
 	}
-//line http_dsl_server.kt:44:5
+//line http_dsl_server.kt:45:5
 	srv.DisableClientPriority = true
 	return srv
 }
 
-//line http_dsl_server.kt:47:1
+//line http_dsl_server.kt:48:1
 func main() {
-//line http_dsl_server.kt:47:1
+//line http_dsl_server.kt:48:1
 	defer rt.Uncaught()
 	srv := Configured()
 	fmt.Println(srv.Addr)

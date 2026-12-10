@@ -1377,6 +1377,7 @@ Goroutines, channels, `select` and `context.Context` are Go itself, so they are 
 
 ```kotlin
 import go.context.Context
+import go.context.background
 import gokotlin.concurrent.*
 
 fun fetchAll(ctx: Context, urls: List<String>): List<String> {
@@ -1403,7 +1404,7 @@ fun main() {
 | Kotlin | Go |
 |---|---|
 | `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second` (a `go.time.Duration`) |
-| `background()`, `todo()` | `context.Background()`, `context.TODO()` |
+| `background()`, `todo()` of **`go.context`** (the stub; `gokotlin.concurrent` has no copy, P-162) | `rt.NonNil(context.Background(), "context.Background")`, the same for `TODO` (non-null by the built-in `bind.nonNull`, P-160) |
 | `val (ctx, cancel) = parent.withCancel()`, `.withTimeout(d)`, `.withDeadline(t)` | `ctx, cancel := context.WithCancel(parent)`, `WithTimeout(parent, d)`, `WithDeadline(parent, t)` |
 | `parent.withValue(key, value)` | `context.WithValue(parent, key, value)` |
 | `group(ctx) { gctx -> go { } }` | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()` |
@@ -1421,7 +1422,7 @@ fun main() {
 - **`onDone`, `onAfter`, `onTick` are `select` cases** like `onReceive`: they are read in place, and the jump rules of P-31 hold in them (`break`, `continue`, `return`, `return@onDone`). A `select` whose cases all `return` leaves Go's `vet` with "unreachable code" after it (Go knows the `select` terminates; Kotlin needs the `return`): assign to a variable in the cases and return after the `select`.
 - **Arguments of a case** are evaluated once when the `select` is reached (Go's rule): a case argument that needs a temporary (`onAfter((n * 10).milliseconds)`) gets it declared in a block before the `select`.
 - **Errors of a context.** `ctx.err()` of the stub is a value, `GoError?`: `null` while the context is running, `context canceled` / `context deadline exceeded` once it is done (`if (ctx.err() != null) return`, P-131, Q440, ADR-0009). Every parameterless `Err() error` method is read that way (`bufio.Scanner`, `sql.Rows`); any other `error` result still throws. A call of such a function used as a statement (`rows.err()` on its own line) is a compiler warning, because it used to throw and now drops the error: check it with `rows.err()?.let { throw it }`.
-- **Names.** `seconds` and the other durations are also in `gokotlin.http`; importing both with `*` makes `5.seconds` ambiguous, an explicit import resolves it. `background()` is also in `go.context` (nullable result): import one of the two. `withLock` on `go.sync.Mutex` / `RWMutex` is the DSL; `kotlinx.coroutines.sync.Mutex.withLock` is the other track's.
+- **Names (P-162, GK-021 / GK-030).** No declaration of `gokotlin.concurrent` repeats a name of the Go stubs or of another extension, so `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` together are not ambiguous. The durations (`5.seconds`) are declared here only; `gokotlin.http` uses them (`import gokotlin.concurrent.seconds` in a program that does not import the whole package). The root context is the stub's `background()` / `todo()` (`import go.context.background` or `go.context.*`); up to 0.4.0-alpha `gokotlin.concurrent` had a copy, which made `background()` ambiguous next to `import go.context.*`. `:stdlib:checkStdlibExt` fails when an extension declares a name of another extension again, or a top-level function of its Go stubs with the same parameter types. A clash that remains, such as two Go packages star-imported that both declare `println` (`go.fmt`, `go.log`), is Kotlin's ambiguity error with every candidate qualified and the imports that choose one (an import by name wins over a star import): `fun println(vararg a: Any?): Int  (go.fmt.println)`, `fun println(vararg v: Any?): Unit  (go.log.println)`, ``Import the one you mean by name: `import go.fmt.println` or `import go.log.println`.`` `withLock` on `go.sync.Mutex` / `RWMutex` is the DSL; `kotlinx.coroutines.sync.Mutex.withLock` is the other track's.
 - **Gate.** Every construct has a golden case run under `-race` (`concurrent_context`, `concurrent_select`, `concurrent_sync`, `concurrent_group`, `concurrent_coroutine_interop`) and the e2e project `concurrent_fanout` (an HTTP fan-out against an `httptest` server: `group`, a deadline, a failing shard cancelling its sibling's request) under `go test -race`.
 - **Calling suspend code from a goroutine (P-100).** `runSuspending(gctx) { api.fetchUser(id) }` calls the suspend block with the Go context `gctx`: a block that is one call of your own suspend functions is that call, `FetchUser(gctx, id)` (P-138); a longer block is a func literal that is called with the context, `func(ctx context.Context) User { ...; return FetchUser(ctx, id) }(gctx)`. The block is `suspend () -> T` and scope-less (no `rt.Scope`, no `rt.RunBlocking`; use `coroutineScope { }` inside for `launch` / `async`). The deadline and the first-failure cancellation of the group reach `delay` and the Go calls given `goContext()` in the suspend code, and an exception of it is thrown by the call, so `group` rethrows it. It is the pair of `goContext()` (suspend to Go). `runBlocking` starts a new root from `context.Background()` and loses the caller's cancellation: do not use it from goroutine code. Golden `concurrent_suspend_bridge` (`-race`).
 - **Both tracks together.** `ch.asGo()` / `chan.asChannel()` are the identity (a `Channel` is the same Go `chan`), so a coroutine can feed a group of goroutines and the other way round (golden `concurrent_coroutine_interop`).
@@ -1897,7 +1898,7 @@ Only these keys exist (the generated tree is always `gen/`). The file is a small
 
 ### Struct tags: `@GoTag`, `@GoTags` (S5-09, P-20)
 
-The annotations of gokotlin (`@GoTag`, `@GoTags`, `@GoName`, `@GoEmbed`, `@GoBuild`, `@GoBlankImport`, `@GoOverloads`, `@GoNamedType`) are in package `gokotlin` and need their import (`import gokotlin.GoTags`). Without it the error names the import: `Unresolved reference 'GoTags'. (import gokotlin.GoTags)` (P-148, GK-004). The same hint applies to the public declarations of `gokotlin.concurrent`, `gokotlin.http` and `gokotlin.sync`.
+The annotations of gokotlin (`@GoTag`, `@GoTags`, `@GoName`, `@GoEmbed`, `@GoBuild`, `@GoBlankImport`, `@GoOverloads`, `@GoNamedType`) are in package `gokotlin` and need their import (`import gokotlin.GoTags`). Without it the error names the import: `Unresolved reference 'GoTags'. (import gokotlin.GoTags)` (P-148, GK-004). The same hint applies to the public declarations of `gokotlin.concurrent`, `gokotlin.http` and `gokotlin.sync`. A name that moved from a library to a Go binding gets the binding's import: `Unresolved reference 'background'. (import go.context.background)` (P-162; `todo` the same).
 
 A Go struct tag is written without any escaping; the compiler builds the tag text and escapes quotes and backslashes of a name (Go `strconv.Quote` rules). Only a public property is an exported field that `encoding/json` sees; a tag annotation on another property is a warning (`warning: @GoTag on 'h' is ignored: ...`) and the tag is not written (`go vet` would reject it); the build goes on. A tag that contains a backtick is written as an interpreted Go string. Order: `key:"value"` pairs separated by one space, in source order. Example: `tests/e2e/json`, goldens `go_tags`, `go_tags_multi`.
 
@@ -1932,6 +1933,7 @@ A small ktor-style DSL over `net/http`. It is a compiler-shipped extension (`std
 
 ```kotlin
 import gokotlin.http.*
+import gokotlin.concurrent.seconds
 import go.crypto.tls.VersionTLS13
 
 fun main() = listenAndServe(":8080") {
@@ -1958,10 +1960,10 @@ The block receiver is the bound `go.net.http.Server` itself, so every field of t
 | `newServeMux { }` (top level) | `http.NewServeMux()` configured by the block (an overload of the stub's `newServeMux()`) |
 | `get`, `post`, `put`, `delete`, `patch`, `head`, `options` `(pattern) { w, r -> }` | `mux.HandleFunc("GET /pattern", func(w http.ResponseWriter, r *http.Request) {...})` (Go 1.22 method patterns, `{id}` wildcards, `r.pathValue("id")`); a literal pattern is one string literal |
 | `any(pattern) { w, r -> }`, `handle(pattern, handler)` | `HandleFunc(pattern, ...)` without a method prefix, `Handle(pattern, handler)` (a sub-mux from `newServeMux { }`) |
-| `Int.seconds`, `milliseconds`, `minutes`, `microseconds` (and `Long`) | `time.Second * 5` (a `go.time.Duration`, P-64) |
+| `5.seconds`, `milliseconds`, `minutes`, ... of **`gokotlin.concurrent`** (`import gokotlin.concurrent.seconds`; P-162: not declared in `gokotlin.http`) | `time.Second * 5` (a `go.time.Duration`, P-64) |
 | `w.status(code)`, `w.text(body, code = 200)`, `w.json(value, code = 200)` | `w.WriteHeader(code)`; `Content-Type: text/plain; charset=utf-8`, `WriteHeader`, `io.WriteString`; `Content-Type: application/json`, `WriteHeader`, `json.NewEncoder(w).Encode(value)` |
 
-Notes: `GET /x` also matches `HEAD /x` (Go's rule); another method on a path that only has `GET` is answered `405` by the mux. The handler is a plain `(w, r)` lambda, with no per-request wrapper. A handler that does not set a status writes `200` on its first body write, as in Go. `5.seconds` lives in `gokotlin.http`: an explicit import resolves a clash with another `seconds`. Importing `go.net.http.*` together with `gokotlin.http.*` is fine (`listenAndServe(addr) { }` and the stub's `listenAndServe(addr, handler)` differ by their last parameter).
+Notes: `GET /x` also matches `HEAD /x` (Go's rule); another method on a path that only has `GET` is answered `405` by the mux. The handler is a plain `(w, r)` lambda, with no per-request wrapper. A handler that does not set a status writes `200` on its first body write, as in Go. The durations for the timeout fields are the ones of `gokotlin.concurrent` (P-162, GK-030): `gokotlin.http` declared its own copy up to 0.4.0-alpha, which made `5.seconds` ambiguous when both packages were star-imported; a program that imports only `gokotlin.http.*` adds `import gokotlin.concurrent.seconds` (the unresolved-reference error names that import). Importing `go.net.http.*` together with `gokotlin.http.*` is fine (`listenAndServe(addr) { }` and the stub's `listenAndServe(addr, handler)` differ by their last parameter).
 
 ## Export to Go (P-37, [ADR-0030](adr/0030-export-to-go.md))
 

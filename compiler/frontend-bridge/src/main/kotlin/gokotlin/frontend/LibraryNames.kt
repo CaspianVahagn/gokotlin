@@ -32,4 +32,13 @@ object LibraryNames {
 
     /** The library packages that declare [name] as a public top-level declaration (empty when none does). */
     fun packagesOf(name: String): List<String> = packagesByName[name].orEmpty()
+
+    /**
+     * P-162 (GK-021): names that a `gokotlin.*` library declared up to 0.4.0-alpha and that are now only in a Go binding, mapped to that binding's package: `background()` and
+     * `todo()` of `gokotlin.concurrent` are the stub's `go.context.background()` / `todo()` (non-null since P-160). A program written against the old library gets the import
+     * in the unresolved-reference hint. Empty for any other name, and for a name that a library declares again ([packagesOf] wins).
+     */
+    fun goPackagesOf(name: String): List<String> = if (packagesOf(name).isEmpty()) MOVED_TO_GO[name].orEmpty() else emptyList()
+
+    private val MOVED_TO_GO = mapOf("background" to listOf("go.context"), "todo" to listOf("go.context"))
 }

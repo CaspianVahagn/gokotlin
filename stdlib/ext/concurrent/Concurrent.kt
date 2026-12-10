@@ -2,9 +2,12 @@
 //
 // P-99 (ADR-0039): the Go-native concurrency DSL. A compiler-shipped extension source (ADR-0038): analysed next to the binding stubs of the Go packages above
 // when a program imports `gokotlin.concurrent`. It adds to what `kotlin` already has without an import (`go { }`, `defer { }`, `Chan<T>`, `select { }`) and to
-// the stubs of `context`, `sync`, `sync/atomic` and `time`: durations, context constructors that do not need `!!`, locks with a block, `group(ctx) { }`, and
-// the select cases `onDone`, `onAfter` and `onTick`. Everything is `inline` or a declaration of a Go function (`external`, as the binding stubs write them), so
-// it emits no Go of its own.
+// the stubs of `context`, `sync`, `sync/atomic` and `time`: durations, context constructors as extensions of the parent, locks with a block, `group(ctx) { }`,
+// and the select cases `onDone`, `onAfter` and `onTick`. Everything is `inline` or a declaration of a Go function (`external`, as the binding stubs write them),
+// so it emits no Go of its own.
+//
+// P-162 (GK-021, GK-030): nothing here may repeat a name of the Go stubs or of another extension that a program star-imports next to it. The root contexts are
+// the stub's `go.context.background()` / `todo()` (non-null since P-160), and the durations (`5.seconds`) live only here; `gokotlin.http` uses these.
 @file:Suppress("NOTHING_TO_INLINE", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "NON_MEMBER_FUNCTION_NO_BODY")
 
 package gokotlin.concurrent
@@ -18,7 +21,7 @@ import go.time.Duration
 import go.time.Ticker
 import gokotlin.GoName
 
-// ---- durations (`2.seconds` is `2 * time.Second`)
+// ---- durations (`2.seconds` is `2 * time.Second`), the one declaration for every extension (P-162: `gokotlin.http` has none of its own)
 
 inline val Int.nanoseconds: Duration get() = go.time.Nanosecond * this
 inline val Int.microseconds: Duration get() = go.time.Microsecond * this
@@ -33,15 +36,8 @@ inline val Long.seconds: Duration get() = go.time.Second * this
 inline val Long.minutes: Duration get() = go.time.Minute * this
 inline val Long.hours: Duration get() = go.time.Hour * this
 
-// ---- context: the functions of package context with a non-null Context, and the constructors as extensions of the parent
-
-/** `context.Background()`. */
-@GoName(name = "Background", pkg = "context", results = 1)
-external fun background(): Context
-
-/** `context.TODO()`. */
-@GoName(name = "TODO", pkg = "context", results = 1)
-external fun todo(): Context
+// ---- context: the constructors as extensions of the parent. The root context is the stub's `go.context.background()` (or `todo()`), non-null since P-160;
+// this package declares no `background()` of its own (P-162), so `import go.context.*` next to `import gokotlin.concurrent.*` is not ambiguous.
 
 @GoName(name = "WithCancel", pkg = "context", results = 2)
 external fun contextWithCancel(parent: Context): Pair<Context, CancelFunc>
@@ -150,7 +146,7 @@ inline fun group(ctx: Context, block: Group.(Context) -> Unit) {
 
 /** `group(background()) { }`: structured joining and the first failure, without a context of the caller. */
 inline fun group(block: Group.() -> Unit) {
-    val g = newGroup(background())
+    val g = newGroup(go.context.background())
     g.block()
     g.wait()
 }

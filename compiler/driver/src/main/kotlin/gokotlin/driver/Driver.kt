@@ -78,12 +78,13 @@ internal fun goPackageImports(ds: List<gokotlin.frontend.Diagnostic>, root: Path
 
 /**
  * P-148 (GK-004): `Unresolved reference 'GoTags'.` where `GoTags` is a public top-level declaration of a `gokotlin.*` library package (the annotations of `gokotlin`, the
- * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. Other messages are unchanged.
+ * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. P-162: a name that moved from a library to a
+ * Go binding (`background`) gets the binding's import (`import go.context.background`). Other messages are unchanged.
  */
 internal fun unresolvedLibraryName(d: gokotlin.frontend.Diagnostic): gokotlin.frontend.Diagnostic {
     if (d.severity != Severity.ERROR) return d
     val name = Regex("""^Unresolved reference '(\w+)'\.$""").find(d.message)?.groupValues?.get(1) ?: return d
-    val packages = LibraryNames.packagesOf(name)
+    val packages = LibraryNames.packagesOf(name).ifEmpty { LibraryNames.goPackagesOf(name) }
     if (packages.isEmpty()) return d
     return d.copy(message = "${d.message} (" + packages.joinToString(" or ") { "import $it.$name" } + ")")
 }

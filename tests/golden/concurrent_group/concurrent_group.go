@@ -13,28 +13,28 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line concurrent_group.kt:12:1
+//line concurrent_group.kt:13:1
 func Fetch(ctx context.Context, url string) string {
 	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
 	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
-//line concurrent_group.kt:15:29
+//line concurrent_group.kt:16:29
 		rt.Check(rt.NotNil(response.Body).Close())
-//line concurrent_group.kt:15:11
+//line concurrent_group.kt:16:11
 	}()
 	_t1 := response.StatusCode == 200
-//line concurrent_group.kt:16:5
+//line concurrent_group.kt:17:5
 	if !_t1 {
-//line concurrent_group.kt:16:5
+//line concurrent_group.kt:17:5
 		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString("shard answered "+strconv.Itoa(response.StatusCode))), nil))
 	}
-//line concurrent_group.kt:17:5
+//line concurrent_group.kt:18:5
 	return response.Header.Get("X-Shard")
 }
 
-//line concurrent_group.kt:20:1
+//line concurrent_group.kt:21:1
 func main() {
-//line concurrent_group.kt:20:1
+//line concurrent_group.kt:21:1
 	defer rt.Uncaught()
 	entered := make(chan struct{}, 2)
 	ended := make(chan string, 2)
@@ -46,7 +46,7 @@ func main() {
 		})
 	}
 	mux.HandleFunc("/broken", func(w http.ResponseWriter, _ *http.Request) {
-//line concurrent_group.kt:30:43
+//line concurrent_group.kt:31:43
 		w.WriteHeader(500)
 	})
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
@@ -56,167 +56,167 @@ func main() {
 	})
 	server := rt.NotNil(httptest.NewServer(mux))
 	defer func() {
-//line concurrent_group.kt:38:20
+//line concurrent_group.kt:39:20
 		server.Close()
-//line concurrent_group.kt:38:11
+//line concurrent_group.kt:39:11
 	}()
-//line concurrent_group.kt:40:38
-	_t1 := context.Background()
-//line concurrent_group.kt:40:38
+//line concurrent_group.kt:41:38
+	_t1 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_group.kt:41:38
 	_t2 := time.Second * 10
-//line concurrent_group.kt:40:5
+//line concurrent_group.kt:41:5
 	ctx, cancel := context.WithTimeout(_t1, _t2)
 	defer func() {
-//line concurrent_group.kt:41:13
+//line concurrent_group.kt:42:13
 		cancel()
-//line concurrent_group.kt:41:11
+//line concurrent_group.kt:42:11
 	}()
-//line concurrent_group.kt:44:5
+//line concurrent_group.kt:45:5
 	shards := make(chan string, 3)
 	{
-//line concurrent_group.kt:45:5
+//line concurrent_group.kt:46:5
 		g := rt.NewGroup(ctx)
-//line concurrent_group.kt:45:5
+//line concurrent_group.kt:46:5
 		gctx := g.Context()
 		for n := 1; n <= 3; n++ {
-//line concurrent_group.kt:46:25
+//line concurrent_group.kt:47:25
 			g.Go(func() {
-//line concurrent_group.kt:46:37
+//line concurrent_group.kt:47:37
 				shards <- Fetch(gctx, server.URL+"/shard/"+strconv.Itoa(n))
 			})
 		}
-//line concurrent_group.kt:45:5
+//line concurrent_group.kt:46:5
 		g.Wait()
 	}
-//line concurrent_group.kt:48:12
+//line concurrent_group.kt:49:12
 	close(shards)
 	answers := []string{}
 	for s := range shards {
-//line concurrent_group.kt:50:31
+//line concurrent_group.kt:51:31
 		answers = append(answers, s)
 	}
-//line concurrent_group.kt:51:5
+//line concurrent_group.kt:52:5
 	fmt.Println("shards: " + rt.ToString(rt.SortedOrdered(answers)))
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 	func() {
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 		defer func() {
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 			if _t6 := recover(); _t6 != nil {
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.IllegalStateException:
-//line concurrent_group.kt:70:9
+//line concurrent_group.kt:71:9
 					fmt.Println("group failed: " + rt.Str(e.Message()))
 				default:
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 					panic(_t6)
 				}
 			}
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 		}()
 		g_1 := rt.NewGroup(ctx)
-//line concurrent_group.kt:55:9
+//line concurrent_group.kt:56:9
 		gctx := g_1.Context()
 		g_1.Go(func() {
 			func() {
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 				defer func() {
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 					if _t7 := recover(); _t7 != nil {
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 						switch e := rt.ToThrowable(_t7).(type) {
 						case rt.GoError:
-//line concurrent_group.kt:60:21
+//line concurrent_group.kt:61:21
 							fmt.Println("sibling stopped early")
 							panic(e)
 						default:
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 							panic(_t7)
 						}
 					}
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 				}()
 				Fetch(gctx, server.URL+"/slow")
-//line concurrent_group.kt:57:17
+//line concurrent_group.kt:58:17
 			}()
 		})
-//line concurrent_group.kt:64:13
+//line concurrent_group.kt:65:13
 		g_1.Go(func() {
 			<-entered
 			Fetch(gctx, server.URL+"/broken")
 		})
-//line concurrent_group.kt:55:9
+//line concurrent_group.kt:56:9
 		g_1.Wait()
-//line concurrent_group.kt:54:5
+//line concurrent_group.kt:55:5
 	}()
-//line concurrent_group.kt:72:5
+//line concurrent_group.kt:73:5
 	fmt.Println("server: " + <-ended)
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 	func() {
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 		defer func() {
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 			if _t7 := recover(); _t7 != nil {
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.GoError:
-//line concurrent_group.kt:78:9
+//line concurrent_group.kt:79:9
 					fmt.Println("go error: " + rt.Str(e.Message()))
 				default:
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 					panic(_t7)
 				}
 			}
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 		}()
-		g_2 := rt.NewGroup(context.Background())
-//line concurrent_group.kt:76:17
+		g_2 := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+//line concurrent_group.kt:77:17
 		g_2.Go(func() {
-//line concurrent_group.kt:76:22
+//line concurrent_group.kt:77:22
 			rt.Must(strconv.Atoi("x"))
 		})
-//line concurrent_group.kt:76:9
+//line concurrent_group.kt:77:9
 		g_2.Wait()
-//line concurrent_group.kt:75:5
+//line concurrent_group.kt:76:5
 	}()
-//line concurrent_group.kt:82:39
-	_t4 := context.Background()
-//line concurrent_group.kt:82:5
+//line concurrent_group.kt:83:39
+	_t4 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_group.kt:83:5
 	parent, stop := context.WithCancel(_t4)
 	{
-//line concurrent_group.kt:83:5
+//line concurrent_group.kt:84:5
 		g_3 := rt.NewGroup(parent)
-//line concurrent_group.kt:83:5
+//line concurrent_group.kt:84:5
 		gctx := g_3.Context()
 		g_3.Go(func() {
 			select {
 			case <-gctx.Done():
-//line concurrent_group.kt:86:32
+//line concurrent_group.kt:87:32
 				fmt.Println("goroutine saw the cancellation")
 			case <-time.After(time.Second * 5):
-//line concurrent_group.kt:87:38
+//line concurrent_group.kt:88:38
 				fmt.Println("too late")
 			}
 		})
 		stop()
-//line concurrent_group.kt:83:5
+//line concurrent_group.kt:84:5
 		g_3.Wait()
 	}
-//line concurrent_group.kt:94:5
+//line concurrent_group.kt:95:5
 	raw := make(chan string, 1)
 	{
-//line concurrent_group.kt:95:5
-		g_4 := rt.NewGroup(context.Background())
-//line concurrent_group.kt:95:20
+//line concurrent_group.kt:96:5
+		g_4 := rt.NewGroup(rt.NonNil(context.Background(), "context.Background"))
+//line concurrent_group.kt:96:20
 		go func() {
-//line concurrent_group.kt:95:29
+//line concurrent_group.kt:96:29
 			raw <- "a raw goroutine"
-//line concurrent_group.kt:95:23
+//line concurrent_group.kt:96:23
 		}()
-//line concurrent_group.kt:95:5
+//line concurrent_group.kt:96:5
 		g_4.Wait()
 	}
-//line concurrent_group.kt:96:5
+//line concurrent_group.kt:97:5
 	fmt.Println(<-raw)
 }

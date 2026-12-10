@@ -11,33 +11,33 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line concurrent_select.kt:8:1
+//line concurrent_select.kt:9:1
 func First(ctx context.Context, results chan string) string {
 	answer := ""
 	select {
 	case r := <-results:
-//line concurrent_select.kt:11:35
+//line concurrent_select.kt:12:35
 		answer = "result " + r
 	case <-ctx.Done():
-//line concurrent_select.kt:12:23
+//line concurrent_select.kt:13:23
 		answer = "gave up"
 	}
 	return answer
 }
 
-//line concurrent_select.kt:18:1
+//line concurrent_select.kt:19:1
 func Drain(ctx context.Context, ch chan int) int {
 	total := 0
 loop:
-//line concurrent_select.kt:20:5
+//line concurrent_select.kt:21:5
 	for {
 		select {
 		case v, ok := <-ch:
 			if !ok {
-//line concurrent_select.kt:23:26
+//line concurrent_select.kt:24:26
 				break loop
 			}
-//line concurrent_select.kt:24:17
+//line concurrent_select.kt:25:17
 			total += v
 		case <-ctx.Done():
 			return -1
@@ -46,141 +46,141 @@ loop:
 	return total
 }
 
-//line concurrent_select.kt:33:1
+//line concurrent_select.kt:34:1
 func PollUntilDone(ctx context.Context, ch chan int) int {
 	polls := 0
 loop:
-//line concurrent_select.kt:35:5
+//line concurrent_select.kt:36:5
 	for {
 	_sel1:
-//line concurrent_select.kt:36:9
+//line concurrent_select.kt:37:9
 		select {
 		case it := <-ch:
-//line concurrent_select.kt:37:29
+//line concurrent_select.kt:38:29
 			polls += it
 		case <-ctx.Done():
 			if polls < 0 {
-//line concurrent_select.kt:39:32
+//line concurrent_select.kt:40:32
 				break _sel1
 			}
-//line concurrent_select.kt:40:17
+//line concurrent_select.kt:41:17
 			break loop
 		}
-//line concurrent_select.kt:43:9
+//line concurrent_select.kt:44:9
 		polls++
 	}
 	return polls
 }
 
-//line concurrent_select.kt:49:1
+//line concurrent_select.kt:50:1
 func WaitFor(ch chan string, limit time.Duration) string {
 	answer := ""
 	select {
 	case it := <-ch:
-//line concurrent_select.kt:52:25
+//line concurrent_select.kt:53:25
 		answer = it
 	case <-time.After(limit):
-//line concurrent_select.kt:53:26
+//line concurrent_select.kt:54:26
 		answer = "timeout"
 	}
 	return answer
 }
 
-//line concurrent_select.kt:59:1
+//line concurrent_select.kt:60:1
 func Scaled(ch chan string, n int) string {
 	answer := ""
 	{
-//line concurrent_select.kt:63:25
+//line concurrent_select.kt:64:25
 		_t1 := n * 2
-//line concurrent_select.kt:61:5
+//line concurrent_select.kt:62:5
 		select {
 		case it := <-ch:
-//line concurrent_select.kt:62:25
+//line concurrent_select.kt:63:25
 			answer = it
 		case <-time.After(time.Millisecond * time.Duration(_t1)):
-//line concurrent_select.kt:63:41
+//line concurrent_select.kt:64:41
 			answer = "timeout after " + strconv.Itoa(n*2) + " ms"
 		}
 	}
-//line concurrent_select.kt:65:5
+//line concurrent_select.kt:66:5
 	return answer
 }
 
-//line concurrent_select.kt:69:1
+//line concurrent_select.kt:70:1
 func Ticks() int {
 	t := time.NewTicker(time.Millisecond * 1)
 	defer func() {
-//line concurrent_select.kt:71:15
+//line concurrent_select.kt:72:15
 		t.Stop()
-//line concurrent_select.kt:71:11
+//line concurrent_select.kt:72:11
 	}()
 	n := 0
 	for n < 3 {
 		select {
 		case <-t.C:
-//line concurrent_select.kt:75:25
+//line concurrent_select.kt:76:25
 			n++
 		case <-time.After(time.Second * 5):
-//line concurrent_select.kt:76:34
+//line concurrent_select.kt:77:34
 			return -1
 		}
 	}
 	return n
 }
 
-//line concurrent_select.kt:82:1
+//line concurrent_select.kt:83:1
 func main() {
-//line concurrent_select.kt:82:1
+//line concurrent_select.kt:83:1
 	defer rt.Uncaught()
-	_t1 := context.Background()
-//line concurrent_select.kt:83:5
+	_t1 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_select.kt:84:5
 	ctx, cancel := context.WithCancel(_t1)
 	results := make(chan string, 1)
 	results <- "a"
 	fmt.Println(First(ctx, results))
 	cancel()
 	fmt.Println(First(ctx, make(chan string)))
-//line concurrent_select.kt:90:5
+//line concurrent_select.kt:91:5
 	nums := make(chan int, 2)
 	nums <- 2
 	nums <- 3
 	close(nums)
-	_t3 := context.Background()
-//line concurrent_select.kt:94:5
+	_t3 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_select.kt:95:5
 	open, closeOpen := context.WithCancel(_t3)
 	fmt.Println(Drain(open, nums))
 	closeOpen()
 	fmt.Println(PollUntilDone(ctx, make(chan int)))
-//line concurrent_select.kt:99:38
-	_t5 := context.Background()
-//line concurrent_select.kt:99:38
+//line concurrent_select.kt:100:38
+	_t5 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_select.kt:100:38
 	_t6 := time.Millisecond * 5
-//line concurrent_select.kt:99:5
+//line concurrent_select.kt:100:5
 	timed, stop := context.WithTimeout(_t5, _t6)
 	defer func() {
-//line concurrent_select.kt:100:13
+//line concurrent_select.kt:101:13
 		stop()
-//line concurrent_select.kt:100:11
+//line concurrent_select.kt:101:11
 	}()
 	select {
 	case <-timed.Done():
 		_t1 := rt.WrapError(timed.Err())
-//line concurrent_select.kt:103:47
+//line concurrent_select.kt:104:47
 		var _t2 *string
-//line concurrent_select.kt:103:47
+//line concurrent_select.kt:104:47
 		if _t1 == nil {
-//line concurrent_select.kt:103:47
+//line concurrent_select.kt:104:47
 			_t2 = nil
 		} else {
-//line concurrent_select.kt:103:47
+//line concurrent_select.kt:104:47
 			_t2 = _t1.Message()
 		}
-//line concurrent_select.kt:103:13
+//line concurrent_select.kt:104:13
 		fmt.Println("deadline: " + rt.Str(_t2))
 	case <-time.After(time.Second * 2):
 		fmt.Println("too late")
 	}
-//line concurrent_select.kt:108:5
+//line concurrent_select.kt:109:5
 	fmt.Println(WaitFor(make(chan string), time.Millisecond*3))
 	ready := make(chan string, 1)
 	ready <- "ready"

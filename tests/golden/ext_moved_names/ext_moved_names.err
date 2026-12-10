@@ -1,0 +1,3 @@
+ext_moved_names.kt:1:28: error: Unresolved reference 'background'. (import go.context.background)
+ext_moved_names.kt:8:49: error: Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)
+ext_moved_names.kt:9:15: error: Unresolved reference 'background'. (import go.context.background)

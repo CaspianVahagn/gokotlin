@@ -1,4 +1,5 @@
 import go.context.Context
+import go.context.background
 import go.fmt.fprintf
 import go.net.http.*
 import go.net.http.httptest.newServer

@@ -35,3 +35,7 @@ P-98 adds a ktor-style DSL over `net/http` (`import gokotlin.http.*`). It is wri
 - Generate the DSL as Kotlin text in the driver: no tooling support, no syntax check at build time of the compiler.
 - A third `FrontendOptions` category next to stubs: not needed. Stub sources already are analysed and produce no Go, and inline bodies of them are inlined at call sites like the stdlib's.
 - A Kotlin class that implements `Handler` for the middleware: it would emit a Go type into every program that imports the DSL, against the all-inline rule.
+
+## Amended in P-162 (2026-12-10)
+
+Decision 7 is narrowed: a name is declared by **one** extension only. `Int.seconds` and the other durations moved out of `gokotlin.http` into `gokotlin.concurrent` (ADR-0039 amendment), because `import gokotlin.http.*` and `import gokotlin.concurrent.*` in one file made `5.seconds` ambiguous (GK-030) and Kotlin cannot re-export a declaration of another package. An extension may not repeat a top-level name of another extension or a top-level function of its Go stubs with the same parameter types; `StdlibExtCheckTest` checks both. An extension still cannot depend on another one (an extension is added only for the `gokotlin.<name>` that the program names); a program that uses the http DSL with timeouts imports `gokotlin.concurrent.seconds` itself.

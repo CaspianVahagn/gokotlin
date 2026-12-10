@@ -13,62 +13,62 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
-//line concurrent_suspend_bridge.kt:12:1
+//line concurrent_suspend_bridge.kt:13:1
 type IdTooBig struct {
 	rt.ExceptionBase
 	Id int
 }
 
-//line concurrent_suspend_bridge.kt:12:15
+//line concurrent_suspend_bridge.kt:13:15
 func NewIdTooBig(id int) *IdTooBig {
-//line concurrent_suspend_bridge.kt:12:15
+//line concurrent_suspend_bridge.kt:13:15
 	i := &IdTooBig{}
-//line concurrent_suspend_bridge.kt:12:1
+//line concurrent_suspend_bridge.kt:13:1
 	rt.InitThrowable(&i.ThrowableBase, i, rt.Ptr("id "+strconv.Itoa(id)+" is too big"), nil)
-//line concurrent_suspend_bridge.kt:12:16
+//line concurrent_suspend_bridge.kt:13:16
 	i.Id = id
-//line concurrent_suspend_bridge.kt:12:15
+//line concurrent_suspend_bridge.kt:13:15
 	return i
 }
 
-//line concurrent_suspend_bridge.kt:12:1
+//line concurrent_suspend_bridge.kt:13:1
 func (i *IdTooBig) Kind() string {
-//line concurrent_suspend_bridge.kt:12:1
+//line concurrent_suspend_bridge.kt:13:1
 	return "IdTooBig"
 }
 
-//line concurrent_suspend_bridge.kt:14:9
+//line concurrent_suspend_bridge.kt:15:9
 func UserName(ctx context.Context, id int) string {
 	rt.Delay(ctx, 1)
 	if id > 100 {
-//line concurrent_suspend_bridge.kt:16:19
+//line concurrent_suspend_bridge.kt:17:19
 		panic(NewIdTooBig(id))
 	}
-//line concurrent_suspend_bridge.kt:17:5
+//line concurrent_suspend_bridge.kt:18:5
 	return "user-" + strconv.Itoa(id)
 }
 
-//line concurrent_suspend_bridge.kt:21:9
+//line concurrent_suspend_bridge.kt:22:9
 func SlowFetch(ctx context.Context, url string) string {
 	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
 	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
-//line concurrent_suspend_bridge.kt:24:29
+//line concurrent_suspend_bridge.kt:25:29
 		rt.Check(rt.NotNil(response.Body).Close())
-//line concurrent_suspend_bridge.kt:24:11
+//line concurrent_suspend_bridge.kt:25:11
 	}()
 	return "answered"
 }
 
-//line concurrent_suspend_bridge.kt:28:9
+//line concurrent_suspend_bridge.kt:29:9
 func Sleepy(ctx context.Context) string {
 	rt.Delay(ctx, 10000)
 	return "slept"
 }
 
-//line concurrent_suspend_bridge.kt:33:1
+//line concurrent_suspend_bridge.kt:34:1
 func main() {
-//line concurrent_suspend_bridge.kt:33:1
+//line concurrent_suspend_bridge.kt:34:1
 	defer rt.Uncaught()
 	entered := make(chan struct{}, 1)
 	mux := rt.NotNil(http.NewServeMux())
@@ -78,147 +78,147 @@ func main() {
 	})
 	server := rt.NotNil(httptest.NewServer(mux))
 	defer func() {
-//line concurrent_suspend_bridge.kt:41:20
+//line concurrent_suspend_bridge.kt:42:20
 		server.Close()
-//line concurrent_suspend_bridge.kt:41:11
+//line concurrent_suspend_bridge.kt:42:11
 	}()
-//line concurrent_suspend_bridge.kt:44:5
+//line concurrent_suspend_bridge.kt:45:5
 	names := make(chan string, 3)
-	_t1 := context.Background()
-//line concurrent_suspend_bridge.kt:45:5
+	_t1 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_suspend_bridge.kt:46:5
 	{
-//line concurrent_suspend_bridge.kt:45:5
+//line concurrent_suspend_bridge.kt:46:5
 		g := rt.NewGroup(_t1)
-//line concurrent_suspend_bridge.kt:45:5
+//line concurrent_suspend_bridge.kt:46:5
 		gctx := g.Context()
 		for id := 1; id <= 3; id++ {
-//line concurrent_suspend_bridge.kt:46:26
+//line concurrent_suspend_bridge.kt:47:26
 			g.Go(func() {
-//line concurrent_suspend_bridge.kt:46:37
+//line concurrent_suspend_bridge.kt:47:37
 				names <- UserName(gctx, id)
 			})
 		}
-//line concurrent_suspend_bridge.kt:45:5
+//line concurrent_suspend_bridge.kt:46:5
 		g.Wait()
 	}
-//line concurrent_suspend_bridge.kt:48:11
+//line concurrent_suspend_bridge.kt:49:11
 	close(names)
 	got := []string{}
 	for n := range names {
-//line concurrent_suspend_bridge.kt:50:26
+//line concurrent_suspend_bridge.kt:51:26
 		got = append(got, n)
 	}
-//line concurrent_suspend_bridge.kt:51:5
+//line concurrent_suspend_bridge.kt:52:5
 	fmt.Println("names: " + rt.ToString(rt.SortedOrdered(got)))
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 	func() {
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 		defer func() {
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 			if _t7 := recover(); _t7 != nil {
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.IllegalStateException:
-//line concurrent_suspend_bridge.kt:70:9
+//line concurrent_suspend_bridge.kt:71:9
 					fmt.Println("group failed: " + rt.Str(e.Message()))
 				default:
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 					panic(_t7)
 				}
 			}
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 		}()
-		_t2 := context.Background()
-//line concurrent_suspend_bridge.kt:55:9
+		_t2 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_suspend_bridge.kt:56:9
 		g_1 := rt.NewGroup(_t2)
-//line concurrent_suspend_bridge.kt:55:9
+//line concurrent_suspend_bridge.kt:56:9
 		gctx := g_1.Context()
 		g_1.Go(func() {
 			func() {
-//line concurrent_suspend_bridge.kt:57:17
+//line concurrent_suspend_bridge.kt:58:17
 				defer func() {
-//line concurrent_suspend_bridge.kt:57:17
+//line concurrent_suspend_bridge.kt:58:17
 					if _t8 := recover(); _t8 != nil {
-//line concurrent_suspend_bridge.kt:57:17
+//line concurrent_suspend_bridge.kt:58:17
 						switch e := rt.ToThrowable(_t8).(type) {
 						case rt.Throwable:
-//line concurrent_suspend_bridge.kt:60:21
+//line concurrent_suspend_bridge.kt:61:21
 							fmt.Println("sibling stopped early")
 							panic(e)
 						}
 					}
-//line concurrent_suspend_bridge.kt:57:17
+//line concurrent_suspend_bridge.kt:58:17
 				}()
 				SlowFetch(gctx, server.URL+"/slow")
-//line concurrent_suspend_bridge.kt:57:17
+//line concurrent_suspend_bridge.kt:58:17
 			}()
 		})
-//line concurrent_suspend_bridge.kt:64:13
+//line concurrent_suspend_bridge.kt:65:13
 		g_1.Go(func() {
 			<-entered
 			panic(rt.NewIllegalStateException(rt.Ptr("shard down"), nil))
 		})
-//line concurrent_suspend_bridge.kt:55:9
+//line concurrent_suspend_bridge.kt:56:9
 		g_1.Wait()
-//line concurrent_suspend_bridge.kt:54:5
+//line concurrent_suspend_bridge.kt:55:5
 	}()
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 	func() {
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 		defer func() {
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 			if _t8 := recover(); _t8 != nil {
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 				switch e := rt.ToThrowable(_t8).(type) {
 				case *IdTooBig:
-//line concurrent_suspend_bridge.kt:79:9
+//line concurrent_suspend_bridge.kt:80:9
 					fmt.Println("group threw: " + rt.Str(e.Message()))
 				default:
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 					panic(_t8)
 				}
 			}
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 		}()
-		_t3 := context.Background()
-//line concurrent_suspend_bridge.kt:75:9
+		_t3 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_suspend_bridge.kt:76:9
 		g_2 := rt.NewGroup(_t3)
-//line concurrent_suspend_bridge.kt:75:9
+//line concurrent_suspend_bridge.kt:76:9
 		gctx := g_2.Context()
 		g_2.Go(func() {
-//line concurrent_suspend_bridge.kt:76:18
+//line concurrent_suspend_bridge.kt:77:18
 			fmt.Println(UserName(gctx, 500))
 		})
-//line concurrent_suspend_bridge.kt:75:9
+//line concurrent_suspend_bridge.kt:76:9
 		g_2.Wait()
-//line concurrent_suspend_bridge.kt:74:5
+//line concurrent_suspend_bridge.kt:75:5
 	}()
-//line concurrent_suspend_bridge.kt:83:38
-	_t4 := context.Background()
-//line concurrent_suspend_bridge.kt:83:38
+//line concurrent_suspend_bridge.kt:84:38
+	_t4 := rt.NonNil(context.Background(), "context.Background")
+//line concurrent_suspend_bridge.kt:84:38
 	_t5 := time.Millisecond * 50
-//line concurrent_suspend_bridge.kt:83:5
+//line concurrent_suspend_bridge.kt:84:5
 	ctx_, cancel := context.WithTimeout(_t4, _t5)
 	defer func() {
-//line concurrent_suspend_bridge.kt:84:13
+//line concurrent_suspend_bridge.kt:85:13
 		cancel()
-//line concurrent_suspend_bridge.kt:84:11
+//line concurrent_suspend_bridge.kt:85:11
 	}()
 	func() {
-//line concurrent_suspend_bridge.kt:85:5
+//line concurrent_suspend_bridge.kt:86:5
 		defer func() {
-//line concurrent_suspend_bridge.kt:85:5
+//line concurrent_suspend_bridge.kt:86:5
 			if _t9 := recover(); _t9 != nil {
-//line concurrent_suspend_bridge.kt:85:5
+//line concurrent_suspend_bridge.kt:86:5
 				switch rt.ToThrowable(_t9).(type) {
 				case rt.Throwable:
-//line concurrent_suspend_bridge.kt:88:9
+//line concurrent_suspend_bridge.kt:89:9
 					fmt.Println("deadline reached the suspend code")
 				}
 			}
-//line concurrent_suspend_bridge.kt:85:5
+//line concurrent_suspend_bridge.kt:86:5
 		}()
 		Sleepy(ctx_)
-//line concurrent_suspend_bridge.kt:85:5
+//line concurrent_suspend_bridge.kt:86:5
 	}()
 }

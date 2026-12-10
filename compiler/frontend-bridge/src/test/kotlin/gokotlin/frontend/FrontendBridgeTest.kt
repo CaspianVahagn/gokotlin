@@ -46,6 +46,37 @@ class FrontendBridgeTest {
     }
 
     @Test
+    fun `an ambiguity between two star imports names the packages and the imports that choose (P-162)`() {
+        val a = src("a.kt", "package a\n\nfun f(): Int = 1\nval Int.seconds: Int get() = this\n")
+        val b = src("b.kt", "package b\n\nfun f(): Int? = 2\nval Int.seconds: Int get() = this * 2\n")
+        val main = src("main.kt", "import a.*\nimport b.*\n\nfun main() {\n    println(f())\n    println(5.seconds)\n}\n")
+        val errors = (analyze(a, b, main) as FrontendResult.Failure).errors
+        assertEquals(listOf("OVERLOAD_RESOLUTION_AMBIGUITY", "OVERLOAD_RESOLUTION_AMBIGUITY"), errors.map { it.id }, errors.joinToString("\n"))
+        val (call, prop) = errors
+        assertEquals(5, call.line)
+        assertEquals(
+            listOf("Overload resolution ambiguity between candidates:", "fun f(): Int  (a.f)", "fun f(): Int?  (b.f)", "Import the one you mean by name: `import a.f` or `import b.f`."),
+            call.message.lines().let { listOf(it[0]) + it.subList(1, 3).sorted() + it.drop(3) },
+        )
+        assertEquals(6, prop.line)
+        assertEquals(
+            listOf("Overload resolution ambiguity between candidates:", "val Int.seconds: Int  (a.seconds)", "val Int.seconds: Int  (b.seconds)", "Import the one you mean by name: `import a.seconds` or `import b.seconds`."),
+            prop.message.lines().let { listOf(it[0]) + it.subList(1, 3).sorted() + listOf(it[3].replace("`import b.seconds` or `import a.seconds`", "`import a.seconds` or `import b.seconds`")) },
+        )
+    }
+
+    @Test
+    fun `an ambiguity between overloads of one package is qualified without an import hint (P-162)`() {
+        val main = src("o.kt", "package p\n\nfun h(a: Any, b: String) = 1\nfun h(a: String, b: Any) = 2\n\nfun main() {\n    println(h(\"x\", \"y\"))\n}\n")
+        val d = (analyze(main) as FrontendResult.Failure).errors.single()
+        assertEquals("OVERLOAD_RESOLUTION_AMBIGUITY", d.id)
+        assertEquals(
+            listOf("Overload resolution ambiguity between candidates:", "fun h(a: Any, b: String): Int  (p.h)", "fun h(a: String, b: Any): Int  (p.h)"),
+            d.message.lines().let { listOf(it[0]) + it.drop(1).sorted() },
+        )
+    }
+
+    @Test
     fun `multi-line position is exact`() {
         val d = (analyze(src("m.kt", "fun main() {\n    println(1)\n    nope()\n}\n")) as FrontendResult.Failure).errors.single()
         assertEquals("m.kt:3:5: error: ${d.message}", d.render())

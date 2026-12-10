@@ -7,6 +7,7 @@ import go.io.*
 import go.net.http.*
 import go.sync.*
 import gokotlin.GoTags
+import gokotlin.concurrent.seconds
 import gokotlin.http.*
 
 @GoTags("json")

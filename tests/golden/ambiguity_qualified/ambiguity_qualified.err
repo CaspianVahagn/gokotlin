@@ -1,0 +1,4 @@
+ambiguity_qualified.kt:6:5: error: Overload resolution ambiguity between candidates:
+fun println(vararg a: Any?): Int  (go.fmt.println)
+fun println(vararg v: Any?): Unit  (go.log.println)
+Import the one you mean by name: `import go.fmt.println` or `import go.log.println`.

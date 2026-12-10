@@ -28,7 +28,7 @@ The ADR-0038 mechanism (`stdlib/ext/<name>/`, compiler-shipped, added on import,
 | Kotlin (`import gokotlin.concurrent.*`) | Go |
 |---|---|
 | `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int` and `Long`) | `2 * time.Second` (`go.time.Duration`) |
-| `background()`, `todo()` | `context.Background()`, `context.TODO()` (non-null `Context`) |
+| ~~`background()`, `todo()`~~ (P-162: removed, the stub's `go.context.background()` is non-null since P-160) | `context.Background()`, `context.TODO()` (non-null `Context`) |
 | `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)` | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)` |
 | `parent.withValue(key, value)` | `context.WithValue(parent, key, value)` |
 | `mu.withLock { }` (`Mutex`, `RWMutex`), `rw.withRLock { }` | `Lock()` ... `defer Unlock()` in a func literal, `RLock()` / `RUnlock()` |
@@ -82,7 +82,7 @@ Goroutine code can call a `suspend` function with the Go context it has: `runSus
 
 - A new extension `stdlib/ext/concurrent/`, added when a source says `import gokotlin.concurrent.*` (header `// gokt-ext-go: context sync sync/atomic time`). A project without the import is byte-identical to before; the coroutine goldens are unchanged.
 - `ExtSources.notInline` accepts `external` declarations; `IrToGo.selectClauses` accepts the three case extensions; `rt/group.go` is new.
-- Importing `go.context.*` together with `gokotlin.concurrent.*` makes `background()` ambiguous (same signature, different result nullability): import one of them or name the other explicitly. `seconds` and friends clash with the ones of `gokotlin.http` the same way (ADR-0038, a different package with the same member names); an explicit import resolves it.
+- ~~Importing `go.context.*` together with `gokotlin.concurrent.*` makes `background()` ambiguous; `seconds` and friends clash with the ones of `gokotlin.http`.~~ Resolved in P-162 (amendment below): `background()` / `todo()` are the stub's only, the durations are this package's only.
 - `ctx.err()` of the stub is a call that throws a `GoError` when the context is done (its Go result is an `error`): `try { ctx.err() } catch (e: GoError)` is how a done context is told apart in Kotlin. Not changed (stub rule, ADR-0009).
 - The cost of an inlined argument is a temporary: `parent.withTimeout(2.seconds)` is `_t1 := parent`-style temporaries before the Go call (`_t2 := time.Second * 2`). That is the inliner's rule for every inline function, not specific to the DSL.
 
@@ -99,10 +99,21 @@ Goroutine code can call a `suspend` function with the Go context it has: `runSus
 Chosen in P-99 and confirmed by the owner on 2026-12-07, together with `runSuspending(ctx) { }` of P-100 (scope-less block). A later rename is mechanical (ext file, goldens, docs).
 
 - Package `gokotlin.concurrent` (decided), file `Concurrent.kt`.
-- Context: `background()`, `todo()`, `parent.withCancel()`, `withTimeout(d)`, `withDeadline(t)`, `withValue(key, value)`. Kept the Go names in lowerCamel; the receiver form (`parent.withTimeout(d)`) rather than the Go argument form (`withTimeout(parent, d)`, which the stub already has).
+- Context: `background()`, `todo()` (removed in P-162: the stub's are non-null since P-160), `parent.withCancel()`, `withTimeout(d)`, `withDeadline(t)`, `withValue(key, value)`. Kept the Go names in lowerCamel; the receiver form (`parent.withTimeout(d)`) rather than the Go argument form (`withTimeout(parent, d)`, which the stub already has).
 - Group: `group(ctx) { gctx -> go { } }`, `group { go { } }`, type `Group` with members `go`, `context()`, `wait()`, `newGroup(ctx)`.
 - Select cases: `onDone(ctx)`, `onAfter(d)`, `onTick(ticker)`; `ticker(d)` for `time.NewTicker`.
 - Locks: `withLock`, `withRLock` (kotlinx names); `once.doOnce { }` (not `run`, which is the Kotlin scope function).
 - Atomics: aliases `AtomicLong`, `AtomicBoolean`, `AtomicRef<T>` (the `java.util.concurrent.atomic` names; the stub types `go.sync.atomic.Int32` etc. work as well). There is no `AtomicInt`: Kotlin `Int` is Go `int` (D1, 64-bit) and Go has no `atomic.Int` for `int`, so an `atomic.Int32` alias would wrap at 2^31 and need `int32(...)` / `int(...)` conversions at every use; `AtomicLong` (`atomic.Int64`) is the counter.
-- Durations: `Int.seconds` and the rest, duplicated from `gokotlin.http` on purpose (an extension cannot import another).
+- Durations: `Int.seconds` and the rest, ~~duplicated from `gokotlin.http` on purpose~~ (P-162: declared here only, `gokotlin.http` has no copy).
 - Left out on purpose: `withCancelCause`, `withoutCancel`, `afterFunc`, `Timer`, `fanOut`, `merge`.
+
+## Amended in P-162 (2026-12-10): one declaration per name
+
+Genki findings GK-021 / GK-030: `import go.context.*` + `import gokotlin.concurrent.*` + `import gokotlin.http.*` made both `background()` and `5.seconds` ambiguous, and the Kotlin error listed two identical-looking candidates without their packages. Kotlin has no re-export, and two declarations of the same name and signature that reach a file through star imports are always ambiguous (K2 only merges equivalent candidates with the same `CallableId`), so the fix is to keep one declaration of each name:
+
+- **`background()` / `todo()` removed from `gokotlin.concurrent`.** Since P-160 (ADR-0048) the stub's `go.context.background()` / `todo()` return a non-null `Context` (built-in `bind.nonNull`), which was the reason for the hand-written `external` copies (section 1, "`external` declarations"). The copies are gone; a program writes `import go.context.background` (or `go.context.*`). `group { }` without a context calls `go.context.background()`. Cost: the Go is `rt.NonNil(context.Background(), "context.Background")` instead of `context.Background()` (ADR-0048 checks every listed result; for the context roots, which Go never returns nil, see Q508). The constructors (`contextWithCancel` & co.) stay: their names do not clash and they keep `parent.withTimeout(d)` free of the `rt.NonNilResults` check.
+- **The durations live only here.** `gokotlin.http` no longer declares `Int.seconds`, `milliseconds`, `minutes`, `microseconds` (`Int`, `Long`); the timeout fields of the http DSL take the ones of this package (`import gokotlin.concurrent.seconds`). This package keeps them because it had the full set (`nanoseconds` .. `hours`) and most users (the launcher, genki and the goldens already imported `gokotlin.concurrent.seconds` as the workaround). The "Names" entry "duplicated from `gokotlin.http` on purpose" is withdrawn. A separate `gokotlin.time` was considered: it would have broken every user of both extensions instead of the http-only ones, and the three star imports of the finding would still not have given `5.seconds`.
+- **Guard.** `StdlibExtCheckTest` (`:stdlib:checkStdlibExt`) fails when two extensions declare the same top-level name with the same receiver (and parameter types), or when an extension declares a top-level function that one of its Go stubs declares with the same parameter types.
+- **Ambiguity message.** A clash that remains (two Go packages, `go.fmt.*` and `go.log.*` with `println`) keeps Kotlin's `OVERLOAD_RESOLUTION_AMBIGUITY`, with each candidate qualified and the imports that choose one (`frontend/AmbiguityMessages.kt`, ADR-0001 amendment of P-162).
+
+Rejected: `@kotlin.internal.LowPriorityInOverloadResolution` on the copies (keeps old imports working, but it is a stdlib-internal annotation that the IDE, which analyses a program against the stdlib as another module, reports as invisible, and it hides which declaration a call uses); resolving `gokotlin.*` before `go.*` in the frontend (a change of Kotlin's resolution order that the IDE would not share).

@@ -102,16 +102,8 @@ inline fun ServeMux.any(pattern: String, noinline h: (ResponseWriter, Request) -
 
 // `handle(pattern, handler)` is the stub's member of ServeMux: a sub-mux from `newServeMux { }` or any Handler is mounted with it
 
-// ---- durations for the timeout fields (`5.seconds` is `time.Second * 5`)
-
-inline val Int.seconds: go.time.Duration get() = go.time.Second * this
-inline val Int.milliseconds: go.time.Duration get() = go.time.Millisecond * this
-inline val Int.minutes: go.time.Duration get() = go.time.Minute * this
-inline val Int.microseconds: go.time.Duration get() = go.time.Microsecond * this
-inline val Long.seconds: go.time.Duration get() = go.time.Second * this
-inline val Long.milliseconds: go.time.Duration get() = go.time.Millisecond * this
-inline val Long.minutes: go.time.Duration get() = go.time.Minute * this
-inline val Long.microseconds: go.time.Duration get() = go.time.Microsecond * this
+// ---- durations for the timeout fields: `readTimeout = 5.seconds` uses the durations of `gokotlin.concurrent` (`import gokotlin.concurrent.seconds` or
+// `gokotlin.concurrent.*`). P-162 (GK-030): they are declared once, there; a copy here made `5.seconds` ambiguous when a program imported both packages.
 
 // ---- answers
 

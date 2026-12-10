@@ -1,5 +1,7 @@
 import go.net.http.httptest.newRecorder
 import go.net.http.httptest.newRequest
+import gokotlin.concurrent.milliseconds
+import gokotlin.concurrent.seconds
 import gokotlin.http.*
 
 // P-98 smoke: the extension mechanism (`import gokotlin.http.*`), a block, routes, an answer helper. The full API is the case http_dsl.

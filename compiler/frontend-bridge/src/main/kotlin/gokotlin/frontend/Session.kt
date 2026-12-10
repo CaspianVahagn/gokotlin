@@ -155,7 +155,7 @@ internal object Pipeline {
             val shown = file?.let { displayPath(it.path ?: "", root) }
             for (d in list) {
                 val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, AmbiguityMessages.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))

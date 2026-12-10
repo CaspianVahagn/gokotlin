@@ -569,7 +569,7 @@ The two tracks share one Go shape (`suspend fun f(a)` is `F(ctx, a)`). `goContex
 [Section titled “What it costs you”](#what-it-costs-you)
 
 * Two ways to do concurrency, with names that overlap (`Mutex`, `withLock`, `Chan` and `Channel`). The guide says which is which; the two are not mixed in one scope except through channels.
-* `5.seconds` is a `go.time.Duration`; it is also in `gokotlin.http`, so `import gokotlin.http.*` and `import gokotlin.concurrent.*` together make it ambiguous until one is imported explicitly. `background()` is also in `go.context`.
+* `5.seconds` is a `go.time.Duration`, declared once, in `gokotlin.concurrent`; `gokotlin.http` uses it instead of a copy, and the root context is the binding’s `go.context.background()`, non-null since the built-in `bind.nonNull` list. Kotlin has no re-export and reports two declarations of the same name from two star imports as ambiguous, so a name lives in one package only: `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` work together. A build check of the compiler fails when an extension repeats a name of another one or of its Go bindings.
 * `mu.withLock { }` is a `try` / `finally`, so its Go has a func literal with `defer Unlock()` and a small `for { ... break }` shell, not two plain statements (Q439).
 * `ctx.err()` is a `GoError?` value: `null` while the context runs (P-131, Q440).
 * The first failure of a group wins; later failures are dropped, as in errgroup.
@@ -3171,6 +3171,7 @@ The program is run as shown. A job waits for its turn or for the context, whiche
 
 ```kotlin
 import go.context.Context
+import go.context.background
 import go.sync.Mutex
 import gokotlin.concurrent.*
 
@@ -3307,6 +3308,7 @@ func main() {
 A `suspend fun f(a)` already is a Go function `F(ctx context.Context, a)`, so goroutine code can call suspend code (a ported kotlinx-style module) with the context it has. `runSuspending(ctx) { }` calls its block with that context: the deadline and the first-failure cancellation of a `group` reach `delay` and the Go calls the suspend code makes with `goContext()`, and an exception of the suspend code is thrown by the call, so `group` rethrows it. It is the pair of `goContext()`, which goes the other way (suspend to Go).
 
 ```kotlin
+import go.context.background
 import gokotlin.concurrent.*
 import kotlinx.coroutines.delay
 
@@ -3371,7 +3373,7 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 | Kotlin                                                                                         | Go                                                                                                              |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `2.seconds`, `nanoseconds`, `microseconds`, `milliseconds`, `minutes`, `hours` (`Int`, `Long`) | `2 * time.Second`                                                                                               |
-| `background()`, `todo()`                                                                       | `context.Background()`, `context.TODO()`                                                                        |
+| `background()`, `todo()` of `go.context` (the binding, not this package)                       | `context.Background()`, `context.TODO()`, checked non-null (`rt.NonNil`)                                        |
 | `val (ctx, cancel) = parent.withCancel()` / `withTimeout(d)` / `withDeadline(t)`               | `ctx, cancel := context.WithCancel(parent)` / `WithTimeout(parent, d)` / `WithDeadline(parent, t)`              |
 | `parent.withValue(key, value)`                                                                 | `context.WithValue(parent, key, value)`                                                                         |
 | `group(ctx) { gctx -> go { } }`                                                                | `g := rt.NewGroup(ctx)`, `g.Go(func() { })`, `g.Wait()`                                                         |
@@ -3404,7 +3406,8 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * Nothing here is `kotlinx.coroutines`: there are no `suspend` functions, scopes or dispatchers. A function that waits takes a `Context` parameter.
-* `5.seconds` is a `go.time.Duration` (`time.Second * 5`), not `kotlin.time.Duration`. It is also in `gokotlin.http`: importing both with `*` makes it ambiguous, an explicit import resolves it. `background()` is also in `go.context` (with a nullable result): import one of the two.
+* `5.seconds` is a `go.time.Duration` (`time.Second * 5`), not `kotlin.time.Duration`. It is declared only in `gokotlin.concurrent`; the [HTTP DSL](/gokotlin/interop/http-dsl/) uses the same one.
+* The root context is the binding’s `background()` (`import go.context.background` or `import go.context.*`), non-null; `gokotlin.concurrent` has no `background()` of its own. Without the import the error names it: `Unresolved reference 'background'. (import go.context.background)`. So `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` work together without an ambiguity (up to 0.4.0-alpha `gokotlin.concurrent` and `gokotlin.http` had copies, and such a file needed imports by name).
 * `Mutex` here is `sync.Mutex` (`go.sync.Mutex`), not `kotlinx.coroutines.sync.Mutex`; `withLock` exists on both.
 * The two tracks meet at the channel: `ch.asGo()` and `chan.asChannel()` convert a `Channel` and a `Chan` for free, so a coroutine can feed a group of goroutines and the other way round.
 
@@ -6967,6 +6970,7 @@ The program below builds a mux, calls it through a test recorder so that it runs
 
 ```kotlin
 import gokotlin.http.*
+import gokotlin.concurrent.seconds
 import go.net.http.*
 import go.net.http.httptest.newRecorder
 
@@ -7009,6 +7013,7 @@ A real service writes `fun main() = listenAndServe(":8080") { ... }`:
 
 ```kotlin
 import gokotlin.http.*
+import gokotlin.concurrent.seconds
 import go.crypto.tls.VersionTLS13
 
 
@@ -7027,18 +7032,18 @@ fun main() = listenAndServe(":8080") {
 
 [Section titled “API”](#api)
 
-| API                                                                                | Go                                                                         |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `server(addr) { }`                                                                 | `&http.Server{}` with `Addr` set and the block as assignments; not started |
-| `listenAndServe(addr) { }`, `listenAndServeTLS(addr, cert, key) { }`               | the same, then `srv.ListenAndServe()`; an error is thrown as `GoError`     |
-| `routes { }`                                                                       | `http.NewServeMux()` configured by the block, `srv.Handler = mux`          |
-| `tlsConfig { }`, `http2 { }`, `protocols { }`                                      | the matching struct configured by the block                                |
-| `use { w, r, next -> }`                                                            | wraps `srv.Handler` in a middleware; continue with `next.serveHTTP(w, r)`  |
-| `newServeMux { }`                                                                  | `http.NewServeMux()` configured by the block                               |
-| `get`, `post`, `put`, `delete`, `patch`, `head`, `options` `(pattern) { w, r -> }` | `mux.HandleFunc("GET /pattern", ...)`                                      |
-| `any(pattern) { }`, `handle(pattern, handler)`                                     | `HandleFunc` without a method, `Handle`                                    |
-| `5.seconds`, `milliseconds`, `minutes`, `microseconds`                             | `time.Second * 5`                                                          |
-| `w.status(code)`, `w.text(body, code = 200)`, `w.json(value, code = 200)`          | `WriteHeader`; plain text; JSON through `json.NewEncoder`                  |
+| API                                                                                 | Go                                                                         |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `server(addr) { }`                                                                  | `&http.Server{}` with `Addr` set and the block as assignments; not started |
+| `listenAndServe(addr) { }`, `listenAndServeTLS(addr, cert, key) { }`                | the same, then `srv.ListenAndServe()`; an error is thrown as `GoError`     |
+| `routes { }`                                                                        | `http.NewServeMux()` configured by the block, `srv.Handler = mux`          |
+| `tlsConfig { }`, `http2 { }`, `protocols { }`                                       | the matching struct configured by the block                                |
+| `use { w, r, next -> }`                                                             | wraps `srv.Handler` in a middleware; continue with `next.serveHTTP(w, r)`  |
+| `newServeMux { }`                                                                   | `http.NewServeMux()` configured by the block                               |
+| `get`, `post`, `put`, `delete`, `patch`, `head`, `options` `(pattern) { w, r -> }`  | `mux.HandleFunc("GET /pattern", ...)`                                      |
+| `any(pattern) { }`, `handle(pattern, handler)`                                      | `HandleFunc` without a method, `Handle`                                    |
+| `5.seconds`, `milliseconds`, `minutes`, `microseconds` (from `gokotlin.concurrent`) | `time.Second * 5`                                                          |
+| `w.status(code)`, `w.text(body, code = 200)`, `w.json(value, code = 200)`           | `WriteHeader`; plain text; JSON through `json.NewEncoder`                  |
 
 The block receiver of `server { }` is the bound `go.net.http.Server`, so every field of the Go struct is a property you set in the block.
 
@@ -7057,7 +7062,7 @@ The block receiver of `server { }` is the bound `go.net.http.Server`, so every f
 
 * It is not ktor. There is no routing tree, no content negotiation and no `call` object; handlers are plain `(w, r)` lambdas.
 * The stub name of the Go field `HTTP2` is `httP2`; the block is `http2 { }`.
-* `5.seconds` lives in `gokotlin.http` and is a `go.time.Duration`, not a Kotlin `Duration`. An explicit import resolves a clash with another `seconds`.
+* `5.seconds` is a `go.time.Duration`, not a Kotlin `Duration`. It comes from `gokotlin.concurrent` (`import gokotlin.concurrent.seconds`, or `gokotlin.concurrent.*`), the one declaration of the durations, so `import gokotlin.http.*` and `import gokotlin.concurrent.*` together are not ambiguous. Without the import the error says which one to add: `Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)`.
 * Tic-tac-toe over HTTP with this DSL and a mutex is the e2e test `tests/e2e/http_dsl` in the repository.
 
 ## See also
@@ -7298,7 +7303,7 @@ fun String.shout() = uppercase() + "!"
 fun <T : Comparable<T>> max2(a: T, b: T) = if (a > b) a else b
 val r = runCatching { risky() }.getOrDefault(0)
 try { f() } catch (e: IllegalStateException) { } finally { }
-val (ctx, cancel) = background().withTimeout(2.seconds); defer { cancel() }   // recommended: gokotlin.concurrent
+val (ctx, cancel) = background().withTimeout(2.seconds); defer { cancel() }   // recommended: gokotlin.concurrent (+ import go.context.background)
 group(ctx) { gctx -> for (u in urls) go { results.send(fetch(gctx, u)) } }  // waits, first failure cancels gctx and is rethrown
 val user = runSuspending(gctx) { api.fetchUser(id) }                          // call a suspend fun from goroutine code with the Go context (not runBlocking)
 select { onReceive(results) { r -> println(r) }; onDone(ctx) { println("timeout") } }
@@ -7377,9 +7382,10 @@ Write chains so they fuse:
 * Tests: `kotlin.test` (`@Test`, `@BeforeTest`, `assertEquals`, `assertFailsWith<T> { }`), run by `gokt test`.
 * Go imports: `import go.<package path with dots>.*` or by member (`import go.crypto.sha256.new`); a package is not a qualifier (`sha256.new()` is an error, P-165); third-party modules need `go get` first. Names are lowerCamel.
 * The annotations `GoTags`, `GoTag`, `GoName`, `GoEmbed`, `GoBuild`, `GoBlankImport`, `GoOverloads` and `GoNamedType` are in package `gokotlin`: import each one before using it (`import gokotlin.GoTags`, or `import gokotlin.*`). Without the import the error is `Unresolved reference 'GoTags'. (import gokotlin.GoTags)`.
-* Concurrency, **Go-native first** (`go { }`, `defer { }`, `Chan<T>` and `select` need no import; `import gokotlin.concurrent.*` adds `group`, `withTimeout`, the `onDone` / `onAfter` / `onTick` select cases, [guide](/gokotlin/guide/concurrency/)): `go { }`, `defer { }`, `Chan<T>(n)`, `select { onReceive(ch) { v -> }; onDone(ctx) { }; onAfter(100.milliseconds) { }; default { } }`; `val (ctx, cancel) = background().withTimeout(2.seconds)`; `group(ctx) { gctx -> go { fetch(gctx, u) } }` waits, cancels `gctx` on the first failure and rethrows it; `mu.withLock { }`, `AtomicLong()`; `runSuspending(gctx) { suspendFun() }` calls suspend code with that context (the pair of `goContext()`); `ctx` is passed explicitly. Coroutines (`suspend`, `launch`) are the Kotlin track, for ported kotlinx code only. **Agents: default to `gokotlin.concurrent` and write goroutines directly instead of Kotlin coroutines that the compiler translates to goroutines; do not introduce `kotlinx.coroutines` into a project that does not already use it.**
+* Concurrency, **Go-native first** (`go { }`, `defer { }`, `Chan<T>` and `select` need no import; `import gokotlin.concurrent.*` adds `group`, `withTimeout`, the `onDone` / `onAfter` / `onTick` select cases, [guide](/gokotlin/guide/concurrency/)): `go { }`, `defer { }`, `Chan<T>(n)`, `select { onReceive(ch) { v -> }; onDone(ctx) { }; onAfter(100.milliseconds) { }; default { } }`; `val (ctx, cancel) = background().withTimeout(2.seconds)` (`background()` is the binding’s: `import go.context.background` or `go.context.*`; `seconds` and the other durations are `gokotlin.concurrent`’s); `group(ctx) { gctx -> go { fetch(gctx, u) } }` waits, cancels `gctx` on the first failure and rethrows it; `mu.withLock { }`, `AtomicLong()`; `runSuspending(gctx) { suspendFun() }` calls suspend code with that context (the pair of `goContext()`); `ctx` is passed explicitly. Coroutines (`suspend`, `launch`) are the Kotlin track, for ported kotlinx code only. **Agents: default to `gokotlin.concurrent` and write goroutines directly instead of Kotlin coroutines that the compiler translates to goroutines; do not introduce `kotlinx.coroutines` into a project that does not already use it.**
 * Raw primitives: `WaitGroup()` from `gokotlin.sync` or `go.sync.WaitGroup` (`wg.go { }`).
-* HTTP: `import gokotlin.http.*` then `listenAndServe(":8080") { routes { get("/x") { w, r -> w.text("ok") } } }`.
+* HTTP: `import gokotlin.http.*` then `listenAndServe(":8080") { routes { get("/x") { w, r -> w.text("ok") } } }`; timeouts (`readTimeout = 5.seconds`) need `import gokotlin.concurrent.seconds`.
+* An `Overload resolution ambiguity` error lists each candidate with its package (`fun println(vararg a: Any?): Int (go.fmt.println)`) and the imports that choose one: two star imports declare the name, import the one you mean by name (`import go.fmt.println`).
 * Embedded files: `import gokotlin.GoEmbed` and `import gokotlin.embedded`, then `@GoEmbed("banner.txt") val banner: String = embedded()` (also `ByteArray`, `go.embed.FS`), patterns relative to `src/main/resources/`, copied into `gen/`; a resource change rebuilds.
 * Build constraints: `import gokotlin.GoBuild`, then `@file:GoBuild("cgo")` is a `//go:build cgo` line on the generated file (Go expression: tags, `!`, `&&`, `||`, parentheses); files with excluding constraints may declare the same name (`cgo` / `!cgo`), all are written, `gen/` does not depend on tags, Go picks at `go build` (`CGO_ENABLED`, `-tags`, `GOOS`). One annotation per file. `--tags a,b` (or `GOKT_TAGS`, `build.tags` in `gokt.yaml`) does not change `gen/`: it binds imported Go packages per tag (`go list -tags`) and is passed as `-tags` to `go run` / `go test`; the tags are part of the bind cache key and the build digest.
 * JSON: `import gokotlin.GoTags`, then `@GoTags("json") data class X(var a: Int = 0)`, then `import go.encoding.json.*`, `marshal(x)`, `unmarshal(bytes, obj)`.
