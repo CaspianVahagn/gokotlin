@@ -20,17 +20,7 @@ func main() {
 	fmt.Println(rt.FormatDouble(math.RoundToEven(2.5)))
 	fmt.Println(rt.FormatDouble(math.RoundToEven(3.5)))
 	fmt.Println(rt.FormatDouble(math.RoundToEven(-2.5)))
-	var _t1 int
-//line math.kt:11:13
-	if -3 < 0 {
-//line math.kt:11:13
-		_t1 = - -3
-	} else {
-//line math.kt:11:13
-		_t1 = -3
-	}
-//line math.kt:11:5
-	fmt.Println(_t1)
+	fmt.Println(- -3)
 	fmt.Println(rt.FormatDouble(math.Abs(-2.5)))
 	fmt.Println(max(3, 7))
 	fmt.Println(min(3, 7))
@@ -44,71 +34,48 @@ func main() {
 	fmt.Println(rt.FormatDouble(math.Log((math.E))))
 	fmt.Println(rt.FormatDouble(math.Exp(0.0)))
 	fmt.Println(rt.FormatDouble(math.Hypot(3.0, 4.0)))
-	_t2 := -2.0
+	_t1 := -2.0
 //line math.kt:25:13
-	var _t3 float64
+	var _t2 float64
 //line math.kt:25:13
-	if _t2 > 0.0 {
+	if _t1 > 0.0 {
 //line math.kt:25:13
-		_t3 = 1.0
-	} else if _t2 < 0.0 {
+		_t2 = 1.0
+	} else if _t1 < 0.0 {
 //line math.kt:25:13
-		_t3 = -1.0
+		_t2 = -1.0
 	} else {
 //line math.kt:25:13
-		_t3 = _t2
+		_t2 = _t1
 	}
 //line math.kt:25:5
-	fmt.Println(rt.FormatDouble(_t3))
-	var _t4 float64
+	fmt.Println(rt.FormatDouble(_t2))
+	var _t3 float64
 //line math.kt:26:13
 	if 0.0 > 0.0 {
 //line math.kt:26:13
-		_t4 = 1.0
+		_t3 = 1.0
 	} else if 0.0 < 0.0 {
 //line math.kt:26:13
-		_t4 = -1.0
+		_t3 = -1.0
 	} else {
 //line math.kt:26:13
-		_t4 = 0.0
+		_t3 = 0.0
 	}
 //line math.kt:26:5
-	fmt.Println(rt.FormatDouble(_t4))
+	fmt.Println(rt.FormatDouble(_t3))
 	fmt.Println(rt.FormatDouble(math.Sqrt(2.0)))
-	var _t5 int
-//line math.kt:28:16
-	if 15 < 0 {
-//line math.kt:28:16
-		_t5 = 0
-	} else if 15 > 10 {
-//line math.kt:28:16
-		_t5 = 10
-	} else {
-//line math.kt:28:16
-		_t5 = 15
-	}
-//line math.kt:28:5
-	fmt.Println(_t5)
-	var _t6 int
-//line math.kt:29:18
-	if -3 < 0 {
-//line math.kt:29:18
-		_t6 = 0
-	} else {
-//line math.kt:29:18
-		_t6 = -3
-	}
-//line math.kt:29:5
-	fmt.Println(_t6)
-	var _t7 float64
+	fmt.Println(10)
+	fmt.Println(0)
+	var _t4 float64
 //line math.kt:30:17
 	if 2.5 > 1.0 {
 //line math.kt:30:17
-		_t7 = 1.0
+		_t4 = 1.0
 	} else {
 //line math.kt:30:17
-		_t7 = 2.5
+		_t4 = 2.5
 	}
 //line math.kt:30:5
-	fmt.Println(rt.FormatDouble(_t7))
+	fmt.Println(rt.FormatDouble(_t4))
 }

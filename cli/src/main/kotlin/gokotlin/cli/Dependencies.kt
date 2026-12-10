@@ -1,0 +1,330 @@
+package gokotlin.cli
+
+import gokotlin.driver.ConfigException
+import gokotlin.driver.ProjectConfig
+import gokotlin.driver.stubgen.NameMapper
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.TreeMap
+
+/**
+ * A gokotlin library of the dependency graph (P-145, ADR-0045): a gokotlin project without `fun main` whose Kotlin sources are compiled with the project that depends on it.
+ * [name] is how messages and the build digest name it: `path: ../lib`, or `github.com/x/y@v1.2.3` for a Go module.
+ */
+class Library(
+    val name: String,
+    /** The Go module path of the library (the `module` line of its `go.mod`). */
+    val module: String,
+    /** The resolved version of a module dependency, null for a `path:` one. */
+    val version: String?,
+    /** The directory of the library project (where its `go.mod` and `gokt.yaml` are); for a module dependency a directory of the Go module cache (read-only). */
+    val dir: Path,
+    /** `source` of its `gokt.yaml`, resolved against [dir]. */
+    val sourceDir: Path,
+    /** The `.kt` files below [sourceDir], sorted. Its tests are not part of it. */
+    val sources: List<Path>,
+    /** The `require` lines of its `go.mod`: (module path, version, indirect). */
+    val requires: List<Triple<String, String, Boolean>>,
+) {
+    val isPath: Boolean get() = version == null
+}
+
+/** Downloads a Go module and says where it is: `go mod download -json m@v` (the module cache), or a stand-in in tests. */
+fun interface ModuleFetcher {
+    /** The directory of [module] at [version]; a [ProjectException] with the reason when it cannot be had. */
+    fun fetch(module: String, version: String): Path
+}
+
+/**
+ * The dependency graph of a project (P-145, ADR-0045 #1 to #3): `gokt.yaml` `dependencies:` of the project (the root), the `module:` entries of the libraries below them.
+ *
+ * - `path: <dir>`: a gokotlin project on disk, only honoured in the root project (like a Go `replace`); a `path:` entry inside a library is an error.
+ * - `module: m@v`: fetched with `go mod download -json m@v` ([GoModDownload]); the module zip holds the Kotlin sources of the project. Versions are resolved with Go's minimal version
+ *   selection over the whole graph: the highest version that anybody requires wins. A module that a `path:` dependency provides is that directory, whatever the versions say.
+ * - A library is a project without `fun main`; its sources are the `source` directory of its own `gokt.yaml`.
+ */
+object Dependencies {
+    /** The libraries of [root]: `path:` ones in the order of the file, then the module ones sorted by module path. */
+    fun resolve(root: Path, config: ProjectConfig, fetcher: ModuleFetcher): List<Library> {
+        if (config.dependencies.isEmpty()) return emptyList()
+        val paths = ArrayList<Library>()
+        val pathModules = HashMap<String, Library>() // lookups only
+        val requested = ArrayList<Triple<String, String, String>>() // module, version, who asked
+        for (d in config.dependencies) {
+            if (d.path != null) {
+                val lib = loadPath(root, d)
+                pathModules[lib.module]?.let { throw ProjectException("gokt.yaml:${d.line}: ${lib.name} and ${it.name} are the same Go module ${lib.module}") }
+                pathModules[lib.module] = lib
+                paths += lib
+            } else requested += Triple(d.module!!, d.version!!, "gokt.yaml:${d.line}")
+        }
+        // the module libraries of the graph are found as Go finds a build list: every requirement of every version that was read counts, the highest version of a module is the selected one
+        val loaded = HashMap<Pair<String, String>, Library>() // (module, version) -> library; lookups only
+        val selected = TreeMap<String, String>()
+        val queue = ArrayDeque(requested)
+        for (lib in paths) {
+            val nested = readRequirements(lib)
+            for (n in nested) queue += n
+        }
+        while (queue.isNotEmpty()) {
+            val (module, version, by) = queue.removeFirst()
+            if (module in pathModules) continue // a path dependency stands in for the module, as a Go replace does
+            if ((module to version) !in loaded) {
+                val lib = loadModule(module, version, by, fetcher)
+                loaded[module to version] = lib
+                for (n in readRequirements(lib)) queue += n
+            }
+            selected.merge(module, version) { a, b -> if (compareVersions(a, b) >= 0) a else b }
+        }
+        return paths + selected.map { (m, v) -> loaded.getValue(m to v) }
+    }
+
+    /** The `module:` entries of [lib]'s `gokt.yaml`; a `path:` entry is an error (ADR-0045 #3). */
+    private fun readRequirements(lib: Library): List<Triple<String, String, String>> {
+        val config = libraryConfig(lib.dir, lib.name)
+        val out = ArrayList<Triple<String, String, String>>()
+        for (d in config.dependencies) {
+            if (d.path != null) {
+                throw ProjectException(
+                    "${lib.name}: gokt.yaml:${d.line}: 'path: ${d.path}' is not allowed in a dependency: path: entries are only honoured in the project that is built, like a Go replace. " +
+                        "List the directory under dependencies: in the gokt.yaml of that project, or let the library require a module: version",
+                )
+            }
+            out += Triple(d.module!!, d.version!!, lib.name)
+        }
+        return out
+    }
+
+    private fun libraryConfig(dir: Path, name: String): ProjectConfig =
+        try { ProjectConfig.load(dir) } catch (e: ConfigException) { throw ProjectException("$name: ${e.message}") }
+
+    private fun loadPath(root: Path, d: ProjectConfig.Dependency): Library {
+        val name = d.toString()
+        val dir = root.resolve(d.path!!).toAbsolutePath().normalize()
+        if (!Files.isDirectory(dir)) throw ProjectException("gokt.yaml:${d.line}: $name: $dir is not a directory")
+        return load(dir, name, null, "gokt.yaml:${d.line}: ")
+    }
+
+    private fun loadModule(module: String, version: String, by: String, fetcher: ModuleFetcher): Library {
+        val dir = try { fetcher.fetch(module, version) } catch (e: ProjectException) { throw ProjectException("${e.message} (required by $by)") }
+        val lib = load(dir.toAbsolutePath().normalize(), "$module@$version", version, "")
+        if (lib.module != module) throw ProjectException("$module@$version declares the module path ${lib.module} in its go.mod (required by $by)")
+        return lib
+    }
+
+    private fun load(dir: Path, name: String, version: String?, where: String): Library {
+        val goMod = dir.resolve("go.mod")
+        if (!Files.isRegularFile(goMod)) throw ProjectException("$where$name: $dir has no go.mod: a gokotlin library is a Go module (a gokotlin project)")
+        val text = Files.readString(goMod)
+        val module = moduleOf(text) ?: throw ProjectException("$where$name: $goMod has no module line")
+        val config = libraryConfig(dir, name)
+        val sourceDir = dir.resolve(config.source)
+        if (!Files.isDirectory(sourceDir)) throw ProjectException("$where$name: no Kotlin sources: $sourceDir does not exist (source in its gokt.yaml is ${config.source})")
+        val sources = Files.walk(sourceDir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) }.sorted().toList() }
+        if (sources.isEmpty()) throw ProjectException("$where$name: no .kt files below $sourceDir")
+        return Library(name, module, version, dir, sourceDir, sources, requirements(text))
+    }
+
+    /** The `module` line of a `go.mod`. */
+    fun moduleOf(goMod: String): String? =
+        goMod.lineSequence().map { it.substringBefore("//").trim() }.firstOrNull { it.startsWith("module ") }?.removePrefix("module ")?.trim()?.trim('"')
+
+    /** The `require` entries of a `go.mod` (module path, version, `// indirect`): single lines and blocks. */
+    fun requirements(goMod: String): List<Triple<String, String, Boolean>> {
+        val out = ArrayList<Triple<String, String, Boolean>>()
+        var block = false
+        for (raw in goMod.lines()) {
+            val indirect = raw.substringAfter("//", "").trim().startsWith("indirect")
+            val line = raw.substringBefore("//").trim()
+            if (line.isEmpty()) continue
+            if (block) {
+                if (line == ")") { block = false; continue }
+                line.split(Regex("\\s+")).takeIf { it.size >= 2 }?.let { out += Triple(it[0], it[1], indirect) }
+                continue
+            }
+            val w = line.split(Regex("\\s+"))
+            if (w[0] == "require" && w.size == 2 && w[1] == "(") block = true
+            else if (w[0] == "require" && w.size >= 3) out += Triple(w[1], w[2], indirect)
+        }
+        return out
+    }
+
+    // ---- the Go module of the project
+
+    private const val RT = "github.com/CaspianVahagn/gokotlin/rt"
+
+    /**
+     * ADR-0045 #5 (settled in P-145): the Go packages that a library imports are bound for the project like its own imports, so their modules must be in the `go.mod` of the project.
+     * gokt writes the missing `require` lines: for every direct requirement of a library (not `rt`, whose version the project decides, and not another gokotlin library) that the project
+     * does not require at that version or higher, `go mod edit -require=<m>@<v>` (the highest version of all libraries); `go.sum` is completed by the `go list -mod=mod` that binds. Nothing is
+     * written when `go.mod` already holds them, so a second build changes nothing. A module that the project `replace`s is left alone. Returns the requirements it wrote, `module@version` sorted.
+     */
+    fun syncGoMod(root: Path, libraries: List<Library>, env: Map<String, String>): List<String> {
+        if (libraries.isEmpty()) return emptyList()
+        val goMod = root.resolve("go.mod")
+        val text = Files.readString(goMod)
+        val have = HashMap<String, String>() // lookups only
+        for ((m, v, _) in requirements(text)) have[m] = v
+        val replaced = Regex("""(?m)^\s*(?:replace\s+)?(\S+)(?:\s+\S+)?\s*=>""").findAll(text).map { it.groupValues[1] }.toSet()
+        val libraryModules = libraries.map { it.module }.toSet()
+        val wanted = TreeMap<String, String>()
+        for (lib in libraries) for ((m, v, indirect) in lib.requires) {
+            if (indirect || m == RT || m in libraryModules || m in replaced) continue
+            wanted.merge(m, v) { a, b -> if (compareVersions(a, b) >= 0) a else b }
+        }
+        val missing = wanted.filter { (m, v) -> have[m]?.let { compareVersions(it, v) < 0 } ?: true }
+        for ((m, v) in missing) {
+            val r = GoModDownload.run(root, env, "go", "mod", "edit", "-require=$m@$v")
+            if (r.first != 0) throw ProjectException("cannot add the requirement $m@$v of a dependency to go.mod: ${r.second.trim()}")
+        }
+        return missing.map { (m, v) -> "$m@$v" }
+    }
+
+    /** The file below `build/gokt` that lists the source directories of the libraries, one absolute path per line: the IDE model reads them as read-only source roots (docs/ide.md). */
+    const val SOURCE_ROOTS_FILE = "dependencies.txt"
+
+    /** Writes [SOURCE_ROOTS_FILE] for [layout] (removed when it has no libraries); only touched when its content changes. */
+    fun writeSourceRoots(layout: ProjectLayout) {
+        val file = layout.root.resolve("build/gokt").resolve(SOURCE_ROOTS_FILE)
+        if (layout.libraries.isEmpty()) { Files.deleteIfExists(file); return }
+        val text = layout.libraries.joinToString("") { it.sourceDir.toString() + "\n" }
+        if (Files.isRegularFile(file) && Files.readString(file) == text) return
+        Files.createDirectories(file.parent)
+        Files.writeString(file, text)
+    }
+
+    // ---- boundary rules (ADR-0045 #5), independent of the compiler
+
+    /**
+     * The problems of the dependency boundary that need only the sources: a library with `fun main`, a Kotlin package declared in two of the project and its libraries, and a
+     * `import go.<module>` of a Go module that is also a gokotlin dependency (two copies of its types otherwise). [appSources] are the files of the project (with its tests), [packageOf]
+     * the Kotlin package of every file of the project and the libraries, [text] its content, [rel] shows a file. Empty when all is fine.
+     */
+    fun boundaryProblems(
+        libraries: List<Library>, appSources: List<Path>, packageOf: (Path) -> String, text: (Path) -> String, rel: (Path) -> String, mainPattern: Regex, goImports: Regex,
+    ): List<String> {
+        val problems = ArrayList<String>()
+        for (lib in libraries) {
+            lib.sources.firstOrNull { mainPattern.containsMatchIn(text(it)) }?.let {
+                problems += "${lib.name}: ${rel(it)} declares fun main: a dependency is a library, a project with a program cannot be one"
+            }
+        }
+        // a Kotlin package in two of {project, libraries}
+        val owners = TreeMap<String, ArrayList<Pair<String, Path>>>()
+        for (f in appSources) owners.getOrPut(packageOf(f)) { ArrayList() }.let { l -> if (l.none { it.first == "the project" }) l += "the project" to f }
+        for (lib in libraries) for (f in lib.sources) owners.getOrPut(packageOf(f)) { ArrayList() }.let { l -> if (l.none { it.first == lib.name }) l += lib.name to f }
+        for ((pkg, where) in owners) if (where.size > 1) {
+            problems += "the Kotlin package ${pkg.ifEmpty { "<default>" }} is declared in " + where.joinToString(" and in ") { (who, f) -> "$who (${rel(f)})" } +
+                ": each Kotlin package must belong to one of the project and its dependencies (rename a package)"
+        }
+        // import go.<library module>
+        val dotted = libraries.associateWith { dottedOf(it.module) }
+        for (f in appSources + libraries.flatMap { it.sources }) {
+            val t = text(f)
+            for (m in goImports.findAll(t)) {
+                val name = m.groupValues[1].replace("`", "")
+                for ((lib, d) in dotted) if (name == d || name.startsWith("$d.")) {
+                    val line = t.substring(0, m.range.first).count { it == '\n' } + 1
+                    problems += "${rel(f)}:$line:1: error: 'import go.$name' is a Go import of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"
+                    break
+                }
+            }
+        }
+        return problems
+    }
+
+    /** `github.com/x/y-z` as the Kotlin name of its stub package: `github.com.x.y_z` ([NameMapper.sanitize] per dot-separated part, as `gokt-bind` stubs are named). */
+    private fun dottedOf(module: String): String = module.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { NameMapper.sanitize(it) } }
+
+    // ---- versions
+
+    /** Go's version order (semver, `v` prefix): numbers first, a pre-release is lower than the release, build metadata is ignored. Negative when [a] is lower than [b]. */
+    fun compareVersions(a: String, b: String): Int {
+        fun parts(v: String): Pair<List<Long>, List<String>> {
+            val core = v.removePrefix("v").substringBefore('+')
+            val nums = core.substringBefore('-').split('.').map { it.toLongOrNull() ?: 0L }
+            val pre = if ('-' in core) core.substringAfter('-').split('.') else emptyList()
+            return nums to pre
+        }
+        val (na, pa) = parts(a)
+        val (nb, pb) = parts(b)
+        for (i in 0 until maxOf(na.size, nb.size)) {
+            val c = (na.getOrElse(i) { 0L }).compareTo(nb.getOrElse(i) { 0L })
+            if (c != 0) return c
+        }
+        if (pa.isEmpty() || pb.isEmpty()) return if (pa.isEmpty() && pb.isEmpty()) 0 else if (pa.isEmpty()) 1 else -1
+        for (i in 0 until minOf(pa.size, pb.size)) {
+            val x = pa[i]; val y = pb[i]
+            val xn = x.toLongOrNull(); val yn = y.toLongOrNull()
+            val c = when {
+                xn != null && yn != null -> xn.compareTo(yn)
+                xn != null -> -1
+                yn != null -> 1
+                else -> x.compareTo(y)
+            }
+            if (c != 0) return c
+        }
+        return pa.size.compareTo(pb.size)
+    }
+}
+
+/** [ModuleFetcher] through `go mod download -json <module>@<version>` run in the project directory, so that `GOPROXY`, `GOFLAGS`, `GONOSUMDB`, `GOMODCACHE` and the checksum database of the user apply. */
+class GoModDownload(private val root: Path, private val env: Map<String, String>) : ModuleFetcher {
+    override fun fetch(module: String, version: String): Path {
+        val (code, out) = run(root, env, "go", "mod", "download", "-json", "$module@$version")
+        val dir = JSON_DIR.find(out)?.groupValues?.get(1)?.let(::unescape)
+        val error = JSON_ERROR.find(out)?.groupValues?.get(1)?.let(::unescape)
+        if (code != 0 || error != null || dir.isNullOrEmpty()) {
+            val why = error ?: out.trim().ifEmpty { "go mod download exited with $code" }
+            throw ProjectException("cannot fetch the dependency $module@$version: $why" + if (isNetwork(why)) "\n  (the Go proxy cannot be reached: the module must be in the Go module cache, or set GOPROXY / GOFLAGS=-mod=mod)" else "")
+        }
+        return Path.of(dir)
+    }
+
+    companion object {
+        private val JSON_DIR = Regex(""""Dir":\s*"((?:[^"\\]|\\.)*)"""")
+        private val JSON_ERROR = Regex(""""Error":\s*"((?:[^"\\]|\\.)*)"""")
+
+        private fun isNetwork(s: String) = listOf("dial tcp", "no such host", "i/o timeout", "connection refused", "Temporary failure in name resolution", "network is unreachable").any { s.contains(it) }
+
+        private fun unescape(s: String): String {
+            val sb = StringBuilder()
+            var i = 0
+            while (i < s.length) {
+                val c = s[i]
+                if (c == '\\' && i + 1 < s.length) {
+                    when (val n = s[i + 1]) {
+                        'n' -> sb.append('\n'); 't' -> sb.append('\t'); 'r' -> sb.append('\r')
+                        'u' -> if (i + 5 < s.length) { sb.append(s.substring(i + 2, i + 6).toInt(16).toChar()); i += 4 } else sb.append('u')
+                        else -> sb.append(n)
+                    }
+                    i += 2
+                } else { sb.append(c); i++ }
+            }
+            return sb.toString()
+        }
+
+        /** Runs [cmd] in [dir] with [env] (`GOWORK=off`, `GOFLAGS=-mod=mod` unless set); (exit code, stdout and stderr). */
+        fun run(dir: Path, env: Map<String, String>, vararg cmd: String): Pair<Int, String> {
+            // the environment of the request (a warm compiler serves several projects, P-49), and `go` found on its PATH
+            val program = if (cmd[0].contains('/')) cmd[0] else env["PATH"].orEmpty().split(java.io.File.pathSeparator).filter { it.isNotBlank() }
+                .map { java.io.File(it, cmd[0]) }.firstOrNull { it.isFile && it.canExecute() }?.path ?: cmd[0]
+            val pb = ProcessBuilder(listOf(program) + cmd.drop(1)).directory(dir.toFile())
+            pb.environment().clear(); pb.environment().putAll(env)
+            pb.environment()["GOWORK"] = "off"
+            pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
+            return try {
+                val p = pb.start()
+                p.outputStream.close()
+                var err = ""
+                val errReader = Thread { err = p.errorStream.readBytes().toString(Charsets.UTF_8) }.also { it.isDaemon = true; it.start() }
+                val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
+                val code = p.waitFor()
+                errReader.join()
+                code to (out + err)
+            } catch (e: java.io.IOException) {
+                127 to "cannot run ${cmd[0]}: ${e.message}. Is Go installed and on PATH?"
+            }
+        }
+    }
+}

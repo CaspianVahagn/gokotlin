@@ -181,65 +181,62 @@ func main() {
 			}
 //line use_go_closer.kt:24:5
 		}()
-		for {
+		var primary rt.Throwable = nil
 //line use_go_closer.kt:25:11
-			var primary rt.Throwable = nil
+		func() {
 //line use_go_closer.kt:25:11
-			func() {
+			defer func() {
 //line use_go_closer.kt:25:11
-				defer func() {
+				if f != nil {
 //line use_go_closer.kt:25:11
-					if f != nil {
+					if primary == nil {
 //line use_go_closer.kt:25:11
-						if primary == nil {
+						rt.Check(f.Close())
+					} else {
 //line use_go_closer.kt:25:11
-							rt.Check(f.Close())
-						} else {
+						func() {
 //line use_go_closer.kt:25:11
-							func() {
+							defer func() {
 //line use_go_closer.kt:25:11
-								defer func() {
+								if _t9 := recover(); _t9 != nil {
 //line use_go_closer.kt:25:11
-									if _t9 := recover(); _t9 != nil {
+									switch closeException := rt.ToThrowable(_t9).(type) {
+									case rt.Throwable:
 //line use_go_closer.kt:25:11
-										switch closeException := rt.ToThrowable(_t9).(type) {
-										case rt.Throwable:
-//line use_go_closer.kt:25:11
-											primary.AddSuppressed(closeException)
-										}
+										primary.AddSuppressed(closeException)
 									}
-//line use_go_closer.kt:25:11
-								}()
-//line use_go_closer.kt:25:11
-								rt.Check(f.Close())
+								}
 //line use_go_closer.kt:25:11
 							}()
-						}
+//line use_go_closer.kt:25:11
+							rt.Check(f.Close())
+//line use_go_closer.kt:25:11
+						}()
 					}
-//line use_go_closer.kt:25:11
-				}()
-//line use_go_closer.kt:25:11
-				defer func() {
-//line use_go_closer.kt:25:11
-					if _t10 := recover(); _t10 != nil {
-//line use_go_closer.kt:25:11
-						switch e_3 := rt.ToThrowable(_t10).(type) {
-						case rt.Throwable:
-//line use_go_closer.kt:25:11
-							primary = e_3
-//line use_go_closer.kt:25:11
-							panic(e_3)
-						}
-					}
-//line use_go_closer.kt:25:11
-				}()
-//line use_go_closer.kt:25:17
-				panic(rt.NewIllegalStateException(rt.Ptr("body"), nil))
+				}
 //line use_go_closer.kt:25:11
 			}()
 //line use_go_closer.kt:25:11
-			panic(rt.Unreachable())
-		}
+			defer func() {
+//line use_go_closer.kt:25:11
+				if _t10 := recover(); _t10 != nil {
+//line use_go_closer.kt:25:11
+					switch e_3 := rt.ToThrowable(_t10).(type) {
+					case rt.Throwable:
+//line use_go_closer.kt:25:11
+						primary = e_3
+//line use_go_closer.kt:25:11
+						panic(e_3)
+					}
+				}
+//line use_go_closer.kt:25:11
+			}()
+//line use_go_closer.kt:25:17
+			panic(rt.NewIllegalStateException(rt.Ptr("body"), nil))
+//line use_go_closer.kt:25:11
+		}()
+//line use_go_closer.kt:25:11
+		panic(rt.Unreachable())
 //line use_go_closer.kt:24:5
 	}()
 //line use_go_closer.kt:30:5

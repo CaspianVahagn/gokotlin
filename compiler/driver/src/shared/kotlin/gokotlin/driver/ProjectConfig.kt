@@ -18,6 +18,10 @@ class ConfigException(message: String) : RuntimeException(message)
  *   extra: [crypto/x509]      # more Go packages to bind completely (one per item); also as a block list
  * build:
  *   tags: [fast, sqlite_fts5] # Go build tags (P-128): the binder sees the files of the Go packages per tag, `go run` / `go test` get `-tags`
+ * program: genki             # the directory `gen/cmd/<program>` of the program (P-149, GK-007): a Go identifier; default: the last segment of the package of `fun main`
+ * dependencies:                # gokotlin libraries whose Kotlin sources are compiled with the project (P-145, ADR-0045); one `path:` or `module:` per item
+ *   - path: ../genki-dsl       # a gokotlin project on disk, relative to the directory of go.mod, may lie outside it
+ *   - module: github.com/example/genki-sentinel@v0.2.0   # a gokotlin project published as a Go module, fetched with `go mod download`
  * ```
  *
  * The file is a restricted YAML subset, parsed here without a library: `key: value`, nested keys by indentation (spaces), lists as `[a, b]` or as `- item` lines,
@@ -38,14 +42,27 @@ class ProjectConfig(
     val bindExtra: List<String> = emptyList(),
     /** `build.tags` (P-128): Go build tags, distinct and sorted; passed to the binder (`go list -tags`) and to `go run` / `go test`. */
     val buildTags: List<String> = emptyList(),
+    /** `program` (P-149, GK-007): the name of the directory `gen/cmd/<program>` that holds the `main` package of a program, a Go identifier; null: the default name. */
+    val program: String? = null,
+    /** `dependencies` (P-145, ADR-0045): the gokotlin libraries of the project, in the order of the file. */
+    val dependencies: List<Dependency> = emptyList(),
 ) {
+    /**
+     * One item of `dependencies`: either [path] (a gokotlin project on disk, `/`-separated, relative to the project, `..` allowed) or [module] and [version] (a Go module path and a
+     * semantic version, `module: m@v`). [line] is the line of `gokt.yaml` the item is on.
+     */
+    class Dependency(val path: String?, val module: String?, val version: String?, val line: Int) {
+        /** `path ../lib` or `github.com/x/y@v1.2.3`: how a message names the dependency. */
+        override fun toString(): String = if (path != null) "path: $path" else "module: $module@$version"
+    }
+
     companion object {
         const val FILE = "gokt.yaml"
         const val DEFAULT_SOURCE = "src/main/kotlin"
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
         /** The resources directory that `@GoEmbed` patterns are resolved against (P-117, ADR-0041); a convention, not a setting. */
         const val RESOURCES = "src/main/resources"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "build.tags")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "build.tags", "program", "dependencies")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */
         fun load(root: Path): ProjectConfig {
@@ -63,11 +80,15 @@ class ProjectConfig(
             var transitive: Boolean? = null
             var extra = emptyList<String>()
             var tags = emptyList<String>()
+            var program: String? = null
+            var dependencies = emptyList<Dependency>()
             for ((key, entry) in tree.entries) {
                 val (line, value) = entry
                 when (key) {
                     "source" -> source = checkSource(line, key, scalar(line, key, value))
                     "test" -> test = checkSource(line, key, scalar(line, key, value))
+                    "program" -> program = checkProgram(line, scalar(line, key, value))
+                    "dependencies" -> dependencies = checkDependencies(line, value)
                     "bind" -> {
                         val bind = value as? Node.Map ?: fail(line, "'bind' needs nested keys (transitive, extra)")
                         for ((k, e) in bind.entries) {
@@ -91,13 +112,56 @@ class ProjectConfig(
                 }
             }
             if (test == source) fail(tree.entries.getValue("test").first, "'test' and 'source' are the same directory '$source'")
-            return ProjectConfig(source, test, transitive, extra, tags)
+            return ProjectConfig(source, test, transitive, extra, tags, program, dependencies)
         }
 
         private fun checkSource(line: Int, key: String, v: String): String {
             val s = v.replace('\\', '/').trim('/').ifEmpty { fail(line, "'$key' is empty") }
             if (v.startsWith("/") || (v.length > 1 && v[1] == ':') || s.split('/').any { it == ".." }) fail(line, "'$key' must be a directory below the project, got '$v'")
             return s.split('/').filter { it != "." }.joinToString("/").ifEmpty { fail(line, "'$key' is empty") }
+        }
+
+        /** `program` (P-149): a Go identifier, as the name of the directory `gen/cmd/<program>` (the default name is made of the same characters, `ProjectLayout`). */
+        fun checkProgram(line: Int, v: String): String {
+            if (!Regex("""[A-Za-z_][A-Za-z0-9_]*""").matches(v)) fail(line, "'program' needs a Go identifier (letters, digits and _, not starting with a digit), got '$v'")
+            return v
+        }
+
+        /** `dependencies` (P-145): a list of `path: <dir>` / `module: <go module>@<version>` items; every dependency is named once. */
+        private fun checkDependencies(line: Int, v: Node): List<Dependency> {
+            val items = when {
+                v is Node.Items -> v.items
+                v is Node.Seq && v.items.isEmpty() -> emptyList()
+                v is Node.Scalar && v.text.isEmpty() -> emptyList()
+                else -> fail(line, "'dependencies' needs items like '- path: ../lib' or '- module: github.com/x/y@v1.2.3'")
+            }
+            val out = ArrayList<Dependency>()
+            for ((no, fields) in items) {
+                for (k in fields.keys) if (k != "path" && k != "module") fail(no, "unknown key '$k' in 'dependencies' (use path: or module:)")
+                val path = fields["path"]
+                val module = fields["module"]
+                if ((path == null) == (module == null)) fail(no, "a dependency has exactly one of 'path:' and 'module:'")
+                val dep = if (path != null) {
+                    val s = path.replace('\\', '/').let { p -> if (p.length > 1) p.trimEnd('/') else p }
+                    if (s.isEmpty()) fail(no, "'dependencies' path is empty")
+                    if (s.startsWith("/") || (s.length > 1 && s[1] == ':')) fail(no, "a dependency 'path:' is relative to the project, got '$path'")
+                    Dependency(s, null, null, no)
+                } else {
+                    val at = module!!.lastIndexOf('@')
+                    val m = if (at > 0) module.substring(0, at) else ""
+                    val ver = if (at > 0) module.substring(at + 1) else ""
+                    if (m.isEmpty() || m.any { it.isWhitespace() || it == '"' || it == '\\' } || m.startsWith("/") || m.endsWith("/") || m.contains("//") || m.contains("..")) {
+                        fail(no, "'module:' needs a Go module path and a version, github.com/x/y@v1.2.3, got '$module'")
+                    }
+                    if (!Regex("""v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?""").matches(ver)) fail(no, "'module:' needs a version such as v1.2.3 after '@' (not a branch or latest), got '$module'")
+                    Dependency(null, m, ver, no)
+                }
+                out.firstOrNull { if (dep.path != null) it.path == dep.path else it.module == dep.module }?.let {
+                    fail(no, "'$dep' is listed twice (line ${it.line}${if (dep.module != null) "; the version of a module comes from the highest one required in the whole graph, list it once" else ""})")
+                }
+                out += dep
+            }
+            return out
         }
 
         private fun checkImport(line: Int, v: String): String {
@@ -131,11 +195,16 @@ class ProjectConfig(
 
         // ---- the YAML subset
 
+        /** The start of a `key: value` list item: a bare key (letters, digits, `_`, `-`), a colon and a space (or the end of the line). */
+        private val ITEM_KEY = Regex("^([A-Za-z_][A-Za-z0-9_-]*):(?:\\s+(.*))?$")
+
         private class Line(val no: Int, val indent: Int, val text: String)
 
         private sealed class Node {
             class Scalar(val text: String) : Node()
             class Seq(val items: List<String>) : Node()
+            /** A list of `- key: value` items (only `dependencies` uses it): the line of each item and its fields. */
+            class Items(val items: List<Pair<Int, kotlin.collections.Map<String, String>>>) : Node()
             class Map(val entries: LinkedHashMap<String, Pair<Int, Node>>) : Node()
         }
 
@@ -244,18 +313,37 @@ class ProjectConfig(
                 fail(l.no, "expected 'key: value', got '${l.text}'")
             }
 
-            private fun seq(indent: Int): Node.Seq {
+            private fun seq(indent: Int): Node {
                 val items = ArrayList<String>()
+                val maps = ArrayList<Pair<Int, kotlin.collections.Map<String, String>>>()
                 while (next < lines.size && lines[next].indent == indent) {
                     val l = lines[next]
                     if (!(l.text.startsWith("- ") || l.text == "-")) fail(l.no, "a list item must start with '- '")
                     val item = l.text.removePrefix("-").trim()
                     if (item.isEmpty()) fail(l.no, "empty list item")
                     if (item.startsWith("[") || item.startsWith("- ")) fail(l.no, "nested lists are not supported")
-                    items += unquote(l.no, item).also { if (it.contains(": ")) fail(l.no, "maps inside lists are not supported") }
                     next++
+                    if (ITEM_KEY.containsMatchIn(item)) {
+                        // `- path: ../lib`, further keys of the same item on the following lines, indented deeper than the dash (P-145)
+                        if (items.isNotEmpty()) fail(l.no, "a list of values and a list of 'key: value' items cannot be mixed")
+                        val fields = LinkedHashMap<String, String>()
+                        fun field(no: Int, text: String) {
+                            val m = ITEM_KEY.find(text) ?: fail(no, "expected 'key: value', got '$text'")
+                            val k = m.groupValues[1]
+                            if (k in fields) fail(no, "duplicate key '$k'")
+                            val raw = m.groupValues[2].trim()
+                            if (raw.isEmpty()) fail(no, "'$k' needs a value")
+                            fields[k] = unquote(no, raw)
+                        }
+                        field(l.no, item)
+                        while (next < lines.size && lines[next].indent > indent) { field(lines[next].no, lines[next].text); next++ }
+                        maps += l.no to fields
+                    } else {
+                        if (maps.isNotEmpty()) fail(l.no, "a list of values and a list of 'key: value' items cannot be mixed")
+                        items += unquote(l.no, item).also { if (it.contains(": ")) fail(l.no, "maps inside lists are not supported") }
+                    }
                 }
-                return Node.Seq(items)
+                return if (maps.isNotEmpty()) Node.Items(maps) else Node.Seq(items)
             }
         }
     }

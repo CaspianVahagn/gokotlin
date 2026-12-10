@@ -19,10 +19,7 @@ func main() {
 //line string_slice_constants.kt:3:21
 	var _t1 string
 //line string_slice_constants.kt:3:21
-	if count <= 0 {
-//line string_slice_constants.kt:3:21
-		_t1 = ""
-	} else if count < len(text) {
+	if count < len(text) {
 //line string_slice_constants.kt:3:21
 		_t1 = text[0:count]
 	} else {
@@ -37,10 +34,7 @@ func main() {
 //line string_slice_constants.kt:4:21
 	var _t2 string
 //line string_slice_constants.kt:4:21
-	if count_1 <= 0 {
-//line string_slice_constants.kt:4:21
-		_t2 = ""
-	} else if count_1 < len(text_1) {
+	if count_1 < len(text_1) {
 //line string_slice_constants.kt:4:21
 		_t2 = text_1[0:count_1]
 	} else {
@@ -51,203 +45,177 @@ func main() {
 	fmt.Println(_t2)
 	text_2 := "hello"
 //line string_slice_constants.kt:5:21
+	_ = text_2
+//line string_slice_constants.kt:5:21
 	count_2 := -1
 //line string_slice_constants.kt:5:21
-	var _t3 string
-//line string_slice_constants.kt:5:21
-	if count_2 <= 0 {
-//line string_slice_constants.kt:5:21
-		_t3 = ""
-	} else if count_2 < len(text_2) {
-//line string_slice_constants.kt:5:21
-		_t3 = text_2[0:count_2]
-	} else {
-//line string_slice_constants.kt:5:21
-		_t3 = text_2
-	}
+	_ = count_2
 //line string_slice_constants.kt:5:5
-	fmt.Println(len(_t3))
+	fmt.Println(len(""))
 	text_3 := "hello"
 //line string_slice_constants.kt:6:21
 	count_3 := 9
 //line string_slice_constants.kt:6:21
-	var _t4 string
+	var _t3 string
 //line string_slice_constants.kt:6:21
-	if count_3 <= 0 {
+	if count_3 < len(text_3) {
 //line string_slice_constants.kt:6:21
-		_t4 = text_3
-	} else if count_3 < len(text_3) {
-//line string_slice_constants.kt:6:21
-		_t4 = text_3[count_3:]
+		_t3 = text_3[count_3:]
 	} else {
 //line string_slice_constants.kt:6:21
-		_t4 = ""
+		_t3 = ""
 	}
 //line string_slice_constants.kt:6:5
-	fmt.Println(len(_t4))
+	fmt.Println(len(_t3))
 	text_4 := "hello"
 //line string_slice_constants.kt:7:21
 	count_4 := 2
 //line string_slice_constants.kt:7:21
-	var _t5 string
+	var _t4 string
 //line string_slice_constants.kt:7:21
-	if count_4 <= 0 {
+	if count_4 < len(text_4) {
 //line string_slice_constants.kt:7:21
-		_t5 = text_4
-	} else if count_4 < len(text_4) {
-//line string_slice_constants.kt:7:21
-		_t5 = text_4[count_4:]
+		_t4 = text_4[count_4:]
 	} else {
 //line string_slice_constants.kt:7:21
-		_t5 = ""
+		_t4 = ""
 	}
 //line string_slice_constants.kt:7:5
-	fmt.Println(_t5)
+	fmt.Println(_t4)
 	text_5 := "hello"
 //line string_slice_constants.kt:8:21
 	count_5 := -3
 //line string_slice_constants.kt:8:21
-	var _t6 string
-//line string_slice_constants.kt:8:21
-	if count_5 <= 0 {
-//line string_slice_constants.kt:8:21
-		_t6 = text_5
-	} else if count_5 < len(text_5) {
-//line string_slice_constants.kt:8:21
-		_t6 = text_5[count_5:]
-	} else {
-//line string_slice_constants.kt:8:21
-		_t6 = ""
-	}
+	_ = count_5
 //line string_slice_constants.kt:8:5
-	fmt.Println(_t6)
+	fmt.Println(text_5)
 	fmt.Println("hello"[1:3])
 	fmt.Println("hello"[2:])
 	text_6 := "--foo"
 //line string_slice_constants.kt:11:21
-	var _t7 string
+	var _t5 string
 //line string_slice_constants.kt:11:21
 	if strings.HasPrefix(text_6, "--") {
 //line string_slice_constants.kt:11:21
-		_t7 = text_6[len("--"):]
+		_t5 = text_6[len("--"):]
 	} else {
 //line string_slice_constants.kt:11:21
-		_t7 = text_6
+		_t5 = text_6
 	}
 //line string_slice_constants.kt:11:5
-	fmt.Println(_t7)
+	fmt.Println(_t5)
 	text_7 := "foo"
 //line string_slice_constants.kt:12:19
-	var _t8 string
+	var _t6 string
 //line string_slice_constants.kt:12:19
 	if strings.HasPrefix(text_7, "--") {
 //line string_slice_constants.kt:12:19
-		_t8 = text_7[len("--"):]
+		_t6 = text_7[len("--"):]
 	} else {
 //line string_slice_constants.kt:12:19
-		_t8 = text_7
+		_t6 = text_7
 	}
 //line string_slice_constants.kt:12:5
-	fmt.Println(_t8)
+	fmt.Println(_t6)
 	text_8 := "a.kt"
 //line string_slice_constants.kt:13:20
-	var _t9 string
+	var _t7 string
 //line string_slice_constants.kt:13:20
 	if strings.HasSuffix(text_8, ".kt") {
 //line string_slice_constants.kt:13:20
-		_t9 = text_8[0 : len(text_8)-len(".kt")]
+		_t7 = text_8[0 : len(text_8)-len(".kt")]
 	} else {
 //line string_slice_constants.kt:13:20
-		_t9 = text_8
+		_t7 = text_8
 	}
 //line string_slice_constants.kt:13:5
-	fmt.Println(_t9)
+	fmt.Println(_t7)
 	text_9 := "a.kt"
 //line string_slice_constants.kt:14:20
-	var _t10 string
+	var _t8 string
 //line string_slice_constants.kt:14:20
 	if strings.HasSuffix(text_9, ".go") {
 //line string_slice_constants.kt:14:20
-		_t10 = text_9[0 : len(text_9)-len(".go")]
+		_t8 = text_9[0 : len(text_9)-len(".go")]
 	} else {
 //line string_slice_constants.kt:14:20
-		_t10 = text_9
+		_t8 = text_9
 	}
 //line string_slice_constants.kt:14:5
-	fmt.Println(_t10)
+	fmt.Println(_t8)
 	text_10 := "a.b.c"
 //line string_slice_constants.kt:15:21
 	index := strings.Index(text_10, ".")
 //line string_slice_constants.kt:15:21
-	var _t11 string
+	var _t9 string
 //line string_slice_constants.kt:15:21
 	if index < 0 {
 //line string_slice_constants.kt:15:21
-		_t11 = "a.b.c"
+		_t9 = "a.b.c"
 	} else {
 //line string_slice_constants.kt:15:21
-		_t11 = text_10[0:index]
+		_t9 = text_10[0:index]
 	}
 //line string_slice_constants.kt:15:5
-	fmt.Println(_t11)
+	fmt.Println(_t9)
 	text_11 := "a.b.c"
 //line string_slice_constants.kt:16:21
 	index_1 := strings.Index(text_11, ".")
 //line string_slice_constants.kt:16:21
-	var _t12 string
+	var _t10 string
 //line string_slice_constants.kt:16:21
 	if index_1 < 0 {
 //line string_slice_constants.kt:16:21
-		_t12 = "a.b.c"
+		_t10 = "a.b.c"
 	} else {
 //line string_slice_constants.kt:16:21
-		_t12 = text_11[index_1+len("."):]
+		_t10 = text_11[index_1+len("."):]
 	}
 //line string_slice_constants.kt:16:5
-	fmt.Println(_t12)
+	fmt.Println(_t10)
 	text_12 := "a.b.c"
 //line string_slice_constants.kt:17:21
 	index_2 := strings.LastIndex(text_12, string('.'))
 //line string_slice_constants.kt:17:21
-	var _t13 string
+	var _t11 string
 //line string_slice_constants.kt:17:21
 	if index_2 < 0 {
 //line string_slice_constants.kt:17:21
-		_t13 = "a.b.c"
+		_t11 = "a.b.c"
 	} else {
 //line string_slice_constants.kt:17:21
-		_t13 = text_12[0:index_2]
+		_t11 = text_12[0:index_2]
 	}
 //line string_slice_constants.kt:17:5
-	fmt.Println(_t13)
+	fmt.Println(_t11)
 	text_13 := "a.b.c"
 //line string_slice_constants.kt:18:21
 	index_3 := strings.LastIndex(text_13, string('.'))
 //line string_slice_constants.kt:18:21
-	var _t14 string
+	var _t12 string
 //line string_slice_constants.kt:18:21
 	if index_3 < 0 {
 //line string_slice_constants.kt:18:21
-		_t14 = "a.b.c"
+		_t12 = "a.b.c"
 	} else {
 //line string_slice_constants.kt:18:21
-		_t14 = text_13[index_3+1:]
+		_t12 = text_13[index_3+1:]
 	}
 //line string_slice_constants.kt:18:5
-	fmt.Println(_t14)
+	fmt.Println(_t12)
 	text_14 := "abc"
 //line string_slice_constants.kt:19:19
 	index_4 := strings.Index(text_14, "x")
 //line string_slice_constants.kt:19:19
-	var _t15 string
+	var _t13 string
 //line string_slice_constants.kt:19:19
 	if index_4 < 0 {
 //line string_slice_constants.kt:19:19
-		_t15 = "none"
+		_t13 = "none"
 	} else {
 //line string_slice_constants.kt:19:19
-		_t15 = text_14[index_4+len("x"):]
+		_t13 = text_14[index_4+len("x"):]
 	}
 //line string_slice_constants.kt:19:5
-	fmt.Println(_t15)
+	fmt.Println(_t13)
 }

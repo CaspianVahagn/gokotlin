@@ -23,3 +23,10 @@ public annotation class DslMarker
  */
 @Target(AnnotationTarget.FUNCTION)
 public annotation class OverloadResolutionByLambdaReturnType
+
+/**
+ * Makes an `internal` declaration usable from a public `inline` function (P-145, ADR-0045 #5): the inline body is compiled into the caller, in a dependency's case into another package of the
+ * program. The frontend looks the annotation up by its class id, `kotlin.PublishedApi`. A project that depends on a library still cannot use its `@PublishedApi internal` declarations directly.
+ */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR)
+public annotation class PublishedApi

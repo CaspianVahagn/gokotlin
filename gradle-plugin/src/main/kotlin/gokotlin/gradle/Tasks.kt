@@ -117,7 +117,7 @@ abstract class GoktStdlibTask : DefaultTask() {
  * Runs one `gokt` subcommand (`stubs`, `build`, `run`, `debug`) of the toolchain in a separate JVM, in the project directory.
  *
  * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, `gokt.yaml` (P-03), the files of the local `replace` targets of
- * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
+ * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the sources of the `path:` dependencies ([dependencySources], P-145), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
  * `GOKT_BIND_TRANSITIVE` / `GOKT_TAGS`, and the version and sources of `gokt-bind`. Paths are relative or by name, so another checkout of the same project has the same inputs.
  * Only [GoktBuildTask] and [GoktStubsTask] are cacheable; `run` and `debug` never are.
  */
@@ -131,6 +131,11 @@ abstract class GoktCommandTask : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val goSum: ConfigurableFileCollection
     /** `gokt.yaml` (may be absent): the settings that the CLI reads, `bind.transitive` and `bind.extra` among them (P-03). */
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val config: ConfigurableFileCollection
+    /**
+     * The Kotlin sources, `go.mod` and `gokt.yaml` of the `path:` dependencies of `gokt.yaml` (P-145, ADR-0045): they are compiled with the project but live beside it, so a change
+     * in a library reruns the task. A `module:` dependency is a version in `gokt.yaml`, which [config] covers.
+     */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val dependencySources: ConfigurableFileCollection
     /** `source` of `gokt.yaml`, relative to the project: what `gokt` compiles. [sourceRoot] (the extension) must be the same directory. */
     @get:Input abstract val configSource: Property<String>
     /** The sources root relative to the project, as the generated `//line` directives spell it. */

@@ -30,24 +30,21 @@ func Failing(ctx context.Context, m *sync.Mutex) {
 			}
 //line mutex.kt:7:5
 		}()
-		for {
+		m.Lock()
 //line mutex.kt:8:11
-			m.Lock()
+		func() {
 //line mutex.kt:8:11
-			func() {
+			defer func() {
 //line mutex.kt:8:11
-				defer func() {
-//line mutex.kt:8:11
-					m.Unlock()
-//line mutex.kt:8:11
-				}()
-//line mutex.kt:8:22
-				panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
+				m.Unlock()
 //line mutex.kt:8:11
 			}()
+//line mutex.kt:8:22
+			panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
 //line mutex.kt:8:11
-			panic(rt.Unreachable())
-		}
+		}()
+//line mutex.kt:8:11
+		panic(rt.Unreachable())
 //line mutex.kt:7:5
 	}()
 }

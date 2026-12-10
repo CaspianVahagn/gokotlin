@@ -1,0 +1,12 @@
+go_struct_embedding_errors.kt:11:29: error: @GoEmbedded on 'n': the type must be a final class of the program or a Go struct, not an interface, enum, object, value class, collection or other type
+go_struct_embedding_errors.kt:12:31: error: @GoEmbedded on 'm': the type must be a final class of the program or a Go struct, not an interface, enum, object, value class, collection or other type
+go_struct_embedding_errors.kt:13:26: error: @GoEmbedded on 'b': the type must be a final class of the program or a Go struct, not an open, abstract or sealed class (it is two Go types)
+go_struct_embedding_errors.kt:14:26: error: @GoEmbedded on 'l': the type must be a final class of the program or a Go struct, not an interface, enum, object, value class, collection or other type
+go_struct_embedding_errors.kt:15:35: error: @GoEmbedded on 'e': the property must be public (an embedded field is exported with its type)
+go_struct_embedding_errors.kt:16:45: error: @GoEmbedded on 'e': a struct tag on an embedded field stops the flattening (the field is no longer anonymous to encoding/json); drop the tag, the class-level @GoTags is not applied to it
+go_struct_embedding_errors.kt:17:25: error: @GoEmbedded on 'a': another @GoEmbedded property ('b') has the same type: Go allows one embedded field per type
+go_struct_embedding_errors.kt:17:67: error: @GoEmbedded on 'b': another @GoEmbedded property ('a') has the same type: Go allows one embedded field per type
+go_struct_embedding_errors.kt:18:25: error: @GoEmbedded on 'e': the embedded struct promotes 'V' (the property Envelope.v), which is also the property 'v': the outer name would hide it (encoding/json drops one of them silently); rename one
+go_struct_embedding_errors.kt:19:24: error: @GoEmbedded on 'e': the embedded struct and the one of 'o' both promote 'V' at the same depth: Go makes it ambiguous (encoding/json drops both)
+go_struct_embedding_errors.kt:19:66: error: @GoEmbedded on 'o': the embedded struct and the one of 'e' both promote 'V' at the same depth: Go makes it ambiguous (encoding/json drops both)
+go_struct_embedding_errors.kt:20:29: error: @GoEmbedded on 'e': the Go field name 'Envelope' is also the property 'envelope'

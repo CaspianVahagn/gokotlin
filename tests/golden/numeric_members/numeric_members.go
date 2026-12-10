@@ -135,29 +135,16 @@ func main() {
 	}
 //line numeric_members.kt:25:5
 	fmt.Println(_t13.String())
-	var _t14 int
-//line numeric_members.kt:26:15
-	if 7 < 1 {
-//line numeric_members.kt:26:15
-		_t14 = 1
-	} else if 7 > 5 {
-//line numeric_members.kt:26:15
-		_t14 = 5
-	} else {
-//line numeric_members.kt:26:15
-		_t14 = 7
-	}
-//line numeric_members.kt:26:5
-	fmt.Println(_t14)
-	var _t15 float64
+	fmt.Println(5)
+	var _t14 float64
 //line numeric_members.kt:27:17
 	if 2.5 < 3.0 {
 //line numeric_members.kt:27:17
-		_t15 = 3.0
+		_t14 = 3.0
 	} else {
 //line numeric_members.kt:27:17
-		_t15 = 2.5
+		_t14 = 2.5
 	}
 //line numeric_members.kt:27:5
-	fmt.Println(rt.FormatDouble(_t15))
+	fmt.Println(rt.FormatDouble(_t14))
 }

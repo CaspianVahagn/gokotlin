@@ -193,6 +193,33 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `goktBuild reruns when a file of a path dependency changes, and the IDE model gets its sources as a root (P-145)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        // the library lies beside the project, outside its directory: gokt.yaml names it, the task inputs and the source roots follow
+        val lib = dir.resolve("greet-lib").toFile()
+        lib.resolve("src/main/kotlin/greet").mkdirs()
+        lib.resolve("go.mod").writeText("module example.com/greetlib\n\ngo 1.26\n")
+        lib.resolve("src/main/kotlin/greet/Greet.kt").writeText("package greet\n\nfun hello(): String = \"one\"\n")
+        project.resolve("gokt.yaml").writeText("dependencies:\n  - path: ../greet-lib\n")
+        project.resolve("src/main/kotlin/Main.kt").writeText("import greet.hello\n\nfun main() {\n    println(hello())\n}\n")
+        build(project, TaskOutcome.SUCCESS, "first build")
+        assertTrue(project.resolve("gen/greet/Greet.go").readText().contains("\"one\""), "the library package is generated below gen/")
+        build(project, TaskOutcome.UP_TO_DATE, "nothing changed")
+
+        lib.resolve("src/main/kotlin/greet/Greet.kt").writeText("package greet\n\nfun hello(): String = \"two\"\n")
+        build(project, TaskOutcome.SUCCESS, "an edit in the library")
+        assertTrue(project.resolve("gen/greet/Greet.go").readText().contains("\"two\""))
+        build(project, TaskOutcome.UP_TO_DATE, "settled")
+
+        lib.resolve("src/main/kotlin/greet/More.kt").writeText("package greet\n\nfun more() = 1\n")
+        build(project, TaskOutcome.SUCCESS, "a new file in the library")
+        edit(lib.resolve("go.mod")) { it + "\n// edited\n" }
+        build(project, TaskOutcome.SUCCESS, "the library's go.mod")
+        assertEquals(lib.resolve("src/main/kotlin").path, project.resolve("build/gokt/dependencies.txt").readText().trim(), "the list that the IDE model reads")
+    }
+
+    @Test
     fun `goktBuild reruns when a replaced local module changes, which go_mod does not show (P-48, Q36)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)

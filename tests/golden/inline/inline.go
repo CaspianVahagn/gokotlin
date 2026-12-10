@@ -47,44 +47,21 @@ func main() {
 	}
 //line inline.kt:24:5
 	fmt.Println(_t2)
-	var _t3 int
-//line inline.kt:25:13
-	for {
-//line inline.kt:25:13
-		if -4 < 0 {
-//line inline.kt:25:13
-			_t3 = 0
-//line inline.kt:25:13
-			break
-		}
-//line inline.kt:25:13
-		if -4 > 10 {
-//line inline.kt:25:13
-			_t3 = 10
-//line inline.kt:25:13
-			break
-		}
-//line inline.kt:25:13
-		_t3 = -4
-//line inline.kt:25:13
-		break
-	}
-//line inline.kt:25:5
-	fmt.Println(_t3)
-	_t4 := SideEffect("arg")
+	fmt.Println(0)
+	_t3 := SideEffect("arg")
 //line inline.kt:26:13
-	base := _t4 * 2
+	base := _t3 * 2
 //line inline.kt:26:5
-	fmt.Println(base + _t4)
+	fmt.Println(base + _t3)
 	k := 5
 	base_1 := k + k
 //line inline.kt:28:5
 	fmt.Println(base_1 + k)
 	base_2 := 3 + 1
 //line inline.kt:29:13
-	_t5 := base_2 + 3
+	_t4 := base_2 + 3
 //line inline.kt:29:37
 	base_3 := 4 + 2
 //line inline.kt:29:5
-	fmt.Println(_t5 + (base_3 + 4))
+	fmt.Println(_t4 + (base_3 + 4))
 }

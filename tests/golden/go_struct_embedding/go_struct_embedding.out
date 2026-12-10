@@ -1,0 +1,10 @@
+{"v":2,"type":"greet","ts":99,"payload":"hello"}
+x 4
+Msg(env=Envelope(v=7, type=bye, ts=1), payload=p)
+true
+true
+Msg(env=Envelope(v=7, type=bye, ts=1), payload=q)
+true
+{"note":"n"}
+9
+{"v":9,"type":"","ts":0,"note":"z"}

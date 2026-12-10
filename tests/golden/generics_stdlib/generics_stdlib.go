@@ -281,10 +281,7 @@ func Tail[T any](xs []T) []T {
 //line generics_stdlib.kt:30:41
 	var start int
 //line generics_stdlib.kt:30:41
-	if 1 < 0 {
-//line generics_stdlib.kt:30:41
-		start = 0
-	} else if 1 < len(xs) {
+	if 1 < len(xs) {
 //line generics_stdlib.kt:30:41
 		start = 1
 	} else {

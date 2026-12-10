@@ -1,5 +1,7 @@
 package kotlin.test
 
+import kotlin.contracts.contract
+
 /**
  * The assertions of `kotlin.test` (P-45, ADR-0031). All are ordinary inline Kotlin over `throw AssertionError(...)`: the error is raised at the call
  * (`//line` of the assertion), unwinds as a panic and is turned into a `t.Fatalf` by the `TestX` function that the backend generates. An assertion
@@ -64,6 +66,7 @@ public inline fun <T> assertNotEquals(illegal: T, actual: T, message: String?) {
 
 /** Asserts that [actual] is true. */
 public inline fun assertTrue(actual: Boolean) {
+    contract { returns() implies actual }
     if (!actual) {
         throw AssertionError("expected:<true> but was:<false>")
     }
@@ -71,6 +74,7 @@ public inline fun assertTrue(actual: Boolean) {
 
 /** Asserts that [actual] is true. */
 public inline fun assertTrue(actual: Boolean, message: String?) {
+    contract { returns() implies actual }
     if (!actual) {
         throw AssertionError(messagePrefix(message) + "expected:<true> but was:<false>")
     }
@@ -78,6 +82,7 @@ public inline fun assertTrue(actual: Boolean, message: String?) {
 
 /** Asserts that [actual] is false. */
 public inline fun assertFalse(actual: Boolean) {
+    contract { returns() implies !actual }
     if (actual) {
         throw AssertionError("expected:<false> but was:<true>")
     }
@@ -85,6 +90,7 @@ public inline fun assertFalse(actual: Boolean) {
 
 /** Asserts that [actual] is false. */
 public inline fun assertFalse(actual: Boolean, message: String?) {
+    contract { returns() implies !actual }
     if (actual) {
         throw AssertionError(messagePrefix(message) + "expected:<false> but was:<true>")
     }
@@ -106,6 +112,7 @@ public inline fun assertNull(actual: Any?, message: String?) {
 
 /** Asserts that [actual] is not null and returns it, smart-cast. */
 public inline fun <T : Any> assertNotNull(actual: T?): T {
+    contract { returns() implies (actual != null) }
     if (actual == null) {
         throw AssertionError("expected a non-null value, but was null")
     }
@@ -114,6 +121,7 @@ public inline fun <T : Any> assertNotNull(actual: T?): T {
 
 /** Asserts that [actual] is not null and returns it, smart-cast. */
 public inline fun <T : Any> assertNotNull(actual: T?, message: String?): T {
+    contract { returns() implies (actual != null) }
     if (actual == null) {
         throw AssertionError(messagePrefix(message) + "expected a non-null value, but was null")
     }

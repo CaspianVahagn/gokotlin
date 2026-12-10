@@ -1,0 +1,3 @@
+# P-145 (ADR-0045): the Kotlin sources of lib/ are compiled with this project, so its receiver lambdas, default arguments, sealed types and inline functions keep their Kotlin shape
+dependencies:
+  - path: lib

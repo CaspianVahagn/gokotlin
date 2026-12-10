@@ -545,16 +545,14 @@ func main() {
 //line map_data_class_keys.kt:61:35
 		_t18 := _t16
 //line map_data_class_keys.kt:61:35
-		result_7 := &[]string{}
-//line map_data_class_keys.kt:61:35
-		*result_7 = slices.Grow(*result_7, len(_t18))
+		result_7 := make([]string, 0, len(_t18))
 //line map_data_class_keys.kt:61:35
 		for _, it := range _t18 {
 //line map_data_class_keys.kt:61:35
-			*result_7 = append(*result_7, it.Tag)
+			result_7 = append(result_7, it.Tag)
 		}
 //line map_data_class_keys.kt:61:35
-		_t17 = *result_7
+		_t17 = result_7
 	}
 //line map_data_class_keys.kt:61:5
 	fmt.Println(rt.ToStringNull(_t17))

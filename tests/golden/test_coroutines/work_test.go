@@ -86,20 +86,7 @@ func (w *WorkTest) AnAssertionInAChildFailsTheTest() {
 				rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this2 *rt.Scope) {
 					_this2.Launch(func(ctx context.Context, _this3 *rt.Scope) {
 //line work_test.kt:27:30
-						if 1 != 2 {
-//line work_test.kt:27:30
-							var _t1 string
-//line work_test.kt:27:30
-							if false {
-//line work_test.kt:27:30
-								_t1 = ""
-							} else {
-//line work_test.kt:27:30
-								_t1 = "in a child" + ". "
-							}
-//line work_test.kt:27:30
-							panic(rt.NewAssertionError(rt.Ptr(_t1+"expected:<1> but was:<2>"), nil))
-						}
+						panic(rt.NewAssertionError(rt.Ptr("in a child"+". expected:<1> but was:<2>"), nil))
 					})
 				})
 			})

@@ -84,10 +84,7 @@ func notOffered(candidates []*JdkInfo, userHome string) string {
 //line src/main/kotlin/JdkChoose.kt:27:19
 	var end int
 //line src/main/kotlin/JdkChoose.kt:27:19
-	if 6 < 0 {
-//line src/main/kotlin/JdkChoose.kt:27:19
-		end = 0
-	} else if 6 < len(old) {
+	if 6 < len(old) {
 //line src/main/kotlin/JdkChoose.kt:27:19
 		end = 6
 	} else {

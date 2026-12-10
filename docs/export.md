@@ -38,6 +38,12 @@ lib-go/
 - **Only generated files are replaced or removed** in `--out`: `.go` files with the generated-code comment, a `go.mod` or `README.md` that carries the generated marker, `api.txt`, `.gokt-marks`. A repository `README.md`, `LICENSE`, CI files and hand-written Go are never touched, and a `go.mod` that gokotlin did not write makes `gokt export` stop (so the project's own `go.mod` is safe).
 - **Deterministic**: two exports of the same sources are byte-identical.
 
+## Two ways to consume a library, and projects with dependencies (P-145)
+
+`gokt export` gives **Go** developers, and also gokotlin projects that `import go.<module>`, the exported Go API. A gokotlin project that wants the library's **Kotlin** API (receiver lambdas, default arguments, a sealed type in an exhaustive `when`, `inline` functions, none of which survive as Go) depends on the library's sources instead: `dependencies:` in its `gokt.yaml` ([dialect.md](dialect.md#gokt-build--gokt-run-s8-01), [ADR-0045](adr/0045-gokotlin-library-dependency.md)). The two are not mixed for one library: `import go.<module>` of a module that is also a dependency is an error. A library you want to offer both ways needs nothing extra for the second one: the module zip that the Go proxy serves for the tag of the Kotlin repository already holds `go.mod`, `gokt.yaml` and the Kotlin sources, so `module: github.com/you/lib@v1.2.3` works as soon as the tag exists (keep the library project at the root of the module; only the `source` directory and its `go.mod` / `gokt.yaml` are read).
+
+When the project that you export has dependencies, **the packages of its libraries are generated into its tree** (the library is compiled with the project, not linked) and become part of its Go surface: `api.txt` lists them under the project's module path (`<module>/shop/dsl`), and an `internal` declaration of a library that a public `inline` function of it reaches (`@PublishedApi internal`) is exported. Consumers of the exported tree do not need gokotlin or the library's module; they do get the library's Go packages and Go `require` lines at the versions the project resolved.
+
 ## Versions and `rt` (decision #12)
 
 The generated code uses the runtime module `github.com/CaspianVahagn/gokotlin/rt` (`Throwable`, `Pair`, `Result`, collections, coroutine support), and its types appear in the library's API (`*rt.Pair[int, string]`, an `error` that is an `rt.Throwable`). So:

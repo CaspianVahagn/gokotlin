@@ -89,3 +89,35 @@ public inline operator fun <E> MutableList<E>.minusAssign(element: E) {
 /** Sorts the list in place by [comparator], stably (`slices.SortStableFunc`, P-129). */
 @GoIntrinsic("slices.SortStableFunc(\$0, \$1.Compare)", statement = true)
 public fun <T> MutableList<T>.sortWith(comparator: Comparator<T>)
+
+// The in-place sorts of a MutableList (GK-012): the same Go calls as Array.sort (`slices.Sort`, `rt.SortInPlace` for a class with `compareTo`,
+// `rt.SortInPlace` for Double / Float: NaN last) and the stable `sortStableInPlace` of sortedBy / sortedWith (Transforms.kt).
+
+/** Sorts the list in place, in the order of `compareTo` (`slices.Sort`; a class with `compareTo` uses `rt.SortInPlace`). */
+@GoIntrinsic("slices.Sort(\$0)", statement = true, unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.SortInPlace(\$0)")
+public fun <T : Comparable<T>> MutableList<T>.sort()
+
+/** Sorts the list in place, largest first; equal elements keep their order. */
+public inline fun <T : Comparable<T>> MutableList<T>.sortDescending() {
+    sortStableInPlace { a, b ->
+        if (a < b) 1 else if (a > b) -1 else 0
+    }
+}
+
+/** Sorts the list in place by the value of [selector], smallest first; stable (equal keys keep their order). */
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortBy(crossinline selector: (T) -> K) {
+    sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x < y) -1 else if (x > y) 1 else 0
+    }
+}
+
+/** As [sortBy], with the elements of larger keys first; equal keys keep their order. */
+public inline fun <T, K : Comparable<K>> MutableList<T>.sortByDescending(crossinline selector: (T) -> K) {
+    sortStableInPlace { a, b ->
+        val x = selector(a)
+        val y = selector(b)
+        if (x > y) -1 else if (x < y) 1 else 0
+    }
+}

@@ -1274,19 +1274,17 @@ func NewLibrary(books []*Book) *Library {
 	l := &Library{Books: books}
 	_t1 := l.Books
 //line collection_fusion.kt:118:28
-	result := &[]string{}
-//line collection_fusion.kt:118:28
-	*result = slices.Grow(*result, len(_t1))
+	result := make([]string, 0, len(_t1))
 //line collection_fusion.kt:118:28
 	for _, it := range _t1 {
 //line collection_fusion.kt:118:28
 		if it.Pages > 300 {
 //line collection_fusion.kt:118:54
-			*result = append(*result, it.Title)
+			result = append(result, it.Title)
 		}
 	}
 //line collection_fusion.kt:118:5
-	l.LongTitles = *result
+	l.LongTitles = result
 	l.Recent = 0
 //line collection_fusion.kt:121:24
 	count := 0

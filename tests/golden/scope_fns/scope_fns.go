@@ -28,58 +28,28 @@ func main() {
 	fmt.Println(w)
 	u := 7 + 1
 	fmt.Println(u)
-	var _t1 *int
-//line scope_fns.kt:14:15
-	if 7 > 5 {
-//line scope_fns.kt:14:15
-		_t1 = rt.Ptr(7)
-	} else {
-//line scope_fns.kt:14:15
-		_t1 = nil
-	}
-//line scope_fns.kt:14:5
-	fmt.Println(rt.Str(_t1))
-	var _t2 *int
-//line scope_fns.kt:15:15
-	if 7 > 10 {
-//line scope_fns.kt:15:15
-		_t2 = rt.Ptr(7)
-	} else {
-//line scope_fns.kt:15:15
-		_t2 = nil
-	}
-//line scope_fns.kt:15:5
-	fmt.Println(rt.Str(_t2))
-	var _t3 *int
-//line scope_fns.kt:16:15
-	if 7 <= 10 {
-//line scope_fns.kt:16:15
-		_t3 = rt.Ptr(7)
-	} else {
-//line scope_fns.kt:16:15
-		_t3 = nil
-	}
-//line scope_fns.kt:16:5
-	fmt.Println(rt.Str(_t3))
-	var _t4 *string
+	fmt.Println(7)
+	fmt.Println("null")
+	fmt.Println(7)
+	var _t1 *string
 //line scope_fns.kt:17:18
 	if len("kt") > 5 {
 //line scope_fns.kt:17:18
-		_t4 = rt.Ptr("kt")
+		_t1 = rt.Ptr("kt")
 	} else {
 //line scope_fns.kt:17:18
-		_t4 = nil
+		_t1 = nil
 	}
 //line scope_fns.kt:17:13
-	var _t6 string
+	var _t3 string
 //line scope_fns.kt:17:13
-	if _t4 == nil {
+	if _t1 == nil {
 //line scope_fns.kt:17:46
-		_t6 = "short"
+		_t3 = "short"
 	} else {
 //line scope_fns.kt:17:13
-		_t6 = *_t4
+		_t3 = *_t1
 	}
 //line scope_fns.kt:17:5
-	fmt.Println(_t6)
+	fmt.Println(_t3)
 }

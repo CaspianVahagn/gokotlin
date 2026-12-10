@@ -9,6 +9,10 @@ import kotlin.collections.panicEmptyCollection
 // points. Most functions are a `strings` / `unicode` call; the `rt/strutil` package holds the conversions that need a check (`toInt`,
 // `padStart`, `bytes`). `uppercase` / `lowercase` are in kotlin/String.kt; `length`, `get`, `isEmpty` are members of String.
 
+/** `kotlin.text.String(bytes)`: the string that the UTF-8 bytes spell (a copy), as `ByteArray.decodeToString()`. */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.DecodeToString(\$0)")
+public fun String(bytes: ByteArray): String
+
 /** Trims Kotlin's `isWhitespace` set (Q81, `rt/strutil.IsWhitespace`), not Go's `unicode.IsSpace`. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Trim(\$0)")
 public fun String.trim(): String

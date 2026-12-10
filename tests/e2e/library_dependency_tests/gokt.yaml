@@ -1,0 +1,3 @@
+# the library of tests/e2e/library_dependency, from beside this project (P-145): `gokt test` compiles this project's Kotlin tests, not the library's
+dependencies:
+  - path: ../library_dependency/lib

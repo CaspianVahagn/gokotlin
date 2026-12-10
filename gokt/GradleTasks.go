@@ -48,7 +48,7 @@ func ParseTaskJson(text string) []*GradleTask {
 			continue
 		}
 //line src/main/kotlin/GradleTasks.kt:20:9
-		tasks := &[]*GradleTask{}
+		tasks := []*GradleTask{}
 		i := 1
 		for i < len(line) {
 			if strutil.CharAt(line, i) != '{' {
@@ -116,9 +116,9 @@ func ParseTaskJson(text string) []*GradleTask {
 				_t5 = *_t4
 			}
 //line src/main/kotlin/GradleTasks.kt:45:19
-			*tasks = append(*tasks, NewGradleTask(name, _t3, _t5))
+			tasks = append(tasks, NewGradleTask(name, _t3, _t5))
 		}
-		return *tasks
+		return tasks
 	}
 	return nil
 }

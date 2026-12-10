@@ -156,10 +156,7 @@ func main() {
 	fmt.Println(Render(result_7))
 	var end int
 //line collection_transforms.kt:37:23
-	if 2 < 0 {
-//line collection_transforms.kt:37:23
-		end = 0
-	} else if 2 < len(xs) {
+	if 2 < len(xs) {
 //line collection_transforms.kt:37:23
 		end = 2
 	} else {
@@ -177,10 +174,7 @@ func main() {
 	fmt.Println(Render(result_8))
 	var start int
 //line collection_transforms.kt:38:23
-	if 3 < 0 {
-//line collection_transforms.kt:38:23
-		start = 0
-	} else if 3 < len(xs) {
+	if 3 < len(xs) {
 //line collection_transforms.kt:38:23
 		start = 3
 	} else {
@@ -200,10 +194,7 @@ func main() {
 	fmt.Println(Render(result_9))
 	var end_1 int
 //line collection_transforms.kt:39:23
-	if 10 < 0 {
-//line collection_transforms.kt:39:23
-		end_1 = 0
-	} else if 10 < len(xs) {
+	if 10 < len(xs) {
 //line collection_transforms.kt:39:23
 		end_1 = 10
 	} else {
@@ -221,10 +212,7 @@ func main() {
 	fmt.Println(Render(result_10))
 	var start_1 int
 //line collection_transforms.kt:40:23
-	if 10 < 0 {
-//line collection_transforms.kt:40:23
-		start_1 = 0
-	} else if 10 < len(xs) {
+	if 10 < len(xs) {
 //line collection_transforms.kt:40:23
 		start_1 = 10
 	} else {

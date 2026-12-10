@@ -24,10 +24,7 @@ func main() {
 	fmt.Println(len(sum))
 	var end int
 //line go_arrays.kt:9:17
-	if 4 < 0 {
-//line go_arrays.kt:9:17
-		end = 0
-	} else if 4 < len(sum) {
+	if 4 < len(sum) {
 //line go_arrays.kt:9:17
 		end = 4
 	} else {

@@ -11,6 +11,11 @@ import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
+import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
@@ -69,7 +74,7 @@ class MutableLists(files: List<IrFile>) {
                 val init = declaration.initializer
                 if (init != null && !isFresh(init)) shared += declaration.symbol
             } else {
-                declaration.initializer.let { init -> if (init is IrGetValue && TypeMapper.isSliceView(declaration.type)) borrowed += init }
+                declaration.initializer.let { init -> if (init is IrGetValue && TypeMapper.isSliceViewOrNullable(declaration.type)) borrowed += init }
             }
             super.visitVariable(declaration)
         }
@@ -80,20 +85,46 @@ class MutableLists(files: List<IrFile>) {
                 if (!isFresh(expression.value)) shared += expression.symbol
             } else {
                 val v = expression.value
-                if (v is IrGetValue && TypeMapper.isSliceView(target.type)) borrowed += v
+                if (v is IrGetValue && TypeMapper.isSliceViewOrNullable(target.type)) borrowed += v
             }
             super.visitSetValue(expression)
+        }
+
+        /** A list stored into a field of a read-only list type (a property initialiser in the constructor): the slice is copied, not shared. */
+        override fun visitSetField(expression: IrSetField) {
+            val v = expression.value
+            if (v is IrGetValue && TypeMapper.isSliceViewOrNullable(expression.symbol.owner.type)) borrowed += v
+            super.visitSetField(expression)
         }
 
         override fun visitReturn(expression: IrReturn) {
             val v = expression.value
             val target = expression.returnTargetSymbol.owner as? IrFunction
-            if (v is IrGetValue && target != null && TypeMapper.isSliceView(target.returnType)) borrowed += v
+            if (v is IrGetValue && target != null && TypeMapper.isSliceViewOrNullable(target.returnType)) borrowed += v
             super.visitReturn(expression)
         }
 
+        override fun visitConstructorCall(expression: IrConstructorCall) {
+            borrowArguments(expression, expression.symbol.owner)
+            super.visitConstructorCall(expression)
+        }
+
+        override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall) {
+            borrowArguments(expression, expression.symbol.owner)
+            super.visitDelegatingConstructorCall(expression)
+        }
+
+        override fun visitEnumConstructorCall(expression: IrEnumConstructorCall) {
+            borrowArguments(expression, expression.symbol.owner)
+            super.visitEnumConstructorCall(expression)
+        }
+
         override fun visitCall(expression: IrCall) {
-            val callee = expression.symbol.owner
+            borrowArguments(expression, expression.symbol.owner)
+            super.visitCall(expression)
+        }
+
+        private fun borrowArguments(expression: IrFunctionAccessExpression, callee: IrFunction) {
             val intrinsic = Builtins.intrinsic(callee) != null
             for ((i, arg) in expression.arguments.withIndex()) {
                 // `xs.toString()` receives the list as `Any` through an implicit cast
@@ -103,7 +134,6 @@ class MutableLists(files: List<IrFile>) {
                 val stored = param != null && param.type.classifierOrNull is IrTypeParameterSymbol && !storedAsView(expression, param.type.classifierOrNull as IrTypeParameterSymbol)
                 if ((intrinsic && !stored) || (param != null && TypeMapper.isSliceView(param.type)) || readsWhole(callee, i)) borrowed += a
             }
-            super.visitCall(expression)
         }
 
         /**
@@ -129,7 +159,7 @@ class MutableLists(files: List<IrFile>) {
         }
 
         /** True when the type parameter [tp] of the member [call] calls is, at this call, a read-only list type (`E` of a `MutableList<List<Int>>`). */
-        private fun storedAsView(call: IrCall, tp: IrTypeParameterSymbol): Boolean {
+        private fun storedAsView(call: IrFunctionAccessExpression, tp: IrTypeParameterSymbol): Boolean {
             val owner = tp.owner.parent as? IrClass ?: return false
             val receiver = call.arguments.getOrNull(0)?.type as? IrSimpleType ?: return false
             if (receiver.classOrNull?.owner !== call.symbol.owner.parent) return false

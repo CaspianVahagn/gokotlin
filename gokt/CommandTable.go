@@ -73,21 +73,19 @@ func newCommandTable() *CommandTableType {
 //line src/main/kotlin/CommandTable.kt:138:35
 	_t2 := c.NativeCommands
 //line src/main/kotlin/CommandTable.kt:138:35
-	result := &[]*Command{}
-//line src/main/kotlin/CommandTable.kt:138:35
-	*result = slices.Grow(*result, len(_t1)+len(_t2))
+	result := make([]*Command, 0, len(_t1)+len(_t2))
 //line src/main/kotlin/CommandTable.kt:138:35
 	for _, x := range _t1 {
 //line src/main/kotlin/CommandTable.kt:138:35
-		*result = append(*result, x)
+		result = append(result, x)
 	}
 //line src/main/kotlin/CommandTable.kt:138:35
 	for _, x_1 := range _t2 {
 //line src/main/kotlin/CommandTable.kt:138:35
-		*result = append(*result, x_1)
+		result = append(result, x_1)
 	}
 //line src/main/kotlin/CommandTable.kt:138:5
-	c.Commands = *result
+	c.Commands = result
 //line src/main/kotlin/CommandTable.kt:140:5
 	c.GlobalFlags = []*Flag{NewFlag("--help", nil, "print this text (also `gokt <command> --help`) and exit 0"), NewFlag("--version", nil, "print the gokt version and the Kotlin version it embeds, and exit 0"), NewFlag("--verbose", nil, "show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1")}
 //line src/main/kotlin/CommandTable.kt:146:5

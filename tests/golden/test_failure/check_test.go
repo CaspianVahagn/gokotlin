@@ -27,17 +27,7 @@ func FailsOnTheLineOfTheAssertion() {
 //line check_test.kt:12:5
 	if 7 != _t1 {
 //line check_test.kt:12:5
-		var _t2 string
-//line check_test.kt:12:5
-		if false {
-//line check_test.kt:12:5
-			_t2 = ""
-		} else {
-//line check_test.kt:12:5
-			_t2 = "doubling" + ". "
-		}
-//line check_test.kt:12:5
-		panic(rt.NewAssertionError(rt.Ptr(_t2+"expected:<7> but was:<"+strconv.Itoa(_t1)+">"), nil))
+		panic(rt.NewAssertionError(rt.Ptr("doubling"+". expected:<7> but was:<"+strconv.Itoa(_t1)+">"), nil))
 	}
 //line check_test.kt:13:5
 	fmt.Println("not reached")
@@ -49,12 +39,7 @@ func FailsWithAnUncaughtException() {
 }
 
 //line check_test.kt:22:1
-func AfterTheFailuresTheNextTestStillRuns() {
-	if false {
-//line check_test.kt:23:5
-		panic(rt.NewAssertionError(rt.Ptr("expected a non-null value, but was null"), nil))
-	}
-}
+func AfterTheFailuresTheNextTestStillRuns() {}
 
 //line check_test.kt:5:1
 func TestPasses(t *testing.T) {

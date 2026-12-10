@@ -203,6 +203,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             is IrProperty -> {
                 if (!d.isFakeOverride) {
                     if (d.isDelegated && d.backingField?.let { TypeMapper.isLazy(it.type) } != true) { host.unsupported(d, "delegated property ${d.name} by something other than lazy (S3-16: only `by lazy`; observable, map and getValue/setValue delegates are not supported)"); failed = true; continue }
+                    if (names.isEmbedded(d)) {
+                        embeddedField(c, d)?.let { fields += it } ?: run { failed = true }
+                        continue
+                    }
                     d.backingField?.let { f ->
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
@@ -369,6 +373,62 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
 
     /** The Go field of the delegate of `I by b` (S3-16): the lower-case interface name with `_` (`base_` for `Base`, which keeps it unexported). */
     private val tagReader by lazy { GoTagReader(host) }
+
+    /**
+     * The anonymous Go field of the `@GoEmbedded` property [p] of [c] (P-153, ADR-0046), or null after a diagnostic: the type is a struct (a final class of the program or a Go struct of a binding),
+     * the property is public with default accessors and no tag, and no Go name that the embedded struct promotes is also a name of [c] or of another embedded struct.
+     */
+    private fun embeddedField(c: IrClass, p: IrProperty): Field? {
+        fun bad(why: String): Field? { host.problem(p, "@GoEmbedded on '${p.name}': $why"); return null }
+        val f = p.backingField ?: return bad("it needs a property with a backing field")
+        val cls = f.type.classOrNull?.takeIf { it.isBound }?.owner
+        val user = TypeMapper.userClass(f.type)
+        val struct = when {
+            user != null -> user.kind == ClassKind.CLASS && !TypeMapper.isOpenClass(user) && !user.isValue
+            cls != null && GoStub.isStubClass(cls) -> !GoStub.isInterface(cls) && !GoStub.isValue(cls)
+            else -> false
+        }
+        if (!struct) return bad("the type must be a final class of the program or a Go struct, not ${if (user != null && TypeMapper.isOpenClass(user)) "an open, abstract or sealed class (it is two Go types)" else "an interface, enum, object, value class, collection or other type"}")
+        if (p.visibility != DescriptorVisibilities.PUBLIC) return bad("the property must be public (an embedded field is exported with its type)")
+        if (p.isDelegated || p.isLateinit || p.isFakeOverride || p.overriddenSymbols.isNotEmpty() || names.hasAccessorMethods(p) || p.getter?.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR || (p.setter != null && p.setter!!.origin != IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR))
+            return bad("the property must have the default accessors and implement no interface member (the Go field has no name of its own)")
+        if (tagReader.hasOwn(p)) return bad("a struct tag on an embedded field stops the flattening (the field is no longer anonymous to encoding/json); drop the tag, the class-level @GoTags is not applied to it")
+        val type = host.goType(p, f.type) ?: return null
+        val own = names.embeddedField(p) ?: return bad("the Go name of the type is unknown")
+        val taken = HashMap<String, String>() // a Go name of the struct of [c] -> what holds it
+        for (d in c.declarations) when (d) {
+            is IrProperty -> if (!d.isFakeOverride) {
+                if (names.isEmbedded(d)) { if (d !== p) names.embeddedField(d)?.let { n -> if (n == own) return bad("another @GoEmbedded property ('${d.name}') has the same type: Go allows one embedded field per type") else taken.putIfAbsent(n, "the embedded field of '${d.name}'") } }
+                else if (d.backingField != null) names.field(d)?.let { taken.putIfAbsent(it, "the property '${d.name}'") }
+                for (a in listOfNotNull(d.getter, d.setter)) if (!(a.origin == IrDeclarationOrigin.DEFAULT_PROPERTY_ACCESSOR && !names.hasAccessorMethods(d))) names.method(a)?.let { taken.putIfAbsent(it, "the accessor of '${d.name}'") }
+            }
+            is IrSimpleFunction -> if (!d.isFakeOverride) names.method(d)?.let { taken.putIfAbsent(it, "the function '${d.name}'") }
+            else -> {}
+        }
+        taken[own]?.let { return bad("the Go field name '$own' is also $it") }
+        val promotes = promoted(f.type)
+        for (n in promotes.keys.sorted()) taken[n]?.let { if (n != own && (it.startsWith("the property") || it.startsWith("the embedded"))) return bad("the embedded struct promotes '$n' ${promotes[n]}, which is also $it: the outer name would hide it (encoding/json drops one of them silently); rename one") }
+        for (d in c.declarations) if (d is IrProperty && d !== p && names.isEmbedded(d) && !d.isFakeOverride) {
+            val other = promoted(d.backingField?.type ?: continue)
+            for (n in promotes.keys.sorted()) if (n in other) return bad("the embedded struct and the one of '${d.name}' both promote '$n' at the same depth: Go makes it ambiguous (encoding/json drops both)")
+        }
+        return Field(null, type)
+    }
+
+    /** The exported Go field names that embedding a value of [type] promotes, each with a description (its own fields, and those of what it embeds itself; a promoted method that an outer method shadows is legal Go and Kotlin does not see it); empty for a Go struct (its names are not checked). */
+    private fun promoted(type: IrType): Map<String, String> {
+        val c = TypeMapper.userClass(type) ?: return emptyMap()
+        val out = HashMap<String, String>()
+        for (d in c.declarations) when (d) {
+            is IrProperty -> if (!d.isFakeOverride) {
+                if (names.isEmbedded(d)) { names.embeddedField(d)?.let { out.putIfAbsent(it, "(the embedded field ${c.name}.${d.name})") }; d.backingField?.type?.let { t -> for ((k, v) in promoted(t)) out.putIfAbsent(k, v) } }
+                else if (d.backingField != null) names.field(d)?.let { out.putIfAbsent(it, "(the property ${c.name}.${d.name})") }
+            }
+            else -> {}
+        }
+        out.keys.removeAll { !it.first().isUpperCase() }
+        return out
+    }
 
     /**
      * The struct tag of the field [field] of [p] (S5-09, P-20, ADR-0016): the tag annotations of the property over the class-level [classKeys].

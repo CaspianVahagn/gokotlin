@@ -8,6 +8,7 @@ import gokotlin.driver.ProjectConfig
 import org.gradle.api.file.SourceDirectorySet
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin
+import java.io.File
 import java.util.Properties
 
 /** The Kotlin Gradle plugin must be the version of the compiler that `gokt` embeds (ADR-0001); anything else analyses with a different frontend than the build uses. */
@@ -96,6 +97,21 @@ class GokotlinPlugin : Plugin<Project> {
         main.srcDir(ext.sourceDir)
         // the Kotlin tests (`test` of gokt.yaml, P-45) are analysed with the sources: they see the code they test and `kotlin.test`, which is part of the gokotlin stdlib sources
         main.srcDir(projectConfig.map { layout.projectDirectory.dir(it.testSource).asFile }.map { if (it.isDirectory) listOf(it) else emptyList() })
+        // the gokotlin libraries of `dependencies:` (P-145, ADR-0045): their sources are read-only source roots next to the project's own, as the compiler sees them: the `path:` ones from gokt.yaml
+        // (also before the first build), the others (modules in the Go module cache) from the list that `gokt stubs` and `gokt build` write to build/gokt/dependencies.txt
+        val projectDirFile = layout.projectDirectory.asFile
+        val pathLibraries = projectConfig.map { c ->
+            c.dependencies.mapNotNull { d -> d.path }.map { p ->
+                val dir = projectDirFile.toPath().resolve(p).normalize()
+                val source = try { ProjectConfig.load(dir).source } catch (e: ConfigException) { ProjectConfig.DEFAULT_SOURCE }
+                dir to dir.resolve(source).toFile()
+            }
+        }
+        val dependencyRoots = project.provider {
+            val listed = projectDirFile.resolve("build/gokt/dependencies.txt").takeIf { it.isFile }?.readLines().orEmpty().filter { it.isNotBlank() }.map { File(it) }
+            (pathLibraries.get().map { it.second } + listed).distinct().filter { it.isDirectory }
+        }
+        main.srcDir(dependencyRoots)
         main.srcDir(project.provider { if (ext.addStubs.get()) listOf(ext.stubsDir.get().asFile) else emptyList() })
         main.srcDir(project.provider {
             if (!ext.addStdlib.get()) emptyList() else listOf(if (ext.stdlibDir.isPresent) ext.stdlibDir.get().asFile else stdlibTask.get().outputDir.get().asFile)
@@ -145,6 +161,9 @@ class GokotlinPlugin : Plugin<Project> {
             goMod.from(layout.projectDirectory.file("go.mod"))
             goSum.from(layout.projectDirectory.file("go.sum"))
             config.from(layout.projectDirectory.file(ProjectConfig.FILE))
+            dependencySources.from(project.provider {
+                pathLibraries.get().flatMap { (dir, source) -> listOf<Any>(project.fileTree(source) { it.include("**/*.kt") }, dir.resolve("go.mod").toFile(), dir.resolve(ProjectConfig.FILE).toFile()) }
+            })
             configSource.set(projectConfig.map { it.source })
             sourceRoot.set(project.provider { projectDir.toPath().relativize(ext.sourceDir.get().asFile.toPath()).toString().replace('\\', '/') })
             replaceDigest.set(project.provider { gokotlin.driver.LocalReplaces.digest(projectDir.toPath()) })

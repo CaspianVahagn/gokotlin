@@ -825,10 +825,7 @@ func main() {
 //line collection_fusion_inline.kt:96:52
 	var end int
 //line collection_fusion_inline.kt:96:52
-	if 1 < 0 {
-//line collection_fusion_inline.kt:96:52
-		end = 0
-	} else if 1 < len(o) {
+	if 1 < len(o) {
 //line collection_fusion_inline.kt:96:52
 		end = 1
 	} else {

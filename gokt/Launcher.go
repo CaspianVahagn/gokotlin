@@ -553,10 +553,7 @@ func (l *Launcher) Execute(argv []string) int {
 	}
 	var start int
 //line src/main/kotlin/Launcher.kt:191:25
-	if 1 < 0 {
-//line src/main/kotlin/Launcher.kt:191:25
-		start = 0
-	} else if 1 < len(argv) {
+	if 1 < len(argv) {
 //line src/main/kotlin/Launcher.kt:191:25
 		start = 1
 	} else {

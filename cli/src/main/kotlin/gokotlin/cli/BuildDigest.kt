@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * The next build with the same digest and an untouched `gen/` does nothing.
  *
  * Inputs ([parts], each is a sha256 of its own): the Kotlin sources (path and content), `go.mod`, `go.sum`, the files of the local `replace` targets ([LocalReplaces]),
- * `gokt.yaml`, the files below `src/main/resources` (P-117), whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
+ * `gokt.yaml`, the dependencies (P-145: the sources of a `path:` library, the resolved version of a `module:` one), the files below `src/main/resources` (P-117), whether the Kotlin tests are part of the build (their files are then among the sources), the toolchain (gokt and Kotlin version, the jars it runs from, the stdlib sources are inside them), the Go version, the options that change the output (debug paths,
  * transitive binding) and the `go` environment that changes `go list` (`GOFLAGS`, `GOTOOLCHAIN`, `GOPROXY`, Q36).
  */
 class BuildDigest private constructor(val parts: Map<String, String>) {
@@ -22,7 +22,7 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
 
     companion object {
         /** Bump when the set of inputs changes: an old `last-build` then never matches. */
-        private const val FORMAT = 4
+        private const val FORMAT = 5
 
         /** The file below the work directory (`build/gokt`) that holds the digest of the last successful build. */
         const val FILE = "last-build"
@@ -33,7 +33,7 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
         ): BuildDigest {
             val root = layout.root
             fun fileHash(name: String): String = root.resolve(name).let { if (Files.isRegularFile(it)) sha256(Files.readAllBytes(it)) else "absent" }
-            val sources = layout.sources.joinToString("\n") { "${root.relativize(it).toString().replace('\\', '/')} ${sha256(Files.readAllBytes(it))}" }
+            val sources = layout.appSources.joinToString("\n") { "${root.relativize(it).toString().replace('\\', '/')} ${sha256(Files.readAllBytes(it))}" }
             return BuildDigest(linkedMapOf(
                 "format" to FORMAT.toString(),
                 "toolchain" to sha256(toolchain.toByteArray()),
@@ -42,6 +42,8 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
                 "flags" to "debug=$debug transitive=$bindTransitive tests=$tests export=$exportCheck tags=${tags.joinToString(",")}",
                 "env" to sha256(BindingCache.ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }.toByteArray()),
                 "sources" to sha256(sources.toByteArray()),
+                // the gokotlin libraries (P-145): their sources for a `path:` dependency, the resolved version for a `module:` one (the module cache holds one content per version, so the name stands for its files)
+                "dependencies" to sha256(layout.libraries.joinToString("\n") { dependencyLine(it) }.toByteArray()),
                 // the files `@GoEmbed` embeds (P-117): a changed, added or removed resource changes the program
                 "resources" to treeDigest(root.resolve(Embeds.DIR)),
                 "go.mod" to fileHash("go.mod"),
@@ -49,6 +51,14 @@ class BuildDigest private constructor(val parts: Map<String, String>) {
                 "gokt.yaml" to fileHash("gokt.yaml"),
                 "replaces" to LocalReplaces.digest(root),
             ))
+        }
+
+        /** `<name>` for a module dependency; for a `path:` one the name and the path and hash of every source, `go.mod` and `gokt.yaml` below its project. */
+        private fun dependencyLine(lib: Library): String {
+            if (!lib.isPath) return lib.name
+            fun hash(f: Path) = if (Files.isRegularFile(f)) sha256(Files.readAllBytes(f)) else "absent"
+            val files = lib.sources.joinToString(",") { "${lib.sourceDir.relativize(it).toString().replace('\\', '/')}:${sha256(Files.readAllBytes(it))}" }
+            return "${lib.name} go.mod=${hash(lib.dir.resolve("go.mod"))} gokt.yaml=${hash(lib.dir.resolve("gokt.yaml"))} $files"
         }
 
         private fun goVersion(env: Map<String, String>): String = try { BindingCache.goToolchainVersion(env) } catch (e: BindException) { "go unavailable" }

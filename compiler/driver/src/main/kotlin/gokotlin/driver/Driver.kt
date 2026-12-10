@@ -9,6 +9,7 @@ import gokotlin.backend.Phases
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.FrontendResult
+import gokotlin.frontend.LibraryNames
 import gokotlin.frontend.Severity
 import gokotlin.goast.Gofmt
 import gokotlin.goast.GofmtException
@@ -56,6 +57,18 @@ internal fun unboundGoPackages(ds: List<gokotlin.frontend.Diagnostic>, root: Pat
     return mapped.filterIndexed { i, d -> d !== ds[i] || at.none { a -> a.file == d.file && a.line == d.line && a.col <= d.col } }
 }
 
+/**
+ * P-148 (GK-004): `Unresolved reference 'GoTags'.` where `GoTags` is a public top-level declaration of a `gokotlin.*` library package (the annotations of `gokotlin`, the
+ * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. Other messages are unchanged.
+ */
+internal fun unresolvedLibraryName(d: gokotlin.frontend.Diagnostic): gokotlin.frontend.Diagnostic {
+    if (d.severity != Severity.ERROR) return d
+    val name = Regex("""^Unresolved reference '(\w+)'\.$""").find(d.message)?.groupValues?.get(1) ?: return d
+    val packages = LibraryNames.packagesOf(name)
+    if (packages.isEmpty()) return d
+    return d.copy(message = "${d.message} (" + packages.joinToString(" or ") { "import $it.$name" } + ")")
+}
+
 /** The compile sequence of spec 01-pipeline.md: analyze, lower, generate, print, gofmt, write. Deterministic. */
 object Driver {
     /**
@@ -71,10 +84,12 @@ object Driver {
      * [exportCheck] (P-37, ADR-0030 #3): the program is a library whose exported Go names are a promise; an exported overload or an exported name that the compiler had to number
      * (`Show_Int`, `Counter_2`) is an error with `@GoName` as the fix. Off for a normal build (the mangling stays, no error).
      * [marksDir] (P-43): where [MARKS_FILE] is written when the packages have `internal` or `protected` exports (`gen/` of the project; default [outDir]).
+     * [libraryFiles] (P-145, ADR-0045): the sources of the gokotlin libraries the project depends on, each with the name of its library. They are compiled like the project's own files; a use of an `internal`
+     * declaration of one of them in a file of the project is an error ([gokotlin.backend.LibraryBoundary]).
      * [resources] (P-117, ADR-0041): the directory the patterns of `@GoEmbed` are resolved against; the matched files are copied below the directory of the Go package of the declaration. Null: no resources (a pattern matches nothing).
      */
-    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null): CompileResult {
-        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit)
+    fun compile(sources: List<Path>, outDir: Path, root: Path? = null, linePaths: LinePaths = LinePaths.RELATIVE, stubs: List<Path> = emptyList(), packageName: String = "main", packages: ((String) -> PackageTarget)? = null, env: Map<String, String>? = null, testSources: Set<Path> = emptySet(), exportCheck: Boolean = false, marksDir: Path? = null, resources: Path? = null, libraryFiles: Map<Path, String> = emptyMap()): CompileResult {
+        fun once(selected: List<Path>, emit: Set<String>?) = compileOnce(selected, outDir, root, linePaths, stubs, packageName, packages, env, testSources, exportCheck, marksDir, resources, emit, libraryFiles)
         // `@file:GoBuild` (P-126, ADR-0042): files whose constraints exclude each other are compiled in separate passes, one per distinct selection of files
         val read = BuildTags.read(sources, root)
         if (read.problems.isNotEmpty()) return CompileResult(1, read.problems, emptyList())
@@ -97,10 +112,10 @@ object Driver {
         return CompileResult(0, diagnostics.toList(), files)
     }
 
-    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?): CompileResult {
+    private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
         // stdlib diagnostics are not the user's business (Q28)
-        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }
+        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.map { unresolvedLibraryName(it) }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }
@@ -118,6 +133,11 @@ object Driver {
 
         val diagnostics = GoktDiagnostics()
         val ctx = GoktContext(fe.irBuiltIns, diagnostics)
+        // P-145: the frontend sees the project and its dependencies as one module; `internal` of a dependency must still be closed to the project
+        if (libraryFiles.isNotEmpty()) {
+            gokotlin.backend.LibraryBoundary.check(fe.userFiles, libraryFiles.mapKeys { it.key.toString() }, diagnostics)
+            if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
+        }
         Phases.run(fe.irModule, ctx)
         val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck)
         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)

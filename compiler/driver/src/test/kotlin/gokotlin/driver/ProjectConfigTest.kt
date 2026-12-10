@@ -54,12 +54,15 @@ class ProjectConfigTest {
         assertEquals(emptyList<String>(), ProjectConfig.parse("source: a\n").buildTags)
         assertEquals("a#b", ProjectConfig.parse("source: \"a#b\"\n").source, "a # inside quotes is not a comment")
         assertEquals(true, ProjectConfig.parse("bind:\r\n  transitive: true\r\n").bindTransitive, "CRLF")
+        assertEquals("genki", ProjectConfig.parse("program: genki\n").program, "P-149: the directory of the program, gen/cmd/genki")
+        assertEquals("my_tool2", ProjectConfig.parse("program: 'my_tool2'\n").program)
+        assertNull(ProjectConfig.parse("source: a\n").program, "no key: the default name")
     }
 
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, build.tags)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, build.tags, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -77,7 +80,8 @@ class ProjectConfigTest {
             "build:\n  tag: [a]\n" to "gokt.yaml:2: unknown key 'build.tag'",
             "bind:\n  extra: net/http\n" to "gokt.yaml:2: 'bind.extra' needs a list",
             "bind:\n  extra:\n    - a b\n" to "gokt.yaml:2: 'bind.extra' needs Go import paths",
-            "bind:\n  extra:\n    - a: b\n" to "gokt.yaml:3: maps inside lists are not supported",
+            "bind:\n  extra:\n    - a: b\n" to "gokt.yaml:2: 'bind.extra' needs a list",
+            "bind:\n  extra:\n    - x\n    - a: b\n" to "gokt.yaml:4: a list of values and a list of 'key: value' items cannot be mixed",
             "- a\n" to "gokt.yaml:1: a list item without a key",
             "just text\n" to "gokt.yaml:1: expected 'key: value'",
             "source: a\n   transitive: x\n" to "gokt.yaml:2: unexpected indentation",
@@ -86,9 +90,58 @@ class ProjectConfigTest {
             "source: |\n  x\n" to "gokt.yaml:1: '|' (anchors",
             "---\nsource: a\n" to "gokt.yaml:1: YAML documents are not supported",
             "bind:\n  extra:\n    -\n" to "gokt.yaml:3: empty list item",
+            "program: gen-ki\n" to "gokt.yaml:1: 'program' needs a Go identifier",
+            "source: a\nprogram: 1cmd\n" to "gokt.yaml:2: 'program' needs a Go identifier",
+            "program: [genki]\n" to "gokt.yaml:1: 'program' needs a single value",
+            "dependencies:\n  - ../lib\n" to "gokt.yaml:1: 'dependencies' needs items like",
+            "dependencies: ../lib\n" to "gokt.yaml:1: 'dependencies' needs items like",
+            "dependencies:\n  - path: ../a\n    module: m@v1.0.0\n" to "gokt.yaml:2: a dependency has exactly one of",
+            "dependencies:\n  - url: x\n" to "gokt.yaml:2: unknown key 'url' in 'dependencies'",
+            "dependencies:\n  - path: /abs/lib\n" to "gokt.yaml:2: a dependency 'path:' is relative to the project",
+            "dependencies:\n  - module: github.com/x/y\n" to "gokt.yaml:2: 'module:' needs a Go module path and a version",
+            "dependencies:\n  - module: github.com/x/y@main\n" to "gokt.yaml:2: 'module:' needs a version such as v1.2.3",
+            "dependencies:\n  - module: github.com/x/y@latest\n" to "gokt.yaml:2: 'module:' needs a version such as v1.2.3",
+            "dependencies:\n  - path: ../a\n  - path: ../a\n" to "gokt.yaml:3: 'path: ../a' is listed twice (line 2",
+            "dependencies:\n  - module: a.b/c@v1.0.0\n  - module: a.b/c@v1.1.0\n" to "gokt.yaml:3: 'module: a.b/c@v1.1.0' is listed twice (line 2",
+            "dependencies:\n  - path:\n" to "gokt.yaml:2: 'path' needs a value",
         )) {
             val message = error(text)
             assertTrue(message.startsWith(expected), "for ${text.trim().lines().first()}...: expected '$expected', got '$message'")
         }
+    }
+
+    @Test
+    fun `dependencies are path or module items (P-145)`() {
+        val c = ProjectConfig.parse(
+            """
+            source: src/main/kotlin
+            dependencies:
+              - path: ../genki-dsl   # beside the project
+              - path: 'libs/sentinel/'
+              - module: github.com/example/genki-sentinel@v0.2.0
+              - module: "example.com/x@v1.0.0-rc.1+build.5"
+            program: app
+            """.trimIndent(),
+        )
+        assertEquals(4, c.dependencies.size)
+        assertEquals("../genki-dsl", c.dependencies[0].path)
+        assertEquals(3, c.dependencies[0].line)
+        assertEquals("libs/sentinel", c.dependencies[1].path, "a trailing slash is dropped")
+        assertNull(c.dependencies[1].module)
+        assertEquals("github.com/example/genki-sentinel", c.dependencies[2].module)
+        assertEquals("v0.2.0", c.dependencies[2].version)
+        assertNull(c.dependencies[2].path)
+        assertEquals("v1.0.0-rc.1+build.5", c.dependencies[3].version)
+        assertEquals("app", c.program, "the keys after the list still parse")
+        assertEquals("module: github.com/example/genki-sentinel@v0.2.0", c.dependencies[2].toString())
+        assertEquals(emptyList<ProjectConfig.Dependency>(), ProjectConfig.parse("dependencies: []\n").dependencies)
+        assertEquals(emptyList<ProjectConfig.Dependency>(), ProjectConfig.parse("dependencies:\nsource: a\n").dependencies)
+        assertEquals(emptyList<ProjectConfig.Dependency>(), ProjectConfig.parse("source: a\n").dependencies)
+        // `..` is allowed in a dependency path, not in `source`
+        assertEquals("../../shared", ProjectConfig.parse("dependencies:\n  - path: ../../shared\n").dependencies.single().path)
+        assertTrue(error("source: ../x\n").startsWith("gokt.yaml:1: 'source' must be a directory below the project"))
+        // the keys of one item may be on following lines
+        val two = ProjectConfig.parse("dependencies:\n  - path: ../a\n  - module: m.x/y@v1.0.0\n")
+        assertEquals(listOf("../a", null), two.dependencies.map { it.path })
     }
 }

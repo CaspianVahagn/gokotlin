@@ -13,6 +13,7 @@ import gokotlin.backend.lower.GoOverloadsLowering
 import gokotlin.backend.lower.GoPointerReceiverLowering
 import gokotlin.backend.lower.IntrinsicLowering
 import gokotlin.backend.lower.InlinePhase
+import gokotlin.backend.lower.InlinedConstantConditions
 import gokotlin.backend.lower.LocalObjectLowering
 import gokotlin.backend.lower.NestedClassLowering
 import gokotlin.backend.lower.ReturnableBlocks
@@ -52,11 +53,11 @@ fun interface GoktLowering {
  * local `IrSimpleFunction`, `return` with its target), `LocalDeclarationsLowering` / `SharedVariablesLowering` are deliberately not
  * run (Go closures capture by reference). **Constants (S0-09c):** no pass here may fold `Int` with 32-bit semantics, so neither `ConstEvaluationLowering` nor
  * `runConstOptimizations` runs, and the stdlib carries no `@IntrinsicConstEvaluation` (tripwire in `StdlibSources`, run by `:stdlib:checkStdlib`); `const val`
- * values are made 64-bit in the bridge (`IntConstRewriter`, S0-09a) before fir2ir, and `IrToGo` prints an `Int`-typed `Long`-kind `IrConst` as a plain number. The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
+ * values are made 64-bit in the bridge (`IntConstRewriter`, S0-09a) before fir2ir, and `IrToGo` prints an `Int`-typed `Long`-kind `IrConst` as a plain number. **P-150:** [InlinedConstantConditions] right after the inliner decides comparisons, `!`, `&&`, `||` whose constants came in through an inlined parameter (`xs.drop(1)`: no `if 1 < 0`) and drops the decided `when` branches; it compares as `Long` (never 32 bit), folds no arithmetic and leaves the user's own constant conditions alone. The expression pass lowers each literal as a function of its own; IrToGo prints the literals.
  */
 object Phases {
     val lowerings: List<GoktLowering> = listOf(
-        InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
+        InlinePhase(userOnly = true), CollectionChainFusion(), InlinePhase(), InlinedConstantConditions(), NestedClassLowering(), LocalObjectLowering(), ClassLowering(), DataClassLowering(), DelegationLowering(), DestructuringLowering(), ReturnableBlocks(), GoOverloadsLowering(), DefaultArgsLowering(), GoPointerReceiverLowering(), IntrinsicLowering(), RangeContainsLowering(), WhenLowering(), ForLoopsLowering(), TestLowering(), ExpressionToStatementLowering(), GoMultiResultLowering(),
     )
 
     /** Runs the first [count] passes (all by default; fewer is a debugging aid: `irDump -Pphases=N`). */

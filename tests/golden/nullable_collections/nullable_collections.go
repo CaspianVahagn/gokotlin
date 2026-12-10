@@ -219,17 +219,17 @@ func main() {
 	fmt.Println(rt.ToStringNull(empty))
 	_t9 := []int{1, 2}
 //line nullable_collections.kt:56:45
-	result := &[]int{}
+	result := []int{}
 //line nullable_collections.kt:56:45
 	for _, it := range _t9 {
 //line nullable_collections.kt:56:45
 		if it > 5 {
 //line nullable_collections.kt:56:45
-			*result = append(*result, it)
+			result = append(result, it)
 		}
 	}
 //line nullable_collections.kt:56:5
-	filtered := *result
+	filtered := result
 	fmt.Println(filtered == nil)
 	sorted := rt.SortedOrdered([]int{})
 	fmt.Println(sorted == nil)

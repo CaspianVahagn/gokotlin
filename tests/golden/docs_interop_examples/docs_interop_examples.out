@@ -1,0 +1,5 @@
+42
+7 read true
+strconv.Atoi: parsing "x": invalid syntax
+true
+5

@@ -14,14 +14,17 @@ class ProjectException(message: String) : RuntimeException(message)
  * sources in `src/main/kotlin` (`source` of `gokt.yaml`, [ProjectConfig]); the generated Go goes to `gen/`.
  *
  * Packages (S8-02): every Kotlin package is a Go package, `a.b` in `gen/a/b` (import path `<module>/gen/a/b`, package name `b`). A project has at most one
- * program: the Kotlin package of the one file that declares `fun main` is `package main` in `gen/cmd/<name>` (`<name>` is the last segment of the Kotlin package, or of
- * the module path for the default package). Other packages must not use it (Go cannot import `main`), and packages must not depend on each other in a cycle
+ * program: the Kotlin package of the one file that declares `fun main` is `package main` in `gen/cmd/<name>` (`<name>` is `program` of `gokt.yaml` when it is set (P-149), else the last
+ * segment of the Kotlin package, or of the module path for the default package). Other packages must not use it (Go cannot import `main`), and packages must not depend on each other in a cycle
  * (Go forbids import cycles): both are diagnostics of the driver. Two files with `fun main` are an error, also in different packages. A file without a `package` declaration is only allowed in the program's package.
+ *
+ * Dependencies (P-145, ADR-0045): the gokotlin libraries of `dependencies:` in `gokt.yaml` ([Dependencies]) are more Kotlin sources of the same program. Their files come last in [sources],
+ * [librarySources] tells which they are, their Kotlin packages are generated like the project's own (`genki.dsl` in `gen/genki/dsl`).
  */
 class ProjectLayout private constructor(
     val root: Path,
     val modulePath: String,
-    /** The Kotlin files that are compiled: `src/main/kotlin`, and with `tests` also the tests, which follow them. */
+    /** The Kotlin files that are compiled: `src/main/kotlin`, and with `tests` also the tests, which follow them; the files of the dependencies ([libraries]) come last. */
     val sources: List<Path>,
     /** The part of [sources] that comes from the test directory (`test` of `gokt.yaml`, P-45): empty unless loaded with tests. Sorted. */
     val testSources: List<Path> = emptyList(),
@@ -35,7 +38,18 @@ class ProjectLayout private constructor(
     val kotlinPackages: List<String> = emptyList(),
     /** `gokt.yaml` of the project (defaults when there is none). */
     val config: ProjectConfig = ProjectConfig(),
+    /** The gokotlin libraries of the project (P-145): `path:` ones in the order of `gokt.yaml`, then the module ones by path. Their files are in [sources]. */
+    val libraries: List<Library> = emptyList(),
 ) {
+    /** The files of [sources] that belong to a library, not to the project. */
+    val librarySources: Set<Path> = libraries.flatMap { it.sources }.toSet()
+
+    /** Every file of a library with the name of the library (`path: ../lib`, `github.com/x/y@v1.2.3`): what the compiler checks `internal` against. */
+    val libraryOf: Map<Path, String> = libraries.flatMap { l -> l.sources.map { it to l.name } }.toMap()
+
+    /** The files of the project itself: [sources] without the libraries'. */
+    val appSources: List<Path> get() = if (librarySources.isEmpty()) sources else sources.filter { it !in librarySources }
+
     val isProgram: Boolean get() = mainFile != null
     val outDir: Path get() = root.resolve(genDir)
 
@@ -67,6 +81,8 @@ class ProjectLayout private constructor(
         const val EXPORT_PROGRAM_DIR = ".program"
 
         private val PACKAGE = Regex("""^package\s+([\w.`]+)""", RegexOption.MULTILINE)
+        /** A `go.<path>` name in a Kotlin file (an `import go.a.b` line or a qualified use): what [Dependencies.boundaryProblems] compares with the module paths of the libraries. */
+        private val QUALIFIED_GO = Regex("""(?<![\w.`])go\.((?:[\w`]+\.)*[\w`]+)""")
         private val MAIN = Regex("""^fun\s+main\s*\(""", RegexOption.MULTILINE)
 
         /** The directory with a `go.mod`, [start] or its nearest parent. */
@@ -82,8 +98,9 @@ class ProjectLayout private constructor(
         /**
          * The project that contains [start]. With [tests] the Kotlin tests (`src/test/kotlin`, `test` of `gokt.yaml`; the directory may be absent) are compiled too: they are part of
          * [ProjectLayout.sources] and listed in [ProjectLayout.testSources]; they are never the program (a `fun main` in a test is not one) and their packages are those of the code they test.
+         * The dependencies of `gokt.yaml` are resolved here (`module:` ones are fetched with `go mod download` under [env], or with [fetcher]) and their sources are part of the layout (P-145).
          */
-        fun load(start: Path, tests: Boolean = false): ProjectLayout {
+        fun load(start: Path, tests: Boolean = false, env: Map<String, String> = System.getenv(), fetcher: ModuleFetcher? = null): ProjectLayout {
             val root = findRoot(start)
             val module = Files.readAllLines(root.resolve("go.mod")).map { it.trim() }.firstOrNull { it.startsWith("module ") }
                 ?.removePrefix("module ")?.trim()?.trim('"') ?: throw ProjectException("${root.resolve("go.mod")} has no module line")
@@ -95,7 +112,9 @@ class ProjectLayout private constructor(
             if (mainSources.isEmpty()) throw ProjectException("no .kt files below $srcDir")
             val testDir = root.resolve(config.testSource)
             val testSources = if (tests && Files.isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
-            val sources = mainSources + testSources
+            val libraries = Dependencies.resolve(root, config, fetcher ?: GoModDownload(root, env))
+            val librarySources = libraries.flatMap { it.sources }
+            val sources = mainSources + testSources + librarySources
 
             val texts = sources.associateWith { Files.readString(it) }
             val mains = mainSources.filter { MAIN.containsMatchIn(texts.getValue(it)) }
@@ -103,6 +122,10 @@ class ProjectLayout private constructor(
             fun rel(f: Path) = root.relativize(f).toString()
             if (mains.size > 1) {
                 throw ProjectException("several files declare fun main (a project is one program, whatever their Kotlin packages):\n" + mains.joinToString("\n") { "  ${rel(it)}" })
+            }
+            if (libraries.isNotEmpty()) {
+                val problems = Dependencies.boundaryProblems(libraries, mainSources + testSources, ::pkgOf, { texts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() }, MAIN, QUALIFIED_GO)
+                if (problems.isNotEmpty()) throw ProjectException(problems.joinToString("\n"))
             }
             val packages = sources.map { pkgOf(it) }.distinct().sorted()
             val main = mains.singleOrNull()
@@ -112,11 +135,11 @@ class ProjectLayout private constructor(
                     sources.filter { f -> pkgOf(f).isEmpty() }.joinToString("\n") { "  ${rel(it)}" })
             }
             val layout = if (main != null) {
-                val name = mainPkg!!.substringAfterLast('.').ifEmpty { module.substringAfterLast('/') }.let(::goIdent)
-                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config)
+                val name = config.program ?: mainPkg!!.substringAfterLast('.').ifEmpty { module.substringAfterLast('/') }.let(::goIdent)
+                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config, libraries)
             } else {
                 val pkg = mainSources.map { pkgOf(it) }.distinct().sorted().first() // a package that only has tests does not name the library
-                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config)
+                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config, libraries)
             }
             for (f in sources) layout.packageOf[f] = pkgOf(f)
             val dirs = packages.groupBy { layout.target(it).dir }

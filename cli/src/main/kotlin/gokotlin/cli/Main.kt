@@ -29,7 +29,7 @@ object Gokt {
         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
         goVersion: (() -> String)? = null, tags: List<String>? = null,
     ): BuildOutcome {
-        val layout = try { ProjectLayout.load(cwd, tests) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
+        val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
@@ -43,7 +43,7 @@ object Gokt {
         BuildDigest.forget(work)
         val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags) ?: return BuildOutcome(1, layout)
         layout.root.resolve("gen").toFile().deleteRecursively()
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -62,9 +62,14 @@ object Gokt {
     internal fun bindStubs(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String> = emptyList()): List<Path>? {
         val bindings = GoBindings(bindDir ?: defaultBindDir(env), layout.root.resolve("build/gokt"), layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env, tags)
         return try {
+            // the Go modules that the libraries import must be in go.mod before their packages are bound (P-145, ADR-0045 #5)
+            Dependencies.syncGoMod(layout.root, layout.libraries, env).takeIf { it.isNotEmpty() }?.let { err.println("gokt: go.mod now requires ${it.joinToString(", ")} (needed by the dependencies)") }
+            Dependencies.writeSourceRoots(layout)
             val blank = bindings.blankImportProblems(layout.sources, layout.root)
             if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
             bindings.stubsFor("", layout.sources)
+        } catch (e: ProjectException) {
+            err.println("gokt: ${e.message}"); null
         } catch (e: Exception) {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); null
         }
@@ -75,9 +80,12 @@ object Gokt {
      * so that an IDE sees the `go.*` packages. Returns the directory that holds `go/` (a source root), `build/gokt/bindings` of the project, or null on failure.
      */
     fun stubs(cwd: Path, err: PrintStream = System.err, bindDir: Path? = null, bindTransitive: Boolean? = null, env: Map<String, String> = System.getenv(), tags: List<String>? = null): Path? {
-        val layout = try { ProjectLayout.load(cwd) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
+        val layout = try { ProjectLayout.load(cwd, env = env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
-        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, layout.config) { env[it] }, layout.config.bindExtra, env, goTags)
+        return stubsOf(layout.sources, layout.root.resolve("build/gokt"), layout.root, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, layout.config) { env[it] }, layout.config.bindExtra, env, goTags) {
+            Dependencies.syncGoMod(layout.root, layout.libraries, env)
+            Dependencies.writeSourceRoots(layout)
+        }
     }
 
     /** The stubs of loose sources (the repository's golden cases, which have no go.mod): the offline standard-library module below [work]. */
@@ -86,9 +94,12 @@ object Gokt {
         return stubsOf(sources, work, null, err, bindDir ?: defaultBindDir(env), resolveBindTransitive(bindTransitive, ProjectConfig()) { env[it] }, emptyList(), env)
     }
 
-    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path, bindTransitive: Boolean, extra: List<String>, env: Map<String, String>, tags: List<String> = emptyList()): Path? = try {
+    private fun stubsOf(sources: List<Path>, work: Path, moduleDir: Path?, err: PrintStream, bindDir: Path, bindTransitive: Boolean, extra: List<String>, env: Map<String, String>, tags: List<String> = emptyList(), prepare: () -> Unit = {}): Path? = try {
+        prepare()
         GoBindings(bindDir, work, moduleDir, bindTransitive, { err.println("gokt: $it") }, extra, env, tags).stubsFor("", sources)
         work.resolve("bindings").also { java.nio.file.Files.createDirectories(it) }
+    } catch (e: ProjectException) {
+        err.println("gokt: ${e.message}"); null
     } catch (e: Exception) {
         err.println("gokt: cannot bind the Go packages: ${e.message}"); null
     }

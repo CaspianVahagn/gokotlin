@@ -292,10 +292,7 @@ func main() {
 //line string_api_more.kt:30:19
 	var _t19 string
 //line string_api_more.kt:30:19
-	if count <= 0 {
-//line string_api_more.kt:30:19
-		_t19 = ""
-	} else if count < len(text_18) {
+	if count < len(text_18) {
 //line string_api_more.kt:30:19
 		_t19 = text_18[0:count]
 	} else {
@@ -350,10 +347,7 @@ func main() {
 //line string_api_more.kt:33:19
 	var _t24 string
 //line string_api_more.kt:33:19
-	if count_3 <= 0 {
-//line string_api_more.kt:33:19
-		_t24 = text_21
-	} else if count_3 < len(text_21) {
+	if count_3 < len(text_21) {
 //line string_api_more.kt:33:19
 		_t24 = text_21[count_3:]
 	} else {

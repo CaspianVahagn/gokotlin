@@ -88,7 +88,7 @@ object Export {
      * date" gate). Returns 0 ok, 1 project, compile or tree problems or a stale tree (`--check`).
      */
     fun run(cwd: Path, outArg: String, noLine: Boolean, check: Boolean, bindTransitive: Boolean?, out: PrintStream, err: PrintStream, env: Map<String, String>): Int {
-        val layout = ProjectLayout.load(cwd)
+        val layout = try { ProjectLayout.load(cwd, env = env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
         val outDir = cwd.resolve(outArg).toAbsolutePath().normalize()
         val work = layout.root.resolve("build/gokt")
         val stage = work.resolve("export")
@@ -101,7 +101,7 @@ object Export {
         val transitive = Gokt.resolveBindTransitive(bindTransitive, layout.config) { env[it] }
         val tags = try { Gokt.resolveTags(null, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
         val stubs = Gokt.bindStubs(layout, err, null, transitive, env, tags) ?: return 1
-        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR))
+        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) return if (result.exitCode == 1) 1 else 2

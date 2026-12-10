@@ -281,6 +281,15 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-142 | Fused loops for eager collection chains (`filter.map`, terminals without a slice, early exit), gated on effect-free lambdas; ADR replaces S2-04 "no fusion" | — | scout |
 | [x] | P-143 | Collection fusion gaps: user `inline` functions / getters / chains over the caller's lambdas, `withIndex`, lambdas with statements, readable fused output, `= xs.forEach { }` expression body, guide page on what fuses (Q488, Q490, Q491) | P-142 | major |
 | [x] | P-144 | Top-level property initializers with inline collection calls compile (and fuse), found by P-143 (Q492) | P-143 | scout |
+| [x] | P-145 | gokotlin-to-gokotlin library dependency that keeps the Kotlin surface (receiver lambdas, defaults, sealed, inline); ADR-0045 (GK-001) | — | scout |
+| [ ] | P-146 | `Array` slice operations: `drop`, `take`, `dropLast`, `takeLast`, `slice` (GK-003, Q53) | — | drone |
+| [x] | P-147 | Fused results stay bare slices when passed to constructors, stored in fields or held as `List?` (GK-006) | — | scout |
+| [x] | P-148 | `gokotlin.*` annotations: imports in the agents reference, import hint in the unresolved-reference diagnostic (GK-004) | — | drone |
+| [x] | P-149 | Program directory name: `program` key in `gokt.yaml` (GK-007) | — | drone |
+| [x] | P-150 | **High priority.** Dead branches from inlined constant arguments (`if 1 < 0 {` in `drop` / `take`): fold constant comparisons inside inlined code, 64-bit only (found reviewing P-146) | — | scout |
+| [x] | P-151 | **High priority.** Stdlib gaps from genki: `String.toByteArray()`, `String(bytes)`, `List<Byte>.decodeToString()` without double copy, `MutableList.sort*`, `assertNotNull` contract (GK-009, GK-012, GK-013) | — | drone |
+| [x] | P-152 | **High priority.** Docs: `go { }` needs no import, `ptr` for Go out-params, `unmarshal` writes `val`s, `GoError.message` (GK-010, GK-011, GK-014, GK-015) | — | drone |
+| [x] | P-153 | **High priority.** Go struct embedding from Kotlin: `@GoEmbedded` property, ADR in the ticket (GK-016) | — | scout |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

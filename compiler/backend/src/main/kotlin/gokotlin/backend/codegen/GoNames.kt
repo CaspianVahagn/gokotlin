@@ -341,7 +341,18 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     fun marker(c: IrClass): String = "is" + GoNameRules.sanitize(types[c] ?: kotlinName(c)).replaceFirstChar { it.uppercaseChar() }
 
     /** The Go name of the struct field that holds a member property: the property itself, or `x_` for one with a custom accessor. */
-    fun field(p: IrProperty): String? = fields[p] ?: enumTables[p]
+    fun field(p: IrProperty): String? = embeddedField(p) ?: fields[p] ?: enumTables[p]
+
+    /** True when [p] is `@GoEmbedded` (P-153, ADR-0046): its Go field is anonymous and called like its type. */
+    fun isEmbedded(p: IrProperty): Boolean = p.annotations.any { it.type.classFqName?.asString() == "gokotlin.GoEmbedded" }
+
+    /** The Go name of the anonymous field of the `@GoEmbedded` property [p]: the name of its type, without package and type arguments (`Envelope`); null for any other property or a type that is no struct. */
+    fun embeddedField(p: IrProperty): String? {
+        if (!isEmbedded(p)) return null
+        val c = p.backingField?.type?.classOrNull?.takeIf { it.isBound }?.owner ?: return null
+        val name = if (GoStub.isStubClass(c)) GoStub.of(c)?.name else type(c)
+        return name?.substringAfterLast('.')
+    }
 
     /**
      * True when the `lateinit` property [p] is tested for unset by `x_ == nil` (its Go type is a pointer); false for any other type, which has the flag

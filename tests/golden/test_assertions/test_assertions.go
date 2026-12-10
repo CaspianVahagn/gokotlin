@@ -90,38 +90,15 @@ func (b *Box) String() string {
 func main() {
 //line test_assertions.kt:19:1
 	defer rt.Uncaught()
-	fmt.Println(Message(func() {
-//line test_assertions.kt:20:23
-		if 1 != 1 {
-//line test_assertions.kt:20:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<1>"), nil))
-		}
-	}))
-//line test_assertions.kt:21:5
+	fmt.Println(Message(func() {}))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:21:23
-		if 1 != 2 {
-//line test_assertions.kt:21:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
 	}))
 //line test_assertions.kt:22:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:22:23
-		if "a" != "b" {
-//line test_assertions.kt:22:23
-			var _t1 string
-//line test_assertions.kt:22:23
-			if false {
-//line test_assertions.kt:22:23
-				_t1 = ""
-			} else {
-//line test_assertions.kt:22:23
-				_t1 = "strings" + ". "
-			}
-//line test_assertions.kt:22:23
-			panic(rt.NewAssertionError(rt.Ptr(_t1+"expected:<a> but was:<b>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("strings"+". expected:<a> but was:<b>"), nil))
 	}))
 //line test_assertions.kt:23:5
 	fmt.Println(Message(func() {
@@ -180,26 +157,13 @@ func main() {
 //line test_assertions.kt:26:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:26:23
-		if 3 == 3 {
-//line test_assertions.kt:26:23
-			panic(rt.NewAssertionError(rt.Ptr("illegal value:<3>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("illegal value:<3>"), nil))
 	}))
 //line test_assertions.kt:27:5
-	fmt.Println(Message(func() {
-//line test_assertions.kt:27:23
-		if 3 == 4 {
-//line test_assertions.kt:27:23
-			panic(rt.NewAssertionError(rt.Ptr("illegal value:<4>"), nil))
-		}
-	}))
-//line test_assertions.kt:28:5
+	fmt.Println(Message(func() {}))
 	fmt.Println(Message(func() {
 //line test_assertions.kt:28:23
-		if !false {
-//line test_assertions.kt:28:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 	}))
 //line test_assertions.kt:29:5
 	fmt.Println(Message(func() {
@@ -208,50 +172,22 @@ func main() {
 //line test_assertions.kt:29:23
 		if !_t1 {
 //line test_assertions.kt:29:23
-			var _t2 string
-//line test_assertions.kt:29:23
-			if false {
-//line test_assertions.kt:29:23
-				_t2 = ""
-			} else {
-//line test_assertions.kt:29:23
-				_t2 = "ordering" + ". "
-			}
-//line test_assertions.kt:29:23
-			panic(rt.NewAssertionError(rt.Ptr(_t2+"expected:<true> but was:<false>"), nil))
+			panic(rt.NewAssertionError(rt.Ptr("ordering"+". expected:<true> but was:<false>"), nil))
 		}
 	}))
 //line test_assertions.kt:30:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:30:23
-		{
-//line test_assertions.kt:30:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<false> but was:<true>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("expected:<false> but was:<true>"), nil))
 	}))
 //line test_assertions.kt:31:5
 	fmt.Println(Message(func() {
 //line test_assertions.kt:31:23
-		if !false {
-//line test_assertions.kt:31:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<null> but was:<x>"), nil))
-		}
+		panic(rt.NewAssertionError(rt.Ptr("expected:<null> but was:<x>"), nil))
 	}))
 //line test_assertions.kt:32:5
-	fmt.Println(Message(func() {
-//line test_assertions.kt:32:23
-		if !true {
-//line test_assertions.kt:32:23
-			panic(rt.NewAssertionError(rt.Ptr("expected:<null> but was:<null>"), nil))
-		}
-	}))
-//line test_assertions.kt:33:5
+	fmt.Println(Message(func() {}))
 	s := rt.Ptr("text")
-	if s == nil {
-//line test_assertions.kt:34:13
-		panic(rt.NewAssertionError(rt.Ptr("expected a non-null value, but was null"), nil))
-	}
-//line test_assertions.kt:34:5
 	fmt.Println(len(*s))
 	var none *string
 //line test_assertions.kt:35:29
@@ -508,32 +444,12 @@ func main() {
 //line test_assertions.kt:48:23
 			if thrown == nil {
 //line test_assertions.kt:48:23
-				var _t1 string
-//line test_assertions.kt:48:23
-				if false {
-//line test_assertions.kt:48:23
-					_t1 = ""
-				} else {
-//line test_assertions.kt:48:23
-					_t1 = "typed" + ". "
-				}
-//line test_assertions.kt:48:23
-				panic(rt.NewAssertionError(rt.Ptr(_t1+"Expected an exception of the given type to be thrown, but was completed successfully."), nil))
+				panic(rt.NewAssertionError(rt.Ptr("typed"+". Expected an exception of the given type to be thrown, but was completed successfully."), nil))
 			}
 //line test_assertions.kt:48:23
 			if !rt.Is[rt.IllegalStateException](thrown) {
 //line test_assertions.kt:48:23
-				var _t2 string
-//line test_assertions.kt:48:23
-				if false {
-//line test_assertions.kt:48:23
-					_t2 = ""
-				} else {
-//line test_assertions.kt:48:23
-					_t2 = "typed" + ". "
-				}
-//line test_assertions.kt:48:23
-				panic(rt.NewAssertionError(rt.Ptr(_t2+"Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown)), thrown))
+				panic(rt.NewAssertionError(rt.Ptr("typed"+". Expected an exception of the given type to be thrown, but was "+rt.ToString(thrown)), thrown))
 			}
 		}
 	}))
@@ -629,10 +545,7 @@ func main() {
 				}
 //line test_assertions.kt:53:9
 			}()
-			if 1 != 2 {
-//line test_assertions.kt:54:13
-				panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
-			}
+			panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
 //line test_assertions.kt:53:9
 		}()
 //line test_assertions.kt:52:5

@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/insta
 go install github.com/CaspianVahagn/gokotlin/gokt@latest
 ```
 
-- A specific version: `curl -fsSL .../install.sh | sh -s -- v0.3.0-alpha`
+- A specific version: `curl -fsSL .../install.sh | sh -s -- v0.4.0-alpha`
 - Another directory: `GOKT_INSTALL_DIR=/usr/local/bin`
 - Windows: download `gokt-<version>-windows-amd64.exe` from the [releases](https://github.com/CaspianVahagn/gokotlin/releases), or use `go install`.
 - `gokt doctor` shows what was found (Go, JDK, compiler, Delve).
@@ -156,7 +156,7 @@ Full reference with the Go each construct produces: [docs/dialect.md](docs/diale
 
 ## Status
 
-Alpha (`v0.3.0-alpha`): the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
+Alpha (`v0.4.0-alpha`): the language, the Go interop, coroutines, export to Go, the Gradle plugin and the IntelliJ support work, and are covered by tests. Expect breaking changes before 1.0. Known limits are listed in [docs/dialect.md](docs/dialect.md). Bugs and ideas: [GitHub issues](https://github.com/CaspianVahagn/gokotlin/issues).
 
 ## Documentation
 
