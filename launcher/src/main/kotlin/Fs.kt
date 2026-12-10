@@ -36,13 +36,13 @@ fun listNames(dir: String): List<String> {
     return entries.map { it!!.name() }
 }
 
-fun readText(path: String): String = readFile(path).toByteArray().decodeToString()
+fun readText(path: String): String = readFile(path).decodeToString()
 
 fun writeText(path: String, text: String) {
     ensureDir(parentOf(path))
-    val f = create(path)!!
+    val f = create(path)
     try {
-        f.write(text.encodeToByteArray().asList())
+        f.write(text.encodeToByteArray())
     } finally {
         f.close()
     }
@@ -53,4 +53,4 @@ fun homeDir(): String = go.os.userHomeDirResult().getOrNull() ?: "."
 
 fun absolute(path: String): String = abs(path)
 
-fun hex(bytes: List<Byte>): String = encodeToString(bytes)
+fun hex(bytes: ByteArray): String = encodeToString(bytes)

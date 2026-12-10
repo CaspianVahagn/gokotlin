@@ -60,3 +60,4 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0045 | gokotlin-library-dependency | Accepted | P-145 |
 | 0046 | go-struct-embedding | Accepted | P-153 |
 | 0047 | name-clash-type-keeps-name | Accepted | P-163 |
+| 0048 | non-null-go-results | Accepted | P-160 |

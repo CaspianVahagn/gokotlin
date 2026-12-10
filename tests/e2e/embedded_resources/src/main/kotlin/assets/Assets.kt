@@ -11,4 +11,4 @@ val templates: FS = embedded()
 @GoEmbed("all:templates")
 val templatesWithHidden: FS = embedded()
 
-fun template(name: String): String = templates.readFile("templates/" + name).toByteArray().decodeToString()
+fun template(name: String): String = templates.readFile("templates/" + name).decodeToString()

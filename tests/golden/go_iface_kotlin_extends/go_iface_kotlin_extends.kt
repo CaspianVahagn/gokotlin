@@ -10,8 +10,8 @@ interface Logger : Writer {
 class Console(private val out: Builder) : Logger {
     override fun name() = "console"
 
-    override fun write(p: List<Byte>): Int {
-        out.writeString(name() + ": " + p.toByteArray().decodeToString())
+    override fun write(p: ByteArray): Int {
+        out.writeString(name() + ": " + p.decodeToString())
         return p.size
     }
 }

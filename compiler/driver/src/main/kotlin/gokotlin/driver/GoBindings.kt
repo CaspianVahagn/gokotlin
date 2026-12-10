@@ -29,6 +29,8 @@ class GoBindings(
     private val env: Map<String, String> = System.getenv(),
     /** Go build tags (`build.tags`, `--tags`, P-128): the binder loads the packages with them (`go list -tags`) and the cache key holds them. Sorted and distinct by the caller. */
     private val tags: List<String> = emptyList(),
+    /** `bind.nonNull` of `gokt.yaml` (P-160, ADR-0048): Go symbols whose results the stubs declare non-null (the built-in defaults apply without it). Applied to the stubs, not to the bind JSON. */
+    private val nonNull: List<String> = emptyList(),
 ) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
 
@@ -51,6 +53,9 @@ class GoBindings(
 
     /** The packages whose `bind cache hit|miss` line was shown: a package that a second pass of the same build binds again is not logged twice (P-87). */
     private val shownCacheLines = HashSet<String>()
+
+    /** The `bind.nonNull` warnings already shown: a second pass of the same build does not repeat them. */
+    private val shownWarnings = HashSet<String>()
 
     /** The `bind cache hit|miss` lines are for `GOKT_VERBOSE=1` only (P-87); the other messages of [log] are always shown. */
     private val cacheLog: (String) -> Unit = if (verboseEnabled(env)) { line -> if (shownCacheLines.add(line.substringAfterLast(' '))) log(line) } else { _ -> }
@@ -98,7 +103,7 @@ class GoBindings(
                 json = try { cache.bind(module, all) } catch (e: BindException) { throw BindException("bind.extra of gokt.yaml: ${e.message}") }
             }
             val outDir = workDir.resolve("bindings").resolve(case)
-            val stubs = StubGenerator.generate(json, outDir)
+            val stubs = StubGenerator.generate(json, outDir, nonNull) { w -> if (shownWarnings.add(w)) log(w) }
             return stubs + writeExtensions(outDir, extFiles)
         }
     }

@@ -296,18 +296,18 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-157 | **High priority.** Reified `as T` / `as? T` lower like non-generic casts; identity cast is a no-op (GK-023) | — | scout |
 | [x] | P-158 | **High priority.** Named Go map / slice types constructible: `Header()` -> `make(http.Header)` (GK-019) | — | scout |
 | [x] | P-159 | **High priority.** Diagnostic for a test-source declaration referenced from another package (GK-029) | — | scout |
-| [ ] | P-160 | Non-null Go interface results: `(T, error)` and a `bind.nonNull` list in `gokt.yaml`; ADR (GK-025) | P-154 | scout |
+| [x] | P-160 | Non-null Go interface results: `(T, error)` and a `bind.nonNull` list in `gokt.yaml`; ADR (GK-025) | P-154 | scout |
 | [x] | P-161 | Stdlib gaps: `toMutableMap`, `toMap`, `String.dropLast`, `Array.joinToString` (GK-020) | — | drone |
-| [ ] | P-162 | `go.*` vs `gokotlin.*` name collisions: one `Int.seconds`, `background()`, qualified ambiguity diagnostics (GK-021, GK-030) | P-160 | scout |
+| [ ] | P-162 | `go.*` vs `gokotlin.*` name collisions: one `Int.seconds`, `background()`, qualified ambiguity diagnostics (GK-021, GK-030) | P-160 | major |
 | [x] | P-163 | Type/function name clash in Go: the function yields, the type keeps its name; ADR (GK-031, GK-005) | — | scout |
 | [x] | P-164 | Nullable vararg spread into a Go variadic (GK-026) | P-154 | drone |
 | [x] | P-165 | Diagnostic for `import go.crypto.sha256` (package as a qualifier) (GK-028) | — | drone |
-| [ ] | P-166 | Bind Go `[]byte` as `ByteArray`; ADR-0009 amendment (GK-036) | P-154, P-160 | scout |
+| [x] | P-166 | Bind Go `[]byte` as `ByteArray`; ADR-0009 amendment (GK-036) | P-154, P-160 | scout |
 | [x] | P-167 | `gokt run` exits with the program's code; compiler version in the build cache key (GK-032) | — | drone |
 | [x] | P-168 | `gokt init` template lists `dependencies:` / `program:`; stub KDoc for thrown errors of multi-result Go calls (GK-037, GK-033) | — | drone |
 | [ ] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
 | [ ] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
-| [ ] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | drone |
+| [ ] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

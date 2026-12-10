@@ -1,0 +1,4 @@
+# The settings of the launcher project (scripts/launcher-sync.sh builds it with gokt-jvm).
+bind:
+  # lipgloss.Color never returns nil: its result is non-null in the stubs, no `!!` at every palette entry (P-160, ADR-0048)
+  nonNull: [charm.land/lipgloss/v2.Color]

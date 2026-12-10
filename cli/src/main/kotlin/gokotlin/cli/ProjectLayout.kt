@@ -47,6 +47,9 @@ class ProjectLayout private constructor(
     /** Every file of a library with the name of the library (`path: ../lib`, `github.com/x/y@v1.2.3`): what the compiler checks `internal` against. */
     val libraryOf: Map<Path, String> = libraries.flatMap { l -> l.sources.map { it to l.name } }.toMap()
 
+    /** `bind.nonNull` of the project and of its libraries (P-160, ADR-0048): one set of stubs serves all of their sources, so the lists add up. Sorted, distinct. */
+    val bindNonNull: List<String> get() = (config.bindNonNull + libraries.flatMap { it.bindNonNull }).distinct().sorted()
+
     /** The files of the project itself: [sources] without the libraries'. */
     val appSources: List<Path> get() = if (librarySources.isEmpty()) sources else sources.filter { it !in librarySources }
 

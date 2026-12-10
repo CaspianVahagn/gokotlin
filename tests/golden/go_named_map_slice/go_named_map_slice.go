@@ -42,7 +42,7 @@ func main() {
 	copy_.Del("X-Count")
 	fmt.Println(h.Get("X-Count") + " / '" + copy_.Get("X-Count") + "'")
 //line go_named_map_slice.kt:20:5
-	req := rt.NotNil(rt.Must(http.NewRequest("GET", "http://example.com/", nil)))
+	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.com/", nil)), "http.NewRequest")
 	req.Header = make(http.Header)
 	req.Header.Set("Accept", "application/json")
 	fmt.Println(req.Header.Get("Accept"))

@@ -40,3 +40,7 @@ A **Go** value that is a nil slice or map is `null` where the Kotlin type is nul
 - A user's Go code that receives a `List<T>?` must test `xs == nil`, as it would for any Go slice that can be absent; an empty `[]T{}` is an empty list, not null.
 - Golden cases `nullable_collections`, `nullable_collections_more`; `collections_unsupported` no longer pins `List<Int>?`.
 - Not done: `is List<*>` of a nullable value, a nullable collection as a `Set` / `Map` key (unsupported as before: keys are primitives, Q11).
+
+## Amendment (P-166, 2026-12-10): nullable arrays
+
+A Go `[]byte` is a `ByteArray` since P-166 (ADR-0009 amendment), so `ByteArray?` appears where `List<Byte>?` did: `Result<ByteArray>.getOrNull()`, the nullable `[]byte` of an append-style Go function (`appendInt(dst: ByteArray?, ...)`), a variable that holds either. A nullable array (`ByteArray?`, the other primitive arrays, `Array<T>?`) now has the Go type of the array, the slice, and `nil` is `null`, under the same invariant: every array the program makes is non-nil (`make([]T, n)`, a literal `[]T{...}`, `[]byte(s)` of `toByteArray()`, `slices.Clone` of a non-nil slice). `TypeMapper.isNullableArray` makes it nilable (`== null`, `!!`, `?.`, `?:`, smart casts), and printing it is `rt.ToStringNull` (`null` for nil). A Go function that returns a nil `[]byte` as its value is `null` in a nullable position, as for collections. `==` of two arrays stays reported (Kotlin compares references). Golden `nullable_arrays`.

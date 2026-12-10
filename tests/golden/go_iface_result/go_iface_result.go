@@ -15,8 +15,8 @@ func main() {
 //line go_iface_result.kt:6:1
 	defer rt.Uncaught()
 //line go_iface_result.kt:9:5
-	reader := rt.NotNil(strings.NewReader("hello"))
-	buf := []int8{0, 0, 0, 0, 0, 0, 0, 0}
+	var reader io.Reader = strings.NewReader("hello")
+	buf := make([]int8, 8)
 	var _t1 *rt.Result[int]
 //line go_iface_result.kt:11:24
 	func() {

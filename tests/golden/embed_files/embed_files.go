@@ -5,7 +5,6 @@ package main
 import (
 	"embed"
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -37,7 +36,7 @@ func main() {
 	fmt.Print(Banner)
 	fmt.Println(len(Blob))
 	fmt.Println(int(Blob[3]) & 255)
-	fmt.Println(strutil.Trim(rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(Files.ReadFile("docs/sub/b.md")))))))
+	fmt.Println(strutil.Trim(rt.DecodeToString(rt.Int8s(rt.Must(Files.ReadFile("docs/sub/b.md"))))))
 	for _, e := range rt.Must(Files.ReadDir("docs")) {
 //line embed_files.kt:20:38
 		fmt.Println(rt.NotNil(e).Name() + " " + strconv.FormatBool(e.IsDir()))

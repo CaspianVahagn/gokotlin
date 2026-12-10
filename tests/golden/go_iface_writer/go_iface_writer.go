@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -26,7 +25,7 @@ func NewUpper(out *strings.Builder) *Upper {
 //line go_iface_writer.kt:10:14
 func (u *Upper) write(p []int8) int {
 	u.Calls++
-	rt.Must(u.out.WriteString(strings.ToUpper(rt.DecodeToString(slices.Clone(p)))))
+	rt.Must(u.out.WriteString(strings.ToUpper(rt.DecodeToString(p))))
 	return len(p)
 }
 

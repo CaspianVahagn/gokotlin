@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -91,7 +90,7 @@ func OpenUrl(url string) io.ReadCloser {
 			}
 //line src/main/kotlin/Http.kt:34:16
 		}()
-		_t4 = rt.NotNil(rt.Must(client().Get(url)))
+		_t4 = rt.NonNil(rt.Must(client().Get(url)), "http.Client.Get")
 //line src/main/kotlin/Http.kt:34:16
 	}()
 //line src/main/kotlin/Http.kt:34:5
@@ -116,7 +115,7 @@ func FetchText(url string) string {
 			rt.Check(body.Close())
 //line src/main/kotlin/Http.kt:49:5
 		}()
-		_t1 = rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(io.ReadAll(body)))))
+		_t1 = rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(body))))
 //line src/main/kotlin/Http.kt:49:5
 	}()
 	return _t1
@@ -132,7 +131,7 @@ func Download(url string, dest string, expectedSha256 *string, what string) *Dow
 	body := OpenUrl(url)
 	part := dest + ".part"
 	EnsureDir(ParentOf(dest))
-	out := rt.NotNil(rt.Must(os.Create(part)))
+	out := rt.NonNil(rt.Must(os.Create(part)), "os.Create")
 	hasher := rt.NotNil(sha256.New())
 	var n int64
 	func() {
@@ -201,7 +200,7 @@ func FirstRedirect(url string) string {
 			}
 //line src/main/kotlin/Http.kt:94:16
 		}()
-		_t1 = rt.NotNil(rt.Must(c.Get(url)))
+		_t1 = rt.NonNil(rt.Must(c.Get(url)), "http.Client.Get")
 //line src/main/kotlin/Http.kt:94:16
 	}()
 //line src/main/kotlin/Http.kt:94:5
@@ -244,7 +243,7 @@ func Probe(url string, timeout time.Duration) string {
 			}
 //line src/main/kotlin/Http.kt:111:12
 		}()
-		r := rt.NotNil(rt.Must(c.Head(url)))
+		r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
 		_t2 := r.Body
 //line src/main/kotlin/Http.kt:113:17
 		if _t2 != nil {

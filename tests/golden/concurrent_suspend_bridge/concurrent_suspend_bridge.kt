@@ -19,8 +19,8 @@ suspend fun userName(id: Int): String {
 
 // a suspend function that holds a Go request open: it returns when the context is cancelled
 suspend fun slowFetch(url: String): String {
-    val request = newRequestWithContext(goContext<Context>(), "GET", url, null)!!
-    val response = defaultClient!!.`do`(request)!!
+    val request = newRequestWithContext(goContext<Context>(), "GET", url, null)
+    val response = defaultClient!!.`do`(request)
     defer { response.body!!.close() }
     return "answered"
 }
@@ -35,7 +35,7 @@ fun main() {
     val mux = newServeMux()!!
     mux.handleFunc("/slow") { _, r ->
         entered.send(Unit)
-        r.context()!!.done()!!.receive()
+        r.context().done()!!.receive()
     }
     val server = newServer(mux)!!
     defer { server.close() }

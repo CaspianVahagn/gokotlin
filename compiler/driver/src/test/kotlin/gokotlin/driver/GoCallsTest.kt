@@ -30,7 +30,7 @@ class GoCallsTest {
             fun main() {
                 println(intn(10) >= 0)
                 val buf = ByteArray(4)
-                println(read(buf.asList()))
+                println(read(buf))
             }
         """.trimIndent() + "\n")
         assertTrue(r.ok, go)

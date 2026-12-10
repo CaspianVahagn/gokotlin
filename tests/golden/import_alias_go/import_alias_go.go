@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -20,12 +19,12 @@ func main() {
 //line import_alias_go.kt:9:1
 	defer rt.Uncaught()
 	buf := &bytes.Buffer{}
-	gz := rt.NotNil(gzip.NewWriter(buf))
+	gz := gzip.NewWriter(buf)
 	rt.Must(gz.Write([]byte("hello, gzip")))
 	rt.Check(gz.Close())
-	back := rt.NotNil(rt.Must(gzip.NewReader(bytes.NewBufferString(buf.String()))))
+	back := rt.NonNil(rt.Must(gzip.NewReader(bytes.NewBufferString(buf.String()))), "gzip.NewReader")
 	plain := rt.Int8s(rt.Must(io.ReadAll(back)))
-	fmt.Println(rt.DecodeToString(slices.Clone(plain)))
+	fmt.Println(rt.DecodeToString(plain))
 //line import_alias_go.kt:19:5
 	fmt.Println(strings.ToUpper("qualified"))
 	fmt.Println(filepath.Base("/a/b/c.txt"))

@@ -16,7 +16,7 @@ internal class NameScope(private val reserved: Set<String> = emptySet()) {
 }
 
 /** The declarations of one Go package as Kotlin text. A [Unmappable] type anywhere in a declaration drops that declaration with an `// omitted:` comment. */
-internal class PackageStub(private val pkg: BindPackage, private val index: PackageIndex, shadow: Set<String>, opaque: OpaqueTypes) {
+internal class PackageStub(private val pkg: BindPackage, private val index: PackageIndex, shadow: Set<String>, opaque: OpaqueTypes, private val nonNull: NonNullSymbols = NonNullSymbols.NONE) {
     private val types = TypeMapper(index, pkg.path, shadow, opaque)
     private val top = NameScope()
 
@@ -283,16 +283,16 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             val name = scope.claim(m.name, NameMapper.lowerCamel(m.name))
             kotlinNames[m] = name
             // a method of a Go interface, and the method of a class that implements it, is written by Kotlin code that is called by Go: its parameters are `received`
-            val sig = signature(call, received = recv == "interface" || override, nonNull = owner != null && !override && isFluent(owner, m))
+            val sig = signature(call, received = recv == "interface" || override, nonNull = owner != null && !override && isFluent(owner, m), listed = recv != "interface" && nonNull.has(m))
             val sb = StringBuilder()
             kdoc(kdocText(m.doc, m.results, sig.error), "", sb)
-            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
+            sb.append(annotation(name = m.name, recv = recv, error = sig.error, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked)).append('\n')
             sb.append("public ${if (override) "override " else ""}fun ${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (twin && sig.error) {
                 val twinName = scope.claim(m.name + "Result", name + "Result")
                 sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
                 sb.append(annotation(name = m.name, recv = recv, error = true, asResult = true, results = sig.values, via = via, params = sig.paramConv, returns = sig.returnConv)).append('\n')
-                sb.append("public fun ${NameMapper.escape(twinName)}(${sig.params}): ${types.resultOf(sig.valueType)}")
+                sb.append("public fun ${NameMapper.escape(twinName)}(${sig.params}): ${types.resultOf(sig.twinValueType)}")
             }
             sb.toString()
         } catch (e: Unmappable) {
@@ -303,7 +303,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     private fun callOperator(f: TypeRef, scope: NameScope): String {
         scope.claim("invoke", "invoke")
         val sig = signature(Callable("", "", emptyList(), f.params, f.variadic, f.results))
-        return "${annotation(recv = "call", error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv)}\npublic operator fun invoke(${sig.params})${sig.returns}"
+        return "${annotation(recv = "call", error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, nonNull = sig.checked)}\npublic operator fun invoke(${sig.params})${sig.returns}"
     }
 
     // ------------------------------------------------------------ promotion of embedded fields
@@ -362,12 +362,38 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return e.kind == "named" && e.pkg == pkg.path && index.type(e.pkg, e.name)?.kind == "struct"
     }
 
+    /**
+     * P-160 (ADR-0048): a functional option or a similar maker, `func WithWidth(w int) Option` (`type Option func(*Model)`), `func LightDark(isDark bool) LightDarkFunc`: a function of this package whose
+     * only result is one of its defined func types, that takes no value of that type (`tea.Batch(cmds ...Cmd) Cmd` passes a `nil` through and stays nullable) and whose doc does not mention nil.
+     */
+    private fun isFuncOption(f: BindFunc): Boolean {
+        if (f.results.size != 1 || mentionsNil(f.doc)) return false
+        val r = f.results[0].type
+        if (!types.isOwnFuncType(r)) return false
+        fun mentions(t: TypeRef?): Boolean = t != null && ((t.kind == "named" && t.pkg == r.pkg && t.name == r.name) || t.args.any(::mentions) || mentions(t.elem) || mentions(t.key) ||
+            t.params.any { mentions(it.type) } || t.results.any { mentions(it.type) })
+        return f.params.none { mentions(it.type) }
+    }
+
+    /**
+     * P-160: the doc of a function with a `(T, error)` result says that the value can be nil without an error (`http.ProxyFromEnvironment`: "A nil URL and nil error are returned if no proxy
+     * is defined"; `Request.MultipartReader`: "returns nil and an error"): the value stays nullable. What the doc says about the error or a non-nil value does not count (`Client.Do`: "If the
+     * returned error is nil, the Response will contain a non-nil Body"). Not applied to a method of an interface or one that implements it: the two must agree, and are non-null.
+     */
+    private fun mentionsNilResult(doc: String): Boolean = mentionsNil(NIL_ABOUT_ERRORS.replace(doc, " "))
+
     private fun mentionsNil(doc: String): Boolean = Regex("""\bnil\b""", RegexOption.IGNORE_CASE).containsMatchIn(doc)
 
     private class Callable(val goName: String, val doc: String, val typeParams: List<BindTypeParam>, val params: List<BindParam>, val variadic: Boolean, val results: List<BindParam>)
 
     /** The Kotlin form of a Go signature: parameter list, return type, the value results (the `error` of the Go function excluded) and whether it had one. */
-    private class Signature(val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "", val names: List<String> = emptyList(), val variadic: Boolean = false)
+    private class Signature(
+        val params: String, val returns: String, val valueType: String, val values: Int, val error: Boolean, val paramConv: String = "", val returnConv: String = "", val names: List<String> = emptyList(), val variadic: Boolean = false,
+        /** The value type of the `fResult` twin: the results as nullable as Go may return them (P-160 makes only the throwing form non-null). */
+        val twinValueType: String = valueType,
+        /** P-160: the value results that the stub declares non-null although Go may return `nil` there, for `@GoName(nonNull = ...)`: the call checks them. */
+        val checked: String = "",
+    )
 
     /**
      * The Kotlin element type of a variadic parameter. P-164 (GK-026): a Go variadic of a func, interface or pointer element takes `nil` (bubbletea's
@@ -380,7 +406,11 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return if (elem.kind == "func") "($text)?" else text
     }
 
-    private fun signature(c: Callable, received: Boolean = false, nonNull: Boolean = false): Signature {
+    /**
+     * [nonNull]: the single pointer result is non-null by signature (P-111 / P-127, trusted); [listed]: the declaration is in `bind.nonNull` (P-160); [option]: a function that makes a
+     * defined func type of its package ([isFuncOption], P-160).
+     */
+    private fun signature(c: Callable, received: Boolean = false, nonNull: Boolean = false, listed: Boolean = false, option: Boolean = false): Signature {
         val pos = if (received) Pos.RECEIVED else Pos.PARAM
         val used = HashSet<String>() // lookups only
         // P-68: the leading slice of an append-style function takes `null` (Go `nil`: `h.sum(null)`)
@@ -401,10 +431,14 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val values = if (error) c.results.dropLast(1) else c.results
         // P-140: a function or method whose only result is a channel and whose doc does not mention nil (`time.After`, `time.Tick`) returns a channel that is there, like the single pointer of [isConstructor]
         val channel = !error && values.size == 1 && values[0].type.kind == "chan" && !mentionsNil(c.doc)
-        val valueType = types.tuple(values.mapIndexed { i, v -> types.map(v.type, if ((nonNull || channel) && i == 0) Pos.ELEMENT else Pos.RESULT) })
+        val mapped = values.mapIndexed { i, v -> types.map(v.type, if ((nonNull || channel) && i == 0) Pos.ELEMENT else Pos.RESULT) }
+        // P-160 (GK-025, ADR-0048): the value of a `(T, error)` result is there when the error is not (the error is thrown), a `bind.nonNull` declaration and a functional option are declared
+        // non-null by the user / the convention; each such value that Go could return as `nil` is non-null in Kotlin and checked at the call. The `fResult` twin keeps the nullable type.
+        val checked = if (listed || option || (error && values.size == 1 && (received || !mentionsNilResult(c.doc)))) values.indices.filter { i -> types.nonNullResult(values[i].type)?.let { it != mapped[i] } == true } else emptyList()
+        val valueType = types.tuple(mapped.mapIndexed { i, m -> if (i in checked) types.nonNullResult(values[i].type)!! else m })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
-        return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic)
+        return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic, types.tuple(mapped), checked.joinToString(","))
     }
 
     /**
@@ -459,18 +493,18 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             types.substitutions = cores
             val kept = f.typeParams.filter { it.name !in cores }
             val tps = typeParameters(kept)
-            val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results), nonNull = isConstructor(f))
+            val sig = signature(Callable(f.name, f.doc, f.typeParams, f.params, f.variadic, f.results), nonNull = isConstructor(f), listed = nonNull.has(f), option = isFuncOption(f))
             val tokens = typeTokens(f.typeParams, f.params.map { it.type } + f.results.map { it.type }, cores)
             val name = top.claim(f.name, NameMapper.lowerCamel(f.name))
             val sb = StringBuilder()
             kdoc(kdocText(f.doc, f.results, sig.error), "", sb)
-            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens)).append('\n')
+            sb.append(annotation(name = f.name, pkg = pkg.path, error = sig.error, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens, nonNull = sig.checked)).append('\n')
             sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(name)}(${sig.params})${sig.returns}")
             if (sig.error) {
                 val twin = top.claim(f.name + "Result", name + "Result")
                 sb.append("\n\n/** [${NameMapper.escape(name)}] that returns the failure as a [Result] instead of throwing it. */\n")
                 sb.append(annotation(name = f.name, pkg = pkg.path, error = true, asResult = true, results = sig.values, params = sig.paramConv, returns = sig.returnConv, typeParams = tokens)).append('\n')
-                sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(twin)}(${sig.params}): ${types.resultOf(sig.valueType)}")
+                sb.append("public external fun ${if (tps.isEmpty()) "" else "$tps "}${NameMapper.escape(twin)}(${sig.params}): ${types.resultOf(sig.twinValueType)}")
             }
             sb.toString()
         } catch (e: Unmappable) {
@@ -575,7 +609,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
                     val twin = NameMapper.escape(NameMapper.lowerCamel(m.name) + "Result")
                     val args = sig.names.mapIndexed { i, n -> (if (sig.variadic && i == sig.names.lastIndex) "*" else "") + NameMapper.escape(n) }.joinToString(", ")
                     out += "/** [${NameMapper.escape(member)}] of the interface that returns the failure as a [Result] instead of throwing it. */\n" +
-                        "public inline fun ${if (tps.isEmpty()) "" else "$tps "}$self.$twin(${noinline(sig.params, m.params.map { it.type })}): ${types.resultOf(sig.valueType)} =\n" +
+                        "public inline fun ${if (tps.isEmpty()) "" else "$tps "}$self.$twin(${noinline(sig.params, m.params.map { it.type })}): ${types.resultOf(sig.twinValueType)} =\n" +
                         "    try {\n" +
                         "        kotlin.Result.success(this.${NameMapper.escape(member)}($args))\n" +
                         "    } catch (e: ${types.goError()}) {\n" +
@@ -600,11 +634,13 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     private fun variable(v: BindValue): String {
-        val type = types.map(v.type, Pos.FIELD)
+        // P-160: a variable of `bind.nonNull` (`encoding/base64.StdEncoding`) is non-null, its read is checked
+        val listed = if (nonNull.has(v)) types.nonNullResult(v.type) else null
+        val type = listed ?: types.map(v.type, Pos.FIELD)
         val name = top.claim(v.name, NameMapper.lowerCamel(v.name))
         val sb = StringBuilder()
         kdoc(v.doc, "", sb)
-        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type))).append('\n')
+        sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type), nonNull = if (listed != null) "0" else "")).append('\n')
         sb.append("public external var ${NameMapper.escape(name)}: $type")
         return sb.toString()
     }
@@ -678,7 +714,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
     }
 
     /** `@gokotlin.GoName(...)` with the arguments that are not the default. */
-    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = "", typeParams: String = ""): String {
+    private fun annotation(name: String = "", pkg: String = "", recv: String = "", error: Boolean = false, asResult: Boolean = false, results: Int = 0, via: String = "", params: String = "", returns: String = "", typeParams: String = "", nonNull: String = ""): String {
         val args = ArrayList<String>()
         if (name.isNotEmpty()) args += "name = ${kotlinString(name)}"
         if (pkg.isNotEmpty()) args += "pkg = ${kotlinString(pkg)}" + StubGenerator.pkgNameArgument(pkg, this.pkg.name)
@@ -690,6 +726,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         if (params.isNotEmpty()) args += "params = ${kotlinString(params)}"
         if (returns.isNotEmpty()) args += "returns = ${kotlinString(returns)}"
         if (typeParams.isNotEmpty()) args += "typeParams = ${kotlinString(typeParams)}"
+        if (nonNull.isNotEmpty()) args += "nonNull = ${kotlinString(nonNull)}"
         return "@gokotlin.GoName(${args.joinToString(", ")})"
     }
 
@@ -698,6 +735,8 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val INTEGER_TYPES = setOf("int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune")
         /** Members that every Kotlin class has or that the stub adds: a Go method of that name keeps its Go spelling. */
         val RESERVED = setOf("copy", "toString", "hashCode", "equals")
+        /** What a Go doc says about an error or a non-nil value, not about a nil result ([mentionsNilResult]): `non-nil`, `err is nil`, `err != nil`, `error == nil`, `nil error`. */
+        val NIL_ABOUT_ERRORS = Regex("""\bnon-nil\b|\b(?:err|error|errors)\s*(?:is|==|!=|was)\s*(?:not\s+)?nil\b|\bnil\s+(?:err|error)s?\b""", RegexOption.IGNORE_CASE)
 
         /** A Go doc comment as KDoc: `*` followed by `/` and `/` followed by `*` would end or open a comment inside it. */
         fun kdoc(doc: String, indent: String, sb: StringBuilder) {

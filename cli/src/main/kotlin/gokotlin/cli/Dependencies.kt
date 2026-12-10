@@ -25,6 +25,8 @@ class Library(
     val sources: List<Path>,
     /** The `require` lines of its `go.mod`: (module path, version, indirect). */
     val requires: List<Triple<String, String, Boolean>>,
+    /** `bind.nonNull` of its `gokt.yaml` (P-160): the library's code is written against those non-null results, so the project's stubs declare them too. */
+    val bindNonNull: List<String> = emptyList(),
 ) {
     val isPath: Boolean get() = version == null
 }
@@ -122,7 +124,7 @@ object Dependencies {
         if (!Files.isDirectory(sourceDir)) throw ProjectException("$where$name: no Kotlin sources: $sourceDir does not exist (source in its gokt.yaml is ${config.source})")
         val sources = Files.walk(sourceDir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) }.sorted().toList() }
         if (sources.isEmpty()) throw ProjectException("$where$name: no .kt files below $sourceDir")
-        return Library(name, module, version, dir, sourceDir, sources, requirements(text))
+        return Library(name, module, version, dir, sourceDir, sources, requirements(text), config.bindNonNull)
     }
 
     /** The `module` line of a `go.mod`. */

@@ -32,7 +32,7 @@ fun openUrl(url: String): ReadCloser {
         return f
     }
     val resp = try {
-        client().get(url)!!
+        client().get(url)
     } catch (e: GoError) {
         throw GoktException("cannot download $url: ${e.message}")
     }
@@ -47,7 +47,7 @@ fun openUrl(url: String): ReadCloser {
 fun fetchText(url: String): String {
     val body = openUrl(url)
     try {
-        return readAll(body).toByteArray().decodeToString()
+        return readAll(body).decodeToString()
     } finally {
         body.close()
     }
@@ -62,7 +62,7 @@ fun download(url: String, dest: String, expectedSha256: String?, what: String): 
     val body = openUrl(url)
     val part = dest + ".part"
     ensureDir(parentOf(dest))
-    val out = create(part)!!
+    val out = create(part)
     val hasher = new()!!
     val n: Long
     try {
@@ -92,7 +92,7 @@ fun firstRedirect(url: String): String {
     val c = client()
     c.checkRedirect = { _, _ -> errUseLastResponse } // stop at the first answer: the redirect itself is what is read
     val resp = try {
-        c.get(url)!!
+        c.get(url)
     } catch (e: GoError) {
         throw GoktException("cannot reach $url: ${e.message}")
     }
@@ -109,7 +109,7 @@ fun probe(url: String, timeout: Duration): String {
     val c = Client()
     c.timeout = timeout
     return try {
-        val r = c.head(url)!!
+        val r = c.head(url)
         r.body?.close()
         r.status
     } catch (e: GoError) {

@@ -1,2 +1,2 @@
 go_iface_missing.kt:4:1: error: Class 'Half' is not abstract and does not implement abstract member:
-fun write(p: List<Byte>): Int
+fun write(p: ByteArray): Int

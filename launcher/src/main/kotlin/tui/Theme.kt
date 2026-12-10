@@ -62,16 +62,16 @@ class RosePine(
     override fun theme(isDark: Boolean): Styles? {
         val dk = dark ?: isDark
         val s = themeBase(dk)
-        val pick = lightDark(dk)!!
-        val iris = pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!)
-        val love = pick(color(Palette.LOVE_DAWN)!!, color(Palette.LOVE_MAIN)!!)
-        val pine = pick(color(Palette.PINE_DAWN)!!, color(Palette.PINE_MAIN)!!)
-        val foam = pick(color(Palette.FOAM_DAWN)!!, color(Palette.FOAM_MAIN)!!)
-        val gold = pick(color(Palette.GOLD_DAWN)!!, color(Palette.GOLD_MAIN)!!)
-        val muted = pick(color(Palette.MUTED_DAWN)!!, color(Palette.MUTED_MAIN)!!)
-        val subtle = pick(color(Palette.SUBTLE_DAWN)!!, color(Palette.SUBTLE_MAIN)!!)
-        val text = pick(color(Palette.TEXT_DAWN)!!, color(Palette.TEXT_MAIN)!!)
-        val highlight = pick(color(Palette.HIGHLIGHT_DAWN)!!, color(Palette.HIGHLIGHT_MAIN)!!)
+        val pick = lightDark(dk)
+        val iris = pick(color(Palette.IRIS_DAWN), color(Palette.IRIS_MAIN))
+        val love = pick(color(Palette.LOVE_DAWN), color(Palette.LOVE_MAIN))
+        val pine = pick(color(Palette.PINE_DAWN), color(Palette.PINE_MAIN))
+        val foam = pick(color(Palette.FOAM_DAWN), color(Palette.FOAM_MAIN))
+        val gold = pick(color(Palette.GOLD_DAWN), color(Palette.GOLD_MAIN))
+        val muted = pick(color(Palette.MUTED_DAWN), color(Palette.MUTED_MAIN))
+        val subtle = pick(color(Palette.SUBTLE_DAWN), color(Palette.SUBTLE_MAIN))
+        val text = pick(color(Palette.TEXT_DAWN), color(Palette.TEXT_MAIN))
+        val highlight = pick(color(Palette.HIGHLIGHT_DAWN), color(Palette.HIGHLIGHT_MAIN))
         val f = s.focused
         f.base = f.base.borderForeground(iris)
         f.card = f.base

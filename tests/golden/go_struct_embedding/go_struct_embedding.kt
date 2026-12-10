@@ -16,13 +16,13 @@ class Opt(@GoEmbedded var env: Envelope? = null, var note: String = "")
 
 fun main() {
     val m = Msg(Envelope(2, "greet", 99), "hello")
-    println(marshal(m).toByteArray().decodeToString())
+    println(marshal(m).decodeToString())
     m.env.v = 3
     m.env = Envelope(4, "x", 5)
     println(m.env.type + " " + m.env.v)
 
     val back = Msg()
-    unmarshal("{\"v\":7,\"type\":\"bye\",\"ts\":1,\"payload\":\"p\"}".encodeToByteArray().asList(), back)
+    unmarshal("{\"v\":7,\"type\":\"bye\",\"ts\":1,\"payload\":\"p\"}".encodeToByteArray(), back)
     println(back)
     println(back == Msg(Envelope(7, "bye", 1), "p"))
     println(back.hashCode() == Msg(Envelope(7, "bye", 1), "p").hashCode())
@@ -30,9 +30,9 @@ fun main() {
     println(c)
     println(c.env === back.env)
 
-    println(marshal(Opt(null, "n")).toByteArray().decodeToString())
+    println(marshal(Opt(null, "n")).decodeToString())
     val o = Opt()
-    unmarshal("{\"v\":9,\"note\":\"z\"}".encodeToByteArray().asList(), o)
+    unmarshal("{\"v\":9,\"note\":\"z\"}".encodeToByteArray(), o)
     println(o.env?.v)
-    println(marshal(o).toByteArray().decodeToString())
+    println(marshal(o).decodeToString())
 }

@@ -5,7 +5,7 @@ import go.strings.*
 // `use` on Go values that have `Close() error` (Q145): the closed *os.File, an io.ReadCloser, the close failure of a closed file
 
 fun main() {
-    val f = createTemp("", "gokt-use")!!
+    val f = createTemp("", "gokt-use")
     val name = f.name()
     val n = f.use { out ->
         out.writeString("hello")
@@ -28,7 +28,7 @@ fun main() {
     }
 
     val rc: ReadCloser = nopCloser(newReader("abc"))!!
-    val s = rc.use { r -> r.read(mutableListOf<Byte>()) }
+    val s = rc.use { r -> r.read(ByteArray(0)) }
     println(s)
     remove(name)
 }

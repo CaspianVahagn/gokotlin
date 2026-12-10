@@ -71,16 +71,16 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	}
 //line src/main/kotlin/tui/Theme.kt:64:9
 	s := huh.ThemeBase(dk)
-	pick := rt.NotNil(lipgloss.LightDark(dk))
-	iris := pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
-	love := pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
-	pine := pick(rt.NotNil(lipgloss.Color("#286983")), rt.NotNil(lipgloss.Color("#31748f")))
-	foam := pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8")))
-	gold := pick(rt.NotNil(lipgloss.Color("#ea9d34")), rt.NotNil(lipgloss.Color("#f6c177")))
-	muted := pick(rt.NotNil(lipgloss.Color("#9893a5")), rt.NotNil(lipgloss.Color("#6e6a86")))
-	subtle := pick(rt.NotNil(lipgloss.Color("#797593")), rt.NotNil(lipgloss.Color("#908caa")))
-	text := pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4")))
-	highlight := pick(rt.NotNil(lipgloss.Color("#dfdad9")), rt.NotNil(lipgloss.Color("#403d52")))
+	pick := rt.NonNil(lipgloss.LightDark(dk), "lipgloss.LightDark")
+	iris := pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color"))
+	love := pick(rt.NonNil(lipgloss.Color("#b4637a"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#eb6f92"), "lipgloss.Color"))
+	pine := pick(rt.NonNil(lipgloss.Color("#286983"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#31748f"), "lipgloss.Color"))
+	foam := pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))
+	gold := pick(rt.NonNil(lipgloss.Color("#ea9d34"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#f6c177"), "lipgloss.Color"))
+	muted := pick(rt.NonNil(lipgloss.Color("#9893a5"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#6e6a86"), "lipgloss.Color"))
+	subtle := pick(rt.NonNil(lipgloss.Color("#797593"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#908caa"), "lipgloss.Color"))
+	text := pick(rt.NonNil(lipgloss.Color("#575279"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#e0def4"), "lipgloss.Color"))
+	highlight := pick(rt.NonNil(lipgloss.Color("#dfdad9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#403d52"), "lipgloss.Color"))
 	f := &s.Focused
 	f.Base = f.Base.BorderForeground(iris)
 	f.Card = *&f.Base

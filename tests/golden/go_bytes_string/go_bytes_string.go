@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"fmt"
 	"math/bits"
-	"slices"
 	"strconv"
 	"unicode/utf8"
 
@@ -21,17 +20,17 @@ func main() {
 	data := rt.EncodeToByteArray("h\u00e9llo")
 	fmt.Println(len(data))
 	upper := rt.Int8s(bytes.ToUpper(rt.Bytes(data)))
-	fmt.Println(rt.DecodeToString(slices.Clone(upper)))
+	fmt.Println(rt.DecodeToString(upper))
 	fmt.Println(bytes.Contains(rt.Bytes(data), []byte("llo")))
 //line go_bytes_string.kt:15:5
 	buf := &bytes.Buffer{}
 	rt.Must(buf.Write([]byte("abc")))
 	rt.Check(buf.WriteByte(100))
 	fmt.Println(buf.String() + " " + strconv.Itoa(buf.Len()))
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(buf.Bytes()))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(buf.Bytes())))
 //line go_bytes_string.kt:21:5
 	digits := rt.Int8s(strconv.AppendInt([]byte("n="), 255, 16))
-	fmt.Println(rt.DecodeToString(slices.Clone(digits)))
+	fmt.Println(rt.DecodeToString(digits))
 	fmt.Println(strconv.FormatUint(255, 2))
 //line go_bytes_string.kt:26:5
 	fmt.Println(bits.OnesCount32(uint32(255)))

@@ -624,7 +624,7 @@ func CaptureIn(dir string, extraEnv []string, name string, args []string) *strin
 		out = _t3
 	}
 //line src/main/kotlin/GradleTasks.kt:191:5
-	return rt.Ptr(rt.DecodeToString(slices.Clone(out)))
+	return rt.Ptr(rt.DecodeToString(out))
 }
 
 //line src/main/kotlin/GradleTasks.kt:195:1

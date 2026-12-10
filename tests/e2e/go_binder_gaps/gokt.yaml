@@ -1,0 +1,3 @@
+# P-160: a package variable that Go never sets to nil, declared non-null in the stubs (checked when it is read)
+bind:
+  nonNull: [encoding/base64.StdEncoding]

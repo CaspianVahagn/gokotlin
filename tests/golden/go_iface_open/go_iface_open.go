@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -71,7 +70,7 @@ func (s *SinkBase) SetCalls(v int) {
 //line go_iface_open.kt:10:14
 func (s *SinkBase) write(p []int8) int {
 	s.calls_++
-	rt.Must(s.out_.WriteString(rt.DecodeToString(slices.Clone(p))))
+	rt.Must(s.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
 }
 
@@ -113,7 +112,7 @@ func NewUpper(out *strings.Builder) *Upper {
 //line go_iface_open.kt:18:14
 func (u *Upper) write(p []int8) int {
 	rt.Must(u.out().WriteString("[upper] "))
-	return u.SinkBase.write(rt.EncodeToByteArray(strings.ToUpper(rt.DecodeToString(slices.Clone(p)))))
+	return u.SinkBase.write(rt.EncodeToByteArray(strings.ToUpper(rt.DecodeToString(p))))
 }
 
 //line go_iface_open.kt:17:1

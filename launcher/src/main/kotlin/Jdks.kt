@@ -35,7 +35,7 @@ fun captureAll(name: String, args: List<String>): String? {
     if (go.os.exec.lookPathResult(name).isFailure) return null
     val cmd = go.os.exec.command(name, *args.toTypedArray())
     val out = cmd.combinedOutputResult().getOrNull() ?: return null
-    return out.toByteArray().decodeToString().trim()
+    return out.decodeToString().trim()
 }
 
 /** The major version of a `JAVA_VERSION` text: `25.0.1` is 25, `26-ea` is 26, the old `1.8.0_292` is 8; 0 when it cannot be read. */

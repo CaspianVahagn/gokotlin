@@ -17,7 +17,7 @@ func main() {
 	defer rt.Uncaught()
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-	rt.Check(rt.NotNil(rt.Must(os.FindProcess(os.Getpid()))).Signal(syscall.SIGTERM))
+	rt.Check(rt.NonNil(rt.Must(os.FindProcess(os.Getpid())), "os.FindProcess").Signal(syscall.SIGTERM))
 	got := rt.NotNil(<-signals)
 	fmt.Println("got " + got.String())
 	var asOs os.Signal = syscall.SIGTERM

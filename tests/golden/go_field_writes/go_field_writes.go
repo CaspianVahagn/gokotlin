@@ -18,12 +18,12 @@ import (
 func main() {
 //line go_field_writes.kt:11:1
 	defer rt.Uncaught()
-	cmd := rt.NotNil(exec.Command("sh", "-c", "echo \"$GOKT_A $GOKT_B\""))
+	cmd := exec.Command("sh", "-c", "echo \"$GOKT_A $GOKT_B\"")
 	extra := &[]string{"GOKT_A=one"}
 	*extra = append(*extra, "GOKT_B=two")
 	cmd.Env = *extra
 	fmt.Println(len(*&cmd.Env))
-	fmt.Println(strutil.Trim(rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(cmd.Output()))))))
+	fmt.Println(strutil.Trim(rt.DecodeToString(rt.Int8s(rt.Must(cmd.Output())))))
 //line go_field_writes.kt:19:5
 	cmd2 := rt.NotNil(exec.Command("true"))
 	cmd2.Args = []string{"echo", "args field"}
@@ -99,11 +99,11 @@ func main() {
 			}(p0, p1))
 		}
 //line go_field_writes.kt:37:9
-		response := rt.NotNil(rt.Must(client.Get(server.URL + "/a")))
+		response := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
 		fmt.Println(response.Status + " " + strconv.Itoa(seen))
 		rt.Check(rt.NotNil(response.Body).Close())
 		client.CheckRedirect = nil
-		followed := rt.NotNil(rt.Must(client.Get(server.URL + "/a")))
+		followed := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
 		fmt.Println(followed.Status)
 		rt.Check(rt.NotNil(followed.Body).Close())
 //line go_field_writes.kt:29:5

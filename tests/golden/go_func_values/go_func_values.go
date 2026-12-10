@@ -49,24 +49,19 @@ func main() {
 	s := _t1.Second
 	fmt.Println(strconv.Itoa(n) + " " + s)
 //line go_func_values.kt:12:5
-	re := rt.NotNil(regexp.MustCompile("[a-z]+"))
+	re := regexp.MustCompile("[a-z]+")
 	out := rt.Int8s(re.ReplaceAllFunc([]byte("ab 12 cd"), func(p0 []byte) []byte {
 //line go_func_values.kt:13:18
 		return rt.Bytes(func(word []int8) []int8 {
-//line go_func_values.kt:13:89
-			result := make([]int8, 0, len(word))
-//line go_func_values.kt:13:89
-			_t1 := len(word)
-//line go_func_values.kt:13:89
-			for i := 0; i < _t1; i++ {
-//line go_func_values.kt:13:89
-				result = append(result, word[len(word)-1-i])
-			}
-//line go_func_values.kt:13:99
+//line go_func_values.kt:13:80
+			result := slices.Clone(word)
+//line go_func_values.kt:13:80
+			slices.Reverse(result)
+//line go_func_values.kt:13:95
 			return result
-//line go_func_values.kt:13:74
+//line go_func_values.kt:13:65
 		}(rt.Int8s(p0)))
 	}))
 //line go_func_values.kt:14:5
-	fmt.Println(rt.DecodeToString(slices.Clone(out)))
+	fmt.Println(rt.DecodeToString(out))
 }

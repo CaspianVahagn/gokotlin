@@ -149,14 +149,14 @@ class Tui(
      */
     fun paint(role: Role, text: String): String {
         if (!ui.colors) return text
-        val pick = lightDark(darkOverride() ?: true)!!
+        val pick = lightDark(darkOverride() ?: true)
         val tone = when (role) {
-            Role.OK -> pick(color(Palette.PINE_DAWN)!!, color(Palette.PINE_MAIN)!!)
-            Role.WARNING -> pick(color(Palette.GOLD_DAWN)!!, color(Palette.GOLD_MAIN)!!)
-            Role.ERROR -> pick(color(Palette.LOVE_DAWN)!!, color(Palette.LOVE_MAIN)!!)
-            Role.INFO -> pick(color(Palette.FOAM_DAWN)!!, color(Palette.FOAM_MAIN)!!)
-            Role.ACCENT -> pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!)
-            Role.MUTED -> pick(color(Palette.MUTED_DAWN)!!, color(Palette.MUTED_MAIN)!!)
+            Role.OK -> pick(color(Palette.PINE_DAWN), color(Palette.PINE_MAIN))
+            Role.WARNING -> pick(color(Palette.GOLD_DAWN), color(Palette.GOLD_MAIN))
+            Role.ERROR -> pick(color(Palette.LOVE_DAWN), color(Palette.LOVE_MAIN))
+            Role.INFO -> pick(color(Palette.FOAM_DAWN), color(Palette.FOAM_MAIN))
+            Role.ACCENT -> pick(color(Palette.IRIS_DAWN), color(Palette.IRIS_MAIN))
+            Role.MUTED -> pick(color(Palette.MUTED_DAWN), color(Palette.MUTED_MAIN))
         }
         val style = newStyle().foreground(tone)
         return style.render(text)
@@ -281,8 +281,8 @@ class Tui(
             return
         }
         val bar = if (ui.colors) {
-            val pick = lightDark(darkOverride() ?: true)!!
-            newBar(withWidth(30)!!, withColors(pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!), pick(color(Palette.FOAM_DAWN)!!, color(Palette.FOAM_MAIN)!!))!!)
+            val pick = lightDark(darkOverride() ?: true)
+            newBar(withWidth(30), withColors(pick(color(Palette.IRIS_DAWN), color(Palette.IRIS_MAIN)), pick(color(Palette.FOAM_DAWN), color(Palette.FOAM_MAIN))))
         } else {
             null
         }
@@ -349,9 +349,9 @@ class SpinnerTheme(private val colors: Boolean, private val dark: Boolean?) : go
     override fun theme(isDark: Boolean): go.charm.land.huh.v2.spinner.Styles? {
         val s = go.charm.land.huh.v2.spinner.Styles()
         if (colors) {
-            val pick = lightDark(dark ?: isDark)!!
-            s.spinner = newStyle().foreground(pick(color(Palette.IRIS_DAWN)!!, color(Palette.IRIS_MAIN)!!))
-            s.title = newStyle().foreground(pick(color(Palette.TEXT_DAWN)!!, color(Palette.TEXT_MAIN)!!))
+            val pick = lightDark(dark ?: isDark)
+            s.spinner = newStyle().foreground(pick(color(Palette.IRIS_DAWN), color(Palette.IRIS_MAIN)))
+            s.title = newStyle().foreground(pick(color(Palette.TEXT_DAWN), color(Palette.TEXT_MAIN)))
         }
         return s
     }

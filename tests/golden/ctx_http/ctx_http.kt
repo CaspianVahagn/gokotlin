@@ -8,8 +8,8 @@ import kotlinx.coroutines.*
 
 // one request on the coroutine's context: the status line of the answer, or the error of the Go call
 suspend fun fetch(url: String): String {
-    val request = newRequestWithContext(goContext(), "GET", url, null)!!
-    val response = defaultClient!!.`do`(request)!!
+    val request = newRequestWithContext(goContext(), "GET", url, null)
+    val response = defaultClient!!.`do`(request)
     response.body!!.close()
     return response.status
 }
@@ -25,7 +25,7 @@ fun main() = runBlocking<Unit> {
     mux.handleFunc("/slow") { w, r ->
         entered.send(Unit)
         select {
-            onReceive(r.context()!!.done()!!) { ended.send("the client went away") }
+            onReceive(r.context().done()!!) { ended.send("the client went away") }
             onReceive(release) { ended.send("released") }
         }
     }

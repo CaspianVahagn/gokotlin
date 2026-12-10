@@ -172,8 +172,8 @@ class StubGeneratorTest {
         val text = one("p", funcs = fn("ReadFile", params = p("name", string), results = p("", slice(basic("byte"))) + "," + p("", error)))
         assertHas(
             text,
-            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, results = 1, returns = \"bytes\")\npublic external fun readFile(name: String): List<Byte>",
-            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, asResult = true, results = 1, returns = \"bytes\")\npublic external fun readFileResult(name: String): Result<List<Byte>>",
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, results = 1, returns = \"bytes\")\npublic external fun readFile(name: String): ByteArray",
+            "@gokotlin.GoName(name = \"ReadFile\", pkg = \"p\", error = true, asResult = true, results = 1, returns = \"bytes\")\npublic external fun readFileResult(name: String): Result<ByteArray>",
         )
     }
 
@@ -256,11 +256,11 @@ class StubGeneratorTest {
         val text = one("io", types = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error))))
         assertHas(
             text, "public external interface Writer {",
-            "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1, params = \"bytes\")\n    public fun write(p: List<Byte>): Int",
+            "@gokotlin.GoName(name = \"Write\", recv = \"interface\", error = true, results = 1, params = \"bytes\")\n    public fun write(p: ByteArray): Int",
         )
         // P-26: the twin is not a member (a Kotlin class implementing the interface would have to implement it) but an extension of the interface
         assertLacks(text, "    public fun writeResult")
-        assertHas(text, "public inline fun Writer.writeResult(p: List<Byte>): Result<Int> =")
+        assertHas(text, "public inline fun Writer.writeResult(p: ByteArray): Result<Int> =")
     }
 
     @Test fun `a type is a subtype of the interfaces it satisfies, its methods override`() {
@@ -268,14 +268,14 @@ class StubGeneratorTest {
         val buffer = struct("Buffer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int) + "," + p("err", error), ptrRecv = true) + "," + method("Len", results = p("", int)), impl = impl("io.Writer"))
         val text = one("io", types = "$buffer,$writer")
         val cls = text.substring(text.indexOf("public external class Buffer"))
-        assertHas(cls, "public external class Buffer : Writer {", "public override fun write(p: List<Byte>): Int", "public fun writeResult(p: List<Byte>): Result<Int>", "public fun len(): Int")
+        assertHas(cls, "public external class Buffer : Writer {", "public override fun write(p: ByteArray): Int", "public fun writeResult(p: ByteArray): Result<Int>", "public fun len(): Int")
         assertLacks(cls, "override fun len", "override fun writeResult")
     }
 
     @Test fun `an override takes the parameter names of the method it implements`() {
         val writer = iface("Writer", methods = method("Write", params = p("p", slice(basic("byte"))), results = p("n", int)))
         val buffer = struct("Buffer", methods = method("Write", params = p("buf", slice(basic("byte"))), results = p("n", int), ptrRecv = true), impl = impl("io.Writer"))
-        assertHas(one("io", types = "$buffer,$writer"), "public override fun write(p: List<Byte>): Int")
+        assertHas(one("io", types = "$buffer,$writer"), "public override fun write(p: ByteArray): Int")
     }
 
     @Test fun `an interface extends a smaller interface, two with the same methods do not extend each other`() {
@@ -375,8 +375,157 @@ class StubGeneratorTest {
         val cmd = named("Cmd", "tea")
         val alias = named("Alias", "tea")
         val text = one("tea", types = namedType("Cmd", func(results = p("", any))) + "," + """{"name":"Alias","kind":"alias","underlying":$cmd}""",
-            funcs = fn("Make", results = p("", alias)))
-        assertHas(text, "public typealias Alias = Cmd", "fun make(): Alias?")
+            funcs = fn("Pass", params = p("a", alias), results = p("", alias)))
+        assertHas(text, "public typealias Alias = Cmd", "fun pass(a: Alias?): Alias?")
+    }
+
+    // ------------------------------------------------------------ P-160: non-null results (GK-025, ADR-0048)
+
+    @Test fun `P-160 the value of a T-and-error result is non-null and checked, the fResult twin, a tuple and a function value stay nullable`() {
+        val conn = named("Conn", "net")
+        val file = ptr(named("File", "net"))
+        val text = one("net",
+            types = iface("Conn", methods = method("Close", results = p("", error))) + "," +
+                iface("Listener", methods = method("Accept", results = p("", conn) + "," + p("", error))) + "," +
+                struct("File", fields = field("Open", func(results = p("", file) + "," + p("", error)))) + "," +
+                struct("TCPListener", methods = method("Accept", results = p("", conn) + "," + p("", error), ptrRecv = true), impl = impl("net.Listener")),
+            funcs = listOf(
+                fn("Dial", p("network", string), p("", conn) + "," + p("", error)),
+                fn("Open", p("name", string), p("", file) + "," + p("", error)),
+                fn("ParseInt", p("s", string), p("", basic("int64")) + "," + p("", error)),
+                fn("Token", results = p("", any) + "," + p("", error)),
+                fn("Count", results = p("", ptr(int)) + "," + p("", error)),
+                fn("Fail", results = p("", error) + "," + p("", error)),
+                fn("Pipe", results = p("", file) + "," + p("", file) + "," + p("", error)),
+                fn("Lines", results = p("", slice(string)) + "," + p("", error)),
+                fn("Proxy", p("r", string), p("", file) + "," + p("", error), doc = "Proxy returns the proxy. A nil URL and nil error are returned if no proxy is defined."),
+                fn("Do", p("r", string), p("", file) + "," + p("", error), doc = "If the returned error is nil, the File will contain a non-nil Body. When err != nil, ignore it."),
+            ).joinToString(","),
+        )
+        assertHas(text,
+            "@gokotlin.GoName(name = \"Dial\", pkg = \"net\", error = true, results = 1, nonNull = \"0\")\npublic external fun dial(network: String): Conn\n",
+            "public external fun dialResult(network: String): Result<Conn?>",
+            "nonNull = \"0\")\npublic external fun open(name: String): File\n", "public external fun openResult(name: String): Result<File?>",
+            "error = true, results = 1)\npublic external fun parseInt(s: String): Long\n",
+            "public external fun token(): Any?\n", "public external fun count(): Int?\n", "public external fun fail(): GoError?\n",
+            "error = true, results = 2)\npublic external fun pipe(): Pair<File?, File?>\n",
+            "error = true, results = 1)\npublic external fun lines(): List<String>\n",
+            // an interface method and the method of a struct that implements it agree; the extension twin of the interface keeps the nullable value
+            "@gokotlin.GoName(name = \"Accept\", recv = \"interface\", error = true, results = 1, nonNull = \"0\")\n    public fun accept(): Conn\n",
+            "@gokotlin.GoName(name = \"Accept\", recv = \"pointer\", error = true, results = 1, nonNull = \"0\")\n    public override fun accept(): Conn\n",
+            "public fun acceptResult(): Result<Conn?>", "public inline fun Listener.acceptResult(): Result<Conn?> =",
+            "public var open: (() -> Pair<File?, GoError?>)?",
+            // the doc says the value can be nil without an error: nullable; what it says about the error or a non-nil value does not count
+            "public external fun proxy(r: String): File?\n", "nonNull = \"0\")\npublic external fun `do`(r: String): File\n",
+        )
+        assertLacks(text, "fun token(): Any\n", "fun count(): Int\n", "nonNull = \"0\")\npublic external fun parseInt", "nonNull = \"0\")\npublic external fun pipe")
+    }
+
+    @Test fun `P-160 bind-nonNull makes a function result, a method result and a package variable non-null, a symbol that cannot be listed warns`() {
+        val color = named("Color", "image/color")
+        val enc = ptr(named("Encoding", "encoding/base64"))
+        val ctx = named("Context", "net/http")
+        val warnings = ArrayList<String>()
+        val files = StubGenerator.generate(listOf(
+            pkg("image/color", types = iface("Color", methods = method("RGBA", results = p("", int)))),
+            pkg("charm.land/lipgloss/v2", funcs = fn("Color", p("s", string), p("", color)) + "," + fn("Width", p("s", string), p("", int))),
+            pkg("encoding/base64", types = struct("Encoding"), values = variable("StdEncoding", enc) + "," + variable("RawEncoding", enc) + "," + const("Pad", basic("int32"), "61")),
+            pkg("net/http", types = iface("Context", methods = method("Done", results = p("", int))) + "," +
+                struct("Request", methods = method("Context", results = p("", ctx), ptrRecv = true) + "," + method("Other", results = p("", ctx), ptrRecv = true)),
+                values = variable("Global", ctx)),
+        ).map { BindPackage.parse(it) }, listOf(
+            "charm.land/lipgloss/v2.Color", "encoding/base64.StdEncoding", "net/http.Request.Context",
+            "charm.land/lipgloss/v2.Width", "encoding/base64.Pad", "encoding/base64.Missing", "net/http.Context.Done", "nope/pkg.Thing", "net/http.Request.Missing",
+        )) { warnings += it }.associate { it.path to it.text }
+        assertHas(files.getValue("go/charm.land/lipgloss/v2.kt"),
+            "@gokotlin.GoName(name = \"Color\", pkg = \"charm.land/lipgloss/v2\", pkgName = \"v2\", results = 1, nonNull = \"0\")\npublic external fun color(s: String): go.image.color.Color\n")
+        assertHas(files.getValue("go/encoding/base64.kt"),
+            "@gokotlin.GoName(name = \"StdEncoding\", pkg = \"encoding/base64\", nonNull = \"0\")\npublic external var stdEncoding: Encoding\n",
+            "public external var rawEncoding: Encoding?\n")
+        assertHas(files.getValue("go/net/http.kt"),
+            "@gokotlin.GoName(name = \"Context\", recv = \"pointer\", results = 1, nonNull = \"0\")\n    public fun context(): Context\n", "public fun other(): Context?\n", "public external var global: Context?\n")
+        assertEquals(listOf(
+            "bind.nonNull: 'charm.land/lipgloss/v2.Width' has no result that can be nil (ignored)",
+            "bind.nonNull: 'encoding/base64.Pad' is a constant (ignored)",
+            "bind.nonNull: 'encoding/base64.Missing' is not a function or variable of encoding/base64 (ignored)",
+            "bind.nonNull: 'net/http.Context.Done' is a method of the interface Context: its implementations would have to be non-null too (list a function or a method of a struct) (ignored)",
+            "bind.nonNull: 'nope/pkg.Thing' names no bound Go package (a package that no source imports is not bound) (ignored)",
+            "bind.nonNull: 'net/http.Request.Missing' is not a method of net/http.Request (ignored)",
+        ), warnings)
+    }
+
+    @Test fun `P-160 the context constructors are non-null by default, without a warning when context is not bound`() {
+        val ctx = named("Context", "context")
+        val cancel = named("CancelFunc", "context")
+        val warnings = ArrayList<String>()
+        val text = StubGenerator.generate(listOf(BindPackage.parse(pkg("context",
+            types = iface("Context", methods = method("Done", results = p("", int))) + "," + namedType("CancelFunc", func()),
+            funcs = fn("Background", results = p("", ctx)) + "," + fn("WithCancel", p("parent", ctx), p("ctx", ctx) + "," + p("cancel", cancel)) + "," +
+                fn("Cause", p("c", ctx), p("", error)),
+        )))) { warnings += it }.single { it.path == "go/context.kt" }.text
+        assertHas(text,
+            "nonNull = \"0\")\npublic external fun background(): Context\n",
+            "results = 2, nonNull = \"0,1\")\npublic external fun withCancel(parent: Context?): Pair<Context, CancelFunc>\n",
+        )
+        assertEquals(emptyList<String>(), warnings)
+        assertTrue(StubGenerator.generate(listOf(BindPackage.parse(pkg("p", funcs = fn("A"))))) { warnings += it }.isNotEmpty())
+        assertEquals(emptyList<String>(), warnings, "a default of a package that is not bound is silent")
+    }
+
+    @Test fun `P-160 a function that makes a defined func type of its package is non-null unless it takes one or its doc says nil`() {
+        val option = named("Option", "progress")
+        val text = one("progress",
+            types = namedType("Option", func(p("m", ptr(named("Model", "progress"))))) + "," + struct("Model", fields = field("Opt", option), methods = method("Next", results = p("", option), ptrRecv = true)) + "," +
+                """{"name":"Same","kind":"alias","underlying":$option}""",
+            funcs = listOf(
+                fn("WithWidth", p("w", int), p("", option)),
+                fn("WithSame", results = p("", named("Same", "progress"))),
+                fn("Both", p("opts", slice(option)), p("", option), variadic = true),
+                fn("Wrap", p("f", func(p("o", option))), p("", option)),
+                fn("Maybe", p("s", string), p("", option), doc = "Maybe returns nil when s is empty."),
+                fn("Pair", results = p("", option) + "," + p("", option)),
+            ).joinToString(","),
+        )
+        assertHas(text,
+            "@gokotlin.GoName(name = \"WithWidth\", pkg = \"progress\", results = 1, nonNull = \"0\")\npublic external fun withWidth(w: Int): Option\n",
+            "nonNull = \"0\")\npublic external fun withSame(): Same\n",
+            "public external fun both(vararg opts: Option?): Option?\n", "public external fun wrap(f: (Option) -> Unit): Option?\n", "public external fun maybe(s: String): Option?\n",
+            "public external fun pair(): Pair<Option?, Option?>\n", "public var opt: Option?\n", "public fun next(): Option?\n",
+        )
+    }
+
+    // ------------------------------------------------------------ P-166: a Go []byte is a ByteArray (GK-036, ADR-0009 amendment)
+
+    @Test fun `P-166 a byte slice is a ByteArray in a parameter, a result, a field, a function value, a nested slice, an array, a twin and an iterator`() {
+        val bytes = slice(basic("byte"))
+        val text = one("p",
+            types = struct("Msg", fields = field("Body", bytes) + "," + field("Sum", """{"kind":"array","len":32,"elem":${basic("uint8")}}""") + "," +
+                field("Hook", func(p("b", bytes), p("", bytes)))) + "," +
+                iface("Writer", methods = method("Write", p("p", bytes), p("n", int) + "," + p("err", error))),
+            funcs = listOf(
+                fn("Marshal", p("v", any), p("", bytes) + "," + p("", error)),
+                fn("Unmarshal", p("data", bytes) + "," + p("v", any), p("", error)),
+                fn("Join", p("s", slice(bytes)) + "," + p("sep", bytes), p("", bytes)),
+                fn("AppendQuote", p("dst", bytes) + "," + p("s", string), p("", bytes)),
+                fn("ReplaceFunc", p("src", bytes) + "," + p("f", func(p("b", bytes), p("", bytes))), p("", bytes)),
+                fn("Lines", p("s", bytes), p("", named("Seq", "iter", bytes))),
+            ).joinToString(","),
+        )
+        assertHas(text,
+            "@gokotlin.GoName(name = \"Marshal\", pkg = \"p\", error = true, results = 1, returns = \"bytes\")\npublic external fun marshal(v: Any?): ByteArray\n",
+            "public external fun marshalResult(v: Any?): Result<ByteArray>",
+            "params = \"bytes,\")\npublic external fun unmarshal(data: ByteArray, v: Any?)\n",
+            "params = \"bytes2,bytes\", returns = \"bytes\")\npublic external fun join(s: List<ByteArray>, sep: ByteArray): ByteArray\n",
+            // P-68: the leading slice of an append-style function still takes `null` (Go's nil slice)
+            "public external fun appendQuote(dst: ByteArray?, s: String): ByteArray\n",
+            "params = \"bytes,fn:bytes>bytes\", returns = \"bytes\")\npublic external fun replaceFunc(src: ByteArray, f: (ByteArray) -> ByteArray): ByteArray\n",
+            "returns = \"seqbytes\")\npublic external fun lines(s: ByteArray): Sequence<ByteArray>\n",
+            "@gokotlin.GoName(name = \"Body\", returns = \"bytes\")\n    public var body: ByteArray\n",
+            "@gokotlin.GoName(name = \"Sum\", returns = \"bytes[32]\")\n    public var sum: ByteArray\n",
+            "public var hook: ((ByteArray) -> ByteArray)?\n",
+            "public fun write(p: ByteArray): Int\n", "public inline fun Writer.writeResult(p: ByteArray): Result<Int> =",
+        )
+        assertLacks(text, "List<Byte>", "MutableList<Byte>")
     }
 
     @Test fun `a named function type with methods, with an error result or with a struct parameter stays a class that can be called`() {
@@ -467,13 +616,13 @@ class StubGeneratorTest {
         assertHas(text, "fun after(): RecvChan<Int>\n", "fun done(): RecvChan<Unit>?\n")
     }
 
-    @Test fun `a byte array and an array of a primitive are Lists that are copied, another array stays an Array (P-47)`() {
+    @Test fun `a byte array is a ByteArray and an array of a primitive a List, both copied, another array stays an Array (P-47, P-166)`() {
         fun array(len: Int, elem: String) = """{"kind":"array","len":$len,"elem":$elem}"""
         val text = one(
             "p",
             funcs = fn("F", params = p("a", array(16, basic("byte"))) + "," + p("b", array(4, basic("int64"))) + "," + p("c", array(2, basic("uint32"))), results = p("", array(32, basic("byte")))),
         )
-        assertHas(text, "fun f(a: List<Byte>, b: List<Long>, c: Array<UInt>): List<Byte>")
+        assertHas(text, "fun f(a: ByteArray, b: List<Long>, c: Array<UInt>): ByteArray")
         assertHas(text, "params = \"bytes[16],arr[4],!\", returns = \"bytes[32]\"")
     }
 
@@ -488,9 +637,9 @@ class StubGeneratorTest {
         assertHas(text, "@gokotlin.GoName(name = \"F\", pkg = \"p\", params = \",,int32,,,,\")")
     }
 
-    @Test fun `a uint32 and a uintptr are converted at the call, a byte slice stays a List of Byte`() {
+    @Test fun `a uint32 and a uintptr are converted at the call, a byte slice is a ByteArray (P-166)`() {
         val text = one("p", funcs = fn("G", params = p("a", basic("uint32")) + "," + p("b", basic("uintptr")) + "," + p("c", basic("byte")) + "," + p("d", slice(basic("uint8"))) + "," + p("e", slice(basic("uint16"))), results = p("", basic("uint32"))))
-        assertHas(text, "fun g(a: UInt, b: ULong, c: UByte, d: List<Byte>, e: List<UShort>): UInt")
+        assertHas(text, "fun g(a: UInt, b: ULong, c: UByte, d: ByteArray, e: List<UShort>): UInt")
         assertHas(text, "params = \"uint32,uintptr,,bytes,\", returns = \"uint32\"")
     }
 
@@ -573,7 +722,7 @@ class StubGeneratorTest {
             "p", types = iface("Reader", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error))) + "," +
                 iface("ReadCloser", methods = method("Read", params = p("b", slice(basic("uint8"))), results = p("", int) + "," + p("", error)) + "," + method("Close", results = p("", error)), impl = impl("p.Reader")),
         )
-        assertHas(text, "public inline fun Reader.readResult(b: List<Byte>): Result<Int> =", "kotlin.Result.success(this.read(b))", "public inline fun ReadCloser.closeResult(): Result<Unit> =")
+        assertHas(text, "public inline fun Reader.readResult(b: ByteArray): Result<Int> =", "kotlin.Result.success(this.read(b))", "public inline fun ReadCloser.closeResult(): Result<Unit> =")
         assertLacks(text, "ReadCloser.readResult")
     }
 

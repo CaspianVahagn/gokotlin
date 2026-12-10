@@ -13,7 +13,7 @@ fun main() {
     }
     println(client.checkRedirect != null)
     val policy = client.checkRedirect!!
-    val req = newRequest("GET", "http://example.invalid/next", null)!!
+    val req = newRequest("GET", "http://example.invalid/next", null)
     println(policy(req, emptyList()) == null)
     val stop = policy(req, listOf(req))
     println(stop == errUseLastResponse)

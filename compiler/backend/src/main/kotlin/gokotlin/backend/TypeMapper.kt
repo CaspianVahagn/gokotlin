@@ -70,7 +70,7 @@ object TypeMapper {
     fun isNoResult(type: IrType): Boolean = isUnit(type) || isNothing(type)
 
     /** Null when [type] has no Go mapping yet; the caller reports "unsupported: type ...". */
-    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
+    fun map(type: IrType): GoType? = goEmptyInterface(type) ?: fqName(type)?.let(::mapFq) ?: FuncTypes.map(type, ::map) ?: arrayType(type) ?: nullableArrayType(type) ?: collectionType(type) ?: nullableCollectionType(type) ?: exceptionType(type) ?: lazyType(type) ?: deferredType(type) ?: jobType(type) ?: pointerType(type) ?: chanType(type) ?: channelHelperType(type) ?: flowType(type) ?: iteratorType(type) ?: iterableType(type) ?: sequenceType(type) ?: closeableType(type) ?: comparatorType(type) ?: tupleType(type) ?: resultType(type) ?: entryType(type) ?: indexedValueType(type) ?: rtEnumType(type) ?: classType(type) ?: goClassType(type) ?: boxedType(type) ?: anyType(type) ?: typeParameterType(type)
 
     /**
      * P-105 (Q447): a named empty interface of a stub (`type Event any`) is `Any?` in Kotlin and keeps its Go type where the type annotation `@GoNamedType` survives: a func type
@@ -664,7 +664,7 @@ object TypeMapper {
     }
 
     /** True when a value of [type] can be `null` in Go as `nil`: a class reference or an interface value (nullable or not). */
-    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type)
+    fun isNilable(type: IrType): Boolean = (type.isMarkedNullable() && FuncTypes.isFunctionType(type)) || isException(type) || isChan(type) || isTuple(type) || isIterator(type) || isIterable(type) || isSequence(type) || isResult(type) || closeableType(type) != null || isComparator(type) || (classType(type) ?: goClassType(type)).let { it is GoType.Pointer || (it is GoType.Named && (isInterface(type) || isErased(type))) } || isBoxed(type) || isAny(type) || isComparable(type) || isNullableCollection(type) || isNullableArray(type)
 
     /** True when [type] is a Go interface of a user interface or open class (an assignment of a nullable class reference to it needs a nil check, S3-05). */
     fun isInterface(type: IrType): Boolean = isException(type) || isIterable(type) || hasErasedInterface(type) || userClass(type)?.let { it.kind == ClassKind.INTERFACE || isOpenClass(it) } == true && classType(type) != null || goClass(type)?.let { GoStub.isInterface(it) } == true
@@ -849,6 +849,14 @@ object TypeMapper {
         }
         return "$what type ${describe(key)}: $why; $alternatives"
     }
+
+    /**
+     * P-166: `ByteArray?` (a `Result<ByteArray>.getOrNull()`, the nullable `[]byte` of an append-style Go function) and the other nullable arrays are the Go slice of the
+     * array, `nil` being `null`, as a nullable collection (ADR-0019): every array the program makes is non-nil (`make`, a literal, `slices.Clone` of a non-nil slice).
+     */
+    fun isNullableArray(type: IrType): Boolean = type is IrSimpleType && type.isMarkedNullable() && arrayType(type.makeNotNull()) != null
+
+    private fun nullableArrayType(type: IrType): GoType? = if (type is IrSimpleType && type.isMarkedNullable()) arrayType(type.makeNotNull()) else null
 
     /** Arrays are Go slices (S1-06): `Array<T>` is `[]T` (`out T` of a `vararg` too), `IntArray` is `[]int`. */
     private fun arrayType(type: IrType): GoType? {

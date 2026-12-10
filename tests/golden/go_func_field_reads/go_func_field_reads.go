@@ -49,7 +49,7 @@ func main() {
 		}
 //line go_func_field_reads.kt:15:25
 	}(client.CheckRedirect))
-	req := rt.NotNil(rt.Must(http.NewRequest("GET", "http://example.invalid/next", nil)))
+	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.invalid/next", nil)), "http.NewRequest")
 	fmt.Println(policy(req, []*http.Request{}) == nil)
 	stop := policy(req, []*http.Request{req})
 	fmt.Println(rt.Equals(stop, rt.WrapError(http.ErrUseLastResponse)))

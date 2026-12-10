@@ -70,7 +70,7 @@ func Configured() *http.Server {
 	srv.ErrorLog = log.New(io.Discard, "http: ", 0)
 	srv.BaseContext = func(_ net.Listener) context.Context {
 //line http_dsl_server.kt:29:38
-		return context.Background()
+		return rt.NonNil(context.Background(), "context.Background")
 	}
 //line http_dsl_server.kt:30:5
 	srv.ConnContext = func(ctx context.Context, _ net.Conn) context.Context {

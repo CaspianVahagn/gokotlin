@@ -4,7 +4,7 @@
 |---|---|
 | Stage / WP | P-145 follow-up, found while doing P-159 (2026-12-10) |
 | Depends on | — |
-| Route | drone |
+| Route | major (owner 2026-12-10: compiler / runtime work goes to the major) |
 | Spec | ADR-0045; `docs/dialect.md` "Dependencies on other gokotlin projects" boundary rules; `compiler/backend/src/main/kotlin/gokotlin/backend/TestBoundary.kt` (P-159, covers both cases for its own check) |
 
 ## Goal

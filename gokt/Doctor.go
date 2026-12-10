@@ -41,7 +41,7 @@ func Capture(name string, args []string) *string {
 		out = _t2
 	}
 //line src/main/kotlin/Doctor.kt:12:5
-	return rt.Ptr(strutil.Trim(rt.DecodeToString(slices.Clone(out))))
+	return rt.Ptr(strutil.Trim(rt.DecodeToString(out)))
 }
 
 //line src/main/kotlin/Doctor.kt:16:1

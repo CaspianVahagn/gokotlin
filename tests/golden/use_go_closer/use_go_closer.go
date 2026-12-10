@@ -16,7 +16,7 @@ import (
 func main() {
 //line use_go_closer.kt:7:1
 	defer rt.Uncaught()
-	f := rt.NotNil(rt.Must(os.CreateTemp("", "gokt-use")))
+	f := rt.NonNil(rt.Must(os.CreateTemp("", "gokt-use")), "os.CreateTemp")
 	name := f.Name()
 	var _t1 int
 //line use_go_closer.kt:10:15
@@ -296,7 +296,7 @@ func main() {
 //line use_go_closer.kt:31:16
 			}()
 //line use_go_closer.kt:31:16
-			_t2 = rt.Must(rc.Read(rt.Bytes([]int8{})))
+			_t2 = rt.Must(rc.Read(rt.Bytes(make([]int8, 0))))
 //line use_go_closer.kt:31:16
 		}()
 //line use_go_closer.kt:31:16

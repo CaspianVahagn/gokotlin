@@ -4,7 +4,7 @@
 |---|---|
 | Stage / WP | stdlib ext / diagnostics, genki findings 2026-12-10 |
 | Depends on | P-160 (`background()` result nullability) |
-| Route | scout |
+| Route | major (owner 2026-12-10: compiler / runtime work goes to the major) |
 | Spec | `/home/caspian/development/gokotlin/genki/docs/gokotlin-findings.md` "GK-021 / GK-030"; `stdlib/ext/concurrent/Concurrent.kt`, `stdlib/ext/http/Http.kt` |
 
 ## Goal

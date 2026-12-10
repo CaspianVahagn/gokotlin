@@ -11,7 +11,7 @@ import go.image.color.Color
  * across the two Go modules is not worth it (P-109). Change the colours there first.
  */
 class Palette(val dark: Boolean) {
-    private fun pick(dawn: String, main: String): Color = lightDark(dark)!!(color(dawn)!!, color(main)!!)
+    private fun pick(dawn: String, main: String): Color = lightDark(dark)(color(dawn)!!, color(main)!!)
 
     val text = pick("#575279", "#e0def4")
     val subtle = pick("#797593", "#908caa")

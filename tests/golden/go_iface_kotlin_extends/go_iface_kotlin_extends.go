@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -36,7 +35,7 @@ func (c *Console) Name() string {
 
 //line go_iface_kotlin_extends.kt:13:14
 func (c *Console) write(p []int8) int {
-	rt.Must(c.out.WriteString(c.Name() + ": " + rt.DecodeToString(slices.Clone(p))))
+	rt.Must(c.out.WriteString(c.Name() + ": " + rt.DecodeToString(p)))
 	return len(p)
 }
 

@@ -9,8 +9,8 @@ import gokotlin.concurrent.*
 
 /** One request on ctx: a cancelled context makes the Go call return at once, with the error of the context thrown as a GoError. */
 fun fetch(ctx: Context, url: String): String {
-    val request = newRequestWithContext(ctx, "GET", url, null)!!
-    val response = defaultClient!!.`do`(request)!!
+    val request = newRequestWithContext(ctx, "GET", url, null)
+    val response = defaultClient!!.`do`(request)
     defer { response.body!!.close() }
     check(response.statusCode == 200) { "shard answered ${response.statusCode}" }
     return response.header.get("X-Shard")
@@ -36,7 +36,7 @@ fun report(): String {
     // the slow shard holds the request until the client goes away
     mux.handleFunc("/slow") { _, r ->
         entered.send(Unit)
-        r.context()!!.done()!!.receive()
+        r.context().done()!!.receive()
         ended.send("the client went away")
     }
     val server = newServer(mux)

@@ -9,12 +9,12 @@ import go.os.exec.command
 
 // P-65: a Kotlin list is assigned to a Go slice field, a lambda to a Go function field whose signature has a slice or an `error`
 fun main() {
-    val cmd = command("sh", "-c", "echo \"\$GOKT_A \$GOKT_B\"")!!
+    val cmd = command("sh", "-c", "echo \"\$GOKT_A \$GOKT_B\"")
     val extra = mutableListOf("GOKT_A=one")
     extra.add("GOKT_B=two")
     cmd.env = extra
     println(cmd.env.size)
-    println(cmd.output().toByteArray().decodeToString().trim())
+    println(cmd.output().decodeToString().trim())
 
     val cmd2 = command("true")!!
     cmd2.args = mutableListOf("echo", "args field")
@@ -34,11 +34,11 @@ fun main() {
             println("redirect to " + req.url!!.path)
             errUseLastResponse
         }
-        val response = client.get(server.url + "/a")!!
+        val response = client.get(server.url + "/a")
         println(response.status + " " + seen)
         response.body!!.close()
         client.checkRedirect = null
-        val followed = client.get(server.url + "/a")!!
+        val followed = client.get(server.url + "/a")
         println(followed.status)
         followed.body!!.close()
     } finally {

@@ -7,9 +7,9 @@ import go.strings.*
 class Upper(private val out: Builder) : Writer {
     var calls = 0
 
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         calls++
-        out.writeString(p.toByteArray().decodeToString().uppercase())
+        out.writeString(p.decodeToString().uppercase())
         return p.size
     }
 }
@@ -23,6 +23,6 @@ fun main() {
     println(w.calls > 0)
 
     // the Kotlin member is still a Kotlin member
-    println(w.write("abc".encodeToByteArray().asList()))
+    println(w.write("abc".encodeToByteArray()))
     println(out.len())
 }

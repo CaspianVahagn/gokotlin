@@ -7,7 +7,7 @@ import go.io.writeString
 class Failing(private val limit: Int) : Writer, Closer {
     var written = 0
 
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         if (written + p.size > limit) throw IllegalStateException("disk full after $written")
         written += p.size
         return p.size

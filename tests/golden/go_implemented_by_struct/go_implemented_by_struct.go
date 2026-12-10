@@ -12,20 +12,20 @@ import (
 
 //line go_implemented_by_struct.kt:6:1
 func Describe(f http.File) int64 {
-//line go_implemented_by_struct.kt:6:48
-	return rt.NotNil(rt.Must(f.Stat())).Size()
+//line go_implemented_by_struct.kt:6:46
+	return rt.NonNil(rt.Must(f.Stat()), "http.File.Stat").Size()
 }
 
 //line go_implemented_by_struct.kt:8:1
 func main() {
 //line go_implemented_by_struct.kt:8:1
 	defer rt.Uncaught()
-	file := rt.NotNil(rt.Must(os.CreateTemp("", "gokt")))
+	file := rt.NonNil(rt.Must(os.CreateTemp("", "gokt")), "os.CreateTemp")
 	rt.Must(file.WriteString("hello"))
 	rt.Must(file.Seek(0, 0))
 	fmt.Println(Describe(file))
 	var asHttp http.File = file
-	fmt.Println(rt.NotNil(rt.Must(asHttp.Stat())).Size())
+	fmt.Println(rt.NonNil(rt.Must(asHttp.Stat()), "http.File.Stat").Size())
 	rt.Check(asHttp.Close())
 	rt.Check(os.Remove(file.Name()))
 }

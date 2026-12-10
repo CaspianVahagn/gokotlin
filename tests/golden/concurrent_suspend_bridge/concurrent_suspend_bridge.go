@@ -50,8 +50,8 @@ func UserName(ctx context.Context, id int) string {
 
 //line concurrent_suspend_bridge.kt:21:9
 func SlowFetch(ctx context.Context, url string) string {
-	request := rt.NotNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)))
-	response := rt.NotNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)))
+	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
+	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
 //line concurrent_suspend_bridge.kt:24:29
 		rt.Check(rt.NotNil(response.Body).Close())
@@ -74,7 +74,7 @@ func main() {
 	mux := rt.NotNil(http.NewServeMux())
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
-		<-rt.NotNil(rt.NotNil(r.Context()).Done())
+		<-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done())
 	})
 	server := rt.NotNil(httptest.NewServer(mux))
 	defer func() {

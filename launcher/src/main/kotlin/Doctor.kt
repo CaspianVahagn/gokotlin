@@ -9,7 +9,7 @@ import gokotlin.tui.Tui
 fun capture(name: String, args: List<String>): String? {
     val cmd = command(name, *args.toTypedArray())
     val out = cmd.outputResult().getOrNull() ?: return null
-    return out.toByteArray().decodeToString().trim()
+    return out.decodeToString().trim()
 }
 
 /** The minor version of a Go version string `go1.27.2` (27); 0 when it cannot be read. */

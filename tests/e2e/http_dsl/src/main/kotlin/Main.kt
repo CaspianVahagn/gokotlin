@@ -181,7 +181,7 @@ fun newServer(): Server = server {
         }
 
         post("/reset") { w, r ->
-            var raw: List<Byte> = emptyList()
+            var raw = ByteArray(0)
             var readOk = true
             try {
                 raw = readAll(r.body)

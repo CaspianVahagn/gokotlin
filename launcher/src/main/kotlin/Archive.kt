@@ -29,7 +29,7 @@ private fun entryPath(root: String, name: String): String {
 
 private fun writeEntry(target: String, src: go.io.Reader, mode: go.io.fs.FileMode) {
     ensureDir(parentOf(target))
-    val out = openFile(target, O_WRONLY or O_CREATE or O_TRUNC, mode)!!
+    val out = openFile(target, O_WRONLY or O_CREATE or O_TRUNC, mode)
     try {
         copy(out, src)
     } finally {
@@ -40,9 +40,9 @@ private fun writeEntry(target: String, src: go.io.Reader, mode: go.io.fs.FileMod
 
 /** Extracts the `.tar.gz` [archive] into [root] (entries below directories that do not exist yet are created); a symlink must stay inside [root]. */
 fun extractTarGz(archive: String, root: String) {
-    val f = open(archive)!!
+    val f = open(archive)
     try {
-        val gz = go.compress.gzip.newReader(f)!!
+        val gz = go.compress.gzip.newReader(f)
         val tr = go.archive.tar.newReader(gz)
         while (true) {
             val h = try {
@@ -50,7 +50,7 @@ fun extractTarGz(archive: String, root: String) {
             } catch (e: GoError) {
                 if (`is`(e, eof)) break
                 throw GoktException("the archive $archive is damaged: ${e.message}")
-            }!!
+            }
             val target = entryPath(root, h.name)
             val kind = h.typeflag.toInt()
             if (kind == TypeDir) {
@@ -72,7 +72,7 @@ fun extractTarGz(archive: String, root: String) {
 
 /** Extracts the `.zip` [archive] into [root] (the JDK of Windows). */
 fun extractZip(archive: String, root: String) {
-    val z = openReader(archive)!!
+    val z = openReader(archive)
     try {
         for (entry in z.file) {
             val zf = entry
@@ -80,7 +80,7 @@ fun extractZip(archive: String, root: String) {
             if (zf.fileInfo()!!.isDir()) {
                 ensureDir(target)
             } else {
-                val rc = zf.open()!!
+                val rc = zf.open()
                 try {
                     writeEntry(target, rc, zf.mode())
                 } finally {

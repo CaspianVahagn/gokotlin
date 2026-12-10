@@ -7,17 +7,17 @@ import go.strings.*
 open class Sink(protected val out: Builder) : Writer {
     var calls = 0
 
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         calls++
-        out.writeString(p.toByteArray().decodeToString())
+        out.writeString(p.decodeToString())
         return p.size
     }
 }
 
 class Upper(out: Builder) : Sink(out) {
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         out.writeString("[upper] ")
-        return super.write(p.toByteArray().decodeToString().uppercase().encodeToByteArray().asList())
+        return super.write(p.decodeToString().uppercase().encodeToByteArray())
     }
 }
 

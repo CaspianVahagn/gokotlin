@@ -9,7 +9,7 @@ const val CREATE_TODOS = "CREATE TABLE IF NOT EXISTS todos (id INTEGER PRIMARY K
 
 /** Opens the database; the `sqlite` driver registers itself in the init of modernc.org/sqlite (imported above). */
 fun openDb(path: String): DB {
-    val db = open("sqlite", path)!!
+    val db = open("sqlite", path)
     db.setMaxOpenConns(1)   // an in-memory database lives in one connection
     return db
 }

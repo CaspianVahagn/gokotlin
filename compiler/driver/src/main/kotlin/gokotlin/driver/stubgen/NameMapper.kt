@@ -13,7 +13,7 @@ object NameMapper {
 
     private val BUILTIN_TYPES = setOf(
         "Int", "Long", "Short", "Byte", "UInt", "ULong", "UShort", "UByte", "Float", "Double", "Boolean", "Char", "String", "Any", "Unit", "Nothing",
-        "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "Comparable", "GoError",
+        "Pair", "Triple", "List", "Map", "Set", "Result", "Array", "ByteArray", "Comparable", "GoError",
     )
 
     /** A type parameter of a stub (P-26, Q404): a Go name that is a Kotlin type (`Int` of `rand.N[Int intType]`) would hide it in the signature, so it gets a trailing `_`. */

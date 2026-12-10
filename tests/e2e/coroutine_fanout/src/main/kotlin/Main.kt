@@ -8,8 +8,8 @@ import kotlinx.coroutines.*
 
 /** One request on the coroutine's context (ADR-0029 section 4): cancelling the coroutine cancels the request. */
 suspend fun fetch(url: String): String {
-    val request = newRequestWithContext(goContext(), "GET", url, null)!!
-    val response = defaultClient!!.`do`(request)!!
+    val request = newRequestWithContext(goContext(), "GET", url, null)
+    val response = defaultClient!!.`do`(request)
     try {
         check(response.statusCode == 200) { "$url answered ${response.status}" }
         return response.header.get("X-Shard")
@@ -38,7 +38,7 @@ fun report(): String = runBlocking {
     // the slow shard holds the request until the client goes away
     mux.handleFunc("/slow") { _, r ->
         entered.send(Unit)
-        r.context()!!.done()!!.receive()
+        r.context().done()!!.receive()
         ended.send("the client went away")
     }
     val server = newServer(mux)

@@ -39,6 +39,8 @@ class GoStub(
     val typeParams: List<String> = emptyList(),
     /** The package clause name of [pkg] when it is not what the import path suggests (`tea` for `charm.land/bubbletea/v2`, P-103); empty otherwise. */
     val pkgName: String = "",
+    /** P-160 (ADR-0048): the value results (0-based) that the stub declares non-null although Go may return `nil` there: the call checks them (`rt.NonNil`). */
+    val nonNull: List<Int> = emptyList(),
 ) {
     /** A defined Go type that a stub names (`@GoNamedType`): import path, name, package clause name (empty when the path suggests it). */
     class NamedType(val pkg: String, val name: String, val pkgName: String)
@@ -71,6 +73,7 @@ class GoStub(
             fun list(name: String) = str(name).let { if (it.isEmpty()) emptyList() else it.split(',') }
             return GoStub(
                 str("name"), str("pkg"), str("recv"), arg("error") == true, arg("asResult") == true, (arg("results") as? Int) ?: 0, str("via"), list("params"), list("returns"), list("typeParams"), str("pkgName"),
+                list("nonNull").mapNotNull { it.trim().toIntOrNull() },
             )
         }
 

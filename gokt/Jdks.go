@@ -117,7 +117,7 @@ func CaptureAll(name string, args []string) *string {
 		out = _t2
 	}
 //line src/main/kotlin/Jdks.kt:38:5
-	return rt.Ptr(strutil.Trim(rt.DecodeToString(slices.Clone(out))))
+	return rt.Ptr(strutil.Trim(rt.DecodeToString(out)))
 }
 
 //line src/main/kotlin/Jdks.kt:42:1

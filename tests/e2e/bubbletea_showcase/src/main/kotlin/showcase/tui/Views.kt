@@ -13,7 +13,7 @@ import go.charm.land.bubbles.v2.spinner.Model as Spin
 
 /** A Bubbles spinner: [start] returns the first tick, [update] must be given every message (it ignores the foreign ones). */
 class SpinnerView(p: Palette) {
-    private var m: Spin = go.charm.land.bubbles.v2.spinner.new(withSpinner(dot)!!, withStyle(style { fg(p.info) })!!)
+    private var m: Spin = go.charm.land.bubbles.v2.spinner.new(withSpinner(dot), withStyle(style { fg(p.info) }))
 
     fun start(): Cmd = { m.tick() }
 
@@ -28,7 +28,7 @@ class SpinnerView(p: Palette) {
 
 /** A Bubbles progress bar with an animated (spring) percentage: [setPercent] returns the command that drives the animation. */
 class ProgressView(p: Palette, width: Int) {
-    private var m: Bar = go.charm.land.bubbles.v2.progress.new(withColors(p.accent, p.info)!!, withWidth(width)!!)
+    private var m: Bar = go.charm.land.bubbles.v2.progress.new(withColors(p.accent, p.info), withWidth(width))
 
     fun setPercent(percent: Double): Cmd = m.setPercent(percent)!!
 

@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -43,13 +42,13 @@ var InitFiles = &_embed_InitFiles
 
 //line src/main/kotlin/Init.kt:36:9
 func resource(path string) []int8 {
-//line src/main/kotlin/Init.kt:36:82
+//line src/main/kotlin/Init.kt:36:81
 	return rt.Int8s(rt.Must(InitFiles.ReadFile("init/" + path)))
 }
 
 //line src/main/kotlin/Init.kt:38:9
 func template(name string, vars []*rt.Pair[string, string]) string {
-	text := rt.DecodeToString(slices.Clone(resource("templates/" + name)))
+	text := rt.DecodeToString(resource("templates/" + name))
 	for _, _t1 := range vars {
 //line src/main/kotlin/Init.kt:40:11
 		k := _t1.First
@@ -508,7 +507,7 @@ loop:
 			rt.Check(os.WriteFile(file, rt.Bytes(bytes_), fs.FileMode(493)))
 			rt.Check(os.Chmod(file, fs.FileMode(493)))
 		} else {
-			out := rt.NotNil(rt.Must(os.Create(file)))
+			out := rt.NonNil(rt.Must(os.Create(file)), "os.Create")
 			func() {
 //line src/main/kotlin/Init.kt:172:13
 				defer func() {

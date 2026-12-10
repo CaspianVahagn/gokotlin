@@ -4,7 +4,6 @@ package sinks
 
 import (
 	"io"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -88,7 +87,7 @@ func (s *SinkBase) SetCalls(v int) {
 //line Sinks.kt:10:14
 func (s *SinkBase) write(p []int8) int {
 	s.calls_++
-	rt.Must(s.out_.WriteString(rt.DecodeToString(slices.Clone(p))))
+	rt.Must(s.out_.WriteString(rt.DecodeToString(p)))
 	return len(p)
 }
 

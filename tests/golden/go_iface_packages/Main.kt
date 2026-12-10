@@ -9,11 +9,11 @@ fun main() {
     val out = Builder()
     val sink = Tagged(out, 7)
     // from another package: the Go method `Write`, not the unexported member
-    val n = sink.write("direct\n".encodeToByteArray().asList())
+    val n = sink.write("direct\n".encodeToByteArray())
     println(n)
     fprintf(sink, "via Go %s\n", "fmt")
     print(out.string())
     println(sink.describe())
     val plain: Sink = Sink(Builder())
-    println(plain.write("x".encodeToByteArray().asList()))
+    println(plain.write("x".encodeToByteArray()))
 }

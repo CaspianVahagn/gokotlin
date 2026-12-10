@@ -377,28 +377,28 @@ func (t *Tui) Paint(role Role, text string) string {
 		_t2 = *_t1
 	}
 //line src/main/kotlin/tui/Tui.kt:152:9
-	pick := rt.NotNil(lipgloss.LightDark(_t2))
+	pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
 	var _t3 color.Color
 //line src/main/kotlin/tui/Tui.kt:153:20
 	switch role {
 	case RoleOk:
 //line src/main/kotlin/tui/Tui.kt:154:24
-		_t3 = pick(rt.NotNil(lipgloss.Color("#286983")), rt.NotNil(lipgloss.Color("#31748f")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#286983"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#31748f"), "lipgloss.Color"))
 	case RoleWarning:
 //line src/main/kotlin/tui/Tui.kt:155:29
-		_t3 = pick(rt.NotNil(lipgloss.Color("#ea9d34")), rt.NotNil(lipgloss.Color("#f6c177")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#ea9d34"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#f6c177"), "lipgloss.Color"))
 	case RoleError:
 //line src/main/kotlin/tui/Tui.kt:156:27
-		_t3 = pick(rt.NotNil(lipgloss.Color("#b4637a")), rt.NotNil(lipgloss.Color("#eb6f92")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#b4637a"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#eb6f92"), "lipgloss.Color"))
 	case RoleInfo:
 //line src/main/kotlin/tui/Tui.kt:157:26
-		_t3 = pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))
 	case RoleAccent:
 //line src/main/kotlin/tui/Tui.kt:158:28
-		_t3 = pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color"))
 	default:
 //line src/main/kotlin/tui/Tui.kt:159:27
-		_t3 = pick(rt.NotNil(lipgloss.Color("#9893a5")), rt.NotNil(lipgloss.Color("#6e6a86")))
+		_t3 = pick(rt.NonNil(lipgloss.Color("#9893a5"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#6e6a86"), "lipgloss.Color"))
 	}
 //line src/main/kotlin/tui/Tui.kt:153:9
 	tone := _t3
@@ -650,8 +650,8 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 			_t2 = *_t1
 		}
 //line src/main/kotlin/tui/Tui.kt:284:13
-		pick := rt.NotNil(lipgloss.LightDark(_t2))
-		bar = rt.Ptr(progress.New(rt.NotNil(progress.WithWidth(30)), rt.NotNil(progress.WithColors(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))), pick(rt.NotNil(lipgloss.Color("#56949f")), rt.NotNil(lipgloss.Color("#9ccfd8")))))))
+		pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
+		bar = rt.Ptr(progress.New(rt.NonNil(progress.WithWidth(30), "progress.WithWidth"), rt.NonNil(progress.WithColors(pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color")), pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))), "progress.WithColors")))
 	} else {
 		bar = nil
 	}
@@ -795,9 +795,9 @@ func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 			_t2 = *_t1
 		}
 //line src/main/kotlin/tui/Tui.kt:352:13
-		pick := rt.NotNil(lipgloss.LightDark(_t2))
-		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#907aa9")), rt.NotNil(lipgloss.Color("#c4a7e7"))))
-		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NotNil(lipgloss.Color("#575279")), rt.NotNil(lipgloss.Color("#e0def4"))))
+		pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
+		s_.Spinner = lipgloss.NewStyle().Foreground(pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color")))
+		s_.Title = lipgloss.NewStyle().Foreground(pick(rt.NonNil(lipgloss.Color("#575279"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#e0def4"), "lipgloss.Color")))
 	}
 	return s_
 }

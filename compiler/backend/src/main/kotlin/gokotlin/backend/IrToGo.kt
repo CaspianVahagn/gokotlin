@@ -913,6 +913,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val p = pos(tmp)
             out += Assign(lhs.map { Ident(it, p) }, ":=", listOf(multi.call), p)
             errorName?.let { out += goCalls.check(it, tmp) }
+            goCalls.checkNonNull(multi, lhs, tmp)?.let { out += it }
             for (v in components) if (v.symbol !in reads) local(v, v)?.let { out += Assign(listOf(Ident("_")), "=", listOf(Ident(it)), pos(v)) }
         }
 
@@ -1012,6 +1013,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * as an expression statement (Q195): dropped when evaluating it can neither have an effect nor panic, else `_ = expr`.
          */
         private fun discarded(e: GoExpr, p: SourcePos?): GoStmt? {
+            // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
+            if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
             if (isCall || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
             if (pure(e)) { dropped = true; return null }
@@ -3030,8 +3033,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (TypeMapper.isTypeParam(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             // a collection prints `[a, b]` / `{k=v}` (P-10, Q169): the run-time function reads the slice or map
             if (TypeMapper.isCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(e) ?: return false), pos = pos(e))); return true }
-            // a nullable collection prints `null` for a nil slice or map (ADR-0019)
-            if (TypeMapper.isNullableCollection(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
+            // a nullable collection prints `null` for a nil slice or map (ADR-0019), so does a nullable array (P-166)
+            if (TypeMapper.isNullableCollection(e.type) || TypeMapper.isNullableArray(e.type)) { out += Templates.Part.Dynamic(Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(e) ?: return false), pos = pos(e))); return true }
             if (e.type.isMarkedNullable() || fq == null) { unsupported(e, "nullable value ${TypeMapper.describe(e.type)} in a string template (a nullable reference needs toString, S3-12)"); return false }
             val g = expr(e) ?: return false
             // an enum prints its entry name (`Color.RED` -> "RED"): the String() method
@@ -3110,7 +3113,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun argFor(a: IrExpression, param: IrType?): GoExpr? {
             // `fmt` prints a slice as `[1 2]`, Kotlin as `[1, 2]`: the run-time function prints a collection as Kotlin does (P-10, Q169)
             if (TypeMapper.isCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToString"), listOf(wholeRead(a) ?: return null), pos = pos(a))
-            if (TypeMapper.isNullableCollection(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(a) ?: return null), pos = pos(a))
+            if (TypeMapper.isNullableCollection(a.type) || TypeMapper.isNullableArray(a.type)) return Call(Selector(Ident(imports.use(Templates.RT)), "ToStringNull"), listOf(expr(a) ?: return null), pos = pos(a))
             if (TypeMapper.fqName(a.type)?.startsWith("kotlin.collections.") == true) { unsupported(a, "${TypeMapper.describe(a.type)} passed as Any? (printing a collection needs its toString, S3-12)"); return null }
             if (a is IrConst && a.value == null) return BasicLit.string("null", pos(a))
             val g = expr(a) ?: return null
@@ -3454,8 +3457,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {
             val nullable = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableCollection(it) } == true
+            // P-166: a nullable array prints `null` for a nil slice too
+            val nullableArray = c.arguments.getOrNull(0)?.type?.let { TypeMapper.isNullableArray(it) } == true
             return when (callee.name.asString()) {
-                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "ToStringNull" else "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
+                "toString" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable || nullableArray) "ToStringNull" else "ToString"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
                 "equals" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "EqualsNull" else "Equals"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null, wholeRead(c.arguments[1] ?: return null) ?: return null), pos = p)
                 "hashCode" -> Call(Selector(Ident(imports.use(Templates.RT)), if (nullable) "HashCodeNull" else "HashCode"), listOf(wholeRead(c.arguments[0] ?: return null) ?: return null), pos = p)
                 else -> { unsupported(c, "call of ${callee.name} on a value of type Any"); null }

@@ -15,8 +15,8 @@ import (
 
 //line concurrent_group.kt:12:1
 func Fetch(ctx context.Context, url string) string {
-	request := rt.NotNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)))
-	response := rt.NotNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)))
+	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
+	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
 	defer func() {
 //line concurrent_group.kt:15:29
 		rt.Check(rt.NotNil(response.Body).Close())
@@ -51,7 +51,7 @@ func main() {
 	})
 	mux.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
-		<-rt.NotNil(rt.NotNil(r.Context()).Done())
+		<-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done())
 		ended <- "the client went away"
 	})
 	server := rt.NotNil(httptest.NewServer(mux))

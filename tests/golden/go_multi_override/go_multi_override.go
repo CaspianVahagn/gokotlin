@@ -22,7 +22,7 @@ func NewSpec(w int) *Spec {
 
 //line go_multi_override.kt:5:14
 func (s *Spec) write(p []int8) int {
-//line go_multi_override.kt:5:52
+//line go_multi_override.kt:5:51
 	return len(p)
 }
 

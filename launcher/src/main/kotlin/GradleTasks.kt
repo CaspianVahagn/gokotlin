@@ -188,7 +188,7 @@ fun captureIn(dir: String, extraEnv: List<String>, name: String, args: List<Stri
     cmd.dir = dir
     cmd.env = (environ() + extraEnv).toMutableList()
     val out = cmd.outputResult().getOrNull() ?: return null
-    return out.toByteArray().decodeToString()
+    return out.decodeToString()
 }
 
 /** The environment that points `./gradlew` at the JDK 25 gokt found, unless `JAVA_HOME` is set. */

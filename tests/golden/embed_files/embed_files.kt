@@ -16,7 +16,7 @@ fun main() {
     print(banner)
     println(blob.size)
     println(blob[3].toInt() and 0xff)
-    println(files.readFile("docs/sub/b.md").toByteArray().decodeToString().trim())
+    println(files.readFile("docs/sub/b.md").decodeToString().trim())
     for (e in files.readDir("docs")) println(e!!.name() + " " + e.isDir())
     println(files.readFile("banner.txt").size)
 }

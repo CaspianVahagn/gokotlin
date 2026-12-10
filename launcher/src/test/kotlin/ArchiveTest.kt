@@ -30,7 +30,7 @@ class ArchiveTest {
             }
             h.mode = 420
             tw.writeHeader(h)
-            if (e.symlinkTo == null) tw.write(e.content.encodeToByteArray().asList())
+            if (e.symlinkTo == null) tw.write(e.content.encodeToByteArray())
         }
         tw.close()
         gz.close()

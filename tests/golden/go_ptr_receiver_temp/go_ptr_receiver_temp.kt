@@ -5,8 +5,8 @@ fun current(): Level = LevelWarn
 
 fun main() {
     println(current().string())
-    current().unmarshalText("ERROR".encodeToByteArray().asList())
+    current().unmarshalText("ERROR".encodeToByteArray())
     var l = LevelInfo
-    l.unmarshalText("DEBUG".encodeToByteArray().asList())
+    l.unmarshalText("DEBUG".encodeToByteArray())
     println(l.string())
 }

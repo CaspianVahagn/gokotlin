@@ -204,11 +204,37 @@ class GoCalls(private val host: ClassHost) {
             else -> Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
         }
         val args = arguments(c, callee, stub) ?: return null
-        return MultiValue(Call(fn, args.args, ellipsis = args.ellipsis, pos = p), stub.results, stub.error)
+        return MultiValue(Call(fn, args.args, ellipsis = args.ellipsis, pos = p), stub.results, stub.error, stub.nonNull, goSymbol(callee, stub))
     }
 
-    /** A Go call that returns [values] values and, when [error], an `error` after them. */
-    class MultiValue(val call: Call, val values: Int, val error: Boolean)
+    /**
+     * A Go call that returns [values] values and, when [error], an `error` after them. [nonNull]: the values (0-based) that the stub declares non-null although Go may return `nil` (P-160), checked
+     * after the assignment by [checkNonNull]; [what] names the Go declaration in the message.
+     */
+    class MultiValue(val call: Call, val values: Int, val error: Boolean, val nonNull: List<Int> = emptyList(), val what: String = "")
+
+    /** P-160: `rt.NonNilResults("context.WithCancel", ctx, cancel)`, the check of the variables [names] that a destructuring of a [MultiValue] assigned; null when none is to be checked. */
+    fun checkNonNull(multi: MultiValue, names: List<String>, at: IrElement): GoStmt? {
+        val checked = multi.nonNull.mapNotNull { names.getOrNull(it)?.takeIf { n -> n != "_" } }
+        if (checked.isEmpty()) return null
+        val p = host.pos(at)
+        return gokotlin.goast.ExprStmt(rtCall("NonNilResults", gokotlin.goast.BasicLit.string(multi.what, p), *checked.map { Ident(it, p) }.toTypedArray(), pos = p), p)
+    }
+
+    /**
+     * P-160 (ADR-0048): the Go value [x] of the value result [index] of a call (or the read of a package variable), `rt.NonNil(x, "context.Background")` when the stub declares it non-null although
+     * Go may return `nil` there (`@GoName(nonNull = ...)`): a `nil` is a `NullPointerException` at the call, naming the Go declaration, not a nil dereference somewhere later. [x] itself otherwise.
+     */
+    private fun nonNull(x: GoExpr, index: Int, callee: IrSimpleFunction, stub: GoStub, p: gokotlin.goast.SourcePos?): GoExpr =
+        if (index in stub.nonNull) rtCall("NonNil", x, gokotlin.goast.BasicLit.string(goSymbol(callee, stub), p), pos = p) else x
+
+    /** The Go declaration of a stub as Go code writes it: `context.Background`, `http.Request.Context`, `tea.Cmd` (the call of a func value), with the package clause name. */
+    private fun goSymbol(callee: IrSimpleFunction, stub: GoStub): String {
+        val cls = (callee.parent as? IrClass)?.let { GoStub.of(it) }
+        val owner = cls ?: stub
+        val qualifier = owner.pkgName.ifEmpty { gokotlin.goast.ImportRegistry.defaultName(owner.pkg) }
+        return listOfNotNull(qualifier, cls?.name, stub.name.ifEmpty { null }).joinToString(".")
+    }
 
     /** `rt.Check(err)`: the statement that throws the `error` held by the variable [name]. */
     fun check(name: String, at: IrElement): GoStmt = gokotlin.goast.ExprStmt(rtCall("Check", Ident(name), pos = host.pos(at)), host.pos(at))
@@ -278,7 +304,7 @@ class GoCalls(private val host: ClassHost) {
         if (TypeMapper.isMutableList(callee.returnType)) return Unary("&", place, p)
         return when (token) {
             "val" -> Unary("&", place, p)
-            else -> convertResult(place, token, c.type, c, stub)
+            else -> convertResult(nonNull(place, 0, callee, stub, p), token, c.type, c, stub)
         }
     }
 
@@ -727,7 +753,8 @@ class GoCalls(private val host: ClassHost) {
         if (stub.error && !stub.asResult) body += check("_err", c)
         val result = host.goType(c, c.type) ?: return null
         if (stub.asResult) body += gokotlin.goast.If(null, gokotlin.goast.Binary("!=", Ident("_err", p), Ident("nil", p), p), gokotlin.goast.Block(listOf(gokotlin.goast.Return(listOf(Call(Selector(rt(), "ResultFailureOf"), listOf(Ident("_err", p)), targs = listOf(tuple), pos = p)), p)), p), null, p)
-        val elts = names.indices.map { i -> gokotlin.goast.KeyValue(Ident(fields[i], p), convertResult(Ident(names[i], p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null, p) }
+        val callee = c.symbol.owner
+        val elts = names.indices.map { i -> gokotlin.goast.KeyValue(Ident(fields[i], p), convertResult(nonNull(Ident(names[i], p), i, callee, stub, p), stub.returns.getOrNull(i).orEmpty(), parts[i], c, stub) ?: return null, p) }
         val value = Unary("&", CompositeLit(tuple.elem, elts, p), p)
         body += gokotlin.goast.Return(listOf(if (stub.asResult) rtCall("ResultSuccess", value, pos = p) else value), p)
         return Call(gokotlin.goast.FuncLit(gokotlin.goast.Signature(emptyList(), listOf(gokotlin.goast.Param(null, result))), gokotlin.goast.Block(body, p), p), emptyList(), pos = p)
@@ -738,7 +765,8 @@ class GoCalls(private val host: ClassHost) {
         val p = host.pos(c)
         val n = stub.results
         val conv = stub.returns
-        if (n >= 2 && conv.any { it.isNotEmpty() }) {
+        // P-160: a tuple with a value that the stub declares non-null is built value by value too, so that each one is checked
+        if (n >= 2 && (conv.any { it.isNotEmpty() } || stub.nonNull.isNotEmpty())) {
             return convertedTuple(c, stub, goCall)
         }
         if (stub.asResult) {
@@ -752,11 +780,11 @@ class GoCalls(private val host: ClassHost) {
         }
         if (stub.error) {
             val value = when (n) { 0 -> rtCall("Check", goCall, pos = p); 1 -> rtCall("Must", goCall, pos = p); else -> rtCall("Must$n", goCall, pos = p) }
-            return if (n == 1) convertResult(value, conv.firstOrNull().orEmpty(), c.type, c, stub) else value
+            return if (n == 1) convertResult(nonNull(value, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub) else value
         }
         return when (n) {
             0 -> goCall
-            1 -> convertResult(goCall, conv.firstOrNull().orEmpty(), c.type, c, stub)
+            1 -> convertResult(nonNull(goCall, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)
             2 -> rtCall("MakePair", goCall, pos = p)
             else -> rtCall("MakeTriple", goCall, pos = p)
         }

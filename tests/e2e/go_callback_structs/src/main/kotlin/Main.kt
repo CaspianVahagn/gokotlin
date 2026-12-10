@@ -3,9 +3,9 @@ import go.time.*
 import gokotlin.concurrent.*
 
 fun main() {
-    // tea.Tick: the lambda takes the time that Go passes by value
+    // tea.Tick: the lambda takes the time that Go passes by value; a function of the package that makes its func type is non-null (P-160)
     val cmd = tick(5.minutes, { t: Time -> "tick at " + t.format("15:04") })
-    println(cmd!!())
+    println(cmd())
     val p = Point()
     p.x = 3
     p.y = 4

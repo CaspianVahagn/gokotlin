@@ -5,7 +5,6 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -16,7 +15,7 @@ import (
 func main() {
 //line go_result_tuple.kt:5:1
 	defer rt.Uncaught()
-	r := rt.NotNil(bufio.NewReader(strings.NewReader("first\nsecond")))
+	r := bufio.NewReader(strings.NewReader("first\nsecond"))
 	_t1 := func() *rt.Result[*rt.Pair[[]int8, bool]] {
 //line go_result_tuple.kt:7:16
 		_t1, _t2, _err := r.ReadLine()
@@ -36,7 +35,7 @@ func main() {
 	}
 //line go_result_tuple.kt:7:5
 	ok := _t1.Value()
-	fmt.Println(rt.DecodeToString(slices.Clone(ok.First)) + " " + strconv.FormatBool(ok.Second))
+	fmt.Println(rt.DecodeToString(ok.First) + " " + strconv.FormatBool(ok.Second))
 	_t2 := func() *rt.Result[*rt.Pair[[]int8, bool]] {
 //line go_result_tuple.kt:9:7
 		_t1, _t2, _err := r.ReadLine()

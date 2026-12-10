@@ -138,7 +138,11 @@ public abstract class CharIterator {
     public abstract operator fun hasNext(): Boolean
     public abstract operator fun next(): Char
 }
-public abstract class ByteIterator
+/** P-166: `for (b in bytes)` over a `ByteArray` (a Go `[]byte` of a stub) is `for _, b := range bytes`. */
+public abstract class ByteIterator {
+    public abstract operator fun hasNext(): Boolean
+    public abstract operator fun next(): Byte
+}
 public abstract class ShortIterator
 public abstract class IntIterator {
     public abstract operator fun hasNext(): Boolean

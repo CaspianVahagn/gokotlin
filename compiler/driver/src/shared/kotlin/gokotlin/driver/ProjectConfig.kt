@@ -16,6 +16,7 @@ class ConfigException(message: String) : RuntimeException(message)
  * bind:
  *   transitive: true          # bind the packages that the API of the imported ones names (P-19); false: only the imported ones
  *   extra: [crypto/x509]      # more Go packages to bind completely (one per item); also as a block list
+ *   nonNull: [charm.land/lipgloss/v2.Color]   # Go functions, methods (`Type.Method`) and package variables whose results are non-null in the stubs (P-160, ADR-0048)
  * build:
  *   tags: [fast, sqlite_fts5] # Go build tags (P-128): the binder sees the files of the Go packages per tag, `go run` / `go test` get `-tags`
  * program: genki             # the directory `gen/cmd/<program>` of the program (P-149, GK-007): a Go identifier; default: the last segment of the package of `fun main`
@@ -40,6 +41,8 @@ class ProjectConfig(
     val bindTransitive: Boolean? = null,
     /** `bind.extra`: Go import paths bound completely in addition to the imported packages and the transitive ones, sorted and distinct. */
     val bindExtra: List<String> = emptyList(),
+    /** `bind.nonNull` (P-160, ADR-0048): Go symbols (`<import path>.<Name>`, `<import path>.<Type>.<Method>`) whose results the stubs declare non-null, sorted and distinct. */
+    val bindNonNull: List<String> = emptyList(),
     /** `build.tags` (P-128): Go build tags, distinct and sorted; passed to the binder (`go list -tags`) and to `go run` / `go test`. */
     val buildTags: List<String> = emptyList(),
     /** `program` (P-149, GK-007): the name of the directory `gen/cmd/<program>` that holds the `main` package of a program, a Go identifier; null: the default name. */
@@ -62,7 +65,7 @@ class ProjectConfig(
         const val DEFAULT_TEST_SOURCE = "src/test/kotlin"
         /** The resources directory that `@GoEmbed` patterns are resolved against (P-117, ADR-0041); a convention, not a setting. */
         const val RESOURCES = "src/main/resources"
-        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "build.tags", "program", "dependencies")
+        val KEYS = listOf("source", "test", "bind.transitive", "bind.extra", "bind.nonNull", "build.tags", "program", "dependencies")
 
         /** The settings of [root]`/gokt.yaml`, the defaults when there is no file. */
         fun load(root: Path): ProjectConfig {
@@ -79,6 +82,7 @@ class ProjectConfig(
             var test = DEFAULT_TEST_SOURCE
             var transitive: Boolean? = null
             var extra = emptyList<String>()
+            var nonNull = emptyList<String>()
             var tags = emptyList<String>()
             var program: String? = null
             var dependencies = emptyList<Dependency>()
@@ -90,11 +94,12 @@ class ProjectConfig(
                     "program" -> program = checkProgram(line, scalar(line, key, value))
                     "dependencies" -> dependencies = checkDependencies(line, value)
                     "bind" -> {
-                        val bind = value as? Node.Map ?: fail(line, "'bind' needs nested keys (transitive, extra)")
+                        val bind = value as? Node.Map ?: fail(line, "'bind' needs nested keys (transitive, extra, nonNull)")
                         for ((k, e) in bind.entries) {
                             when (k) {
                                 "transitive" -> transitive = bool(e.first, "bind.transitive", scalar(e.first, "bind.transitive", e.second))
                                 "extra" -> extra = list(e.first, "bind.extra", e.second).map { checkImport(e.first, it) }.distinct().sorted()
+                                "nonNull" -> nonNull = list(e.first, "bind.nonNull", e.second).map { checkSymbol(e.first, it) }.distinct().sorted()
                                 else -> fail(e.first, "unknown key 'bind.$k' (known: ${KEYS.joinToString()})")
                             }
                         }
@@ -112,7 +117,7 @@ class ProjectConfig(
                 }
             }
             if (test == source) fail(tree.entries.getValue("test").first, "'test' and 'source' are the same directory '$source'")
-            return ProjectConfig(source, test, transitive, extra, tags, program, dependencies)
+            return ProjectConfig(source, test, transitive, extra, nonNull, tags, program, dependencies)
         }
 
         private fun checkSource(line: Int, key: String, v: String): String {
@@ -167,6 +172,22 @@ class ProjectConfig(
         private fun checkImport(line: Int, v: String): String {
             if (v.isBlank() || v.any { it.isWhitespace() || it == '"' || it == '\\' } || v.startsWith("/") || v.endsWith("/") || v.contains("//") || v.contains("..")) {
                 fail(line, "'bind.extra' needs Go import paths such as net/http or github.com/google/uuid, got '$v'")
+            }
+            return v
+        }
+
+        /**
+         * A `bind.nonNull` symbol (P-160): an import path, a dot and a Go identifier (`context.Background`, `charm.land/lipgloss/v2.Color`), optionally a second one for a method
+         * (`net/http.Request.Context`). Whether it names a declaration is decided when the packages are bound (a warning there).
+         */
+        private fun checkSymbol(line: Int, v: String): String {
+            val slash = v.lastIndexOf('/')
+            val tail = v.substring(slash + 1)
+            val names = tail.split('.').drop(1)
+            val ident = Regex("[A-Za-z_][A-Za-z0-9_]*")
+            val path = v.substring(0, slash + 1) + tail.substringBefore('.')
+            if (v.any { it.isWhitespace() || it == '"' || it == '\\' } || v.startsWith("/") || v.contains("//") || v.contains("..") || path.endsWith("/") || names.isEmpty() || names.any { !ident.matches(it) }) {
+                fail(line, "'bind.nonNull' needs Go symbols such as context.Background, charm.land/lipgloss/v2.Color or net/http.Request.Context (<import path>.<Name>), got '$v'")
             }
             return v
         }

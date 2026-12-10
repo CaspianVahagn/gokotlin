@@ -177,3 +177,44 @@ func TestErase(t *testing.T) {
 		})
 	}
 }
+
+type areaer interface{ area() int }
+
+type tile struct{ side int }
+
+func (s *tile) area() int { return s.side * s.side }
+
+func TestNonNil(t *testing.T) {
+	var nilShape areaer
+	var nilSquare *tile
+	var nilFunc func() int
+	var nilChan chan int
+	var nilSlice []int
+	var nilMap map[string]int
+	tests := []struct {
+		name  string
+		f     func()
+		panic string
+	}{
+		{"pointer", func() { NonNil(&tile{2}, "pkg.New") }, ""},
+		{"interface", func() { NonNil[areaer](&tile{2}, "pkg.Shape") }, ""},
+		{"func", func() { NonNil(func() int { return 1 }, "pkg.Option") }, ""},
+		{"value", func() { NonNil(0, "pkg.Zero") }, ""},
+		{"nil slice is a value", func() { NonNil(nilSlice, "pkg.Slice") }, ""},
+		{"nil map is a value", func() { NonNil(nilMap, "pkg.Map") }, ""},
+		{"nil interface", func() { NonNil(nilShape, "pkg.Background") }, "NullPointerException: pkg.Background returned nil where its binding declares a non-null result"},
+		{"typed nil in an interface", func() { NonNil[areaer](nilSquare, "pkg.Shape") }, "NullPointerException: pkg.Shape returned nil where its binding declares a non-null result"},
+		{"nil pointer", func() { NonNil(nilSquare, "pkg.Open") }, "NullPointerException: pkg.Open returned nil where its binding declares a non-null result"},
+		{"nil func", func() { NonNil(nilFunc, "pkg.WithWidth") }, "NullPointerException: pkg.WithWidth returned nil where its binding declares a non-null result"},
+		{"nil chan", func() { NonNil(nilChan, "pkg.After") }, "NullPointerException: pkg.After returned nil where its binding declares a non-null result"},
+		{"results", func() { NonNilResults("pkg.WithCancel", &tile{1}, func() {}) }, ""},
+		{"second result nil", func() { NonNilResults("pkg.WithCancel", &tile{1}, nilFunc) }, "NullPointerException: pkg.WithCancel returned nil where its binding declares a non-null result"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := mustPanic(tc.f); got != tc.panic {
+				t.Fatalf("got panic %q, want %q", got, tc.panic)
+			}
+		})
+	}
+}

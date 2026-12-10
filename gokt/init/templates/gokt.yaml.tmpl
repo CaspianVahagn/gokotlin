@@ -11,6 +11,9 @@ bind:
   # More Go packages to bind completely, beyond the imported ones and their one-level dependencies (a type that is two levels away is opaque otherwise).
   # Go import paths, e.g. [crypto/x509, github.com/google/uuid].
   extra: []
+  # Go functions, methods (Type.Method) and package variables that never return nil: their results are non-null in the stubs, so no `!!` is needed (ADR-0048).
+  # A nil that Go returns anyway is a NullPointerException at the call. The context constructors (context.Background, WithCancel, ...) are listed already.
+  # nonNull: [charm.land/lipgloss/v2.Color, encoding/base64.StdEncoding]
 
 # The directory gen/cmd/<program> of the program (a Go identifier, P-149): by default the last segment of the Kotlin package of `fun main`.
 # program: genki

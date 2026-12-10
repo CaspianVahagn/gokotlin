@@ -6,13 +6,13 @@ import go.errors.`is`
 
 class TodoStore(private val db: DB) {
     fun create(title: String): Todo {
-        val res = db.exec("INSERT INTO todos (title) VALUES (?)", title)!!
+        val res = db.exec("INSERT INTO todos (title) VALUES (?)", title)
         return Todo(res.lastInsertId(), title, false)
     }
 
     fun list(): List<Todo> {
         val out = mutableListOf<Todo>()
-        val rows = db.query("SELECT id, title, done FROM todos ORDER BY id")!!
+        val rows = db.query("SELECT id, title, done FROM todos ORDER BY id")
         defer { rows.close() }
         while (rows.next()) {
             var id = 0L
@@ -37,12 +37,12 @@ class TodoStore(private val db: DB) {
     }
 
     fun setDone(id: Long, done: Boolean): Boolean {
-        val res = db.exec("UPDATE todos SET done = ? WHERE id = ?", done, id)!!
+        val res = db.exec("UPDATE todos SET done = ? WHERE id = ?", done, id)
         return res.rowsAffected() > 0
     }
 
     fun delete(id: Long): Boolean {
-        val res = db.exec("DELETE FROM todos WHERE id = ?", id)!!
+        val res = db.exec("DELETE FROM todos WHERE id = ?", id)
         return res.rowsAffected() > 0
     }
 }

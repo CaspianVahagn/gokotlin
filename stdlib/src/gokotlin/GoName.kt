@@ -29,6 +29,9 @@ package gokotlin
  *   (`S ~[]E`) that the Kotlin signature does not have: the slice / map type of the Go type arguments of E / K and V. Only the plain and `*` / `!` tokens stand for a Kotlin type parameter, in order.
  * - [pkgName]: the package clause name of [pkg] when it is not what the import path suggests (its last element, a `/vN` element skipped): `tea` for `charm.land/bubbletea/v2`, `yaml` for `gopkg.in/yaml.v3` (P-103). It is the qualifier the generated Go writes.
  * - [via]: the embedded field (`Reader`) through which a method or field is promoted, empty when it is declared by the type itself.
+ * - [nonNull]: the value results (0-based, comma separated; `0` for a field or variable) that the stub declares non-null although Go may hand back `nil` there (P-160, ADR-0048): the `T` of a
+ *   `(T, error)` result, a symbol of `bind.nonNull` in `gokt.yaml` (`context.Background`), a defined func type that a function of its own package makes (`progress.WithWidth`). The call checks each of
+ *   them on the Go value, so that a `nil` is a `NullPointerException` at the call (naming the Go declaration), not a nil dereference later. Empty: nothing to check.
  */
 @Target(
     AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR,
@@ -45,6 +48,7 @@ public annotation class GoName(
     val returns: String = "",
     val typeParams: String = "",
     val pkgName: String = "",
+    val nonNull: String = "",
 )
 
 /**

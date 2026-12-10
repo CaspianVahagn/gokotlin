@@ -536,7 +536,7 @@ public fun FloatArray.slice(indices: kotlin.ranges.IntRange): List<Float>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SliceRange(\$0, \$1)")
 public fun DoubleArray.slice(indices: kotlin.ranges.IntRange): List<Double>
 
-// Bytes and strings (S5-07): a Go `[]byte` of a binding stub is a `List<Byte>`, which is the same Go slice as a `ByteArray` (a `[]int8`, D3).
+// Bytes and strings (S5-07, P-166): a Go `[]byte` of a binding stub is a `ByteArray` (a `[]int8`, D3); a `List<Byte>` is the same Go slice.
 
 /** The UTF-8 bytes of the string (a copy). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.EncodeToByteArray(\$0)")
@@ -801,6 +801,13 @@ public fun CharArray.reverse()
 /** Reverses the array in place. */
 @GoIntrinsic("slices.Reverse(\$0)", statement = true)
 public fun ByteArray.reverse()
+
+/** A copy of the array in reverse order (P-166: the `(ByteArray) -> ByteArray` of a Go `func([]byte) []byte`, `re.replaceAllFunc(src) { it.reversedArray() }`). */
+public inline fun ByteArray.reversedArray(): ByteArray {
+    val result = copyOf()
+    result.reverse()
+    return result
+}
 
 /** Reverses the array in place. */
 @GoIntrinsic("slices.Reverse(\$0)", statement = true)

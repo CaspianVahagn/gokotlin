@@ -10,7 +10,7 @@ import go.syscall.SIGTERM
 fun main() {
     val signals = Chan<Signal?>(1)
     notify(signals, interrupt, SIGTERM)
-    findProcess(getpid())!!.signal(SIGTERM)
+    findProcess(getpid()).signal(SIGTERM)
     val got = signals.receive()!!
     println("got " + got.string())
     val asOs: Signal = SIGTERM

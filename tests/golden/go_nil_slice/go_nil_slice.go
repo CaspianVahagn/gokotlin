@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -21,6 +20,6 @@ func main() {
 	fmt.Println(hex.EncodeToString(h.Sum(nil)))
 	prefix := rt.Int8s(h.Sum([]byte("ff")))
 	fmt.Println(len(prefix))
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(strconv.AppendInt(nil, 255, 16)))))
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(strconv.AppendInt([]byte("n="), 7, 10)))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(strconv.AppendInt(nil, 255, 16))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(strconv.AppendInt([]byte("n="), 7, 10))))
 }

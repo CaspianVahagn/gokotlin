@@ -62,7 +62,7 @@ class ProjectConfigTest {
     @Test
     fun `every problem names its line`() {
         for ((text, expected) in listOf(
-            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, build.tags, program, dependencies)",
+            "source: a\nsorce: b\n" to "gokt.yaml:2: unknown key 'sorce' (known: source, test, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies)",
             "bind:\n  transitive: true\n  extras: []\n" to "gokt.yaml:3: unknown key 'bind.extras'",
             "bind:\n  transitive: maybe\n" to "gokt.yaml:2: 'bind.transitive' needs true or false, got 'maybe'",
             "bind: yes\n" to "gokt.yaml:1: 'bind' needs nested keys",
@@ -108,6 +108,30 @@ class ProjectConfigTest {
             val message = error(text)
             assertTrue(message.startsWith(expected), "for ${text.trim().lines().first()}...: expected '$expected', got '$message'")
         }
+    }
+
+    @Test
+    fun `bind nonNull is a sorted list of Go symbols (P-160)`() {
+        val c = ProjectConfig.parse(
+            """
+            bind:
+              nonNull:
+                - encoding/base64.StdEncoding
+                - charm.land/lipgloss/v2.Color   # a path with dots and a major version
+                - net/http.Request.Context
+                - context.Background
+                - gopkg.in/yaml.v3.Marshal
+            """.trimIndent(),
+        )
+        assertEquals(listOf("charm.land/lipgloss/v2.Color", "context.Background", "encoding/base64.StdEncoding", "gopkg.in/yaml.v3.Marshal", "net/http.Request.Context"), c.bindNonNull)
+        assertEquals(listOf("context.TODO"), ProjectConfig.parse("bind:\n  nonNull: [context.TODO, context.TODO]\n").bindNonNull, "distinct")
+        assertEquals(emptyList<String>(), ProjectConfig.parse("bind:\n  nonNull: []\n").bindNonNull)
+        assertEquals(emptyList<String>(), ProjectConfig.parse("source: a\n").bindNonNull)
+        for (bad in listOf("context", "net/http", "context.", "context.1x", "/context.Background", "a//b.C", "net/http/.X", "context.Back ground", "../x.Y")) {
+            val message = error("bind:\n  nonNull: ['$bad']\n")
+            assertTrue(message.startsWith("gokt.yaml:2: 'bind.nonNull' needs Go symbols"), "'$bad': $message")
+        }
+        assertTrue(error("bind:\n  nonNul: [a.B]\n").contains("bind.nonNull"), "the known keys list it")
     }
 
     @Test

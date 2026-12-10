@@ -7,9 +7,9 @@ import go.strings.Builder
 open class Sink(protected val out: Builder) : Writer {
     var calls = 0
 
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         calls++
-        out.writeString(p.toByteArray().decodeToString())
+        out.writeString(p.decodeToString())
         return p.size
     }
 }

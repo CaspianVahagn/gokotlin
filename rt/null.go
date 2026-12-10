@@ -31,6 +31,44 @@ func NotNil[T any](x T) T {
 	return x
 }
 
+// NonNil is the value of a Go call (or package variable) whose binding stub declares a non-null result although Go may return nil there (P-160,
+// ADR-0048: the `T` of `(T, error)`, a `bind.nonNull` symbol, a functional-option constructor): x itself, or a NullPointerException that names the Go
+// declaration [what] when x is a nil pointer, interface, func or channel. The check sits at the call, so a nil never travels on to a later dereference.
+// A nil slice or map is a value (an empty list), never reported.
+func NonNil[T any](x T, what string) T {
+	if isNilResult(any(x)) {
+		nilResult(what)
+	}
+	return x
+}
+
+// NonNilResults is NonNil for the values of a Go call with several results that a destructuring assigns directly (`ctx, cancel := context.WithCancel(bg)`):
+// each of xs is checked, the first nil one is reported.
+func NonNilResults(what string, xs ...any) {
+	for _, x := range xs {
+		if isNilResult(x) {
+			nilResult(what)
+		}
+	}
+}
+
+func nilResult(what string) {
+	msg := what + " returned nil where its binding declares a non-null result"
+	panic(NewNullPointerException(&msg, nil))
+}
+
+// isNilResult: the nil interface, or a nil pointer, func, channel or unsafe pointer inside an interface value.
+func isNilResult(v any) bool {
+	if v == nil {
+		return true
+	}
+	switch rv := reflect.ValueOf(v); rv.Kind() {
+	case reflect.Pointer, reflect.Func, reflect.Chan, reflect.Interface, reflect.UnsafePointer:
+		return rv.IsNil()
+	}
+	return false
+}
+
 // EqPtr is `a == b` of two nullable values: equal when both are null or both hold equal values (never a comparison of addresses).
 func EqPtr[T comparable](a, b *T) bool {
 	if a == nil || b == nil {

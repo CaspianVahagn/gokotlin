@@ -4,7 +4,7 @@ import go.strconv.*
 
 fun main() {
     // P-07 (Q155): a Go uint32 / uint64 / uint8 is UInt / ULong / UByte, so a value above the signed range keeps its value
-    val sum: UInt = checksumIEEE("hello".encodeToByteArray().asList())
+    val sum: UInt = checksumIEEE("hello".encodeToByteArray())
     println(sum)
     println(sum > 900000000u)
     println(rotateLeft32(sum, 8))

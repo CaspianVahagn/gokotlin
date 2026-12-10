@@ -8,10 +8,10 @@ import go.time.*
 fun main() {
     val dir = mkdirTemp("", "gokt")
     val path = dir + "/f.txt"
-    writeFile(path, "hi".encodeToByteArray().asList(), FileMode(0b110100100))
-    println(stat(path)!!.mode().toInt())
+    writeFile(path, "hi".encodeToByteArray(), FileMode(0b110100100))
+    println(stat(path).mode().toInt())
     chmod(path, FileMode(0x1A0))
-    println(stat(path)!!.mode().perm().toLong())
+    println(stat(path).mode().perm().toLong())
     removeAll(dir)
 
     val timeout = Second * 30

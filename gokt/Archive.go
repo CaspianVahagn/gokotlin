@@ -31,7 +31,7 @@ func entryPath(root string, name string) string {
 //line src/main/kotlin/Archive.kt:30:9
 func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 	EnsureDir(ParentOf(target))
-	out := rt.NotNil(rt.Must(os.OpenFile(target, 1|64|512, mode)))
+	out := rt.NonNil(rt.Must(os.OpenFile(target, 1|64|512, mode)), "os.OpenFile")
 	func() {
 //line src/main/kotlin/Archive.kt:33:5
 		defer func() {
@@ -48,7 +48,7 @@ func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 
 //line src/main/kotlin/Archive.kt:42:1
 func ExtractTarGz(archive string, root string) {
-	f := rt.NotNil(rt.Must(os.Open(archive)))
+	f := rt.NonNil(rt.Must(os.Open(archive)), "os.Open")
 	func() {
 //line src/main/kotlin/Archive.kt:44:5
 		defer func() {
@@ -56,7 +56,7 @@ func ExtractTarGz(archive string, root string) {
 			rt.Check(f.Close())
 //line src/main/kotlin/Archive.kt:44:5
 		}()
-		gz := rt.NotNil(rt.Must(gzip.NewReader(f)))
+		gz := rt.NonNil(rt.Must(gzip.NewReader(f)), "gzip.NewReader")
 		tr := tar.NewReader(gz)
 		for {
 			var _t1 *tar.Header
@@ -87,7 +87,7 @@ func ExtractTarGz(archive string, root string) {
 					}
 //line src/main/kotlin/Archive.kt:48:21
 				}()
-				_t1 = rt.Must(tr.Next())
+				_t1 = rt.NonNil(rt.Must(tr.Next()), "tar.Reader.Next")
 //line src/main/kotlin/Archive.kt:48:21
 			}()
 //line src/main/kotlin/Archive.kt:51:35
@@ -96,7 +96,7 @@ func ExtractTarGz(archive string, root string) {
 				break
 			}
 //line src/main/kotlin/Archive.kt:48:13
-			h := rt.NotNil(_t1)
+			h := _t1
 //line src/main/kotlin/Archive.kt:54:13
 			target := entryPath(root, h.Name)
 			kind := int(h.Typeflag)
@@ -122,7 +122,7 @@ func ExtractTarGz(archive string, root string) {
 
 //line src/main/kotlin/Archive.kt:74:1
 func ExtractZip(archive string, root string) {
-	z := rt.NotNil(rt.Must(zip.OpenReader(archive)))
+	z := rt.NonNil(rt.Must(zip.OpenReader(archive)), "zip.OpenReader")
 	func() {
 //line src/main/kotlin/Archive.kt:76:5
 		defer func() {
@@ -136,7 +136,7 @@ func ExtractZip(archive string, root string) {
 			if rt.NotNil(zf.FileHeader.FileInfo()).IsDir() {
 				EnsureDir(target)
 			} else {
-				rc := rt.NotNil(rt.Must(zf.Open()))
+				rc := rt.NonNil(rt.Must(zf.Open()), "zip.File.Open")
 				func() {
 //line src/main/kotlin/Archive.kt:84:17
 					defer func() {

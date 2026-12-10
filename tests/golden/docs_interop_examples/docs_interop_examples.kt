@@ -9,11 +9,11 @@ data class Task(var id: Int = 0, var title: String = "", var done: Boolean = fal
 
 fun main() {
     var id = 0L
-    unmarshal("42".encodeToByteArray().asList(), ptr(id))
+    unmarshal("42".encodeToByteArray(), ptr(id))
     println(id)
 
     val task = Task()
-    unmarshal("""{"id": 7, "title": "read", "done": true}""".encodeToByteArray().asList(), task)
+    unmarshal("""{"id": 7, "title": "read", "done": true}""".encodeToByteArray(), task)
     println("${task.id} ${task.title} ${task.done}")
 
     try {

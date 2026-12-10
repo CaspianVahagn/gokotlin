@@ -5,7 +5,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -159,7 +158,7 @@ func main() {
 //line go_struct_embedding.kt:17:1
 	defer rt.Uncaught()
 	m := NewMsg(NewEnvelope(2, "greet", 99), "hello")
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(json.Marshal(m))))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(m)))))
 	m.Envelope.V = 3
 	m.Envelope = NewEnvelope(4, "x", 5)
 	fmt.Println(m.Envelope.Type + " " + strconv.Itoa(m.Envelope.V))
@@ -173,7 +172,7 @@ func main() {
 	fmt.Println(c.String())
 	fmt.Println(c.Envelope == back.Envelope)
 //line go_struct_embedding.kt:33:5
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(json.Marshal(NewOpt(nil, "n")))))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(NewOpt(nil, "n"))))))
 	o := NewOpt(nil, "")
 	rt.Check(json.Unmarshal([]byte("{\"v\":9,\"note\":\"z\"}"), o))
 	_t1 := o.Envelope
@@ -189,5 +188,5 @@ func main() {
 	}
 //line go_struct_embedding.kt:36:5
 	fmt.Println(rt.Str(_t2))
-	fmt.Println(rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(json.Marshal(o))))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(o)))))
 }

@@ -2,7 +2,7 @@ import go.fmt.*
 
 // P-113: a member that implements a Go method with several results (fmt.State's `Width() (wid int, ok bool)`) is that method
 class Spec(var w: Int) : State {
-    override fun write(p: List<Byte>): Int = p.size
+    override fun write(p: ByteArray): Int = p.size
     override fun width(): Pair<Int, Boolean> = w to (w > 0)
     override fun precision(): Pair<Int, Boolean> {
         if (w > 5) return Pair(w - 5, true)

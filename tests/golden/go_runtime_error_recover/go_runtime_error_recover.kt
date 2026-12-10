@@ -4,7 +4,7 @@ import go.io.writeString
 
 // A Go runtime error inside a member that Go calls (an index out of range) is the Kotlin exception of its kind in the error that Go gets (Q166)
 class Broken : Writer {
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         return p[p.size].toInt()
     }
 }

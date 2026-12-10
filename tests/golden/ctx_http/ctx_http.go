@@ -15,8 +15,8 @@ import (
 
 //line ctx_http.kt:10:9
 func Fetch(ctx context.Context, url string) string {
-	request := rt.NotNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)))
-	response := rt.NotNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)))
+	request := rt.NonNil(rt.Must(http.NewRequestWithContext(ctx, "GET", url, nil)), "http.NewRequestWithContext")
+	response := rt.NonNil(rt.Must(rt.NotNil(http.DefaultClient).Do(request)), "http.Client.Do")
 	rt.Check(rt.NotNil(response.Body).Close())
 	return response.Status
 }
@@ -39,8 +39,8 @@ func main() {
 		mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 			entered <- struct{}{}
 			select {
-			case <-rt.NotNil(rt.NotNil(r.Context()).Done()):
-//line ctx_http.kt:28:55
+			case <-rt.NotNil(rt.NonNil(r.Context(), "http.Request.Context").Done()):
+//line ctx_http.kt:28:53
 				ended <- "the client went away"
 			case <-release:
 //line ctx_http.kt:29:40

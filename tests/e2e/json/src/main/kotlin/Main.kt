@@ -23,10 +23,10 @@ data class Team(
 
 fun main() {
     val u = User("ann", 31, Address("Oslo"))
-    println(marshal(u).toByteArray().decodeToString())
+    println(marshal(u).decodeToString())
 
     val back = User()
-    unmarshal("{\"name\":\"bob\",\"age\":7,\"address\":{\"city\":\"Rome\",\"zip\":\"00100\"},\"nick\":\"b\"}".encodeToByteArray().asList(), back)
+    unmarshal("{\"name\":\"bob\",\"age\":7,\"address\":{\"city\":\"Rome\",\"zip\":\"00100\"},\"nick\":\"b\"}".encodeToByteArray(), back)
     println(back)
     println(back.copy(age = 8).age)
 
@@ -34,15 +34,15 @@ fun main() {
     val again = User()
     unmarshal(marshal(u), again)
     println(again == u)
-    println(marshal(again.copy(age = 0)).toByteArray().decodeToString())
+    println(marshal(again.copy(age = 0)).decodeToString())
     team()
 }
 
 fun team() {
     val t = Team(listOf("ann", "bob"), User("ann", 31, Address("Oslo")))
-    println(marshal(t).toByteArray().decodeToString())
+    println(marshal(t).decodeToString())
     val back = Team()
-    unmarshal("{\"members\":[\"x\",\"y\",\"z\"],\"lead\":{\"name\":\"zed\"}}".encodeToByteArray().asList(), back)
+    unmarshal("{\"members\":[\"x\",\"y\",\"z\"],\"lead\":{\"name\":\"zed\"}}".encodeToByteArray(), back)
     println(back.members.size)
     println(back.lead)
     println(back.members)

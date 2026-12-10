@@ -20,9 +20,9 @@ func main() {
 	dir := rt.Must(os.MkdirTemp("", "gokt"))
 	path := dir + "/f.txt"
 	rt.Check(os.WriteFile(path, []byte("hi"), fs.FileMode(420)))
-	fmt.Println(int(rt.NotNil(rt.Must(os.Stat(path))).Mode()))
+	fmt.Println(int(rt.NonNil(rt.Must(os.Stat(path)), "os.Stat").Mode()))
 	rt.Check(os.Chmod(path, fs.FileMode(416)))
-	fmt.Println(int64(rt.NotNil(rt.Must(os.Stat(path))).Mode().Perm()))
+	fmt.Println(int64(rt.NonNil(rt.Must(os.Stat(path)), "os.Stat").Mode().Perm()))
 	rt.Check(os.RemoveAll(dir))
 //line go_named_int.kt:17:5
 	timeout := time.Second * 30

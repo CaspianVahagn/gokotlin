@@ -33,10 +33,10 @@ class InitOptions(
 val initFiles: FS = embedded()
 
 /** The bytes of an embedded file of the scaffold, by path below the scaffold. */
-private fun resource(path: String): List<Byte> = initFiles.readFile("init/$path")
+private fun resource(path: String): ByteArray = initFiles.readFile("init/$path")
 
 private fun template(name: String, vars: List<Pair<String, String>>): String {
-    var text = resource("templates/$name").toByteArray().decodeToString()
+    var text = resource("templates/$name").decodeToString()
     for ((k, v) in vars) text = text.replace("@@$k@@", v)
     return text
 }
@@ -119,9 +119,9 @@ fun runInit(o: InitOptions): Int {
     if (o.module == null) println("gokt: no --module given: using $module (derived from the directory name); edit go.mod to change it")
     val version = o.version ?: GOKT_VERSION
 
-    val files = mutableListOf<Pair<String, List<Byte>>>() // path below target -> content; written in this order
+    val files = mutableListOf<Pair<String, ByteArray>>() // path below target -> content; written in this order
     fun text(path: String, content: String) {
-        files.add(Pair(path, content.encodeToByteArray().asList()))
+        files.add(Pair(path, content.encodeToByteArray()))
     }
     val vars = mutableListOf("NAME" to name, "MODULE" to module, "VERSION" to version, "RT_VERSION" to version)
     fun set(key: String, value: String) {
@@ -168,7 +168,7 @@ fun runInit(o: InitOptions): Int {
             writeFile(file, bytes, FileMode(493)) // 0755; the umask would take bits off, so the mode is set again below
             chmod(file, FileMode(493))
         } else {
-            val out = create(file)!!
+            val out = create(file)
             try {
                 out.write(bytes)
             } finally {

@@ -17,7 +17,7 @@ fun main() {
     copy.del("X-Count")
     println("${h.get("X-Count")} / '${copy.get("X-Count")}'")
 
-    val req = newRequest("GET", "http://example.com/", null)!!
+    val req = newRequest("GET", "http://example.com/", null)
     req.header = Header()
     req.header.set("Accept", "application/json")
     println(req.header.get("Accept"))

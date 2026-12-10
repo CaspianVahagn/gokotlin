@@ -5,7 +5,7 @@ import go.io.Writer
 object Counter : Writer {
     var bytes = 0
 
-    override fun write(p: List<Byte>): Int {
+    override fun write(p: ByteArray): Int {
         bytes += p.size
         return p.size
     }

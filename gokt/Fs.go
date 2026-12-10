@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
@@ -141,14 +140,14 @@ func ListNames(dir string) []string {
 
 //line src/main/kotlin/Fs.kt:39:1
 func ReadText(path string) string {
-//line src/main/kotlin/Fs.kt:39:83
-	return rt.DecodeToString(slices.Clone(rt.Int8s(rt.Must(os.ReadFile(path)))))
+//line src/main/kotlin/Fs.kt:39:69
+	return rt.DecodeToString(rt.Int8s(rt.Must(os.ReadFile(path))))
 }
 
 //line src/main/kotlin/Fs.kt:41:1
 func WriteText(path string, text string) {
 	EnsureDir(ParentOf(path))
-	f := rt.NotNil(rt.Must(os.Create(path)))
+	f := rt.NonNil(rt.Must(os.Create(path)), "os.Create")
 	func() {
 //line src/main/kotlin/Fs.kt:44:5
 		defer func() {
@@ -197,6 +196,6 @@ func Absolute(path string) string {
 
 //line src/main/kotlin/Fs.kt:56:1
 func Hex(bytes_ []int8) string {
-//line src/main/kotlin/Fs.kt:56:59
+//line src/main/kotlin/Fs.kt:56:58
 	return hex.EncodeToString(rt.Bytes(bytes_))
 }

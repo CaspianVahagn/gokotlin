@@ -100,7 +100,7 @@
 </tr>
 <tr>
 <td><code dir="auto">([]byte, error)</code></td>
-<td><code dir="auto">List&lt;Byte&gt;</code>, throws; <code dir="auto">readFileResult</code> returns <code dir="auto">Result&lt;List&lt;Byte&gt;&gt;</code></td>
+<td><code dir="auto">ByteArray</code>, throws; <code dir="auto">readFileResult</code> returns <code dir="auto">Result&lt;ByteArray&gt;</code></td>
 </tr>
 <tr>
 <td><code dir="auto">(a, b string)</code></td>
@@ -182,12 +182,21 @@
 </table>
 <p>A named function, map or slice type that Kotlin sees as the plain Kotlin type becomes a <code dir="auto">typealias</code>: <code dir="auto">gin.HandlerFunc</code> is <code dir="auto">(Context) -&gt; Unit</code>, and <code dir="auto">gin.H</code> is <code dir="auto">Map&lt;String, Any?&gt;</code>. The alias keeps the Go type where Go needs it: a value declared as <code dir="auto">val h: H = mapOf(...)</code> that you pass to a Go <code dir="auto">any</code> parameter is converted back to <code dir="auto">gin.H</code>. The same holds for an <code dir="auto">H</code> inside another <code dir="auto">H</code> (<code dir="auto">mapOf("meta" to meta)</code> with <code dir="auto">meta: H</code>) and for a <code dir="auto">List&lt;H&gt;</code> or <code dir="auto">Map&lt;String, H&gt;</code> that goes where an <code dir="auto">Any</code> is expected, so <code dir="auto">c.xml(...)</code> finds <code dir="auto">gin.H.MarshalXML</code> at every level. A <code dir="auto">mapOf(...)</code> written directly in the call is not converted: declare it as <code dir="auto">val h: H</code> first.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="nullability-of-a-go-result">Nullability of a Go result</h2><a class="sl-anchor-link" href="#nullability-of-a-go-result"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Nullability of a Go result”</span></a></div>
-<p>A Go result that is a pointer to a struct is <code dir="auto">T?</code>, so you write <code dir="auto">!!</code> (or <code dir="auto">?:</code>) to use it. The stub decides this from the Go signature and its doc comment, not from the call site. The rules, in order:</p>
+<p>A Go result that can hold <code dir="auto">nil</code> (a pointer, an interface, a func, a channel) is <code dir="auto">T?</code> unless the stub knows better, so <code dir="auto">!!</code> is needed only where the stub says <code dir="auto">T?</code>. The stub decides from the Go signature, its doc comment and <code dir="auto">bind.nonNull</code> in <code dir="auto">gokt.yaml</code>, not from the call site. The rules, in order:</p>
 <ol>
-<li>A pointer to a struct is <code dir="auto">T?</code>. A struct by value (<code dir="auto">time.Time</code>) is <code dir="auto">T</code>. An interface result is <code dir="auto">T?</code> (<code dir="auto">GoError?</code>, <code dir="auto">Any?</code>); a function value is <code dir="auto">(...)?</code>; a channel is <code dir="auto">Chan&lt;T&gt;?</code>. A slice or a map is never <code dir="auto">null</code> in a result.</li>
-<li>A pointer result is <code dir="auto">T</code> only for a function of its package whose only result is a pointer to one of its structs (no <code dir="auto">error</code>), whatever its name (<code dir="auto">New...</code>, <code dir="auto">Must...</code>, <code dir="auto">Default</code>), or for a method with parameters that returns its own type (a builder step, <code dir="auto">Input.Title(s)</code>), and only when the doc comment does not say <code dir="auto">nil</code>.</li>
+<li><strong>Non-null and checked at the call.</strong> Three cases are <code dir="auto">T</code>, and the generated Go checks the value where Go hands it over (<code dir="auto">rt.NonNil(x, "url.Parse")</code>): a <code dir="auto">nil</code> that Go returns anyway is a <code dir="auto">NullPointerException</code> at that call, naming the Go function, never a nil that fails later.
+<ul>
+<li><strong><code dir="auto">(T, error)</code></strong>: the value of a function or method that also returns an <code dir="auto">error</code> (the error is thrown, so the value is there): <code dir="auto">parse(s): URL</code>, <code dir="auto">open(name): File</code>, <code dir="auto">dial(...): Conn</code>. The <code dir="auto">fResult</code> twin keeps <code dir="auto">Result&lt;T?&gt;</code>. A doc that says the value can be nil without an error keeps <code dir="auto">T?</code> (<code dir="auto">http.ProxyFromEnvironment</code>); two or three values with an error, <code dir="auto">error</code> and <code dir="auto">any</code> values stay as they are.</li>
+<li><strong>Functional options</strong>: a function whose only result is a func type of its own package and that takes no value of that type: <code dir="auto">progress.withWidth(30): Option</code>, <code dir="auto">lipgloss.lightDark(dark): LightDarkFunc</code>, <code dir="auto">tea.tick(d) { ... }: Cmd</code>. <code dir="auto">tea.batch(...)</code> takes commands and stays <code dir="auto">Cmd?</code>.</li>
+<li><strong><code dir="auto">bind.nonNull</code></strong>: Go symbols that you list in <code dir="auto">gokt.yaml</code> (below), and the <code dir="auto">context</code> constructors, <code dir="auto">Request.Context</code> and <code dir="auto">signal.NotifyContext</code>, which are always listed: <code dir="auto">background()</code>, <code dir="auto">val (ctx, cancel) = withCancel(background())</code> need no <code dir="auto">!!</code>.</li>
+</ul>
+</li>
+<li>A pointer to a struct is otherwise <code dir="auto">T?</code>. A struct by value (<code dir="auto">time.Time</code>) is <code dir="auto">T</code>. An interface result is <code dir="auto">T?</code> (<code dir="auto">GoError?</code>, <code dir="auto">Any?</code>); a function value is <code dir="auto">(...)?</code>; a channel is <code dir="auto">Chan&lt;T&gt;?</code>. A slice or a map is never <code dir="auto">null</code> in a result.</li>
+<li>A single pointer result without <code dir="auto">error</code> is <code dir="auto">T</code> (trusted, no check) for a function of its package whose only result is a pointer to one of its structs, whatever its name (<code dir="auto">New...</code>, <code dir="auto">Must...</code>, <code dir="auto">Default</code>), or for a method with parameters that returns its own type (a builder step, <code dir="auto">Input.Title(s)</code>), and only when the doc comment does not say <code dir="auto">nil</code>.</li>
 <li>A doc that says <code dir="auto">nil</code> keeps <code dir="auto">T?</code> (<code dir="auto">os.NewFile</code>).</li>
 </ol>
+<div class="expressive-code"><link rel="stylesheet" href="/gokotlin/_astro/ec.zawhr.css"><script type="module" src="/gokotlin/_astro/ec.0vx5m.js"></script><figure class="frame has-title not-content"><figcaption class="header"><span class="title">gokt.yaml</span></figcaption><pre data-language="yaml"><code><div class="ec-line"><div class="code"><span style="--0:#7FDBCA;--1:#111111">bind</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#111111">nonNull</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">- </span><span style="--0:#ECC48D;--1:#3B61B0">charm.land/lipgloss/v2.Color</span><span style="--0:#D6DEEB;--1:#403F53">      </span><span style="--0:#919F9F;--1:#5F636F"># a function: color("#e0def4") is a Color</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">- </span><span style="--0:#ECC48D;--1:#3B61B0">encoding/base64.StdEncoding</span><span style="--0:#D6DEEB;--1:#403F53">       </span><span style="--0:#919F9F;--1:#5F636F"># a package variable</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">- </span><span style="--0:#ECC48D;--1:#3B61B0">net/http.Request.Context</span><span style="--0:#D6DEEB;--1:#403F53">          </span><span style="--0:#919F9F;--1:#5F636F"># a method: &lt;import path&gt;.&lt;Type&gt;.&lt;Method&gt; (listed by default)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="bind:  nonNull:    - charm.land/lipgloss/v2.Color      # a function: color(&quot;#e0def4&quot;) is a Color    - encoding/base64.StdEncoding       # a package variable    - net/http.Request.Context          # a method: <import path>.<Type>.<Method> (listed by default)"><div></div></button></div></figure></div>
+<p>A symbol that names nothing bound, a constant or a method of a Go interface is reported as a warning when the stubs are generated (<code dir="auto">gokt: bind.nonNull: '...' ... (ignored)</code>). The lists in the <code dir="auto">gokt.yaml</code> of your gokotlin libraries (<code dir="auto">dependencies:</code>) count too.</p>
 <table>
 <thead>
 <tr>
@@ -199,28 +208,48 @@
 <tbody>
 <tr>
 <td><code dir="auto">sql.Open(driver, dsn) (*DB, error)</code></td>
-<td><code dir="auto">DB?</code></td>
-<td>a function, <code dir="auto">error</code> result</td>
+<td><code dir="auto">DB</code>; <code dir="auto">openResult(...)</code>: <code dir="auto">Result&lt;DB?&gt;</code></td>
+<td><code dir="auto">(T, error)</code>, checked</td>
 </tr>
 <tr>
 <td><code dir="auto">(*DB).Query(query, args...) (*Rows, error)</code></td>
-<td><code dir="auto">Rows?</code></td>
-<td><code dir="auto">error</code> result</td>
+<td><code dir="auto">Rows</code></td>
+<td><code dir="auto">(T, error)</code>, checked</td>
 </tr>
 <tr>
 <td><code dir="auto">(*DB).Begin() (*Tx, error)</code></td>
-<td><code dir="auto">Tx?</code></td>
-<td><code dir="auto">error</code> result</td>
+<td><code dir="auto">Tx</code></td>
+<td><code dir="auto">(T, error)</code>, checked</td>
 </tr>
 <tr>
 <td><code dir="auto">time.LoadLocation(name) (*Location, error)</code></td>
-<td><code dir="auto">Location?</code></td>
-<td><code dir="auto">error</code> result</td>
+<td><code dir="auto">Location</code></td>
+<td><code dir="auto">(T, error)</code>, checked</td>
 </tr>
 <tr>
 <td><code dir="auto">(*Client).Get(url) (*Response, error)</code></td>
-<td><code dir="auto">Response?</code></td>
-<td><code dir="auto">error</code> result</td>
+<td><code dir="auto">Response</code></td>
+<td><code dir="auto">(T, error)</code>; the doc’s “When err is nil” does not count</td>
+</tr>
+<tr>
+<td><code dir="auto">http.ProxyFromEnvironment(req) (*url.URL, error)</code></td>
+<td><code dir="auto">URL?</code></td>
+<td>the doc says “A nil URL and nil error”</td>
+</tr>
+<tr>
+<td><code dir="auto">context.Background() Context</code></td>
+<td><code dir="auto">Context</code></td>
+<td>listed by default, checked</td>
+</tr>
+<tr>
+<td><code dir="auto">lipgloss.Color(s) color.Color</code></td>
+<td><code dir="auto">Color?</code>; <code dir="auto">Color</code> with <code dir="auto">bind.nonNull</code></td>
+<td>an interface result</td>
+</tr>
+<tr>
+<td><code dir="auto">progress.WithWidth(w) Option</code></td>
+<td><code dir="auto">Option</code></td>
+<td>a functional option, checked</td>
 </tr>
 <tr>
 <td><code dir="auto">http.NewServeMux() *ServeMux</code></td>
@@ -249,17 +278,17 @@
 </tr>
 <tr>
 <td><code dir="auto">regexp.Compile(s) (*Regexp, error)</code></td>
-<td><code dir="auto">Regexp?</code></td>
-<td><code dir="auto">error</code> result</td>
+<td><code dir="auto">Regexp</code></td>
+<td><code dir="auto">(T, error)</code>, checked</td>
 </tr>
 </tbody>
 </table>
-<p>The signature decides, not the name: <code dir="auto">regexp.MustCompile</code>, <code dir="auto">strings.NewReplacer</code> and <code dir="auto">exec.Command</code> are all non-null. Use <code dir="auto">!!</code> only where the stub says <code dir="auto">T?</code>: the compiler reports a <code dir="auto">!!</code> on a non-null result as unnecessary, and that warning is the stub’s answer.</p>
+<p>The signature decides, not the name: <code dir="auto">regexp.MustCompile</code>, <code dir="auto">strings.NewReplacer</code> and <code dir="auto">exec.Command</code> are all non-null. Use <code dir="auto">!!</code> only where the stub says <code dir="auto">T?</code>: the compiler reports a <code dir="auto">!!</code> on a non-null result as unnecessary, and that warning is the stub’s answer. Code written before these rules has such <code dir="auto">!!</code> on <code dir="auto">(T, error)</code> calls and on the <code dir="auto">context</code> functions: remove them. A Kotlin class that implements a Go interface method with a <code dir="auto">(T, error)</code> result returns <code dir="auto">T</code>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="package-names-that-differ-from-the-import-path">Package names that differ from the import path</h2><a class="sl-anchor-link" href="#package-names-that-differ-from-the-import-path"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Package names that differ from the import path”</span></a></div>
 <p>The generated Go writes a package with its real name, the one in its <code dir="auto">package</code> clause, and not with the last element of its import path. <code dir="auto">import go.charm.land.bubbletea.v2.*</code> gives <code dir="auto">tea.Model</code> in the Go output, <code dir="auto">gopkg.in/yaml.v3</code> gives <code dir="auto">yaml.</code>, and <code dir="auto">github.com/charmbracelet/ultraviolet</code> gives <code dir="auto">uv.</code>. The import line itself stays the plain path, which Go resolves to the package name. An alias is written only when two packages of one file would get the same name (<code dir="auto">rand</code> and <code dir="auto">rand2</code>).</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="defined-func-types-in-implemented-interfaces">Defined func types in implemented interfaces</h2><a class="sl-anchor-link" href="#defined-func-types-in-implemented-interfaces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Defined func types in implemented interfaces”</span></a></div>
 <p>A class can implement a Go interface whose methods use a defined type such as Bubble Tea’s <code dir="auto">type Cmd func() Msg</code>. In Kotlin the member keeps the plain types (<code dir="auto">Cmd</code> is <code dir="auto">() -&gt; Msg</code>, a nil command is <code dir="auto">null</code> on a <code dir="auto">Cmd?</code>), and the generated Go method has the type of the interface (<code dir="auto">func (a *App) Init() tea.Cmd</code>), so the class satisfies the interface. A Go function that returns a pointer is nullable in Kotlin and does not fit <code dir="auto">() -&gt; Msg</code>: write <code dir="auto">{ quit()!! }</code>.</p>
-<p>A defined func type is nullable where Go can hold <code dir="auto">nil</code>: a result, a field or a parameter is <code dir="auto">Cmd?</code>, so <code dir="auto">override fun init(): Cmd?</code> and <code dir="auto">override fun update(msg: Msg): Pair&lt;Model?, Cmd?&gt;</code> are the signatures of <code dir="auto">tea.Model</code> and the IDE accepts them. A Go variadic of a func, interface or pointer element takes <code dir="auto">nil</code> (P-164: <code dir="auto">tea.Batch</code> drops nil commands), so <code dir="auto">vararg cmds: Cmd?</code> passes them on to <code dir="auto">tea.batch(*cmds)</code>. An element of a <code dir="auto">List</code> (<code dir="auto">List&lt;Cmd&gt;</code>) is non-null, so a <code dir="auto">Cmd?</code> value is filtered out before it is put in a list.</p>
+<p>A defined func type is nullable where Go can hold <code dir="auto">nil</code>: a result, a field or a parameter is <code dir="auto">Cmd?</code>, so <code dir="auto">override fun init(): Cmd?</code> and <code dir="auto">override fun update(msg: Msg): Pair&lt;Model?, Cmd?&gt;</code> are the signatures of <code dir="auto">tea.Model</code> and the IDE accepts them. A Go variadic of a func, interface or pointer element takes <code dir="auto">nil</code> (P-164: <code dir="auto">tea.Batch</code> drops nil commands), so <code dir="auto">vararg cmds: Cmd?</code> passes them on to <code dir="auto">tea.batch(*cmds)</code>. A function of the package that makes a command without taking one (<code dir="auto">tea.tick(d) { ... }</code>, a functional option such as <code dir="auto">progress.withWidth(30)</code>) is non-null. An element of a <code dir="auto">List</code> (<code dir="auto">List&lt;Cmd&gt;</code>) is non-null, so a <code dir="auto">Cmd?</code> value is filtered out before it is put in a list.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="go-structs-in-interface-values-named-empty-interfaces">Go structs in interface values, named empty interfaces</h2><a class="sl-anchor-link" href="#go-structs-in-interface-values-named-empty-interfaces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Go structs in interface values, named empty interfaces”</span></a></div>
 <p>Go code puts a struct into an interface value either by value (Bubble Tea’s <code dir="auto">tea.KeyPressMsg</code>) or as a pointer, and a Go <code dir="auto">switch v.(type)</code> tells them apart. A Go struct class in Kotlin is a pointer, so a test for it matches both forms: <code dir="auto">when (msg) { is KeyPressMsg -&gt; msg.keystroke() }</code> is <code dir="auto">case tea.KeyPressMsg, *tea.KeyPressMsg:</code> in the generated Go, and <code dir="auto">msg</code> is the pointer (a pointer to a copy when Go sent the value). <code dir="auto">is</code>, <code dir="auto">!is</code>, <code dir="auto">as</code> and <code dir="auto">as?</code> follow the same rule. A smart-cast value that you pass on where an <code dir="auto">Any</code> is expected stays the original interface value, so the Go code you call sees what Go sent.</p>
 <p>A named empty interface (<code dir="auto">type Msg = uv.Event</code>, <code dir="auto">type Event any</code>) is <code dir="auto">Any?</code> in Kotlin: it takes every value, and <code dir="auto">is</code> and <code dir="auto">when</code> work on it. A class cannot name it as a supertype; just write the class. A Kotlin class that you hand to Go is a pointer, so a Go <code dir="auto">case Key:</code> does not match it.</p>

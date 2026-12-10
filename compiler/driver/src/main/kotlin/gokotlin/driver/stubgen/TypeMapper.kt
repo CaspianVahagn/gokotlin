@@ -82,8 +82,13 @@ class TypeMapper(
         "typeparam" -> substitutions[t.name]?.let { map(it, pos) } ?: NameMapper.typeParam(t.name)
         "pointer" -> pointer(t, pos)
         "slice" -> slice(t, pos)
-        // P-47: `[N]byte` and the arrays of the primitives that need no conversion are copied: a `List<T>` in Kotlin ([conv] says how), the other arrays stay `Array<T>` (and a call that needs one is reported)
-        "array" -> if (arrayToken(t) != "!") "${std("List", "kotlin.collections")}<${if (isByte(t.elem!!)) std("Byte") else map(t.elem, Pos.ELEMENT)}>" else "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
+        // P-47: `[N]byte` and the arrays of the primitives that need no conversion are copied: a `ByteArray` (P-166) / `List<T>` in Kotlin ([conv] says how), the other arrays stay `Array<T>`
+        // (and a call that needs one is reported)
+        "array" -> when {
+            arrayToken(t) == "!" -> "${std("Array")}<${map(t.elem!!, Pos.ELEMENT)}>"
+            isByte(t.elem!!) -> std("ByteArray")
+            else -> "${std("List", "kotlin.collections")}<${map(t.elem, Pos.ELEMENT)}>"
+        }
         "map" -> {
             val kind = if (pos == Pos.FIELD) "MutableMap" else "Map"
             "${std(kind, "kotlin.collections")}<${map(t.key!!, Pos.ELEMENT)}, ${map(t.elem!!, Pos.ELEMENT)}>"
@@ -100,6 +105,27 @@ class TypeMapper(
         else -> throw Unmappable("type kind '${t.kind}'")
     }
 
+    /**
+     * P-160 (ADR-0048): the non-null Kotlin type of the result [t] when the stub declares it non-null (`(T, error)`, `bind.nonNull`, a functional option), or null when [t] has no `nil` that
+     * means "absent" there: a pointer to a bound or opaque type (`File`), a pointer to a slice (`MutableList<T>`), a non-empty interface or a defined func type (`Conn`, `Cmd`), a func value, a
+     * channel. Left as they are: a pointer to a basic type (`Int?` is the Go `*int`, `Int` would be another Go type), a pointer to a type parameter, `error` and `any` (their `nil` is a value), slices
+     * and maps (never null in a result), struct values. The call checks the Go value (`rt.NonNil`).
+     */
+    fun nonNullResult(t: TypeRef): String? {
+        val eligible = when (t.kind) {
+            "pointer" -> t.elem?.let { e -> (e.kind == "named" && e.pkg.isNotEmpty()) || e.kind == "slice" } == true
+            "named" -> t.pkg.isNotEmpty() && !isIterator(t)
+            "func", "chan" -> true
+            else -> false
+        }
+        if (!eligible) return null
+        if (t.kind == "func") return function(t, Pos.ELEMENT)
+        return map(t, Pos.RESULT).takeIf { it.endsWith("?") }?.removeSuffix("?")
+    }
+
+    /** P-160: [t] is a defined func type of the package of the stub, or an alias of one (`progress.Option`, `lipgloss.LightDarkFunc`), not generic. */
+    fun isOwnFuncType(t: TypeRef): Boolean = t.kind == "named" && t.pkg == pkg && t.args.isEmpty() && index.type(t.pkg, t.name)?.let(::isFuncType) == true
+
     /** `nil` is plausible in a result or a field, not in a parameter. */
     private fun nullable(text: String, pos: Pos): String = if (pos == Pos.ELEMENT || pos == Pos.RECEIVED || pos == Pos.PARAM) text else "$text?"
 
@@ -113,7 +139,7 @@ class TypeMapper(
         "int8" -> std("Byte")
         "int16" -> std("Short")
         "int64" -> std("Long")
-        // P-07 (Q155): the unsigned types are the unsigned Kotlin types of the same value range (D3: `uint` is `UInt`, 64 bit like `Int`); a `[]byte` stays `List<Byte>` (see [slice])
+        // P-07 (Q155): the unsigned types are the unsigned Kotlin types of the same value range (D3: `uint` is `UInt`, 64 bit like `Int`); a `[]byte` is a `ByteArray` (see [slice])
         "uint", "uint32" -> std("UInt")
         "uint8", "byte" -> std("UByte")
         "uint16" -> std("UShort")
@@ -184,10 +210,11 @@ class TypeMapper(
     }
 
     private fun slice(t: TypeRef, pos: Pos): String {
+        // P-166 (GK-036, ADR-0009 amendment): a `[]byte` is a `ByteArray` in every position (a field too: an array is mutable already), the `[]int8` that `String.toByteArray()` and
+        // `ByteArray.decodeToString()` work on; the call converts it with `rt.Bytes` / `rt.Int8s`, which share the memory
+        if (isByte(t.elem!!)) return std("ByteArray")
         val kind = if (pos == Pos.FIELD) "MutableList" else "List"
-        // a `[]byte` is `List<Byte>` (S5-07: the `[]int8` that `String.encodeToByteArray()` and `ByteArray.decodeToString()` work on), not `List<UByte>`
-        val elem = if (isByte(t.elem!!)) std("Byte") else map(t.elem, Pos.ELEMENT)
-        return "${std(kind, "kotlin.collections")}<$elem>"
+        return "${std(kind, "kotlin.collections")}<${map(t.elem, Pos.ELEMENT)}>"
     }
 
     /**
