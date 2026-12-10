@@ -89,6 +89,7 @@ class StubFrontendTest {
           {"name":"Max","kind":"const","type":{"kind":"basic","name":"untyped int"},"constValue":"4294967296"},
           {"name":"Greeting","kind":"const","type":{"kind":"basic","name":"untyped string"},"constValue":"\"a b \\u00e9\""},
           {"name":"ModeFast","kind":"const","type":{"kind":"named","name":"Mode","pkg":"syn"},"constValue":"1"},
+          {"name":"KeyUp","kind":"const","type":{"kind":"basic","name":"rune"},"constValue":"1114113"},
           {"name":"Default","kind":"var","type":{"kind":"pointer","elem":{"kind":"named","name":"Box","pkg":"syn","args":[{"kind":"basic","name":"string"}]}}}
          ]}
         """.trimIndent()
@@ -96,7 +97,7 @@ class StubFrontendTest {
         Files.writeString(bindJson, json)
         val stubs = StubGenerator.generate(listOf(bindJson), dir.resolve("bindings"))
         val user = dir.resolve("use.kt")
-        Files.writeString(user, "import go.syn.*\n\nfun main() {\n    val f = File()\n    println(f.id)\n    println(Max)\n    val rc: ReadCloser = f\n    println(rc)\n}\n")
+        Files.writeString(user, "import go.syn.*\n\nfun main() {\n    val f = File()\n    println(f.id)\n    println(Max)\n    val rc: ReadCloser = f\n    println(rc)\n    val c: Char = KeyUp\n    println(when (c) { KeyUp -> c.code; else -> 0 })\n}\n")
         val result = FrontendBridge.analyze(listOf(user), FrontendOptions(root = dir, stubSources = stubs))
         val errors = result.diagnostics.filter { it.severity == Severity.ERROR }
         assertTrue(result is FrontendResult.Success && errors.isEmpty(), "frontend errors:\n" + errors.take(40).joinToString("\n") { it.render() } + "\n" + stubs.joinToString("\n") { Files.readString(it) })

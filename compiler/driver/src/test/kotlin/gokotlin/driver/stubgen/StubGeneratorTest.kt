@@ -758,6 +758,23 @@ class StubGeneratorTest {
         assertHas(text, "public const val B: UByte = 255u", "public const val S: UShort = 65535u", "public const val U: UInt = 4294967295u", "public const val W: ULong = 4294967296uL")
     }
 
+    @Test fun `a rune constant beyond a Char literal is an external property that reads the Go constant (P-182, GK-046)`() {
+        val rune = basic("rune")
+        val text = one(
+            "p", values = const("KeyUp", rune, "1114113") + "," + const("Max", rune, "2147483647") + "," + const("Neg", rune, "-1") + "," + const("Surrogate", rune, "55296") + "," +
+                const("Last", rune, "65535") + "," + const("Ext", basic("untyped rune"), "1114112") + "," + const("Huge", rune, "2147483648"),
+        )
+        assertHas(
+            text,
+            "@gokotlin.GoName(name = \"KeyUp\", pkg = \"p\")\npublic external val KeyUp: Char // rune 1114113, beyond a Char literal: the Go constant is read",
+            "public external val Max: Char // rune 2147483647", "public external val Neg: Char // rune -1", "public external val Surrogate: Char // rune 55296",
+            "public const val Last: Char = '\\uffff'", "public const val Ext: Int = 1114112",
+            // not a Go rune value (go/types never gives one): omitted with the value
+            "// omitted: const Huge: constant 2147483648 is not a rune",
+        )
+        assertLacks(text, "is not a Char", "const val KeyUp", "1114113.toChar()")
+    }
+
     @Test fun `a constant of a named Go type is an external property`() {
         val text = one("h", types = namedType("SameSite", int), values = const("SameSiteLaxMode", named("SameSite", "h"), "2"))
         assertHas(text, "public external val SameSiteLaxMode: SameSite")

@@ -318,7 +318,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-179 | A program with `dependencies:` gets a complete `go.mod`/`go.sum` (GK-041) | — | major |
 | [x] | P-180 | `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044) | — | major |
 | [ ] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
-| [ ] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
+| [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [ ] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
 | [x] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |
 | [x] | P-185 | Golden `export_suspend` is timing-dependent | — | major |

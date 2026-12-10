@@ -8,6 +8,11 @@ j/k move, enter run, q quit
 
 ok: j j k leaves the cursor on 'run'
 ok: the selection is 'run'
+ok: KeyUp and KeyDown are the runes 1114113 and 1114114
+ok: a when on the key code matches KeyUp, KeyDown and '\r'
+ok: Bubble Tea reads arrow(KeyUp) as 'up'
+ok: KeyDown moves the cursor to 'doctor'
+ok: KeyUp moves it back to 'run'
 ok: a TickMsg advances the spinner
 ok: the spinner asks for the next tick
 ok: enter starts the selected task

@@ -1,7 +1,9 @@
 package showcase.app
 
 import go.charm.land.bubbletea.v2.Cmd
+import go.charm.land.bubbletea.v2.KeyDown
 import go.charm.land.bubbletea.v2.KeyPressMsg
+import go.charm.land.bubbletea.v2.KeyUp
 import go.charm.land.bubbletea.v2.QuitMsg
 import go.charm.land.bubbletea.v2.newProgram
 import go.charm.land.bubbletea.v2.withInput
@@ -25,6 +27,17 @@ fun key(name: String): KeyPressMsg {
     return k
 }
 
+/** An arrow key: Bubble Tea puts the special keys above the Unicode range (`KeyUp` is 1114113), a gokotlin `Char` is a Go `rune` and holds them (P-182). */
+fun arrow(code: Char): KeyPressMsg = KeyPressMsg().apply { this.code = code }
+
+/** A `when` on a key code with the extended keys as branches. */
+fun arrowName(k: KeyPressMsg): String = when (k.code) {
+    KeyUp -> "up"
+    KeyDown -> "down"
+    '\r' -> "enter"
+    else -> "other"
+}
+
 fun check(ok: Boolean, what: String) {
     if (!ok) throw IllegalStateException("FAILED: " + what)
     println("ok: " + what)
@@ -45,6 +58,15 @@ fun runHeadless() {
     board.update(key("k"))
     check(board.tasks.cursor == 1, "j j k leaves the cursor on 'run'")
     check(board.tasks.selected() == "run", "the selection is 'run'")
+
+    // the arrow keys: rune constants above unicode.MaxRune (P-182, GK-046)
+    check(KeyUp.code == 1114113 && KeyDown.code == 1114114, "KeyUp and KeyDown are the runes 1114113 and 1114114")
+    check(arrowName(arrow(KeyUp)) == "up" && arrowName(arrow(KeyDown)) == "down" && arrowName(key("enter")) == "enter", "a when on the key code matches KeyUp, KeyDown and '\\r'")
+    check(arrow(KeyUp).keystroke() == "up", "Bubble Tea reads arrow(KeyUp) as 'up'")
+    board.update(arrow(KeyDown))
+    check(board.tasks.selected() == "doctor", "KeyDown moves the cursor to 'doctor'")
+    board.update(arrow(KeyUp))
+    check(board.tasks.selected() == "run", "KeyUp moves it back to 'run'")
 
     // TickMsg: the spinner advances (the command is the real Bubbles tick of this spinner)
     val before = board.spinner.render()

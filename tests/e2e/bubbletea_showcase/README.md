@@ -24,6 +24,7 @@ straight to `update` (`board.update(msg)`, called from another package: Q476) an
 the output is compared with `expected.out`:
 
 - `KeyPressMsg` (`j`, `j`, `k`, `enter`, `q`): the cursor moves, the task starts, `q` returns the quit command. On the compiler before P-105 these never matched.
+- the arrow keys `KeyUp` / `KeyDown` (runes 1114113 / 1114114, above `unicode.MaxRune`): bound as `val`s that read the Go constants (P-182, GK-046), matched by a `when` on `KeyPressMsg.code`, and they move the cursor.
 - `spinner.TickMsg`: the real tick of the spinner advances its frame.
 - `progress.FrameMsg`: the bar animates to 100 percent; each `update` returns the next frame command until the spring settles.
 - the real loop: `newProgram(m, withInput(newReader("++-+q")), withOutput(buffer))` with scripted input, no terminal.

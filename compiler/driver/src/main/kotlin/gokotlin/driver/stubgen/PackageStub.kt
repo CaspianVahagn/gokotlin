@@ -654,6 +654,12 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         sb.append(annotation(name = v.name, pkg = pkg.path, returns = types.conv(v.type))).append('\n')
         if (v.type.kind != "basic") {
             sb.append("public external val ${NameMapper.escape(name)}: $type")
+        } else if (type.substringAfterLast('.') == "Char" && charLiteral(v.constValue) == null) {
+            // P-182 (GK-046): a Go `rune` is an int32, a Kotlin `Char` literal stops at '￿' (and Go rejects a surrogate literal): a rune constant beyond it
+            // (Bubble Tea's `KeyUp` is 1114113, above `unicode.MaxRune`) is an external property, read as the Go constant itself. `1114113.toChar()` in a
+            // `const val` would be folded by the frontend to a 16-bit char, so there is no `const val` form.
+            val value = v.constValue.toLongOrNull()?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE } ?: throw Unmappable("constant ${v.constValue} is not a rune")
+            sb.append("public external val ${NameMapper.escape(name)}: $type // rune $value, beyond a Char literal: the Go constant is read")
         } else {
             // the frontend rejects `const val x: Int = 4294967296` (the literal is a `Long`, found by the stub compile test): an integer constant beyond 32 bits is a `Long`
             val kt = type.substringAfterLast('.')
@@ -681,9 +687,12 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         "Short" -> go.toLongOrNull()?.takeIf { it in Short.MIN_VALUE..Short.MAX_VALUE }?.toString() ?: throw Unmappable("constant $go does not fit a Short")
         "Double" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.toString() ?: throw Unmappable("constant $go is not a plain floating point number")
         "Float" -> go.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { "${it.toFloat()}f" } ?: throw Unmappable("constant $go is not a plain floating point number")
-        "Char" -> go.toLongOrNull()?.takeIf { it in 0..0xFFFF && it !in 0xD800..0xDFFF }?.let { "'\\u%04x'".format(it) } ?: throw Unmappable("constant $go is not a Char")
+        "Char" -> charLiteral(go) ?: throw Unmappable("constant $go is not a Char")
         else -> throw Unmappable("constant of type $kt")
     }
+
+    /** The Kotlin literal of a rune constant that a `Char` literal can write and Go reads back (no surrogate), or null. */
+    private fun charLiteral(go: String): String? = go.toLongOrNull()?.takeIf { it in 0..0xFFFF && it !in 0xD800..0xDFFF }?.let { "'\\u%04x'".format(it) }
 
     // ------------------------------------------------------------ pieces
 
