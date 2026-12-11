@@ -2,11 +2,13 @@ package app
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -61,7 +63,9 @@ func TestGoldenDirSelection(t *testing.T) {
 // goVersion: the JSON records only the toolchain's major.minor ("go1.27"), so
 // patch releases do not churn the goldens; the standard library differs between
 // minors, so every supported minor has its own set below testdata/go1.<minor>/
-// (Q17, P-50) and TestGolden reads the set of the running toolchain.
+// (Q17, P-50) and TestGolden reads the set of the running toolchain. A patch
+// release may still edit a doc comment, so goldenDiff compares the doc text of
+// std packages loosely (only that a doc exists).
 var goldenPkgs = []string{
 	"fmt", "strings", "io", "context", "net/http", "encoding/json",
 	"github.com/google/uuid",
@@ -108,9 +112,151 @@ func TestGolden(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v (run with -update)", err)
 		}
-		if !bytes.Equal(got, want) {
-			t.Errorf("%s differs from golden (run with -update to accept)", name)
+		if diff := goldenDiff(got, want); diff != "" {
+			t.Errorf("%s differs from golden at %s (run with -update to accept)", name, diff)
 		}
+	}
+}
+
+// docMark replaces the text of a standard library doc comment in goldenDiff.
+const docMark = "<doc>"
+
+// goldenDiff compares a binding with its golden and returns "" when they match, else the JSON path of the first
+// difference. A pinned module (go.sum fixes its source) is compared byte for byte, doc text and layout included. A
+// package of module "std" is compared as JSON with the text of every "doc" replaced by docMark: Go patch releases edit
+// doc comments (go1.27.5 added the `embed` option to the doc of encoding/json.Marshal), and the goldens are keyed by
+// minor only, so the exact text would fail the gate on every such release. Whether a doc exists, and all API data
+// (names, kinds, types, signatures, constant values, order), is still compared exactly.
+func goldenDiff(got, want []byte) string {
+	if bytes.Equal(got, want) {
+		return ""
+	}
+	g, errG := decodeJSON(got)
+	w, errW := decodeJSON(want)
+	if errG != nil || errW != nil {
+		return fmt.Sprintf("<bytes> (decode: got %v, golden %v)", errG, errW)
+	}
+	gm, _ := g.(map[string]any)
+	wm, _ := w.(map[string]any)
+	if gm == nil || wm == nil || gm["module"] != "std" || wm["module"] != "std" {
+		return "<bytes>"
+	}
+	return jsonDiff("$", maskDocs(g), maskDocs(w))
+}
+
+func decodeJSON(data []byte) (any, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
+	}
+	if dec.More() {
+		return nil, fmt.Errorf("trailing data")
+	}
+	return v, nil
+}
+
+// maskDocs returns v with every string value of a "doc" key replaced by docMark.
+func maskDocs(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, e := range x {
+			if s, ok := e.(string); ok && k == "doc" && s != "" {
+				out[k] = docMark
+				continue
+			}
+			out[k] = maskDocs(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = maskDocs(e)
+		}
+		return out
+	default:
+		return v
+	}
+}
+
+// jsonDiff returns the path of the first difference between two decoded JSON values, or "".
+func jsonDiff(path string, got, want any) string {
+	switch w := want.(type) {
+	case map[string]any:
+		g, ok := got.(map[string]any)
+		if !ok {
+			return path
+		}
+		keys := make([]string, 0, len(w)+len(g))
+		for k := range w {
+			keys = append(keys, k)
+		}
+		for k := range g {
+			if _, ok := w[k]; !ok {
+				keys = append(keys, k)
+			}
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			ge, gok := g[k]
+			we, wok := w[k]
+			if gok != wok {
+				return path + "." + k
+			}
+			if d := jsonDiff(path+"."+k, ge, we); d != "" {
+				return d
+			}
+		}
+		return ""
+	case []any:
+		g, ok := got.([]any)
+		if !ok {
+			return path
+		}
+		for i := range min(len(g), len(w)) {
+			if d := jsonDiff(fmt.Sprintf("%s[%d]", path, i), g[i], w[i]); d != "" {
+				return d
+			}
+		}
+		if len(g) != len(w) {
+			return fmt.Sprintf("%s (length %d, golden %d)", path, len(g), len(w))
+		}
+		return ""
+	default:
+		if got != want {
+			return path
+		}
+		return ""
+	}
+}
+
+func TestGoldenDiff(t *testing.T) {
+	std := func(doc, typ string) string {
+		return `{"module": "std", "funcs": [{"name": "F", "doc": ` + doc + `, "params": [{"name": "v", "type": {"kind": "basic", "name": "` + typ + `"}}]}]}` + "\n"
+	}
+	pinned := `{"module": "github.com/google/uuid", "funcs": [{"name": "F", "doc": "x"}]}` + "\n"
+	for _, c := range []struct {
+		name, got, want, diff string
+	}{
+		{"identical", std(`"a"`, "int"), std(`"a"`, "int"), ""},
+		{"std doc text", std(`"a new paragraph"`, "int"), std(`"a"`, "int"), ""},
+		{"std layout", strings.ReplaceAll(std(`"b"`, "int"), " ", ""), std(`"a"`, "int"), ""},
+		{"std doc added", std(`"a"`, "int"), `{"module": "std", "funcs": [{"name": "F", "params": [{"name": "v", "type": {"kind": "basic", "name": "int"}}]}]}`, "$.funcs[0].doc"},
+		{"std signature", std(`"a"`, "string"), std(`"a"`, "int"), "$.funcs[0].params[0].type.name"},
+		{"std number kept exact", `{"module": "std", "len": 10000000000000000001}`, `{"module": "std", "len": 10000000000000000000}`, "$.len"},
+		{"std extra func", `{"module": "std", "funcs": [{"name": "F"}, {"name": "G"}]}`, `{"module": "std", "funcs": [{"name": "F"}]}`, "$.funcs (length 2, golden 1)"},
+		{"std key named doc that is not text", `{"module": "std", "doc": {"x": 1}}`, `{"module": "std", "doc": {"x": 2}}`, "$.doc.x"},
+		{"pinned doc text", strings.Replace(pinned, `"x"`, `"y"`, 1), pinned, "<bytes>"},
+		{"pinned layout", strings.ReplaceAll(pinned, " ", ""), pinned, "<bytes>"},
+		{"module changed to std", std(`"a"`, "int"), pinned, "<bytes>"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := goldenDiff([]byte(c.got), []byte(c.want)); got != c.diff {
+				t.Errorf("goldenDiff = %q, want %q", got, c.diff)
+			}
+		})
 	}
 }
 
