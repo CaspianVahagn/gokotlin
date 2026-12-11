@@ -2,12 +2,9 @@ package gokotlin.gradle
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
-import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.file.RelativePath
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.ValueSource
@@ -28,6 +25,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.options.Option
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.process.ExecOperations
+import gokotlin.driver.OutputFiles
 import java.io.File
 import javax.inject.Inject
 
@@ -88,28 +86,36 @@ abstract class GoktBindTask : DefaultTask() {
     }
 }
 
-/** Extracts the gokotlin stdlib sources (`package kotlin`) that the toolchain jars carry (ADR-0001) into a directory: the analysis' only stdlib. */
+/**
+ * Extracts the gokotlin stdlib sources (`package kotlin`) that the toolchain jars carry (ADR-0001) into a directory: the analysis' only stdlib. P-188: the directory is a source
+ * root of the IDE, so a file whose bytes did not change is not written again and only the files that the toolchain no longer carries are removed ([OutputFiles]); a new toolchain
+ * with the same stdlib touches nothing.
+ */
 @DisableCachingByDefault(because = "a copy of files out of a jar")
 abstract class GoktStdlibTask : DefaultTask() {
     @get:Classpath abstract val toolchain: ConfigurableFileCollection
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
-    @get:Inject abstract val fs: FileSystemOperations
-    @get:Inject abstract val archives: ArchiveOperations
 
     @TaskAction
     fun extract() {
         val jars = toolchain.files.filter { it.isFile && it.extension == "jar" }
-        val carriers = jars.filter { jar -> java.util.zip.ZipFile(jar).use { z -> z.getEntry("gokotlin-stdlib/index.txt") != null } }
-        if (carriers.isEmpty()) throw GradleException("gokotlin: no toolchain jar carries the stdlib sources (gokotlin-stdlib/index.txt): the toolchain is ${jars.map { it.name }}")
-        fs.sync { sync ->
-            sync.from(carriers.map { archives.zipTree(it) }) { copy ->
-                copy.include("gokotlin-stdlib/**")
-                copy.exclude("gokotlin-stdlib/index.txt")
-                copy.eachFile { f -> f.relativePath = RelativePath(true, *f.relativePath.segments.drop(1).toTypedArray()) }
-                copy.includeEmptyDirs = false
+        val carriers = jars.filter { jar -> java.util.zip.ZipFile(jar).use { z -> z.getEntry("$PREFIX/index.txt") != null } }
+        if (carriers.isEmpty()) throw GradleException("gokotlin: no toolchain jar carries the stdlib sources ($PREFIX/index.txt): the toolchain is ${jars.map { it.name }}")
+        val out = outputDir.get().asFile.toPath()
+        val written = LinkedHashSet<java.nio.file.Path>()
+        for (jar in carriers) java.util.zip.ZipFile(jar).use { z ->
+            for (e in z.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("$PREFIX/") && it.name != "$PREFIX/index.txt" }.sortedBy { it.name }) {
+                val target = out.resolve(e.name.removePrefix("$PREFIX/")).normalize()
+                if (!target.startsWith(out)) throw GradleException("gokotlin: ${jar.name} has an entry outside the stdlib directory: ${e.name}")
+                // the first jar that carries a file wins, as Gradle's copy of the earlier versions did not define either; the toolchain has one carrier
+                if (written.add(target)) OutputFiles.write(target, z.getInputStream(e).use { it.readBytes() })
             }
-            sync.into(outputDir)
         }
+        OutputFiles.prune(out, written)
+    }
+
+    private companion object {
+        const val PREFIX = "gokotlin-stdlib"
     }
 }
 
@@ -154,10 +160,17 @@ abstract class GoktCommandTask : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
     /** Run `build` and `stubs` in the warm compiler process (P-49, default) instead of a fresh JVM per task; `-Pgokotlin.worker=false` or `gokotlin { worker = false }`. Not an input: the output is the same. */
     @get:Internal abstract val useWorker: Property<Boolean>
-    /** Heap of the warm process (`-Pgokotlin.worker.maxHeap`, default `2g`), the number of builds after which a fresh one replaces it (`-Pgokotlin.worker.restartAfter`, default 200) and its idle time in minutes before it ends (`-Pgokotlin.worker.idleMinutes`, default 15). */
+    /**
+     * Heap of the warm process (`-Pgokotlin.worker.maxHeap`, default `2g`; also the heap of the JVM that runs a command when no warm process can), the number of builds after which a
+     * fresh one replaces it (`-Pgokotlin.worker.restartAfter`, default 200), its idle time in minutes before it ends (`-Pgokotlin.worker.idleMinutes`, default 10), the number of
+     * warm processes that all Gradle daemons of the user keep together (`-Pgokotlin.worker.maxProcesses`, default 2, P-188) and the directory of their slots
+     * (`-Pgokotlin.worker.slotDir`, default `~/.gokt/workers`).
+     */
     @get:Internal abstract val workerMaxHeap: Property<String>
     @get:Internal abstract val workerRestartAfter: Property<Int>
     @get:Internal abstract val workerIdleMinutes: Property<Int>
+    @get:Internal abstract val workerMaxProcesses: Property<Int>
+    @get:Internal abstract val workerSlotDir: Property<String>
 
     /** Flags after the subcommand; the program arguments (after `--`) are [programArgs]. */
     protected open fun flags(): List<String> = emptyList()
@@ -191,9 +204,12 @@ abstract class GoktCommandTask : DefaultTask() {
         if (needsDelve) requireOnPath("dlv", DLV_HINT)
         val bind = bindBinary.get().asFile
         val args = listOf(subcommand.get()) + flags() + programArgs().let { if (it.isEmpty()) emptyList() else listOf("--") + it }
-        if (useWorker.getOrElse(true) && subcommand.get() in WORKER_COMMANDS && runWarm(args, bind)) return
+        val warm = useWorker.getOrElse(true) && subcommand.get() in WORKER_COMMANDS
+        if (warm && runWarm(args, bind)) return
         val result = exec.javaexec { spec ->
             spec.workingDir = projectRoot.get().asFile
+            // P-188: a command that the warm process would have run gets its heap here too, so a build without a free slot stays within the same bound
+            if (warm) spec.maxHeapSize = workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP)
             spec.classpath = toolchain
             spec.mainClass.set("gokotlin.cli.MainKt")
             spec.args = args
@@ -218,7 +234,11 @@ abstract class GoktCommandTask : DefaultTask() {
             toolchain.files.filter { it.exists() }, workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP), workerRestartAfter.getOrElse(DEFAULT_RESTART_AFTER), workerIdleMinutes.getOrElse(DEFAULT_IDLE_MINUTES),
             gokotlin.driver.WorkerProtocol.Request(args, projectRoot.get().asFile.absolutePath, env),
             { System.out.write(it); System.out.flush() }, { System.err.write(it); System.err.flush() },
-        ) { logger.warn("gokotlin: the warm compiler process is not usable ({}); this task runs gokt in a JVM of its own", it) } ?: return false
+            unusable = { logger.warn("gokotlin: the warm compiler process is not usable ({}); this task runs gokt in a JVM of its own", it) },
+            maxProcesses = workerMaxProcesses.getOrElse(WarmCompilers.DEFAULT_MAX_PROCESSES),
+            slotDir = workerSlotDir.orNull?.let(::File) ?: WarmCompilers.defaultSlotDir(),
+            noSlot = { logger.lifecycle("gokotlin: {}; this task runs gokt in a JVM of its own", it) },
+        ) ?: return false
         logger.info("gokt warm compiler pid {}: request {} (gokt {}) exit code {}", run.pid, run.request, args.first(), run.exitCode)
         if (run.exitCode != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code ${run.exitCode}")
         return true
@@ -229,7 +249,7 @@ abstract class GoktCommandTask : DefaultTask() {
         val WORKER_COMMANDS = setOf("build", "stubs", "api-dump", "api-check", "export")
         const val DEFAULT_WORKER_HEAP = "2g"
         const val DEFAULT_RESTART_AFTER = 200
-        const val DEFAULT_IDLE_MINUTES = 15
+        const val DEFAULT_IDLE_MINUTES = 10
     }
 }
 
@@ -308,11 +328,16 @@ abstract class GoktTasksTask : DefaultTask() {
     }
 
     internal companion object {
-        /** The tasks of [project] by name as JSON, a task without a group in `other` (like `gradle tasks --all`); the realised tasks only, no hidden ones (a name that starts with a dot). */
+        /**
+         * The tasks of [project] by name as JSON, a task without a group in `other` (like `gradle tasks --all`); the realised tasks only, no hidden ones (a name that starts with a dot).
+         * Every task carries the Gradle path of its project (`"project":":app-a"`, P-172): `goktTasks` started in the root of a workspace prints one line per project, in any order, and the
+         * native `gokt` names the tasks of the other projects by path (`:app-a:goktRun`).
+         */
         fun listing(project: org.gradle.api.Project): String {
             val entries = project.tasks.names.sorted().mapNotNull { name -> project.tasks.findByName(name) }.filter { !it.name.startsWith(".") }
+            val path = json(project.path)
             return entries.joinToString(",", "[", "]") { t ->
-                """{"name":${json(t.name)},"group":${json(t.group ?: "other")},"description":${json(t.description ?: "")}}"""
+                """{"name":${json(t.name)},"group":${json(t.group ?: "other")},"description":${json(t.description ?: "")},"project":$path}"""
             }
         }
 
@@ -332,10 +357,15 @@ abstract class GoktTasksTask : DefaultTask() {
     }
 }
 
-/** `build/gokt/bindings` is a function of the inputs of [GoktCommandTask]: cacheable (P-48). */
+/**
+ * `build/gokt/bindings` is a function of the inputs of [GoktCommandTask] and of the Kotlin tests: cacheable (P-48). P-173: the stubs cover the `go.*` imports of the tests too (the IDE
+ * analyses them with the sources, P-45), so a Go package that only a test imports resolves.
+ */
 @CacheableTask
 abstract class GoktStubsTask : GoktCommandTask() {
     @get:OutputDirectory abstract val stubs: DirectoryProperty
+    /** The Kotlin tests (`test` of `gokt.yaml`): their `import go.*` lines are bound too. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val testSources: ConfigurableFileCollection
 }
 
 /**

@@ -5,13 +5,12 @@ import go.path.filepath.join
 import go.path.filepath.relResult
 import go.regexp.mustCompile
 
-/** `gokt add` arguments (a port of cli/.../Add.kt: the same files, the same texts). [kind] `app`, `lib` or `dep`. */
-class AddOptions(val kind: String, val names: List<String>, val uses: List<String>, val module: String?)
+/** `gokt add` arguments (a port of cli/.../Add.kt: the same files, the same texts). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]). */
+class AddOptions(val kind: String, val names: List<String>, val uses: List<String>, val module: String?, val moveRoot: String? = null)
 
-const val ADD_USAGE = "app <name> [--uses a,b] [--module <go module path>] | lib <name> [--module <go module path>] | dep <project> <lib>..."
+const val ADD_USAGE = "app <name> [--uses a,b] [--module <go module path>] [--move-root <dir>] | lib <name> [--module <go module path>] [--move-root <dir>] | dep <project> <lib>..."
 
 private val projectName = mustCompile("""^[A-Za-z0-9][A-Za-z0-9_.-]*$""")
-private val mainDeclaration = mustCompile("""(?m)^fun\s+main\s*\(""")
 private val pluginVersionLine = mustCompile("""id\s*\(\s*"io\.github\.caspianvahagn\.gokotlin"\s*\)\s*version\s*"([^"]+)"""")
 private val localPluginBuild = mustCompile("""includeBuild\s*\(\s*"([^"]+)/gradle-plugin"\s*\)""")
 private val localGoktHome = mustCompile("""goktHome\s*=\s*file\s*\(\s*"([^"]+)/cli/build/install/gokt"\s*\)""")
@@ -25,17 +24,21 @@ private val NOT_A_PACKAGE = listOf(
 )
 private const val RT_MODULE_PATH = "github.com/CaspianVahagn/gokotlin/rt"
 
+/** The lowest `go` line of a `go.work` that gokt writes: the Go that gokotlin needs. */
+private const val GO_WORK_BASELINE = "1.26"
+
 /** `add app|lib <name> [--uses a,b] [--module m]` / `add dep <project> <lib>...`; null with a message on stderr for a bad command line. */
 fun parseAdd(args: List<String>): AddOptions? {
     val positional = mutableListOf<String>()
     val uses = mutableListOf<String>()
     var module: String? = null
+    var moveRoot: String? = null
     var i = 0
     while (i < args.size) {
         val a = args[i]
         if (a.startsWith("--")) {
             val name = a.substringBefore("=")
-            if (name != "--uses" && name != "--module") {
+            if (name != "--uses" && name != "--module" && name != "--move-root") {
                 note("unknown option '$a' for add")
                 return null
             }
@@ -53,6 +56,8 @@ fun parseAdd(args: List<String>): AddOptions? {
             }
             if (name == "--module") {
                 module = v
+            } else if (name == "--move-root") {
+                moveRoot = BuildFiles.normalizeDir(v)
             } else {
                 for (u in v.split(",")) {
                     val t = u.trim()
@@ -75,8 +80,8 @@ fun parseAdd(args: List<String>): AddOptions? {
             note("add dep needs a project and at least one library: gokt add dep <project> <lib>...")
             return null
         }
-        if (uses.isNotEmpty() || module != null) {
-            note("--uses and --module are for gokt add app|lib")
+        if (uses.isNotEmpty() || module != null || moveRoot != null) {
+            note("--uses, --module and --move-root are for gokt add app|lib")
             return null
         }
     } else {
@@ -89,7 +94,7 @@ fun parseAdd(args: List<String>): AddOptions? {
             return null
         }
     }
-    return AddOptions(kind, names, uses, module)
+    return AddOptions(kind, names, uses, module, moveRoot)
 }
 
 private fun readIfExists(path: String): String = if (isFile(path)) readText(path) else ""
@@ -136,13 +141,16 @@ private fun collectKotlinFiles(dir: String, rel: String, into: MutableList<Strin
     }
 }
 
-/** The relative path of the `.kt` file of the project [dir] that declares `fun main`, or null for a library. */
+/**
+ * The relative path of the first `.kt` file of the project [dir] that declares `fun main`, or null for a library. P-206 (Q553): the text rule [mainDeclaredIn] (`suspend`,
+ * annotated, indented, over several lines; not in comments or strings), which agrees with the parse of the JVM `gokt add` on the corpus `tests/main-detection`.
+ */
 fun mainFileOf(dir: String): String? {
     val source = BuildFiles.configSource(readIfExists(join(dir, "gokt.yaml")))
     if (!isDirectory(join(dir, source))) return null
     val files = mutableListOf<String>()
     collectKotlinFiles(join(dir, source), source, files)
-    for (f in files.sorted()) if (mainDeclaration.matchString(readText(join(dir, f)))) return f
+    for (f in files.sorted()) if (mainDeclaredIn(readText(join(dir, f)))) return f
     return null
 }
 
@@ -225,30 +233,6 @@ private fun moduleLineOf(text: String): String? {
     return null
 }
 
-private fun goLineOf(text: String): String? {
-    for (raw in text.split("\n")) {
-        val line = raw.substringBefore("//").trim()
-        if (line.startsWith("go ")) {
-            val v = line.substring(3).trim()
-            return if (v.isEmpty()) null else v
-        }
-    }
-    return null
-}
-
-private fun compareGoVersions(a: String, b: String): Int {
-    val x = a.split(".").map { it.toIntOrNull() ?: 0 }
-    val y = b.split(".").map { it.toIntOrNull() ?: 0 }
-    var i = 0
-    while (i < x.size || i < y.size) {
-        val p = x.getOrNull(i) ?: 0
-        val q = y.getOrNull(i) ?: 0
-        if (p != q) return if (p < q) -1 else 1
-        i++
-    }
-    return 0
-}
-
 private fun modulePrefixOf(root: String): String {
     val own = moduleLineOf(readIfExists(join(root, "go.mod")))
     if (own != null) return own
@@ -309,12 +293,40 @@ private fun addProject(o: AddOptions, root: String, settings: String): Int {
         return 2
     }
     val dir = join(root, name)
+    val moveDir = o.moveRoot
+    if (moveDir != null) {
+        val badDir = projectNameProblem(moveDir, false)
+        if (badDir != null) {
+            note("--move-root: $badDir")
+            return 2
+        }
+        if (moveDir == name) {
+            note("--move-root $moveDir: the root project and the new project need different directories")
+            return 2
+        }
+    }
     if (exists(dir)) {
         note("$name exists in $root: pick another name (gokt add dep <project> <lib> adds a dependency to an existing project)")
         return 1
     }
+    // P-174: the move of the root project, computed before anything is written
+    var plan: MovePlan? = null
+    if (moveDir != null) {
+        if ("." in o.uses) {
+            note("--uses .: with --move-root the root project is $moveDir/, name it: --uses $moveDir")
+            return 1
+        }
+        val (p, problem) = MoveRoot.plan(root, moveDir, moduleLineOf(readIfExists(join(root, "go.mod"))) ?: "")
+        if (problem != null) {
+            note(problem)
+            note("nothing was written")
+            return 1
+        }
+        plan = p
+    }
+    // the root project as a library is named by its new directory after the move
     for (lib in o.uses) {
-        val p = libraryProblem(root, lib)
+        val p = libraryProblem(root, if (lib == moveDir) "." else lib)
         if (p != null) {
             note("--uses $lib: $p")
             return 1
@@ -327,21 +339,24 @@ private fun addProject(o: AddOptions, root: String, settings: String): Int {
     }
     val setup = setupOf(root)
 
-    val settingsEdit = BuildFiles.settingsInclude(settings, name)
+    val movedInclude = if (moveDir != null) BuildFiles.settingsInclude(settings, moveDir) else null
+    val settingsEdit = BuildFiles.settingsInclude(movedInclude?.text ?: settings, name)
     val workFile = join(root, "go.work")
-    val rootModule = isFile(join(root, "go.mod"))
-    val uses = (if (rootModule) listOf(".") else emptyList()) + listOf("./$name")
+    val rootModule = moveDir == null && isFile(join(root, "go.mod"))
+    val uses = (if (rootModule) listOf(".") else emptyList()) + (if (moveDir != null) listOf("./$moveDir") else emptyList()) + listOf("./$name")
     val workExists = isFile(workFile)
-    val rootGo = goLineOf(readIfExists(join(root, "go.mod")))
-    val goVersion = if (rootGo != null && compareGoVersions(rootGo, "1.26") > 0) rootGo else "1.26"
-    val workEdit = if (workExists) BuildFiles.goWorkUse(readText(workFile), uses) else TextEdit(BuildFiles.newGoWork(addTemplate("go.work.tmpl", emptyList()), goVersion, uses), true)
+    val workBefore = if (!workExists) "" else if (moveDir != null) MoveRoot.goWorkMoved(readText(workFile), moveDir) else readText(workFile)
+    val workEdit = if (workExists) BuildFiles.goWorkUse(workBefore, uses) else TextEdit(BuildFiles.newGoWork(addTemplate("go.work.tmpl", emptyList()), GO_WORK_BASELINE, uses), true)
+    val workMoved = workExists && workBefore != readText(workFile)
     val workAdded = if (workExists) {
-        val have = BuildFiles.goWorkUses(readText(workFile))
+        val have = BuildFiles.goWorkUses(workBefore)
         uses.filter { BuildFiles.normalizeDir(it) !in have }
     } else {
         uses
     }
     val problems = mutableListOf<String>()
+    val p0 = movedInclude?.problem
+    if (p0 != null) problems.add(p0)
     val p1 = settingsEdit.problem
     if (p1 != null) problems.add(p1)
     val p2 = workEdit.problem
@@ -383,14 +398,36 @@ private fun addProject(o: AddOptions, root: String, settings: String): Int {
         files.add(Pair("$name/src/main/kotlin/${goIdentOf(name)}/Library.kt", addTemplate("Library.kt.tmpl", vars)))
         files.add(Pair("$name/src/test/kotlin/${goIdentOf(name)}/LibraryTest.kt", addTemplate("LibraryTest.kt.tmpl", vars)))
     }
+    // P-186: the go line of go.work is the newest go line of the modules it uses (the new project, the moved root project and every other one)
+    var newest = GO_WORK_BASELINE
+    for (d in BuildFiles.goWorkUses(workEdit.text)) {
+        val goMod = if (d == name) files.first { it.first == "$name/go.mod" }.second else if (d == moveDir) readIfExists(join(root, "go.mod")) else readIfExists(join(if (d.startsWith("/")) d else join(root, d), "go.mod"))
+        val v = BuildFiles.goDirective(goMod) ?: continue
+        if (BuildFiles.compareGoVersions(v, newest) > 0) newest = v
+    }
+    val goEdit = BuildFiles.goWorkGo(workEdit.text, newest)
+    val goBefore = BuildFiles.goDirective(workEdit.text)
+
+    if (plan != null) MoveRoot.apply(root, plan)
     for ((path, text) in files) writeText(join(root, path), text)
-    if (settingsEdit.changed) writeText(join(root, "settings.gradle.kts"), settingsEdit.text)
-    if (workEdit.changed) writeText(workFile, workEdit.text)
+    val includedMoved = movedInclude?.changed == true
+    if (settingsEdit.changed || includedMoved) writeText(join(root, "settings.gradle.kts"), settingsEdit.text)
+    if (workEdit.changed || workMoved || goEdit.changed) writeText(workFile, goEdit.text)
+
+    if (plan != null) {
+        println("gokt: moved the root project into $moveDir/: ${plan.moves.joinToString(", ")}")
+        println("gokt: rewritten for the move: ${plan.rewritten.joinToString(", ")}")
+        println("gokt: the files were moved, not git mv'd: git add -A records the moves as renames")
+    }
 
     val used = if (o.uses.isEmpty()) "" else ", uses " + o.uses.joinToString(", ") { if (it == ".") "the root project" else it }
     println("gokt: created the ${if (app) "app" else "library"} $name in ${join(root, name)}: module $module" + (if (app) ", program ${goIdentOf(name)}" else ", package ${goIdentOf(name)}") + used)
-    println("gokt: settings.gradle.kts: " + if (settingsEdit.changed) "include(\"$name\")" else "includes $name already")
-    println("gokt: go.work: " + (if (workExists) "" else "created, ") + if (workAdded.isEmpty()) "uses ./$name already" else workAdded.joinToString(", ") { "use $it" })
+    val included = mutableListOf<String>()
+    if (includedMoved) included.add("include(\"$moveDir\")")
+    if (settingsEdit.changed) included.add("include(\"$name\")")
+    println("gokt: settings.gradle.kts: " + if (included.isNotEmpty()) included.joinToString(", ") else "includes $name already")
+    println("gokt: go.work: " + (if (workExists) "" else "created, ") + (if (workMoved) "use . is use ./$moveDir, " else "") + (if (workAdded.isEmpty()) "uses ./$name already" else workAdded.joinToString(", ") { "use $it" }) +
+        if (workExists && goEdit.changed) ", go $newest (the newest go line of its modules; it was ${goBefore ?: "missing"})" else "")
     if (!setup.pluginShared) println("gokt: note: the root build.gradle.kts does not declare the gokotlin plugin, so $name/build.gradle.kts names its version; declare it once in the root instead: plugins { id(\"${BuildFiles.PLUGIN_ID}\") version \"${setup.version}\" apply false }")
     if (app) println("gokt: next: ./gradlew :$name:goktRun, or cd $name && gokt run")
     else println("gokt: next: gokt add app <name> --uses $name, or gokt add dep <app> $name")

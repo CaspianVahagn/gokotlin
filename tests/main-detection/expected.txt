@@ -1,0 +1,51 @@
+# P-206 (Q553): which file of cases/ declares the program's `fun main`, for every detector of gokotlin.
+#
+#   <case> <parse> <text>  [# why they differ]
+#
+# <parse>: the Kotlin parser (SourceFacts / SourceNames, P-205): `gokt build` and the other commands of the JVM CLI that load the project layout, and the JVM `gokt add`.
+# <text>:  the text rule of the tools without a parser: the native `gokt add` (launcher/src/main/kotlin/MainDeclaration.kt) and the Gradle plugin's goktRun / goktDebug
+#          selection (gradle-plugin programFile, compiler/driver/src/shared/kotlin/gokotlin/driver/MainDeclaration.kt).
+# main: the file declares it; -: it does not. A line whose two columns differ must say why after a `#`: these are the cases a text rule cannot get.
+# Tests: cli MainDetectionCorpusTest (parse, JVM gokt add, text rule), gradle-plugin ProgramFileTest (programFile), launcher MainDeclarationTest (native gokt add).
+
+plain.kt main main
+suspend_annotated_after_license.kt main main
+annotation_same_line.kt main main
+modifiers.kt main main
+internal.kt main main
+indented.kt main main
+over_several_lines.kt main main
+semicolon.kt main main
+comments_between.kt main main
+backticks.kt main main
+expression_body.kt main main
+tabs.kt main main
+file_annotation.kt main main
+shebang.kt main main
+bom.kt main main
+context_parameters.kt main main
+in_block_comment.kt - -
+in_nested_block_comment.kt - -
+in_kdoc.kt - -
+in_line_comment.kt - -
+in_string.kt - -
+in_raw_string.kt - -
+in_raw_string_template.kt - -
+after_raw_string_with_template.kt main main
+after_string_with_brace.kt main main
+after_multi_dollar_string.kt main main
+after_char_literals.kt main main
+class_member.kt - -
+object_member.kt - -
+companion_member.kt - -
+local_function.kt - -
+in_top_level_lambda.kt - -
+in_call_argument.kt - -
+receiver.kt - -
+type_parameters.kt - -
+other_names.kt - -
+no_parameter_list.kt - -
+main_after_class_with_braces.kt main main
+anonymous_after_equals.kt - -
+anonymous_after_operator.kt - main # a named anonymous function in an expression (does not compile): only `=` right before `fun` tells the text rule it is no declaration
+unbalanced_brace.kt - -

@@ -61,8 +61,15 @@ class GokotlinPluginTest {
 
     private fun toolchainPresent() = assumeTrue(goktHome.resolve("lib").isDirectory, "gokt is not installed: run ./gradlew :cli:installDist at the repository root first")
 
-    private fun runner(dir: File, vararg args: String, env: Map<String, String> = emptyMap()) = GradleRunner.create()
-        .withProjectDir(dir).withArguments(*args, "--stacktrace", "--max-workers=2", "-Pkotlin.daemon.jvmargs=-Xmx3g")
+    /**
+     * P-188: the warm processes of these builds end after one idle minute and take their slots from a directory of this test run, not from the user's `~/.gokt/workers`
+     * (a test must neither wait for the IDE's workers nor count against them). The Kotlin daemon of the `-PideProbe` builds gets 768 MB (3 GB before P-188; 512 MB passed the
+     * probe tests too, the rest is headroom).
+     */
+    private val slotDir: File get() = shared.resolve("slots").toFile()
+
+    private fun runner(dir: File, vararg args: String, env: Map<String, String> = emptyMap(), slots: File = slotDir) = GradleRunner.create()
+        .withProjectDir(dir).withArguments(*args, "--stacktrace", "--max-workers=2", "-Pkotlin.daemon.jvmargs=-Xmx768m", "-Pgokotlin.worker.idleMinutes=1", "-Pgokotlin.worker.slotDir=${slots.path}")
         .withEnvironment(System.getenv() + mapOf("GOPROXY" to "off", "GOFLAGS" to "-mod=mod") + env) // the sample needs no download: the standard library and the local rt only
 
     @Test
@@ -75,6 +82,19 @@ class GokotlinPluginTest {
         assertTrue(project.resolve("gen/cmd/sample/Main.go").isFile)
         // goktStubs wrote the go.* stubs the IDE reads
         assertTrue(project.resolve("build/gokt/bindings/go/strings.kt").isFile, "stubs missing")
+    }
+
+    @Test
+    fun `goktRun selected by name runs a program whose only entry is an annotated suspend fun main after a license comment (P-206)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        project.resolve("src/main/kotlin/Main.kt").writeText(
+            "/*\n * Copyright 2026 The Authors. Licensed under the Apache License 2.0.\n */\nimport go.strings.toUpper\n\n@Suppress(\"RedundantSuspendModifier\")\nsuspend fun main() {\n    println(toUpper(\"suspended plugin\"))\n}\n",
+        )
+        val r = runner(project, "goktRun", "--console=plain").build()
+        assertEquals(TaskOutcome.SUCCESS, r.task(":goktRun")?.outcome, r.output)
+        assertFalse(r.output.contains("skipped: this project is a library"), r.output)
+        assertTrue(r.output.contains("SUSPENDED PLUGIN\n"), r.output)
     }
 
     /** The probe of docs/ide.md: the Kotlin Gradle plugin analyses the sources with the arguments the IDE imports; `e: file:` lines are frontend errors (the JVM backend then gives up, expected). */
@@ -217,6 +237,10 @@ class GokotlinPluginTest {
         edit(lib.resolve("go.mod")) { it + "\n// edited\n" }
         build(project, TaskOutcome.SUCCESS, "the library's go.mod")
         assertEquals(lib.resolve("src/main/kotlin").path, project.resolve("build/gokt/dependencies.txt").readText().trim(), "the list that the IDE model reads")
+        // P-189: a library outside the build stays a source root of the project, no project dependency
+        val model = ideModel(project)
+        assertTrue(lib.resolve("src/main/kotlin").canonicalFile in model.roots.getValue(":"), model.toString())
+        assertEquals(null, model.projects[":"], model.toString())
     }
 
     @Test
@@ -545,6 +569,63 @@ class GokotlinPluginTest {
         assertTrue(e.first != c.first && e.second == 1, "a fresh process after restartAfter builds: $c $d $e")
     }
 
+    /** The live warm compiler processes of [slots] (the user's own, in `~/.gokt/workers`, are not counted). */
+    private fun liveWorkers(slots: File): List<ProcessHandle> = ProcessHandle.allProcesses().filter { p ->
+        val cmd = p.info().commandLine().orElse("")
+        p.isAlive && cmd.contains("gokotlin.cli.WorkerMain") && cmd.contains(slots.path)
+    }.toList()
+
+    @Test
+    fun `with maxProcesses 1 two concurrent builds in two Gradle daemons keep one warm process, the other builds cold, and a daemon killed with kill -9 frees its slot (P-188)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val slots = dir.resolve("slots").toFile()
+        // two projects whose daemons differ (their JVM arguments), so the builds cannot share a daemon or its warm process
+        val projects = listOf("a", "b").map { name ->
+            sample(dir.resolve(name)).also { it.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx512m -Dgokt.p188=$name\n") }
+        }
+        fun build(project: File) = runner(project, "goktBuild", "--info", "-Pgokotlin.worker.maxProcesses=1", slots = slots).build()
+
+        // the plugin build is included by both: built once before the two builds run at the same time
+        projects.forEach { runner(it, "help", slots = slots).build() }
+        // every 50 ms the live WorkerMain processes of this slot directory; a start that finds no slot is a JVM that ends before its hello (about 70 ms, no compiler
+        // loaded), so a warm process is one that lives for 2 s or more
+        val samples = java.util.concurrent.ConcurrentLinkedQueue<Pair<Long, Set<Long>>>()
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        val sampler = Thread { while (sampling.get()) { samples += System.nanoTime() to liveWorkers(slots).map { it.pid() }.toSet(); Thread.sleep(50) } }.also { it.isDaemon = true; it.start() }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val results = projects.map { p -> pool.submit<BuildResult> { build(p) } }.map { it.get(10, java.util.concurrent.TimeUnit.MINUTES) }
+            results.forEach { assertEquals(TaskOutcome.SUCCESS, outcome(it), it.output) }
+            projects.forEach { assertTrue(it.resolve("gen/cmd/sample/Main.go").isFile) }
+            val warm = results.indexOfFirst { workerRuns(it).isNotEmpty() }
+            assertTrue(warm >= 0, results.joinToString("\n----\n") { it.output })
+            val cold = 1 - warm
+            assertEquals(emptyList<Pair<Long, Int>>(), workerRuns(results[cold]), "one warm process at most")
+            assertTrue(results[cold].output.contains("all 1 warm compiler slots of this machine are in use"), results[cold].output)
+            assertEquals(1, liveWorkers(slots).size)
+
+            // kill -9 of the daemon that holds the slot: its worker ends with the pipe, and the other daemon gets the slot
+            val worker = workerRuns(results[warm]).first().first
+            val daemon = ProcessHandle.of(worker).flatMap { it.parent() }.orElseThrow()
+            assertTrue(daemon.info().commandLine().orElse("").contains("GradleDaemon"), daemon.info().commandLine().orElse(""))
+            daemon.destroyForcibly()
+            ProcessHandle.of(worker).ifPresent { it.onExit().get(60, java.util.concurrent.TimeUnit.SECONDS) }
+            edit(projects[cold].resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+            val again = build(projects[cold])
+            assertEquals(1, workerRuns(again).size, again.output)
+            assertEquals(1, workerRuns(again).single().second, "a fresh warm process in the other daemon: ${again.output}")
+        } finally {
+            sampling.set(false); sampler.join()
+            pool.shutdownNow()
+        }
+        val lifetime = HashMap<Long, Pair<Long, Long>>()
+        for ((t, pids) in samples) for (pid in pids) lifetime.merge(pid, t to t) { a, b -> minOf(a.first, b.first) to maxOf(a.second, b.second) }
+        val warmPids = lifetime.filterValues { (first, last) -> last - first >= 2_000_000_000L }.keys
+        val most = samples.maxOf { (_, pids) -> pids.count { it in warmPids } }
+        assertEquals(1, most, "never more than one live warm process: ${lifetime.mapValues { (_, v) -> (v.second - v.first) / 1_000_000 }} ms")
+        assertEquals(2, warmPids.size, "the first warm process and the one after the kill")
+    }
+
     @Test
     fun `goktTest compiles the Kotlin tests and runs go test, a failing test fails the build with its kt line, and the IDE model sees the tests (P-45)`(@TempDir dir: Path) {
         toolchainPresent()
@@ -571,6 +652,34 @@ class GokotlinPluginTest {
         test.appendText("\nval brokenProbe: Int = \"x\"\n")
         val errors = probe(project)
         assertTrue(errors.size == 1 && errors.single().contains("MainTest.kt:") && errors.single().contains("type mismatch"), errors.toString())
+    }
+
+    @Test
+    fun `goktStubs binds the go imports of the tests, goktBuild keeps them and the IDE model resolves a test-only Go package (P-173)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        project.resolve("src/main/kotlin/Main.kt").writeText("fun main() {\n    println(\"hello plugin\")\n}\n")
+        val test = project.resolve("src/test/kotlin/MainTest.kt")
+        test.parentFile.mkdirs()
+        test.writeText("import go.strings.toUpper\nimport kotlin.test.*\n\n@Test\nfun upper() {\n    assertEquals(\"HELLO\", toUpper(\"hello\"))\n}\n")
+        val stubsFile = project.resolve("build/gokt/bindings/go/strings.kt")
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktStubs").build(), ":goktStubs"))
+        assertTrue(stubsFile.isFile, "the test's go.strings is bound")
+        assertEquals(emptyList<String>(), probe(project))
+        // goktBuild compiles the sources alone and leaves the stubs of the tests; goktStubs stays up to date
+        val built = runner(project, "goktBuild", "goktStubs").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(built, ":goktBuild"), built.output)
+        assertTrue(stubsFile.isFile, "goktBuild must not take the test's stubs away")
+        assertFalse(project.resolve("gen/cmd/sample/Main.go").readText().contains("strings"))
+        assertFalse(project.resolve("gen/cmd/sample/MainTest_test.go").exists(), "goktBuild does not compile the tests")
+        assertEquals(TaskOutcome.UP_TO_DATE, outcome(built, ":goktStubs"), built.output)
+        // a test file is an input of goktStubs: a new test import is bound
+        test.writeText("import go.strings.toLower\nimport go.unicode.isUpper\nimport kotlin.test.*\n\n@Test\nfun lower() {\n    assertEquals(\"a\", toLower(\"A\"))\n    assertTrue(isUpper('A'))\n}\n")
+        assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktStubs").build(), ":goktStubs"))
+        assertTrue(project.resolve("build/gokt/bindings/go/unicode.kt").isFile)
+        assertEquals(emptyList<String>(), probe(project))
+        val tested = runner(project, "goktTest").build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(tested, ":goktTest"), tested.output)
     }
 
     private fun libSample(dir: Path): File {
@@ -642,6 +751,63 @@ class GokotlinPluginTest {
         assertTrue(withApi.contains(":goktApiCheck"), withApi)
     }
 
+    /** Modification time of every file below `build/gokt/bindings`, `build/gokt/stdlib` and `gen/` of [project], by path: the source roots of the IDE. */
+    private fun ideFiles(project: File): Map<String, java.nio.file.attribute.FileTime> =
+        listOf("build/gokt/bindings", "build/gokt/stdlib", "gen").flatMap { d -> project.resolve(d).walkTopDown().filter { it.isFile }.toList() }
+            .associate { it.relativeTo(project).path to java.nio.file.Files.getLastModifiedTime(it.toPath()) }.toSortedMap()
+
+    /** [before] and [after] are the same times; the message names the files that differ. */
+    private fun assertSameTimes(before: Map<String, java.nio.file.attribute.FileTime>, after: Map<String, java.nio.file.attribute.FileTime>, what: String) {
+        val differ = (before.keys + after.keys).filter { before[it] != after[it] }.sorted()
+        assertEquals(emptyList<String>(), differ, "$what: added, removed or written again")
+    }
+
+    @Test
+    fun `goktSync writes no file of the IDE source roots whose bytes did not change, also when its tasks run again, and removes the stale ones (P-188)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        // every writer: stubs (go.strings and a test-only go.encoding.hex, P-173), gen/ with two packages, a resource that @GoEmbed copies next to the Go file
+        project.resolve("src/main/resources").mkdirs()
+        project.resolve("src/main/resources/greeting.txt").writeText("hello\n")
+        project.resolve("src/main/kotlin/Main.kt").writeText(
+            "import gokotlin.GoEmbed\nimport gokotlin.embedded\nimport go.strings.toUpper\n\n@GoEmbed(\"greeting.txt\")\nval greeting: String = embedded()\n\nfun main() {\n    print(toUpper(greeting))\n    println(extra.twice(2))\n}\n",
+        )
+        project.resolve("src/main/kotlin/extra/Extra.kt").also { it.parentFile.mkdirs() }.writeText("package extra\n\nfun twice(a: Int): Int = a * 2\n")
+        project.resolve("src/test/kotlin/MainTest.kt").also { it.parentFile.mkdirs() }
+            .writeText("import go.encoding.hex.encodeToString\nimport kotlin.test.*\n\n@Test\nfun hex() {\n    assertEquals(\"ff\", encodeToString(byteArrayOf(-1)))\n}\n")
+        val first = runner(project, "goktSync").build()
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.SUCCESS, outcome(first, it), "$it:\n${first.output}") }
+        val before = ideFiles(project)
+        listOf("build/gokt/bindings/go/strings.kt", "build/gokt/bindings/go/encoding/hex.kt", "build/gokt/stdlib/kotlin/", "gen/cmd/sample/Main.go", "gen/cmd/sample/greeting.txt", "gen/extra/")
+            .forEach { f -> assertTrue(before.keys.any { it.startsWith(f) }, "$f in ${before.keys}") }
+
+        // the same sources: up to date, nothing written
+        val second = runner(project, "goktSync").build()
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.UP_TO_DATE, outcome(second, it), "$it:\n${second.output}") }
+        assertSameTimes(before, ideFiles(project), "a second goktSync")
+        // the tasks run again (a new toolchain or plugin, a Gradle without history): the same bytes, so still nothing written
+        val rerun = runner(project, "goktSync", "--rerun-tasks").build()
+        listOf(":goktStdlib", ":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.SUCCESS, outcome(rerun, it), "$it:\n${rerun.output}") }
+        assertSameTimes(before, ideFiles(project), "goktSync --rerun-tasks")
+        // an edit that changes no generated byte (a comment at the end): stubs and gen are generated again, and written nowhere
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// a comment\n" }
+        val edited = runner(project, "goktSync").build()
+        listOf(":goktStubs", ":goktBuild").forEach { assertEquals(TaskOutcome.SUCCESS, outcome(edited, it), "$it:\n${edited.output}") }
+        assertSameTimes(before, ideFiles(project), "an edit without an effect on the output")
+
+        // stale files still go: a removed package, a removed import, a removed embed; the rest keeps its time
+        project.resolve("src/main/kotlin/extra").deleteRecursively()
+        project.resolve("src/main/kotlin/Main.kt").writeText("import go.strings.toUpper\n\nfun main() {\n    println(toUpper(\"hello\"))\n}\n")
+        project.resolve("src/test/kotlin/MainTest.kt").delete()
+        runner(project, "goktSync").build()
+        val after = ideFiles(project)
+        listOf("build/gokt/bindings/go/encoding/hex.kt", "gen/extra/", "gen/cmd/sample/greeting.txt").forEach { f -> assertTrue(after.keys.none { it.startsWith(f) }, "$f is gone: ${after.keys}") }
+        assertFalse(project.resolve("gen/extra").exists(), "the empty package directory is gone too")
+        assertEquals(before.filterKeys { it.startsWith("build/gokt/stdlib/") || it == "build/gokt/bindings/go/strings.kt" }, after.filterKeys { it.startsWith("build/gokt/stdlib/") || it == "build/gokt/bindings/go/strings.kt" })
+        assertTrue(after.getValue("gen/cmd/sample/Main.go") != before.getValue("gen/cmd/sample/Main.go"), "a changed file is written")
+        assertEquals("HELLO\n", runner(project, "goktRun", "-q").build().output.lines().last { it.isNotEmpty() } + "\n")
+    }
+
     @Test
     fun `goktExport twice writes the same bytes, is up to date, and goktExportCheck fails for a stale tree (P-82)`(@TempDir dir: Path) {
         toolchainPresent()
@@ -691,6 +857,8 @@ class GokotlinPluginTest {
         listOf("goktBuild", "goktStubs", "goktSync", "goktTasks", "goktApiCheck").forEach { assertEquals("gokotlin", tasks[it]?.first, "$it in $line") }
         assertTrue(tasks["goktSync"]!!.second.contains("Brings the project up to date"), line)
         assertTrue(tasks.containsKey("build") && tasks.containsKey("tasks"), line)
+        // every task names its project (P-172): the root project here
+        assertEquals(tasks.size, Regex(""""project":":"[}]""").findAll(line).count(), line)
         // a second run is served from the configuration cache and prints the same
         val second = runner(project, "goktTasks", "-q", "--console=plain", "--configuration-cache").build()
         assertEquals(line, second.output.lines().first { it.startsWith("[{") })
@@ -716,6 +884,94 @@ class GokotlinPluginTest {
 
     private fun usePluginCopy(root: File) = edit(root.resolve("settings.gradle.kts")) { it.replace("includeBuild(\"${repo.resolve("gradle-plugin").path}\")", "includeBuild(\"${pluginCopy.path}\")") }
 
+    /** The IDE model of a build as a Gradle sync reads it (P-189): per project path, the Kotlin source roots of `main`, the projects and the external modules that `compileClasspath` resolves to. */
+    private data class IdeModel(val roots: Map<String, Set<File>>, val projects: Map<String, Set<String>>, val modules: Map<String, Set<String>>) {
+        /** Directories that are a Kotlin source root of more than one project: what makes IntelliJ see each of their files twice. */
+        fun sharedRoots(): Map<File, List<String>> =
+            roots.flatMap { (p, dirs) -> dirs.map { it to p } }.groupBy({ it.first }, { it.second }).filterValues { it.size > 1 }
+    }
+
+    private fun ideModel(root: File): IdeModel {
+        val script = root.parentFile.resolve("ide-model-${root.name}.init.gradle.kts")
+        script.writeText(
+            """
+            // the build itself, not the included plugin build; a task per project, which may resolve its own configuration
+            if (gradle.parent == null) allprojects {
+                val path = this.path
+                pluginManager.withPlugin("io.github.caspianvahagn.gokotlin") {
+                    val kotlin = extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).getByName("main").extensions.getByName("kotlin") as org.gradle.api.file.SourceDirectorySet
+                    val classpath = configurations.getByName("compileClasspath").incoming.resolutionResult
+                    tasks.register("ideModel") {
+                        doLast {
+                            kotlin.srcDirs.forEach { println("IDE-ROOT " + path + " " + it.canonicalPath) }
+                            classpath.allComponents.forEach { c ->
+                                val id = c.id
+                                if (id is org.gradle.api.artifacts.component.ProjectComponentIdentifier && id.projectPath != path) println("IDE-PROJECT " + path + " " + id.projectPath)
+                                if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) println("IDE-MODULE " + path + " " + id.group + ":" + id.module)
+                            }
+                        }
+                    }
+                }
+            }
+            """.trimIndent() + "\n",
+        )
+        val out = runner(root, "ideModel", "-q", "--no-configuration-cache", "-I", script.path).build().output
+        fun lines(tag: String) = out.lines().filter { it.startsWith("$tag ") }.map { it.removePrefix("$tag ").split(" ", limit = 2).let { (p, v) -> p to v } }
+            .groupBy({ it.first }, { it.second })
+        return IdeModel(
+            lines("IDE-ROOT").mapValues { e -> e.value.map(::File).toSet() },
+            lines("IDE-PROJECT").mapValues { it.value.toSet() },
+            lines("IDE-MODULE").mapValues { it.value.toSet() },
+        ).also { assertTrue(it.roots.isNotEmpty(), out) }
+    }
+
+    @Test
+    fun `a path library that is a project of the build is a module dependency of its consumer, not a second source root, and the probe still sees it (P-189)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        // genki's layout: the root project is the library, app/ depends on it with `path: ..`
+        scaffold(top, "init", "shop", "--module", "example.com/shop", "--local-rt", repo.resolve("rt").path)
+        val root = top.resolve("shop").canonicalFile
+        usePluginCopy(root)
+        root.resolve("src/main/kotlin/Main.kt").delete()
+        root.resolve("src/main/kotlin/shop/store").mkdirs()
+        root.resolve("src/main/kotlin/shop/store/Store.kt").writeText(
+            "package shop.store\n\ndata class User(val name: String)\n\nfun openStore(path: String): String = \"store:\" + path\n",
+        )
+        scaffold(root, "add", "app", "app", "--uses", ".")
+        assertTrue(root.resolve("app/gokt.yaml").readText().contains("  - path: ..\n"))
+        root.resolve("app/src/main/kotlin/Main.kt").writeText("import shop.store.User\nimport shop.store.openStore\n\nfun main() {\n    println(openStore(User(\"ada\").name))\n}\n")
+        val r = runner(root, ":app:goktRun", "-q").build()
+        assertTrue(r.output.contains("store:ada\n"), r.output)
+        assertEquals(root.resolve("src/main/kotlin").path, root.resolve("app/build/gokt/dependencies.txt").readText().trim(), "the list that the IDE model reads names the library")
+
+        // the IDE model: the library's sources are a root of the library only, the app depends on the library project (an IntelliJ module dependency)
+        val model = ideModel(root)
+        assertEquals(emptyMap<File, List<String>>(), model.sharedRoots(), model.toString())
+        assertTrue(root.resolve("src/main/kotlin") in model.roots.getValue(":"), model.toString())
+        assertFalse(root.resolve("src/main/kotlin") in model.roots.getValue(":app"), model.toString())
+        assertEquals(setOf(":"), model.projects[":app"], model.toString())
+        assertEquals(null, model.projects[":"], model.toString())
+        // no JVM stdlib comes in through the library project
+        assertFalse(model.modules.values.flatten().any { it.contains("kotlin-stdlib") }, model.toString())
+        // the project dependency adds no work to a Gradle build: the JVM tasks stay disabled, the gokotlin tasks are unchanged and reuse the configuration cache
+        val assemble = runner(root, ":app:assemble", ":app:goktBuild", "--console=plain").build()
+        assertEquals(TaskOutcome.SKIPPED, assemble.task(":app:compileKotlin")?.outcome, assemble.output)
+        assertEquals(TaskOutcome.SUCCESS, assemble.task(":app:goktBuild")?.outcome, assemble.output)
+        val again = runner(root, ":app:assemble", ":app:goktBuild", "--console=plain").build()
+        assertEquals(TaskOutcome.UP_TO_DATE, again.task(":app:goktBuild")?.outcome, again.output)
+        assertTrue(again.output.contains("Reusing configuration cache."), again.output)
+
+        // the probe compiles each project on its own: the library's sources are a probe-only root of the app, both analyse with zero errors
+        fun probe() = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app:compileKotlin").buildAndFail().output.lines().filter { it.startsWith("e: file:") }
+        assertEquals(emptyList<String>(), probe())
+        // and it is not blind: a wrong use of the library in the app is reported at its line
+        root.resolve("app/src/main/kotlin/Main.kt").appendText("val brokenProbe: Int = openStore(\"x\")\n")
+        val errors = probe()
+        assertEquals(1, errors.size, errors.toString())
+        assertTrue(errors.single().contains("app/src/main/kotlin/Main.kt:") && errors.single().contains("type mismatch", ignoreCase = true), errors.single())
+    }
+
     @Test
     fun `a workspace of a library and two apps runs each app, skips the library, tests all and gives every project its IDE model (P-169)`(@TempDir dir: Path) {
         toolchainPresent()
@@ -726,8 +982,8 @@ class GokotlinPluginTest {
         scaffold(ws, "add", "app", "app-a", "--uses", "core")
         scaffold(ws, "add", "app", "app-b", "--uses", "core")
         usePluginCopy(ws)
-        // the app's test imports go.strings: so does its program (`gokt stubs` binds the imports of the sources, not of the tests)
-        ws.resolve("app-a/src/main/kotlin/Main.kt").writeText("import core.greeting\nimport go.strings.toUpper\n\nfun main() {\n    println(toUpper(greeting(\"app-a\")))\n}\n")
+        // the app's scaffolded test imports go.strings, its program does not: `gokt stubs` binds the imports of the tests too (P-173), so the IDE probe below resolves it
+        ws.resolve("app-a/src/main/kotlin/Main.kt").writeText("import core.greeting\n\nfun main() {\n    println(greeting(\"app-a\").uppercase())\n}\n")
 
         val r = runner(ws, ":app-a:goktRun", ":app-b:goktRun", "goktTest").build()
         assertTrue(r.output.contains("HELLO, APP-A\n") && r.output.contains("HELLO, GOKOTLIN\n"), r.output)
@@ -745,9 +1001,21 @@ class GokotlinPluginTest {
         val one = runner(ws.resolve("app-b"), "goktRun", "-q").build()
         assertFalse(one.output.contains("HELLO, APP-A"), one.output)
 
+        // goktTasks in the root: one line per project (in any order), every task with the path of its project, which the native gokt reads (P-172); in a project only its own line
+        val listings = runner(ws, "goktTasks", "-q", "--console=plain").build().output.lines().filter { it.startsWith("[{") }
+        assertEquals(listOf(":app-a", ":app-b", ":core"), listings.map { Regex(""""project":"([^"]*)"""").find(it)!!.groupValues[1] }.sorted(), listings.joinToString("\n"))
+        listings.forEach { l -> assertEquals(1, Regex(""""project":"([^"]*)"""").findAll(l).map { it.groupValues[1] }.distinct().count(), l) }
+        val own = runner(ws.resolve("app-a"), "goktTasks", "-q", "--console=plain").build().output.lines().filter { it.startsWith("[{") }
+        assertEquals(1, own.size, own.joinToString("\n"))
+        assertTrue(own.single().contains(""""project":":app-a""""), own.single())
+
         // the IDE model of each project: go imports, the stdlib and the library's sources resolve
         val probe = runner(ws, "-PideProbe", "--continue", ":app-a:compileKotlin", ":app-b:compileKotlin", ":core:compileKotlin").buildAndFail()
         assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
+        // P-189: in the IDE model the library's sources are a root of :core only, the apps depend on :core
+        val model = ideModel(ws)
+        assertEquals(emptyMap<File, List<String>>(), model.sharedRoots(), model.toString())
+        for (app in listOf(":app-a", ":app-b")) assertEquals(setOf(":core"), model.projects[app], model.toString())
     }
 
     @Test
@@ -780,6 +1048,30 @@ class GokotlinPluginTest {
         assertTrue(runner(root, "goktRun", "-q").build().output.contains("HELLO, APP0\n"))
         val probe = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app1:compileKotlin", ":core:compileKotlin").buildAndFail()
         assertEquals(emptyList<String>(), probe.output.lines().filter { it.startsWith("e: file:") }, probe.output)
+        // P-189: the root program is configured before the library below it, and still depends on the :core project instead of owning its sources
+        val model = ideModel(root)
+        assertEquals(emptyMap<File, List<String>>(), model.sharedRoots(), model.toString())
+        assertEquals(setOf(":core"), model.projects[":"], model.toString())
+        assertEquals(setOf(":core"), model.projects[":app1"], model.toString())
+    }
+
+    @Test
+    fun `a root project moved into a directory runs next to the new project, the root has no go_mod (P-174)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val top = dir.toFile()
+        scaffold(top, "init", "app0", "--module", "example.com/app0", "--local-rt", repo.resolve("rt").path)
+        val root = top.resolve("app0")
+        scaffold(root, "add", "app", "app1", "--move-root", "app0")
+        usePluginCopy(root)
+        for (f in listOf("go.mod", "gokt.yaml", "src")) assertFalse(root.resolve(f).exists(), "$f left in the root")
+        root.resolve("app1/src/main/kotlin/Main.kt").writeText("fun main() {\n    println(\"app1 runs\")\n}\n")
+
+        val r = runner(root, ":app0:goktRun", ":app1:goktRun", "goktTest").build()
+        assertTrue(r.output.contains("HELLO, GOKOTLIN\n") && r.output.contains("app1 runs\n"), r.output)
+        for (task in listOf(":app0:goktRun", ":app1:goktRun", ":app0:goktTest", ":app1:goktTest")) assertEquals(TaskOutcome.SUCCESS, r.task(task)?.outcome, task)
+        // the root project applies no plugin: goktRun by name runs both programs, one at a time
+        val all = runner(root, "goktRun", "-q").build()
+        assertTrue(all.output.contains("HELLO, GOKOTLIN\n") && all.output.contains("app1 runs\n"), all.output)
     }
 
     @Test

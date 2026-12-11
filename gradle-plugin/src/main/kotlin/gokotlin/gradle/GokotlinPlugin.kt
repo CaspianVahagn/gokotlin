@@ -20,11 +20,41 @@ internal fun checkKotlinVersion(applied: String?, pinned: String, pluginVersion:
     )
 }
 
+internal const val PLUGIN_ID = "io.github.caspianvahagn.gokotlin"
+
+/**
+ * The `path:` libraries of [project] that are gokotlin projects of the same Gradle build (P-189): the library's source root (canonical) -> the path of its project, sorted by root.
+ *
+ * A library qualifies when a project of the build other than [project] has the library's directory as its project directory, applies this plugin, and has the library's
+ * `source` as its source directory: then that directory is a Kotlin source root of the library's own module. A library with `path:` entries of its own is left out (gokt
+ * reports it, ADR-0045 #3; a project dependency could be a cycle), so is a library outside the build. The library project is evaluated first (`evaluationDependsOn`): in a
+ * build whose root is the program, the library below it is otherwise configured after the root. [libraries] are (directory, source root) pairs of `gokt.yaml`; an invalid
+ * `gokt.yaml` gives no projects here and fails where it did before.
+ */
+internal fun libraryProjects(project: Project, libraries: () -> List<Pair<java.nio.file.Path, File>>): Map<File, String> {
+    val entries = try { libraries() } catch (e: GradleException) { return emptyMap() }
+    val out = java.util.TreeMap<File, String>()
+    for ((dir, source) in entries) {
+        val libDir = dir.toFile().canonicalFile
+        val other = project.rootProject.allprojects.firstOrNull { it != project && it.projectDir.canonicalFile == libDir } ?: continue
+        val config = try { ProjectConfig.load(dir) } catch (e: ConfigException) { continue }
+        if (config.dependencies.any { it.path != null }) continue
+        project.evaluationDependsOn(other.path)
+        if (!other.pluginManager.hasPlugin(PLUGIN_ID) && !other.plugins.hasPlugin(GokotlinPlugin::class.java)) continue
+        // the library's own source directory, as its module has it (gokt.yaml `source` when this plugin's extension is not readable, e.g. another class loader)
+        val own = try { (other.extensions.findByName("gokotlin") as? GokotlinExtension)?.sourceDir?.orNull?.asFile } catch (e: GradleException) { null } ?: source
+        if (own.canonicalFile != source.canonicalFile) continue
+        out[source.canonicalFile] = other.path
+    }
+    return out
+}
+
 /**
  * `id("io.github.caspianvahagn.gokotlin")` (S8-06, ADR-0010, ADR-0026).
  *
  * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
- *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe).
+ *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe). The gokotlin libraries of
+ *    `dependencies:` are more source roots, except one that is a project of this build: that one is a project dependency ([libraryProjects], P-169, P-189).
  * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
  * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher.
  * 4. Several gokotlin projects in one build (P-169, P-170): each applies the plugin, the root declares it once (`apply false`); `goktRun` / `goktDebug` selected by name run only
@@ -109,11 +139,20 @@ class GokotlinPlugin : Plugin<Project> {
                 dir to dir.resolve(source).toFile()
             }
         }
+        // P-189: a library that is a gokotlin project of this build has its sources as a root of its own module already; a second module with the same root makes IntelliJ see every
+        // file twice ("Conflicting overloads" with itself). The consumer depends on that project instead (an IntelliJ module dependency). The probe compiles each project on its own
+        // (a project dependency would need the library's JVM classes, which the gokotlin analysis cannot produce), so it keeps the sources as a root: ADR-0045, amendment P-189
+        val probe = project.providers.gradleProperty("ideProbe").isPresent
+        val buildLibraries = lazy { if (probe) emptyMap() else libraryProjects(project) { pathLibraries.get() } }
         val dependencyRoots = project.provider {
             val listed = projectDirFile.resolve("build/gokt/dependencies.txt").takeIf { it.isFile }?.readLines().orEmpty().filter { it.isNotBlank() }.map { File(it) }
-            (pathLibraries.get().map { it.second } + listed).distinct().filter { it.isDirectory }
+            val owned = buildLibraries.value.keys
+            (pathLibraries.get().map { it.second } + listed).distinct().filter { it.isDirectory && it.canonicalFile !in owned }
         }
         main.srcDir(dependencyRoots)
+        project.afterEvaluate {
+            buildLibraries.value.values.forEach { path -> project.dependencies.add("implementation", project.dependencies.project(mapOf("path" to path))) }
+        }
         main.srcDir(project.provider { if (ext.addStubs.get()) listOf(ext.stubsDir.get().asFile) else emptyList() })
         main.srcDir(project.provider {
             if (!ext.addStdlib.get()) emptyList() else listOf(if (ext.stdlibDir.isPresent) ext.stdlibDir.get().asFile else stdlibTask.get().outputDir.get().asFile)
@@ -121,7 +160,6 @@ class GokotlinPlugin : Plugin<Project> {
         project.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java).forEach { set -> set.java.setSrcDirs(emptyList<Any>()); set.resources.setSrcDirs(emptyList<Any>()) }
         // the resources root of the IDE (P-117): the files `@GoEmbed` embeds; processResources is disabled below, nothing is copied by Gradle
         kotlin.sourceSets.getByName("main").resources.srcDir(layout.projectDirectory.dir(ProjectConfig.RESOURCES))
-        val probe = project.providers.gradleProperty("ideProbe").isPresent
         project.tasks.configureEach { t ->
             if (!probe && (t.name.startsWith("compile") || t.name == "jar" || t.name == "test" || t.name.startsWith("process"))) t.enabled = false
         }
@@ -177,14 +215,21 @@ class GokotlinPlugin : Plugin<Project> {
             workerMaxHeap.set(project.providers.gradleProperty("gokotlin.worker.maxHeap").orElse(GoktCommandTask.DEFAULT_WORKER_HEAP))
             workerIdleMinutes.set(project.providers.gradleProperty("gokotlin.worker.idleMinutes").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_IDLE_MINUTES))
             workerRestartAfter.set(project.providers.gradleProperty("gokotlin.worker.restartAfter").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_RESTART_AFTER))
+            // P-188: machine-wide, so the same value belongs in every build of the user (~/.gradle/gradle.properties)
+            workerMaxProcesses.set(project.providers.gradleProperty("gokotlin.worker.maxProcesses").map { v ->
+                v.trim().toIntOrNull()?.takeIf { it >= 1 } ?: throw GradleException("gokotlin: gokotlin.worker.maxProcesses must be a whole number of 1 or more, not '$v' (-Pgokotlin.worker=false switches the warm process off)")
+            }.orElse(WarmCompilers.DEFAULT_MAX_PROCESSES))
+            workerSlotDir.set(project.providers.gradleProperty("gokotlin.worker.slotDir").map { layout.projectDirectory.file(it).asFile.absolutePath })
             bindSources.from(project.provider { ext.bindDir.orNull?.let { d -> project.fileTree(d) { it.include("**/*.go", "go.mod", "go.sum") } } ?: emptyList<Any>() })
             bindBinary.convention(bind.flatMap { it.binary })
             projectRoot.convention(layout.projectDirectory)
             dependsOn(bind)
         }
         val stubs = project.tasks.register("goktStubs", GoktStubsTask::class.java) { t ->
-            t.wire("stubs", "Writes the Go binding stubs (gokt stubs) that the IDE analysis reads from build/gokt/bindings; run before a Gradle sync and after changing an `import go.*`")
+            t.wire("stubs", "Writes the Go binding stubs (gokt stubs) of the sources and tests that the IDE analysis reads from build/gokt/bindings; run before a Gradle sync and after changing an `import go.*`")
             t.stubs.convention(layout.buildDirectory.dir("gokt/bindings"))
+            // P-173: `gokt stubs` binds the imports of the tests too
+            t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
         }
         if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stubs) }
         // P-101: registered here so it exists with runTasks off too; goktBuild / goktApiCheck are added by name when afterEvaluate registers them

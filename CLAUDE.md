@@ -70,7 +70,7 @@ Commands that do not exist yet are introduced by the ticket named next to them; 
 2. Generated Go: `gofmt -l` prints nothing, `go vet` clean.
 3. Readable output: Kotlin local names kept, temporaries `_t<n>`, no dead code from lowerings, no leftover calls to inlined stdlib functions.
 4. Every generated statement with a Kotlin origin carries a correct `//line` mapping (from S0-07 on).
-5. `docs/dialect.md` updated if user-visible behaviour changed, **and the docs site too**: the matching pages in `../gokotlinDocs/src/content/docs/` (`guide/`, `interop/`, `start/`, `reference/` incl. `reference/agents.md`; `decisions/` when an ADR or a dialect rule changes the "why"), new examples verified by running them, then `pnpm run publish` so `documentation-static/` is current. A change with no user-visible effect needs no docs update.
+5. `docs/dialect.md` updated if user-visible behaviour changed, **and the docs site too**: the matching pages in `../gokotlinDocs/src/content/docs/` (`guide/`, `interop/`, `start/`, `reference/` incl. `reference/agents.mdx`; `decisions/` when an ADR or a dialect rule changes the "why"), new examples verified by running them, then `pnpm run publish` so `documentation-static/` is current. A change with no user-visible effect needs no docs update.
 6. Output deterministic (same input → byte-identical files): no iteration over unordered hash maps in emitters.
 
 ## Ticket workflow

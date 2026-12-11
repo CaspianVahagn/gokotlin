@@ -38,6 +38,7 @@ object CommandTable {
             listOf(
                 Flag("--uses", "<lib,lib>", "the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project"),
                 Flag("--module", "<go module path>", "the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)"),
+                Flag("--move-root", "<dir>", "first move the root project into <dir>/ (sources, go.mod, gokt.yaml, gen/, build/; paths, .run/ tasks and the build script rewritten), so that the root becomes a workspace"),
             ),
             positional = true,
             exit = "0 ok (also: a dependency that is listed already), 1 the project exists or a file cannot be edited safely (then nothing is written), 2 usage error",

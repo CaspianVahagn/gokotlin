@@ -236,6 +236,14 @@ private fun checkConfig(root: String, out: MutableList<Finding>) {
     if (isFile(file)) out.add(Finding(Level.OK, "gokt.yaml", "present")) else out.add(Finding(Level.INFO, "gokt.yaml", "none: the defaults apply (sources in src/main/kotlin)"))
 }
 
+private val includeBuildLine = go.regexp.mustCompile("""includeBuild\(\s*"([^"]*gradle-plugin)/?"\s*\)""")
+
+/** The directory of an included build of the gokotlin plugin (`includeBuild("<checkout>/gradle-plugin")`) in the settings of the build at [buildRoot]; null when there is none. */
+fun includedPluginBuild(buildRoot: String): String? {
+    val m = includeBuildLine.findStringSubmatch(settingsTextOf(buildRoot) ?: return null)
+    return if (m.size >= 2) m[1] else null
+}
+
 private fun checkPlugin(root: String, launcherVersion: String, out: MutableList<Finding>): String {
     val pinned = pinnedVersion(root)
     val file = join(root, "build.gradle.kts")
@@ -244,6 +252,12 @@ private fun checkPlugin(root: String, launcherVersion: String, out: MutableList<
         return launcherVersion
     }
     if (pinned == null) {
+        // a local setup (gokt init --local-rt, P-169 workspaces too): the plugin is an included build of a checkout and has no version to compare (P-172)
+        val local = includedPluginBuild(gradleRootFor(root))
+        if (local != null) {
+            out.add(Finding(Level.INFO, "plugin", "the gokotlin Gradle plugin is the included build $local (a local checkout): no version to compare"))
+            return launcherVersion
+        }
         out.add(Finding(Level.WARN, "plugin", "build.gradle.kts has no `id(\"$PLUGIN_ID\") version \"...\"` line", "add `id(\"$PLUGIN_ID\") version \"$launcherVersion\"` to the plugins block"))
         return launcherVersion
     }
@@ -375,6 +389,40 @@ fun checkProject(root: String, env: ReadinessEnv): List<Finding> {
     return out
 }
 
+/**
+ * The readiness of the root of a workspace at [root] (P-172): Go, the plugin version that the root declares for all projects, the Gradle wrapper and `gradle.properties` of the build,
+ * the tool pins. The projects are checked on their own ([projectSummaries]).
+ */
+fun checkWorkspace(root: String, env: ReadinessEnv): List<Finding> {
+    val out = ArrayList<Finding>()
+    checkGo(env, out)
+    checkPlugin(root, env.launcherVersion, out)
+    checkGradle(root, out)
+    checkTools(root, env, out)
+    return out
+}
+
+/**
+ * One line per project of the workspace at [root] (P-172): `ok ready`, or the worst level of its readiness ([checkProject]) with the number of problems and the first one; the findings
+ * that are the root's ([rootFindings]: Go, the wrapper, the plugin of the root) are not repeated. `gokt doctor` in the project shows them all and fixes them.
+ */
+fun projectSummaries(root: String, env: ReadinessEnv, rootFindings: List<Finding>): List<Finding> {
+    val out = ArrayList<Finding>()
+    for (p in includedProjects(root)) {
+        val own = checkProject(join(root, p), env).filter { f -> rootFindings.none { it.what == f.what && it.message == f.message } }
+        val problems = own.filter { it.level == Level.WARN || it.level == Level.ERROR }
+        if (problems.isEmpty()) {
+            out.add(Finding(Level.OK, p, "ready"))
+            continue
+        }
+        val level = if (problems.any { it.level == Level.ERROR }) Level.ERROR else Level.WARN
+        val first = problems[0]
+        val more = if (problems.size > 1) " (and ${problems.size - 1} more)" else ""
+        out.add(Finding(level, p, "${first.what}: ${first.message}$more", "gokt doctor in $p/ shows ${if (problems.size == 1) "it" else "them"}" + if (own.any { it.fix != null }) " and fixes what is safe" else ""))
+    }
+    return out
+}
+
 /** True when [findings] hold something that is not fine. */
 fun hasProblems(findings: List<Finding>): Boolean = findings.any { it.level == Level.WARN || it.level == Level.ERROR }
 
@@ -419,7 +467,7 @@ fun applyFix(root: String, fix: Fix, run: (String, List<String>, String) -> Int)
             return null
         }
         "gradlew" -> {
-            chmod(fix.arg, FileMode(493)) // 0755
+            chmod(fix.arg, FileMode("755".toInt(8)))
             return null
         }
         "stubs" -> {

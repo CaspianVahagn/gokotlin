@@ -7,7 +7,6 @@ import (
 	"image/color"
 	"io"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -452,9 +451,9 @@ func (t *Tui) runForm(builder *FormBuilder) {
 			fields = append(fields, item.Field())
 		}
 //line src/main/kotlin/tui/Tui.kt:197:20
-		groups = append(groups, huh.NewGroup(slices.Clone(fields)...).Title(g.Title).Description(g.Description))
+		groups = append(groups, huh.NewGroup(append([]huh.Field{}, fields...)...).Title(g.Title).Description(g.Description))
 	}
-	form := huh.NewForm(slices.Clone(groups)...).WithTheme(t.theme()).WithAccessible(t.Ui.Kind == UiKindAccessible)
+	form := huh.NewForm(append([]*huh.Group{}, groups...)...).WithTheme(t.theme()).WithAccessible(t.Ui.Kind == UiKindAccessible)
 	if t.input != nil {
 //line src/main/kotlin/tui/Tui.kt:200:28
 		form = form.WithInput(t.input)

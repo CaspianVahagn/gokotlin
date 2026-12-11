@@ -69,7 +69,7 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 			}
 		}
 //line src/main/kotlin/Tasks.kt:14:50
-		result_3 := slices.Clone(result_2)
+		result_3 := append([]*GradleTask{}, result_2...)
 //line src/main/kotlin/Tasks.kt:14:50
 		slices.SortStableFunc(result_3, func(a *GradleTask, b *GradleTask) int {
 //line src/main/kotlin/Tasks.kt:14:50
@@ -139,7 +139,7 @@ func orderedGroups(groups []string) []string {
 		return _t1
 	})
 //line src/main/kotlin/Tasks.kt:22:19
-	result := slices.Clone(groups)
+	result := append([]string{}, groups...)
 //line src/main/kotlin/Tasks.kt:22:19
 	slices.SortStableFunc(result, _t1.Compare)
 //line src/main/kotlin/Tasks.kt:22:5

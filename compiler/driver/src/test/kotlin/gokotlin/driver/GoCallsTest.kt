@@ -87,4 +87,39 @@ class GoImportScanTest {
         """.trimIndent() + "\n"
         assertEquals(listOf("archive/tar", "compress/gzip", "os", "path/filepath"), bindings.importedPackages(source))
     }
+
+    @Test
+    fun `P-200 every form of a directive binds its package, a name in a comment or string binds nothing`() {
+        val source = """
+            import go.fmt.println // print
+            import go.strings.toUpper;
+            import go.crypto.`md5`.sum
+            import go.compress
+                .gzip.newReader
+              import go.unicode.utf8.*
+            import go.bytes.Buffer; import go.encoding.`hex`.encodeToString as hexOf
+
+            // go.os.Args in a comment, go.net.http in KDoc and a string
+            /** [go.net.http.get] */
+            fun main() {
+                println("go.net.url.parse")
+                println(go
+                    .path
+                    .base("a/b"))
+                val t: go.time.Duration? = null
+            }
+        """.trimIndent() + "\n"
+        assertEquals(
+            listOf("fmt", "strings", "crypto/md5", "compress/gzip", "unicode/utf8", "bytes", "encoding/hex", "path", "time"),
+            bindings.importedPackages(source),
+        )
+    }
+
+    @Test
+    fun `P-200 the request selects an extension by its parsed import, not by a comment`(@TempDir dir: Path) {
+        val a = dir.resolve("a.kt").also { Files.writeString(it, "import gokotlin.concurrent.group\n// gokotlin.http is not used here\nfun main() {}\n") }
+        val r = bindings.request(listOf(a))
+        assertEquals(listOf("concurrent"), r.extensions)
+        assertEquals(listOf("context", "sync", "sync/atomic", "time"), r.packages)
+    }
 }

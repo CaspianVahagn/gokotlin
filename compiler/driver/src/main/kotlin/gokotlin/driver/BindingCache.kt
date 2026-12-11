@@ -14,6 +14,11 @@ import java.security.MessageDigest
  * does not reuse the stubs of the old one). go.sum is not part of the key (ADR-0036): the `go list` of a bind writes it, so a key over it would miss on every build after the first.
  * Misses are bound into a temp dir under [cacheRoot] and moved into place only after every expected file exists,
  * so a failed bind leaves no entry behind.
+ *
+ * P-183 (GK-042): a package that [closureKeys] describes is keyed by the Go modules of its import closure instead of the bytes of `go.mod` and the replace digest:
+ * the bind JSON of a package is a function of the package and the packages it imports, so two projects whose `go.mod` differ (another module line, other
+ * requirements) but select the same versions for that closure share the entry. Such keys are what lets the projects of one workspace share a cache directory.
+ * A package without a closure key (none given, `go list` failed, a vendor directory, ...) keeps the key above.
  */
 class BindingCache(
     private val cacheRoot: Path,
@@ -27,6 +32,11 @@ class BindingCache(
     private val tags: List<String> = emptyList(),
     /** Identifies the `gokt-bind` that binds (the digest of its binary, P-132): part of the key, so stubs of another version are not read. */
     private val binderIdentity: () -> String = runner::identity,
+    /**
+     * P-183: for the packages it can describe, a digest of the Go modules (path, version, replacement; a local replacement by the content of its directory) of the
+     * package's import closure in the module that is bound ([GoBindings.closureKeys]). Packages it leaves out, or all of them when null, are keyed by `go.mod`.
+     */
+    private val closureKeys: ((List<String>) -> Map<String, String>)? = null,
 ) {
     companion object {
         /** gokt-bind JSON schema version (spec 06, "Bind JSON schema v1"); a bump invalidates every entry. */
@@ -54,7 +64,8 @@ class BindingCache(
         fun jsonFileName(pkg: String): String = pkg.replace('/', '_') + ".json"
     }
 
-    private class Entry(val pkg: String, val dir: Path) {
+    /** [shared]: the key is a closure key (P-183), which other projects may read. */
+    private class Entry(val pkg: String, val dir: Path, val shared: Boolean = false) {
         val file: Path get() = dir.resolve(jsonFileName(pkg))
     }
 
@@ -69,35 +80,51 @@ class BindingCache(
         val modHash = sha256(Files.readAllBytes(goMod))
 
         val environment = ENV_KEYS.joinToString("\n") { "$it=${env[it].orEmpty()}" }
-        val replaces = LocalReplaces.digest(moduleDir)
         val binder = binderIdentity()
-        val entries = packages.distinct().map { pkg ->
-            Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, replaces, environment, binder)))
-        }
+        val wanted = packages.distinct()
+        val entries = entries(moduleDir, wanted, modHash, goVer, environment, binder)
         val misses = entries.filter { e ->
             val hit = Files.isRegularFile(e.file)
             log("bind cache ${if (hit) "hit" else "miss"} ${e.pkg}")
             !hit
         }
-        if (misses.isNotEmpty()) {
-            store(moduleDir, misses)
-            // P-132 (Q422): `go list -mod=mod` of the bind can rewrite go.mod (a `require` that was not pinned); the key of the next build is over the new file, so the entries are also kept under it
+        val files = LinkedHashMap<String, Path>()
+        for (e in entries) files[e.pkg] = e.file
+        if (misses.isNotEmpty()) store(moduleDir, misses) { produced ->
             val after = sha256(Files.readAllBytes(goMod))
-            if (after != modHash) {
-                log("go.mod was rewritten by the Go tool while binding (an unpinned require or a missing go directive): review and commit the change")
-                for (e in misses) {
-                    val again = Entry(e.pkg, cacheRoot.resolve(key(goVer, e.pkg, after, LocalReplaces.digest(moduleDir), environment, binder)))
-                    if (!Files.isRegularFile(again.file)) {
-                        Files.createDirectories(again.dir)
-                        Files.copy(e.file, again.file, StandardCopyOption.REPLACE_EXISTING)
-                    }
-                }
+            if (after == modHash) {
+                for ((e, src) in misses.zip(produced)) publish(src, e.file, move = true)
+                return@store
+            }
+            // P-132 (Q422): `go list -mod=mod` of the bind can rewrite go.mod (a `require` that was not pinned); the key of the next build is over the new file, so the entries are also kept under it
+            log("go.mod was rewritten by the Go tool while binding (an unpinned require or a missing go directive): review and commit the change")
+            val again = entries(moduleDir, misses.map { it.pkg }, after, goVer, environment, binder)
+            for ((i, src) in produced.withIndex()) {
+                val before = misses[i]
+                val now = again[i].file
+                // P-183: a closure key (shared with other projects) holds only what was bound with that closure: when the rewrite moved a module of the closure, the
+                // JSON describes the new versions and is stored under their key alone. A key over go.mod bytes keeps the old behaviour (stored under both).
+                if (!before.shared || now == before.file) publish(src, before.file, move = false)
+                publish(src, now, move = false)
+                files[before.pkg] = now
             }
         }
-        return entries.map { it.file }.sortedBy { it.fileName.toString() }
+        return files.values.sortedBy { it.fileName.toString() }
     }
 
-    private fun store(moduleDir: Path, misses: List<Entry>) {
+    /** The entry of each of [packages] (in order): its closure key when [closureKeys] has one, else the key over `go.mod` ([modHash]) and the local replace targets. */
+    private fun entries(moduleDir: Path, packages: List<String>, modHash: String, goVer: String, environment: String, binder: String): List<Entry> {
+        val closures = try { closureKeys?.invoke(packages).orEmpty() } catch (e: Exception) { emptyMap() }
+        val replaces by lazy(LazyThreadSafetyMode.NONE) { LocalReplaces.digest(moduleDir) }
+        return packages.map { pkg ->
+            val closure = closures[pkg]
+            if (closure != null) Entry(pkg, cacheRoot.resolve(closureKey(goVer, pkg, closure, environment, binder)), shared = true)
+            else Entry(pkg, cacheRoot.resolve(key(goVer, pkg, modHash, replaces, environment, binder)))
+        }
+    }
+
+    /** Runs the binder for [misses] into a temp dir below [cacheRoot] and hands the produced files (in the order of [misses]) to [place]; the temp dir is removed afterwards. */
+    private fun store(moduleDir: Path, misses: List<Entry>, place: (List<Path>) -> Unit) {
         Files.createDirectories(cacheRoot)
         val tmp = Files.createTempDirectory(cacheRoot, "tmp-")
         try {
@@ -106,14 +133,35 @@ class BindingCache(
             produced.firstOrNull { !Files.isRegularFile(it) }?.let {
                 throw BindException("gokt-bind did not write ${it.fileName}")
             }
-            for ((entry, src) in misses.zip(produced)) {
-                Files.createDirectories(entry.dir)
-                Files.move(src, entry.file, StandardCopyOption.ATOMIC_MOVE)
-            }
+            place(produced)
         } finally {
             tmp.toFile().deleteRecursively()
         }
     }
+
+    /**
+     * Puts [src] at [dst] in one step, so that a reader (another build that shares the directory, P-183) sees the whole file or none: moved, or copied to a temp file
+     * next to [dst] first. An entry that exists already stays (same key, same content).
+     */
+    private fun publish(src: Path, dst: Path, move: Boolean) {
+        if (Files.isRegularFile(dst)) return
+        Files.createDirectories(dst.parent)
+        if (move) {
+            Files.move(src, dst, StandardCopyOption.ATOMIC_MOVE)
+            return
+        }
+        val tmp = Files.createTempFile(dst.parent, "tmp-", ".json")
+        try {
+            Files.copy(src, tmp, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(tmp, dst, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(tmp)
+        }
+    }
+
+    /** The key of [pkg] by its import closure ([closure], P-183): no `go.mod` bytes and no replace targets as written, so it does not depend on the project. */
+    private fun closureKey(goVer: String, pkg: String, closure: String, environment: String, binder: String): String =
+        sha256("schema=$schemaVersion\ndata=$DATA_REVISION\nbinder=$binder\ngo=$goVer\npkg=$pkg\nclosure=$closure\ntags=${tags.joinToString(",")}\n$environment\n".toByteArray(StandardCharsets.UTF_8))
 
     private fun key(goVer: String, pkg: String, modHash: String, replaces: String, environment: String, binder: String): String =
         sha256("schema=$schemaVersion\ndata=$DATA_REVISION\nbinder=$binder\ngo=$goVer\npkg=$pkg\ngomod=$modHash\nreplaces=$replaces\ntags=${tags.joinToString(",")}\n$environment\n".toByteArray(StandardCharsets.UTF_8))

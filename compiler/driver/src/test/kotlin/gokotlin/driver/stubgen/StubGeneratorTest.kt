@@ -52,6 +52,27 @@ class StubGeneratorTest {
     private fun assertHas(text: String, vararg lines: String) { for (l in lines) assertTrue(text.contains(l), "missing: $l\n--- in ---\n$text") }
     private fun assertLacks(text: String, vararg lines: String) { for (l in lines) assertFalse(text.contains(l), "unexpected: $l\n--- in ---\n$text") }
 
+    // ------------------------------------------------------------ the files on disk (P-188)
+
+    @Test fun `P-188 generating again writes no unchanged stub, rewrites a changed one and removes the stub of a package that is gone`(@TempDir dir: Path) {
+        fun json(name: String, text: String) = dir.resolve("json/$name.json").also { Files.createDirectories(it.parent); Files.writeString(it, text) }
+        val out = dir.resolve("bindings")
+        val strings = json("strings", pkg("strings", funcs = fn("ToUpper", p("s", string), p("", string))))
+        val hex = json("hex", pkg("encoding/hex", funcs = fn("EncodeToString", p("src", slice(basic("byte"))), p("", string))))
+        val first = StubGenerator.generate(listOf(strings, hex), out)
+        assertEquals(listOf(out.resolve("go/encoding/hex.kt"), out.resolve("go/strings.kt")), first)
+        val old = java.nio.file.attribute.FileTime.fromMillis(1_000_000L)
+        first.forEach { Files.setLastModifiedTime(it, old) }
+
+        assertEquals(first, StubGenerator.generate(listOf(strings, hex), out))
+        first.forEach { assertEquals(old, Files.getLastModifiedTime(it), "$it was written again") }
+
+        val changed = json("strings", pkg("strings", funcs = fn("ToUpper", p("s", string), p("", string)) + "," + fn("ToLower", p("s", string), p("", string))))
+        assertEquals(listOf(out.resolve("go/strings.kt")), StubGenerator.generate(listOf(changed), out))
+        assertTrue(Files.getLastModifiedTime(out.resolve("go/strings.kt")) != old && Files.readString(out.resolve("go/strings.kt")).contains("fun toLower("))
+        assertFalse(Files.exists(out.resolve("go/encoding")), "the stub of encoding/hex and its empty directory are gone")
+    }
+
     // ------------------------------------------------------------ packages and names
 
     @Test fun `package net-http is package go-net-http and the file is go-net-http-kt`() {

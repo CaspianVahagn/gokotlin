@@ -11,7 +11,7 @@ object LibraryNames {
     // a column-0 declaration: its modifiers, the keyword, type parameters, a receiver type, then the name (`fun <T> Array<T>.first()` is `first`)
     private val DECLARATION = Regex(
         """(?m)^(?:(?:public|inline|operator|infix|suspend|external|tailrec|const|data|annotation|enum|sealed|abstract|open|value|expect|actual)\s+)*""" +
-            """(?:fun|class|val|var|object|interface|typealias)\s+(?:<[^>]*>\s*)?(?:[\w.<>?*, ]+\.)?(\w+)""",
+            """(?:fun|class|val|var|object|interface|typealias)\s+(?:<[^>]*>\s*)?(?:([\w.<>?*, ]+)\.)?(\w+)""",
     )
 
     /** The names declared by the library packages `gokotlin`, `gokotlin.<name>` (`concurrent`, `http`, `sync`), mapped to the packages declaring them, sorted. */
@@ -27,7 +27,33 @@ object LibraryNames {
     /** The `(package, name)` pairs of the public top-level declarations of one source [text]. */
     internal fun declarations(text: String): List<Pair<String, String>> {
         val pkg = PACKAGE.find(text)?.groupValues?.get(1) ?: return emptyList()
-        return DECLARATION.findAll(text).map { pkg to it.groupValues[1] }.toList()
+        return DECLARATION.findAll(text).map { pkg to it.groupValues[2] }.toList()
+    }
+
+    /** The `(package, name, receiver)` triples of the public top-level extensions of one source [text]; the receiver is its simple class name (`Context`, `Mutex`, `Array`). */
+    internal fun extensions(text: String): List<Triple<String, String, String>> {
+        val pkg = PACKAGE.find(text)?.groupValues?.get(1) ?: return emptyList()
+        return DECLARATION.findAll(text).mapNotNull { m -> m.groupValues[1].takeIf { it.isNotEmpty() }?.let { Triple(pkg, m.groupValues[2], simpleTypeName(it)) } }.toList()
+    }
+
+    /** `go.context.Context?` -> `Context`, `Array<T>` -> `Array`: the class of a type as Kotlin's messages and a receiver write it. */
+    fun simpleTypeName(type: String): String = type.substringBefore('<').trim().removeSuffix("?").substringAfterLast('.')
+
+    /** The extensions of the library packages (the packages of [packagesByName]): name -> (package, receiver class). */
+    private val extensionsByName: Map<String, List<Pair<String, String>>> by lazy {
+        val sources = StdlibSources.files().map { it.text } + ExtSources.sources().map { it.text }
+        sources.flatMap { extensions(it) }
+            .filter { (pkg, _, _) -> pkg == "gokotlin" || (pkg.startsWith("gokotlin.") && !pkg.startsWith("gokotlin.internal")) }
+            .groupBy({ it.second }, { it.first to it.third })
+    }
+
+    /**
+     * P-187 (GK-030): the library packages that declare [name] as an extension of the class [receiver] (as Kotlin's message writes it: `Unresolved reference 'withCancel' on
+     * receiver of type 'Context'`), sorted; empty when none does. A library name that is no extension of that class gets no hint (`GoTags` on a `Unit`).
+     */
+    fun extensionPackagesOf(name: String, receiver: String): List<String> {
+        val cls = simpleTypeName(receiver)
+        return extensionsByName[name].orEmpty().filter { it.second == cls }.map { it.first }.distinct().sorted()
     }
 
     /** The library packages that declare [name] as a public top-level declaration (empty when none does). */

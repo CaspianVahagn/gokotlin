@@ -10,6 +10,9 @@ gokt add dep server core           # a dependency of an existing app on a librar
 ./gradlew :server:goktRun          # run one app (arguments: --args="a b")
 ./gradlew goktBuild goktTest       # build and test every project
 cd server && gokt run              # inside a project the gokt commands work as in a single project
+gokt tasks                         # in the root: the tasks of every project (:server:goktRun, ...); gokt alone opens the palette
+gokt sync                          # in the root: goktSync of every project; gokt doctor checks the root and lists the projects
+go vet work                        # in the root, after a build: vets the Go of every project (go.work)
 ```
 
 `gokt add` writes the `include(...)` lines of `settings.gradle.kts` and the `use` lines of `go.work` between the `gokt:projects` markers; keep the markers.

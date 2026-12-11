@@ -33,7 +33,7 @@ class InitCleanTest {
         val dir = join(tempDir(), "demo")
         assertEquals(0, runInit(opts(dir)))
         val info = statResult(join(dir, "gradlew")).getOrNull()!!
-        assertTrue(info.mode().perm() == FileMode(493)) // 0755 (P-78: a named Go int compares with ==)
+        assertTrue(info.mode().perm() == FileMode("755".toInt(8))) // P-78: a named Go int compares with ==
     }
 
     private fun countFiles(dir: String): Int {

@@ -2,6 +2,7 @@ package gokotlin.cli
 
 import gokotlin.driver.ConfigException
 import gokotlin.driver.ProjectConfig
+import gokotlin.driver.SourceFacts
 import gokotlin.driver.stubgen.NameMapper
 import java.nio.file.Files
 import java.nio.file.Path
@@ -185,6 +186,26 @@ object Dependencies {
         return missing.map { (m, v) -> "$m@$v" }
     }
 
+    /**
+     * P-179 (GK-041): after the build wrote `gen/`, the `go.mod` and `go.sum` of a project with libraries are completed for the packages of `gen/`, so that a plain `go build ./gen/cmd/<program>`
+     * (`-mod=readonly`, Go's default) works without `go mod tidy`. [syncGoMod] wrote only the libraries' direct requirements and the binder's `go list` completes only what it loads; Go (1.17+, a pruned
+     * module graph) needs every module that provides a package of the build in `go.mod` (`// indirect`) and its checksum in `go.sum`. This is the go command's own completion:
+     * `go list -mod=mod -deps [-test] [-tags=...] ./gen/...`; nothing is written when both files are complete. Unlike `go mod tidy` it removes nothing and looks only at the packages that gokt generated
+     * (with the build's tags; [tests]: their `_test.go` imports too).
+     *
+     * Returns null when it worked, else the reason for a warning: the `gen/` of the build is right, only `go build` will ask for `go mod tidy` (offline, `GOPROXY=off`, a module that is not in the Go module cache).
+     */
+    fun completeGoMod(root: Path, env: Map<String, String>, tests: Boolean, tags: List<String>): String? {
+        if (!Files.isDirectory(root.resolve("gen"))) return null
+        val cmd = listOf("go", "list", "-mod=mod", "-deps", "-f", "{{if false}}{{end}}") + (if (tests) listOf("-test") else emptyList()) + Gokt.tagArgs(tags) + listOf("./gen/...")
+        val (code, out) = GoModDownload.run(root, env, *cmd.toTypedArray())
+        if (code == 0) return null
+        val why = out.lines().filter { it.isNotBlank() }.joinToString("\n  ").ifEmpty { "go list exited with $code" }
+        val offline = env["GOPROXY"] == "off" || why.contains("GOPROXY=off") || listOf("dial tcp", "no such host", "i/o timeout", "connection refused", "network is unreachable").any { why.contains(it) }
+        return "go.mod and go.sum could not be completed for the Go modules of the dependencies, so `go build` will ask for `go mod tidy` (gen/ itself is complete):\n  $why" +
+            if (offline) "\n  (offline: the modules must be in the Go module cache; run `go mod tidy` or the build again when the Go proxy can be reached)" else ""
+    }
+
     /** The file below `build/gokt` that lists the source directories of the libraries, one absolute path per line: the IDE model reads them as read-only source roots (docs/ide.md). */
     const val SOURCE_ROOTS_FILE = "dependencies.txt"
 
@@ -203,14 +224,15 @@ object Dependencies {
     /**
      * The problems of the dependency boundary that need only the sources: a library with `fun main`, a Kotlin package declared in two of the project and its libraries, and a
      * `import go.<module>` of a Go module that is also a gokotlin dependency (two copies of its types otherwise). [appSources] are the files of the project (with its tests), [packageOf]
-     * the Kotlin package of every file of the project and the libraries, [text] its content, [rel] shows a file. Empty when all is fine.
+     * the Kotlin package of every file of the project and the libraries, [facts] what its parse holds (P-205: `fun main` and the `go.*` names from the tree, not from the
+     * text), [rel] shows a file. Empty when all is fine.
      */
     fun boundaryProblems(
-        libraries: List<Library>, appSources: List<Path>, packageOf: (Path) -> String, text: (Path) -> String, rel: (Path) -> String, mainPattern: Regex, goImports: Regex,
+        libraries: List<Library>, appSources: List<Path>, packageOf: (Path) -> String, facts: (Path) -> SourceFacts, rel: (Path) -> String,
     ): List<String> {
         val problems = ArrayList<String>()
         for (lib in libraries) {
-            lib.sources.firstOrNull { mainPattern.containsMatchIn(text(it)) }?.let {
+            lib.sources.firstOrNull { facts(it).declaresMain }?.let {
                 problems += "${lib.name}: ${rel(it)} declares fun main: a dependency is a library, a project with a program cannot be one"
             }
         }
@@ -225,12 +247,14 @@ object Dependencies {
         // import go.<library module>
         val dotted = libraries.associateWith { dottedOf(it.module) }
         for (f in appSources + libraries.flatMap { it.sources }) {
-            val t = text(f)
-            for (m in goImports.findAll(t)) {
-                val name = m.groupValues[1].replace("`", "")
+            for (g in facts(f).goNames) {
+                val name = g.path.joinToString(".")
                 for ((lib, d) in dotted) if (name == d || name.startsWith("$d.")) {
-                    val line = t.substring(0, m.range.first).count { it == '\n' } + 1
-                    problems += "${rel(f)}:$line:1: error: 'import go.$name' is a Go import of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"
+                    problems += if (g.isImport) {
+                        "${rel(f)}:${g.line}:${g.column}: error: 'import go.$name' is a Go import of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"
+                    } else {
+                        "${rel(f)}:${g.line}:${g.column}: error: 'go.$name' names a Go package of ${lib.module}, which is a gokotlin dependency (${lib.name}): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"
+                    }
                     break
                 }
             }

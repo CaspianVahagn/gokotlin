@@ -112,6 +112,45 @@ class AddTest {
         assertNull(projectNameProblem("type", false))
     }
 
+    @Test
+    fun `go versions compare in Go's order and the go line of go work is raised, never lowered (P-186)`() {
+        val ordered = listOf("x", "1.9", "1.10", "1.20", "1.20.1", "1.26", "1.26beta1", "1.26rc1", "1.26rc2", "1.26.0", "1.26.1", "1.26.9", "1.26.10", "1.27", "1.27rc1", "1.27.0", "2")
+        for (i in ordered.indices) {
+            for (j in ordered.indices) {
+                val want = if (i < j) -1 else if (i > j) 1 else 0
+                assertEquals(want, BuildFiles.compareGoVersions(ordered[i], ordered[j]), "${ordered[i]} vs ${ordered[j]}")
+            }
+        }
+        assertEquals(0, BuildFiles.compareGoVersions("1.20", "1.20.0"))
+        assertEquals(0, BuildFiles.compareGoVersions("2", "2.0.0"))
+        assertEquals(0, BuildFiles.compareGoVersions("1.026", "x"))
+        assertEquals("1.26.0", BuildFiles.goDirective("module a\n\n// go 1.0\ngo 1.26.0 // the toolchain\ntoolchain go1.27.1\n"))
+        assertNull(BuildFiles.goDirective("module a\n"))
+        check(listOf(
+            Case("older", "go 1.26\n\nuse ./a\n", "go 1.26.0\n\nuse ./a\n"),
+            Case("comment and CRLF kept", "go 1.26 // pinned\r\nuse ./a\r\n", "go 1.26.0 // pinned\r\nuse ./a\r\n"),
+            Case("same", "go 1.26.0\nuse ./a\n", null),
+            Case("newer stays", "go 1.27\nuse ./a\n", null),
+            Case("a release candidate is older than the release", "go 1.26rc1\n", "go 1.26.0\n"),
+            Case("missing", "use ./a\n", "go 1.26.0\n\nuse ./a\n"),
+            Case("missing, empty file", "", "go 1.26.0\n"),
+        )) { BuildFiles.goWorkGo(it, "1.26.0") }
+    }
+
+    @Test
+    fun `a module with a newer go line raises the go line of go work when a project is added (P-186)`() {
+        val root = join(tempDir(), "app0")
+        assertEquals(0, runInit(InitOptions(root, "example.com/app0", null, false, null, "v1.2.3", false, false)))
+        writeText(join(root, "go.mod"), readText(join(root, "go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.0\n"))
+        assertEquals(0, runAdd(parseAdd(listOf("lib", "core"))!!, root))
+        assertTrue(readText(join(root, "go.work")).startsWith("go 1.26.0\n"))
+        writeText(join(root, "core", "go.mod"), readText(join(root, "core", "go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.3\n"))
+        assertEquals(0, runAdd(parseAdd(listOf("app", "app1"))!!, root))
+        assertTrue(readText(join(root, "go.work")).startsWith("go 1.26.3\n"))
+        assertEquals(0, runAdd(parseAdd(listOf("lib", "util"))!!, root))
+        assertTrue(readText(join(root, "go.work")).startsWith("go 1.26.3\n"))
+    }
+
     private fun snapshot(dir: String, rel: String = "", into: MutableList<Pair<String, String>> = mutableListOf()): List<Pair<String, String>> {
         for (name in listNames(dir)) {
             val p = join(dir, name)

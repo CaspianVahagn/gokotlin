@@ -65,7 +65,7 @@ func main() {
 	defer rt.Uncaught()
 //line src/main/kotlin/Main.kt:33:1
 	args := os.Args[1:]
-	os.Exit(Run(slices.Clone(args)))
+	os.Exit(Run(append([]string{}, args...)))
 }
 
 //line src/main/kotlin/Main.kt:38:1

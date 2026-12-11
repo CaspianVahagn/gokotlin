@@ -1,5 +1,6 @@
 package gokotlin.driver.stubgen
 
+import gokotlin.driver.OutputFiles
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -35,19 +36,20 @@ object StubGenerator {
         return Generation(index, sorted, shadow, OpaqueTypes(), listed).run().files
     }
 
-    /** Parses the bind JSON [files] and writes the stubs below [outDir] (`<outDir>/go/net/http.kt`); returns the written files, sorted. Stale stubs of [outDir]/go are removed. */
+    /**
+     * Parses the bind JSON [files] and writes the stubs below [outDir] (`<outDir>/go/net/http.kt`); returns the stub files, sorted. Stale stubs of [outDir]/go are removed. A stub whose
+     * bytes did not change is not written again (P-188): the directory is a source root of the IDE, which indexes a rewritten file again.
+     */
     fun generate(files: List<Path>, outDir: Path, nonNull: List<String> = emptyList(), warn: (String) -> Unit = {}): List<Path> {
         val packages = files.sortedBy { it.fileName.toString() }.map { BindPackage.parse(Files.readString(it)) }
         val stubs = generate(packages, nonNull, warn)
-        val root = outDir.resolve("go")
-        if (Files.isDirectory(root)) Files.walk(root).use { s -> s.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
         val written = ArrayList<Path>()
         for (f in stubs) {
             val target = outDir.resolve(f.path)
-            Files.createDirectories(target.parent)
-            Files.writeString(target, f.text)
+            OutputFiles.write(target, f.text)
             written.add(target)
         }
+        OutputFiles.prune(outDir.resolve("go"), written, removeEmptyRoot = true)
         return written.sorted()
     }
 

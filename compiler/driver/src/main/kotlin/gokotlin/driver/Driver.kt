@@ -9,13 +9,11 @@ import gokotlin.backend.Phases
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.FrontendResult
-import gokotlin.frontend.LibraryNames
 import gokotlin.frontend.Severity
 import gokotlin.goast.Gofmt
 import gokotlin.goast.GofmtException
 import gokotlin.goast.LineDirectivePolicy
 import gokotlin.goast.Printer
-import java.nio.file.Files
 import java.nio.file.Path
 
 /** Outcome of [Driver.compile]. [exitCode]: 0 ok, 1 diagnostics (frontend or gokotlin), 2 internal error. */
@@ -27,6 +25,11 @@ class CompileResult(
     val files: List<Path>,
     /** Set for exit code 2. */
     val internalError: String? = null,
+    /**
+     * Every file this compile produced, [files] and the files next to them (`.gokt-marks`, the `@GoEmbed` copies), whether or not their bytes changed (P-188): the caller removes the
+     * rest of a previous output tree ([OutputFiles.prune]) instead of deleting it before the compile.
+     */
+    val outputs: List<Path> = files,
 ) {
     val ok: Boolean get() = exitCode == 0
 }
@@ -36,78 +39,6 @@ class PackageTarget(val importPath: String, val name: String, val dir: Path)
 
 /** How `//line` directives spell the `.kt` path (Q3, docs/debugging.md); [NONE] writes none (`gokt export --no-line`, P-44, ADR-0030 #11). */
 enum class LinePaths { RELATIVE, ABSOLUTE, NONE }
-
-/**
- * P-60: `import go.compress.nosuch.newReader as r` or a qualified `go.nosuch.f()` whose package the binder did not bind leaves the frontend with `Unresolved reference 'go'` (an import) or `Function invocation 'go(...)' expected` (a call) at the
- * `go` of the name, which says nothing about the cause: the message names the Go path instead (same position).
- */
-internal fun unboundGoPackage(d: gokotlin.frontend.Diagnostic, root: Path?): gokotlin.frontend.Diagnostic {
-    if (d.severity != Severity.ERROR || d.file == null || d.line <= 0 || !(d.message.startsWith("Unresolved reference 'go'") || d.message.startsWith("Function invocation 'go(...)' expected"))) return d
-    val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return d
-    val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return d
-    val name = Regex("""^go\.((?:[\w`]+\.)*[\w`]+)""").find(line.substring(minOf(maxOf(d.col - 1, 0), line.length)))?.value ?: return d
-    return d.copy(message = "the Go package of '$name' is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)")
-}
-
-/** [unboundGoPackage] for all of [ds]; the other errors that the frontend reports at or after the same position of that line (`No value passed for parameter 'block'`, `Unresolved reference 'nosuch' on receiver of type 'Unit'` for the `go(...)` of a call) are consequences and dropped. */
-internal fun unboundGoPackages(ds: List<gokotlin.frontend.Diagnostic>, root: Path?): List<gokotlin.frontend.Diagnostic> {
-    val mapped = ds.map { unboundGoPackage(it, root) }
-    val at = mapped.filterIndexed { i, d -> d !== ds[i] }
-    if (at.isEmpty()) return ds
-    return mapped.filterIndexed { i, d -> d !== ds[i] || at.none { a -> a.file == d.file && a.line == d.line && a.col <= d.col } }
-}
-
-/**
- * P-165 (GK-028): `import go.crypto.sha256` names a Go package as a qualifier, which gokotlin does not have (a Go package is imported with `.*` or by member). The frontend
- * says `Packages cannot be imported.` at the import and `Unresolved reference 'sha256'` at each use: the import gets the message with the two forms that work, and the
- * unresolved uses of the name in the same file are its consequences, so they are dropped.
- */
-internal fun goPackageImports(ds: List<gokotlin.frontend.Diagnostic>, root: Path?): List<gokotlin.frontend.Diagnostic> {
-    val imports = HashSet<Pair<String?, String>>() // (file, last segment of the Go path)
-    val mapped = ds.map { d ->
-        if (d.severity != Severity.ERROR || d.file == null || d.line <= 0 || !d.message.startsWith("Packages cannot be imported")) return@map d
-        val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return@map d
-        val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return@map d
-        val go = Regex("""^\s*import\s+(go(?:\.[\w`]+)+)\s*$""").find(line)?.groupValues?.get(1) ?: return@map d
-        imports += d.file to go.substringAfterLast('.')
-        d.copy(message = "Go packages are imported with .* or by member: import $go.* or import $go.<member>")
-    }
-    if (imports.isEmpty()) return mapped
-    return mapped.filterNot { d -> d.file != null && imports.any { (file, name) -> file == d.file && d.message.startsWith("Unresolved reference '$name'") } }
-}
-
-/**
- * P-148 (GK-004): `Unresolved reference 'GoTags'.` where `GoTags` is a public top-level declaration of a `gokotlin.*` library package (the annotations of `gokotlin`, the
- * `gokotlin.http` DSL) says which import brings it in: `... (import gokotlin.GoTags)`. A name that two packages declare gets both imports. P-162: a name that moved from a library to a
- * Go binding (`background`) gets the binding's import (`import go.context.background`). P-180 (GK-044): the last name of an import directive that a default-imported package of the stdlib
- * declares (`import gokotlin.concurrent.Chan`; `Chan`, `go`, `defer`, `select` are in package `kotlin`) says that it needs no import ([root] resolves a relative [d] file to read the
- * line). Other messages are unchanged.
- */
-internal fun unresolvedLibraryName(d: gokotlin.frontend.Diagnostic, root: Path? = null): gokotlin.frontend.Diagnostic {
-    if (d.severity != Severity.ERROR) return d
-    val name = Regex("""^Unresolved reference '(\w+)'\.$""").find(d.message)?.groupValues?.get(1) ?: return d
-    defaultImportedName(d, name, root)?.let { return d.copy(message = "${d.message} ($it)") }
-    val packages = LibraryNames.packagesOf(name).ifEmpty { LibraryNames.goPackagesOf(name) }
-    if (packages.isEmpty()) return d
-    return d.copy(message = "${d.message} (" + packages.joinToString(" or ") { "import $it.$name" } + ")")
-}
-
-/**
- * P-180: the hint for an unresolved [name] that is the last name of the import directive on the line of [d] and that a default-imported package declares
- * (`Chan is in package kotlin, which every file imports: no import needed`; with an alias the import that works), or null.
- */
-private fun defaultImportedName(d: gokotlin.frontend.Diagnostic, name: String, root: Path?): String? {
-    val pkg = LibraryNames.defaultImportPackageOf(name) ?: return null
-    if (d.file == null || d.line <= 0) return null
-    val path = runCatching { Path.of(d.file).let { if (it.isAbsolute || root == null) it else root.resolve(it) } }.getOrNull() ?: return null
-    val line = runCatching { java.nio.file.Files.readAllLines(path).getOrNull(d.line - 1) }.getOrNull() ?: return null
-    val import = Regex("""^\s*import\s+(?:[\w`]+\.)+`?(\w+)`?(?:\s+as\s+(\w+))?\s*;?\s*$""").find(line) ?: return null
-    val last = import.groups[1] ?: return null
-    // the unresolved name is the imported one, not a package segment before it (`import gokotlin.nosuch.Chan`)
-    if (last.value != name || last.range.first != d.col - 1) return null
-    val alias = import.groups[2]?.value
-    return "$name is in package $pkg, which every file imports: " + if (alias != null) "import $pkg.$name as $alias" else "no import needed"
-}
 
 /** The compile sequence of spec 01-pipeline.md: analyze, lower, generate, print, gofmt, write. Deterministic. */
 object Driver {
@@ -140,6 +71,7 @@ object Driver {
         val selections = BuildTags.selections(sources, read.constraints) ?: return CompileResult(1, listOf("error: the @GoBuild constraints of the project use more than ${BuildTags.MAX_VARIANTS} combinations of tags and platforms; use fewer different tags"), emptyList())
         val diagnostics = LinkedHashSet<String>()
         val files = ArrayList<Path>()
+        val outputs = LinkedHashSet<Path>()
         val emitted = HashSet<String>()
         var first = true
         for (sel in selections) {
@@ -149,16 +81,17 @@ object Driver {
             diagnostics += r.diagnostics
             for (f in r.files) if (files.any { it == f }) return CompileResult(1, diagnostics.toList() + "error: two sources produce the same output file '${f.fileName}' (files with different @GoBuild constraints need different names)", files)
             files += r.files
+            outputs += r.outputs
             emitted += sel.filter { it in read.constraints }.map { it.toString() }
             first = false
         }
-        return CompileResult(0, diagnostics.toList(), files)
+        return CompileResult(0, diagnostics.toList(), files, outputs = outputs.toList())
     }
 
     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
-        // stdlib diagnostics are not the user's business (Q28)
-        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }.let { unboundGoPackages(it, root) }.let { goPackageImports(it, root) }.map { unresolvedLibraryName(it, root) }
+        // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
+        val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
             return CompileResult(1, feLines.map { it.render() }, emptyList())
         }
@@ -225,20 +158,20 @@ object Driver {
             // a later pass of a @GoBuild project writes only the constrained files that no earlier pass wrote
             if (emit != null && irFile.fileEntry.name !in emit) continue
             val target = dirOf(irFile).resolve(goFileName(irFile.fileEntry.name, goFile.test))
-            Files.createDirectories(target.parent)
             val raw = printer.print(goFile)
             val text = try {
                 gofmt.format(raw)
             } catch (e: GofmtException) {
-                Files.writeString(target, raw) // dump what we printed so the bug can be inspected
+                OutputFiles.write(target, raw) // dump what we printed so the bug can be inspected
                 return CompileResult(2, rendered, written, "internal error: gofmt rejected the generated ${target.fileName}: ${e.message}")
             }
-            Files.writeString(target, text)
+            OutputFiles.write(target, text) // an unchanged file keeps its time: gen/ is a source root of the IDE (P-188)
             written.add(target)
         }
-        if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)
-        for ((dir, from, files) in embedCopies.values) Embeds.copy(from, files, dir)
-        return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written)
+        val outputs = ArrayList<Path>(written)
+        if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)?.let(outputs::add)
+        for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
+        return CompileResult(0, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, written, outputs = outputs)
     }
 
     /** The name of the sidecar that tells `gokt-api` which exported names are `internal` or `protected` (P-43); it lives next to the generated packages and is copied into an exported tree (P-44). */
@@ -246,10 +179,11 @@ object Driver {
 
     /**
      * Writes `<outDir>/.gokt-marks`: one line `<mark> <package directory relative to outDir> <Go name>` per internal / protected export (`internal shapes Counter.Hidden`), sorted;
-     * nothing is written when there are none (a library of one package has none). The file is Go-side input of `gokt-api`, which has no Kotlin to ask.
+     * nothing is written when there are none (a library of one package has none). The file is Go-side input of `gokt-api`, which has no Kotlin to ask. Returns the file, null when
+     * there are no marks.
      */
-    private fun writeMarks(outDir: Path, marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>, packages: (String) -> PackageTarget) {
-        if (marks.isEmpty()) return
+    private fun writeMarks(outDir: Path, marks: List<gokotlin.backend.codegen.GoNaming.ApiMark>, packages: (String) -> PackageTarget): Path? {
+        if (marks.isEmpty()) return null
         val text = buildString {
             appendLine("# gokt api marks v1: <internal|protected> <package directory> <Go name>; read by gokt api-dump / api-check")
             for (m in marks) {
@@ -257,8 +191,7 @@ object Driver {
                 appendLine("${m.mark} $dir ${m.name}")
             }
         }
-        Files.createDirectories(outDir)
-        Files.writeString(outDir.resolve(MARKS_FILE), text)
+        return outDir.resolve(MARKS_FILE).also { OutputFiles.write(it, text) }
     }
 
     /**

@@ -98,12 +98,12 @@ fun bindEnvironment(s: Settings, version: String): List<String> {
 
 /**
  * Hands [argv] to the JVM compiler (ADR-0033 #4): `java -cp <jars> gokotlin.cli.MainKt <argv>`, the arguments, the stdio and the exit code unchanged, signals forwarded.
- * [version] selects the jars; the JDK is a found JDK 25 or the downloaded Temurin.
+ * [version] selects the jars; the JDK is a found JDK 25 or the downloaded Temurin. [workDir] is the working directory of the JVM (null: the one of this process).
  */
-fun delegate(s: Settings, version: String, argv: List<String>, tui: Tui? = null): Int {
+fun delegate(s: Settings, version: String, argv: List<String>, tui: Tui? = null, workDir: String? = null): Int {
     val jdk = ensureJdk(s, tui)
     val classpath = ensureCompiler(s, version)
     val env = bindEnvironment(s, version)
     val java = join(jdk.home, "bin", javaExecutable())
-    return runInherited(java, listOf("-cp", classpath, "gokotlin.cli.MainKt") + argv, listOf("JAVA_HOME=${jdk.home}") + env, null)
+    return runInherited(java, listOf("-cp", classpath, "gokotlin.cli.MainKt") + argv, listOf("JAVA_HOME=${jdk.home}") + env, workDir)
 }

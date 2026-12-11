@@ -4,7 +4,6 @@ package tui
 
 import (
 	"errors"
-	"slices"
 
 	"charm.land/huh/v2"
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -195,7 +194,7 @@ func optionsOf[T any](builder *SelectBuilder[T]) []*huh.Option[*Choice[T]] {
 		options = append(options, rt.Ptr(huh.NewOption[*Choice[T]](c.Label, c)))
 	}
 //line src/main/kotlin/tui/Fields.kt:102:5
-	return slices.Clone(options)
+	return append([]*huh.Option[*Choice[T]]{}, options...)
 }
 
 //line src/main/kotlin/tui/Fields.kt:106:1

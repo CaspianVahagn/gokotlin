@@ -107,6 +107,81 @@ object BuildFiles {
         return addToBlock(text, missing.map { "use $it" }, "go.work", GO_WORK_INTRO)
     }
 
+    /** The version of the first `go` directive of a `go.mod` / `go.work` [text], or null. */
+    fun goDirective(text: String): String? {
+        for (raw in text.split("\n")) {
+            val line = raw.substringBefore("//").trim()
+            if (line.startsWith("go ")) {
+                val v = line.substring(3).trim()
+                return if (v.isEmpty()) null else v
+            }
+        }
+        return null
+    }
+
+    /** Go's ordering of two `go` versions (P-186, `go/version.Compare` without the prefix): see cli/.../BuildFiles.kt. */
+    fun compareGoVersions(a: String, b: String): Int {
+        val x = parseGoVersion(a)
+        val y = parseGoVersion(b)
+        for (i in 0 until 5) {
+            val c = if (i != 3) compareGoInt(x[i], y[i]) else if (x[i] == y[i]) 0 else if (x[i] < y[i]) -1 else 1 // the kind: "" < alpha < beta < rc
+            if (c != 0) return c
+        }
+        return 0
+    }
+
+    private fun compareGoInt(x: String, y: String): Int =
+        if (x == y) 0 else if (x.length != y.length) (if (x.length < y.length) -1 else 1) else if (x < y) -1 else 1
+
+    private fun cutGoInt(s: String): Pair<String, String>? {
+        var i = 0
+        while (i < s.length && s[i] >= '0' && s[i] <= '9') i++
+        if (i == 0 || (s[0] == '0' && i != 1)) return null
+        return Pair(s.substring(0, i), s.substring(i))
+    }
+
+    private fun parseGoVersion(v: String): List<String> {
+        val invalid = listOf("", "", "", "", "")
+        val major = cutGoInt(v) ?: return invalid
+        if (major.second.isEmpty()) return listOf(major.first, "0", "0", "", "")
+        if (major.second[0] != '.') return invalid
+        val minor = cutGoInt(major.second.substring(1)) ?: return invalid
+        var rest = minor.second
+        if (rest.isEmpty()) return listOf(major.first, minor.first, if (compareGoInt(minor.first, "21") < 0) "0" else "", "", "")
+        if (rest[0] == '.') {
+            val patch = cutGoInt(rest.substring(1)) ?: return invalid
+            return if (patch.second.isEmpty()) listOf(major.first, minor.first, patch.first, "", "") else invalid
+        }
+        var i = 0
+        while (i < rest.length && (rest[i] < '0' || rest[i] > '9')) {
+            if (rest[i] < 'a' || rest[i] > 'z') return invalid
+            i++
+        }
+        if (i == 0) return invalid
+        val kind = rest.substring(0, i)
+        rest = rest.substring(i)
+        if (rest.isEmpty()) return listOf(major.first, minor.first, "", kind, "")
+        val pre = cutGoInt(rest) ?: return invalid
+        return if (pre.second.isEmpty()) listOf(major.first, minor.first, "", kind, pre.first) else invalid
+    }
+
+    /** The `go` line of a `go.work` [text] raised to [version] when that is newer (P-186); never lowered, added at the top when missing. */
+    fun goWorkGo(text: String, version: String): TextEdit {
+        val lines = text.split("\n").toMutableList()
+        for (i in lines.indices) {
+            val line = lines[i]
+            val code = line.substringBefore("//").trim()
+            if (!code.startsWith("go ")) continue
+            val have = code.substring(3).trim()
+            if (compareGoVersions(version, have) <= 0) return TextEdit(text, false)
+            val at = line.indexOf(have, line.indexOf("go ") + 3)
+            lines[i] = line.substring(0, at) + version + line.substring(at + have.length)
+            return TextEdit(lines.joinToString("\n"), true)
+        }
+        val nl = newline(text)
+        return TextEdit("go $version$nl" + (if (text.isBlank()) "" else nl) + text, true)
+    }
+
     fun newGoWork(template: String, goVersion: String, dirs: List<String>): String =
         template.replace("@@GO@@", goVersion).replace("@@USES@@", dirs.joinToString("") { "use $it\n" })
 

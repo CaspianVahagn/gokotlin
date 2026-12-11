@@ -4,7 +4,8 @@
 #  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
 #  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass; the stripped binary is at most 15 MB (ADR-0040 section 5,
 #     the unstripped size is printed; GOKT_SIZE_BUDGET_MB=<n> lowers or raises the limit for a scratch run that proves the gate fails: it is not a way to lift the limit, change SIZE_BUDGET_MB below with a note in the ADR)
-#  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170) of the launcher write the same files and print the same text as the JVM CLI, refusals included
+#  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) of the launcher write the same files and print the same text as the
+#     JVM CLI, refusals included; the native gokt at the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
 #  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
@@ -107,6 +108,20 @@ addflow() { # <gokt command...>: runs in the current directory, which holds the 
     "$@" add app app2 --uses .; echo "rc=$?"
     "$@" add dep . core; echo "rc=$?"
     "$@" add dep . core; echo "rc=$?")
+  # P-174: --move-root, the refusals first (they write nothing); P-186: the root module's newer go line is the go line of the go.work that the move creates
+  "$@" init mv --module example.com/mv --gokt-version 0.3.0 >/dev/null 2>&1
+  (cd mv && "$@" add app app1 --move-root src; echo "rc=$?"
+    "$@" add app app1 --move-root app1; echo "rc=$?"
+    mkdir tools && printf 'package tools\n' > tools/gen.go
+    "$@" add app app1 --move-root mv; echo "rc=$?"
+    rm -r tools
+    printf '\nreplace example.com/x => ../x\n' >> go.mod
+    mkdir -p examples/x && printf 'module example.com/mv/x\n\ngo 1.26\n\nreplace example.com/mv => ../..\n' > examples/x/go.mod && printf 'dependencies:\n  - path: ../..\n' > examples/x/gokt.yaml
+    sed -i 's/^go 1.26$/go 1.26.0/' go.mod
+    "$@" add app app1 --uses mv --move-root mv; echo "rc=$?"
+    "$@" add lib core --move-root mv; echo "rc=$?"
+    "$@" add app app1 --uses core; echo "rc=$?"
+    "$@" add lib more --move-root again; echo "rc=$?")
   "$@" add lib nowhere; echo "rc=$?"
 }
 rm -rf "$work/add" && mkdir -p "$work/add/jvm" "$work/add/native"
@@ -115,7 +130,10 @@ rm -rf "$work/add" && mkdir -p "$work/add/jvm" "$work/add/native"
 sed -i "s#$work/add/jvm#X#g" "$work/add/jvm.out" "$work/add/jvm.err"; sed -i "s#$work/add/native#X#g" "$work/add/native.out" "$work/add/native.err"
 for f in out err; do cmp -s "$work/add/jvm.$f" "$work/add/native.$f" || { diff "$work/add/jvm.$f" "$work/add/native.$f" >&2 || true; die "gokt add: $f differs"; }; done
 diff -r "$work/add/jvm" "$work/add/native" -x '*.out' -x '*.err' || die "gokt add: the files differ"
-[ "$(grep -c '^rc=0$' "$work/add/native.out")" = 11 ] || { cat "$work/add/native.out" "$work/add/native.err" >&2; die "gokt add: not the expected exit codes"; }
+[ "$(grep -c '^rc=0$' "$work/add/native.out")" = 13 ] || { cat "$work/add/native.out" "$work/add/native.err" >&2; die "gokt add: not the expected exit codes"; }
+mv=$work/add/native/mv
+[ -f "$mv/mv/go.mod" ] && [ ! -e "$mv/go.mod" ] && [ ! -e "$mv/src" ] && grep -qx 'replace example.com/x => ../../x' "$mv/mv/go.mod" && grep -qx 'replace example.com/mv => ../../mv' "$mv/examples/x/go.mod" && grep -qx 'gokt.modulePrefix=example.com/mv' "$mv/gradle.properties" \
+  && [ "$(head -1 "$mv/go.work")" = "go 1.26.0" ] && grep -q '<option value=":mv:goktRun" />' "$mv/.run/mv-goktRun.run.xml" || die "gokt add --move-root: not the expected files: $(cat "$work/add/native.out")"
 echo "   init: identical"
 
 step "4/5 build, run, bind through the launcher = the JVM CLI; signals are forwarded"
@@ -182,6 +200,27 @@ set -e
 (cd "$work/p/nowrap" && env GOWORK=off "$gokt" doctor >"$work/doctor.proj" 2>&1) || true
 grep -q 'project readiness' "$work/doctor.proj" && ! grep -q $'\033' "$work/doctor.proj" || die "gokt doctor in a project must list the readiness lines, without colours in plain mode"
 echo "   gokt, tasks, help <command>, doctor: plain output"
+
+# P-172: the root of a workspace (no go.mod; the one of step 3): the tasks of every project by path, gokt sync runs goktSync of all, doctor checks the root and lists the projects.
+# A stand-in gradlew answers goktTasks with one line per project, as Gradle started in the root does, so nothing is downloaded and no JVM starts
+cp -R "$work/add/native/ws" "$work/wsroot"
+cat > "$work/wsroot/gradlew" <<'GRADLEW'
+#!/bin/sh
+echo "gradlew $*" >> "$(dirname "$0")/gradlew.log"
+case "$*" in
+  *goktTasks*)
+    echo '[{"name":"goktTest","group":"gokotlin","description":"Tests core","project":":core"}]'
+    echo '[{"name":"goktRun","group":"gokotlin","description":"Runs app-a","project":":app-a"},{"name":"goktTest","group":"gokotlin","description":"Tests app-a","project":":app-a"}]' ;;
+esac
+GRADLEW
+chmod +x "$work/wsroot/gradlew"
+(cd "$work/wsroot" && env GOWORK=off "$gokt" tasks --json >"$work/ws.tasks") || die "gokt tasks at the root of a workspace failed"
+grep -q '{"name":":app-a:goktRun","kind":"gradle","group":"gokotlin","description":"Runs app-a"}' "$work/ws.tasks" && grep -q '"name":":core:goktTest"' "$work/ws.tasks" || die "gokt tasks at the root of a workspace does not list the tasks of the projects by path: $(cat "$work/ws.tasks")"
+(cd "$work/wsroot/app-a" && env GOWORK=off "$gokt" tasks --json >"$work/ws.app.tasks") && grep -q '{"name":"goktRun","kind":"gradle"' "$work/ws.app.tasks" || die "gokt tasks in a project of a workspace must list its own tasks by name: $(cat "$work/ws.app.tasks")"
+(cd "$work/wsroot" && env GOWORK=off "$gokt" sync >"$work/ws.sync" 2>&1) && grep -q '^gokt: ./gradlew goktSync (app-a, app-b, core, util)$' "$work/ws.sync" && grep -qx 'gradlew goktSync' "$work/wsroot/gradlew.log" || die "gokt sync at the root of a workspace must run goktSync of all projects: $(cat "$work/ws.sync")"
+(cd "$work/wsroot" && env GOWORK=off "$gokt" doctor >"$work/ws.doctor" 2>&1) || true
+grep -q '^  workspace readiness' "$work/ws.doctor" && grep -q '^  projects:' "$work/ws.doctor" && grep -q '^  [a-zFOK-]* *app-a ' "$work/ws.doctor" && ! grep -q 'FAIL' "$work/ws.doctor" || die "gokt doctor at the root of a workspace: $(cat "$work/ws.doctor")"
+echo "   the root of a workspace: tasks of every project, sync, doctor"
 
 # a fake JDK 25 whose java prints how it was started and ends on a signal: `gokt debug` (and with it every delegated command) hands the arguments, the environment and the signals on
 fake=$work/fakejdk; mkdir -p "$fake/bin" "$work/jvmhome/lib"

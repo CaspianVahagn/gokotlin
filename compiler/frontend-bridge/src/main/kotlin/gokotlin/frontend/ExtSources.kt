@@ -32,8 +32,16 @@ object ExtSources {
     /** The Go packages named by the `// gokt-ext-go:` lines of [text], in order. */
     fun goPackagesOf(text: String): List<String> = HEADER.findAll(text).flatMap { it.groupValues[1].split(Regex("""[\s,]+""")).filter(String::isNotEmpty) }.toList()
 
-    /** The extension names that [source] imports (`import gokotlin.http.*`, `import gokotlin.http.server`) or names qualified (`gokotlin.http.server { }`). */
-    fun usedBy(source: String): List<String> = names().filter { n -> Regex("""(?<![\w.`])gokotlin\.${Regex.escape(n)}(?![\w`])""").containsMatchIn(source) }
+    /**
+     * The extension names that a source imports (`import gokotlin.http.*`, `import gokotlin.http.server`) or names qualified (`gokotlin.http.server { }`, a type
+     * `gokotlin.http.Handler`), read from its parsed [names] (P-200: not from its text, so a name in a comment or string does not count).
+     */
+    fun usedBy(names: SourceNames): List<String> {
+        val used = (names.imports + names.qualified).filter { it.names[0] == ROOT_PACKAGE }.mapTo(HashSet()) { it.names[1] }
+        return names().filter { it in used }
+    }
+
+    private const val ROOT_PACKAGE = "gokotlin"
 
     /**
      * The all-inline rule: the top-level declarations of [text] (column 0) that are functions or properties without `inline`, as `line: declaration`. `typealias`, `import`,

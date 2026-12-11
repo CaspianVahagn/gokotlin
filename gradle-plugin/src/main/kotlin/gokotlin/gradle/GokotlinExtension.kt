@@ -24,7 +24,8 @@ abstract class GokotlinExtension {
      * Runs `goktBuild` and `goktStubs` in a warm compiler process that this Gradle daemon keeps between builds (P-49, ADR-0032); false: one JVM per task (`javaexec`), the
      * behaviour before P-49. Property `gokotlin.worker`. `goktRun` and `goktDebug` always start a process of their own (they run a program on the terminal).
      * `-Pgokotlin.worker.maxHeap=2g` sets the heap of the process, `-Pgokotlin.worker.restartAfter=200` the number of builds after which a fresh process replaces it,
-     * `-Pgokotlin.worker.idleMinutes=15` how long an unused one stays.
+     * `-Pgokotlin.worker.idleMinutes=10` how long an unused one stays, `-Pgokotlin.worker.maxProcesses=2` how many warm processes all Gradle daemons of the user keep together
+     * (machine-wide slots below `~/.gokt/workers`, `-Pgokotlin.worker.slotDir`; a task that finds none free runs in a JVM of its own, P-188).
      */
     abstract val worker: Property<Boolean>
 

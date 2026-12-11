@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -21,7 +20,7 @@ import (
 
 //line src/main/kotlin/Delegate.kt:18:1
 func RunInherited(name string, args []string, extraEnv []string, workDir *string) int {
-	cmd := exec.Command(name, slices.Clone(args)...)
+	cmd := exec.Command(name, append([]string{}, args...)...)
 	if workDir != nil {
 //line src/main/kotlin/Delegate.kt:20:30
 		cmd.Dir = *workDir
@@ -40,17 +39,8 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:21:16
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Delegate.kt:21:38
-	result_1 := &[]string{}
-//line src/main/kotlin/Delegate.kt:21:38
-	*result_1 = slices.Grow(*result_1, len(result))
-//line src/main/kotlin/Delegate.kt:21:38
-	for _, element := range result {
-//line src/main/kotlin/Delegate.kt:21:38
-		*result_1 = append(*result_1, element)
-	}
 //line src/main/kotlin/Delegate.kt:21:9
-	cmd.Env = *result_1
+	cmd.Env = append([]string{}, result...)
 	cmd.Stdin = rt.IfaceOrNil[io.Reader](os.Stdin)
 	cmd.Stdout = rt.IfaceOrNil[io.Writer](os.Stdout)
 	cmd.Stderr = rt.IfaceOrNil[io.Writer](os.Stderr)
@@ -214,17 +204,8 @@ func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, stri
 //line src/main/kotlin/Delegate.kt:67:16
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/Delegate.kt:67:120
-	result_2 := &[]string{}
-//line src/main/kotlin/Delegate.kt:67:120
-	*result_2 = slices.Grow(*result_2, len(result_1))
-//line src/main/kotlin/Delegate.kt:67:120
-	for _, element := range result_1 {
-//line src/main/kotlin/Delegate.kt:67:120
-		*result_2 = append(*result_2, element)
-	}
 //line src/main/kotlin/Delegate.kt:67:9
-	cmd.Env = *result_2
+	cmd.Env = append([]string{}, result_1...)
 	out := &bytes.Buffer{}
 	cmd.Stdout = out
 	cmd.Stderr = out
@@ -319,7 +300,7 @@ func BindEnvironment(s *Settings, version string) []string {
 }
 
 //line src/main/kotlin/Delegate.kt:103:1
-func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui) int {
+func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui, workDir *string) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
 	classpath := EnsureCompiler(s, version)
 	env := BindEnvironment(s, version)
@@ -352,5 +333,5 @@ func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui) int {
 		result_1 = append(result_1, x_2)
 	}
 //line src/main/kotlin/Delegate.kt:108:5
-	return RunInherited(java, result, result_1, nil)
+	return RunInherited(java, result, result_1, workDir)
 }

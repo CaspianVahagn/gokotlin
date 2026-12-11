@@ -555,8 +555,8 @@ loop:
 		file := filepath.Join(target, path)
 		EnsureDir(ParentOf(file))
 		if path == "gradlew" {
-			rt.Check(os.WriteFile(file, rt.Bytes(bytes_), fs.FileMode(493)))
-			rt.Check(os.Chmod(file, fs.FileMode(493)))
+			rt.Check(os.WriteFile(file, rt.Bytes(bytes_), fs.FileMode(0o755)))
+			rt.Check(os.Chmod(file, fs.FileMode(0o755)))
 		} else {
 			out := rt.NonNil(rt.Must(os.Create(file)), "os.Create")
 			func() {

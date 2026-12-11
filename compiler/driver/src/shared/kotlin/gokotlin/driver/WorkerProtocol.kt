@@ -15,6 +15,9 @@ import java.io.EOFException
  * ```
  * A string is an int length and UTF-8 bytes. End of input on stdin ends the worker.
  *
+ * Command line: `WorkerMain <idleMinutes> [<slot directory> <maxProcesses>]`. With a slot directory the worker first takes one of the machine-wide slots `slot-0.lock` ..
+ * `slot-<maxProcesses-1>.lock` there (an OS file lock that it holds while it lives, P-188); when all are taken it exits with [NO_SLOT] before the hello.
+ *
  * This file is compiled into `compiler/driver`, and as a plain source copy into `gradle-plugin` (which cannot depend on the driver): keep it free of other dependencies and of
  * JDK APIs newer than 17.
  */
@@ -23,6 +26,9 @@ object WorkerProtocol {
     const val OUT = 1
     const val ERR = 2
     const val RESULT = 3
+
+    /** The exit code of a worker that found every machine-wide slot taken (P-188): it said no hello, the client builds in a JVM of its own. */
+    const val NO_SLOT = 75
 
     class Request(val args: List<String>, val cwd: String, val env: Map<String, String>)
 

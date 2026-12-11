@@ -1,6 +1,7 @@
 package gokotlin.driver
 
-import gokotlin.frontend.Diagnostic
+import gokotlin.frontend.FrontendBridge
+import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.LibraryNames
 import gokotlin.frontend.Severity
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,9 +10,19 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** P-148 (GK-004): the hint `(import gokotlin.X)` on `Unresolved reference 'X'.`, and the name table it is read from (derived from the shipped library sources). */
+/**
+ * P-148 (GK-004): the hint `(import gokotlin.X)` on `Unresolved reference 'X'.`, and the name table it is read from (derived from the shipped library sources).
+ * P-199: the hint is the frontend bridge's, decided on the diagnostic's parameters and the FIR tree; the cases compile real sources.
+ */
 class UnresolvedLibraryNameTest {
-    private fun error(message: String, severity: Severity = Severity.ERROR) = Diagnostic(severity, "a.kt", 2, 2, message)
+    @TempDir
+    lateinit var dir: Path
+
+    /** The errors of [main] (`a.kt`, with the [others] files `name -> text`) as `line:col message`. */
+    private fun errors(main: String, others: Map<String, String> = emptyMap()): List<String> {
+        val files = others.map { (name, text) -> Files.writeString(dir.resolve(name), text) } + listOf(Files.writeString(dir.resolve("a.kt"), main))
+        return FrontendBridge.analyze(files, FrontendOptions(root = dir)).diagnostics.filter { it.file == "a.kt" && it.severity == Severity.ERROR }.map { "${it.line}:${it.col} ${it.message}" }
+    }
 
     @Test
     fun `the annotations of package gokotlin are in the table`() {
@@ -31,11 +42,10 @@ class UnresolvedLibraryNameTest {
 
     @Test
     fun `an unresolved library name gets the import that brings it in`() {
-        val d = unresolvedLibraryName(error("Unresolved reference 'GoTags'."))
-        assertEquals("Unresolved reference 'GoTags'. (import gokotlin.GoTags)", d.message)
-        assertEquals(2, d.line)
-        assertEquals(2, d.col)
-        assertEquals("Unresolved reference 'server'. (import gokotlin.http.server)", unresolvedLibraryName(error("Unresolved reference 'server'.")).message)
+        assertEquals(
+            listOf("2:2 Unresolved reference 'GoTags'. (import gokotlin.GoTags)", "5:5 Unresolved reference 'server'. (import gokotlin.http.server)"),
+            errors("// the position is Kotlin's\n@GoTags(\"json\") data class X(val a: Int)\n\nfun main() {\n    server()\n}\n"),
+        )
     }
 
     @Test
@@ -44,23 +54,29 @@ class UnresolvedLibraryNameTest {
         assertEquals(emptyList<String>(), LibraryNames.packagesOf("background"))
         assertEquals(listOf("go.context"), LibraryNames.goPackagesOf("background"))
         assertEquals(emptyList<String>(), LibraryNames.goPackagesOf("seconds"))
-        assertEquals("Unresolved reference 'background'. (import go.context.background)", unresolvedLibraryName(error("Unresolved reference 'background'.")).message)
-        assertEquals("Unresolved reference 'todo'. (import go.context.todo)", unresolvedLibraryName(error("Unresolved reference 'todo'.")).message)
-        assertEquals("Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)", unresolvedLibraryName(error("Unresolved reference 'seconds'.")).message)
+        assertEquals(
+            listOf(
+                "2:5 Unresolved reference 'background'. (import go.context.background)",
+                "3:5 Unresolved reference 'todo'. (import go.context.todo)",
+                "4:13 Unresolved reference 'seconds'. (import gokotlin.concurrent.seconds)",
+            ),
+            errors("fun main() {\n    background()\n    todo()\n    println(seconds)\n}\n"),
+        )
     }
 
     @Test
-    fun `other messages and other severities are unchanged`() {
-        for (message in listOf(
-            "Unresolved reference 'NoSuchLibraryName'.",
-            "Unresolved reference 'GoTags' on receiver of type 'Unit'.",
-            "Unresolved reference 'GoTags'",
-            "Type mismatch: inferred type is Int but String was expected",
-        )) {
-            assertEquals(message, unresolvedLibraryName(error(message)).message, message)
-        }
-        val warning = error("Unresolved reference 'GoTags'.", Severity.WARNING)
-        assertEquals(warning, unresolvedLibraryName(warning))
+    fun `other errors are unchanged`() {
+        // P-199: the hint reads the factory and parameters of `UNRESOLVED_REFERENCE` / `UNRESOLVED_IMPORT`, not the message: a message of another shape, or a warning
+        // with that text, cannot reach it; the warning that the frontend does report keeps its message
+        val main = "fun main() {\n    NoSuchLibraryName()\n    val u = Unit\n    u.GoTags\n    val s: String = 1\n    println(s)\n}\n"
+        assertEquals(
+            listOf(
+                "2:5 Unresolved reference 'NoSuchLibraryName'.",
+                "4:7 Unresolved reference 'GoTags' on receiver of type 'Unit'.",
+                "5:19 Initializer type mismatch: expected 'String', actual 'Int'.",
+            ),
+            errors(main),
+        )
     }
 
     @Test
@@ -82,18 +98,17 @@ class UnresolvedLibraryNameTest {
     }
 
     @Test
-    fun `an import of a default-imported name from another package says that it needs no import (P-180)`(@TempDir dir: Path) {
-        val file = dir.resolve("a.kt")
-        Files.writeString(file, "import gokotlin.concurrent.Chan\nimport gokotlin.concurrent.go as spawn\nimport gokotlin.nosuch.Chan\n\nfun main() {\n    val c = Chan<Int>(1)\n}\n")
-        fun d(line: Int, col: Int, name: String) = unresolvedLibraryName(Diagnostic(Severity.ERROR, file.toString(), line, col, "Unresolved reference '$name'."), null).message
-        assertEquals("Unresolved reference 'Chan'. (Chan is in package kotlin, which every file imports: no import needed)", d(1, 28, "Chan"))
-        assertEquals("Unresolved reference 'go'. (go is in package kotlin, which every file imports: import kotlin.go as spawn)", d(2, 28, "go"))
-        // a package segment of the import, and a use outside an import, keep the message
-        assertEquals("Unresolved reference 'nosuch'.", d(3, 17, "nosuch"))
-        assertEquals("Unresolved reference 'Chan'.", d(6, 13, "Chan"))
-        // a relative file is read below the root
-        val relative = unresolvedLibraryName(Diagnostic(Severity.ERROR, "a.kt", 1, 28, "Unresolved reference 'Chan'."), dir).message
-        assertEquals("Unresolved reference 'Chan'. (Chan is in package kotlin, which every file imports: no import needed)", relative)
+    fun `an import of a default-imported name from another package says that it needs no import (P-180)`() {
+        val main = "import gokotlin.concurrent.Chan\nimport gokotlin.concurrent.go as spawn\nimport gokotlin.nosuch.Chan\n\nfun main() {\n    val c = Chan<Int>(1)\n    println(c)\n}\n"
+        assertEquals(
+            listOf(
+                "1:28 Unresolved reference 'Chan'. (Chan is in package kotlin, which every file imports: no import needed)",
+                "2:28 Unresolved reference 'go'. (go is in package kotlin, which every file imports: import kotlin.go as spawn)",
+                // a package segment of the import keeps the message (the use of `Chan` outside the import resolves to `kotlin.Chan`)
+                "3:17 Unresolved reference 'nosuch'.",
+            ),
+            errors(main, mapOf("concurrent.kt" to "package gokotlin.concurrent\n\nfun other() = 1\n")),
+        )
     }
 
     @Test
@@ -103,5 +118,21 @@ class UnresolvedLibraryNameTest {
         val names = LibraryNames.namesOf("gokotlin.concurrent")
         assertEquals(true, "withLock" in names && "seconds" in names && "Group" in names, names.toString())
         assertEquals(names, imported)
+    }
+
+    @Test
+    fun `an unresolved extension of a library gets its import when the receiver matches (P-187)`() {
+        assertEquals(listOf("gokotlin.concurrent"), LibraryNames.extensionPackagesOf("withCancel", "Context"))
+        assertEquals(listOf("gokotlin.concurrent"), LibraryNames.extensionPackagesOf("withLock", "go.sync.Mutex"))
+        assertEquals(emptyList<String>(), LibraryNames.extensionPackagesOf("withCancel", "String"))
+        assertEquals(emptyList<String>(), LibraryNames.extensionPackagesOf("GoTags", "Unit"))
+        assertEquals(
+            listOf(
+                "3:7 Unresolved reference 'withCancel' on receiver of type 'Context'. (import gokotlin.concurrent.withCancel)",
+                "4:7 Unresolved reference 'withTimeout' on receiver of type 'Context?'. (import gokotlin.concurrent.withTimeout)",
+                "5:7 Unresolved reference 'withCancel' on receiver of type 'Int'.",
+            ),
+            errors("class Context\nfun f(c: Context, n: Context?, i: Int) {\n    c.withCancel()\n    n.withTimeout()\n    i.withCancel()\n}\n"),
+        )
     }
 }

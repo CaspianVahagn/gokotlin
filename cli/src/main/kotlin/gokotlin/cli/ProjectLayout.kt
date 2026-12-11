@@ -3,6 +3,7 @@ package gokotlin.cli
 import gokotlin.driver.ConfigException
 import gokotlin.driver.PackageTarget
 import gokotlin.driver.ProjectConfig
+import gokotlin.driver.SourceFactsCache
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -56,6 +57,17 @@ class ProjectLayout private constructor(
     /** The files of the project itself: [sources] without the libraries'. */
     val appSources: List<Path> get() = if (librarySources.isEmpty()) sources else sources.filter { it !in librarySources }
 
+    /**
+     * P-173: the Kotlin files of the test directory (`test` of `gokt.yaml`) that are not in [sources], whether or not the layout was loaded with tests: their `import go.*` lines are bound
+     * for the IDE, which analyses the tests with the sources (P-45). Empty when the layout compiles the tests (they are in [sources]) or there is no test directory. Sorted.
+     */
+    val uncompiledTestFiles: List<Path> get() {
+        val dir = root.resolve(config.testSource)
+        if (testSources.isNotEmpty() || !Files.isDirectory(dir)) return emptyList()
+        val compiled = sources.toSet()
+        return Files.walk(dir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) && it !in compiled }.sorted().toList() }
+    }
+
     val isProgram: Boolean get() = mainFile != null
     val outDir: Path get() = root.resolve(genDir)
 
@@ -86,10 +98,6 @@ class ProjectLayout private constructor(
         /** The directory below the export staging directory that holds the program package of a project with `fun main`; not exported. */
         const val EXPORT_PROGRAM_DIR = ".program"
 
-        private val PACKAGE = Regex("""^package\s+([\w.`]+)""", RegexOption.MULTILINE)
-        /** A `go.<path>` name in a Kotlin file (an `import go.a.b` line or a qualified use): what [Dependencies.boundaryProblems] compares with the module paths of the libraries. */
-        private val QUALIFIED_GO = Regex("""(?<![\w.`])go\.((?:[\w`]+\.)*[\w`]+)""")
-        private val MAIN = Regex("""^fun\s+main\s*\(""", RegexOption.MULTILINE)
 
         /**
          * The directory with a `go.mod`, [start] or its nearest parent. The search stops at the first directory with a `gokt.yaml` (P-178, GK-040): that directory is the project,
@@ -139,15 +147,17 @@ class ProjectLayout private constructor(
             val librarySources = libraries.flatMap { it.sources }
             val sources = mainSources + testSources + librarySources
 
-            val texts = sources.associateWith { Files.readString(it) }
-            val mains = mainSources.filter { MAIN.containsMatchIn(texts.getValue(it)) }
-            fun pkgOf(f: Path): String = PACKAGE.find(texts.getValue(f))?.groupValues?.get(1)?.replace("`", "").orEmpty()
+            // P-205: the package, `fun main` and the `go.*` names of each file come from its parse (gokotlin.driver.SourceFacts), not from regexes over its text;
+            // P-206 (Q552): kept in build/gokt by content, so only a file that is new or changed is parsed again (an unchanged project creates no IntelliJ application)
+            val facts = SourceFactsCache.facts(root.resolve("build/gokt").resolve(SourceFactsCache.FILE), toolchainKey, sources)
+            val mains = mainSources.filter { facts.getValue(it).declaresMain }
+            fun pkgOf(f: Path): String = facts.getValue(f).packageName
             fun rel(f: Path) = root.relativize(f).toString()
             if (mains.size > 1) {
                 throw ProjectException("several files declare fun main (a project is one program, whatever their Kotlin packages):\n" + mains.joinToString("\n") { "  ${rel(it)}" })
             }
             if (libraries.isNotEmpty()) {
-                val problems = Dependencies.boundaryProblems(libraries, mainSources + testSources, ::pkgOf, { texts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() }, MAIN, QUALIFIED_GO)
+                val problems = Dependencies.boundaryProblems(libraries, mainSources + testSources, ::pkgOf, { facts.getValue(it) }, { f -> if (f.startsWith(root)) rel(f) else f.toString() })
                 if (problems.isNotEmpty()) throw ProjectException(problems.joinToString("\n"))
             }
             val packages = sources.map { pkgOf(it) }.distinct().sorted()
@@ -169,6 +179,9 @@ class ProjectLayout private constructor(
             dirs.entries.firstOrNull { it.value.size > 1 }?.let { throw ProjectException("the Kotlin packages ${it.value.joinToString { p -> p.ifEmpty { "<default>" } }} are generated into the same directory ${root.relativize(it.key)}") }
             return layout
         }
+
+        /** What the cached source facts of a project are valid for ([SourceFactsCache]): this toolchain, as the build digest names it; the class path does not change while the JVM runs. */
+        private val toolchainKey: String by lazy { BuildDigest.toolchainFingerprint() }
 
         private fun goIdent(s: String): String = s.map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("").let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }.ifEmpty { "app" }
     }

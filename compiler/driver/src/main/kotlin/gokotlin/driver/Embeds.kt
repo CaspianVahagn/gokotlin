@@ -104,12 +104,7 @@ object Embeds {
         return runCatching { Regex(sb.toString()) }.getOrNull()
     }
 
-    /** Copies [files] (relative to [resources]) below [target]. */
-    fun copy(resources: Path, files: Collection<String>, target: Path) {
-        for (f in files.toSortedSet()) {
-            val to = target.resolve(f)
-            Files.createDirectories(to.parent)
-            Files.copy(resources.resolve(f), to, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        }
-    }
+    /** Copies [files] (relative to [resources]) below [target] and returns the copies; one with the same bytes already is not written again (P-188, [OutputFiles]). */
+    fun copy(resources: Path, files: Collection<String>, target: Path): List<Path> =
+        files.toSortedSet().map { f -> target.resolve(f).also { OutputFiles.copy(resources.resolve(f), it) } }
 }

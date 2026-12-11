@@ -72,7 +72,7 @@ class TasksTest {
             json
         }
         assertNull(cachedTasks(dir))
-        val list = fetchTasks(dir, gradle)
+        val list = fetchTasks(dir, gradle = gradle)
         assertEquals("goktTasks", list.source)
         assertEquals(listOf("-q --console=plain goktTasks"), asked)
         val cached = cachedTasks(dir)!!
@@ -91,7 +91,7 @@ class TasksTest {
             asked.add(args.joinToString(" "))
             if (args.contains("goktTasks")) null else text
         }
-        val list = fetchTasks(dir, gradle)
+        val list = fetchTasks(dir, gradle = gradle)
         assertEquals("gradlew tasks --all", list.source)
         assertEquals(listOf("-q --console=plain goktTasks", "-q --console=plain tasks --all"), asked)
         assertTrue(list.tasks.any { it.name == "deployDocs" })

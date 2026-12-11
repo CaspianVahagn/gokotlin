@@ -80,6 +80,83 @@ private fun catalogVersion(root: String): String? {
     return null
 }
 
+/** The text of `settings.gradle.kts` (else `settings.gradle`) in [dir]; null when there is neither. */
+fun settingsTextOf(dir: String): String? {
+    val kts = join(dir, "settings.gradle.kts")
+    if (isFile(kts)) return readText(kts)
+    val groovy = join(dir, "settings.gradle")
+    return if (isFile(groovy)) readText(groovy) else null
+}
+
+/** The quoted strings of [text] (`"a"`, `'b'`), in order. */
+private fun quotedStrings(text: String): List<String> {
+    val out = ArrayList<String>()
+    var i = 0
+    while (i < text.length) {
+        val q = text[i]
+        if (q != '"' && q != '\'') {
+            i++
+            continue
+        }
+        val end = text.indexOf(q, i + 1)
+        if (end < 0) break
+        out.add(text.substring(i + 1, end))
+        i = end + 1
+    }
+    return out
+}
+
+/**
+ * The gokotlin projects of the Gradle build at [root] (P-172): the directories of the `include("a", ":b:c")` / `include 'a'` lines of its settings (`:b:c` is `b/c`, the project directory
+ * Gradle gives it) that have a `go.mod`, relative to [root] with `/`, sorted. Comment lines do not count; a project that the settings move to another directory (`projectDir = ...`) is not seen.
+ */
+fun includedProjects(root: String): List<String> {
+    val text = settingsTextOf(root) ?: return emptyList()
+    val out = ArrayList<String>()
+    for (raw in text.lines()) {
+        val line = raw.trim()
+        if (!line.startsWith("include") || line.startsWith("includeBuild")) continue
+        for (name in quotedStrings(line.substringBefore("//"))) {
+            val rel = name.removePrefix(":").replace(":", "/")
+            if (rel.isEmpty() || out.contains(rel)) continue
+            if (isFile(join(root, rel, "go.mod"))) out.add(rel)
+        }
+    }
+    return out.sorted()
+}
+
+/**
+ * The root of a Gradle build of several gokotlin projects (P-169) that [start] is in, when [start] is in no project (P-172): the nearest directory from [start] upwards with a
+ * `settings.gradle.kts` (or `settings.gradle`), when the settings include a gokotlin project ([includedProjects]) or hold the marker block of `gokt add` (a workspace without projects yet);
+ * null otherwise. The root of a single project that grew projects (P-170) has a `go.mod`: it is a project ([findProjectRoot]).
+ */
+fun findWorkspaceRoot(start: String): String? {
+    if (findProjectDir(start) != null) return null
+    var d = absolute(start)
+    while (true) {
+        val settings = settingsTextOf(d)
+        if (settings != null) return if (settings.contains(BuildFiles.BEGIN) || includedProjects(d).isNotEmpty()) d else null
+        val up = parentOf(d)
+        if (up == d) return null
+        d = up
+    }
+}
+
+/** The directory whose Gradle build the commands of [cwd] use: the project ([findProjectRoot]), else the root of the workspace that [cwd] is in ([findWorkspaceRoot]); null outside both. */
+fun findGradleDir(cwd: String): String? = findProjectRoot(cwd) ?: findWorkspaceRoot(cwd)
+
+/** The Gradle path of the project at [projectRoot] (P-172): `:` for the root of its build (a workspace root too), `:app-a` for a project of a workspace. */
+fun gradlePathOf(projectRoot: String): String {
+    val build = gradleRootFor(projectRoot)
+    if (build == projectRoot) return ":"
+    val rel = relResult(build, projectRoot).getOrNull()?.replace("\\", "/") ?: return ":"
+    return ":" + rel.replace("/", ":")
+}
+
+/** True when the build files of [root] declare the gokotlin plugin: a pinned version ([pinnedVersion]), or the plugin id without one (a local checkout as an included build). */
+fun declaresPlugin(root: String): Boolean =
+    pinnedVersion(root) != null || readIfFile(join(root, "build.gradle.kts")).contains("\"${BuildFiles.PLUGIN_ID}\"") || readIfFile(join(root, "settings.gradle.kts")).contains("\"${BuildFiles.PLUGIN_ID}\"")
+
 /**
  * The root of the Gradle build that the project at [projectRoot] belongs to (P-169, P-170): the nearest directory with `settings.gradle.kts` (or `settings.gradle`) from [projectRoot]
  * upwards, when that is [projectRoot] itself or its settings name the project (`"app-a"`, `":app-a"`); else [projectRoot]. The wrapper, `gradle.properties` and the plugin version of a
@@ -135,6 +212,7 @@ fun normalizeVersion(v: String): String = if (v.startsWith("v")) v else "v$v"
 /** The version the commands of this directory use: the one the project pins, else the version of this `gokt`. */
 fun versionFor(cwd: String): String {
     // a project without a go.mod (P-178) still pins its version: the JVM compiler of that version says what is wrong
-    val root = findProjectDir(cwd) ?: return GOKT_VERSION
+    // the root of a workspace pins the version of all its projects (P-172)
+    val root = findProjectDir(cwd) ?: findWorkspaceRoot(cwd) ?: return GOKT_VERSION
     return pinnedVersion(root) ?: GOKT_VERSION
 }

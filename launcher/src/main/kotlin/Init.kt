@@ -186,8 +186,8 @@ fun runInit(o: InitOptions): Int {
         val file = join(target, path)
         ensureDir(parentOf(file))
         if (path == "gradlew") {
-            writeFile(file, bytes, FileMode(493)) // 0755; the umask would take bits off, so the mode is set again below
-            chmod(file, FileMode(493))
+            writeFile(file, bytes, FileMode("755".toInt(8))) // the umask would take bits off, so the mode is set again below
+            chmod(file, FileMode("755".toInt(8)))
         } else {
             val out = create(file)
             try {

@@ -69,7 +69,7 @@ class ReadinessTest {
     @Test
     fun `a gradlew that is not executable is an error that chmod fixes`() {
         val dir = project()
-        chmod(join(dir, "gradlew"), FileMode(420)) // 0644
+        chmod(join(dir, "gradlew"), FileMode("644".toInt(8)))
         val f = find(checkProject(dir, good), "gradle")
         assertEquals(Level.ERROR, f.level)
         val fix = f.fix!!

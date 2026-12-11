@@ -125,6 +125,29 @@ class BuildFilesTest {
     }
 
     @Test
+    fun `go versions compare in Go's order (go_version Compare, P-186)`() {
+        // the same pairs as Go: go run of go/version.Compare("go"+a, "go"+b) gives these signs
+        val ordered = listOf("x", "1.9", "1.10", "1.20", "1.20.1", "1.26", "1.26beta1", "1.26rc1", "1.26rc2", "1.26.0", "1.26.1", "1.26.9", "1.26.10", "1.27", "1.27rc1", "1.27.0", "2")
+        for (i in ordered.indices) for (j in ordered.indices) assertEquals(i.compareTo(j).coerceIn(-1, 1), BuildFiles.compareGoVersions(ordered[i], ordered[j]), "${ordered[i]} vs ${ordered[j]}")
+        assertEquals(0, BuildFiles.compareGoVersions("1.20", "1.20.0"), "before 1.21 a missing patch is .0")
+        assertEquals(0, BuildFiles.compareGoVersions("2", "2.0.0"))
+        assertEquals(0, BuildFiles.compareGoVersions("1.026", "x"), "a leading zero is invalid")
+        assertEquals("1.26.0", BuildFiles.goDirective("module a\n\n// go 1.0\ngo 1.26.0 // the toolchain\ntoolchain go1.27.1\n"))
+        assertNull(BuildFiles.goDirective("module a\n"))
+    }
+
+    @Test
+    fun `the go line of go work is raised, never lowered, and added when missing (P-186)`() = check(listOf(
+        Case("older", "go 1.26\n\nuse ./a\n", "go 1.26.0\n\nuse ./a\n"),
+        Case("comment and CRLF kept", "go 1.26 // pinned\r\nuse ./a\r\n", "go 1.26.0 // pinned\r\nuse ./a\r\n"),
+        Case("same", "go 1.26.0\nuse ./a\n", null),
+        Case("newer stays", "go 1.27\nuse ./a\n", null),
+        Case("a release candidate is older than the release", "go 1.26rc1\n", "go 1.26.0\n"),
+        Case("missing", "use ./a\n", "go 1.26.0\n\nuse ./a\n"),
+        Case("missing, empty file", "", "go 1.26.0\n"),
+    )) { BuildFiles.goWorkGo(it, "1.26.0") }
+
+    @Test
     fun `project names and their Go identifiers`() {
         assertEquals("app_a", Add.goIdent("app-a"))
         assertEquals("_9lives", Add.goIdent("9lives"))

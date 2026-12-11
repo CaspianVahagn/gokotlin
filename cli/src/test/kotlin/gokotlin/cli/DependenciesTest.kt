@@ -154,6 +154,26 @@ class DependenciesTest {
     }
 
     @Test
+    fun `P-205 the boundary reads fun main and the Go names from the parsed files, not from comments or strings`(@TempDir tmp: Path) {
+        // a library whose main is `suspend fun main` (the regex wanted `fun main(` at the start of a line)
+        project(tmp.resolve("lib"), "example.com/greet-lib", null, greeter + mapOf("src/main/kotlin/greet/Main.kt" to "package greet\n\nsuspend fun main() {}\n"))
+        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
+        assertTrue(layoutError(tmp.resolve("app")).contains("Main.kt declares fun main: a dependency is a library"), layoutError(tmp.resolve("app")))
+
+        // a Go import with a trailing comment and over two lines, a qualified Go name, and the same names in a comment and a string (no error)
+        project(tmp.resolve("lib2"), "example.com/greet-lib", null, greeter)
+        val main = "package app\n\nimport go.example.com.greet_lib.greet.Hello // the Go type\nimport go.example.com\n    .greet_lib.greet.World\nimport greet.hello\n\n" +
+            "// go.example.com.greet_lib.greet.hello in a comment\nfun main() {\n    println(hello(\"go.example.com.greet_lib.greet.x\"))\n    println(go.example.com.greet_lib.greet.hello(\"y\"))\n}\n"
+        app(tmp.resolve("app2"), "dependencies:\n  - path: ../lib2\n", main = main)
+        val m = layoutError(tmp.resolve("app2"))
+        val errors = m.lines().filter { it.contains(": error: ") }
+        assertEquals(3, errors.size, m)
+        assertTrue(errors[0].endsWith("Main.kt:3:1: error: 'import go.example.com.greet_lib.greet.Hello' is a Go import of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
+        assertTrue(errors[1].endsWith("Main.kt:4:1: error: 'import go.example.com.greet_lib.greet.World' is a Go import of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types"), m)
+        assertTrue(errors[2].endsWith("Main.kt:11:13: error: 'go.example.com.greet_lib.greet.hello' names a Go package of example.com/greet-lib, which is a gokotlin dependency (path: ../lib2): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types"), m)
+    }
+
+    @Test
     fun `the same Go module twice is an error`(@TempDir tmp: Path) {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter)
         project(tmp.resolve("copy"), "example.com/greet", null, libFiles("greet2", "fun x() = 1"))
@@ -387,6 +407,101 @@ class DependenciesTest {
         val layout = ProjectLayout.load(tmp.resolve("app"))
         assertEquals(emptyList<String>(), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
         assertFalse(Files.readString(tmp.resolve("app/go.mod")).contains("require"))
+    }
+
+    // ---- P-179 (GK-041): go.mod and go.sum complete for a plain `go build`
+
+    private val rtModule = "github.com/CaspianVahagn/gokotlin/rt"
+    private val rtDir: Path = bindDir.toAbsolutePath().resolveSibling("rt").normalize()
+
+    /** Plain Go modules on the proxy: `example.com/mid` (its API names only strings) imports `example.com/leaf`, so leaf is an indirect requirement of whoever imports mid. */
+    private fun publishMidAndLeaf(p: Proxy) {
+        p.publish("example.com/leaf", "v1.0.0", goModOf("example.com/leaf"), null, mapOf("leaf.go" to "package leaf\n\nimport \"strings\"\n\nfunc Up(s string) string { return strings.ToUpper(s) }\n"))
+        p.publish("example.com/mid", "v1.0.0", goModOf("example.com/mid", "example.com/leaf v1.0.0"), null, mapOf("mid.go" to "package mid\n\nimport \"example.com/leaf\"\n\nfunc Shout(s string) string { return leaf.Up(s) + \"!\" }\n"))
+    }
+
+    /** A `gokt-bind` built with the environment of the machine (its own module, `golang.org/x/tools`, is not on the test's proxy), for builds that bind through the proxy. */
+    private fun prebuiltBind(tmp: Path): Map<String, String> {
+        val out = tmp.resolve("gokt-bind").toAbsolutePath()
+        val r = GoModDownload.run(bindDir, System.getenv(), "go", "build", "-o", out.toString(), ".")
+        assertEquals(0, r.first, r.second)
+        return mapOf("GOKT_BIND" to out.toString())
+    }
+
+    /** `go` [args] in [dir] as a user runs it: `-mod=readonly` (Go's default), no proxy, so nothing can be fetched or written. */
+    private fun plainGo(dir: Path, p: Proxy, vararg args: String) = GoModDownload.run(dir, p.env + mapOf("GOFLAGS" to "-mod=readonly", "GOPROXY" to "off"), "go", *args)
+
+    @Test
+    fun `go build of the program works right after gokt build when a library requires a Go module with indirect requirements`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        publishMidAndLeaf(p)
+        project(tmp.resolve("lib"), "example.com/loud", null, libFiles("loud", "import go.example.com.mid.shout\n\nfun loud(s: String): String = shout(s)"),
+            goMod = goModOf("example.com/loud", "$rtModule v0.0.0", "example.com/mid v1.0.0", "example.com/leaf v1.0.0 // indirect"))
+        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport loud.loud\n\nfun main() {\n    println(loud(\"hi\"))\n}\n")
+        val appMod = "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n"
+        Files.writeString(tmp.resolve("app/go.mod"), appMod)
+        val env = p.env + prebuiltBind(tmp)
+        val log = Captured()
+        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, env = env)
+        assertEquals(0, outcome.exitCode, log.toString())
+        assertFalse(log.toString().contains("warning"), log.toString())
+        val mod = Files.readString(tmp.resolve("app/go.mod"))
+        assertTrue(Regex("""example\.com/mid v1\.0\.0\n""").containsMatchIn(mod), "the library's direct requirement: $mod")
+        assertTrue(mod.contains("example.com/leaf v1.0.0 // indirect"), "the indirect requirement that go build needs: $mod")
+        val sum = Files.readString(tmp.resolve("app/go.sum"))
+        assertTrue(sum.contains("example.com/leaf v1.0.0 h1:") && sum.contains("example.com/mid v1.0.0 h1:"), sum)
+
+        val bin = tmp.resolve("app-bin").toString()
+        val build = plainGo(tmp.resolve("app"), p, "build", "-o", bin, outcome.layout!!.goTarget)
+        assertEquals(0, build.first, "go build right after gokt build, without go mod tidy:\n${build.second}")
+        assertEquals("HI!\n", GoModDownload.run(tmp, emptyMap(), bin).second)
+        assertEquals(0, plainGo(tmp.resolve("app"), p, "vet", "./gen/...").first)
+
+        // nothing left to complete: the next build is skipped and go.mod stays as it is
+        assertTrue(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir, env = env).skipped)
+        assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
+        val again = Captured()
+        assertEquals(0, Gokt.build(tmp.resolve("app"), again.stream, bindDir, env = env, noCache = true).exitCode, again.toString())
+        assertFalse(again.toString().contains("go.mod now"), "a complete go.mod is not written again: $again")
+        assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
+    }
+
+    /** A project whose `gen/` imports example.com/mid (code) and example.com/check (a test only), its go.mod requires mid alone. */
+    private fun genOnly(dir: Path): Path {
+        write(dir.resolve("go.mod"), goModOf("example.com/gen", "example.com/mid v1.0.0"))
+        write(dir.resolve("gen/x/x.go"), "package x\n\nimport \"example.com/mid\"\n\nfunc X() string { return mid.Shout(\"x\") }\n")
+        write(dir.resolve("gen/x/x_test.go"), "package x\n\nimport (\n\t\"testing\"\n\n\t\"example.com/check\"\n)\n\nfunc TestX(t *testing.T) { check.That(t, X() == \"X!\") }\n")
+        return dir
+    }
+
+    @Test
+    fun `the completion follows the packages of gen, the test imports only for a test build`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        publishMidAndLeaf(p)
+        p.publish("example.com/check", "v1.0.0", goModOf("example.com/check"), null, mapOf("check.go" to "package check\n\nimport \"testing\"\n\nfunc That(t *testing.T, ok bool) {\n\tif !ok {\n\t\tt.Fatal(\"not ok\")\n\t}\n}\n"))
+        val dir = genOnly(tmp.resolve("p"))
+        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = false, tags = emptyList()))
+        val built = Files.readString(dir.resolve("go.mod"))
+        assertTrue(built.contains("example.com/leaf v1.0.0 // indirect"), "mid needs leaf: $built")
+        assertFalse(built.contains("example.com/check"), "a build without tests does not look at the _test.go files: $built")
+        assertEquals(0, plainGo(dir, p, "build", "./gen/...").first)
+
+        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = true, tags = emptyList()))
+        val tested = Files.readString(dir.resolve("go.mod"))
+        assertTrue(tested.contains("example.com/check v1.0.0"), "a test build completes the test imports: $tested")
+        val t = plainGo(dir, p, "test", "./gen/...")
+        assertEquals(0, t.first, t.second)
+        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = true, tags = emptyList()))
+        assertEquals(tested, Files.readString(dir.resolve("go.mod")), "complete already: nothing written")
+    }
+
+    @Test
+    fun `offline, a module that is not in the module cache is a warning that says so`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        val dir = genOnly(tmp.resolve("p"))
+        val problem = Dependencies.completeGoMod(dir, p.env + ("GOPROXY" to "off"), tests = false, tags = emptyList())
+        assertTrue(problem != null && problem.startsWith("go.mod and go.sum could not be completed") && problem.contains("GOPROXY=off") && problem.contains("offline: the modules must be in the Go module cache"), problem)
+        assertEquals(null, Dependencies.completeGoMod(tmp.resolve("empty").also { Files.createDirectories(it) }, p.env, tests = false, tags = emptyList()), "no gen/: nothing to complete")
     }
 
     // ---- builds

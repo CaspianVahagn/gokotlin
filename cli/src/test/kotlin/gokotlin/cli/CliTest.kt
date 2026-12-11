@@ -115,6 +115,59 @@ class CliTest {
     }
 
     @Test
+    fun `P-205 the program and the packages come from the parsed files, whatever their formatting`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/fmt\n\ngo 1.26\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        // the program: `suspend fun main` after a license comment that mentions another package and another main; a library file whose package follows a file annotation
+        Files.writeString(src.resolve("A.kt"), "/*\npackage not.this\nfun main() {}\n*/\npackage app // the program\n\nimport tools.twice\n\nsuspend fun main() {\n    println(twice(21))\n}\n")
+        Files.writeString(src.resolve("B.kt"), "@file:Suppress(\"unused\") package tools\n\nfun twice(n: Int) = n * 2\n\n// fun main() in a comment is no program\nval doc = \"\"\"\nfun main() {}\n\"\"\"\n")
+        val layout = ProjectLayout.load(dir)
+        assertEquals(src.resolve("A.kt"), layout.mainFile)
+        assertEquals(listOf("app", "tools"), layout.kotlinPackages)
+    }
+
+    @Test
+    fun `P-206 a project whose only entry is an annotated suspend fun main after a license comment is a program for gokt build and gokt add`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/susp\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Main.kt"), "/*\n * Copyright 2026 The Authors. Licensed under the Apache License 2.0.\n */\npackage app\n\n@Suppress(\"RedundantSuspendModifier\")\nsuspend fun main() {\n    println(\"suspended\")\n}\n")
+        val log = Captured()
+        val built = Gokt.build(dir, log.stream, bindDir)
+        assertEquals(0, built.exitCode, log.toString())
+        assertTrue(built.layout!!.isProgram)
+        val out = ByteArrayOutputStream()
+        assertEquals(0, Gokt.run(built.layout!!, emptyList(), stdout = out))
+        assertEquals("suspended\n", out.toString())
+        assertEquals("src/main/kotlin/Main.kt", Add.mainFile(dir)) // `gokt add dep` refuses it as a library, `gokt add` names it a program
+    }
+
+    @Test
+    fun `P-206 the layout reads the facts of unchanged files from build-gokt, and a damaged cache is parsed again`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/facts\n\ngo 1.26\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Main.kt"), "package app\n\nimport go.strings.toUpper\n\nfun main() { println(toUpper(\"x\")) }\n")
+        Files.writeString(src.resolve("Util.kt"), "package app.util\n\nfun twice(n: Int) = n * 2\n")
+        val first = ProjectLayout.load(dir)
+        assertEquals(src.resolve("Main.kt"), first.mainFile)
+        val cache = dir.resolve("build/gokt/source-facts")
+        val lines = Files.readAllLines(cache)
+        assertEquals(4, lines.size, lines.toString()) // header, two files, end
+        // the cache is what the layout reads: a hand-made entry that says Main.kt declares no main makes the project a library (no parse happened)
+        val forged = lines.map { l -> if (l.contains("\tapp\t1")) l.replace("\tapp\t1", "\tapp\t0") else l }
+        assertNotEquals(lines, forged)
+        Files.write(cache, forged)
+        assertEquals(null, ProjectLayout.load(dir).mainFile)
+        // a damaged cache (the count at the end does not match) is ignored: the files are parsed again and the cache rewritten
+        Files.write(cache, forged.dropLast(1) + "end 7")
+        assertEquals(src.resolve("Main.kt"), ProjectLayout.load(dir).mainFile)
+        assertEquals(lines, Files.readAllLines(cache))
+        // an edited file is parsed again
+        Files.writeString(src.resolve("Main.kt"), "package app\n\nfun notMain() {}\n")
+        assertEquals(null, ProjectLayout.load(dir).mainFile)
+        assertEquals(listOf("app", "app.util"), ProjectLayout.load(dir).kotlinPackages)
+    }
+
+    @Test
     fun `fun main in two packages is an error that lists both files, and packages that use each other are reported (S8-02)`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("go.mod"), "module example.com/two\n\ngo 1.26\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
@@ -251,6 +304,56 @@ class CliTest {
         assertTrue(stub.contains("package go.strings"), stub)
         assertTrue(stub.contains("@file:Suppress(\"WRONG_MODIFIER_TARGET\""), stub) // analysable as Kotlin/JVM by the IDE
         assertFalse(Files.exists(dir.resolve("gen")), "stubs must not compile")
+    }
+
+    @Test
+    fun `stubs bind the go imports of the tests too and a build without tests leaves them (P-173)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Main.kt"), "fun main() {\n    println(\"hi\")\n}\n")
+        val test = Files.createDirectories(dir.resolve("src/test/kotlin"))
+        Files.writeString(test.resolve("MainTest.kt"), "import go.strings.toUpper\nimport kotlin.test.*\n\n@Test\nfun upper() {\n    assertEquals(\"A\", toUpper(\"a\"))\n}\n")
+        val log = Captured()
+        val root = Gokt.stubs(dir, log.stream, bindDir)
+        assertTrue(root != null && Files.isRegularFile(root.resolve("go/strings.kt")), "the test's import is bound: $log")
+        assertFalse(Files.exists(dir.resolve("gen")), "stubs must not compile")
+
+        // a build without tests compiles the sources alone, and the stubs dir keeps the test's package (written again when it was gone)
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertFalse(Files.readString(dir.resolve("gen/cmd/ide/Main.go")).contains("strings"))
+        assertTrue(Files.isRegularFile(root!!.resolve("go/strings.kt")), "a build must not take the test's stubs away")
+        dir.resolve("build/gokt/bindings").toFile().deleteRecursively()
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir, noCache = true).exitCode, log.toString())
+        assertTrue(Files.isRegularFile(root.resolve("go/strings.kt")), "the build writes the test's stubs: $log")
+
+        // gokt test binds them for its compile, as before
+        dir.resolve("gen").toFile().deleteRecursively()
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir, tests = true).exitCode, log.toString())
+        assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/ide/MainTest_test.go")), "gokt test compiles the test with its stub")
+    }
+
+    @Test
+    fun `a Go package of the tests that cannot be bound fails neither the build nor the stubs of the sources (P-173)`(@TempDir dir: Path) {
+        Files.writeString(dir.resolve("go.mod"), "module example.com/ide\n\ngo 1.26\n\nrequire example.com/broken v0.0.0\n\nreplace example.com/broken => ./broken\n")
+        Files.createDirectories(dir.resolve("broken"))
+        Files.writeString(dir.resolve("broken/go.mod"), "module example.com/broken\n\ngo 1.26\n")
+        Files.writeString(dir.resolve("broken/b.go"), "package broken\n\nfunc F() int { return undefinedName }\n")
+        val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
+        Files.writeString(src.resolve("Main.kt"), "import go.strings.toUpper\n\nfun main() {\n    println(toUpper(\"hi\"))\n}\n")
+        val test = Files.createDirectories(dir.resolve("src/test/kotlin"))
+        Files.writeString(test.resolve("MainTest.kt"), "import go.example.com.broken.f\nimport kotlin.test.*\n\n@Test\nfun broken() {\n    assertEquals(1, f())\n}\n")
+        val log = Captured()
+        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/ide/Main.go")))
+        val stubsLog = Captured()
+        val root = Gokt.stubs(dir, stubsLog.stream, bindDir)
+        assertTrue(root != null && Files.isRegularFile(root.resolve("go/strings.kt")), stubsLog.toString())
+        assertFalse(Files.exists(root!!.resolve("go/example.com/broken.kt")))
+        assertTrue(stubsLog.toString().contains("warning: the stubs cover the sources only") && stubsLog.toString().contains("undefinedName"), stubsLog.toString())
+        // gokt test reports it
+        val testLog = Captured()
+        assertEquals(1, Gokt.build(dir, testLog.stream, bindDir, tests = true).exitCode, testLog.toString())
+        assertTrue(testLog.toString().contains("undefinedName"), testLog.toString())
     }
 
     @Test

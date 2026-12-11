@@ -63,13 +63,20 @@ fun doctor(
     }
     println("gokt $GOKT_VERSION (Kotlin $KOTLIN_VERSION), home ${s.home}")
     val root = findProjectRoot(cwd)
-    val pinned = if (root != null) pinnedVersion(root) else null
+    // the root of a workspace (P-172): its own build files, and a line per project
+    val workspace = if (root == null) findWorkspaceRoot(cwd) else null
+    val pinned = if (root != null) pinnedVersion(root) else if (workspace != null) pinnedVersion(workspace) else null
     val version = pinned ?: GOKT_VERSION
     val withoutGoMod = if (root == null) projectWithoutGoMod(cwd) else null
     if (withoutGoMod != null) {
         // P-178: a gokt.yaml without a go.mod is a broken project, not the project of a parent directory
         show("FAIL", "project", withoutGoMod)
         failed = true
+    } else if (workspace != null) {
+        val projects = includedProjects(workspace)
+        val what = "$workspace is a workspace of ${projects.size} gokotlin project${if (projects.size == 1) "" else "s"}" + if (projects.isEmpty()) "" else " (${projects.joinToString(", ")})"
+        if (pinned == null) show("--", "workspace", "$what, no plugin version in build.gradle.kts: using the version of this gokt, $version")
+        else show("ok", "workspace", "$what, pins gokotlin $pinned (build.gradle.kts)")
     } else if (root == null) show("--", "project", "no go.mod here or above: commands use the version of this gokt, $version")
     else if (pinned == null) show("--", "project", "$root: no gokotlin plugin line in build.gradle.kts, using the version of this gokt, $version")
     else show("ok", "project", "$root pins gokotlin $pinned (build.gradle.kts)")
@@ -149,16 +156,25 @@ fun doctor(
         val status = probe(base + "/", Second * 5)
         show(if (status.startsWith("unreachable")) "warn" else "ok", "network", "$base: $status" + if (s.mavenUrl != null) " (GOKT_MAVEN_URL)" else "")
     }
-    if (root != null) {
+    val checked = root ?: workspace
+    if (checked != null) {
         val readiness = ReadinessEnv(if (goPath == null) null else capture("go", listOf("env", "GOVERSION")), jdk?.major, GOKT_VERSION)
-        val findings = checkProject(root, readiness)
-        println("  project readiness (${root}):")
+        val check = { dir: String, e: ReadinessEnv -> if (workspace != null) checkWorkspace(dir, e) else checkProject(dir, e) }
+        val findings = check(checked, readiness)
+        println("  ${if (workspace != null) "workspace" else "project"} readiness (${checked}):")
         for (f in findings) projectRow(f, tui)
         if (findings.any { it.level == Level.ERROR }) failed = true
+        if (workspace != null) {
+            println("  projects:")
+            val summaries = projectSummaries(workspace, readiness, findings)
+            if (summaries.isEmpty()) println("       none yet: gokt add app|lib <name> adds one")
+            for (f in summaries) projectRow(f, tui)
+            if (summaries.any { it.level == Level.ERROR }) failed = true
+        }
         val fixes = findings.count { it.fix != null }
         if (fixes > 0) {
             val runner = run ?: fixRunner(s, version, tui, jdk?.home)
-            val remaining = offerFixes(root, readiness, findings, fix, tui, runner)
+            val remaining = offerFixes(checked, readiness, findings, fix, tui, runner, check)
             if (remaining != null) {
                 println("  after the fixes:")
                 for (f in remaining) if (f.level == Level.WARN || f.level == Level.ERROR || f.fix != null) projectRow(f, tui)
@@ -176,9 +192,17 @@ fun doctor(
 /**
  * The fixes of [findings] (P-102c): applied with `--fix` (each after a confirm in the interface), under `--yes` (no question), or after one question on a terminal; never silently
  * in plain mode without one of them. Applying changes the project, so it checks again after each round (a plugin version fix makes the `rt` version a finding). Returns the findings after
- * the fixes, or null when nothing was applied.
+ * the fixes, or null when nothing was applied. [check] checks again: [checkProject], or [checkWorkspace] at the root of a workspace (P-172).
  */
-fun offerFixes(root: String, env: ReadinessEnv, findings: List<Finding>, fix: Boolean, tui: Tui?, run: (String, List<String>, String) -> Int): List<Finding>? {
+fun offerFixes(
+    root: String,
+    env: ReadinessEnv,
+    findings: List<Finding>,
+    fix: Boolean,
+    tui: Tui?,
+    run: (String, List<String>, String) -> Int,
+    check: (String, ReadinessEnv) -> List<Finding> = { dir, e -> checkProject(dir, e) },
+): List<Finding>? {
     val yes = tui != null && tui.ui.yes
     var go = fix || yes
     var perFix = fix && !yes
@@ -210,7 +234,7 @@ fun offerFixes(root: String, env: ReadinessEnv, findings: List<Finding>, fix: Bo
         }
         if (!changed) break
         applied = true
-        current = checkProject(root, env)
+        current = check(root, env)
         if (current.none { it.fix != null }) break
     }
     return if (applied) current else null

@@ -21,14 +21,23 @@ internal class WarmRun(val exitCode: Int, val pid: Long, val request: Int)
  * its children and end when the pipe closes (the daemon is gone), at the end of this JVM, after an idle time, or when replaced. There is no socket or file to find: only the
  * daemon that started a process talks to it.
  *
- * - One process per [key]: the toolchain jars (path, size, time), the Java executable and the heap. Another toolchain, another version, another heap is another process: the
- *   version handshake is the key. At most [MAX_PROCESSES] are kept, the least recently used one is stopped.
+ * - One process per [key]: the toolchain jars (path, size, time), the Java executable, the heap and the slots. Another toolchain, another version, another heap is another process:
+ *   the version handshake is the key. At most [MAX_PROCESSES] are kept per daemon, the least recently used one is stopped.
+ * - P-188: at most `maxProcesses` (`gokotlin.worker.maxProcesses`, default [DEFAULT_MAX_PROCESSES]) live in all Gradle daemons of the user together. Each process takes one of the
+ *   machine-wide slots of [slotDir] (`~/.gokt/workers`) when it starts and holds it, an OS file lock, while it lives ([WorkerProtocol.NO_SLOT]); the OS frees it when the process
+ *   ends in any way (idle time, crash, `kill -9`, the daemon gone). When every slot is taken, this daemon first stops its own least recently used process for the slot; else the
+ *   request is not served warm and the task runs `gokt` in a JVM of its own (with the same heap), which ends with the task. No wait: a slot is held for the life of a process,
+ *   up to its idle time, not for one build, so a wait would mostly run out.
  * - Requests to one process are serialized ([WarmProcess.request]); the process keeps no state between them (it takes the working directory and the environment of each request).
  * - A process that dies, breaks the protocol or asks to be replaced (memory ceiling, or [restartAfter] builds) is stopped and replaced; a request that cannot be served returns
  *   null and the caller runs the command in a JVM of its own, so the warm process is an optimisation that cannot fail a build.
  */
 internal object WarmCompilers {
     private const val MAX_PROCESSES = 2
+    const val DEFAULT_MAX_PROCESSES = 2
+
+    /** The directory of the machine-wide slots of the user: `~/.gokt/workers` (`~/.gokt` is the per-user directory of gokotlin, docs/ide.md); `gokotlin.worker.slotDir` overrides it. */
+    fun defaultSlotDir(): File = File(System.getProperty("user.home"), ".gokt/workers")
     private val processes = LinkedHashMap<String, WarmProcess>() // access order, guarded by `this`
     private var hookInstalled = false
 
@@ -39,12 +48,17 @@ internal object WarmCompilers {
     fun run(
         toolchain: List<File>, heap: String, restartAfter: Int, idleMinutes: Int, request: WorkerProtocol.Request,
         onOut: (ByteArray) -> Unit, onErr: (ByteArray) -> Unit, unusable: (String) -> Unit,
+        maxProcesses: Int = DEFAULT_MAX_PROCESSES, slotDir: File = defaultSlotDir(), noSlot: (String) -> Unit = unusable,
     ): WarmRun? {
         val java = File(System.getProperty("java.home"), "bin/java").path
-        val key = (listOf(java, heap) + toolchain.map { "${it.path}:${it.length()}:${it.lastModified()}" }).joinToString("|")
+        val key = (listOf(java, heap, slotDir.path, maxProcesses.toString()) + toolchain.map { "${it.path}:${it.length()}:${it.lastModified()}" }).joinToString("|")
         var lastFailure = ""
         repeat(2) {
-            val p = try { acquire(key) { WarmProcess.start(key, java, heap, idleMinutes, toolchain) } } catch (e: IOException) { unusable("cannot start it: ${e.message}"); return null }
+            val p = try {
+                acquire(key) { WarmProcess.start(key, java, heap, idleMinutes, toolchain, slotDir, maxProcesses) }
+            } catch (e: NoSlotException) {
+                noSlot("all $maxProcesses warm compiler slots of this machine are in use (gokotlin.worker.maxProcesses, $slotDir)"); return null
+            } catch (e: IOException) { unusable("cannot start it: ${e.message}"); return null }
             try {
                 val r = p.request(request, onOut, onErr)
                 val served = p.served
@@ -62,8 +76,17 @@ internal object WarmCompilers {
     @Synchronized
     private fun acquire(key: String, start: () -> WarmProcess): WarmProcess {
         processes.remove(key)?.let { p -> if (p.alive()) { processes[key] = p; return p } else p.stop() }
+        // a process that ended by itself (idle time, crash) is dropped; its slot is free already
+        processes.filterValues { !it.alive() }.keys.forEach { processes.remove(it)!!.stop() }
         while (processes.size >= MAX_PROCESSES) { val eldest = processes.keys.first(); processes.remove(eldest)!!.stop() }
-        val p = start()
+        val p = try {
+            start()
+        } catch (e: NoSlotException) {
+            // every machine-wide slot is taken: one of them may be this daemon's own, for another toolchain; that one makes room (least recently used first, as above)
+            if (processes.isEmpty()) throw e
+            processes.remove(processes.keys.first())!!.stop()
+            start()
+        }
         processes[key] = p
         if (!hookInstalled) { hookInstalled = true; Runtime.getRuntime().addShutdownHook(Thread { stopAll() }) }
         return p
@@ -97,23 +120,33 @@ internal class WarmProcess private constructor(val key: String, private val proc
         return result
     }
 
+    /** Ends the process and waits for it, so that its slot is free when this returns. */
     fun stop() {
         runCatching { output.close() } // the end of input ends the process
-        if (!runCatching { process.waitFor(3, TimeUnit.SECONDS) }.getOrDefault(false)) process.destroyForcibly()
+        if (!runCatching { process.waitFor(3, TimeUnit.SECONDS) }.getOrDefault(false)) {
+            process.destroyForcibly()
+            runCatching { process.waitFor(10, TimeUnit.SECONDS) }
+        }
     }
 
     companion object {
-        fun start(key: String, java: String, heap: String, idleMinutes: Int, toolchain: List<File>): WarmProcess {
-            val command = listOf(java, "-Xmx$heap", "-cp", toolchain.joinToString(File.pathSeparator) { it.path }, "gokotlin.cli.WorkerMain", idleMinutes.toString())
+        fun start(key: String, java: String, heap: String, idleMinutes: Int, toolchain: List<File>, slotDir: File, maxProcesses: Int): WarmProcess {
+            val command = listOf(java, "-Xmx$heap", "-cp", toolchain.joinToString(File.pathSeparator) { it.path }, "gokotlin.cli.WorkerMain", idleMinutes.toString(), slotDir.path, maxProcesses.toString())
             val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start()
             val input = DataInputStream(BufferedInputStream(process.inputStream, 1 shl 16))
             val output = DataOutputStream(BufferedOutputStream(process.outputStream, 1 shl 16))
             return try {
                 WarmProcess(key, process, input, output, WorkerProtocol.readHello(input).pid)
             } catch (e: IOException) {
+                // a worker that found no free slot ends before its hello with NO_SLOT (the end of its output); one that said something else is stopped at once
+                val ended = e is java.io.EOFException && runCatching { process.waitFor(10, TimeUnit.SECONDS) }.getOrDefault(false)
+                if (ended && process.exitValue() == WorkerProtocol.NO_SLOT) throw NoSlotException()
                 process.destroyForcibly()
                 throw IOException("the compiler process did not say hello (${e.message ?: "it ended"})", e)
             }
         }
     }
 }
+
+/** Every machine-wide slot of the warm compiler processes is taken ([WorkerProtocol.NO_SLOT]). */
+internal class NoSlotException : IOException("every warm compiler slot is taken")

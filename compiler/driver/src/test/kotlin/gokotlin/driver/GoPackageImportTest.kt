@@ -1,6 +1,7 @@
 package gokotlin.driver
 
-import gokotlin.frontend.Diagnostic
+import gokotlin.frontend.FrontendBridge
+import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.Severity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -8,25 +9,34 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** P-165 (GK-028): `import go.crypto.sha256` is one diagnostic at the import; the unresolved uses of `sha256` in the same file are its consequences and are dropped. */
+/**
+ * P-165 (GK-028): `import go.crypto.sha256` is one diagnostic at the import; the unresolved uses of `sha256` in the same file are its consequences and are dropped.
+ * P-199: the frontend bridge decides it on the FIR tree (the import, the receiver-less unresolved references); the cases compile real sources.
+ */
 class GoPackageImportTest {
+    @TempDir
+    lateinit var dir: Path
+
+    /** The errors of `a.kt` ([main]) next to a file declaring [pkg], as `line:col message`. */
+    private fun errors(main: String, pkg: String): List<String> {
+        val files = listOf(Files.writeString(dir.resolve("pkg.kt"), "package $pkg\n\nfun new(): Int = 1\n"), Files.writeString(dir.resolve("a.kt"), main))
+        return FrontendBridge.analyze(files, FrontendOptions(root = dir)).diagnostics.filter { it.file == "a.kt" && it.severity == Severity.ERROR }.map { "${it.line}:${it.col} ${it.message}" }
+    }
+
     @Test
-    fun `a Go package imported as a qualifier is one diagnostic and its unresolved uses are dropped`(@TempDir dir: Path) {
-        val file = dir.resolve("a.kt")
-        Files.writeString(file, "import go.crypto.sha256\n\nfun main() {\n    val h = sha256.new()\n}\n")
-        fun d(line: Int, message: String) = Diagnostic(Severity.ERROR, file.toString(), line, 1, message)
-        val mapped = goPackageImports(listOf(d(1, "Packages cannot be imported."), d(4, "Unresolved reference 'sha256'."), d(4, "Unresolved reference 'new'."), d(3, "Some other error.")), null)
+    fun `a Go package imported as a qualifier is one diagnostic and its unresolved uses are dropped`() {
+        val got = errors("import go.crypto.sha256\n\nfun main() {\n    val h = sha256.new()\n    val s: String = 1\n}\n", "go.crypto.sha256")
         assertEquals(
-            listOf("Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>", "Unresolved reference 'new'.", "Some other error."),
-            mapped.map { it.message },
+            listOf("1:18 Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>", "5:19 Initializer type mismatch: expected 'String', actual 'Int'."),
+            got,
         )
     }
 
     @Test
-    fun `another import and other messages are unchanged`(@TempDir dir: Path) {
-        val file = dir.resolve("b.kt")
-        Files.writeString(file, "import java.util.Date\n")
-        val ds = listOf(Diagnostic(Severity.ERROR, file.toString(), 1, 1, "Packages cannot be imported."), Diagnostic(Severity.ERROR, file.toString(), 2, 1, "Unresolved reference 'x'."))
-        assertEquals(ds, goPackageImports(ds, null))
+    fun `another import and other messages are unchanged`() {
+        assertEquals(
+            listOf("1:13 Packages cannot be imported.", "4:13 Unresolved reference 'strs'."),
+            errors("import util.strs\n\nfun main() {\n    println(strs.new())\n}\n", "util.strs"),
+        )
     }
 }

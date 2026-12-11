@@ -190,6 +190,36 @@ class AddTest {
     }
 
     @Test
+    fun `go work lists the newest go line of its modules, so the Go tools accept the workspace (P-186, GK-049)`(@TempDir tmp: Path) {
+        ok(tmp, "init", "app0", "--module", "example.com/app0", "--local-rt", repo.resolve("rt").toString())
+        val root = tmp.resolve("app0")
+        // go get / go mod tidy of a newer Go writes the patch: go 1.26.0 is newer than go 1.26
+        Files.writeString(root.resolve("go.mod"), read(root.resolve("go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.0\n"))
+        ok(root, "add", "lib", "core")
+        assertTrue(read(root.resolve("go.work")).startsWith("go 1.26.0\n"), read(root.resolve("go.work")))
+        // the Go tools inside the new module, with the workspace on (GOWORK unset): go build ./... works
+        ok(root.resolve("core"), "build")
+        val goEnv = System.getenv().filterKeys { it != "GOWORK" && it != "GOFLAGS" } + mapOf("GOPROXY" to "off")
+        val go = ProcessBuilder("go", "build", "./...").directory(root.resolve("core").toFile()).redirectErrorStream(true).also { it.environment().clear(); it.environment().putAll(goEnv) }.start()
+        val goOut = go.inputStream.bufferedReader().readText()
+        assertEquals(0, go.waitFor(), goOut)
+
+        // a module whose go line is newer later raises the line when the next project is added; a second add leaves it
+        Files.writeString(root.resolve("core/go.mod"), read(root.resolve("core/go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.3\n"))
+        val out = ok(root, "add", "app", "app1")
+        assertTrue(out.contains("gokt: go.work: use ./app1, go 1.26.3 (the newest go line of its modules; it was 1.26.0)\n"), out)
+        assertEquals(listOf("go 1.26.3", "use .", "use ./core", "use ./app1"), read(root.resolve("go.work")).lines().filter { it.startsWith("go ") || it.startsWith("use ") })
+        assertTrue(ok(root, "add", "lib", "util").contains("gokt: go.work: use ./util\n"))
+        assertTrue(read(root.resolve("go.work")).startsWith("go 1.26.3\n"))
+        // a refused edit (broken markers) writes nothing, also not the go line that is due
+        Files.writeString(root.resolve("util/go.mod"), read(root.resolve("util/go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.4\n"))
+        Files.writeString(root.resolve("go.work"), read(root.resolve("go.work")) + BuildFiles.END + "\n")
+        val before = snapshot(root)
+        assertEquals(1, gokt(root, "add", "lib", "more").first)
+        assertEquals(before, snapshot(root))
+    }
+
+    @Test
     fun `outside a Gradle build, in a Groovy build and in a nested build that is not included, nothing is written`(@TempDir tmp: Path) {
         val nowhere = Files.createDirectories(tmp.resolve("nowhere"))
         val (code, _, err) = gokt(nowhere, "add", "lib", "core")

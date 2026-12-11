@@ -2,6 +2,7 @@ package gokotlin.driver
 
 import gokotlin.driver.stubgen.NameMapper
 import gokotlin.frontend.ExtSources
+import gokotlin.frontend.SourceNames
 import gokotlin.driver.stubgen.StubGenerator
 import gokotlin.driver.stubgen.referencedPackages
 import java.nio.file.Files
@@ -31,6 +32,11 @@ class GoBindings(
     private val tags: List<String> = emptyList(),
     /** `bind.nonNull` of `gokt.yaml` (P-160, ADR-0048): Go symbols whose results the stubs declare non-null (the built-in defaults apply without it). Applied to the stubs, not to the bind JSON. */
     private val nonNull: List<String> = emptyList(),
+    /**
+     * The directory of the [BindingCache] (default `<workDir>/cache`). P-183 (GK-042): the projects of one workspace share one (`gokt build` passes the cache of the
+     * `go.work` that lists the project); with a [moduleDir] the entries are keyed by the import closure of each package ([closureKeys]), not by the project's `go.mod`.
+     */
+    private val cacheDir: Path? = null,
 ) {
     private class Proc(val exit: Int, val stdout: String, val stderr: String)
 
@@ -69,11 +75,39 @@ class GoBindings(
      * (`import gokotlin.http.*`, [ExtSources]) also binds the Go packages of that extension, and the extension sources (all `inline`) are written below
      * `<bindings>/gokotlin-ext/<name>/` and returned with the stubs: they are analysed with the program, no Go is generated for them.
      */
-    fun stubsFor(case: String, sources: List<Path>): List<Path> {
-        val texts = sources.map { Files.readString(it) }
-        val exts = texts.flatMap { ExtSources.usedBy(it) }.distinct().sorted()
+    fun stubsFor(case: String, sources: List<Path>): List<Path> = stubsFor(case, request(sources))
+
+    /**
+     * What [stubsFor] binds for some sources: the Go packages (sorted, distinct) and the compiler extensions (by name, sorted) that they use. A function of each file on its own, so the
+     * request of two sets of files is the [plus] of theirs (P-173: the stubs of the sources and the tests are compared with the ones of the sources alone).
+     */
+    data class Request(val packages: List<String>, val extensions: List<String>) {
+        operator fun plus(other: Request) = Request((packages + other.packages).distinct().sorted(), (extensions + other.extensions).distinct().sorted())
+    }
+
+    /**
+     * The [Request] of [sources]: their `import go.*` directives and qualified `go.*` names, and the extensions they import with the Go packages of those. P-200: the names
+     * are read from the parsed sources ([SourceNames]), so every form of a directive that the frontend accepts binds its package.
+     */
+    fun request(sources: List<Path>): Request {
+        val names = sources.map { namesOf(Files.readString(it)) }
+        val exts = names.flatMap { ExtSources.usedBy(it) }.distinct().sorted()
         val extFiles = ExtSources.sources().filter { it.name in exts }
-        val packages = (texts.flatMap { importedPackages(it) } + extFiles.flatMap { it.goPackages }).distinct().sorted()
+        return Request((names.flatMap { importedPackages(it) } + extFiles.flatMap { it.goPackages }).distinct().sorted(), exts)
+    }
+
+    /** The [SourceNames] per source text: a build asks for the request of the same sources several times (P-173: sources alone, sources and tests). Lookups only. */
+    private val parsed = HashMap<String, SourceNames>()
+
+    private fun namesOf(text: String): SourceNames = synchronized(parsed) { parsed[text] } ?: SourceNames.of(text).also { synchronized(parsed) { parsed[text] = it } }
+
+    /**
+     * The stub files of [request]; see [stubsFor]. They are written below [into], default `<work>/bindings/<case>` (the IDE's source root for a project); P-188: `gokt build` writes
+     * the stubs it compiles with elsewhere when the IDE's set (sources and tests) is a different one, so the IDE's files are not written twice per build.
+     */
+    fun stubsFor(case: String, request: Request, into: Path? = null): List<Path> {
+        val extFiles = ExtSources.sources().filter { it.name in request.extensions }
+        val packages = request.packages
         if (packages.isEmpty()) return emptyList()
         synchronized(lock) {
             val module = moduleDir ?: workDir.resolve("module")
@@ -82,7 +116,10 @@ class GoBindings(
             // the scratch module of loose sources is ours: rewrite it when the `go` line moved (P-50), a project's go.mod (moduleDir) is never touched
             val scratch = "module goldencase\n\ngo 1.26\n"
             if (!Files.isRegularFile(goMod) || (moduleDir == null && Files.readString(goMod) != scratch)) Files.writeString(goMod, scratch)
-            val cache = BindingCache(workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env, tags = tags), { BindingCache.goToolchainVersion(env) }, log = cacheLog, env = env, tags = tags)
+            val cache = BindingCache(
+                cacheDir ?: workDir.resolve("cache"), BindRunner(binary = bindBinary(), env = env, tags = tags), { BindingCache.goToolchainVersion(env) }, log = cacheLog, env = env, tags = tags,
+                closureKeys = if (moduleDir != null) ::closureKeys else null,
+            )
             var json = cache.bind(module, packages)
             // an interface that extends an interface of another standard package (`http.ResponseWriter` is an `io.Writer`, Q168) needs that package bound: the Kotlin supertype is its stub interface
             val extra = implementedPackages(json).filter { it !in packages && it in standardPackages() }
@@ -102,22 +139,21 @@ class GoBindings(
                 val all = (bound + more).sorted()
                 json = try { cache.bind(module, all) } catch (e: BindException) { throw BindException("bind.extra of gokt.yaml: ${e.message}") }
             }
-            val outDir = workDir.resolve("bindings").resolve(case)
+            val outDir = into ?: workDir.resolve("bindings").resolve(case)
             val stubs = StubGenerator.generate(json, outDir, nonNull) { w -> if (shownWarnings.add(w)) log(w) }
             return stubs + writeExtensions(outDir, extFiles)
         }
     }
 
-    /** Writes [files] below `<outDir>/gokotlin-ext/` (stale ones removed; the IDE reads the directory as a source root next to `go/`) and returns them, sorted. */
+    /**
+     * Writes [files] below `<outDir>/gokotlin-ext/` (stale ones removed; the IDE reads the directory as a source root next to `go/`) and returns them, sorted. An unchanged file is
+     * not written again (P-188, [OutputFiles]).
+     */
     private fun writeExtensions(outDir: Path, files: List<ExtSources.Source>): List<Path> {
         val root = outDir.resolve("gokotlin-ext")
-        if (Files.isDirectory(root)) Files.walk(root).use { s -> s.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
-        return files.map { f ->
-            val target = root.resolve(f.path)
-            Files.createDirectories(target.parent)
-            Files.writeString(target, f.text)
-            target
-        }.sorted()
+        val written = files.map { f -> root.resolve(f.path).also { OutputFiles.write(it, f.text) } }
+        OutputFiles.prune(root, written, removeEmptyRoot = true)
+        return written.sorted()
     }
 
     /**
@@ -137,35 +173,58 @@ class GoBindings(
 
     /**
      * The problems of the `@file:GoBlankImport("path")` annotations of [sources] (ADR-0013), rendered like diagnostics (`file.kt:1:1: error: ...`, files shown
-     * relative to [root] when given): the path must be a standard package or a package of a module of `go.mod`. The package is not bound.
+     * relative to [root] when given): the path must be a standard package or a package of a module of `go.mod`. The package is not bound. P-205: the annotations are
+     * read from the parsed file ([blankImports]), at the position of the annotation.
      */
     fun blankImportProblems(sources: List<Path>, root: Path?): List<String> {
         val problems = ArrayList<String>()
         for (source in sources) {
             val shown = (if (root != null && source.toAbsolutePath().startsWith(root.toAbsolutePath())) root.toAbsolutePath().relativize(source.toAbsolutePath()) else source).toString().replace('\\', '/')
-            Files.readAllLines(source).forEachIndexed { i, line ->
-                val m = BLANK_IMPORT.find(line) ?: return@forEachIndexed
-                val path = m.groupValues[1]
-                val known = path in standardPackages() || moduleDir?.let { go(it, "go", "list", *tagFlag(), path).exit == 0 } == true
-                if (!known) problems += "$shown:${i + 1}:${m.range.first + 1}: error: @GoBlankImport(\"$path\"): not a Go package of the standard library or of a module in go.mod"
+            for (b in blankImports(namesOf(Files.readString(source)))) {
+                val known = b.path in standardPackages() || moduleDir?.let { go(it, "go", "list", *tagFlag(), b.path).exit == 0 } == true
+                if (!known) problems += "$shown:${b.line}:${b.column}: error: @GoBlankImport(\"${b.path}\"): not a Go package of the standard library or of a module in go.mod"
             }
         }
         return problems
     }
 
-    /** The Go import paths named by the `import go.<path>` lines of [source]; a package that is not part of the standard library is a failure (offline cases). */
-    fun importedPackages(source: String): List<String> =
-        (IMPORT.findAll(source).mapNotNull { m -> resolve(m.groupValues[1].split('.')) } + qualifiedPackages(source)).toList()
+    /** A `@file:GoBlankImport` of a source with its path (a string literal) and position. */
+    private class BlankImport(val path: String, val line: Int, val column: Int)
 
     /**
-     * P-60: the packages that a fully qualified name `go.compress.gzip.newReader(f)` in the body reaches without an import: the longest prefix of the dotted path that names a bound
-     * package. Only standard packages and modules of `go.mod` count, so a stray `go.mod` in a string binds nothing. Import lines are scanned by [IMPORT].
+     * The `@file:GoBlankImport(path)` annotations of a source, in order: the type written `GoBlankImport`, `gokotlin.GoBlankImport` or the alias of an
+     * `import gokotlin.GoBlankImport as ...`, the path the first positional or the `path =` argument when it is a string literal (another argument is the backend's
+     * `@GoBlankImport needs a string literal`).
      */
-    private fun qualifiedPackages(source: String): Sequence<String> =
-        source.lineSequence().filter { !it.trimStart().startsWith("import ") }
-            .flatMap { line -> QUALIFIED.findAll(line).mapNotNull { m -> resolve(m.groupValues[1].split('.')) } }
+    private fun blankImports(names: SourceNames): List<BlankImport> {
+        val simple = setOf(BLANK_IMPORT_NAME) + names.imports.filter { it.names == BLANK_IMPORT_TYPE && it.alias != null }.map { it.alias!! }
+        return names.fileAnnotations.filter { a -> a.type == BLANK_IMPORT_TYPE || (a.type.size == 1 && a.type[0] in simple) }.mapNotNull { a ->
+            val arg = a.arguments.firstOrNull { it.name == "path" } ?: a.arguments.firstOrNull { it.name == null }
+            arg?.string?.let { BlankImport(it, a.line, a.column) }
+        }
+    }
+
+    /** The Go import paths named by the `import go.<path>` directives and the qualified `go.<path>` names of [source] (one `.kt` file); see [importedPackages]. */
+    fun importedPackages(source: String): List<String> = importedPackages(SourceNames.of(source))
+
+    /**
+     * The Go import paths that the `import go.<path>` directives of a source name, then the ones that its fully qualified names (`go.compress.gzip.newReader(f)` in the body,
+     * a type `go.net.http.Request`) reach without an import (P-60), in source order: for each name the longest prefix of its path that is a package. Only standard packages and
+     * packages of the modules of `go.mod` count; a name that reaches none binds nothing (the frontend reports it, P-60).
+     */
+    private fun importedPackages(names: SourceNames): List<String> =
+        (names.imports + names.qualified).filter { it.names[0] == GO_ROOT }.mapNotNull { resolve(it.names.drop(1)) }
+
+    /** The packages that [resolve] found per dotted name (`go list` runs once per name and binding, P-173 asks twice: sources alone, sources and tests). Lookups only. */
+    private val resolved = HashMap<String, String?>()
 
     private fun resolve(segments: List<String>): String? {
+        val key = segments.joinToString(".")
+        synchronized(resolved) { if (resolved.containsKey(key)) return resolved[key] }
+        return resolveUncached(segments).also { synchronized(resolved) { resolved[key] = it } }
+    }
+
+    private fun resolveUncached(segments: List<String>): String? {
         val std = standardPackages()
         for (n in segments.size downTo 1) {
             val candidate = segments.take(n).joinToString("/")
@@ -203,6 +262,120 @@ class GoBindings(
 
     private var requiredModules: List<String>? = null
 
+    /** The closure keys found so far ([closureKeys]), null for a package that has none; valid for [closuresOf], the digest of `go.mod` they were computed with. Lookups only. */
+    private val closures = HashMap<String, String?>()
+    private var closuresOf: String? = null
+
+    /** The content digests of the directories of locally replaced modules ([replacedContent]) by absolute path. Lookups only. */
+    private val replacedDigests = HashMap<String, String>()
+
+    /**
+     * P-183 (GK-042): for each of [packages] that it can describe, a digest of the Go modules of its import closure in [moduleDir]: the package and every package it
+     * imports, directly or not (`go list -deps`), each by its module path and version and, when replaced, the replacement's path and version, or for a local
+     * replacement the content of its directory ([replacedContent]). Standard packages add nothing (the Go version is part of the key). This is all that the bind JSON
+     * of the package depends on besides what [BindingCache] keys anyway (Go version, binder, tags, the `go` environment), and it does not depend on the project, so the
+     * projects of a workspace share the entry (another module line, other requirements elsewhere in the graph, a replace target written as another relative path).
+     *
+     * Left out, so keyed by `go.mod` as before: a package of the main module or one that imports one (its files are not part of any key), a package that `go list`
+     * reports an error for in its closure, every package when the listing has to add a requirement to `go.mod` (the bind's `go list -mod=mod` changes the graph then),
+     * and every package when the module has a `vendor` directory or `GOFLAGS` (of the caller) sets anything but `-mod=mod` / `-mod=readonly` (the binder could then read
+     * other files than the module graph says). `go list` works on a copy of `go.mod` and `go.sum`, so it never writes the project's files. Empty when it cannot run.
+     */
+    internal fun closureKeys(packages: List<String>): Map<String, String> {
+        val dir = moduleDir ?: return emptyMap()
+        val flags = env["GOFLAGS"].orEmpty().split(' ', '\t').filter { it.isNotBlank() }
+        if (flags.any { it != "-mod=mod" && it != "-mod=readonly" } || Files.exists(dir.resolve("vendor"))) return emptyMap()
+        val goMod = dir.resolve("go.mod")
+        val state = runCatching { sha256(Files.readAllBytes(goMod)) + "\n" + LocalReplaces.targets(dir).joinToString(",") }.getOrNull() ?: return emptyMap()
+        synchronized(closures) {
+            if (state != closuresOf) { closures.clear(); replacedDigests.clear(); closuresOf = state }
+            val missing = packages.filter { it !in closures }.distinct()
+            if (missing.isNotEmpty()) {
+                val found = listClosures(dir, missing)
+                for (p in missing) closures[p] = found[p]
+            }
+            return packages.mapNotNull { p -> closures[p]?.let { p to it } }.toMap()
+        }
+    }
+
+    /** One `go list -deps` over [packages]: the closure key of each that has one (see [closureKeys]). */
+    private fun listClosures(dir: Path, packages: List<String>): Map<String, String> {
+        val format = "{{.ImportPath}}\t{{if or .Error .DepsErrors}}error{{else}}ok{{end}}\t" +
+            "{{with .Module}}{{if .Main}}main{{else}}{{.Path}}@{{.Version}}{{with .Replace}} => {{.Path}}@{{.Version}}{{end}}\t{{.Dir}}{{end}}{{else}}{{if .Standard}}std{{else}}none{{end}}{{end}}\t{{join .Deps \" \"}}"
+        // on a copy of go.mod and go.sum (`-modfile`): `-mod=mod` may add the go.sum lines that loading a package needs, as the bind does (a program's first build has
+        // none for the modules of its library), and never writes the project's files; a listing that has to add a requirement changes the graph: no closure keys then
+        Files.createDirectories(workDir)
+        val tmp = Files.createTempDirectory(workDir, "closure-")
+        val r = try {
+            val goMod = Files.readAllBytes(dir.resolve("go.mod"))
+            Files.write(tmp.resolve("go.mod"), goMod)
+            dir.resolve("go.sum").takeIf { Files.isRegularFile(it) }?.let { Files.copy(it, tmp.resolve("go.sum")) }
+            val listed = go(dir, "go", "list", "-e", "-mod=mod", "-modfile=" + tmp.resolve("go.mod"), "-deps", *tagFlag(), "-f", format, *packages.toTypedArray())
+            if (!Files.readAllBytes(tmp.resolve("go.mod")).contentEquals(goMod)) return emptyMap()
+            listed
+        } finally {
+            tmp.toFile().deleteRecursively()
+        }
+        if (r.exit != 0) return emptyMap()
+        class Info(val ok: Boolean, val module: String?, val deps: List<String>)
+        val info = HashMap<String, Info>()
+        for (line in r.stdout.lines()) {
+            val f = line.split('\t')
+            if (f.size < 4) continue
+            val (path, status, module) = f
+            val deps = f.last().split(' ').filter { it.isNotBlank() }
+            val id = when {
+                module == "std" -> ""
+                module == "main" || module == "none" -> null
+                else -> {
+                    // `path@version => replacement@version` then the directory: a replacement without a version is a local directory, named by its content, not by the path
+                    // as written (`../dep` and `../../dep` from two projects are the same files)
+                    val dirOf = f.getOrNull(3).takeIf { f.size >= 5 }
+                    if (module.contains(" => ") && module.endsWith("@")) dirOf?.let { module.substringBefore(" => ") + " => local " + replacedContent(Path.of(it)) } else module
+                }
+            }
+            info[path] = Info(status == "ok", id, deps)
+        }
+        val out = HashMap<String, String>()
+        for (p in packages) {
+            val own = info[p] ?: continue
+            if (!own.ok) continue
+            val modules = java.util.TreeSet<String>()
+            var shareable = true
+            for (q in listOf(p) + own.deps) {
+                val i = info[q]
+                if (i == null || !i.ok || i.module == null) { shareable = false; break }
+                if (i.module.isNotEmpty()) modules += i.module
+            }
+            if (shareable) out[p] = sha256(modules.joinToString("\n").toByteArray())
+        }
+        return out
+    }
+
+    /**
+     * sha256 over the relative paths and contents of the files of a locally replaced module in [dir] (sorted); `.git` and the subdirectories that are modules of their own
+     * (a `go.mod`; Go leaves them out of the module, a project below a replaced `..` is one) are skipped. Symbolic links are followed (Go reads a package through one);
+     * a link that loops is named as such. The same content in another place is the same digest.
+     */
+    private fun replacedContent(dir: Path): String = replacedDigests.getOrPut(dir.toString()) {
+        val lines = java.util.TreeMap<String, String>()
+        Files.walkFileTree(dir, java.util.EnumSet.of(java.nio.file.FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, object : java.nio.file.SimpleFileVisitor<Path>() {
+            override fun visitFileFailed(f: Path, e: java.io.IOException): java.nio.file.FileVisitResult {
+                lines[dir.relativize(f).toString().replace('\\', '/')] = "unreadable ${e.javaClass.simpleName}"
+                return java.nio.file.FileVisitResult.CONTINUE
+            }
+            override fun preVisitDirectory(d: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult =
+                if (d != dir && (d.fileName.toString() == ".git" || Files.isRegularFile(d.resolve("go.mod")))) java.nio.file.FileVisitResult.SKIP_SUBTREE else java.nio.file.FileVisitResult.CONTINUE
+            override fun visitFile(f: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
+                if (Files.isRegularFile(f)) lines[dir.relativize(f).toString().replace('\\', '/')] = sha256(Files.readAllBytes(f))
+                return java.nio.file.FileVisitResult.CONTINUE
+            }
+        })
+        sha256(lines.entries.joinToString("\n") { "${it.key} ${it.value}" }.toByteArray())
+    }
+
+    private fun sha256(bytes: ByteArray): String = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
     /** The modules of `go.mod` without the main module, through `go list -m`. */
     private fun modules(dir: Path): List<String> = requiredModules ?: run {
         val r = go(dir, "go", "list", "-m", "-f", "{{if not .Main}}{{.Path}}{{end}}", "all")
@@ -231,8 +404,9 @@ class GoBindings(
     private fun prebuilt(): Path? = env["GOKT_BIND"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { Files.isRegularFile(it) }?.also { binary = it }
 
     private companion object {
-        val BLANK_IMPORT = Regex("""^\s*@file:GoBlankImport\(\s*"([^"]*)"\s*\)""")
-        val IMPORT = Regex("""^import\s+go\.([\w.`]+?)(?:\.\*)?(?:\s+as\s+[\w`]+)?\s*$""", RegexOption.MULTILINE)
-        val QUALIFIED = Regex("""(?<![\w.`])go\.((?:[\w`]+\.)*[\w`]+)""")
+        const val BLANK_IMPORT_NAME = "GoBlankImport"
+        val BLANK_IMPORT_TYPE = listOf("gokotlin", BLANK_IMPORT_NAME)
+        /** The first name of a Go package's Kotlin name (`go.net.http`). */
+        const val GO_ROOT = "go"
     }
 }

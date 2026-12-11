@@ -9,6 +9,9 @@ class GradleTask(val name: String, val group: String, val description: String)
 /** Where a task list came from, for the line that says so: the plugin task `goktTasks`, the text of `gradlew tasks --all` (an older plugin), the cache. */
 class TaskList(val tasks: List<GradleTask>, val source: String)
 
+/** A task of a `goktTasks` line with the Gradle path of its project (`"project":":app-a"`, P-172); null from a plugin before P-172. */
+class ListedTask(val task: GradleTask, val project: String?)
+
 /**
  * The tasks of the one-line JSON that the plugin task `goktTasks` prints (`[{"name":"goktBuild","group":"gokotlin","description":"..."}, ...]`, P-102c). The first line of
  * [text] that starts with `[` is taken; Gradle's own lines around it are ignored. Null when there is none.
@@ -17,36 +20,64 @@ fun parseTaskJson(text: String): List<GradleTask>? {
     for (raw in text.lines()) {
         val line = raw.trim()
         if (!line.startsWith("[")) continue
-        val tasks = ArrayList<GradleTask>()
-        var i = 1
-        while (i < line.length) {
-            if (line[i] != '{') {
+        return parseTaskLine(line).map { it.task }
+    }
+    return null
+}
+
+/**
+ * The tasks of the `goktTasks` output [text] as seen from the Gradle project [self] (P-172): Gradle started in the root of a workspace runs `goktTasks` of every project, one line each in
+ * any order. A task of [self] keeps its name, a task of another project is named by its path (`:app-a:goktRun`), which the wrapper started for [self] runs. Sorted by name. One line
+ * without project paths (a plugin before P-172) is taken as it is; several of them cannot be told apart: null, as for no line at all.
+ */
+fun parseTaskListing(text: String, self: String): List<GradleTask>? {
+    val lines = ArrayList<List<ListedTask>>()
+    for (raw in text.lines()) {
+        val line = raw.trim()
+        if (line.startsWith("[")) lines.add(parseTaskLine(line))
+    }
+    if (lines.isEmpty()) return null
+    val all = lines.flatMap { it }
+    if (all.any { it.project == null }) return if (lines.size == 1) all.map { it.task } else null
+    val out = ArrayList<GradleTask>()
+    for (t in all) {
+        val p = t.project!!
+        val name = if (p == self) t.task.name else if (p == ":") ":${t.task.name}" else "$p:${t.task.name}"
+        out.add(GradleTask(name, t.task.group, t.task.description))
+    }
+    return out.sortedBy { it.name }
+}
+
+/** The tasks of one JSON line `[{...},{...}]` of `goktTasks`. */
+private fun parseTaskLine(line: String): List<ListedTask> {
+    val tasks = ArrayList<ListedTask>()
+    var i = 1
+    while (i < line.length) {
+        if (line[i] != '{') {
+            i++
+            continue
+        }
+        val members = HashMap<String, String>() // lookups only
+        i++
+        while (i < line.length && line[i] != '}') {
+            if (line[i] != '"') {
                 i++
                 continue
             }
-            val members = HashMap<String, String>() // lookups only
+            val key = readJsonString(line, i)
+            i = key.second
+            while (i < line.length && line[i] != ':') i++
             i++
-            while (i < line.length && line[i] != '}') {
-                if (line[i] != '"') {
-                    i++
-                    continue
-                }
-                val key = readJsonString(line, i)
-                i = key.second
-                while (i < line.length && line[i] != ':') i++
-                i++
-                while (i < line.length && line[i] != '"') i++
-                val value = readJsonString(line, i)
-                i = value.second
-                members[key.first] = value.first
-            }
-            i++
-            val name = members["name"] ?: continue
-            tasks.add(GradleTask(name, members["group"] ?: "other", members["description"] ?: ""))
+            while (i < line.length && line[i] != '"') i++
+            val value = readJsonString(line, i)
+            i = value.second
+            members[key.first] = value.first
         }
-        return tasks
+        i++
+        val name = members["name"] ?: continue
+        tasks.add(ListedTask(GradleTask(name, members["group"] ?: "other", members["description"] ?: ""), members["project"]))
     }
-    return null
+    return tasks
 }
 
 /** The JSON string that starts at the quote at [start]: its text and the index after the closing quote. */
@@ -108,6 +139,13 @@ fun taskFingerprint(root: String): String {
         val info = go.os.statResult(join(root, rel)).getOrNull() ?: continue
         sb.append(rel).append(' ').append(info.size().toString()).append(' ').append(info.modTime().unixNano().toString()).append('\n')
     }
+    // the root of a build lists the tasks of its projects too (P-172): their build files count
+    for (p in includedProjects(root)) {
+        for (rel in listOf("build.gradle.kts", "build.gradle", "gokt.yaml")) {
+            val info = go.os.statResult(join(root, p, rel)).getOrNull() ?: continue
+            sb.append(p).append('/').append(rel).append(' ').append(info.size().toString()).append(' ').append(info.modTime().unixNano().toString()).append('\n')
+        }
+    }
     return sb.toString()
 }
 
@@ -166,17 +204,18 @@ fun cachedTasks(root: String): TaskList? {
 }
 
 /**
- * Asks Gradle for the tasks of the build at [root] (P-102c, ADR-0040 amendment) and stores the answer in the cache. [gradle] runs `./gradlew <args>` there and returns its standard
+ * Asks Gradle for the tasks of the build at [root] (P-102c, ADR-0040 amendment) and stores the answer in the cache; [self] is the Gradle path of [root] ([gradlePathOf], P-172). [gradle] runs `./gradlew <args>` there and returns its standard
  * output, or null when it failed. The plugin task `goktTasks` is asked first (it lists the tasks the build script registered, with group and description); a build whose plugin does not
  * have it is read from the text of `tasks --all`.
  */
-fun fetchTasks(root: String, gradle: (List<String>) -> String?): TaskList {
+fun fetchTasks(root: String, self: String = ":", gradle: (List<String>) -> String?): TaskList {
     val json = gradle(listOf("-q", "--console=plain", "goktTasks"))
-    val fromPlugin = if (json == null) null else parseTaskJson(json)
+    val fromPlugin = if (json == null) null else parseTaskListing(json, self)
     var result = if (fromPlugin != null) TaskList(fromPlugin, "goktTasks") else null
     if (result == null) {
         val text = gradle(listOf("-q", "--console=plain", "tasks", "--all"))
-        result = if (text == null) TaskList(emptyList(), "gradlew failed") else TaskList(parseTasksText(text), "gradlew tasks --all")
+        // the root of a build lists the tasks of its projects as `app-a:goktRun`: named by path like the goktTasks ones (P-172)
+        result = if (text == null) TaskList(emptyList(), "gradlew failed") else TaskList(parseTasksText(text).map { t -> if (t.name.contains(":") && !t.name.startsWith(":")) GradleTask(":" + t.name, t.group, t.description) else t }, "gradlew tasks --all")
     }
     if (result.tasks.isNotEmpty()) writeTaskCache(root, result.tasks)
     return result

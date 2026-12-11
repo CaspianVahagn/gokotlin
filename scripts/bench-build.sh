@@ -61,9 +61,28 @@ touch_all() { find "$gin/src" -name '*.kt' -exec touch {} +; }
 edit_one() { echo "// edit $RANDOM$RANDOM" >> "$(find "$gin/src" -name '*.kt' | sort | head -1)"; }
 hello_clean() { rm -rf "$hello/gen" "$hello/build/gokt/last-build"; }
 
+# P-183 (GK-042): a workspace with one gokotlin library and two programs that use it (`path:`), listed in one go.work as `gokt add` writes it. The library is
+# gin_sqlite without its `fun main` (packages app.store, app.web, app.model: gin and sqlite), each program is gin_sqlite's Main.kt.
+ws=$work/ws; lib=$ws/todo
+copy_project "$repo/tests/e2e/gin_sqlite" "$lib"
+rm -f "$lib/src/main/kotlin/app/Main.kt" "$lib/app_test.go"
+sed -i 's#^module .*#module example.com/todo#' "$lib/go.mod"
+for a in app1 app2; do
+  mkdir -p "$ws/$a/src/main/kotlin/app"
+  cp "$repo/tests/e2e/gin_sqlite/src/main/kotlin/app/Main.kt" "$ws/$a/src/main/kotlin/app/"
+  printf 'module example.com/%s\n\ngo 1.26.0\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => %s/rt\n' "$a" "$repo" > "$ws/$a/go.mod"
+  printf 'dependencies:\n  - path: ../todo\n' > "$ws/$a/gokt.yaml"
+  cp "$ws/$a/go.mod" "$ws/$a/go.mod.orig"
+done
+printf 'go 1.26.0\n\n// gokt:projects begin\nuse ./todo\nuse ./app1\nuse ./app2\n// gokt:projects end\n' > "$ws/go.work"
+# the second program as on its first build: no build/, no gen/, go.mod as written (gokt adds the library's requirements again)
+app2_first() { rm -rf "$ws/app2/build" "$ws/app2/gen" "$ws/app2/go.sum"; cp "$ws/app2/go.mod.orig" "$ws/app2/go.mod"; }
+
 echo "warming up (Go build cache, module cache, gokt-bind)" >&2
 (cd "$gin" && "$gokt" build >/dev/null 2>&1) || { echo "bench-build: the first gokt build of gin_sqlite failed (is the Go module cache warm? GOFLAGS=-mod=mod needs it)" >&2; exit 1; }
 (cd "$hello" && "$gokt" build >/dev/null 2>&1)
+(cd "$lib" && "$gokt" build >/dev/null 2>&1) || { echo "bench-build: the gokt build of the library of the workspace failed" >&2; exit 1; }
+(cd "$ws/app1" && "$gokt" build >/dev/null 2>&1) || { echo "bench-build: the gokt build of app1 of the workspace failed" >&2; exit 1; }
 
 echo "| Scenario                                                       |   Median |"
 echo "|----------------------------------------------------------------|----------|"
@@ -78,6 +97,9 @@ scenario "gin_sqlite, GOKT_BIND_TRANSITIVE=0 (full build)" "$gin" "" env GOKT_BI
 scenario "gin_sqlite, gokt bind (bind cache hit)" "$gin" "" "$gokt" bind
 scenario "hello world, stdlib only (full build)" "$hello" "" "$gokt" build --no-cache
 scenario "hello world, nothing changed (the no-op skip)" "$hello" "" "$gokt" build
+scenario "workspace: library alone, full build (--no-cache)" "$lib" "" "$gokt" build --no-cache
+scenario "workspace: app1 (uses the library), full build (--no-cache)" "$ws/app1" "" "$gokt" build --no-cache
+scenario "workspace: app2's first build, app1 built before (P-183)" "$ws/app2" app2_first "$gokt" build
 scenario "java -version (JVM start)" "$work" "" java -version
 (cd "$gin" && "$gokt" build >/dev/null 2>&1)
 scenario "go build ./... of the generated gin_sqlite (Go build cache warm)" "$gin" "" env GOFLAGS=-mod=mod go build ./...

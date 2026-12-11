@@ -1,6 +1,7 @@
 package gokotlin.gradle
 
 import gokotlin.driver.ConfigException
+import gokotlin.driver.MainDeclaration
 import gokotlin.driver.ProjectConfig
 import org.gradle.api.Project
 import org.gradle.api.services.BuildService
@@ -14,15 +15,19 @@ import java.io.Serializable
  */
 abstract class GoktTerminal : BuildService<BuildServiceParameters.None>
 
-private val MAIN = Regex("""(?m)^fun\s+main\s*\(""")
-
-/** The `.kt` file of the gokotlin project in [dir] (a `go.mod` there) that declares `fun main`, relative to [dir]; null for a library or a directory that is no gokotlin project. */
+/**
+ * The `.kt` file of the gokotlin project in [dir] (a `go.mod` there) that declares `fun main`, relative to [dir]; null for a library or a directory that is no gokotlin project.
+ *
+ * P-206 (Q553): the text rule [MainDeclaration] (shared with the driver, the native `gokt add` has a copy), which agrees with the parse of `gokt build` on the corpus
+ * `tests/main-detection`: a `suspend`, annotated, indented `fun main` makes a program, one in a comment, string or class body does not. Not the CLI: the selection runs
+ * for every `goktRun` / `goktDebug` of the build, a JVM (or the worker) per project only to tell a program from a library would cost more than the rule's corner cases.
+ */
 internal fun programFile(dir: File): String? {
     if (!dir.resolve("go.mod").isFile) return null
     val source = try { ProjectConfig.load(dir.toPath()).source } catch (e: ConfigException) { ProjectConfig.DEFAULT_SOURCE }
     val root = dir.resolve(source)
     if (!root.isDirectory) return null
-    return root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }.firstOrNull { MAIN.containsMatchIn(it.readText()) }?.relativeTo(dir)?.path
+    return root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }.firstOrNull { MainDeclaration.declaredIn(it.readText()) }?.relativeTo(dir)?.path
 }
 
 /**

@@ -68,5 +68,6 @@ tasks.test {
     systemProperty("gokt.repoRoot", rootDir.parentFile.absolutePath)
     systemProperty("gokt.pluginDir", rootDir.absolutePath)
     inputs.dir(file("src/main"))
+    inputs.dir(file("../tests/main-detection")) // the corpus of ProgramFileTest (P-206)
     testLogging { events("passed", "skipped", "failed"); showStandardStreams = false }
 }

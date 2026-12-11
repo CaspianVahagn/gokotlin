@@ -80,12 +80,12 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (!hasGradlew(root)) return TaskList(emptyList(), "no Gradle wrapper")
         val env = gradleEnvironment(javaHome(root))
         val gradle = { args: List<String> -> captureIn(root, env, gradlew(root), args) }
-        return tui.withSpinnerResult("Reading the Gradle tasks", "gokt: reading the Gradle tasks (./gradlew goktTasks)") { fetchTasks(root, gradle) }
+        return tui.withSpinnerResult("Reading the Gradle tasks", "gokt: reading the Gradle tasks (./gradlew goktTasks)") { fetchTasks(root, gradlePathOf(root), gradle) }
     }
 
-    /** `gokt tasks`: the commands and the Gradle tasks as lines on stdout, or one JSON line with `--json`. */
+    /** `gokt tasks`: the commands and the Gradle tasks as lines on stdout, or one JSON line with `--json`. At the root of a workspace the tasks of every project, by path (P-172). */
     private fun tasksCommand(flags: Map<String, String>): Int {
-        val root = findProjectRoot(cwd())
+        val root = findGradleDir(cwd())
         val list = if (root == null) TaskList(emptyList(), "no project") else loadTasks(root, flags.containsKey("--refresh"))
         val entries = entriesOf(CommandTable.commands, list.tasks)
         if (flags.containsKey("--json")) println(tasksJson(entries)) else print(tasksText(entries, list.source))
@@ -100,7 +100,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             print(CommandTable.help(command))
             return 0
         }
-        val root = findProjectRoot(cwd())
+        val root = findGradleDir(cwd())
         if (root != null) {
             val task = loadTasks(root, false).tasks.firstOrNull { it.name == name }
             if (task != null) {
@@ -135,8 +135,13 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         return runEntry(root, entry)
     }
 
-    /** `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. */
+    /**
+     * `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. At the root of a workspace
+     * (P-172) the same for every project: `./gradlew goktSync` there runs the task of each one.
+     */
     private fun syncCommand(): Int {
+        val workspace = findWorkspaceRoot(cwd())
+        if (workspace != null) return syncWorkspace(workspace)
         val root = findProjectRoot(cwd()) ?: throw GoktException(projectWithoutGoMod(cwd()) ?: "gokt sync: no go.mod here or above")
         if (hasGradlew(root) && pinnedVersion(root) != null) {
             note("./gradlew goktSync")
@@ -146,6 +151,25 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         val bound = delegate(s, version, listOf("bind"), tui)
         if (bound != 0) return bound
         return delegate(s, version, listOf("build"), tui)
+    }
+
+    /** `gokt sync` at the root of the workspace [ws] (P-172): `./gradlew goktSync` of all projects, else `bind` and `build` of the compiler in each project, in the order of their paths. */
+    private fun syncWorkspace(ws: String): Int {
+        val projects = includedProjects(ws)
+        if (projects.isEmpty()) throw GoktException("gokt sync: the workspace $ws has no gokotlin project yet (gokt add app|lib <name> adds one)")
+        if (hasGradlew(ws) && declaresPlugin(ws)) {
+            note("./gradlew goktSync (${projects.joinToString(", ")})")
+            return runInherited(gradlew(ws), listOf("goktSync"), gradleEnvironment(javaHome(ws)), ws)
+        }
+        val version = versionFor(ws)
+        for (p in projects) {
+            note("$p: gokt bind, gokt build")
+            val bound = delegate(s, version, listOf("bind"), tui, join(ws, p))
+            if (bound != 0) return bound
+            val built = delegate(s, version, listOf("build"), tui, join(ws, p))
+            if (built != 0) return built
+        }
+        return 0
     }
 
     /** Before `build` / `run` on a terminal: the problems of the project readiness, a few lines on stderr (plain mode says nothing: its output stays the JVM compiler's). */
@@ -159,8 +183,8 @@ class Launcher(private val s: Settings, private val tui: Tui) {
     fun execute(argv: List<String>): Int {
         val first = argv.firstOrNull()
         if (first == null) {
-            // the palette only where someone looks at it: a terminal (or accessible) interface, no --yes, inside a project (ADR-0040 section 2)
-            val root = findProjectRoot(cwd())
+            // the palette only where someone looks at it: a terminal (or accessible) interface, no --yes, inside a project or at the root of a workspace (ADR-0040 section 2, P-172)
+            val root = findGradleDir(cwd())
             if (root != null && tui.ui.kind != UiKind.PLAIN && !tui.ui.yes) return palette(root)
             fprint(stderr, CommandTable.usage())
             return 2
@@ -172,7 +196,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         }
         if (first == "--version") {
             println(versionLine())
-            val root = findProjectRoot(cwd())
+            val root = findGradleDir(cwd())
             val pinned = if (root != null) pinnedVersion(root) else null
             if (pinned != null && pinned != GOKT_VERSION) println("this project uses gokotlin $pinned (build.gradle.kts); its commands run that version")
             return 0
@@ -181,8 +205,8 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (first == "tui-demo") return tuiDemo(tui)
         val command = CommandTable.find(first)
         if (command == null) {
-            // a Gradle task of the project that the cache knows (gokt goktSync): run through the wrapper
-            val root = findProjectRoot(cwd())
+            // a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper
+            val root = findGradleDir(cwd())
             val known = if (root == null) null else cachedTasks(root)
             if (root != null && known != null && known.tasks.any { first == it.name }) {
                 return runInherited(gradlew(root), argv, gradleEnvironment(javaHome(root)), root)

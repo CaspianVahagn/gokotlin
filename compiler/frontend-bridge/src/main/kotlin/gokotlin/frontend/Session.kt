@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.cli.common.prepareWasmSessions
 import org.jetbrains.kotlin.cli.create
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.cli.jvm.compiler.setupIdeaStandaloneExecution
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.AnalysisFlags
 import org.jetbrains.kotlin.config.ApiVersion
@@ -28,6 +29,7 @@ import org.jetbrains.kotlin.fir.analysis.diagnostics.wasm.FirWasmErrorsDefaultMe
 import org.jetbrains.kotlin.fir.backend.Fir2IrConfiguration
 import org.jetbrains.kotlin.fir.backend.Fir2IrExtensions
 import org.jetbrains.kotlin.fir.backend.Fir2IrVisibilityConverter
+import org.jetbrains.kotlin.fir.declarations.FirFile
 import org.jetbrains.kotlin.fir.pipeline.AllModulesFrontendOutput
 import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.pipeline.buildResolveAndCheckFirViaLightTree
@@ -52,15 +54,31 @@ private object NoDescriptorBuiltIns : KotlinBuiltIns(LockBasedStorageManager("go
 /**
  * The ADR-0001 pipeline: Wasm-style FIR session without libraries, LightTree, common checkers only
  * (`runPlatformCheckers` is deliberately not called), FIR to IR via `convertToIrAndActualize`.
- * All FIR/CLI/IntelliJ types stay in this file.
+ * The session setup, the environment and the pipeline calls are here; the other files of `frontend-bridge` read the FIR tree (`ImportDiagnostics`,
+ * `DestructuringCascade`, `ValueClassGuard`, `IntConstEvaluator`, ...) or the light tree (`SourceNames`) for one rule each. Every compiler-internal API
+ * they use stays in this module and is listed in ADR-0001.
  */
 internal object Pipeline {
     @OptIn(CoreEnvironmentDeprecation::class, CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
-    private val environmentReady: Boolean by lazy {
+    internal val environmentReady: Boolean by lazy {
         // LightTree needs the IntelliJ application; it is process-wide, created once and never disposed.
         val configuration = CompilerConfiguration.create(DiagnosticsCollectorImpl(), MessageCollector.NONE)
         configuration.moduleName = "bootstrap"
         KotlinCoreEnvironment.createForProduction(Disposer.newDisposable("gokotlin-frontend"), configuration, EnvironmentConfigFiles.JS_CONFIG_FILES)
+        true
+    }
+
+    /**
+     * P-205: the parser alone (`SourceNames`) needs only the IntelliJ application, not the project environment of [environmentReady] (about 130 of 350 ms in a
+     * fresh JVM): `gokt build` with nothing to do, `gokt stubs` and the other commands that load the project layout parse its files without analysing them. The
+     * application is process-wide; [environmentReady] reuses it.
+     */
+    @OptIn(CoreEnvironmentDeprecation::class, CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+    internal val parserReady: Boolean by lazy {
+        setupIdeaStandaloneExecution() // what createForProduction does first
+        val configuration = CompilerConfiguration.create(DiagnosticsCollectorImpl(), MessageCollector.NONE)
+        configuration.moduleName = "bootstrap"
+        KotlinCoreEnvironment.getOrCreateApplicationEnvironmentForProduction(Disposer.newDisposable("gokotlin-parser"), configuration)
         true
     }
 
@@ -70,8 +88,9 @@ internal object Pipeline {
         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + userSources
+        var firFiles: List<FirFile> = emptyList() // the resolved user files, once there are any (P-193: dropping the cascade of a failed destructuring)
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
-            FrontendResult.Failure(collect(diagnostics, options) + extra)
+            FrontendResult.Failure(collect(diagnostics, options, firFiles) + extra)
         try {
             if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
@@ -95,6 +114,8 @@ internal object Pipeline {
                 { false }, { _, _ -> true }, null,
             )
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
+            val userPathSet = userSources.mapTo(HashSet()) { it.path }
+            firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
             if (hasErrors(diagnostics)) return fail()
 
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
@@ -108,7 +129,6 @@ internal object Pipeline {
             // visibility, `final` or not-implemented checks), so they run on the user's files after fir2ir. Before it they change how
             // fir2ir links calls to inherited members of a Go stub type (the call keeps an unbound fake-override symbol). The Wasm-only
             // diagnostics of that set and the enum entry check (after fir2ir it reports entries that do implement the member) are dropped.
-            val userPathSet = userSources.mapTo(HashSet()) { it.path }
             fun platformCheckers() {
                 for (o in outputs) o.session.runCheckers(o.scopeSession, o.fir.filter { it.sourceFile?.path in userPathSet }, diagnostics, MppCheckerKind.Platform)
             }
@@ -133,7 +153,7 @@ internal object Pipeline {
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             ConstReferences.run(userFiles) // P-125: a read of a top-level `const val` is its name again, not the folded value
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options))
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles))
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))
@@ -146,16 +166,24 @@ internal object Pipeline {
     private fun hasErrors(diagnostics: DiagnosticsCollectorImpl) =
         diagnostics.diagnostics.any { it.severity == KSeverity.ERROR && !isPlatformNoise(it) }
 
-    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions): List<Diagnostic> {
+    /**
+     * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
+     * import messages and hints of [ImportDiagnostics] (P-199).
+     */
+    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
         for ((file, all) in diagnostics.diagnosticsByFile) {
-            val list = all.filterNot(::isPlatformNoise)
+            val kept = all.filterNot(::isPlatformNoise)
+            val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
+            val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
+            // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
+            val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list)
             val text by lazy(LazyThreadSafetyMode.NONE) { runCatching { file!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
             val shown = file?.let { displayPath(it.path ?: "", root) }
-            for (d in list) {
+            for ((d, message) in rewritten) {
                 val (line, col) = d.firstRange.let { lineCol(text, it.startOffset) }
-                result += Diagnostic(severity(d.severity), shown, line, col, AmbiguityMessages.render(d) ?: d.renderMessage(), d.factoryName)
+                result += Diagnostic(severity(d.severity), shown, line, col, message ?: AmbiguityMessages.render(d) ?: d.renderMessage(), d.factoryName)
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))

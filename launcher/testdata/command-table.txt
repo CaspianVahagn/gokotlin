@@ -45,6 +45,7 @@ add a gokotlin project to the Gradle build (directory, settings.gradle.kts, go.w
 options:
   --uses <lib,lib>           the libraries of the build that the new app depends on (dependencies: in its gokt.yaml); . is the root project
   --module <go module path>  the Go module path of the new project (default <prefix>/<name>: the module of the root project, else gokt.modulePrefix of gradle.properties)
+  --move-root <dir>          first move the root project into <dir>/ (sources, go.mod, gokt.yaml, gen/, build/; paths, .run/ tasks and the build script rewritten), so that the root becomes a workspace
   --help                     print this text (also `gokt <command> --help`) and exit 0
   --verbose                  show the diagnostic lines a normal run keeps quiet: the bind cache hit and miss lines, the download URLs; the same as GOKT_VERBOSE=1
 
