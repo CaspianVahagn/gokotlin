@@ -364,7 +364,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-225 | A nullable class reference (`Tag?`) given to `add` / `set` / `put` of a collection of an interface keeps the typed nil (found in P-222, Q572) | P-222 | major |
 | [x] | P-226 | A nullable value class (`Label?`, a box) given to an interface keeps the box: `n is Label` is false (found in P-225, Q575) | P-225 | major |
 | [x] | P-227 | A local `Any` / `Comparable<*>` is declared at the Go type of its initializer: a later `x = "t"` or a smart cast is a vet error (found in P-217, Q576) | P-217 | major |
-| [ ] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
+| [x] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
 | [x] | P-229 | ~7 s of every cold build in sequential `go list` name-resolution probes (`GoBindings.requiredModule`; found in the P-198 spike) | P-183 | major |
 | [x] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
 | [ ] | P-231 | Stdlib gaps: `String.toLongOrNull()`, `List.subList` / `takeLast` / `dropLast`, `ByteArray + ByteArray` (GK-056, GK-057, GK-076, GK-086) | — | major |
@@ -374,7 +374,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-235 | A `ByteArray` given to Go as `any` (or `ptr(bytes)`) is a `[]int8`: `database/sql`, `encoding/json`, `fmt` see the wrong type (GK-073) | — | major |
 | [ ] | P-236 | Binder: built-in never-nil list for well-known stdlib symbols, `[]byte` parameters accept null (GK-058, GK-063, GK-075) | — | major |
 | [ ] | P-237 | `gokotlin.http`: request-side helpers `r.json<T>(maxBytes)`, `r.query(name)` (GK-063) | P-236 | major |
-| [ ] | P-238 | A consumer's first build: `go.mod` / `go.sum` completed for the libraries' Go modules before binding (GK-059, GK-080) | P-179 | major |
+| [x] | P-238 | A consumer's first build: `go.mod` / `go.sum` completed for the libraries' Go modules before binding (GK-059, GK-080) | P-179 | major |
 | [ ] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
 | [ ] | P-240 | Diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, 061, 062, 069, 071, 091) | — | major |
 | [ ] | P-241 | Docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, test-binary child process, caches under `HOME`, limitations; won't-fix GK-054 rest, GK-082, GK-094 | P-231..P-240 | major |

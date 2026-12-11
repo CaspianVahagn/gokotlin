@@ -3795,9 +3795,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * P-224 (Q570): the spread `*arr` ([e], an `Array<A>`) given to a `vararg` of the element type [elem] (instantiated), as the Go slice that the variadic takes, and
          * whether that slice is a copy of the array. Kotlin's `Array<out B>` takes an `Array<A>` of a subtype `A`; a Go slice `[]A` is no `[]B` where the Go types differ,
          * so the elements are copied as a list is widened ([listWiden]): `rt.PtrList(arr)` of values that go into boxes (`Int` as `Int?`), `rt.WidenList[B](arr)`
-         * into `Any` / an interface (a box is its value, P-222, a nil pointer the nil interface; `rt.WidenStructList` of Go structs into a named Go empty interface,
-         * P-119). A box whose value is no Go scalar (a value class of a list) has no such copy, and neither have elements that `rt.Widen` does not convert into an
-         * interface ([elementWidenProblem]): a diagnostic. Any other pair is the array as it is (same Go type, or no conversion known: Go reports it).
+         * into `Any` / an interface (a box is its value, P-222, also the box of a value class over a list or a map, P-228; a nil pointer the nil interface;
+         * `rt.WidenStructList` of Go structs into a named Go empty interface, P-119). Elements that `rt.Widen` does not convert into an interface
+         * ([elementWidenProblem]) have no such copy: a diagnostic. Any other pair is the array as it is (same Go type, or no conversion known: Go reports it).
          */
         private fun spreadSlice(e: IrExpression, elem: IrType): Pair<GoExpr, Boolean>? {
             val g = expr(e) ?: return null
@@ -3811,10 +3811,6 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return when {
                 !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
                 !iface -> g to false
-                TypeMapper.isBoxed(a) && !scalarBox(a) -> {
-                    unsupported(e, "a spread of an array of ${TypeMapper.describe(a)} into a vararg of ${TypeMapper.describe(elem)} (the box of a value class whose value is no Go scalar would stay a pointer there; copy it with map { })")
-                    null
-                }
                 TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
                     Call(rtq(if (structElements(a, elem)) "WidenStructList" else "WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
                 else -> {
@@ -3822,20 +3818,6 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     null
                 }
             }
-        }
-
-        /** True for a box (`Int?`, `Color?`, a `Label?` of `value class Label(val s: String)`) whose value is a Go scalar: `rt.Widen` into an interface holds that value (P-222). */
-        private fun scalarBox(t: IrType): Boolean {
-            var cur = t
-            repeat(8) { // a value class of a value class; Kotlin rejects a cycle, the bound only keeps this finite
-                if (!TypeMapper.isBoxed(cur)) return false
-                val inner = cur.makeNotNull()
-                if (!TypeMapper.isValueClass(inner)) return true // a primitive (StringBuilder is no box) or an enum (`type Color int`)
-                val field = TypeMapper.userClass(inner)?.declarations?.filterIsInstance<IrProperty>()?.firstNotNullOfOrNull { it.backingField }?.type ?: return false
-                if (field.isMarkedNullable()) return false
-                cur = field.makeNullable()
-            }
-            return false
         }
 
         private fun arrayOp(c: IrCall, kind: CalleeKind.ArrayOp, p: SourcePos?): GoExpr? {

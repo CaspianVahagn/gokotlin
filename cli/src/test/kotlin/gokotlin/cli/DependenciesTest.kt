@@ -390,13 +390,49 @@ class DependenciesTest {
         Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire (\n\texample.com/has v1.6.0\n\texample.com/lower v1.1.0\n)\n")
         val layout = ProjectLayout.load(tmp.resolve("app"))
         val added = Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv())
-        assertEquals(listOf("example.com/dep@v1.3.0"), added, "highest of the libraries; rt, indirect, the project's higher versions and the libraries themselves are left alone")
+        assertEquals(Dependencies.GoModSync(listOf("example.com/dep@v1.3.0"), listOf("example.com/ind@v1.0.0")), added,
+            "highest of the libraries, their indirect requirements too (P-238); rt, the project's higher versions and the libraries themselves are left alone")
         val mod = Files.readString(tmp.resolve("app/go.mod"))
-        assertTrue(mod.contains("example.com/dep v1.3.0"), mod)
+        assertTrue(Regex("""\texample\.com/dep v1\.3\.0\n""").containsMatchIn(mod), mod)
+        assertTrue(mod.contains("\texample.com/ind v1.0.0 // indirect\n"), "an indirect requirement of every library that lists it stays indirect: $mod")
         assertTrue(mod.contains("example.com/has v1.6.0") && mod.contains("example.com/lower v1.1.0"), mod)
-        assertFalse(mod.contains("example.com/ind") || mod.contains("gokotlin/rt") || mod.contains("example.com/greet"), mod)
-        assertEquals(emptyList<String>(), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()), "a second run writes nothing")
+        assertFalse(mod.contains("gokotlin/rt") || mod.contains("example.com/greet"), mod)
+        assertEquals(0, GoModDownload.run(tmp.resolve("app"), System.getenv(), "go", "mod", "edit", "-json").first, "go.mod stays valid: $mod")
+        assertEquals(Dependencies.GoModSync(emptyList(), emptyList()), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()), "a second run writes nothing")
         assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
+    }
+
+    @Test
+    fun `P-238 an indirect requirement is direct when one library lists it so, and a raised version keeps the project's comment`(@TempDir tmp: Path) {
+        project(tmp.resolve("lib"), "example.com/greet", null, greeter, goMod = goModOf("example.com/greet", "example.com/both v1.0.0 // indirect", "example.com/up v1.4.0 // indirect", "example.com/new v0.2.0 // indirect"))
+        project(tmp.resolve("lib2"), "example.com/more", null, libFiles("more", "fun m() = 1"), goMod = goModOf("example.com/more", "example.com/both v1.1.0", "example.com/new v0.1.0 // indirect"))
+        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n  - path: ../lib2\n")
+        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire example.com/up v1.2.0 // indirect") // no newline at the end
+        val layout = ProjectLayout.load(tmp.resolve("app"))
+        assertEquals(Dependencies.GoModSync(listOf("example.com/both@v1.1.0"), listOf("example.com/new@v0.2.0", "example.com/up@v1.4.0")), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
+        val mod = Files.readString(tmp.resolve("app/go.mod"))
+        assertTrue(Regex("""example\.com/both v1\.1\.0\n""").containsMatchIn(mod), "direct in one library: direct, the highest version: $mod")
+        assertTrue(mod.contains("example.com/up v1.4.0 // indirect"), "raised in place: $mod")
+        assertTrue(mod.contains("\texample.com/new v0.2.0 // indirect\n"), mod)
+        assertEquals(1, Regex("example\\.com/up ").findAll(mod).count(), mod)
+        val parsed = Dependencies.requirements(mod).associate { (m, v, i) -> m to (v to i) }
+        assertEquals(mapOf("example.com/both" to ("v1.1.0" to false), "example.com/up" to ("v1.4.0" to true), "example.com/new" to ("v0.2.0" to true)), parsed)
+        assertEquals(0, GoModDownload.run(tmp.resolve("app"), System.getenv(), "go", "mod", "edit", "-json").first, "go.mod stays valid: $mod")
+    }
+
+    @Test
+    fun `P-238 go sum is complete when it has the go mod and the code checksum of each module at the required version or a higher code one`() {
+        val mod = goModOf("example.com/app", "example.com/a v1.2.0", "example.com/b v0.1.0 // indirect")
+        val full = "example.com/a v1.2.0 h1:x=\nexample.com/a v1.2.0/go.mod h1:y=\nexample.com/b v0.1.0 h1:x=\nexample.com/b v0.1.0/go.mod h1:y=\n"
+        val modules = listOf("example.com/a", "example.com/b")
+        assertTrue(Dependencies.sumsComplete(mod, full, modules))
+        assertFalse(Dependencies.sumsComplete(mod, "", modules), "no go.sum")
+        assertFalse(Dependencies.sumsComplete(mod, full.lines().filter { !it.startsWith("example.com/b v0.1.0/go.mod") }.joinToString("\n"), modules), "a go.mod checksum missing")
+        assertFalse(Dependencies.sumsComplete(mod, full.lines().filter { !it.startsWith("example.com/a v1.2.0 h1") }.joinToString("\n"), modules), "a code checksum missing")
+        assertFalse(Dependencies.sumsComplete(mod, full.replace("example.com/a v1.2.0 h1", "example.com/a v1.1.0 h1"), modules), "only an older code checksum")
+        assertTrue(Dependencies.sumsComplete(mod, full.replace("example.com/a v1.2.0 h1", "example.com/a v1.10.0 h1"), modules), "the build list selects a higher version: its code")
+        assertFalse(Dependencies.sumsComplete(mod, full, modules + "example.com/c"), "a module that go.mod does not require")
+        assertTrue(Dependencies.sumsComplete(mod, "", emptyList()))
     }
 
     @Test
@@ -405,7 +441,7 @@ class DependenciesTest {
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
         Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nreplace example.com/dep => ../dep\n")
         val layout = ProjectLayout.load(tmp.resolve("app"))
-        assertEquals(emptyList<String>(), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
+        assertEquals(Dependencies.GoModSync(emptyList(), emptyList()), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
         assertFalse(Files.readString(tmp.resolve("app/go.mod")).contains("require"))
     }
 
@@ -502,6 +538,103 @@ class DependenciesTest {
         val problem = Dependencies.completeGoMod(dir, p.env + ("GOPROXY" to "off"), tests = false, tags = emptyList())
         assertTrue(problem != null && problem.startsWith("go.mod and go.sum could not be completed") && problem.contains("GOPROXY=off") && problem.contains("offline: the modules must be in the Go module cache"), problem)
         assertEquals(null, Dependencies.completeGoMod(tmp.resolve("empty").also { Files.createDirectories(it) }, p.env, tests = false, tags = emptyList()), "no gen/: nothing to complete")
+    }
+
+    // ---- P-238 (GK-059, GK-080): a consumer's first build
+
+    /** `example.com/ink` v1.0.0 and v1.1.0 (adds `Style.Bold`); `example.com/pen` v1.0.0 returns an ink `Style` and requires ink v1.0.0 only. */
+    private fun publishPenAndInk(p: Proxy) {
+        p.publish("example.com/ink", "v1.0.0", goModOf("example.com/ink"), null, mapOf("ink.go" to "package ink\n\ntype Style struct{ S string }\n\nfunc New(s string) Style { return Style{s} }\n"))
+        p.publish("example.com/ink", "v1.1.0", goModOf("example.com/ink"), null, mapOf("ink.go" to "package ink\n\nimport \"strings\"\n\ntype Style struct{ S string }\n\nfunc New(s string) Style { return Style{s} }\n\nfunc (s Style) Bold() string { return strings.ToUpper(s.S) }\n"))
+        p.publish("example.com/pen", "v1.0.0", goModOf("example.com/pen", "example.com/ink v1.0.0"), null, mapOf("pen.go" to "package pen\n\nimport \"example.com/ink\"\n\nfunc Style(s string) ink.Style { return ink.New(s) }\n"))
+    }
+
+    /**
+     * A library that imports pen and calls `bold()`, which only ink v1.1.0 has: its go.mod pins ink v1.1.0 as an indirect requirement (as `go get` leaves it, GK-059). The consumer is
+     * fresh: its go.mod requires rt alone, no go.sum, and it has a Kotlin test (P-173: the build resolves the Go names of the tests before it binds).
+     */
+    private fun penConsumer(tmp: Path): Path {
+        project(tmp.resolve("lib"), "example.com/loud", null, libFiles("loud", "import go.example.com.pen.style\n\nfun loud(s: String): String = style(s).bold() + \"!\""),
+            goMod = goModOf("example.com/loud", "$rtModule v0.0.0", "example.com/pen v1.0.0", "example.com/ink v1.1.0 // indirect"))
+        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport loud.loud\n\nfun main() {\n    println(loud(\"hi\"))\n}\n",
+            files = mapOf("src/test/kotlin/app/MainTest.kt" to "package app\n\nimport go.strings.toUpper\n\nfun upper(s: String): String = toUpper(s)\n"))
+        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n")
+        return tmp.resolve("app")
+    }
+
+    /** A `go` on PATH that logs its arguments to [log], one line per call, and runs the real one. */
+    private fun loggingGo(tmp: Path, log: Path, env: Map<String, String>): Map<String, String> {
+        val real = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map { java.io.File(it, "go") }.firstOrNull { it.isFile && it.canExecute() }?.path ?: "go"
+        org.junit.jupiter.api.Assumptions.assumeTrue(real.contains('/') && !System.getProperty("os.name").startsWith("Windows"), "a shell wrapper around go")
+        val bin = Files.createDirectories(tmp.resolve("logging-bin"))
+        write(bin.resolve("go"), "#!/bin/sh\nprintf '%s\\n' \"\$*\" >> '$log'\nexec '$real' \"\$@\"\n").toFile().setExecutable(true)
+        return env + mapOf("PATH" to bin.toString() + java.io.File.pathSeparator + env["PATH"].orEmpty())
+    }
+
+    private fun calls(log: Path): List<String> = if (Files.exists(log)) Files.readAllLines(log).filter { it.isNotBlank() } else emptyList()
+
+    @Test
+    fun `P-238 a fresh consumer builds on the first try, with the library's indirect versions and the checksums before binding`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        publishPenAndInk(p)
+        val app = penConsumer(tmp)
+        val log = tmp.resolve("go-calls.txt")
+        // GK-080's container: a GOFLAGS without -mod, so a go list that loads packages is -mod=readonly and needs go.sum
+        val env = loggingGo(tmp, log, p.env + prebuiltBind(tmp) + ("GOFLAGS" to "-buildvcs=false"))
+        val first = Captured()
+        val outcome = Gokt.build(app, first.stream, bindDir, env = env)
+        assertEquals(0, outcome.exitCode, first.toString())
+        assertTrue(first.toString().contains("gokt: go.mod now requires example.com/pen@v1.0.0 (needed by the dependencies) and 1 module that they require indirectly\n"), first.toString())
+        assertFalse(first.toString().contains("warning") || first.toString().contains("error"), first.toString())
+        val mod = Files.readString(app.resolve("go.mod"))
+        assertTrue(Regex("""example\.com/pen v1\.0\.0\n""").containsMatchIn(mod), mod)
+        assertTrue(mod.contains("example.com/ink v1.1.0 // indirect"), "the library's version of ink, not the v1.0.0 that pen asks for: $mod")
+        val sum = Files.readString(app.resolve("go.sum"))
+        assertTrue(sum.contains("example.com/ink v1.1.0 h1:") && sum.contains("example.com/pen v1.0.0 h1:") && sum.contains("example.com/pen v1.0.0/go.mod h1:"), sum)
+        val cold = calls(log)
+        val download = cold.indexOfFirst { it.startsWith("mod download") }
+        assertEquals(listOf("mod download example.com/ink example.com/pen"), cold.filter { it.startsWith("mod download") }, cold.joinToString("\n"))
+        assertTrue(download < cold.indexOfFirst { it.startsWith("list") }, "the checksums come before the first go list of the name resolution and the binder:\n" + cold.joinToString("\n"))
+        val bin = tmp.resolve("app-bin").toString()
+        val build = plainGo(app, p, "build", "-o", bin, outcome.layout!!.goTarget)
+        assertEquals(0, build.first, build.second)
+        assertEquals("HI!\n", GoModDownload.run(tmp, emptyMap(), bin).second)
+
+        // warm, with complete files: no go mod command, the files stay as they are
+        Files.deleteIfExists(log)
+        val warm = Captured()
+        assertEquals(0, Gokt.build(app, warm.stream, bindDir, env = env, noCache = true).exitCode, warm.toString())
+        assertFalse(warm.toString().contains("go.mod now") || warm.toString().contains("go.sum now"), warm.toString())
+        assertEquals(emptyList<String>(), calls(log).filter { it.startsWith("mod ") }, calls(log).joinToString("\n"))
+        assertEquals(mod, Files.readString(app.resolve("go.mod")))
+        assertEquals(sum, Files.readString(app.resolve("go.sum")))
+
+        // a clone without go.sum: the checksums are downloaded again, before binding
+        Files.delete(app.resolve("go.sum"))
+        Files.deleteIfExists(log)
+        val clone = Captured()
+        assertEquals(0, Gokt.build(app, clone.stream, bindDir, env = env, noCache = true).exitCode, clone.toString())
+        assertTrue(clone.toString().contains("gokt: go.sum now lists the checksums of the dependencies' Go modules"), clone.toString())
+        assertEquals(1, calls(log).count { it.startsWith("mod download") }, calls(log).joinToString("\n"))
+        assertTrue(Files.readString(app.resolve("go.sum")).contains("example.com/ink v1.1.0 h1:"))
+        assertEquals(mod, Files.readString(app.resolve("go.mod")))
+    }
+
+    @Test
+    fun `P-238 offline with an empty module cache the build stops with one line and no Kotlin errors`(@TempDir tmp: Path) {
+        val p = proxy(tmp)
+        publishPenAndInk(p)
+        val app = penConsumer(tmp)
+        val env = p.env + mapOf("GOPROXY" to "off", "GOFLAGS" to "-buildvcs=false")
+        for (attempt in 1..2) {
+            val err = Captured()
+            assertEquals(1, Gokt.build(app, err.stream, bindDir, env = env).exitCode, err.toString())
+            val lines = err.toString().lines().filter { it.isNotBlank() }
+            assertEquals(1, lines.size, "build $attempt: one line, no binder or Kotlin errors after it:\n$err")
+            assertTrue(lines[0].startsWith("gokt: go.mod and go.sum are incomplete for the dependencies: go mod download failed: module lookup disabled by GOPROXY=off"), lines[0])
+            assertFalse(Files.exists(app.resolve("gen")), "nothing compiled")
+        }
+        assertTrue(Files.readString(app.resolve("go.mod")).contains("example.com/ink v1.1.0 // indirect"), "the requirements are written; the next build online downloads them")
     }
 
     // ---- builds

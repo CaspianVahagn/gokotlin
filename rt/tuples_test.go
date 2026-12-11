@@ -296,3 +296,124 @@ func TestWidenToInterface(t *testing.T) {
 		t.Fatalf("Widen[*testAnimalDog](nil) = %v", p)
 	}
 }
+
+// testIds is a value class whose value is no Go scalar (`value class Ids(val xs: List<Int>) : Named`), with its methods on the value (P-228).
+type testIds []int
+
+func (i testIds) Name() string { return "ids" }
+
+// testFn is a value class over a function type; testMap one over a map.
+type testFn func() int
+
+func (f testFn) Name() string { return "fn" }
+
+type testMap map[string]int
+
+func (m testMap) Name() string { return "map" }
+
+// The box of a value class whose value is no Go scalar (a slice, a map, a function) widened to an interface it implements is its value too (P-228, Q579),
+// for Widen and so for WidenList; a box whose value has no methods (no value class) or does not implement the target stays the pointer.
+func TestWidenNonScalarBox(t *testing.T) {
+	ids := testIds{1, 2}
+	fn := testFn(func() int { return 1 })
+	m := testMap{"a": 1}
+	plain := []int{1}
+	var nilIds *testIds
+	cases := []struct {
+		name     string
+		got      any
+		wantNil  bool
+		wantType string
+	}{
+		{"box of a list value class as its interface", Widen[testAnimal](&ids), false, "testIds"},
+		{"box of a list value class as Any", Widen[any](&ids), false, "testIds"},
+		{"nil box of a list value class as its interface", Widen[testAnimal](nilIds), true, ""},
+		{"box of a function value class as its interface", Widen[testAnimal](&fn), false, "testFn"},
+		{"box of a map value class as its interface", Widen[testAnimal](&m), false, "testMap"},
+		{"opt of a box of a list value class", Widen[testAnimal](Some(&ids)), false, "testIds"},
+		{"pointer to a slice without methods as Any stays the pointer", Widen[any](&plain), false, "*[]int"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if (tc.got == nil) != tc.wantNil {
+				t.Fatalf("got %#v, nil wanted: %v", tc.got, tc.wantNil)
+			}
+			if tc.wantNil {
+				return
+			}
+			got := ""
+			switch tc.got.(type) {
+			case testIds:
+				got = "testIds"
+			case *testIds:
+				got = "*testIds"
+			case testFn:
+				got = "testFn"
+			case testMap:
+				got = "testMap"
+			case *[]int:
+				got = "*[]int"
+			}
+			if got != tc.wantType {
+				t.Fatalf("holds %T, want %s", tc.got, tc.wantType)
+			}
+		})
+	}
+	list := WidenList[testAnimal]([]*testIds{&ids, nil})
+	if len(list) != 2 || list[1] != nil {
+		t.Fatalf("WidenList[testAnimal] of boxes: got %#v", list)
+	}
+	if v, ok := list[0].(testIds); !ok || len(v) != 2 {
+		t.Fatalf("WidenList[testAnimal] element 0 holds %T, want testIds", list[0])
+	}
+	// the way back (`rt.Widen[T](n)` of the interface variable): the value goes into its box again
+	if p := Widen[*testIds](any(ids)); p == nil || len(*p) != 2 {
+		t.Fatalf("Widen[*testIds](ids) = %v", p)
+	}
+}
+
+var widenSink any
+
+// BenchmarkWiden is the cost of rt.Widen on the forms it meets (P-222, P-228): a class pointer must stay cheap, it is every element of a widened list.
+func BenchmarkWiden(b *testing.B) {
+	dog := &testAnimalDog{}
+	var nilDog *testAnimalDog
+	n := 7
+	label := testLabel("l")
+	ids := testIds{1, 2}
+	b.Run("class to interface", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[testAnimal](dog)
+		}
+	})
+	b.Run("class to Any", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[any](dog)
+		}
+	})
+	b.Run("typed nil to interface", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[testAnimal](nilDog)
+		}
+	})
+	b.Run("int to Any", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[any](n)
+		}
+	})
+	b.Run("box of an Int to Any", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[any](&n)
+		}
+	})
+	b.Run("box of a string value class to interface", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[testAnimal](&label)
+		}
+	})
+	b.Run("box of a list value class to interface", func(b *testing.B) {
+		for b.Loop() {
+			widenSink = Widen[testAnimal](&ids)
+		}
+	})
+}

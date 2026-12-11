@@ -182,6 +182,47 @@ func TestErase(t *testing.T) {
 	}
 }
 
+// Erase of the box of a value class whose value is no Go scalar (`Ids?` of `value class Ids(val xs: List<Int>)`, a `*testIds`) is the value too (P-228,
+// Q579), so that `t is Ids` holds for a `T = Ids?`; a pointer to an unnamed slice (no box of Kotlin) and a class stay what they are.
+func TestEraseValueClassBox(t *testing.T) {
+	ids := testIds{1, 2}
+	m := testMap{"a": 1}
+	plain := []int{1}
+	var nilIds *testIds
+	cases := []struct {
+		name     string
+		got      any
+		wantType string
+	}{
+		{"box of a list value class", Erase(&ids), "testIds"},
+		{"box of a map value class", Erase(&m), "testMap"},
+		{"nil box of a list value class", Erase(nilIds), "nil"},
+		{"opt of a box of a list value class", Erase(Some(&ids)), "testIds"},
+		{"pointer to an unnamed slice", Erase(&plain), "*[]int"},
+		{"class", Erase(&tile{1}), "*tile"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := "other"
+			switch tc.got.(type) {
+			case nil:
+				got = "nil"
+			case testIds:
+				got = "testIds"
+			case testMap:
+				got = "testMap"
+			case *[]int:
+				got = "*[]int"
+			case *tile:
+				got = "*tile"
+			}
+			if got != tc.wantType {
+				t.Fatalf("holds %T, want %s", tc.got, tc.wantType)
+			}
+		})
+	}
+}
+
 type areaer interface{ area() int }
 
 type tile struct{ side int }

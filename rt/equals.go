@@ -69,6 +69,14 @@ func isScalarKind(k reflect.Kind) bool {
 	return false
 }
 
+// isCollectionValueClass reports whether e (of the kind k) is a value class whose value is no Go scalar (S3-14, P-228, Q579): a named slice, map,
+// function or channel type (`type Ids []int` of `value class Ids(val xs: List<Int>)`) with methods on its value (its generated String, HashCode and
+// Equals), so that a pointer to it is the box of a nullable value type (`Ids?`, a `*Ids`) as a `*int` is. An unnamed or method-less slice or map
+// type is no value class, and no box of Kotlin points to one.
+func isCollectionValueClass(e reflect.Type, k reflect.Kind) bool {
+	return (k == reflect.Slice || k == reflect.Map || k == reflect.Func || k == reflect.Chan) && e.NumMethod() > 0
+}
+
 // EqualsRef is `a == b` of two nullable class references, the Go pointers of classes of the program (S3-12): null is equal only to null, and
 // otherwise the Equals of the class decides (a class without equals compares the pointers).
 func EqualsRef[T comparable](a, b T) bool {

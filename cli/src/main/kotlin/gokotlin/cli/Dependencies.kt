@@ -159,36 +159,117 @@ object Dependencies {
 
     private const val RT = "github.com/CaspianVahagn/gokotlin/rt"
 
+    /** What [syncGoMod] wrote to `go.mod`: the requirements added or raised, `module@version` sorted; [indirect] those that every library lists as `// indirect`. */
+    data class GoModSync(val direct: List<String>, val indirect: List<String>) {
+        val changed: Boolean get() = direct.isNotEmpty() || indirect.isNotEmpty()
+    }
+
+    /** A requirement that the libraries put on the project: the highest [version] that one of them lists, [indirect] when every library that lists it marks it `// indirect`. */
+    private class Wanted(val version: String, val indirect: Boolean)
+
+    /**
+     * The requirements of [libraries] that the project's `go.mod` ([goMod], its text) must hold: every `require` line of a library, `// indirect` ones included (P-238), except `rt` (the project
+     * decides its version), another gokotlin library of the graph and a module that the project `replace`s. By module path, sorted.
+     */
+    private fun wanted(goMod: String, libraries: List<Library>): TreeMap<String, Wanted> {
+        val replaced = Regex("""(?m)^\s*(?:replace\s+)?(\S+)(?:\s+\S+)?\s*=>""").findAll(goMod).map { it.groupValues[1] }.toSet()
+        val libraryModules = libraries.map { it.module }.toSet()
+        val wanted = TreeMap<String, Wanted>()
+        for (lib in libraries) for ((m, v, indirect) in lib.requires) {
+            if (m == RT || m in libraryModules || m in replaced) continue
+            wanted.merge(m, Wanted(v, indirect)) { a, b -> Wanted(if (compareVersions(a.version, b.version) >= 0) a.version else b.version, a.indirect && b.indirect) }
+        }
+        return wanted
+    }
+
     /**
      * ADR-0045 #5 (settled in P-145): the Go packages that a library imports are bound for the project like its own imports, so their modules must be in the `go.mod` of the project.
-     * gokt writes the missing `require` lines: for every direct requirement of a library (not `rt`, whose version the project decides, and not another gokotlin library) that the project
-     * does not require at that version or higher, `go mod edit -require=<m>@<v>` (the highest version of all libraries); `go.sum` is completed by the `go list -mod=mod` that binds. Nothing is
-     * written when `go.mod` already holds them, so a second build changes nothing. A module that the project `replace`s is left alone. Returns the requirements it wrote, `module@version` sorted.
+     * gokt writes the missing `require` lines: for every requirement of a library (not `rt`, whose version the project decides, and not another gokotlin library) that the project
+     * does not require at that version or higher, the highest version of all libraries. P-238 (GK-059): the library's `// indirect` requirements count too. A gokotlin library's `go.mod` is
+     * the build list it was compiled and tested with, and Go cannot tell which of its modules the library imports (its `import go.*` lines are Kotlin, `gen/` may be missing), so
+     * `// indirect` there says little; without them the project selected older versions of the modules below the library's imports and bound other APIs than the library was written
+     * against (`Unresolved reference 'newStyle'`). This is what Go does for a module the project requires: its whole `require` list takes part in the version selection.
+     *
+     * A module that the project lacks and that every library marks `// indirect` is appended as an `// indirect` line (go mod edit cannot mark one); a module that is new and direct in a
+     * library, and every module whose version is raised, go through one `go mod edit -require=<m>@<v> ...` (it keeps the comment of an existing line). Nothing is written when `go.mod`
+     * already holds them, so a second build changes nothing and runs no go command. A module that the project `replace`s is left alone. `go.sum` is [completeSums]'s.
      */
-    fun syncGoMod(root: Path, libraries: List<Library>, env: Map<String, String>): List<String> {
-        if (libraries.isEmpty()) return emptyList()
+    fun syncGoMod(root: Path, libraries: List<Library>, env: Map<String, String>): GoModSync {
+        if (libraries.isEmpty()) return GoModSync(emptyList(), emptyList())
         val goMod = root.resolve("go.mod")
         val text = Files.readString(goMod)
         val have = HashMap<String, String>() // lookups only
         for ((m, v, _) in requirements(text)) have[m] = v
-        val replaced = Regex("""(?m)^\s*(?:replace\s+)?(\S+)(?:\s+\S+)?\s*=>""").findAll(text).map { it.groupValues[1] }.toSet()
-        val libraryModules = libraries.map { it.module }.toSet()
-        val wanted = TreeMap<String, String>()
-        for (lib in libraries) for ((m, v, indirect) in lib.requires) {
-            if (indirect || m == RT || m in libraryModules || m in replaced) continue
-            wanted.merge(m, v) { a, b -> if (compareVersions(a, b) >= 0) a else b }
+        val missing = wanted(text, libraries).filter { (m, w) -> have[m]?.let { compareVersions(it, w.version) < 0 } ?: true }
+        if (missing.isEmpty()) return GoModSync(emptyList(), emptyList())
+        val append = missing.filter { (m, w) -> w.indirect && m !in have }
+        val edit = missing.filter { (m, _) -> m !in append }
+        if (edit.isNotEmpty()) {
+            val r = GoModDownload.run(root, env, *(listOf("go", "mod", "edit") + edit.map { (m, w) -> "-require=$m@${w.version}" }).toTypedArray())
+            if (r.first != 0) throw ProjectException("cannot add the requirements ${edit.entries.joinToString(", ") { (m, w) -> "$m@${w.version}" }} of the dependencies to go.mod: ${r.second.trim()}")
         }
-        val missing = wanted.filter { (m, v) -> have[m]?.let { compareVersions(it, v) < 0 } ?: true }
-        for ((m, v) in missing) {
-            val r = GoModDownload.run(root, env, "go", "mod", "edit", "-require=$m@$v")
-            if (r.first != 0) throw ProjectException("cannot add the requirement $m@$v of a dependency to go.mod: ${r.second.trim()}")
+        if (append.isNotEmpty()) {
+            // after the go mod edit, so that the direct requirements join the project's and the indirect ones get a block of their own, as Go writes them
+            val now = Files.readString(goMod)
+            val block = append.entries.joinToString("", "\nrequire (\n", ")\n") { (m, w) -> "\t$m ${w.version} // indirect\n" }
+            Files.writeString(goMod, (if (now.isEmpty() || now.endsWith("\n")) now else now + "\n") + block)
         }
-        return missing.map { (m, v) -> "$m@$v" }
+        return GoModSync(
+            missing.filter { (_, w) -> !w.indirect }.map { (m, w) -> "$m@${w.version}" },
+            missing.filter { (_, w) -> w.indirect }.map { (m, w) -> "$m@${w.version}" },
+        )
+    }
+
+    /**
+     * P-238 (GK-080): the checksums of the libraries' Go modules, before any of their packages is named or bound. The binder loads packages with `go list`; with a `GOFLAGS` that
+     * sets no `-mod` (`-buildvcs=false` in a container) that is Go's `-mod=readonly`, which stops at `missing go.sum entry`, and offline every build failed the same way with errors of
+     * the binder and Kotlin errors after them. So when [force] (the project's `go.mod` was just written) or `go.sum` lacks a line for one of the modules ([sumsComplete]), gokt runs
+     * `go mod download <module>...` for the modules that the libraries require (the versions that the project's build list selects): it fetches them into the Go module cache and,
+     * with explicit modules, writes their `go.sum` lines (code and `go.mod`) and those of the `go.mod` files of the module graph. Chosen over `go list -mod=mod -deps <packages>`,
+     * which needs the packages, and those are known only after the name resolution that itself loads packages; over `go get`, which may upgrade other modules and marks every new
+     * module indirect. A project whose files are complete runs no go command here (the files are read).
+     *
+     * Returns true when it ran `go mod download`; a [ProjectException] of one line when that fails (offline and the modules are not in the Go module cache, a version that does not exist).
+     */
+    fun completeSums(root: Path, libraries: List<Library>, env: Map<String, String>, force: Boolean): Boolean {
+        if (libraries.isEmpty()) return false
+        val goMod = Files.readString(root.resolve("go.mod"))
+        val modules = wanted(goMod, libraries).keys.toList()
+        if (modules.isEmpty()) return false
+        val sum = root.resolve("go.sum").let { if (Files.isRegularFile(it)) Files.readString(it) else "" }
+        if (!force && sumsComplete(goMod, sum, modules)) return false
+        val (code, out) = GoModDownload.run(root, env, *(listOf("go", "mod", "download") + modules).toTypedArray())
+        if (code != 0) {
+            val lines = out.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val why = (lines.firstOrNull()?.removePrefix("go: ") ?: "go mod download exited with $code") + when (lines.size) { 0, 1 -> ""; 2 -> " (and 1 more error)"; else -> " (and ${lines.size - 1} more errors)" }
+            throw ProjectException("go.mod and go.sum are incomplete for the dependencies: go mod download failed: $why; build again when the Go proxy can be reached (offline, the modules must be in the Go module cache)")
+        }
+        return true
+    }
+
+    /**
+     * Whether [goSum] (the text of `go.sum`) has, for each of [modules] at the version that [goMod] requires, the checksum of its `go.mod` and one of its code at that version or a higher
+     * one (the build list may select a higher one, whose code is what Go loads). A module that [goMod] does not require counts as missing.
+     */
+    internal fun sumsComplete(goMod: String, goSum: String, modules: List<String>): Boolean {
+        val listed = HashMap<String, String>() // lookups only
+        for ((m, v, _) in requirements(goMod)) listed[m] = v
+        val goModSums = HashSet<String>()
+        val code = HashMap<String, MutableList<String>>() // lookups only
+        for (line in goSum.lines()) {
+            val f = line.trim().split(Regex("\\s+"))
+            if (f.size < 3) continue
+            if (f[1].endsWith("/go.mod")) goModSums += f[0] + " " + f[1].removeSuffix("/go.mod") else code.getOrPut(f[0]) { ArrayList() } += f[1]
+        }
+        return modules.all { m ->
+            val v = listed[m] ?: return@all false
+            "$m $v" in goModSums && code[m].orEmpty().any { compareVersions(it, v) >= 0 }
+        }
     }
 
     /**
      * P-179 (GK-041): after the build wrote `gen/`, the `go.mod` and `go.sum` of a project with libraries are completed for the packages of `gen/`, so that a plain `go build ./gen/cmd/<program>`
-     * (`-mod=readonly`, Go's default) works without `go mod tidy`. [syncGoMod] wrote only the libraries' direct requirements and the binder's `go list` completes only what it loads; Go (1.17+, a pruned
+     * (`-mod=readonly`, Go's default) works without `go mod tidy`. [syncGoMod] wrote only the libraries' own requirements and the binder's `go list` completes only what it loads; Go (1.17+, a pruned
      * module graph) needs every module that provides a package of the build in `go.mod` (`// indirect`) and its checksum in `go.sum`. This is the go command's own completion:
      * `go list -mod=mod -deps [-test] [-tags=...] ./gen/...`; nothing is written when both files are complete. Unlike `go mod tidy` it removes nothing and looks only at the packages that gokt generated
      * (with the build's tags; [tests]: their `_test.go` imports too).

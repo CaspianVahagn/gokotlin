@@ -43,9 +43,11 @@ object Gokt {
         }
         BuildDigest.forget(work)
         val bindings = bindingsOf(layout, err, bindDir, transitive, env, goTags)
+        // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved (testsBindMore resolves the names of the tests) or a package is bound
+        if (!prepareGoMod(layout, err, env)) return BuildOutcome(1, layout)
         // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
         val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
-        val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags, bindings, compileStubs) ?: return BuildOutcome(1, layout)
+        val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags, bindings, compileStubs, goModReady = true) ?: return BuildOutcome(1, layout)
         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
         val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
         // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
@@ -73,14 +75,16 @@ object Gokt {
         return BuildOutcome(0, layout)
     }
 
-    /** The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. */
+    /**
+     * The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. [goModReady]: the caller ran
+     * [prepareGoMod] already, before it resolved any `go.*` name with [bindings].
+     */
     internal fun bindStubs(
         layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String> = emptyList(),
-        bindings: GoBindings = bindingsOf(layout, err, bindDir, transitive, env, tags), into: Path? = null,
+        bindings: GoBindings = bindingsOf(layout, err, bindDir, transitive, env, tags), into: Path? = null, goModReady: Boolean = false,
     ): List<Path>? {
+        if (!goModReady && !prepareGoMod(layout, err, env)) return null
         return try {
-            // the Go modules that the libraries import must be in go.mod before their packages are bound (P-145, ADR-0045 #5)
-            Dependencies.syncGoMod(layout.root, layout.libraries, env).takeIf { it.isNotEmpty() }?.let { err.println("gokt: go.mod now requires ${it.joinToString(", ")} (needed by the dependencies)") }
             Dependencies.writeSourceRoots(layout)
             val blank = bindings.blankImportProblems(layout.sources, layout.root)
             if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
@@ -90,6 +94,37 @@ object Gokt {
         } catch (e: Exception) {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); null
         }
+    }
+
+    /**
+     * The Go modules that the libraries import must be in `go.mod`, with their checksums in `go.sum`, before their packages are named or bound (P-145, ADR-0045 #5; P-238): the
+     * libraries' requirements ([Dependencies.syncGoMod]), then the checksums ([Dependencies.completeSums]). Nothing runs for a project without libraries, and no go command when both
+     * files are complete. False when they cannot be completed: one line on [err] (`gokt: go.mod and go.sum are incomplete for the dependencies: ...`), no binder or Kotlin errors after it.
+     */
+    internal fun prepareGoMod(layout: ProjectLayout, err: PrintStream, env: Map<String, String>): Boolean {
+        if (layout.libraries.isEmpty()) return true
+        return try {
+            val sync = Dependencies.syncGoMod(layout.root, layout.libraries, env)
+            val goSum = layout.root.resolve("go.sum")
+            val before = runCatching { java.nio.file.Files.readString(goSum) }.getOrNull()
+            val downloaded = Dependencies.completeSums(layout.root, layout.libraries, env, force = sync.changed)
+            // said after the download, so that a failure is the one line of its exception
+            if (sync.changed) err.println("gokt: go.mod now requires " + goModChange(sync))
+            else if (downloaded && runCatching { java.nio.file.Files.readString(goSum) }.getOrNull() != before) err.println("gokt: go.sum now lists the checksums of the dependencies' Go modules")
+            true
+        } catch (e: ProjectException) {
+            err.println("gokt: ${e.message}"); false
+        } catch (e: java.io.IOException) {
+            err.println("gokt: cannot complete go.mod for the dependencies: ${e.message}"); false
+        }
+    }
+
+    /** `a@v1, b@v2 (needed by the dependencies) and 3 modules that they require indirectly`; `3 modules that the dependencies require indirectly` without direct ones. */
+    internal fun goModChange(sync: Dependencies.GoModSync): String {
+        val n = sync.indirect.size
+        val modules = if (n == 1) "1 module" else "$n modules"
+        if (sync.direct.isEmpty()) return "$modules that the dependencies require indirectly"
+        return sync.direct.joinToString(", ") + " (needed by the dependencies)" + if (n == 0) "" else " and $modules that they require indirectly"
     }
 
     /** Where `gokt build` writes the stubs it compiles with when they are not the IDE's set ([testsBindMore]): below `build/gokt`, not a source root of the IDE. */
@@ -179,8 +214,8 @@ object Gokt {
         ProjectLayout.announceRoot(layout.root, cwd, env, err)
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return null }
         val bindings = bindingsOf(layout, err, bindDir, resolveBindTransitive(bindTransitive, layout.config) { env[it] }, env, goTags)
+        if (!prepareGoMod(layout, err, env)) return null
         return try {
-            Dependencies.syncGoMod(layout.root, layout.libraries, env)
             Dependencies.writeSourceRoots(layout)
             val tests = layout.uncompiledTestFiles
             if (tests.isNotEmpty()) runCatching { bindings.resolveNames(layout.sources + tests) } // P-229: one go list for the names of both; a problem shows below

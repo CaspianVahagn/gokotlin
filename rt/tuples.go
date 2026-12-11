@@ -131,20 +131,23 @@ func IsTriple(v any) bool {
 // Widen is the value v as the type T of a supertype of its static type (S3-27, Q125): a component of a tuple that is copied with WidenPair. A nil
 // value (also a typed nil pointer) is the zero T, which is nil for an interface and for a pointer. A value whose nullable form is a box (`String`
 // as `String?`: a string as a *string, `Int` as `Int?`, ADR-0019) is a pointer to a copy of it, as rt.Ptr makes it (P-190). Where T is an interface
-// (`Any`, an interface of the program), v is the value Kotlin holds there (P-222, Q569): a box (`*int` of an `Int?`, `*Label` of a value class) is
-// the value inside it, an Opt (a `T?` of a generic declaration) its value; an interface never holds a box, so `x is Int` / `x is Label` see the value.
+// (`Any`, an interface of the program), v is the value Kotlin holds there (P-222, Q569): a box (`*int` of an `Int?`, `*Label` of a value class, also
+// `*Ids` of a value class over a list, P-228) is the value inside it, an Opt (a `T?` of a generic declaration) its value; an interface never holds a box,
+// so `x is Int` / `x is Label` see the value.
 func Widen[T any](v any) T {
 	var zero T
 	if isNilValue(v) {
 		return zero
 	}
 	// where T is an interface type (the zero value of any other type is a non-nil interface value), v is the value Kotlin holds there: the value of a
-	// box (a pointer to a bool, number or string, also of a named type such as a value class) when that value is a T, the value of an Opt; the box
-	// of a type whose methods are on the pointer only (its value is no T) stays the pointer
+	// box when that value is a T, the value of an Opt; the box of a type whose methods are on the pointer only (its value is no T) stays the pointer
 	if any(zero) == nil {
 		switch t := reflect.TypeOf(v); t.Kind() {
 		case reflect.Pointer:
-			if e := t.Elem(); isScalarKind(e.Kind()) && e.Implements(reflect.TypeFor[T]()) {
+			// the value of a box: a Kotlin primitive or an enum, or a value class, also one over a list or a map (P-228); a class pointer (every element of a
+			// widened list of classes) pays only the kind test, as before (P-222)
+			e := t.Elem()
+			if k := e.Kind(); k != reflect.Struct && (isScalarKind(k) || isCollectionValueClass(e, k)) && e.Implements(reflect.TypeFor[T]()) {
 				v = reflect.ValueOf(v).Elem().Interface()
 			}
 		case reflect.Struct:

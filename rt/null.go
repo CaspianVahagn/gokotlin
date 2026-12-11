@@ -133,8 +133,8 @@ func Zero[T any]() T {
 func IsNil[T any](x T) bool { return isNilValue(any(x)) }
 
 // Erase is a value of the type parameter T as an `Any?` (Q113, ADR-0021): what a member of a star-projected `Box<*>` returns for its `T`, and the
-// operand of a type test or cast of a `T` (P-218). A nil pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`)
-// is its value, an Opt (the `U?` of a generic declaration given as a `T`) its value or nil.
+// operand of a type test or cast of a `T` (P-218). A nil pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`,
+// also `Ids?` of a value class over a list, P-228) is its value, an Opt (the `U?` of a generic declaration given as a `T`) its value or nil.
 func Erase[T any](x T) any {
 	v := any(x)
 	if o, ok := v.(optValue); ok {
@@ -143,8 +143,11 @@ func Erase[T any](x T) any {
 	if isNilValue(v) {
 		return nil
 	}
-	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && isScalarKind(rv.Elem().Kind()) {
-		return rv.Elem().Interface()
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+		e := rv.Type().Elem()
+		if k := e.Kind(); isScalarKind(k) || isCollectionValueClass(e, k) {
+			return rv.Elem().Interface()
+		}
 	}
 	return v
 }

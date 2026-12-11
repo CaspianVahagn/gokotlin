@@ -1,0 +1,9 @@
+Ids([1]) null true false Ids([3])
+Lookup({a=1}) Tags([x]) other tag t null
+Ids true Ids false null Tags
+Ids true true ids [8] false other -
+Ids([5]) null Ids([6]) true
+Ids([7]) Ids([7]) null null
+Ids true null
+Ids([1, 2]) null | Ids false null | other tag t Ids([1, 2]) null
+null Lookup({b=2})
