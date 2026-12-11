@@ -31,7 +31,7 @@ fun main() {
         val client = Client()
         client.checkRedirect = { req: Request, via: List<Request> ->
             seen += via.size
-            println("redirect to " + req.url!!.path)
+            println("redirect to " + req.url.path)
             errUseLastResponse
         }
         val response = client.get(server.url + "/a")

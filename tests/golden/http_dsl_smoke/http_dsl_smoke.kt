@@ -19,11 +19,11 @@ fun main() {
     println(srv.readTimeout.seconds())
     println(srv.maxHeaderBytes)
     val rec = newRecorder()!!
-    srv.handler!!.serveHTTP(rec, newRequest("GET", "/users/7", null)!!)
+    srv.handler!!.serveHTTP(rec, newRequest("GET", "/users/7", null))
     println(rec.code)
     println(rec.body!!.string())
     val rec2 = newRecorder()!!
-    srv.handler!!.serveHTTP(rec2, newRequest("DELETE", "/users/7", null)!!)
+    srv.handler!!.serveHTTP(rec2, newRequest("DELETE", "/users/7", null))
     println(rec2.code)
 }
 

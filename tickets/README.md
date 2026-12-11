@@ -372,8 +372,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-233 | Invoking a function value with a `(Long?) -> R` parameter does not convert the argument (GK-074) | — | major |
 | [x] | P-234 | `return` inside `while (true)` inside `try`/`finally`: Go "missing return" (GK-079) | — | major |
 | [x] | P-235 | A `ByteArray` given to Go as `any` (or `ptr(bytes)`) is a `[]int8`: `database/sql`, `encoding/json`, `fmt` see the wrong type (GK-073) | — | major |
-| [ ] | P-236 | Binder: built-in never-nil list for well-known stdlib symbols, `[]byte` parameters accept null (GK-058, GK-063, GK-075) | — | major |
-| [ ] | P-237 | `gokotlin.http`: request-side helpers `r.json<T>(maxBytes)`, `r.query(name)` (GK-063) | P-236 | major |
+| [x] | P-236 | Binder: built-in never-nil list for well-known stdlib symbols, `[]byte` parameters accept null (GK-058, GK-063, GK-075) | — | major |
+| [x] | P-237 | `gokotlin.http`: request-side helpers `r.json<T>(maxBytes)`, `r.query(name)` (GK-063) | P-236 | major |
 | [x] | P-238 | A consumer's first build: `go.mod` / `go.sum` completed for the libraries' Go modules before binding (GK-059, GK-080) | P-179 | major |
 | [x] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
 | [ ] | P-240 | Diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, 061, 062, 069, 071, 091) | — | major |

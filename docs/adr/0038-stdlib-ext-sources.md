@@ -43,3 +43,12 @@ Decision 7 is narrowed: a name is declared by **one** extension only. `Int.secon
 ## Amended in P-220 (2026-12-11)
 
 An extension file is analysed twice: by gokt (the Wasm-style frontend of ADR-0001, where `external class` is valid) and, as a source root below `<bindings>/gokotlin-ext/`, by the IDE and `-PideProbe` as Kotlin/JVM (ADR-0010), where it is not. A file that declares a hand-written stub type (`external class Group` in `gokotlin.concurrent`) therefore carries `WRONG_MODIFIER_TARGET` in its `@file:Suppress`, like the generated binding stubs (ADR-0010 decision 5); before P-220 every project that imported `gokotlin.concurrent` had the IDE error `Modifier 'external' is not applicable to 'class'` at that line. The suppression changes nothing in gokt's analysis or output (the golden and e2e cases of both extensions are unchanged). The IDE-facing copy stays the shipped file itself (no rewritten copy for the IDE): the IDE and the compiler see the same text. Checked by the TestKit test of P-189, whose library imports every extension of `stdlib/ext` and runs the probe with zero `e: file:` lines.
+
+## Amended in P-237 (2026-12-11)
+
+`gokotlin.http` gets the request-side counterparts of `ResponseWriter.json` (GK-063). Like the rest of the DSL, both are inline and emit no Go of their own.
+
+- `Request.json(target, maxBytes = 1 shl 20)` is `json.Unmarshal(io.ReadAll(http.MaxBytesReader(nil, r.Body, maxBytes)), target)` and returns `target`.
+- `Request.query(name)` is `r.URL.Query().Get(name)` when `Has(name)`, else `null`.
+
+The ticket asked for `r.json<T>(maxBytes)` decoding into a fresh `T()`. Kotlin cannot construct a `T` from a reified type parameter. Decoding into a nil `*T` would let Go allocate a zero struct, which skips the Kotlin defaults and can leave a non-null class property nil. So the caller passes the fresh object: `r.json(Order())`. `MaxBytesReader` gets no `ResponseWriter`, which Go allows (the writer is only told to close the connection). `Request.URL` is non-null through the built-in `bind.nonNull` field `net/http.Request.URL` (P-236, ADR-0048 amendment). Test: e2e `http_dsl` `TestRequestHelpers`.

@@ -15,7 +15,7 @@ import gokotlin.http.*
 // one request through a handler: the status line of the answer, the content type and the body
 fun call(h: Handler, method: String, path: String): String {
     val rec = newRecorder()!!
-    h.serveHTTP(rec, newRequest(method, path, null)!!)
+    h.serveHTTP(rec, newRequest(method, path, null))
     return "$method $path -> ${rec.code} [${rec.header().get("Content-Type")}] ${rec.body!!.string()}"
 }
 
@@ -56,7 +56,7 @@ fun server1(): Server = server(":0") {
         get("/blocked") { w, _ -> w.text("never") }
     }
     use { w, r, next ->
-        if (r.url!!.path == "/blocked") w.text("blocked by middleware", 403) else next.serveHTTP(w, r)
+        if (r.url.path == "/blocked") w.text("blocked by middleware", 403) else next.serveHTTP(w, r)
     }
 }
 

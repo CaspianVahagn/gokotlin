@@ -8,7 +8,7 @@ fun main() {
     val client = Client()
     println(client.checkRedirect == null)
     client.checkRedirect = { req: Request, via: List<Request> ->
-        println("policy for " + req.url!!.path + " after " + via.size)
+        println("policy for " + req.url.path + " after " + via.size)
         if (via.size >= 1) errUseLastResponse else null
     }
     println(client.checkRedirect != null)

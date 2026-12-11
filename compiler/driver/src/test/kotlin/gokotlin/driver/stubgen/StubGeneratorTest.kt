@@ -471,7 +471,7 @@ class StubGeneratorTest {
             "bind.nonNull: 'encoding/base64.Missing' is not a function or variable of encoding/base64 (ignored)",
             "bind.nonNull: 'net/http.Context.Done' is a method of the interface Context: its implementations would have to be non-null too (list a function or a method of a struct) (ignored)",
             "bind.nonNull: 'nope/pkg.Thing' names no bound Go package (a package that no source imports is not bound) (ignored)",
-            "bind.nonNull: 'net/http.Request.Missing' is not a method of net/http.Request (ignored)",
+            "bind.nonNull: 'net/http.Request.Missing' is not a method or field of net/http.Request (ignored)",
         ), warnings)
     }
 
@@ -535,18 +535,113 @@ class StubGeneratorTest {
         assertHas(text,
             "@gokotlin.GoName(name = \"Marshal\", pkg = \"p\", error = true, results = 1, returns = \"bytes\")\npublic external fun marshal(v: Any?): ByteArray\n",
             "public external fun marshalResult(v: Any?): Result<ByteArray>",
-            "params = \"bytes,\")\npublic external fun unmarshal(data: ByteArray, v: Any?)\n",
-            "params = \"bytes2,bytes\", returns = \"bytes\")\npublic external fun join(s: List<ByteArray>, sep: ByteArray): ByteArray\n",
+            "params = \"bytes,\")\npublic external fun unmarshal(data: ByteArray?, v: Any?)\n",
+            "params = \"bytes2,bytes\", returns = \"bytes\")\npublic external fun join(s: List<ByteArray>, sep: ByteArray?): ByteArray\n",
             // P-68: the leading slice of an append-style function still takes `null` (Go's nil slice)
             "public external fun appendQuote(dst: ByteArray?, s: String): ByteArray\n",
-            "params = \"bytes,fn:bytes>bytes\", returns = \"bytes\")\npublic external fun replaceFunc(src: ByteArray, f: (ByteArray) -> ByteArray): ByteArray\n",
-            "returns = \"seqbytes\")\npublic external fun lines(s: ByteArray): Sequence<ByteArray>\n",
+            "params = \"bytes,fn:bytes>bytes\", returns = \"bytes\")\npublic external fun replaceFunc(src: ByteArray?, f: (ByteArray) -> ByteArray): ByteArray\n",
+            "returns = \"seqbytes\")\npublic external fun lines(s: ByteArray?): Sequence<ByteArray>\n",
             "@gokotlin.GoName(name = \"Body\", returns = \"bytes\")\n    public var body: ByteArray\n",
             "@gokotlin.GoName(name = \"Sum\", returns = \"bytes[32]\")\n    public var sum: ByteArray\n",
             "public var hook: ((ByteArray) -> ByteArray)?\n",
             "public fun write(p: ByteArray): Int\n", "public inline fun Writer.writeResult(p: ByteArray): Result<Int> =",
         )
         assertLacks(text, "List<Byte>", "MutableList<Byte>")
+    }
+
+    // ------------------------------------------------------------ P-236: never-nil defaults, fields and elements of bind.nonNull, nullable []byte parameters (GK-058, GK-063, GK-075)
+
+    @Test fun `P-236 the standard files, the encodings and the reader constructors are non-null by default and checked, without a warning`() {
+        val file = ptr(named("File", "os"))
+        val enc = ptr(named("Encoding", "encoding/base64"))
+        val reader = named("Reader", "io")
+        val warnings = ArrayList<String>()
+        val files = StubGenerator.generate(listOf(
+            pkg("io", types = iface("Reader", methods = method("Read", p("p", slice(basic("byte"))), p("n", int) + "," + p("err", error))) + "," +
+                iface("ReadCloser", methods = method("Read", p("p", slice(basic("byte"))), p("n", int) + "," + p("err", error)) + "," + method("Close", results = p("", error)))),
+            pkg("os", types = struct("File", methods = method("Name", results = p("", string), ptrRecv = true)) + "," + """{"name":"DirEntry","kind":"alias","underlying":${named("DirEntry", "io/fs")}}""",
+                funcs = fn("ReadDir", p("name", string), p("", slice(named("DirEntry", "os"))) + "," + p("", error)) + "," +
+                    fn("Glob", p("pattern", string), p("", slice(named("DirEntry", "os"))) + "," + p("", error)),
+                values = variable("Stdin", file) + "," + variable("Stdout", file) + "," + variable("Stderr", file) + "," + variable("Other", file)),
+            pkg("io/fs", types = iface("DirEntry", methods = method("Name", results = p("", string))),
+                funcs = fn("ReadDir", p("fsys", any) + "," + p("name", string), p("", slice(named("DirEntry", "io/fs"))) + "," + p("", error))),
+            pkg("encoding/base64", types = struct("Encoding", methods = method("EncodeToString", p("src", slice(basic("byte"))), p("", string), ptrRecv = true)),
+                values = listOf("StdEncoding", "URLEncoding", "RawStdEncoding", "RawURLEncoding").joinToString(",") { variable(it, enc) }),
+            pkg("net/http", types = iface("ResponseWriter", methods = method("WriteHeader", p("code", int))),
+                funcs = fn("MaxBytesReader", p("w", named("ResponseWriter", "net/http")) + "," + p("r", named("ReadCloser", "io")) + "," + p("n", basic("int64")), p("", named("ReadCloser", "io")))),
+            pkg("bufio", types = struct("Scanner"), funcs = fn("NewScanner", p("r", reader), p("", ptr(named("Scanner", "bufio"))))),
+        ).map { BindPackage.parse(it) }) { warnings += it }.associate { it.path to it.text }
+        val os = files.getValue("go/os.kt")
+        assertHas(os,
+            "@gokotlin.GoName(name = \"Stdin\", pkg = \"os\", nonNull = \"0\")\npublic external var stdin: File\n",
+            "@gokotlin.GoName(name = \"Stdout\", pkg = \"os\", nonNull = \"0\")\npublic external var stdout: File\n",
+            "@gokotlin.GoName(name = \"Stderr\", pkg = \"os\", nonNull = \"0\")\npublic external var stderr: File\n",
+            "public external var other: File?\n",
+            // the entries of a listed function: List<DirEntry>, checked element by element; the twin and an unlisted function keep the nullable element
+            "@gokotlin.GoName(name = \"ReadDir\", pkg = \"os\", error = true, results = 1, nonNull = \"0\")\npublic external fun readDir(name: String): List<DirEntry>\n",
+            "public external fun readDirResult(name: String): Result<List<DirEntry?>>",
+            "public external fun glob(pattern: String): List<DirEntry?>\n",
+        )
+        assertHas(files.getValue("go/io/fs.kt"), "nonNull = \"0\")\npublic external fun readDir(fsys: Any?, name: String): List<DirEntry>\n")
+        assertHas(files.getValue("go/encoding/base64.kt"),
+            "nonNull = \"0\")\npublic external var stdEncoding: Encoding\n", "nonNull = \"0\")\npublic external var urlEncoding: Encoding\n",
+            "nonNull = \"0\")\npublic external var rawStdEncoding: Encoding\n", "nonNull = \"0\")\npublic external var rawURLEncoding: Encoding\n",
+        )
+        assertHas(files.getValue("go/net/http.kt"), "nonNull = \"0\")\npublic external fun maxBytesReader(w: ResponseWriter?, r: go.io.ReadCloser?, n: Long): go.io.ReadCloser\n")
+        // a constructor that P-111 already makes non-null by signature gains no check from the list
+        assertHas(files.getValue("go/bufio.kt"), "@gokotlin.GoName(name = \"NewScanner\", pkg = \"bufio\", results = 1)\npublic external fun newScanner(r: go.io.Reader?): Scanner\n")
+        assertEquals(emptyList<String>(), warnings)
+    }
+
+    @Test fun `P-236 bind-nonNull names a struct field, net-http Request URL is non-null by default, a field that cannot be nil warns`() {
+        val url = ptr(named("URL", "net/url"))
+        val warnings = ArrayList<String>()
+        val files = StubGenerator.generate(listOf(
+            pkg("net/url", types = struct("URL", fields = field("Path", string))),
+            pkg("net/http", types = struct("Request", fields = field("Method", string) + "," + field("URL", url) + "," + field("Body", named("Reader", "net/http")) + "," + field("Other", url)) + "," +
+                iface("Reader", methods = method("Read", results = p("", int))) + "," + struct("Outer", fields = field("Request", named("Request", "net/http"), embedded = true))),
+        ).map { BindPackage.parse(it) }, listOf("net/http.Request.Body", "net/http.Request.Method", "net/http.Request.Nope")) { warnings += it }.associate { it.path to it.text }
+        val http = files.getValue("go/net/http.kt")
+        assertHas(http,
+            "@gokotlin.GoName(name = \"URL\", nonNull = \"0\")\n    public var url: go.net.url.URL\n",
+            "@gokotlin.GoName(name = \"Body\", nonNull = \"0\")\n    public var body: Reader\n",
+            "public var other: go.net.url.URL?\n",
+            // a promoted field is the same Go field: non-null and checked through the embedded struct
+            "@gokotlin.GoName(name = \"URL\", via = \"Request\", nonNull = \"0\")\n    public var url: go.net.url.URL\n",
+        )
+        assertEquals(listOf(
+            "bind.nonNull: 'net/http.Request.Method' is a field whose type cannot be nil (ignored)",
+            "bind.nonNull: 'net/http.Request.Nope' is not a method or field of net/http.Request (ignored)",
+        ), warnings)
+    }
+
+    @Test fun `P-236 a byte slice parameter of a call takes null, an interface method and its implementation keep ByteArray except the append-style dst`() {
+        val bytes = slice(basic("byte"))
+        val seal = method("Seal", p("dst", bytes) + "," + p("nonce", bytes) + "," + p("plaintext", bytes) + "," + p("additionalData", bytes), p("", bytes),
+            doc = "Seal encrypts and authenticates plaintext, authenticates the\nadditional data and appends the result to dst, returning the updated\nslice.\n\nIt appends nothing else.")
+        val text = one("p",
+            types = iface("AEAD", methods = seal + "," + method("Fill", p("dst", bytes), p("", bytes), doc = "Fill copies the input.\nIt appends nothing.")) + "," + iface("Writer", methods = method("Write", p("p", bytes), p("n", int) + "," + p("err", error))) + "," +
+                struct("Buf", methods = method("Write", p("p", bytes), p("n", int) + "," + p("err", error), ptrRecv = true) + "," + method("Reset", p("b", bytes), ptrRecv = true), impl = impl("p.Writer")) + "," +
+                namedType("Hook", func(p("b", bytes))),
+            funcs = listOf(
+                fn("New", p("key", bytes) + "," + p("n", """{"kind":"array","len":4,"elem":${basic("uint8")}}"""), p("", int)),
+                fn("Each", p("f", func(p("b", bytes)))),
+                fn("Join", p("sep", bytes) + "," + p("parts", slice(bytes)), p("", bytes), variadic = true),
+            ).joinToString(","),
+        )
+        assertHas(text,
+            // a function: nil is a valid slice; an array parameter and a callback's parameter stay non-null; a variadic element stays non-null
+            "public external fun new(key: ByteArray?, n: ByteArray): Int\n",
+            "public external fun each(f: (ByteArray) -> Unit)\n",
+            "public external fun join(sep: ByteArray?, vararg parts: ByteArray): ByteArray\n",
+            // the first sentence decides append-style, over line breaks (cipher.AEAD.Seal); a later sentence does not
+            "public fun seal(dst: ByteArray?, nonce: ByteArray, plaintext: ByteArray, additionalData: ByteArray): ByteArray\n",
+            "public fun fill(dst: ByteArray): ByteArray\n",
+            // an interface method and the method that implements it: what a Kotlin class overrides
+            "public fun write(p: ByteArray): Int\n", "public override fun write(p: ByteArray): Int\n",
+            // a method of a struct that implements nothing, and the call of a func type
+            "public fun reset(b: ByteArray?)\n", "public operator fun invoke(b: ByteArray?)",
+        )
     }
 
     @Test fun `a named function type with methods, with an error result or with a struct parameter stays a class that can be called`() {
@@ -660,7 +755,7 @@ class StubGeneratorTest {
 
     @Test fun `a uint32 and a uintptr are converted at the call, a byte slice is a ByteArray (P-166)`() {
         val text = one("p", funcs = fn("G", params = p("a", basic("uint32")) + "," + p("b", basic("uintptr")) + "," + p("c", basic("byte")) + "," + p("d", slice(basic("uint8"))) + "," + p("e", slice(basic("uint16"))), results = p("", basic("uint32"))))
-        assertHas(text, "fun g(a: UInt, b: ULong, c: UByte, d: ByteArray, e: List<UShort>): UInt")
+        assertHas(text, "fun g(a: UInt, b: ULong, c: UByte, d: ByteArray?, e: List<UShort>): UInt")
         assertHas(text, "params = \"uint32,uintptr,,bytes,\", returns = \"uint32\"")
     }
 

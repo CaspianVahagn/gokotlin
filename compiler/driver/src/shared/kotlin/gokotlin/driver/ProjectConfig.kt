@@ -178,7 +178,7 @@ class ProjectConfig(
 
         /**
          * A `bind.nonNull` symbol (P-160): an import path, a dot and a Go identifier (`context.Background`, `charm.land/lipgloss/v2.Color`), optionally a second one for a method
-         * (`net/http.Request.Context`). Whether it names a declaration is decided when the packages are bound (a warning there).
+         * or a struct field (`net/http.Request.Context`, `net/http.Request.URL`, P-236). Whether it names a declaration is decided when the packages are bound (a warning there).
          */
         private fun checkSymbol(line: Int, v: String): String {
             val slash = v.lastIndexOf('/')

@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -41,9 +40,9 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	}
 //line src/main/kotlin/Delegate.kt:21:9
 	cmd.Env = append([]string{}, result...)
-	cmd.Stdin = rt.IfaceOrNil[io.Reader](os.Stdin)
-	cmd.Stdout = rt.IfaceOrNil[io.Writer](os.Stdout)
-	cmd.Stderr = rt.IfaceOrNil[io.Writer](os.Stderr)
+	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
+	cmd.Stdout = rt.NonNil(os.Stdout, "os.Stdout")
+	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
 	var _t3 bool
 //line src/main/kotlin/Delegate.kt:25:5
 	var _t4 int

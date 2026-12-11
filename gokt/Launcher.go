@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -529,11 +528,11 @@ func (l *Launcher) Execute(argv []string) int {
 			return l.palette(*root)
 		}
 //line src/main/kotlin/Launcher.kt:189:20
-		_t2 := os.Stderr
+		_t2 := rt.NonNil(os.Stderr, "os.Stderr")
 //line src/main/kotlin/Launcher.kt:189:28
 		_t3 := CommandTable()
 //line src/main/kotlin/Launcher.kt:189:13
-		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t2), _t3.Usage(_t3.Commands)))
+		rt.Must(fmt.Fprint(_t2, _t3.Usage(_t3.Commands)))
 		return 2
 	}
 	if rt.EqVal(first, "help") && len(argv) > 1 {
@@ -615,11 +614,11 @@ func (l *Launcher) Execute(argv []string) int {
 			return RunInherited(l.gradlew(*root), argv, GradleEnvironment(l.javaHome(*root)), rt.Ptr(*root))
 		}
 		Note("unknown command '" + *first + "'")
-		_t7 := os.Stderr
+		_t7 := rt.NonNil(os.Stderr, "os.Stderr")
 //line src/main/kotlin/Launcher.kt:215:28
 		_t8 := CommandTable()
 //line src/main/kotlin/Launcher.kt:215:13
-		rt.Must(fmt.Fprint(rt.IfaceOrNil[io.Writer](_t7), _t8.Usage(_t8.Commands)))
+		rt.Must(fmt.Fprint(_t7, _t8.Usage(_t8.Commands)))
 		return 2
 	}
 	var start int

@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"slices"
 	"strconv"
@@ -39,12 +38,12 @@ func (g *GoktException) Kind() string {
 
 //line src/main/kotlin/Main.kt:14:1
 func Eprintln(line string) {
-	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), line))
+	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), line))
 }
 
 //line src/main/kotlin/Main.kt:19:1
 func Note(message string) {
-	rt.Must(fmt.Fprintln(rt.IfaceOrNil[io.Writer](os.Stderr), "gokt: "+message))
+	rt.Must(fmt.Fprintln(rt.NonNil(os.Stderr, "os.Stderr"), "gokt: "+message))
 }
 
 //line src/main/kotlin/Main.kt:24:1
@@ -286,7 +285,7 @@ func Run(argv []string) int {
 //line src/main/kotlin/Main.kt:72:28
 			rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 		}
-		_t1 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, os.Stderr))
+		_t1 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
 //line src/main/kotlin/Main.kt:74:9
 		_t6 = _t1.Execute(flags.Rest)
 //line src/main/kotlin/Main.kt:70:5

@@ -15,7 +15,7 @@ func main() {
 	defer rt.Uncaught()
 //line go_transitive.kt:6:5
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.com/a/b?x=1&y=2", nil)), "http.NewRequest")
-	u := rt.NotNil(req.URL)
+	u := rt.NonNil(req.URL, "http.Request.URL")
 	fmt.Println(u.Path)
 	fmt.Println(u.RawQuery)
 	fmt.Println(u.Host)

@@ -208,3 +208,53 @@ func TestServerFields(t *testing.T) {
 		t.Error("Handler is nil")
 	}
 }
+
+// TestRequestHelpers checks r.json and r.query of gokotlin.http (P-237) through httptest: a JSON body decodes into a @GoTags data class (a field that
+// the JSON leaves out keeps its Kotlin default), an over-limit body and an invalid one throw the Go error, a query parameter is its value, "" or null.
+func TestRequestHelpers(t *testing.T) {
+	h := game.NewHelperServer().Handler
+	serve := func(method, target, body string) (int, map[string]any) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(method, target, strings.NewReader(body)))
+		var got map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatalf("%s %s: answer is not JSON: %v (%q)", method, target, err, rec.Body.String())
+		}
+		return rec.Code, got
+	}
+	tests := []struct {
+		name   string
+		method string
+		target string
+		body   string
+		code   int
+		want   map[string]any
+	}{
+		{"json decodes", "POST", "/orders", `{"item":"tea","count":3}`, 201, map[string]any{"item": "tea", "count": 3.0, "note": "none"}},
+		{"json at the limit", "POST", "/orders", `{"item":"` + strings.Repeat("x", 64-11) + `"}`, 201, map[string]any{"item": strings.Repeat("x", 64-11), "count": 1.0, "note": "none"}},
+		{"json over the limit", "POST", "/orders", `{"item":"` + strings.Repeat("x", 64-10) + `"}`, 400, map[string]any{"error": "http: request body too large"}},
+		{"json invalid", "POST", "/orders", `{"item":`, 400, map[string]any{"error": "unexpected end of JSON input"}},
+		{"json wrong shape", "POST", "/orders", `{"count":"three"}`, 400, map[string]any{"error": "json: cannot unmarshal string into Go struct field Order.count of type int"}},
+		{"query values", "GET", "/query?limit=20&page=2", "", 200, map[string]any{"limit": "20", "page": "2", "missing": true}},
+		{"query empty and absent", "GET", "/query?limit=&page", "", 200, map[string]any{"limit": "", "page": "", "missing": true}},
+		{"query none", "GET", "/query", "", 200, map[string]any{"limit": nil, "page": nil, "missing": true}},
+		{"query first of two", "GET", "/query?limit=1&limit=2&missing=x", "", 200, map[string]any{"limit": "1", "page": nil, "missing": false}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			code, got := serve(tc.method, tc.target, tc.body)
+			if code != tc.code {
+				t.Fatalf("status %d, want %d (%v)", code, tc.code, got)
+			}
+			for k, v := range tc.want {
+				if got[k] != v {
+					t.Errorf("%s = %#v, want %#v (answer %v)", k, got[k], v, got)
+				}
+			}
+			if len(got) != len(tc.want) {
+				t.Errorf("answer %v, want exactly %v", got, tc.want)
+			}
+		})
+	}
+}

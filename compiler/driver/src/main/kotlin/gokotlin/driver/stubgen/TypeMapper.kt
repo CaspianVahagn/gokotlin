@@ -123,6 +123,18 @@ class TypeMapper(
         return map(t, Pos.RESULT).takeIf { it.endsWith("?") }?.removeSuffix("?")
     }
 
+    /**
+     * P-236 (GK-058, ADR-0048 amendment): the Kotlin type of the slice result [t] with non-null elements when a `bind.nonNull` symbol declares them so and they can be nil in Go: an
+     * interface element (`[]DirEntry` of `os.ReadDir` is `List<DirEntry>`, not `List<DirEntry?>`). Null for anything else: a slice whose elements are non-null already (`[]*T`, `[]string`,
+     * a func element), `[]byte`, `[]error` and `[]any` (their nil is a value). The call checks every element (`rt.NonNil`).
+     */
+    fun nonNullElements(t: TypeRef): String? {
+        val e = t.elem?.takeIf { t.kind == "slice" && !isByte(it) } ?: return null
+        if (!map(e, Pos.ELEMENT).endsWith("?")) return null
+        val element = nonNullResult(e) ?: return null
+        return "${std("List", "kotlin.collections")}<$element>"
+    }
+
     /** P-160: [t] is a defined func type of the package of the stub, or an alias of one (`progress.Option`, `lipgloss.LightDarkFunc`), not generic. */
     fun isOwnFuncType(t: TypeRef): Boolean = t.kind == "named" && t.pkg == pkg && t.args.isEmpty() && index.type(t.pkg, t.name)?.let(::isFuncType) == true
 

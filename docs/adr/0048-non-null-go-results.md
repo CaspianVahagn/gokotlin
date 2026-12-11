@@ -39,3 +39,30 @@ Go's convention is that a function returns a usable value when it returns no err
 - **Heuristics from the Go source** (no `return nil` in the body, initialised package variables): out of scope of P-160; the binder sees types and docs only.
 - **Making the `fResult` twin non-null too**: the twin is the form that can carry `nil, nil` without a crash.
 - **Listing interface methods**: the stub of a struct that implements the interface would be a nullable override of a non-null member, which Kotlin rejects.
+
+## Amendment (P-236, 2026-12-11): more built-in symbols, struct fields, slice elements
+
+GK-058 / GK-063 (genki listed nine standard library symbols in two `gokt.yaml` files). Decision 1.3 and 4 change as follows.
+
+- **More built-in symbols.** Each one is never nil because its Go documentation says so, or because it is a constructor that returns the value it builds. A program that sets one of the variables to nil itself gets the `NullPointerException` at the next read.
+
+  | Symbol | Reason (Go doc or source) |
+  |---|---|
+  | `os.Stdin`, `os.Stdout`, `os.Stderr` | "Stdin, Stdout, and Stderr are open Files pointing to the standard input, standard output, and standard error file descriptors." (`NewFile` of a non-negative descriptor) |
+  | `encoding/base64.StdEncoding`, `URLEncoding` | `var StdEncoding = NewEncoding(...)`: "StdEncoding is the standard base64 encoding, as defined in RFC 4648." |
+  | `encoding/base64.RawStdEncoding`, `RawURLEncoding` | `StdEncoding.WithPadding(NoPadding)`: "the standard raw, unpadded base64 encoding" (`WithPadding` returns a new `*Encoding`) |
+  | `encoding/base32.StdEncoding`, `HexEncoding` | `var StdEncoding = NewEncoding(...)`, "HexEncoding is the “Extended Hex Alphabet” defined in RFC 4648" (base32 has no raw variables) |
+  | `net/http.MaxBytesReader` | "MaxBytesReader's result is a ReadCloser" (it returns `&maxBytesReader{...}`) |
+  | `crypto/hmac.New` | "New returns a new HMAC hash using the given hash.Hash type and key." |
+  | `net/http/httptest.NewRequest` | "NewRequest wraps NewRequestWithContext using context.Background." (it panics instead of returning nil) |
+  | `net/http/httptest.NewRecorder`, `NewServer` | "NewRecorder returns an initialized ResponseRecorder", "NewServer starts and returns a new Server" |
+  | `bufio.NewScanner`, `NewReader`, `NewWriter` | "returns a new Scanner to read from r", "returns a new Reader", "returns a new Writer" (or the argument when it already is one) |
+  | `bytes.NewBuffer`, `bytes.NewReader`, `strings.NewReader` | "creates and initializes a new Buffer", "returns a new Reader reading from b / s" |
+  | `os.ReadDir`, `io/fs.ReadDir` (the elements) | "returning all its directory entries sorted by filename" / "returns a list of directory entries": the entries are values that the read made |
+  | `net/http.Request.URL` (a field) | "For server requests, the URL is parsed from the URI supplied on the Request-Line"; `NewRequest` sets it for client requests |
+
+  `httptest.NewRecorder` / `NewServer`, `bufio.New*`, `bytes.New*` and `strings.NewReader` are non-null by signature already (P-111 / P-127: the only result is a pointer to a struct of the package, the doc does not mention nil). Listing them makes no difference to the stub or the Go code today; it keeps them non-null if a later Go doc mentions nil.
+- **Struct fields** (decision 1.3). A `bind.nonNull` symbol may name a field, `<import path>.<Type>.<Field>` (`net/http.Request.URL`). Its property is non-null (`url: URL`) and each read is checked like the read of a listed variable, `rt.NonNil(r.URL, "http.Request.URL")`. A write takes no `null`. A promoted field is the same Go field: `Outer.url` of a struct that embeds `Request` is non-null too. A field whose type cannot be nil (`Request.Method`) is the warning `is a field whose type cannot be nil (ignored)`. `gokt.yaml` needs no new syntax: the shape is the one of a method.
+- **Slice elements** (decision 4 narrowed). A listed function or method whose value result is a slice of elements that can be nil (an interface, `[]DirEntry`) returns non-null elements: `readDir(name): List<DirEntry>`. The `fResult` twin keeps `Result<List<DirEntry?>>`. The call checks every element: `rt.NonNil` of a slice loops over it, and a nil element, a typed nil in an interface included, is the `NullPointerException` "os.ReadDir returned a nil element where its binding declares non-null elements". A nil slice is still an empty list. Slices of pointers and functions have non-null elements already (ADR-0009). Slices of `error`, `any` or `[]byte` are not changed. Only listed declarations get this: the `(T, error)` rule and the functional options leave elements as they were.
+- **Kept.** Interface methods still cannot be listed. `bind.nonNull` still cannot remove a built-in symbol.
+- **Tests.** `StubGeneratorTest` ("P-236 ..."), `rt` `TestNonNil` (elements), golden `go_nonnull_stdlib` (no `!!` on each symbol, a leftover `!!` still compiles, `readDir` elements, `req.url`, `maxBytesReader`), e2e `http_dsl` (`r.url.path`). The goldens `go_field_writes`, `go_func_field_reads`, `go_transitive`, `http_dsl`, `http_dsl_smoke` dropped their `req.url!!` / `newRequest(...)!!`. The launcher's generated Go (`gokt/`) reads `os.Stdout` / `Stderr` / `Stdin` through `rt.NonNil`.

@@ -267,7 +267,9 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         return try {
             // P-140: a receive-only channel field (`Timer.C`, `Ticker.C`) is made by the constructor of its struct: non-null, like a channel result
             val type = types.map(f.type, if (f.type.kind == "chan" && f.type.dir == "recv") Pos.ELEMENT else Pos.FIELD)
-            "${annotation(name = f.name, via = via, returns = types.conv(f.type))}\npublic var ${NameMapper.escape(name)}: $type"
+            // P-236 (GK-063): a field of `bind.nonNull` (`net/http.Request.URL`) is non-null, its read is checked (`rt.NonNil`) as the read of a listed variable
+            val listed = if (nonNull.has(f)) types.nonNullResult(f.type)?.takeIf { it != type } else null
+            "${annotation(name = f.name, via = via, returns = types.conv(f.type), nonNull = if (listed != null) "0" else "")}\npublic var ${NameMapper.escape(name)}: ${listed ?: type}"
         } catch (e: Unmappable) {
             "// omitted: field ${f.name}: ${e.reason}"
         }
@@ -423,7 +425,7 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
             if (c.variadic && i == c.params.lastIndex) {
                 val elem = p.type.elem ?: throw Unmappable("a variadic parameter that is not a slice")
                 "vararg $name: ${variadicElement(elem, received)}"
-            } else "$name: ${types.map(p.type, pos)}${if (i == 0 && nilFirst) "?" else ""}"
+            } else "$name: ${types.map(p.type, pos)}${if ((i == 0 && nilFirst) || (!received && isByteSlice(p.type))) "?" else ""}"
         }.joinToString(", ")
         // P-131 (Q440, ADR-0009): `Err() error` (`context.Context`, `bufio.Scanner`, `sql.Rows`) is an accessor, not a failing call: nil means "no error yet", so it is the value `GoError?`
         val accessor = c.params.isEmpty() && c.results.size == 1 && c.results[0].type.isError && c.goName == "Err"
@@ -434,8 +436,10 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val mapped = values.mapIndexed { i, v -> types.map(v.type, if ((nonNull || channel) && i == 0) Pos.ELEMENT else Pos.RESULT) }
         // P-160 (GK-025, ADR-0048): the value of a `(T, error)` result is there when the error is not (the error is thrown), a `bind.nonNull` declaration and a functional option are declared
         // non-null by the user / the convention; each such value that Go could return as `nil` is non-null in Kotlin and checked at the call. The `fResult` twin keeps the nullable type.
-        val checked = if (listed || option || (error && values.size == 1 && (received || !mentionsNilResult(c.doc)))) values.indices.filter { i -> types.nonNullResult(values[i].type)?.let { it != mapped[i] } == true } else emptyList()
-        val valueType = types.tuple(mapped.mapIndexed { i, m -> if (i in checked) types.nonNullResult(values[i].type)!! else m })
+        // P-236: a listed declaration also makes the elements of a slice result non-null (`List<DirEntry>` of `os.ReadDir`); the check covers every element
+        fun nonNullForm(i: Int): String? = (types.nonNullResult(values[i].type) ?: if (listed) types.nonNullElements(values[i].type) else null)?.takeIf { it != mapped[i] }
+        val checked = if (listed || option || (error && values.size == 1 && (received || !mentionsNilResult(c.doc)))) values.indices.filter { i -> nonNullForm(i) != null } else emptyList()
+        val valueType = types.tuple(mapped.mapIndexed { i, m -> if (i in checked) nonNullForm(i)!! else m })
         val returns = if (valueType == types.unit()) "" else ": $valueType"
         val paramConv = convs(c.params.mapIndexed { i, p -> if (c.variadic && i == c.params.lastIndex) p.type.elem ?: p.type else p.type })
         return Signature(params, returns, valueType, values.size, error, paramConv, convs(values.map { it.type }), names, c.variadic, types.tuple(mapped), checked.joinToString(","))
@@ -450,8 +454,26 @@ internal class PackageStub(private val pkg: BindPackage, private val index: Pack
         val result = c.results.firstOrNull()?.type ?: return false
         if (c.variadic && c.params.size == 1) return false
         if (first.kind != "slice" || result.kind != "slice" || first.elem?.let { types.conv(it) } != result.elem?.let { types.conv(it) } || first.elem?.name != result.elem?.name) return false
-        return c.goName.startsWith("Append") || Regex("""\bappends\b""").containsMatchIn(c.doc.lineSequence().firstOrNull { it.isNotBlank() } ?: "")
+        val appends = Regex("""\bappends\b""")
+        return c.goName.startsWith("Append") || appends.containsMatchIn(c.doc.lineSequence().firstOrNull { it.isNotBlank() } ?: "") || appends.containsMatchIn(firstSentence(c.doc))
     }
+
+    /**
+     * P-236 (GK-075): the first sentence of a Go doc comment, over line breaks: `cipher.AEAD.Seal` says "Seal encrypts and authenticates plaintext, authenticates the / additional data and
+     * appends the result to dst, returning the updated / slice." on three lines.
+     */
+    private fun firstSentence(doc: String): String {
+        val paragraph = doc.trim().substringBefore("\n\n").lines().joinToString(" ") { it.trim() }
+        val end = Regex("""\.(\s|$)""").find(paragraph)?.range?.first ?: return paragraph
+        return paragraph.substring(0, end + 1)
+    }
+
+    /**
+     * P-236 (GK-075, ADR-0009 amendment): a `[]byte` parameter of a call that Kotlin makes takes `null` (`ByteArray?`): nil is a valid Go slice, the usual "nothing" of `dst`,
+     * `additionalData`, `b` (`gcm.Seal(nil, nonce, plaintext, nil)`). Not a parameter that Go hands to Kotlin (a method of a Go interface and the methods that implement one, a
+     * callback): a Kotlin class implements those with `ByteArray`, which a nullable member would not override. Not `[N]byte` (an array is copied, `nil` has no length).
+     */
+    private fun isByteSlice(t: TypeRef): Boolean = t.kind == "slice" && t.elem?.kind == "basic" && (t.elem.name == "uint8" || t.elem.name == "byte")
 
     /** The conversions of [types] for the `params` / `returns` of `@GoName` (S5-07): comma separated, empty when no type needs one. */
     private fun convs(types: List<TypeRef>): String = this.types.let { m -> types.map { m.conv(it) } }.let { cs -> if (cs.all { it.isEmpty() }) "" else cs.joinToString(",") }

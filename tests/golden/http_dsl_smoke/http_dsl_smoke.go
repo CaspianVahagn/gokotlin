@@ -48,11 +48,11 @@ func main() {
 	fmt.Println(rt.FormatDouble(srv.ReadTimeout.Seconds()))
 	fmt.Println(srv.MaxHeaderBytes)
 	rec := rt.NotNil(httptest.NewRecorder())
-	rt.NotNil(srv.Handler).ServeHTTP(rec, rt.NotNil(httptest.NewRequest("GET", "/users/7", nil)))
+	rt.NotNil(srv.Handler).ServeHTTP(rec, rt.NonNil(httptest.NewRequest("GET", "/users/7", nil), "httptest.NewRequest"))
 	fmt.Println(rec.Code)
 	fmt.Println(rt.NotNil(rec.Body).String())
 	rec2 := rt.NotNil(httptest.NewRecorder())
-	rt.NotNil(srv.Handler).ServeHTTP(rec2, rt.NotNil(httptest.NewRequest("DELETE", "/users/7", nil)))
+	rt.NotNil(srv.Handler).ServeHTTP(rec2, rt.NonNil(httptest.NewRequest("DELETE", "/users/7", nil), "httptest.NewRequest"))
 	fmt.Println(rec2.Code)
 }
 

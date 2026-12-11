@@ -263,7 +263,7 @@ func NewTui(ui *Ui, env map[string]string, input io.Reader, output io.Writer) *T
 //line src/main/kotlin/tui/Tui.kt:135:46
 		if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:135:55
-			_t2 = rt.IfaceOrNil[io.Reader](os.Stdin)
+			_t2 = rt.NonNil(os.Stdin, "os.Stdin")
 		} else {
 //line src/main/kotlin/tui/Tui.kt:135:46
 			_t2 = _t1
@@ -275,7 +275,7 @@ func NewTui(ui *Ui, env map[string]string, input io.Reader, output io.Writer) *T
 //line src/main/kotlin/tui/Tui.kt:135:62
 		if _t3 == nil {
 //line src/main/kotlin/tui/Tui.kt:135:72
-			_t4 = rt.IfaceOrNil[io.Writer](os.Stdout)
+			_t4 = rt.NonNil(os.Stdout, "os.Stdout")
 		} else {
 //line src/main/kotlin/tui/Tui.kt:135:62
 			_t4 = _t3
@@ -302,7 +302,7 @@ func (t *Tui) writer() io.Writer {
 //line src/main/kotlin/tui/Tui.kt:137:37
 	if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:137:47
-		_t2 = rt.IfaceOrNil[io.Writer](os.Stdout)
+		_t2 = rt.NonNil(os.Stdout, "os.Stdout")
 	} else {
 //line src/main/kotlin/tui/Tui.kt:137:37
 		_t2 = _t1
@@ -681,7 +681,7 @@ func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *str
 //line src/main/kotlin/tui/Tui.kt:129:9
 func TuiProcess(flags *UiFlags, out *os.File) *Tui {
 	env := ProcessEnv()
-	_t1 := ProcessStream(os.Stdin)
+	_t1 := ProcessStream(rt.NonNil(os.Stdin, "os.Stdin"))
 //line src/main/kotlin/tui/Tui.kt:131:13
 	return NewTui(UiMode(env, _t1, ProcessStream(out), flags), env, nil, rt.IfaceOrNil[io.Writer](out))
 }

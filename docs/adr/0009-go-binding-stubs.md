@@ -186,3 +186,16 @@ Found by P-124 (Q481): `regexp.MustCompile(s) *Regexp` was `Regexp?` and `string
 - **`unsafe`.** It is confined to two functions of `rt/bytes.go`. `view` reslices `[]int8` and `[]byte` both ways (behind `rt.Bytes` / `rt.Int8s`, now with the capacity kept), and `BytesPtr` converts `*[]int8` to `*[]byte`. Both rely on `int8` and `byte` having the same size and alignment.
 - **Limits (Q588).** Only the static type at the boundary decides. A ByteArray inside another value that Go reads by reflection stays `[]int8`: a class field (`Body []int8` is a JSON array of numbers), a `MutableList<ByteArray>`, an `Array<ByteArray>`, a nested collection, or a value of a type parameter that becomes `Any` inside a generic declaration (`rt.Erase` cannot tell a ByteArray from a `List<Byte>`, the same Go type). An empty ByteArray copy marshals as `""` now, not `[]` (golden `nil_slice_copies`).
 - Tests: `rt/bytes_test.go` (table-driven: views, capacity, `BytesPtr`, `%T` / JSON of each form, `Unbytes`, the cast fallback, text / equality / hash), golden `bytearray_any_boundary`, e2e `gin_sqlite` (`TestBlobRoundTrip`: `exec(.., bytes)` stores a `blob`, `scan(ptr(ct))` reads it back, a scan into an `Any?` is a ByteArray).
+
+## Amendment (P-236, 2026-12-11): a `[]byte` parameter takes `null`
+
+- **Decision (GK-075).** A `[]byte` parameter of a call that Kotlin makes is `ByteArray?`: a function, a method of a struct or named type that implements no bound interface method, and the `invoke` of a Go func type. A nil slice is a valid Go value, and it is the usual "nothing": `dst`, `additionalData`, the content of `os.WriteFile`. A Kotlin `null` `ByteArray?` is the nil `[]int8`, so the call passes `nil` (or `rt.Bytes(x)` of a nullable variable, nil stays nil). A non-null argument fits as before. Neither the Go code nor the conversion tokens change.
+- **Not nullable.** These keep `ByteArray`:
+  - The parameters of a method of a Go interface, and of a struct method that implements one (`Writer.write(p: ByteArray)`, `Buffer.write(p: ByteArray)`). A Kotlin class implements them as `override fun write(p: ByteArray)`. Kotlin would not accept that override for a `ByteArray?` member, so existing implementations would break.
+  - The parameters of a callback that Go calls (`(ByteArray) -> Unit`).
+  - The elements of `vararg` and `[][]byte` (`List<ByteArray>`).
+  - A `[N]byte` array: it is copied, and a nil has no length.
+
+  Other slices (`List<T>`) are unchanged.
+- **Append-style, first sentence.** The P-68 rule (the destination of an append-style function or method takes `null`, interface methods included) now also reads the first sentence of the doc across line breaks, not only its first line. `cipher.AEAD.Seal` and `Open` say "... authenticates the / additional data and appends the result to dst" on two lines, so `gcm.seal(null, nonce, plaintext, aad)` compiles. A Kotlin class that implements `cipher.AEAD` declares `dst: ByteArray?`, as an implementation of `hash.Hash` already declares `sum(b: ByteArray?)`.
+- **Tests.** `StubGeneratorTest` ("P-236 a byte slice parameter of a call takes null ..."; the P-166 expectations now read `ByteArray?` for function parameters) and golden `go_nonnull_stdlib` (`hex.encodeToString(null)`, `os.writeFile(path, null, mode)`, `gcm.seal(null, ...)`, `mac.sum(null)`).

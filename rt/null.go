@@ -34,10 +34,15 @@ func NotNil[T any](x T) T {
 // NonNil is the value of a Go call (or package variable) whose binding stub declares a non-null result although Go may return nil there (P-160,
 // ADR-0048: the `T` of `(T, error)`, a `bind.nonNull` symbol, a functional-option constructor): x itself, or a NullPointerException that names the Go
 // declaration [what] when x is a nil pointer, interface, func or channel. The check sits at the call, so a nil never travels on to a later dereference.
-// A nil slice or map is a value (an empty list), never reported.
+// A nil slice or map is a value (an empty list), never reported; a slice whose elements the binding declares non-null (P-236: `List<DirEntry>` of
+// `os.ReadDir`) is checked element by element.
 func NonNil[T any](x T, what string) T {
-	if isNilResult(any(x)) {
+	v := any(x)
+	if isNilResult(v) {
 		nilResult(what)
+	}
+	if hasNilElement(v) {
+		nilElement(what)
 	}
 	return x
 }
@@ -49,7 +54,33 @@ func NonNilResults(what string, xs ...any) {
 		if isNilResult(x) {
 			nilResult(what)
 		}
+		if hasNilElement(x) {
+			nilElement(what)
+		}
 	}
+}
+
+func nilElement(what string) {
+	msg := what + " returned a nil element where its binding declares non-null elements"
+	panic(NewNullPointerException(&msg, nil))
+}
+
+// hasNilElement: v is a slice of pointers, interfaces, funcs, channels or unsafe pointers with a nil element (P-236), a typed nil in an interface
+// element included (as isNilResult). Other slices, and every other value, have none: a slice of values needs no loop.
+func hasNilElement(v any) bool {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice {
+		return false
+	}
+	switch rv.Type().Elem().Kind() {
+	case reflect.Pointer, reflect.Func, reflect.Chan, reflect.Interface, reflect.UnsafePointer:
+		for i := range rv.Len() {
+			if isNilResult(rv.Index(i).Interface()) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func nilResult(what string) {

@@ -19,7 +19,7 @@ import (
 //line http_dsl.kt:16:1
 func Call(h http.Handler, method string, path string) string {
 	rec := rt.NotNil(httptest.NewRecorder())
-	h.ServeHTTP(rec, rt.NotNil(httptest.NewRequest(method, path, nil)))
+	h.ServeHTTP(rec, rt.NonNil(httptest.NewRequest(method, path, nil), "httptest.NewRequest"))
 	return method + " " + path + " -> " + strconv.Itoa(rec.Code) + " [" + rec.Header().Get("Content-Type") + "] " + rt.NotNil(rec.Body).String()
 }
 
@@ -226,15 +226,15 @@ func Server1() *http.Server {
 		}
 //line http_dsl.kt:58:5
 		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if rt.NotNil(r.URL).Path == "/blocked" {
-//line http_dsl.kt:59:43
+			if rt.NonNil(r.URL, "http.Request.URL").Path == "/blocked" {
+//line http_dsl.kt:59:41
 				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-//line http_dsl.kt:59:43
+//line http_dsl.kt:59:41
 				w.WriteHeader(403)
-//line http_dsl.kt:59:43
+//line http_dsl.kt:59:41
 				rt.Must(io.WriteString(w, "blocked by middleware"))
 			} else {
-//line http_dsl.kt:59:88
+//line http_dsl.kt:59:86
 				next.ServeHTTP(w, r)
 			}
 		})

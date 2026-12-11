@@ -203,10 +203,38 @@ fun newServer(): Server = server {
 
     // every POST but reset is refused once the game is over; GET /board keeps working
     use { w, r, next ->
-        if (r.method == "POST" && r.url!!.path != "/reset" && Game.ended()) {
+        if (r.method == "POST" && r.url.path != "/reset" && Game.ended()) {
             w.json(ErrorBody("game over"), 409)
         } else {
             next.serveHTTP(w, r)
+        }
+    }
+}
+
+// P-237 (GK-063): the request-side helpers of gokotlin.http, on a server of their own (the game's middleware refuses POSTs once a game is over)
+
+@GoTags("json")
+data class Order(var item: String = "", var count: Int = 1, var note: String = "none")
+
+@GoTags("json")
+data class QueryEcho(var limit: String? = null, var page: String? = null, var missing: Boolean = false)
+
+fun newHelperServer(): Server = server {
+    routes {
+        // r.json(target, maxBytes): MaxBytesReader + ReadAll + Unmarshal into the target; an over-limit or invalid body throws the Go error
+        post("/orders") { w, r ->
+            try {
+                val order = r.json(Order(), 64)
+                w.json(order, 201)
+            } catch (e: GoError) {
+                w.json(ErrorBody(e.message ?: "?"), 400)
+            }
+        }
+
+        // r.query(name): the value, "" for a parameter without one, null when absent
+        get("/query") { w, r ->
+            val limit = r.query("limit")
+            w.json(QueryEcho(limit, r.query("page"), r.query("missing") == null), 200)
         }
     }
 }

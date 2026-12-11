@@ -83,7 +83,7 @@ func main() {
 				_t1 := seen
 //line go_field_writes.kt:33:13
 				seen = _t1 + len(via)
-				fmt.Println("redirect to " + rt.NotNil(req.URL).Path)
+				fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
 				return rt.WrapError(http.ErrUseLastResponse)
 //line go_field_writes.kt:32:32
 			}(p0, p1))

@@ -254,6 +254,14 @@ func TestNonNil(t *testing.T) {
 		{"nil chan", func() { NonNil(nilChan, "pkg.After") }, "NullPointerException: pkg.After returned nil where its binding declares a non-null result"},
 		{"results", func() { NonNilResults("pkg.WithCancel", &tile{1}, func() {}) }, ""},
 		{"second result nil", func() { NonNilResults("pkg.WithCancel", &tile{1}, nilFunc) }, "NullPointerException: pkg.WithCancel returned nil where its binding declares a non-null result"},
+		{"elements", func() { NonNil([]areaer{&tile{1}, &tile{2}}, "os.ReadDir") }, ""},
+		{"empty elements", func() { NonNil([]areaer{}, "os.ReadDir") }, ""},
+		{"nil slice of interfaces is a value", func() { NonNil([]areaer(nil), "os.ReadDir") }, ""},
+		{"slice of values", func() { NonNil([]int{0, 0}, "pkg.Ints") }, ""},
+		{"nil interface element", func() { NonNil([]areaer{&tile{1}, nil}, "os.ReadDir") }, "NullPointerException: os.ReadDir returned a nil element where its binding declares non-null elements"},
+		{"typed nil element", func() { NonNil([]areaer{nilSquare}, "fs.ReadDir") }, "NullPointerException: fs.ReadDir returned a nil element where its binding declares non-null elements"},
+		{"nil pointer element", func() { NonNil([]*tile{nil}, "pkg.Tiles") }, "NullPointerException: pkg.Tiles returned a nil element where its binding declares non-null elements"},
+		{"results with a nil element", func() { NonNilResults("pkg.Pair", &tile{1}, []areaer{nil}) }, "NullPointerException: pkg.Pair returned a nil element where its binding declares non-null elements"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -123,3 +123,23 @@ inline fun ResponseWriter.json(value: Any?, code: Int = 200) {
     writeHeader(code)
     go.encoding.json.newEncoder(this).encode(value)
 }
+
+// ---- requests (P-237, GK-063): the counterparts of `ResponseWriter.json`
+
+/**
+ * Decodes the JSON body of this request into [target] and returns it: `json.Unmarshal(io.ReadAll(http.MaxBytesReader(nil, r.Body, maxBytes)), target)`. [target] is a fresh
+ * object whose properties the JSON fills (`r.json(CreateUser())`, a `@GoTags("json")` class with `var` properties and defaults); a property that the JSON does not mention keeps
+ * its value. A body longer than [maxBytes] throws the `GoError` of `*http.MaxBytesError` ("http: request body too large"), a body that is not JSON of that shape the `GoError` of
+ * `encoding/json`. [maxBytes] is 1 MiB unless given.
+ */
+inline fun <T : Any> Request.json(target: T, maxBytes: Long = 1L shl 20): T {
+    val data = go.io.readAll(maxBytesReader(null, body, maxBytes))
+    go.encoding.json.unmarshal(data, target)
+    return target
+}
+
+/** The first value of the query parameter [name] (`?limit=20`), `""` for `?limit=` or `?limit`, null when the URL has no such parameter (`url.Query().Has`). */
+inline fun Request.query(name: String): String? {
+    val q = url.query()
+    return if (q.has(name)) q.get(name) else null
+}

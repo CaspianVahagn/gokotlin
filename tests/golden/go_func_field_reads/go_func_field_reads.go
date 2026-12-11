@@ -19,7 +19,7 @@ func main() {
 	client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
 //line go_func_field_reads.kt:10:12
 		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
-			fmt.Println("policy for " + rt.NotNil(req.URL).Path + " after " + strconv.Itoa(len(via)))
+			fmt.Println("policy for " + rt.NonNil(req.URL, "http.Request.URL").Path + " after " + strconv.Itoa(len(via)))
 			var _t1 rt.GoError
 //line go_func_field_reads.kt:12:13
 			if len(via) >= 1 {
