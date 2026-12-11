@@ -367,7 +367,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
 | [x] | P-229 | ~7 s of every cold build in sequential `go list` name-resolution probes (`GoBindings.requiredModule`; found in the P-198 spike) | P-183 | major |
 | [x] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
-| [ ] | P-231 | Stdlib gaps: `String.toLongOrNull()`, `List.subList` / `takeLast` / `dropLast`, `ByteArray + ByteArray` (GK-056, GK-057, GK-076, GK-086) | — | major |
+| [x] | P-231 | Stdlib gaps: `String.toLongOrNull()`, `List.subList` / `takeLast` / `dropLast`, `ByteArray + ByteArray` (GK-056, GK-057, GK-076, GK-086) | — | major |
 | [x] | P-232 | An elvis in an `else if` condition loses its temp (Go does not compile); an `if` expression in a `select` case argument is rejected (GK-090, GK-088) | — | major |
 | [x] | P-233 | Invoking a function value with a `(Long?) -> R` parameter does not convert the argument (GK-074) | — | major |
 | [x] | P-234 | `return` inside `while (true)` inside `try`/`finally`: Go "missing return" (GK-079) | — | major |
@@ -375,7 +375,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-236 | Binder: built-in never-nil list for well-known stdlib symbols, `[]byte` parameters accept null (GK-058, GK-063, GK-075) | — | major |
 | [ ] | P-237 | `gokotlin.http`: request-side helpers `r.json<T>(maxBytes)`, `r.query(name)` (GK-063) | P-236 | major |
 | [x] | P-238 | A consumer's first build: `go.mod` / `go.sum` completed for the libraries' Go modules before binding (GK-059, GK-080) | P-179 | major |
-| [ ] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
+| [x] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
 | [ ] | P-240 | Diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, 061, 062, 069, 071, 091) | — | major |
 | [ ] | P-241 | Docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, test-binary child process, caches under `HOME`, limitations; won't-fix GK-054 rest, GK-082, GK-094 | P-231..P-240 | major |
 

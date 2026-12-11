@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -68,7 +69,9 @@ class IntrinsicLowering : GoktLowering {
                 (!ordered && moving.size > 1)
             // P-77: `"hello".substring(1, 9)` slices a Go constant out of range, which Go rejects at compile time: the receiver is bound to a local
             val constSlice = outOfRangeConstantSlice(expression)
-            if (!needed && !constSlice) return expression
+            // P-231: `xs.subList(2, 1)`, `xs.subList(-1, 2)`: Go rejects constant slice indices that are negative or out of order at compile time: the bounds are bound to locals
+            val constBounds = badConstantSubListBounds(expression)
+            if (!needed && !constSlice && !constBounds) return expression
 
             val pre = ArrayList<IrStatement>()
             for (i in 0 until n) {
@@ -77,7 +80,7 @@ class IntrinsicLowering : GoktLowering {
                     if (i >= receiver && !droppable(a)) pre += a
                     continue
                 }
-                if (rereadable(a) && !(constSlice && i == 0)) continue
+                if (rereadable(a) && !(constSlice && i == 0) && !(constBounds && i >= 1)) continue
                 val t = kit.temp(owner, a)
                 pre += t
                 args[i] = kit.read(t, a)
@@ -94,6 +97,17 @@ class IntrinsicLowering : GoktLowering {
             val n = text.toByteArray(Charsets.UTF_8).size
             if (bounds.any { it != null && (it < 0 || it > n) }) return true
             return bounds.size == 2 && bounds[0] != null && bounds[1] != null && bounds[0]!! > bounds[1]!!
+        }
+
+        /** True for `List.subList(from, to)` (`$0[$1:$2:$2]`) with a constant bound that is negative or constant bounds with `from > to`: a Go compile error, a run-time panic once they are locals. */
+        private fun badConstantSubListBounds(c: IrCall): Boolean {
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "subList" || (callee.parent as? IrPackageFragment)?.packageFqName?.asString() != "kotlin.collections") return false
+            val args = c.arguments
+            if (args.size != 3) return false
+            val from = (args[1] as? IrConst)?.value as? Int
+            val to = (args[2] as? IrConst)?.value as? Int
+            return (from != null && from < 0) || (to != null && to < 0) || (from != null && to != null && from > to)
         }
 
         private fun rereadable0(e: IrExpression): Boolean = e is IrGetValue || e is IrConst

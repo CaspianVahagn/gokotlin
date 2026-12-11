@@ -976,6 +976,46 @@ class CliTest {
     }
 
     @Test
+    fun `a package after -- narrows go test, flags alone run every package, and a go_work above that does not use the project is a warning (P-239, GK-084, GK-093)`(@TempDir dir: Path) {
+        val project = helloProject(dir)
+        Files.writeString(project.resolve("src/main/kotlin/hello/Util.kt"), "package hello.util\n\nfun twice(n: Int): Int = n * 2\n")
+        writeKotlinTest(project, "class MainTest { @Test fun first() { assertEquals(2, 1 + 1) } }")
+        Files.createDirectories(project.resolve("src/test/kotlin/hello/util"))
+        Files.writeString(project.resolve("src/test/kotlin/hello/util/UtilTest.kt"), "package hello.util\n\nimport kotlin.test.*\n\nclass InUtilTest { @Test fun twice() { assertEquals(6, twice(3)) } }\n")
+        // the go.work of the directory above lists rt only (GOWORK of this process is not used: the Go tools of a shell without it would find this file)
+        val work = dir.resolve("go.work")
+        Files.writeString(work, "go 1.26\n\nuse ./rt\n")
+        val env = System.getenv().filterKeys { it != "GOWORK" }
+        fun test(vararg args: String): Tested {
+            val out = Captured(); val err = Captured(); val program = ByteArrayOutputStream()
+            val code = Cli.execute(listOf("test") + args, project, out.stream, err.stream, program, env)
+            return Tested(code, program.toString(), err.toString())
+        }
+        val hint = "gokt: warning: $work does not use this project, so go build, go vet and gopls in $project stop with"
+
+        val narrowed = test("--", "-count=1", "-race", "-v", "./gen/hello/util/")
+        assertEquals(0, narrowed.code, narrowed.err + narrowed.program)
+        assertTrue(narrowed.program.contains("--- PASS: TestInUtilTest_twice"), narrowed.program)
+        assertFalse(narrowed.program.contains("TestMainTest_first") || narrowed.program.contains("example.com/hello/gen/cmd/hello"), "only ./gen/hello/util/: ${narrowed.program}")
+        assertEquals(1, narrowed.err.lines().count { it.startsWith(hint) }, narrowed.err)
+        assertTrue(narrowed.err.contains("add the line `use ./hello` to it"), narrowed.err)
+
+        val all = test("--", "-run", "InUtilTest", "-count", "1")
+        assertEquals(0, all.code, all.err + all.program)
+        assertTrue(all.program.contains("example.com/hello/gen/hello/util") && all.program.contains("example.com/hello/gen/cmd/hello"), "-run X still runs ./...: ${all.program}")
+        assertEquals(1, all.err.lines().count { it.startsWith(hint) }, "also when the build is up to date: ${all.err}")
+
+        Files.writeString(work, "go 1.26\n\nuse (\n\t./rt\n\t./hello\n)\n")
+        val listed = test("--", "-count=1", "./gen/hello/util")
+        assertEquals(0, listed.code, listed.err + listed.program)
+        assertFalse(listed.err.contains("go.work"), listed.err)
+        Files.delete(work)
+        val none = test("--", "-count=1", "./gen/hello/util")
+        assertEquals(0, none.code, none.err + none.program)
+        assertFalse(none.err.contains("go.work"), none.err)
+    }
+
+    @Test
     fun `a test declaration used from another package is an error at each use, the tests of one package share their helpers (P-159, GK-029)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         Files.writeString(project.resolve("src/main/kotlin/hello/Util.kt"), "package hello.util\n\nfun twice(n: Int): Int = n * 2\n")

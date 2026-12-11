@@ -144,6 +144,14 @@ public fun String.toIntOrNull(): Int?
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseInt64(\$0)")
 public fun String.toLong(): Long
 
+/** The decimal `Long`, a leading `-` or `+` allowed, or `null` (a `*int64`): also `null` beyond the `Long` range (P-231, GK-056). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseInt64OrNil(\$0)")
+public fun String.toLongOrNull(): Long?
+
+/** The `Long` of the digits in base [radix] (2..36, else an `IllegalArgumentException`), a leading `-` or `+` allowed, or `null` (P-231). */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseInt64OrNilRadix(\$0, \$1)")
+public fun String.toLongOrNull(radix: Int): Long?
+
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.ParseFloat(\$0)")
 public fun String.toDouble(): Double
 

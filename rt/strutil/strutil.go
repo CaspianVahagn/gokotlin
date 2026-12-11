@@ -39,6 +39,16 @@ func ParseInt64(s string) int64 {
 	return n
 }
 
+// ParseInt64OrNil is Kotlin's String.toLongOrNull (P-231): the box of a decimal Long, a leading - or + allowed, or nil (null) on bad input or a
+// number outside the Long range.
+func ParseInt64OrNil(s string) *int64 {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return nil
+	}
+	return &n
+}
+
 // ParseFloat is Kotlin's String.toDouble.
 func ParseFloat(s string) float64 {
 	f, err := strconv.ParseFloat(s, 64)
@@ -232,6 +242,17 @@ func ToIntOrNilRadix(s string, radix int) *int {
 	}
 	v := int(n)
 	return &v
+}
+
+// ParseInt64OrNilRadix is Kotlin's String.toLongOrNull(radix) (P-231): the box of the number, or nil. A radix outside 2..36 panics with an
+// IllegalArgumentException.
+func ParseInt64OrNilRadix(s string, radix int) *int64 {
+	checkRadix(radix)
+	n, err := strconv.ParseInt(s, radix, 64)
+	if err != nil {
+		return nil
+	}
+	return &n
 }
 
 // FormatRadix is Kotlin's Int.toString(radix) / Long.toString(radix).

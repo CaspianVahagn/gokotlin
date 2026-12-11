@@ -155,6 +155,69 @@ func TestAtoiOrNil(t *testing.T) {
 	}
 }
 
+func TestParseInt64OrNil(t *testing.T) {
+	tests := []struct {
+		in   string
+		want int64
+		ok   bool
+	}{
+		{"12", 12, true},
+		{"-12", -12, true},
+		{"+12", 12, true},
+		{"9999999999", 9999999999, true},
+		{"9223372036854775807", 9223372036854775807, true},
+		{"-9223372036854775808", -9223372036854775808, true},
+		{"9223372036854775808", 0, false},
+		{"x", 0, false},
+		{"", 0, false},
+		{"-", 0, false},
+		{"1_0", 0, false},
+		{"0x10", 0, false},
+		{" 1", 0, false},
+		{"1.5", 0, false},
+	}
+	for _, tt := range tests {
+		got := ParseInt64OrNil(tt.in)
+		if (got != nil) != tt.ok || (got != nil && *got != tt.want) {
+			t.Errorf("ParseInt64OrNil(%q) = %v, want %d (ok %v)", tt.in, got, tt.want, tt.ok)
+		}
+	}
+}
+
+func TestParseInt64OrNilRadix(t *testing.T) {
+	tests := []struct {
+		s     string
+		radix int
+		want  int64
+		ok    bool
+	}{
+		{"ff", 16, 255, true},
+		{"-FF", 16, -255, true},
+		{"7fffffffffffffff", 16, 9223372036854775807, true},
+		{"8000000000000000", 16, 0, false},
+		{"zz", 36, 1295, true},
+		{"12", 2, 0, false},
+		{"", 10, 0, false},
+		{"1_0", 10, 0, false},
+	}
+	for _, tt := range tests {
+		got := ParseInt64OrNilRadix(tt.s, tt.radix)
+		if (got != nil) != tt.ok || (got != nil && *got != tt.want) {
+			t.Errorf("ParseInt64OrNilRadix(%q, %d) = %v", tt.s, tt.radix, got)
+		}
+	}
+	for _, radix := range []int{1, 37, 0, -2} {
+		func() {
+			defer func() {
+				if r := recover(); r == nil {
+					t.Errorf("radix %d did not panic", radix)
+				}
+			}()
+			ParseInt64OrNilRadix("1", radix)
+		}()
+	}
+}
+
 func TestParseFloatOrNil(t *testing.T) {
 	half := 0.5
 	tests := []struct {

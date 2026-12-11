@@ -268,6 +268,14 @@ public fun ByteArray.copyOf(newSize: Int): ByteArray
 @GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun ByteArray.copyOfRange(fromIndex: Int, toIndex: Int): ByteArray
 
+/** `a + b`: a new array with the elements of both (P-231, GK-076): one allocation of the joint size, never the memory of `a` or `b`, also when one is empty. */
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+len(\$1)), \$0...), \$1...)")
+public operator fun ByteArray.plus(elements: ByteArray): ByteArray
+
+/** `a + b`: a new array with the elements of `a` and then [element] (P-231). */
+@GoIntrinsic("append(append(make(\$R, 0, len(\$0)+1), \$0...), \$1)")
+public operator fun ByteArray.plus(element: Byte): ByteArray
+
 public inline fun ByteArray.fill(element: Byte, fromIndex: Int = 0, toIndex: Int = size) {
     for (i in fromIndex until toIndex) this[i] = element
 }

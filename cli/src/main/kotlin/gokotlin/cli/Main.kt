@@ -32,6 +32,7 @@ object Gokt {
         val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
         ProjectLayout.announceRoot(layout.root, cwd, env, err)
         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
+        goWorkHint(layout.root, env)?.let { err.println("gokt: $it") }
         val work = layout.root.resolve("build/gokt")
         val gen = layout.root.resolve("gen")
         val transitive = resolveBindTransitive(bindTransitive, layout.config) { env[it] }
@@ -167,6 +168,40 @@ object Gokt {
         return own
     }
 
+    /**
+     * P-239 (GK-093): the warning for a `go.work` that the Go tools use in the project [root] and that does not `use` it, or null. The file is the one Go takes: `GOWORK` of [env]
+     * (`off` is none, an absolute path is that file), else the nearest `go.work` at [root] or above it. Without the `use` line `go build`, `go vet` and gopls in the project
+     * stop with `main module (...) does not contain package ...`; gokt itself builds with `GOWORK=off` and does not need it. The file is not changed.
+     */
+    internal fun goWorkHint(root: Path, env: Map<String, String>): String? {
+        val project = root.toAbsolutePath().normalize()
+        val work = goWorkOf(project, env["GOWORK"]) ?: return null
+        val text = runCatching { java.nio.file.Files.readString(work) }.getOrNull() ?: return null
+        val dir = work.toAbsolutePath().normalize().parent ?: return null
+        if (goWorkUses(text).any { same(dir.resolve(it).normalize(), project) }) return null
+        val rel = dir.relativize(project).toString().replace('\\', '/')
+        val use = when {
+            rel.isEmpty() -> "."
+            rel == ".." || rel.startsWith("../") -> rel
+            else -> "./$rel"
+        }
+        return "warning: $work does not use this project, so go build, go vet and gopls in $project stop with \"main module ... does not contain package\"; " +
+            "add the line `use $use` to it (gokt builds with GOWORK=off and does not need it)"
+    }
+
+    /** The `go.work` that Go uses in [project] for the value [gowork] of `GOWORK`, or null (`off`, a relative path, which Go refuses, or no file). */
+    private fun goWorkOf(project: Path, gowork: String?): Path? {
+        if (gowork == "off") return null
+        if (!gowork.isNullOrEmpty() && gowork != "auto") return Path.of(gowork).takeIf { it.isAbsolute && java.nio.file.Files.isRegularFile(it) }
+        var dir: Path? = project
+        while (dir != null) {
+            val work = dir.resolve("go.work")
+            if (java.nio.file.Files.isRegularFile(work)) return work
+            dir = dir.parent
+        }
+        return null
+    }
+
     /** The directories of the `use` directives of a `go.work` (single lines and blocks, quotes removed), as written. */
     internal fun goWorkUses(text: String): List<String> {
         val out = ArrayList<String>()
@@ -294,13 +329,14 @@ object Gokt {
     }
 
     /**
-     * `go test ./...` in the project, stdio inherited (the output goes to [stdout] when given): [goArgs] are the flags after `--` (`-run`, `-race`, `-v`, ...), `GOWORK=off`. Returns the exit code of `go test`
-     * (P-45); `go` that cannot be started is 127. The Kotlin tests must have been compiled before ([build] with `tests`).
+     * `go test ./...` in the project, stdio inherited (the output goes to [stdout] when given): [goArgs] are the arguments after `--` (`-run`, `-race`, `-v`, ...), `GOWORK=off`. A package
+     * pattern among them (`./gen/a/`) replaces `./...` (P-239, [GoTestArgs]). Returns the exit code of `go test` (P-45); `go` that cannot be started is 127. The Kotlin tests must have been
+     * compiled before ([build] with `tests`).
      */
     fun test(layout: ProjectLayout, goArgs: List<String>, err: PrintStream = System.err, stdout: java.io.OutputStream? = null, tags: List<String>? = null, env: Map<String, String> = System.getenv()): Int {
         fetchModules(layout, err)
         val goTags = try { resolveTags(tags, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
-        val pb = ProcessBuilder(listOf("go", "test") + tagArgs(goTags) + goArgs + listOf("./...")).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
+        val pb = ProcessBuilder(goTestCommand(goTags, goArgs)).directory(layout.root.toFile()).redirectInput(ProcessBuilder.Redirect.INHERIT).redirectError(ProcessBuilder.Redirect.INHERIT)
         if (stdout == null) pb.redirectOutput(ProcessBuilder.Redirect.INHERIT)
         pb.environment()["GOWORK"] = "off"
         pb.environment().putIfAbsent("GOFLAGS", "-mod=mod")
@@ -310,6 +346,9 @@ object Gokt {
             p.waitFor()
         } catch (e: java.io.IOException) { err.println("gokt: cannot run go: ${e.message}. Is Go installed and on PATH?"); 127 }
     }
+
+    /** The command line of `gokt test` (P-239): `go test`, the `-tags` of the build, then [goArgs] with `./...` in front when they name no package ([GoTestArgs.command]). */
+    internal fun goTestCommand(goTags: List<String>, goArgs: List<String>): List<String> = listOf("go", "test") + tagArgs(goTags) + GoTestArgs.command(goArgs)
 
     /**
      * `bind.transitive`, first that is set of: the command-line flag [flag], `GOKT_BIND_TRANSITIVE` (`0` or `1`), `bind.transitive` of `gokt.yaml`, on (P-03, P-19, Q220).

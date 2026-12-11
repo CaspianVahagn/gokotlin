@@ -247,6 +247,37 @@ public inline fun <T> List<T>.drop(n: Int): List<T> {
     return result
 }
 
+/** The last [n] elements as a new list (a copy), all of them when the list is shorter; a negative [n] takes nothing, as `take` (Kotlin throws IllegalArgumentException). P-231. */
+public inline fun <T> List<T>.takeLast(n: Int): List<T> {
+    val start = if (n <= 0) size else if (n < size) size - n else 0
+    val result = mutableListOf<T>()
+    result.ensureCapacity(size - start)
+    for (i in start until size) {
+        result.add(this[i])
+    }
+    return result
+}
+
+/** The list without its last [n] elements, as a new list (a copy); a negative [n] drops nothing, as `drop` (Kotlin throws IllegalArgumentException). P-231. */
+public inline fun <T> List<T>.dropLast(n: Int): List<T> {
+    val end = if (n <= 0) size else if (n < size) size - n else 0
+    val result = mutableListOf<T>()
+    result.ensureCapacity(end)
+    for (i in 0 until end) {
+        result.add(this[i])
+    }
+    return result
+}
+
+/**
+ * The elements from [fromIndex] (inclusive) to [toIndex] (exclusive) over the same memory, as on the JVM (P-231, GK-057): the full slice expression `xs[from:to:to]`,
+ * whose capacity ends at [toIndex], so an `append` to it (a `MutableList` made from it) always copies and never writes into the source. A change of an element of a
+ * `MutableList` source shows in the view while the source is not regrown; a bound outside `0..size` or `from > to` is a Go slice-bounds panic, which is an
+ * `IndexOutOfBoundsException` (Kotlin throws `IllegalArgumentException` for `from > to`). The result is a read-only `List`, also for a `MutableList` receiver.
+ */
+@GoIntrinsic("\$0[\$1:\$2:\$2]")
+public fun <T> List<T>.subList(fromIndex: Int, toIndex: Int): List<T>
+
 /** `xs + element`: a new list; the element is appended after the elements of `xs`. */
 public inline operator fun <T> List<T>.plus(element: T): List<T> {
     val result = mutableListOf<T>()
