@@ -377,7 +377,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-238 | A consumer's first build: `go.mod` / `go.sum` completed for the libraries' Go modules before binding (GK-059, GK-080) | P-179 | major |
 | [x] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
 | [x] | P-240 | Diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, 061, 062, 069, 071, 091) | — | major |
-| [ ] | P-241 | Docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, test-binary child process, caches under `HOME`, limitations; won't-fix GK-054 rest, GK-082, GK-094 | P-231..P-240 | major |
+| [x] | P-241 | Docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, test-binary child process, caches under `HOME`, limitations; won't-fix GK-054 rest, GK-082, GK-094 | P-231..P-240 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
