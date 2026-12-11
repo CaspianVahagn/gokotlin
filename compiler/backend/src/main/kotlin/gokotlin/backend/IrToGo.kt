@@ -32,6 +32,7 @@ import gokotlin.backend.codegen.Operand
 import gokotlin.backend.codegen.Operators
 import gokotlin.backend.codegen.Templates
 import gokotlin.backend.codegen.StdlibMembers
+import gokotlin.backend.codegen.LocalClassUses
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -70,6 +71,7 @@ import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.expressions.impl.IrTypeOperatorCallImpl
 import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.util.fileOrNull
@@ -119,8 +121,21 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // P-163 (ADR-0047): the warning names who kept the name and how to choose another one
             val what = r.what.ifEmpty { "`${(r.decl as? IrDeclarationWithName)?.name}`" }
             val taken = if (r.holder != null) "`${r.wanted}` is taken by ${r.holder} (on a clash a type keeps its name, then a property, then a function)" else "`${r.wanted}` is taken by another declaration"
-            diagnostics.report(GoktDiagnostic(entry.name, line, col, "$what is `${r.actual}` in Go: $taken; choose its Go name with @GoName(\"...\")", warning = true))
+            // P-240 (GK-060): a private function has an unexported (lower case) Go name, which no exported name takes
+            val orPrivate = if (couldBePrivate(r)) " or make it private" else ""
+            diagnostics.report(GoktDiagnostic(entry.name, line, col, "$what is `${r.actual}` in Go: $taken; choose its Go name with @GoName(\"...\")$orPrivate", warning = true))
         }
+    }
+
+    /** True when the renamed [r] is a function of the source that is not private (a top-level function or a final member, not an accessor or an override) and wanted an exported name. */
+    private fun couldBePrivate(r: GoNaming.Rename): Boolean {
+        val f = r.decl as? IrSimpleFunction ?: return false
+        if (f.correspondingPropertySymbol != null || f.overriddenSymbols.isNotEmpty() || f.origin != IrDeclarationOrigin.DEFINED) return false
+        if (f.visibility == DescriptorVisibilities.PRIVATE) return false
+        // a member: a final one of a class (an open, abstract or interface member is there to be overridden)
+        val owner = f.parent
+        if (owner !is IrFile && (owner !is IrClass || owner.kind == ClassKind.INTERFACE || f.modality != Modality.FINAL)) return false
+        return r.wanted.firstOrNull()?.isUpperCase() == true
     }
 
     /** True for a test file: one of [testFiles] or one with a generated `TestX` function. */
@@ -204,6 +219,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
     }
 
     private inner class FileGen(private val file: IrFile, private val userFiles: Set<IrFile>, private val names: GoNaming, private val referencedInline: Set<IrSymbol>, private val lists: MutableLists, erased: Set<IrClass>, keys: Set<IrClass>) : ClassHost {
+        /** P-240 (GK-069): the local classes of this file reported as unsupported, and the diagnostics of uses of a local class reported before the class itself. */
+        private val reportedLocalClasses = HashSet<LocalClassUses.Key>()
+        private val localClassUses = HashMap<LocalClassUses.Key, MutableList<GoktDiagnostic>>() // lookups only
         private val imports = ImportRegistry(names.packageLevelNames)
         private val classes = ClassCodegen(this, names).also { it.erasedClasses = erased; it.keyClasses = keys }
         private val goCalls = GoCalls(this)
@@ -288,7 +306,19 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         override fun problem(e: IrElement, what: String) {
             val p = pos(e)
-            diagnostics.report(GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what))
+            val d = GoktDiagnostic(file.fileEntry.name, p?.line ?: 0, p?.col ?: 0, what)
+            // P-240 (GK-069): a use of a local class that is reported already is no problem of its own
+            val locals = LocalClassUses.mentioned(e)
+            if (locals.any { it in reportedLocalClasses }) { diagnostics.suppress(); return }
+            diagnostics.report(d)
+            for (k in locals) localClassUses.getOrPut(k) { ArrayList() } += d
+        }
+
+        /** A local class (S3-17) is reported at its declaration; the uses reported before it are its consequences and taken back, later ones are not reported ([problem]). */
+        private fun localClass(c: IrClass) {
+            unsupported(c, "local class ${c.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
+            val k = LocalClassUses.key(c)
+            if (reportedLocalClasses.add(k)) localClassUses.remove(k)?.forEach { diagnostics.withdraw(it) }
         }
 
         /** A name safe to put in the Go AST. [GoNaming] already escaped everything it knows; what is left (compiler-made special names) is reported. */
@@ -815,7 +845,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * diagnostic would be silently wrong Go (the bug behind `println(f())` with an omitted default argument).
          */
         override fun statement(e: IrElement, out: MutableList<GoStmt>) {
-            val reported = diagnostics.all.size
+            val reported = diagnostics.reports
             val emitted = out.size
             val outer = dropped
             dropped = false
@@ -824,7 +854,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             presized(out)
             val left = dropped
             dropped = outer
-            if (!produced && diagnostics.all.size == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
+            if (!produced && diagnostics.reports == reported && !isNoOp(e) && !left) unsupported(e, "${describe(e)} (no Go translation)")
         }
 
         /**
@@ -896,7 +926,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 // `Broken()` as a statement (P-130, Q217): the constructor may run code, `_ = NewBroken()` (the Go call, kept for its effect)
                 is IrConstructorCall -> expr(e)?.let { v -> discarded(v, pos(e))?.let { out += it } }
                 is IrConst, is IrGetValue -> { /* a value without effect: nothing to emit */ }
-                is IrClass -> unsupported(e, "local class ${e.name.asString()} (a class declared in a function; only anonymous objects are lifted, S3-17)")
+                is IrClass -> localClass(e)
                 else -> unsupported(e, describe(e))
             }
         }
@@ -1022,7 +1052,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // P-160: the non-null check of a Go result that nobody reads (`open(path)` as a statement) has nothing to protect: the call alone
             if (e is Call && e.args.size == 2 && (e.fn as? Selector)?.let { it.sel == "NonNil" && (it.x as? Ident)?.name == imports.use(Templates.RT) } == true) return discarded(e.args[0], p)
             val isCall = e is Call && (e.fn as? Ident)?.name !in VALUE_BUILTINS && e.fn !is TypeExpr
-            if (isCall || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
+            // P-240: `go vet` (unusedresult) rejects a `String()` / `Error()` method call whose result is not used: `_ = b.String()`
+            val stringMethod = e is Call && e.args.isEmpty() && (e.fn as? Selector)?.sel.let { it == "String" || it == "Error" }
+            if ((isCall && !stringMethod) || (e is Unary && e.op == "<-")) return ExprStmt(e, p)
             if (pure(e)) { dropped = true; return null }
             return Assign(listOf(Ident("_", p)), "=", listOf(e), p)
         }
@@ -1776,9 +1808,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /** Null only after a diagnostic: an expression that cannot be generated is reported here at the latest, never dropped. */
         override fun expr(e: IrExpression): GoExpr? {
-            val reported = diagnostics.all.size
+            val reported = diagnostics.reports
             val g = expr0(e)
-            if (g == null && diagnostics.all.size == reported) unsupported(e, "${describe(e)} (no Go translation)")
+            if (g == null && diagnostics.reports == reported) unsupported(e, "${describe(e)} (no Go translation)")
             // the read of a `T?` variable as a `T` (the else branch of an elvis, after a null check): the value of the `Opt` (Q112)
             if (g != null && e is IrGetValue && TypeMapper.isOpt(e.symbol.owner.type) && !TypeMapper.isOpt(e.type)) return Call(Selector(g, "Value", g.pos), pos = g.pos)
             return g
@@ -2606,9 +2638,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             var statements: List<org.jetbrains.kotlin.ir.IrStatement> = body.statements
             // the implicit `return Unit` that ends a lambda
             (statements.lastOrNull() as? IrReturn)?.takeIf { it.returnTargetSymbol == f.symbol && it.value.isUnitValue() }?.let { statements = statements.dropLast(1) }
-            val reported = diagnostics.all.size
+            val reported = diagnostics.reports
             for (s in statements) statement(s, out)
-            return if (diagnostics.all.size == reported) out else null
+            return if (diagnostics.reports == reported) out else null
         }
 
         /** The read of a property of a class of the program that has a backing field and a default getter: Go's `p.field`. */
@@ -2673,6 +2705,14 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             }
             // a function, method or field of a Go binding stub (S5-07)
             if (goCalls.handles(callee)) return goCalls.call(c, callee)
+            // P-240 (GK-091): `x.toString()` of a Go type is its `String() string` method (`fmt.Stringer`), with a value or a pointer receiver
+            goToString(callee)?.let { type ->
+                val m = goCalls.stringMethod(type) ?: run {
+                    unsupported(c, "call to ${type.kotlinFqName}.toString has no Go mapping: the Go type ${GoStub.of(type)?.let { "${it.pkgName.ifEmpty { ImportRegistry.defaultName(it.pkg) }}.${it.name}" } ?: type.name} has no String() method; format it with go.fmt.sprint(x) (Go's default format)")
+                    return null
+                }
+                return goCalls.stringCall(c, m)
+            }
             classes.isInitializedCall(c)?.let { return it }
             classes.companionMemberCall(c)?.let { return it }
             // a member that a user class inherits from a stdlib exception (`e.message`) is the stdlib's own intrinsic
@@ -2782,7 +2822,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val spec3 = if (spec2.equalsTarget != null && !goEqualElement(args0.firstOrNull()?.type)) spec2.forEquals() else spec2
             // `runBlocking { println() }`: the block has no Go result, so the non-generic Go function is called (P-27)
             val spec = if (spec3.unitTarget != null && (at as? IrMemberAccessExpression<*>)?.typeArguments?.firstOrNull()?.let { TypeMapper.isNoResult(it) } == true) spec3.forUnit() else spec3
-            val reported = diagnostics.all.size
+            val reported = diagnostics.reports
             // a `Set` / `Map` of data class keys stores key structs (P-18, ADR-0024): the operations that know them convert the key, any other is reported
             val keyed = hashedType == null && (args0.mapNotNull { it?.type } + listOfNotNull((at as? IrExpression)?.type)).any { keyedCollection(it) != null }
             if (keyed && callee.name.asString() !in MapKeys.KNOWN_OPERATIONS) {
@@ -2818,7 +2858,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             } catch (e: IntrinsicException) {
                 unsupported(at, "@GoIntrinsic of ${callee.name}: ${e.message}"); null
             } catch (_: Reported) {
-                if (diagnostics.all.size == reported) unsupported(at, "argument of ${callee.name}")
+                if (diagnostics.reports == reported) unsupported(at, "argument of ${callee.name}")
                 null
             }
         }
@@ -4413,6 +4453,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         /** `rt.Compare(a, b)`: Go has no constraint for `Comparable<T>` that admits both `int` and a class with a CompareTo method (ADR-0003). */
         private fun compareCall(c: IrCall): GoExpr? =
             Call(Selector(Ident(imports.use(Templates.RT)), "Compare"), listOf(expr(c.arguments[0] ?: return null) ?: return null, expr(c.arguments[1] ?: return null) ?: return null), pos = pos(c))
+
+        /** P-240 (GK-091): the Go stub class of [callee] when it is the `toString()` that a Go type inherits from `Any` (a fake override in the stub class), else null. */
+        private fun goToString(callee: IrSimpleFunction): IrClass? {
+            if (callee.name.asString() != "toString" || callee.parameters.any { it.kind != IrParameterKind.DispatchReceiver }) return null
+            val owner = callee.parent as? IrClass ?: return null
+            return owner.takeIf { GoStub.isStubClass(it) && StdlibMembers.overridesAny(callee) }
+        }
 
         /** `x.toString()`, `x.equals(y)`, `x.hashCode()` of a value typed `Any` (S3-12, S3-20): the run-time functions of rt. */
         private fun anyCall(c: IrCall, callee: IrSimpleFunction, p: SourcePos?): GoExpr? {

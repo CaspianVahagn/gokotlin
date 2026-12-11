@@ -1,0 +1,1 @@
+second.kt:1:1: error: Go packages share one namespace: private class Row in private_class_clash_unsupported.kt and private class Row in second.kt are one name in the package; rename one of them

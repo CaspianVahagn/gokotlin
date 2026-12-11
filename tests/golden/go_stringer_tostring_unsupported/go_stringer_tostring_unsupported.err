@@ -1,0 +1,1 @@
+go_stringer_tostring_unsupported.kt:5:29: error: unsupported: call to go.bytes.Reader.toString has no Go mapping: the Go type bytes.Reader has no String() method; format it with go.fmt.sprint(x) (Go's default format)

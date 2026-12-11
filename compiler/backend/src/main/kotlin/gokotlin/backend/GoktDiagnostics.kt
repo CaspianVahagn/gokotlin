@@ -17,7 +17,25 @@ class GoktDiagnostics {
     val all: List<GoktDiagnostic> get() = items
     val hasErrors: Boolean get() = items.any { !it.warning }
 
+    /**
+     * How many problems were found so far, also those that are not shown ([suppress], [withdraw]): codegen compares it before and after a construct to tell a construct
+     * that failed with a diagnostic from one that failed silently. Never decreases.
+     */
+    var reports: Int = 0
+        private set
+
     fun report(d: GoktDiagnostic) {
         items += d
+        reports++
+    }
+
+    /** A problem that is not shown because a reported one is its cause (P-240: a use of a reported local class); it counts as reported. */
+    fun suppress() {
+        reports++
+    }
+
+    /** Takes back [d] (this very report, not an equal one) when a later report turned out to be its cause (P-240: the uses of a local class); it still counts in [reports]. */
+    fun withdraw(d: GoktDiagnostic) {
+        items.removeIf { it === d }
     }
 }

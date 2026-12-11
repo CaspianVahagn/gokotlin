@@ -39,6 +39,7 @@ import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind
 import org.jetbrains.kotlin.ir.backend.js.lower.serialization.ir.JsManglerIr
 import org.jetbrains.kotlin.ir.types.IrTypeSystemContextImpl
 import org.jetbrains.kotlin.js.config.wasmCompilation
+import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.storage.LockBasedStorageManager
 import java.nio.file.Path
@@ -89,8 +90,9 @@ internal object Pipeline {
         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
         val files: List<KtSourceFile> = (if (options.includeStdlib) StdlibSources.files() else emptyList()) + stubFiles + userSources
         var firFiles: List<FirFile> = emptyList() // the resolved user files, once there are any (P-193: dropping the cascade of a failed destructuring)
+        var clashes: List<PrivateClassClash.Clash> = emptyList() // P-240: classes of one name in several files, one of them private
         fun fail(extra: List<Diagnostic> = emptyList()): FrontendResult.Failure =
-            FrontendResult.Failure(collect(diagnostics, options, firFiles) + extra)
+            FrontendResult.Failure(collect(diagnostics, options, firFiles, clashes.mapTo(HashSet()) { it.classId }) + extra)
         try {
             if (options.includeStdlib) StdlibSources.intrinsicConstEvaluationUses(files.filterIsInstance<TextSourceFile>()).let { if (it.isNotEmpty()) return fail(it) }
             check(environmentReady)
@@ -116,6 +118,9 @@ internal object Pipeline {
             val outputs = sessions.map { buildResolveAndCheckFirViaLightTree(it.session, it.files, diagnostics, null) }
             val userPathSet = userSources.mapTo(HashSet()) { it.path }
             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
+            // P-240 (GK-062): reported instead of what the frontend makes of the clash, also when it reports nothing (one Go name for two types)
+            clashes = runCatching { PrivateClassClash.find(firFiles) }.getOrDefault(emptyList())
+            if (clashes.isNotEmpty()) return FrontendResult.Failure(fail(clashes.flatMap { clashDiagnostics(it, options) }).diagnostics.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col })))
             if (hasErrors(diagnostics)) return fail()
 
             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
@@ -170,12 +175,13 @@ internal object Pipeline {
      * The diagnostics without the Wasm noise and without the consequences of a failed destructuring in one of the user's [firFiles] ([DestructuringCascade]), with the
      * import messages and hints of [ImportDiagnostics] (P-199).
      */
-    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>): List<Diagnostic> {
+    private fun collect(diagnostics: DiagnosticsCollectorImpl, options: FrontendOptions, firFiles: List<FirFile>, clashIds: Set<ClassId> = emptySet()): List<Diagnostic> {
         val root = options.root?.toAbsolutePath()?.normalize()
         val result = ArrayList<Diagnostic>()
         for ((file, all) in diagnostics.diagnosticsByFile) {
-            val kept = all.filterNot(::isPlatformNoise)
             val fir = file?.path?.let { p -> firFiles.firstOrNull { it.sourceFile?.path == p } }
+            // P-240 (GK-062): what the frontend makes of a clash of private classes is reported as the clash
+            val kept = all.filterNot(::isPlatformNoise).let { k -> if (clashIds.isEmpty() || fir == null) k else PrivateClassClash.consequences(fir, k, clashIds).let { dropped -> k.filterNot { it in dropped } } }
             val list = if (fir == null) kept else DestructuringCascade.consequences(fir, kept).let { dropped -> kept.filterNot { it in dropped } }
             // the import messages and hints (P-199) concern the user's files and the binding stubs, not the stdlib
             val rewritten = if (file?.path?.startsWith(StdlibSources.PREFIX) == true) list.map { it to null } else ImportDiagnostics.rewrite(fir, list)
@@ -187,6 +193,21 @@ internal object Pipeline {
             }
         }
         return result.sortedWith(compareBy({ it.file ?: "" }, { it.line }, { it.col }))
+    }
+
+    /** P-240 (GK-062): the clash [c] at each of its declarations after the first, naming the first one's file. */
+    private fun clashDiagnostics(c: PrivateClassClash.Clash, options: FrontendOptions): List<Diagnostic> {
+        val root = options.root?.toAbsolutePath()?.normalize()
+        val (firstFile, first) = c.declarations.first()
+        val firstPath = displayPath(firstFile.sourceFile?.path ?: "", root)
+        return c.declarations.drop(1).filter { it.first !== firstFile }.map { (file, d) ->
+            val text = runCatching { file.sourceFile!!.getContentsAsStream().use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("")
+            val (line, col) = lineCol(text, d.source?.startOffset ?: 0)
+            val path = displayPath(file.sourceFile?.path ?: "", root)
+            Diagnostic(Severity.ERROR, path, line, col,
+                "Go packages share one namespace: ${PrivateClassClash.describe(first)} in $firstPath and ${PrivateClassClash.describe(d)} in $path are one name in the package; rename one of them",
+                "PRIVATE_CLASS_CLASH")
+        }
     }
 
     private fun constDiagnostic(p: ConstProblem, options: FrontendOptions, code: String = "INT_CONST_64BIT"): Diagnostic {

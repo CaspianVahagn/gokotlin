@@ -9,6 +9,23 @@ import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters2
 import org.jetbrains.kotlin.diagnostics.KtDiagnosticWithParameters3
 import org.jetbrains.kotlin.diagnostics.Severity as KSeverity
 import org.jetbrains.kotlin.fir.FirElement
+import org.jetbrains.kotlin.fir.FirSession
+import org.jetbrains.kotlin.fir.declarations.DirectDeclarationsAccess
+import org.jetbrains.kotlin.fir.declarations.FirDeclaration
+import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
+import org.jetbrains.kotlin.fir.declarations.FirProperty
+import org.jetbrains.kotlin.fir.declarations.FirRegularClass
+import org.jetbrains.kotlin.fir.declarations.getStringArgument
+import org.jetbrains.kotlin.fir.declarations.toAnnotationClassIdSafe
+import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
+import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference
+import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
+import org.jetbrains.kotlin.fir.symbols.SymbolInternals
+import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol
+import org.jetbrains.kotlin.fir.types.coneType
+import org.jetbrains.kotlin.name.CallableId
+import org.jetbrains.kotlin.name.ClassId
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors
 import org.jetbrains.kotlin.fir.analysis.getSourceForImportSegment
 import org.jetbrains.kotlin.fir.declarations.FirFile
@@ -47,11 +64,17 @@ import java.util.IdentityHashMap
  *   (with an alias: the import that works).
  * - P-187: `Unresolved reference 'withCancel' on receiver of type 'Context'.` gets the import of the library package that declares `withCancel` as an extension of
  *   `Context` ([LibraryNames.extensionPackagesOf]).
+ * - P-240 (GK-061): `Unresolved reference 'FileHeader' on receiver of type 'File'.` of a bound Go type (a class of a `go.*` package) whose member has that Go name
+ *   (`@GoName(name = "FileHeader")`, the class or one of its supertypes) names the Kotlin member: `(the embedded Go field FileHeader is 'fileHeader')`.
+ * - P-240 (GK-071): an unresolved `onTimeout` in the block of `select` (or on a `SelectScope`) names the Go timeout case `onAfter(d) { }`.
  *
  * Fail-safe: an unexpected tree or an exception while reading it leaves the diagnostics that need the tree as Kotlin reports them.
  */
 internal object ImportDiagnostics {
     private const val GO = "go"
+    private val GO_NAME = ClassId.topLevel(FqName("gokotlin.GoName"))
+    private val SELECT = CallableId(FqName("kotlin"), Name.identifier("select"))
+    private val SELECT_SCOPE = ClassId.topLevel(FqName("kotlin.SelectScope"))
 
     private const val UNBOUND = "is not bound: no package of the standard library or of a module in go.mod is a prefix of this name (a misspelled package, or a module that go.mod does not require)"
 
@@ -73,7 +96,8 @@ internal object ImportDiagnostics {
                 }
             }
         }
-        return diagnostics.filter { it !in dropped }.map { d -> d to (messages[d] ?: hint(d, tree)?.let { "${d.renderMessage()} ($it)" }) }
+        val session = file?.let { f -> runCatching { f.moduleData.session }.getOrNull() }
+        return diagnostics.filter { it !in dropped }.map { d -> d to (messages[d] ?: hint(d, tree, session)?.let { "${d.renderMessage()} ($it)" }) }
     }
 
     /** A Go name whose `go` failed: [name] as the source spells it (backticks only where Kotlin needs them), [links] the source ranges of its names. */
@@ -88,6 +112,9 @@ internal object ImportDiagnostics {
 
         /** The source ranges of the names that start an unresolved access without explicit receiver or a user type (`sha256.new()`, `sha256.Digest`), by name. */
         val leading = HashMap<String, HashSet<Pair<Int, Int>>>()
+
+        /** P-240 (GK-071): the source ranges of the calls of `kotlin.select` (with their block). */
+        val selects = ArrayList<Pair<Int, Int>>()
 
         init {
             for (i in imports) {
@@ -112,6 +139,9 @@ internal object ImportDiagnostics {
             }
 
             private fun access(e: FirQualifiedAccessExpression) {
+                if (e is FirFunctionCall && ((e.calleeReference as? FirResolvedNamedReference)?.resolvedSymbol as? FirCallableSymbol<*>)?.callableId == SELECT) {
+                    rangeOf(e.source)?.let { selects += it }
+                }
                 if (e.explicitReceiver == null && e.calleeReference.isError()) {
                     val name = (e.calleeReference as? FirNamedReference)?.name?.asString()
                     val at = rangeOf(e.calleeReference.source)
@@ -169,8 +199,8 @@ internal object ImportDiagnostics {
         return render(segments) to (import.aliasName ?: fq.shortName()).asString()
     }
 
-    /** The import hint of an unresolved reference or import (P-148, P-162, P-180, P-187), without parentheses, or null. */
-    private fun hint(d: KtDiagnostic, tree: Tree?): String? {
+    /** The hint of an unresolved reference or import (P-148, P-162, P-180, P-187, P-240), without parentheses, or null. */
+    private fun hint(d: KtDiagnostic, tree: Tree?, session: FirSession?): String? {
         if (d.severity != KSeverity.ERROR) return null
         val params = parameters(d)
         val name = params.firstOrNull() as? String ?: return null
@@ -180,15 +210,64 @@ internal object ImportDiagnostics {
                 // the message names the receiver only when its type has no error (`FirDiagnosticRenderers.FOR_OPTIONAL_RECEIVER`)
                 val receiver = (params.getOrNull(2) as? ConeKotlinType)?.takeIf { !it.hasError() }
                 if (receiver != null) {
-                    val cls = (receiver as? ConeClassLikeType)?.lookupTag?.classId?.shortClassName?.asString() ?: return null
+                    val classId = (receiver as? ConeClassLikeType)?.lookupTag?.classId ?: return null
+                    val cls = classId.shortClassName.asString()
                     imports(LibraryNames.extensionPackagesOf(name, cls), name)
+                        ?: session?.let { s -> runCatching { goMember(s, classId, name) }.getOrNull() }
+                        ?: if (classId == SELECT_SCOPE) selectCase(name) else null
                 } else {
-                    libraryImport(name)
+                    libraryImport(name) ?: if (tree != null && insideSelect(d, tree)) selectCase(name) else null
                 }
             }
             FirErrors.UNRESOLVED_IMPORT -> (tree?.let { defaultImported(d, name, it) }) ?: libraryImport(name)
             else -> null
         }
+    }
+
+    /**
+     * P-240 (GK-061): the hint for the Go name [name] used on the bound Go type [classId] (a class of a `go.*` package): the member of the class, or of one of its
+     * supertypes, whose `@GoName(name = ...)` is [name], by its Kotlin name. A field through which other members are promoted (`via`) is the embedded one.
+     */
+    @OptIn(DirectDeclarationsAccess::class, SymbolInternals::class)
+    private fun goMember(session: FirSession, classId: ClassId, name: String): String? {
+        if (classId.packageFqName.pathSegments().firstOrNull()?.asString() != GO) return null
+        val seen = HashSet<ClassId>()
+        val queue = ArrayDeque(listOf(classId))
+        while (queue.isNotEmpty()) {
+            val id = queue.removeFirst()
+            if (!seen.add(id) || id.packageFqName.pathSegments().firstOrNull()?.asString() != GO) continue
+            val cls = session.symbolProvider.getClassLikeSymbolByClassId(id)?.fir as? FirRegularClass ?: continue
+            for (member in cls.declarations) {
+                if (goName(member, session, "name") != name) continue
+                return when (member) {
+                    is FirProperty -> {
+                        val embedded = cls.declarations.any { goName(it, session, "via") == name }
+                        "the ${if (embedded) "embedded " else ""}Go field $name is '${member.name.render()}'"
+                    }
+                    is FirNamedFunction -> "the Go method $name is '${member.name.render()}()'"
+                    else -> null
+                }
+            }
+            for (t in cls.superTypeRefs) (t.coneType as? ConeClassLikeType)?.lookupTag?.classId?.let(queue::add)
+        }
+        return null
+    }
+
+    /** The argument [argument] of the `@gokotlin.GoName` of [d] (a member of a binding stub), or null. */
+    private fun goName(d: FirDeclaration, session: FirSession, argument: String): String? =
+        d.annotations.firstOrNull { it.toAnnotationClassIdSafe(session) == GO_NAME }?.getStringArgument(Name.identifier(argument))?.takeIf { it.isNotEmpty() }
+
+    /** P-240 (GK-071): the Go `select` has no `onTimeout` (the kotlinx name): its timeout is the case `onAfter(d) { }` of `case <-time.After(d)`. */
+    private fun selectCase(name: String): String? {
+        if (name != "onTimeout") return null
+        val import = imports(LibraryNames.extensionPackagesOf("onAfter", SELECT_SCOPE.shortClassName.asString()), "onAfter")
+        return "use onAfter(d) { }, the Go time.After case" + (import?.let { ": $it" } ?: "")
+    }
+
+    /** True when [d] is reported inside a call of `kotlin.select`. */
+    private fun insideSelect(d: KtDiagnostic, tree: Tree): Boolean {
+        val (start, end) = rangeOf(d)
+        return tree.selects.any { (s, e) -> s <= start && end <= e }
     }
 
     private fun libraryImport(name: String): String? = imports(LibraryNames.packagesOf(name).ifEmpty { LibraryNames.goPackagesOf(name) }, name)

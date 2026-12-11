@@ -1,0 +1,4 @@
+go_name_hints_unsupported.kt:6:15: error: Unresolved reference 'FileHeader' on receiver of type 'File'. (the embedded Go field FileHeader is 'fileHeader')
+go_name_hints_unsupported.kt:7:15: error: Unresolved reference 'Machine' on receiver of type 'File'. (the Go field Machine is 'machine')
+go_name_hints_unsupported.kt:8:14: error: Unresolved reference 'String' on receiver of type 'Buffer'. (the Go method String is 'string()')
+go_name_hints_unsupported.kt:15:9: error: Unresolved reference 'onTimeout'. (use onAfter(d) { }, the Go time.After case: import gokotlin.concurrent.onAfter)

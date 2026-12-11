@@ -1,0 +1,1 @@
+local_class_unsupported.kt:7:5: error: unsupported: local class Denied (a class declared in a function; only anonymous objects are lifted, S3-17)

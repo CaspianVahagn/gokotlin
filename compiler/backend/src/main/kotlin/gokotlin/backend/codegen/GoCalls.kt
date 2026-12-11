@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConstKind
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
@@ -79,6 +80,33 @@ class GoCalls(private val host: ClassHost) {
         val args = arguments(c, callee, stub) ?: return null
         val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
         return results(c, callee, stub, goCall)
+    }
+
+    /**
+     * P-240 (GK-091): the method `String() string` of the Go type [c] (a stub class: struct, named non-struct type or interface), declared by the stub or inherited from a
+     * stub interface (a promoted method is declared, with its `via`); null when the Go type has none. Only the plain Go form counts: no parameter, one `string` result, no `error`.
+     */
+    private val STRINGER_RECEIVERS = setOf("value", "pointer", "interface")
+
+    fun stringMethod(c: IrClass): IrSimpleFunction? {
+        for (member in c.declarations) {
+            val f = (member as? IrSimpleFunction)?.let { if (it.isFakeOverride) it.resolveFakeOverride() else it } ?: continue
+            if (f.correspondingPropertySymbol != null || f.typeParameters.isNotEmpty()) continue
+            if (f.parameters.any { it.kind != IrParameterKind.DispatchReceiver }) continue
+            val stub = GoStub.of(f) ?: continue
+            if (stub.name != "String" || stub.recv !in STRINGER_RECEIVERS || stub.error || stub.asResult || stub.results != 1 || stub.returns.any { it.isNotEmpty() }) continue
+            if (f.returnType.isMarkedNullable() || f.returnType.classFqName?.asString() != "kotlin.String") continue
+            return f
+        }
+        return null
+    }
+
+    /** P-240 (GK-091): `x.toString()` of a Go type with [stringMethod] [m] is `x.String()`, the receiver read as any call of [m] reads it ([call]). */
+    fun stringCall(c: IrCall, m: IrSimpleFunction): GoExpr? {
+        val receiver = c.arguments.getOrNull(0) ?: run { host.unsupported(c, "call of toString without a receiver"); return null }
+        val call = org.jetbrains.kotlin.ir.expressions.impl.IrCallImpl(c.startOffset, c.endOffset, m.returnType, m.symbol, 0, c.origin, null)
+        call.arguments[0] = receiver
+        return call(call, m)
     }
 
     /**

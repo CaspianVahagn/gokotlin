@@ -198,4 +198,126 @@ class ImportDiagnosticsTest {
             got,
         )
     }
+
+    /** A binding stub as the binder writes one (an `external` class with `@GoName` on its members), analysed as a stub. */
+    private val elfStub = """
+        @file:Suppress("WRONG_MODIFIER_TARGET", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "ABSTRACT_MEMBER_NOT_IMPLEMENTED", "REDECLARATION", "NOTHING_TO_INLINE")
+        package go.debug.elf
+
+        @gokotlin.GoName(name = "Closer", pkg = "io")
+        public external interface Closer {
+            @gokotlin.GoName(name = "Close", recv = "interface", error = true)
+            public fun close(): Unit
+        }
+
+        @gokotlin.GoName(name = "FileHeader", pkg = "debug/elf")
+        public external class FileHeader {
+            @gokotlin.GoName(recv = "zero")
+            public constructor()
+
+            @gokotlin.GoName(name = "Entry", returns = "uint64")
+            public var entry: ULong
+        }
+
+        @gokotlin.GoName(name = "File", pkg = "debug/elf")
+        public external class File : Closer {
+            @gokotlin.GoName(recv = "zero")
+            public constructor()
+
+            @gokotlin.GoName(name = "FileHeader", returns = "val")
+            public var fileHeader: FileHeader
+
+            @gokotlin.GoName(name = "Progs")
+            public var progs: MutableList<Int>
+
+            @gokotlin.GoName(name = "Entry", via = "FileHeader", returns = "uint64")
+            public var entry: ULong
+
+            @gokotlin.GoName(name = "Class", via = "FileHeader")
+            public var `class`: Int
+
+            @gokotlin.GoName(name = "Section", recv = "pointer", results = 1)
+            public fun section(name: String): Int?
+
+            @gokotlin.GoName(name = "Close", recv = "pointer", error = true)
+            public override fun close(): Unit
+        }
+    """.trimIndent() + "\n"
+
+    @Test
+    fun `a Go name on a bound Go type names the Kotlin member (P-240, GK-061)`() {
+        val stub = dir.resolve("elf.kt").also { it.writeText(elfStub) }
+        val main = dir.resolve("a.kt").also {
+            it.writeText(
+                """
+                import go.debug.elf.File
+                import go.debug.elf.FileHeader
+
+                class Mine(val n: Int)
+
+                fun check(f: File, h: FileHeader, m: Mine) {
+                    println(f.FileHeader)
+                    println(f.Progs.size)
+                    println(f.Section("x"))
+                    println(f.Close())
+                    println(f.Class)
+                    println(h.Entry)
+                    println(f.NoSuch)
+                    println(f.fileheader)
+                    println(m.N)
+                }
+                """.trimIndent() + "\n",
+            )
+        }
+        val got = FrontendBridge.analyze(listOf(main), FrontendOptions(root = dir, stubSources = listOf(stub))).diagnostics
+            .filter { it.file == "a.kt" && it.severity == Severity.ERROR }
+            .map { "${it.line}:${it.col} ${it.message}" }
+        assertEquals(
+            listOf(
+                "7:15 Unresolved reference 'FileHeader' on receiver of type 'File'. (the embedded Go field FileHeader is 'fileHeader')",
+                "8:15 Unresolved reference 'Progs' on receiver of type 'File'. (the Go field Progs is 'progs')",
+                "9:15 Unresolved reference 'Section' on receiver of type 'File'. (the Go method Section is 'section()')",
+                // a member of a Go interface the class implements
+                "10:15 Unresolved reference 'Close' on receiver of type 'File'. (the Go method Close is 'close()')",
+                "11:15 Unresolved reference 'Class' on receiver of type 'File'. (the Go field Class is '`class`')",
+                "12:15 Unresolved reference 'Entry' on receiver of type 'FileHeader'. (the Go field Entry is 'entry')",
+                // no member of that Go name, a misspelled Kotlin name, a class of the program: no hint
+                "13:15 Unresolved reference 'NoSuch' on receiver of type 'File'.",
+                "14:15 Unresolved reference 'fileheader' on receiver of type 'File'.",
+                "15:15 Unresolved reference 'N' on receiver of type 'Mine'.",
+            ),
+            got,
+        )
+    }
+
+    @Test
+    fun `onTimeout in a select names onAfter (P-240, GK-071)`() {
+        val got = errors(
+            """
+            fun main() {
+                val ch = Chan<Int>(1)
+                select {
+                    onReceive(ch) { v -> println(v) }
+                    onTimeout(1000) { println("late") }
+                }
+                select {
+                    onReceive(ch) { v -> onTimeout(5) { } }
+                    this.onTimeout(2) { }
+                }
+                onTimeout(3) { }
+            }
+            """,
+        )
+        val hint = "(use onAfter(d) { }, the Go time.After case: import gokotlin.concurrent.onAfter)"
+        assertEquals(
+            listOf(
+                "5:9 Unresolved reference 'onTimeout'. $hint",
+                "8:30 Unresolved reference 'onTimeout'. $hint",
+                "9:14 Unresolved reference 'onTimeout' on receiver of type 'SelectScope'. $hint",
+                // outside of a select: no hint
+                "11:5 Unresolved reference 'onTimeout'.",
+            ),
+            got,
+        )
+    }
 }

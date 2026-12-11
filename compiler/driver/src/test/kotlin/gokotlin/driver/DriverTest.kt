@@ -52,11 +52,80 @@ class DriverTest {
         assertEquals(0, r.exitCode, r.diagnostics.toString())
         val rule = "(on a clash a type keeps its name, then a property, then a function); choose its Go name with @GoName(\"...\")"
         assertEquals(listOf(
-            "src/c.kt:1:1: warning: function `pipeline` is `Pipeline_2` in Go: `Pipeline` is taken by class `Pipeline` $rule",
-            "src/c.kt:5:1: warning: function `config` is `Config_2` in Go: `Config` is taken by property `config` $rule",
+            "src/c.kt:1:1: warning: function `pipeline` is `Pipeline_2` in Go: `Pipeline` is taken by class `Pipeline` $rule or make it private",
+            "src/c.kt:5:1: warning: function `config` is `Config_2` in Go: `Config` is taken by property `config` $rule or make it private",
         ), r.diagnostics.filter { "warning" in it }, r.diagnostics.toString())
         val go = Files.readString(out.resolve("c.go"))
         assertTrue("type Pipeline struct" in go && "func Pipeline_2(n int) *Pipeline" in go && "var Config = 1" in go && "func MakeSink() *Sink" in go && "type Sink struct" in go, go)
+    }
+
+    @Test
+    fun `the rename warning of a public function adds that a private one keeps its lower case Go name (P-240, GK-060)`(@TempDir dir: Path) {
+        val (r, out) = compileText(dir, "m.kt", """
+            class UserDto(val n: Int)
+            fun userDto(n: Int) = UserDto(n)
+            private class Row(val n: Int)
+            private fun row(n: Int) = Row(n)
+            class Settings(val settings: Int) {
+                fun settings(): Int = settings + 1
+                private val mode = 1
+                private fun mode() = mode
+                fun both() = mode() + settings()
+            }
+            open class Base(val kind: Int) {
+                open fun kind(): Int = kind
+            }
+            fun main() {
+                println(userDto(1).n + row(2).n + Settings(3).both() + Base(4).kind())
+            }
+        """.trimIndent() + "\n")
+        assertEquals(0, r.exitCode, r.diagnostics.toString())
+        val rule = "(on a clash a type keeps its name, then a property, then a function); choose its Go name with @GoName(\"...\")"
+        assertEquals(listOf(
+            "src/m.kt:2:1: warning: function `userDto` is `UserDto_2` in Go: `UserDto` is taken by class `UserDto` $rule or make it private",
+            // a private function wanted the unexported name that the private class has: making it private is no fix
+            "src/m.kt:4:9: warning: function `row` is `row_2` in Go: `row` is taken by class `Row` $rule",
+            "src/m.kt:6:5: warning: function `settings` is `Settings_2` in Go: `Settings` is taken by property `settings` $rule or make it private",
+            "src/m.kt:8:13: warning: function `mode` is `mode_2` in Go: `mode` is taken by property `mode` $rule",
+            // an open member is there to be overridden
+            "src/m.kt:12:10: warning: function `kind` is `Kind_None_2` in Go: `Kind_None` is taken by property `kind` $rule",
+        ), r.diagnostics.filter { "warning" in it }, r.diagnostics.toString())
+        // the suggestion holds: the private versions keep their lower case names
+        val (p, privateOut) = compileText(dir.resolve("p"), "m.kt", "class UserDto(val n: Int)\nprivate fun userDto(n: Int) = UserDto(n)\nclass Settings(val settings: Int) {\n    private fun settings(): Int = settings + 1\n    fun get() = settings()\n}\nfun main() {\n    println(userDto(1).n + Settings(2).get())\n}\n")
+        assertEquals(listOf<String>(), p.diagnostics, p.diagnostics.toString())
+        val go = Files.readString(privateOut.resolve("m.go"))
+        assertTrue("func userDto(n int) *UserDto" in go && "func (s *Settings) settings() int" in go, go)
+        assertTrue(Files.exists(out.resolve("m.go")))
+    }
+
+    @Test
+    fun `a local class is one error, its uses are not reported again (P-240, GK-069)`(@TempDir dir: Path) {
+        val (r, _) = compileText(dir, "l.kt", """
+            fun g(): Int {
+                class Denied(val v: Int) : Api { fun twice() = v * 2; override fun get() = v }
+                val d = Denied(3)
+                val e: Denied? = null
+                println(d is Denied)
+                println(e?.twice())
+                val apis: List<Api> = listOf(Denied(1))
+                val m = mapOf(1 to d)
+                return d.v + d.twice() + listOf(d).size + apis[0].get() + m.size
+            }
+            private fun mk() = run { class L(val v: Int); L(1) }
+            fun use() = mk().v
+            interface Api { fun get(): Int }
+            class Outer { inner class In }
+            fun main() {
+                println(g() + use())
+            }
+        """.trimIndent() + "\n")
+        assertEquals(1, r.exitCode)
+        assertEquals(listOf(
+            "src/l.kt:2:5: error: unsupported: local class Denied (a class declared in a function; only anonymous objects are lifted, S3-17)",
+            "src/l.kt:11:26: error: unsupported: local class L (a class declared in a function; only anonymous objects are lifted, S3-17)",
+            // an error of another construct stays
+            "src/l.kt:14:15: error: unsupported: inner class In (S3-06 follow-up: it needs an outer reference)",
+        ), r.diagnostics.filter { "error" in it }, r.diagnostics.toString())
     }
 
     @Test
