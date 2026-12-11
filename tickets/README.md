@@ -320,7 +320,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
 | [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
 | [x] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
-| [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B) | P-183 | research, then major |
+| [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B) | P-183 | parked: stay on A, B' when libraries grow (spike 2026-12-11, ADR-0045 amendment) |
 | [x] | P-199 | Import diagnostics from the FIR tree, not from regexes over source lines and messages (Driver.kt P-60/P-162/P-165/P-180) | P-193 | major |
 | [x] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |
 | [x] | P-185 | Golden `export_suspend` is timing-dependent | — | major |
@@ -365,6 +365,8 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-226 | A nullable value class (`Label?`, a box) given to an interface keeps the box: `n is Label` is false (found in P-225, Q575) | P-225 | major |
 | [x] | P-227 | A local `Any` / `Comparable<*>` is declared at the Go type of its initializer: a later `x = "t"` or a smart cast is a vet error (found in P-217, Q576) | P-217 | major |
 | [ ] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
+| [ ] | P-229 | ~7 s of every cold build in sequential `go list` name-resolution probes (`GoBindings.requiredModule`; found in the P-198 spike) | P-183 | major |
+| [ ] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -1,0 +1,344 @@
+diff --git a/cli/src/main/kotlin/gokotlin/cli/Main.kt b/cli/src/main/kotlin/gokotlin/cli/Main.kt
+index 7e0e0ca..1708092 100644
+--- a/cli/src/main/kotlin/gokotlin/cli/Main.kt
++++ b/cli/src/main/kotlin/gokotlin/cli/Main.kt
+@@ -29,7 +29,10 @@ object Gokt {
+         env: Map<String, String> = System.getenv(), tests: Boolean = false, exportCheck: Boolean = false,
+         goVersion: (() -> String)? = null, tags: List<String>? = null, toolchain: String? = null,
+     ): BuildOutcome {
++        fun spikeMark(what: String) { if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms process cpu ${(java.lang.management.ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean).processCpuTime / 1_000_000} ms at $what") } // P-198 SPIKE
++        spikeMark("build entry")
+         val layout = try { ProjectLayout.load(cwd, tests, env) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return BuildOutcome(1, null) }
++        spikeMark("layout loaded")
+         ProjectLayout.announceRoot(layout.root, cwd, env, err)
+         (if (goVersion != null) GoVersionCheck.probe(env, goVersion) else GoVersionCheck.probe(env))?.let { err.println("gokt: $it"); return BuildOutcome(1, layout) }
+         val work = layout.root.resolve("build/gokt")
+@@ -41,13 +44,33 @@ object Gokt {
+             err.println("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)")
+             return BuildOutcome(0, layout, skipped = true)
+         }
++        spikeMark("digest computed")
+         BuildDigest.forget(work)
+         val bindings = bindingsOf(layout, err, bindDir, transitive, env, goTags)
++        spikeMark("bindings object")
+         // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
+         val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
++        spikeMark("testsBindMore decided")
+         val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags, bindings, compileStubs) ?: return BuildOutcome(1, layout)
+         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
+-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
++        spikeMark("stubs ready")
++        // P-198 SPIKE (throwaway): GOKT_SPIKE_HEADER=<dir> compiles the program against a header form of its libraries (the .kt below <dir>, analysed like binding stubs); GOKT_SPIKE_REPEAT=n compiles n times in this JVM
++        val spikeHeader = env["GOKT_SPIKE_HEADER"]?.let { d -> java.nio.file.Files.walk(Path.of(d)).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() } }
++        // GOKT_SPIKE_EMPTY=1: one `fun main() {}` instead of every source (the floor: JVM, stdlib, the same stubs); GOKT_SPIKE_APP_STUBS=1 (with a header): bind only what the program and the header import
++        val spikeEmpty = env["GOKT_SPIKE_EMPTY"]?.let { val d = java.nio.file.Files.createTempDirectory("spike-empty"); listOf(java.nio.file.Files.writeString(d.resolve("Empty.kt"), "package genki.cli\n\nfun main() {}\n")) }
++        val spikeSources = spikeEmpty ?: if (spikeHeader != null) layout.sources.filter { it !in layout.libraryOf } else layout.sources
++        val spikeBase = if (spikeHeader != null && env["GOKT_SPIKE_APP_STUBS"] != null) bindings.stubsFor("", bindings.request(spikeSources + spikeHeader), work.resolve("spike-stubs")) else stubs
++        if (env["GOKT_SPIKE_TIMES"] != null && spikeBase !== stubs) err.println("spike: program+header stubs ${spikeBase.size} files ${spikeBase.sumOf { java.nio.file.Files.readAllLines(it).size }} lines")
++        val spikeStubs = if (spikeHeader != null) spikeBase + spikeHeader else stubs
++        val t0 = System.nanoTime()
++        var result = Driver.compile(spikeSources, layout.outDir, layout.root, stubs = spikeStubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = if (spikeHeader != null) emptyMap() else layout.libraryOf, libraryResources = layout.libraryResources)
++        if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: compile #1 ${(System.nanoTime() - t0) / 1_000_000} ms, stubs ${stubs.size} files ${stubs.sumOf { java.nio.file.Files.readAllLines(it).size }} lines")
++        for (i in 2..(env["GOKT_SPIKE_REPEAT"]?.toInt() ?: 1)) {
++            val t = System.nanoTime()
++            result = Driver.compile(spikeSources, layout.outDir, layout.root, stubs = spikeStubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = if (spikeHeader != null) emptyMap() else layout.libraryOf, libraryResources = layout.libraryResources)
++            err.println("spike: compile #$i ${(System.nanoTime() - t) / 1_000_000} ms")
++        }
++        spikeMark("compile done")
+         // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
+         testStubsAfterBuild(layout, bindings, err, env)
+         result.diagnostics.forEach(err::println)
+@@ -65,6 +88,7 @@ object Gokt {
+             if (problem != null) { err.println("gokt: warning: $problem"); return BuildOutcome(0, layout) }
+             if (was != null && runCatching { java.nio.file.Files.readString(goMod) }.getOrNull() != was) err.println("gokt: go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)")
+         }
++        spikeMark("go.mod completed")
+         // go list may have completed go.mod and go.sum (-mod=mod): record the inputs as they are now, unless the sources moved during the build
+         runCatching {
+             val after = BuildDigest.compute(layout, debug, transitive, toolchain = toolchain ?: BuildDigest.toolchainFingerprint(), env = env, tests = tests, exportCheck = exportCheck, tags = goTags)
+@@ -81,10 +105,13 @@ object Gokt {
+         return try {
+             // the Go modules that the libraries import must be in go.mod before their packages are bound (P-145, ADR-0045 #5)
+             Dependencies.syncGoMod(layout.root, layout.libraries, env).takeIf { it.isNotEmpty() }?.let { err.println("gokt: go.mod now requires ${it.joinToString(", ")} (needed by the dependencies)") }
++            if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms at go.mod synced")
+             Dependencies.writeSourceRoots(layout)
+             val blank = bindings.blankImportProblems(layout.sources, layout.root)
+             if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
+-            bindings.stubsFor("", bindings.request(layout.sources), into)
++            val rq = bindings.request(layout.sources)
++            if (env["GOKT_SPIKE_TIMES"] != null) err.println("spike: jvm uptime ${java.lang.management.ManagementFactory.getRuntimeMXBean().uptime} ms at request computed")
++            bindings.stubsFor("", rq, into)
+         } catch (e: ProjectException) {
+             err.println("gokt: ${e.message}"); null
+         } catch (e: Exception) {
+diff --git a/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt b/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
+index 94bed90..cfbfd6e 100644
+--- a/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
++++ b/compiler/driver/src/main/kotlin/gokotlin/driver/Driver.kt
+@@ -89,7 +89,13 @@ object Driver {
+     }
+ 
+     private fun compileOnce(sources: List<Path>, outDir: Path, root: Path?, linePaths: LinePaths, stubs: List<Path>, packageName: String, packages: ((String) -> PackageTarget)?, env: Map<String, String>?, testSources: Set<Path>, exportCheck: Boolean, marksDir: Path?, resources: Path?, emit: Set<String>?, libraryFiles: Map<Path, String>, libraryResources: Map<String, Path>): CompileResult {
++        val spike = System.getenv("GOKT_SPIKE_TIMES") != null // P-198 SPIKE (throwaway)
++        var spikeT = System.nanoTime()
++        val spikeMx = java.lang.management.ManagementFactory.getThreadMXBean()
++        var spikeC = spikeMx.currentThreadCpuTime
++        fun spikeLap(what: String) { if (spike) { val n = System.nanoTime(); val c = spikeMx.currentThreadCpuTime; System.err.println("spike: $what ${(n - spikeT) / 1_000_000} ms cpu ${(c - spikeC) / 1_000_000} ms"); spikeT = n; spikeC = c } }
+         val fe = FrontendBridge.analyze(sources, FrontendOptions(root = root, stubSources = stubs))
++        spikeLap("analyze (${sources.size} sources, ${stubs.size} stubs)")
+         // stdlib diagnostics are not the user's business (Q28); the import messages and hints are the bridge's (P-199)
+         val feLines = fe.diagnostics.filter { it.file?.startsWith("<stdlib>/") != true }
+         if (fe !is FrontendResult.Success || fe.diagnostics.any { it.severity == Severity.ERROR && it.file?.startsWith("<stdlib>/") != true }) {
+@@ -120,8 +126,10 @@ object Driver {
+             if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
+         }
+         Phases.run(fe.irModule, ctx)
++        spikeLap("lowerings")
+         val toGo = IrToGo(diagnostics, packageName, packages?.let { m -> PackageMap { k -> m(k).let { GoPackage(it.importPath, it.name) } } }, testNames, exportCheck)
+         val goFiles = if (diagnostics.hasErrors) emptyList() else toGo.generate(fe.userFiles)
++        spikeLap("irToGo")
+         if (diagnostics.hasErrors) return CompileResult(1, rendered + diagnostics.all.map { it.copy(file = it.file?.let(::rel)).render() }, emptyList())
+ 
+         if (packages != null) packageProblem(fe.userFiles, goFiles, packages)?.let { return CompileResult(1, rendered + it, emptyList()) }
+@@ -168,6 +176,7 @@ object Driver {
+             OutputFiles.write(target, text) // an unchanged file keeps its time: gen/ is a source root of the IDE (P-188)
+             written.add(target)
+         }
++        spikeLap("print+gofmt+write")
+         val outputs = ArrayList<Path>(written)
+         if (packages != null) writeMarks(marksDir ?: outDir, toGo.apiMarks, packages)?.let(outputs::add)
+         for ((dir, from, files) in embedCopies.values) outputs.addAll(Embeds.copy(from, files, dir))
+diff --git a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
+index aeebbc9..15ca0ca 100644
+--- a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
++++ b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/Session.kt
+@@ -84,6 +84,7 @@ internal object Pipeline {
+ 
+     @OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
+     fun run(sources: List<Path>, options: FrontendOptions): FrontendResult {
++        val spikeT0 = System.nanoTime() // P-198 SPIKE
+         val diagnostics = DiagnosticsCollectorImpl()
+         val userSources: List<KtSourceFile> = sources.map { KtIoFileSourceFile(it.toFile()) }
+         val stubFiles: List<KtSourceFile> = options.stubSources.map { KtIoFileSourceFile(it.toFile()) }
+@@ -117,6 +118,9 @@ internal object Pipeline {
+             val userPathSet = userSources.mapTo(HashSet()) { it.path }
+             firFiles = outputs.flatMap { it.fir }.filter { it.sourceFile?.path in userPathSet }
+             if (hasErrors(diagnostics)) return fail()
++            // P-198 SPIKE (throwaway): write a header form of the user's files
++            System.getenv("GOKT_SPIKE_EMIT_HEADER")?.let { out -> HeaderSpike.emit(firFiles, outputs.first { o -> o.fir.any { it.sourceFile?.path in userPathSet } }.session, options.root, Path.of(out)) }
++            System.getenv("GOKT_SPIKE_TIMES")?.let { System.err.println("spike: fir resolve+check done at ${(System.nanoTime() - spikeT0) / 1_000_000} ms") }
+ 
+             // S0-09a/b: D1 Int constants, before fir2ir builds (and inlines) the constants from the frontend's 32-bit results
+             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
+diff --git a/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt
+new file mode 100644
+index 0000000..78171a8
+--- /dev/null
++++ b/compiler/frontend-bridge/src/main/kotlin/gokotlin/frontend/HeaderSpike.kt
+@@ -0,0 +1,206 @@
++package gokotlin.frontend
++
++// P-198 SPIKE ONLY (throwaway, not production): writes a "header" .kt of every user file after a successful analysis.
++// The FIR decides (visibility, inline, sealed supertypes, resolved types of implicit declarations); the PSI of the same text gives the ranges to cut.
++
++import org.jetbrains.kotlin.CoreEnvironmentDeprecation
++import org.jetbrains.kotlin.cli.common.messages.MessageCollector
++import org.jetbrains.kotlin.cli.create
++import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
++import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
++import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
++import org.jetbrains.kotlin.config.CompilerConfiguration
++import org.jetbrains.kotlin.config.MessageCollectorAccess
++import org.jetbrains.kotlin.config.moduleName
++import org.jetbrains.kotlin.descriptors.Visibilities
++import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl
++import org.jetbrains.kotlin.fir.FirElement
++import org.jetbrains.kotlin.fir.FirSession
++import org.jetbrains.kotlin.fir.declarations.FirCallableDeclaration
++import org.jetbrains.kotlin.fir.declarations.FirFile
++import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
++import org.jetbrains.kotlin.fir.declarations.FirProperty
++import org.jetbrains.kotlin.fir.declarations.FirRegularClass
++import org.jetbrains.kotlin.fir.declarations.utils.isSealed
++import org.jetbrains.kotlin.fir.resolve.toRegularClassSymbol
++import org.jetbrains.kotlin.fir.types.coneType
++import org.jetbrains.kotlin.fir.types.renderReadableWithFqNames
++import org.jetbrains.kotlin.fir.visitors.FirVisitorVoid
++import org.jetbrains.kotlin.psi.KtAnonymousInitializer
++import org.jetbrains.kotlin.psi.KtClass
++import org.jetbrains.kotlin.psi.KtClassOrObject
++import org.jetbrains.kotlin.psi.KtDeclaration
++import org.jetbrains.kotlin.psi.KtFile
++import org.jetbrains.kotlin.psi.KtNamedFunction
++import org.jetbrains.kotlin.psi.KtProperty
++import org.jetbrains.kotlin.psi.KtPsiFactory
++import org.jetbrains.kotlin.psi.KtSecondaryConstructor
++import org.jetbrains.kotlin.psi.KtTypeAlias
++import org.jetbrains.kotlin.lexer.KtTokens
++import java.nio.file.Files
++import java.nio.file.Path
++
++@OptIn(org.jetbrains.kotlin.fir.symbols.SymbolInternals::class)
++internal object HeaderSpike {
++    private const val SUPPRESS = "@file:Suppress(\"WRONG_MODIFIER_TARGET\", \"NON_ABSTRACT_FUNCTION_WITH_NO_BODY\", \"MUST_BE_INITIALIZED_OR_BE_ABSTRACT\", \"MUST_BE_INITIALIZED\", \"ABSTRACT_MEMBER_NOT_IMPLEMENTED\", \"REDECLARATION\", \"NOTHING_TO_INLINE\", \"PRIMARY_CONSTRUCTOR_DELEGATION_CALL_EXPECTED\", \"UNREACHABLE_CODE\", \"NON_MEMBER_FUNCTION_NO_BODY\")"
++
++    @OptIn(CoreEnvironmentDeprecation::class, CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
++    private val factory: KtPsiFactory by lazy {
++        val configuration = CompilerConfiguration.create(DiagnosticsCollectorImpl(), MessageCollector.NONE)
++        configuration.moduleName = "header-spike"
++        val env = KotlinCoreEnvironment.createForProduction(Disposer.newDisposable("header-spike"), configuration, EnvironmentConfigFiles.JS_CONFIG_FILES)
++        KtPsiFactory(env.project, markGenerated = false)
++    }
++
++    class Stats { var files = 0; var linesIn = 0; var linesOut = 0; var droppedDecls = 0; var strippedBodies = 0; var keptInline = 0; var insertedTypes = 0; var keptSealedNonPublic = 0; var untyped = 0; var prunedImports = 0 }
++
++    fun emit(firFiles: List<FirFile>, session: FirSession, root: Path?, out: Path) {
++        val stats = Stats()
++        for (fir in firFiles) {
++            val path = Path.of(fir.sourceFile?.path ?: continue)
++            val text = Files.readString(path)
++            val header = header(fir, session, text, path.fileName.toString(), stats)
++            val rel = root?.toAbsolutePath()?.normalize()?.let { r -> path.toAbsolutePath().normalize().let { if (it.startsWith(r)) r.relativize(it) else it.fileName } } ?: path.fileName
++            val target = out.resolve(rel.toString())
++            Files.createDirectories(target.parent)
++            Files.writeString(target, header)
++            stats.files++; stats.linesIn += text.lines().size; stats.linesOut += header.lines().size
++        }
++        System.err.println("header-spike: ${stats.files} files, ${stats.linesIn} -> ${stats.linesOut} lines, dropped ${stats.droppedDecls} non-public declarations, stripped ${stats.strippedBodies} bodies/initialisers, kept ${stats.keptInline} inline bodies, inserted ${stats.insertedTypes} inferred types (${stats.untyped} not renderable), kept ${stats.keptSealedNonPublic} non-public sealed subclasses, pruned ${stats.prunedImports} imports")
++    }
++
++    private class Edit(val start: Int, val end: Int, val text: String)
++
++    private fun header(fir: FirFile, session: FirSession, text: String, name: String, stats: Stats): String {
++        // FIR declarations by their end offset (the start may or may not include the KDoc)
++        val functions = HashMap<Int, FirNamedFunction>()
++        val properties = HashMap<Int, FirProperty>()
++        val classes = HashMap<Int, FirRegularClass>()
++        fir.accept(object : FirVisitorVoid() {
++            override fun visitElement(element: FirElement) {
++                when (element) {
++                    is FirNamedFunction -> element.source?.endOffset?.let { functions[it] = element }
++                    is FirProperty -> element.source?.endOffset?.let { properties[it] = element }
++                    is FirRegularClass -> element.source?.endOffset?.let { classes[it] = element }
++                    else -> {}
++                }
++                element.acceptChildren(this)
++            }
++        })
++        val psi: KtFile = factory.createFile(name, text)
++        val edits = ArrayList<Edit>()
++
++        fun typeOf(c: FirCallableDeclaration?): String? {
++            val t = c?.returnTypeRef?.let { runCatching { it.coneType }.getOrNull() } ?: return null
++            val s = t.renderReadableWithFqNames()
++            return if (s.contains("???") || s.contains("ERROR") || s.contains("<anonymous>") || s.contains("<local>")) null else s
++        }
++        fun visibility(d: KtDeclaration): String = when {
++            d.hasModifier(KtTokens.PRIVATE_KEYWORD) -> "private"
++            d.hasModifier(KtTokens.INTERNAL_KEYWORD) -> "internal"
++            d.hasModifier(KtTokens.PROTECTED_KEYWORD) -> "protected"
++            else -> "public"
++        }
++        fun published(d: KtDeclaration) = d.annotationEntries.any { it.shortName?.asString() == "PublishedApi" }
++        fun hidden(d: KtDeclaration): Boolean = when (visibility(d)) { "private" -> true; "internal" -> !published(d); else -> false }
++        fun remove(d: KtDeclaration) { edits += Edit(d.textRange.startOffset, d.textRange.endOffset, ""); stats.droppedDecls++ }
++        fun extendsSealed(c: KtClassOrObject): Boolean {
++            val f = classes[c.textRange.endOffset] ?: return false
++            return f.superTypeRefs.any { r -> runCatching { r.coneType.toRegularClassSymbol(session)?.fir?.isSealed == true }.getOrDefault(false) }
++        }
++
++        fun function(f: KtNamedFunction, inInterface: Boolean) {
++            if (hidden(f)) { remove(f); return }
++            if (f.hasModifier(KtTokens.INLINE_KEYWORD)) { stats.keptInline++; return }
++            val body = f.bodyExpression ?: return
++            val start = (if (f.hasBlockBody()) body else f.equalsToken ?: body).textRange.startOffset
++            val needType = !f.hasBlockBody() && f.typeReference == null
++            val type = if (needType) typeOf(functions[f.textRange.endOffset]).also { if (it == null) stats.untyped++ else stats.insertedTypes++ } else null
++            val typeText = if (type != null) ": $type" else ""
++            if (type != null) edits += Edit(f.valueParameterList!!.textRange.endOffset, f.valueParameterList!!.textRange.endOffset, typeText)
++            // an interface member with a body is not abstract: keep it so with the cheapest body; an open member likewise (no body would be suppressed, but stays clear)
++            edits += Edit(start, body.textRange.endOffset, if (inInterface) "= TODO()" else "")
++            stats.strippedBodies++
++        }
++
++        fun property(p: KtProperty, inInterface: Boolean) {
++            if (hidden(p)) { remove(p); return }
++            if (p.hasModifier(KtTokens.CONST_KEYWORD)) return
++            if (p.hasModifier(KtTokens.INLINE_KEYWORD) || p.accessors.any { it.hasModifier(KtTokens.INLINE_KEYWORD) }) { stats.keptInline++; return }
++            var changed = false
++            if (p.typeReference == null && (p.initializer != null || p.delegateExpression != null || p.getter?.hasBody() == true)) {
++                val type = typeOf(properties[p.textRange.endOffset])
++                if (type == null) stats.untyped++ else { stats.insertedTypes++; val at = p.nameIdentifier!!.textRange.endOffset; edits += Edit(at, at, ": $type") }
++            }
++            val init = p.initializer
++            if (init != null) { edits += Edit(p.equalsToken!!.textRange.startOffset, init.textRange.endOffset, ""); changed = true }
++            p.delegate?.let { edits += Edit(it.textRange.startOffset, it.textRange.endOffset, ""); changed = true }
++            for (a in p.accessors) {
++                if (!a.hasBody()) continue
++                if (inInterface && a.isGetter) { val b = a.bodyExpression!!; edits += Edit((a.equalsToken ?: b).textRange.startOffset, b.textRange.endOffset, "= TODO()") }
++                else edits += Edit(a.textRange.startOffset, a.textRange.endOffset, "")
++                changed = true
++            }
++            if (changed) stats.strippedBodies++
++        }
++
++        fun declarations(list: List<KtDeclaration>, inInterface: Boolean) {
++            for (d in list) when (d) {
++                is KtNamedFunction -> function(d, inInterface)
++                is KtProperty -> property(d, inInterface)
++                is KtClassOrObject -> {
++                    if (hidden(d)) {
++                        if (extendsSealed(d)) stats.keptSealedNonPublic++ else { remove(d); continue }
++                    }
++                    d.body?.let { b ->
++                        val iface = d is KtClass && d.isInterface()
++                        declarations(b.declarations, iface)
++                        // enum entries with bodies
++                        if (d is KtClass && d.isEnum()) for (e in b.enumEntries) e.body?.let { declarations(it.declarations, false) }
++                    }
++                }
++                is KtAnonymousInitializer -> { edits += Edit(d.textRange.startOffset, d.textRange.endOffset, ""); stats.strippedBodies++ }
++                is KtSecondaryConstructor -> d.bodyExpression?.let { edits += Edit(it.textRange.startOffset, it.textRange.endOffset, ""); stats.strippedBodies++ }
++                is KtTypeAlias -> if (hidden(d)) remove(d)
++                else -> {}
++            }
++        }
++        declarations(psi.declarations, false)
++
++        // apply from the end; nested edits (a removed class around an edited member) keep the outer one
++        val sorted = edits.sortedWith(compareBy<Edit>({ it.start }, { -it.end }))
++        val kept = ArrayList<Edit>()
++        var reach = -1
++        for (e in sorted) { if (e.start < reach && e.end <= reach) continue; kept += e; reach = maxOf(reach, e.end) }
++        val sb = StringBuilder(text)
++        for (e in kept.asReversed()) sb.replace(e.start, e.end, e.text)
++        val stripped = sb.toString()
++        val pruned = if (System.getenv("GOKT_SPIKE_KEEP_IMPORTS") != null) stripped else pruneImports(name, stripped, stats)
++        return "// header of $name (P-198 spike)\n$SUPPRESS\n" + pruned
++    }
++
++    private val OPERATORS = setOf("plus", "minus", "times", "div", "rem", "get", "set", "contains", "iterator", "next", "hasNext", "invoke", "compareTo", "equals",
++        "getValue", "setValue", "provideDelegate", "rangeTo", "rangeUntil", "not", "unaryMinus", "unaryPlus", "inc", "dec", "plusAssign", "minusAssign", "timesAssign", "divAssign", "remAssign")
++
++    /** Drops the imports that no name of the header refers to any more (the stripped bodies used them); star imports and operator names stay. */
++    private fun pruneImports(name: String, text: String, stats: Stats): String {
++        val psi = factory.createFile(name, text)
++        val used = HashSet<String>()
++        psi.accept(object : org.jetbrains.kotlin.psi.KtTreeVisitorVoid() {
++            override fun visitImportList(importList: org.jetbrains.kotlin.psi.KtImportList) {}
++            override fun visitPackageDirective(directive: org.jetbrains.kotlin.psi.KtPackageDirective) {}
++            override fun visitSimpleNameExpression(expression: org.jetbrains.kotlin.psi.KtSimpleNameExpression) { used += expression.getReferencedName(); super.visitSimpleNameExpression(expression) }
++        })
++        val edits = ArrayList<Pair<Int, Int>>()
++        for (d in psi.importDirectives) {
++            if (d.isAllUnder) continue
++            val n = d.aliasName ?: d.importedFqName?.shortName()?.asString() ?: continue
++            if (n in used || n in OPERATORS || n.startsWith("component")) continue
++            edits += d.textRange.startOffset to d.textRange.endOffset
++            stats.prunedImports++
++        }
++        val sb = StringBuilder(text)
++        for ((s, e) in edits.asReversed()) sb.replace(s, e, "")
++        return sb.toString()
++    }
++}
