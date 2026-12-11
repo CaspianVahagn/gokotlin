@@ -1,0 +1,1 @@
+App.kt:7:15: error: unsupported: the default argument of `n` of `take` names a declaration that another package cannot see, and the type argument T of the receiver is not known (make that declaration internal or public)

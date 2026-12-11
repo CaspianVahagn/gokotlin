@@ -101,4 +101,12 @@ object GoktOrigins {
      * number of its parameters (`parseUser1`), whose body calls the function without the arguments it leaves out. The naming pass tells a clash with it from the others.
      */
     val GO_OVERLOAD = IrDeclarationOriginImpl("GOKT_GO_OVERLOAD")
+
+    /**
+     * The exported function that evaluates a default argument in the package of its function (P-230), made by [gokotlin.backend.lower.DefaultArgsLowering] when a call from
+     * another Kotlin package omits an argument whose default names a declaration that Go does not export (a `private` or `protected` one): `GreetDefaultGreeting()`,
+     * `Cart_addDefaultQty(c)`. A top-level function of the file of the function, placed after its top-level declaration; its parameters are the parameters of the function
+     * that the default reads. The naming pass gives it the last say on a clash and lists it as `// internal` for `gokt api-dump`.
+     */
+    val DEFAULT_ARGUMENT = IrDeclarationOriginImpl("GOKT_DEFAULT_ARGUMENT")
 }

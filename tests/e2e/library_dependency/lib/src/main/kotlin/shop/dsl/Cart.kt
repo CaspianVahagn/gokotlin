@@ -27,6 +27,12 @@ fun Cart.book(name: String, pages: Int = 100) { add(Item.Book(name, pages)) }
 
 fun Cart.gadget(name: String, watts: Int = 5, label: String = "gadget:$name") { add(Item.Gadget(label, watts)) }
 
+private val labelPrefix = "shop"
+internal fun labelSeparator() = ":"
+
+/** P-230: a default that names a private and an internal declaration of the library: the application's call passes the library's `LabelDefaultPrefix()`. */
+fun label(item: String, prefix: String = labelPrefix + labelSeparator()) = prefix + item
+
 @PublishedApi
 internal fun roundUp(x: Int): Int = (x + 4) / 5 * 5
 

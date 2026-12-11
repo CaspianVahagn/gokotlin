@@ -756,7 +756,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         val mains = if (!packageLevel) emptyList() else entries.filter { it.isFunction && it.base == "main" && it.decl is IrSimpleFunction && it.decl.correspondingPropertySymbol == null }
         (mains.singleOrNull() ?: mains.singleOrNull { it.params.isEmpty() })?.isMain = true
         val byCased = LinkedHashMap<String, MutableList<Entry>>()
-        for (e in entries) if (e.isFunction) byCased.getOrPut(e.cased) { ArrayList() } += e
+        // the helper of a default argument (P-230) is no overload: a user function of its name keeps its name, the helper gets the number below
+        for (e in entries) if (e.isFunction && (e.decl as? IrDeclaration)?.origin != GoktOrigins.DEFAULT_ARGUMENT) byCased.getOrPut(e.cased) { ArrayList() } += e
         // overloads: every function of a shared name is mangled by its parameter types
         val overloads = ArrayList<List<Entry>>()
         for ((_, group) in byCased) {
@@ -783,6 +784,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             val holder = all.firstOrNull { it !== e && it.goName == e.desired }
             val rename = Rename(e.decl, e.desired, e.goName, kindAndName(e), holder?.let(::kindAndName))
             renamed += rename
+            // the helper of a default argument (P-230) has no source of its own to put a @GoName on: it yields without a warning
+            if (e.decl.origin == GoktOrigins.DEFAULT_ARGUMENT) { rename.reported = true; continue }
             // when exporting, an exported name that depends on the order of the declarations is an error (ADR-0030 #3, Q86)
             if (exportCheck && onSurface && isApi(e)) {
                 rename.reported = true
@@ -848,7 +851,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private fun clashRank(e: Entry): Int = when (val d = e.decl) {
         is IrClass -> 0
         is ObjectPart -> when (d.part) { "key", "base", "samfunc", "wtype" -> 0; "setself", "clinitfn" -> 2; else -> 1 }
-        is IrSimpleFunction, is IrConstructor, is ThrowsBody, is InitKey -> 2
+        is IrSimpleFunction -> if (d.origin == GoktOrigins.DEFAULT_ARGUMENT) 3 else 2 // the helper of a default argument (P-230) yields to every declaration of the source
+        is IrConstructor, is ThrowsBody, is InitKey -> 2
         else -> if (e.isFunction) 2 else 1
     }
 
@@ -929,6 +933,8 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
         if (e.protectedPart) (e.decl as? IrDeclaration ?: (e.decl as? InitKey)?.ctor ?: (e.decl as? ObjectPart)?.obj)?.let { protectedList += ProtectedExport(it, e.goName) }
         val d = e.decl as? IrDeclarationWithVisibility ?: return
         if (exportInternal && d.visibility == DescriptorVisibilities.INTERNAL && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
+        // the helper of a default argument (P-230) is exported only because a call of another package needs it
+        if (d.origin == GoktOrigins.DEFAULT_ARGUMENT && e.goName.firstOrNull()?.isUpperCase() == true) internalList += InternalExport(d, e.goName)
     }
 
     private fun problem(decl: Any, message: String, warning: Boolean = false, offset: Int? = null) {

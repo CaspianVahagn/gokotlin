@@ -38,18 +38,23 @@ import org.jetbrains.kotlin.name.Name
  *   Temporaries go into an `ARGUMENTS_REORDERING_FOR_CALL` block, the shape fir2ir uses for named arguments, which the expression
  *   lowering turns into statements before the call.
  * - Every node of the copy gets the offsets of the call, so `//line` points at the call site, not at the declaration.
+ * - P-230: at a call from another Kotlin package, a default that names a declaration Go does not export (`private`, `protected`, an anonymous object) is not
+ *   copied: the call of an exported helper in the callee's package takes the copy's place ([DefaultArgHelpers]), with the reads of the parameters as its arguments,
+ *   so the substitution and the evaluation order below treat it like any default that calls something.
  *
  * Named arguments need nothing here: fir2ir already evaluates them in source order into temporaries and passes them positionally.
  * A vararg parameter has no default; an omitted vararg stays `null` and means an empty list (IrToGo).
  */
 class DefaultArgsLowering : GoktLowering {
     override fun lower(module: IrModuleFragment, ctx: GoktContext) {
-        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx))
+        val helpers = DefaultArgHelpers(ctx)
+        for (file in module.files) file.transformChildrenVoid(Rewriter(file, ctx, helpers, file))
+        helpers.place()
     }
 
-    private class Rewriter(private val file: IrFile, private val ctx: GoktContext) : IrElementTransformerVoid() {
+    private class Rewriter(private val file: IrFile, private val ctx: GoktContext, private val helpers: DefaultArgHelpers, start: IrDeclarationParent) : IrElementTransformerVoid() {
         private val kit = IrKit(ctx)
-        private var parent: IrDeclarationParent = file
+        private var parent: IrDeclarationParent = start
         private var depth = 0
 
         override fun visitFunction(declaration: IrFunction): IrStatement {
@@ -97,10 +102,17 @@ class DefaultArgsLowering : GoktLowering {
             val index = HashMap<IrValueSymbol, Int>()
             params.forEachIndexed { i, p -> index[p.symbol] = i }
 
-            // the defaults, copied and given the call's offsets; the parameters they mention are substituted below
+            // the defaults, copied and given the call's offsets; the parameters they mention are substituted below. P-230: a default that names a declaration Go does
+            // not export is, at a call from another package, the call of its helper in the callee's package
             val copies = HashMap<Int, IrExpression>()
+            val crossPackage = helpers.crossPackage(file, callee)
             for (i in missing) {
-                val copy = params[i].defaultValue!!.expression.deepCopyWithSymbols(parent)
+                val default = params[i].defaultValue!!.expression
+                if (crossPackage && helpers.hidden(callee, i)) {
+                    copies[i] = helpers.call(callee, i, call, { f, helper -> helper.transformChildrenVoid(Rewriter(f, ctx, helpers, helper)) }) { report(call, it) } ?: return call
+                    continue
+                }
+                val copy = default.deepCopyWithSymbols(parent)
                 setOffsets(copy, call.startOffset, call.endOffset)
                 copies[i] = copy
             }

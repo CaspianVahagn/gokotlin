@@ -5,6 +5,7 @@ import shop.dsl.Item
 import shop.dsl.book
 import shop.dsl.buildCart
 import shop.dsl.gadget
+import shop.dsl.label
 import shop.dsl.priced
 
 fun describe(item: Item): String = when (item) {
@@ -31,4 +32,5 @@ fun main() {
     for (i in c.items) println(describe(i))
     println("priced ${c.priced { weight(it) }}")
     println("priced twice ${c.priced { weight(it) * 2 }}")
+    println(label("kotlin"))
 }

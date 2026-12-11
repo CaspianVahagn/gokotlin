@@ -366,7 +366,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-227 | A local `Any` / `Comparable<*>` is declared at the Go type of its initializer: a later `x = "t"` or a smart cast is a vet error (found in P-217, Q576) | P-217 | major |
 | [ ] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
 | [x] | P-229 | ~7 s of every cold build in sequential `go list` name-resolution probes (`GoBindings.requiredModule`; found in the P-198 spike) | P-183 | major |
-| [ ] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
+| [x] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -63,4 +63,18 @@ class ExportNamingTest {
         // one Go package: internal is unexported, nothing to list
         assertTrue(GoNaming(fe.userFiles).internalExports.isEmpty())
     }
+
+    @Test
+    fun `the helper of a default argument that another package calls is listed as internal (P-230)`(@TempDir dir: Path) {
+        val a = write(dir, "src/a/A.kt", "package a\n\nprivate val start = 1\n\nfun count(from: Int = start): Int = from\n\nfun local(): Int = count()\n")
+        val b = write(dir, "src/b/B.kt", "package b\n\nimport a.count\n\nfun use(): Int = count()\n")
+        val fe = FrontendBridge.analyze(listOf(a, b), FrontendOptions(root = dir))
+        check(fe is FrontendResult.Success) { fe.diagnostics.joinToString { it.render() } }
+        val diagnostics = GoktDiagnostics()
+        Phases.run(fe.irModule, GoktContext(fe.irBuiltIns, diagnostics))
+        assertTrue(diagnostics.all.isEmpty(), diagnostics.all.toString())
+        val names = GoNaming(fe.userFiles, PackageMap { GoPackage("m/gen/$it", it) })
+        assertEquals(listOf("CountDefaultFrom"), names.internalExports.map { it.goName })
+        assertEquals(listOf("internal a CountDefaultFrom"), names.apiMarks().map { "${it.mark} ${it.kotlinPackage} ${it.name}" })
+    }
 }
