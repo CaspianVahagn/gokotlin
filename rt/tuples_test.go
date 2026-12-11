@@ -230,3 +230,69 @@ type testAnimal interface{ Name() string }
 type testAnimalDog struct{}
 
 func (*testAnimalDog) Name() string { return "dog" }
+
+type testLabel string
+
+func (l testLabel) Name() string { return string(l) }
+
+// testCounter has its method on the pointer only: its box is a testAnimal, its value is not.
+type testCounter int
+
+func (*testCounter) Name() string { return "counter" }
+
+// A value widened to an interface (`Any`, an interface of the program) is what Kotlin holds there (P-222, Q569): the value of a box, the value of an
+// Opt, nil for a typed nil or a null Opt; a class reference stays the pointer.
+func TestWidenToInterface(t *testing.T) {
+	n := 7
+	s := "s"
+	label := testLabel("l")
+	counter := testCounter(1)
+	dog := &testAnimalDog{}
+	var nilDog *testAnimalDog
+	var nilLabel *testLabel
+	cases := []struct {
+		name string
+		got  any
+		want any
+	}{
+		{"box of an Int as Any", Widen[any](&n), 7},
+		{"box of a String as Any", Widen[any](&s), "s"},
+		{"nil box as Any", Widen[any]((*int)(nil)), nil},
+		{"value as Any", Widen[any](3), 3},
+		{"class as Any", Widen[any](dog), dog},
+		{"typed nil as Any", Widen[any](nilDog), nil},
+		{"opt as Any", Widen[any](Some(3)), 3},
+		{"opt of a box as Any", Widen[any](Some(&n)), 7},
+		{"null opt as Any", Widen[any](None[int]()), nil},
+		{"box of a value class as its interface", Widen[testAnimal](&label), label},
+		{"nil box of a value class as its interface", Widen[testAnimal](nilLabel), nil},
+		{"value class as its interface", Widen[testAnimal](label), label},
+		{"opt of a value class as its interface", Widen[testAnimal](Some(label)), label},
+		{"opt of a class as its interface", Widen[testAnimal](Some(dog)), dog},
+		{"null opt as an interface", Widen[testAnimal](None[*testAnimalDog]()), nil},
+		{"typed nil as an interface", Widen[testAnimal](nilDog), nil},
+		{"pointer-only methods keep the pointer", Widen[testAnimal](&counter), &counter},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Fatalf("got %#v, want %#v", tc.got, tc.want)
+			}
+		})
+	}
+	// a list widened to `List<Any>` holds the values, not the boxes
+	got := WidenList[any]([]*int{&n, nil})
+	if len(got) != 2 || got[0] != 7 || got[1] != nil {
+		t.Fatalf("WidenList[any] of boxes: got %#v", got)
+	}
+	// the way back (the smart cast of an `Any?` variable to a type parameter): nil is the typed nil, a value goes into its box again
+	if p := Widen[*int](any(7)); p == nil || *p != 7 {
+		t.Fatalf("Widen[*int](7) = %v", p)
+	}
+	if p := Widen[*testLabel](any(label)); p == nil || *p != label {
+		t.Fatalf("Widen[*testLabel](label) = %v", p)
+	}
+	if p := Widen[*testAnimalDog](nil); p != nil {
+		t.Fatalf("Widen[*testAnimalDog](nil) = %v", p)
+	}
+}

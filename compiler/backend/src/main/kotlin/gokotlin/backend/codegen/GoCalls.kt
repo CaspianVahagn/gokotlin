@@ -435,9 +435,10 @@ class GoCalls(private val host: ClassHost) {
                     else spread
                 ellipsis = true
             } else {
-                // P-219: a value of a type parameter given to a `...any` is Kotlin's `Any?` of it (`rt.Erase` in [ClassHost.exprAs] where it may be a box or a typed nil)
+                // P-221 (Q568): each element is converted to the element type as a single argument is: a box (`Int?`) given to a `...any` is its value or nil
+                // (`rt.AnyOrNil`), a nil class pointer a nil interface (`rt.IfaceOrNil`); P-219: a value of a type parameter is Kotlin's `Any?` of it (`rt.Erase`)
                 val elem = param.varargElementType!!.let { if (subst.isEmpty()) it else it.substitute(subst) }
-                for ((e, _) in parts) args += convertArgument((if (TypeMapper.isTypeParam(e.type) && TypeMapper.isGoAny(elem)) host.exprAs(e, elem) else host.expr(e)) ?: return null, token, c, stub) ?: return null
+                for ((e, _) in parts) args += convertArgument(host.exprAs(e, elem) ?: return null, token, c, stub) ?: return null
             }
         }
         return GoArgs(args, ellipsis)

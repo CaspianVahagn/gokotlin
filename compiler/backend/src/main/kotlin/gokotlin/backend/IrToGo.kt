@@ -1590,6 +1590,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return !classBounded(tp, HashSet())
         }
 
+        /**
+         * P-222 (Q569): true when a value of the type parameter type [from] that may be a typed nil or a box ([erasesOperand]) goes where Go has the interface [to] of the
+         * program or of a Go package (`Named?`, an open class, an exception, `Iterable`), not `any` (P-219's `rt.Erase`) and not another type parameter (which takes it as
+         * it is): Go would put the typed nil `(*Tag)(nil)` of a `T = Tag?` into the interface as a value that is != nil, and the box `*Label` of a value class as the box.
+         */
+        private fun typeParamToIface(from: IrType, to: IrType): Boolean =
+            erasesOperand(from) && TypeMapper.isInterface(to) && !TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to)
+
+        /** `rt.Widen[I](g)`: [g], a value of a type parameter (or an interface value on its way back to one), as the Go type [to] that Kotlin holds there (P-222). */
+        private fun ifaceOf(g: GoExpr, to: GoType, p: SourcePos?): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(g), targs = listOf(to), pos = p)
+
         /** `subject == a || subject == b` -> the subject read and the constants; null for any other condition. */
         private fun equalities(c: IrExpression, consts: MutableList<IrExpression>): IrExpression? {
             if (c is IrWhen && c.origin == IrStatementOrigin.OROR && c.branches.size == 2) {
@@ -1786,6 +1797,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
             // the smart cast of a nullable value type (`if (n != null) n + 1`): the box is read (S3-09)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Pointer && from.elem == target && TypeMapper.isBoxed(arg.type)) return Star(expr(arg) ?: return null, p)
+            // P-222: the smart cast of an interface or `Any?` value to a type parameter that may be a typed nil or a box ([erasesOperand]: `n = t`, then `n` is a `T`) is
+            // `rt.Widen[T](n)`: the value went into the interface as Kotlin holds it ([typeParamToIface], P-219's `rt.Erase`), the nil interface for null and the value
+            // of a box, so the way back is the typed nil `(*Tag)(nil)` for nil and the box again for a value, where the assertion `n.(T)` would panic
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isTypeParam(e.typeOperand) && !TypeMapper.isOpt(e.typeOperand) && erasesOperand(e.typeOperand) &&
+                (TypeMapper.isInterface(arg.type) || TypeMapper.isGoAny(arg.type)) && !TypeMapper.isTypeParam(arg.type)) {
+                return ifaceOf(expr(arg) ?: return null, target ?: return null, p)
+            }
             // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) {
                 // P-218: a `T` that may hold a typed nil or a box ([erasesOperand]) is its `rt.Erase`; `t as Any` is the NullPointerException of `rt.As` for null
@@ -2795,10 +2813,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 TypeMapper.isBoxed(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-203: a box or a nullable class stored as a `T` whose Go type is `any` (`mm["m"] = d` of a `MutableMap<String, Comparable<*>?>`, `MutableList<Any?>.add(n)`):
             // the value or nil, as for any other value that goes into an `any`; P-219: the same for a value of a type parameter that may be a box or a typed nil
-            // (`xs.add(t)` of a `MutableList<Any?>` with `T = Int?`)
+            // (`xs.add(t)` of a `MutableList<Any?>` with `T = Int?`); P-222: and where the Go type is an interface of the program (`xs.add(t)` of a `MutableList<Named?>`)
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression &&
-                (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type)) &&
-                TypeMapper.isGoAny(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
+                param.type.substitute(substitution(at, callee)).let { to ->
+                    (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type)) && TypeMapper.isGoAny(to) ||
+                        typeParamToIface(a.type, to)
+                } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
             // the template uses it as the `[]Shape` of `$T0`, and a Go slice is invariant, so the list is widened first (Q88, ADR-0021)
@@ -2823,6 +2843,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // (`total(v)`) is the variable itself: the cast narrows nothing that the use needs; P-213: the same for an `Iterator` variable after `v = SqIt(3)`
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && (TypeMapper.isIterable(e.argument.type) || TypeMapper.isIterator(e.argument.type)) && e.argument is IrGetValue &&
                 TypeMapper.map(e.argument.type).let { it != null && it == TypeMapper.map(expected) }) exprAs(e.argument, expected)
+            // P-222: the smart cast of an interface or `Any?` value to a type parameter (`n = t`, then `n` is a `T`) that goes where that same Go interface type is
+            // expected (`takeNamed(n)`) is the value itself: the cast and the way back ([typeParamToIface]) change nothing Kotlin sees
+            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isTypeParam(e.typeOperand) &&
+                (TypeMapper.isInterface(expected) || TypeMapper.isGoAny(expected)) && TypeMapper.map(e.argument.type).let { it != null && it == TypeMapper.map(expected) }) exprAs(e.argument, expected)
             // P-119 (Q470): a Go struct class (a pointer in Kotlin) that goes where a Go empty interface is named is the struct value, as Go code sends it
             else if (expected != null && TypeMapper.isGoEmptyInterface(expected) && sendsStructValue(e)) structValue(e, expected)
             // the `this` of a `produce` block (`*rt.ProducerScope[T]`) where a `CoroutineScope` (its embedded `*rt.Scope`) or a channel (its `Ch`) is expected (P-30)
@@ -2849,6 +2873,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // P-219 (Q567): a value of a type parameter that may be a box or a typed nil pointer ([erasesOperand]: `T = Int?` is a `*int`, `T = Circle?` holding null a
             // `(*Circle)(nil)`) is Kotlin's `Any?` of it where Go has an `any` (`rt.Erase`: the value of a box, nil for any nil); a class-bounded `T` stays as it is
             else if (expected != null && TypeMapper.isGoAny(expected) && erasesOperand(e.type)) expr(e)?.let { eraseCall(it) }
+            // P-222 (Q569): the same value where Go has an interface of the program (`Named?`, an open class): `rt.Widen[Named](t)`, the nil interface for any nil (not
+            // the typed nil `(*Tag)(nil)` of a `T = Tag?`, which is != nil) and the value of a box (`*Label` of a value class `T = Label?`)
+            else if (expected != null && typeParamToIface(e.type, expected)) goType(e, expected)?.let { t -> expr(e)?.let { ifaceOf(it, t, pos(e)) } }
             // P-208: a class of the program that implements `Iterable<Sq>` where an `Iterable<Shape>` is expected: Go's `Iterator() rt.Iterator[*Sq]` is no method of
             // `rt.Iterable[Shape]`, so the view `rt.WidenIterable` (before the nil interface below: a nil `Bag?` is a nil `Iterable` there too); the same for an interface
             // of the program that extends `Iterable` (P-209) and for a value of the stdlib `Iterable<Sq>` or `Iterable<T>` (P-210)
@@ -2908,6 +2935,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return when {
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: a `T` that may be a box or a typed nil, as Kotlin's `Any?`
+                typeParamToIface(from, to) -> TypeMapper.map(to)?.let { ifaceOf(g, it, p) } ?: g // P-222: the same as an interface of the program
                 TypeMapper.isBoxed(to) && !from.isMarkedNullable() && !TypeMapper.isBoxed(from) -> Call(rtq("Ptr"), listOf(g), targs = listOfNotNull(TypeMapper.map(from)), pos = p)
                 // a list (a `MutableList` is the slice it points to) as a list or an `Iterable` whose Go type differs: `rt.WidenList`, `rt.PtrList`, `rt.SliceIterable` (P-194, P-201;
                 // before the nil interface of a nullable pointer: a `MutableList?` is a `*[]T`, but no `Iterable`)
@@ -3634,8 +3662,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 if (a !is IrVararg) { unsupported(c, "vararg argument ${describe(a)}"); return null }
                 val parts = varargParts(a)
                 when {
-                    // P-219: a value of a type parameter that may be a box or a typed nil goes into an `Any?` element as Kotlin's `Any?` of it ([erasesOperand])
-                    parts.none { it.spread } -> for (part in parts) args += (if (erasesOperand(part.expr.type) && TypeMapper.isGoAny(inst(elem))) exprAs(part.expr, inst(elem)) else expr(part.expr)) ?: return null
+                    // P-221 (Q568): each element is converted to the element type as a single argument is ([argAs]): a box (`Int?`) given to an `Any?` element is its
+                    // value or nil, a nil class pointer a nil interface, an `Int` given to an `Int?` element its box; P-219: a value of a type parameter that may be a box
+                    // or a typed nil is Kotlin's `Any?` of it (`rt.Erase`)
+                    parts.none { it.spread } -> for (part in parts) args += argAs(part.expr, elem, subst, optCallee(callee)) ?: return null
                     parts.size == 1 -> { // f(*arr) is f(arr...); Kotlin copies, so a callee that may write to its vararg gets `slices.Clone(arr)...` (Q51)
                         val spread = expr(parts[0].expr) ?: return null
                         args += if (mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread

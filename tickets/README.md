@@ -357,9 +357,11 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-218 | A type test of a type-parameter operand sees a typed nil pointer (`T = Circle?`) and a box (`T = Int?`) as their Go types (found in P-216, Q565) | — | major |
 | [x] | P-219 | A value of a type parameter given to `Any` / `Any?` keeps a typed nil pointer (`T = String?`) or a box (`T = Int?`): a later `is Int` / `== null` of the `Any` is wrong (found in P-218, Q567) | P-218 | major |
 | [ ] | P-220 | IDE probe: `Modifier 'external' is not applicable to 'class'` in the `gokotlin.concurrent` ext stub (`external class Group`), pre-existing; after the 0.6.0-alpha release | P-189 | major |
-| [ ] | P-221 | A box (`Int?`) given to a `vararg` `Any?` element or a Go `...any` keeps the box (found in P-219, Q568) | P-219 | major |
-| [ ] | P-222 | A value of a type parameter given to an interface type keeps a typed nil; a `List<T : Any>` widened to `List<Any>` keeps a box (found in P-219, Q569) | P-219 | major |
+| [x] | P-221 | A box (`Int?`) given to a `vararg` `Any?` element or a Go `...any` keeps the box (found in P-219, Q568) | P-219 | major |
+| [x] | P-222 | A value of a type parameter given to an interface type keeps a typed nil; a `List<T : Any>` widened to `List<Any>` keeps a box (found in P-219, Q569) | P-219 | major |
 | [x] | P-223 | IntelliJ plugin: an empty `gokotlin` SDK type on gokotlin modules instead of `<No SDK>`, so the "Project JDK is not defined / Setup SDK" banner goes away without JDK mapping (split from P-136 A3/E3, Q189) | — | major |
+| [ ] | P-224 | A spread of an array whose Go element type differs from the vararg's (`*arrayOf<Int?>(n)` into `vararg xs: Any?`) is Go that does not compile; after the 0.6.0-alpha release (found in P-221, Q570) | P-221 | major |
+| [ ] | P-225 | A nullable class reference (`Tag?`) given to `add` / `set` / `put` of a collection of an interface keeps the typed nil (found in P-222, Q572) | P-222 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
