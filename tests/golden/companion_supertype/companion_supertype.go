@@ -137,7 +137,7 @@ func main() {
 	fmt.Println(QMake().Side)
 	var l Labeled = QCompanion
 	fmt.Println(l.Label())
-	any_ := PCompanion
+	var any_ any = PCompanion
 	fmt.Println(rt.Is[Shape](any_))
 	fmt.Println(QArea())
 }

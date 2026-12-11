@@ -286,7 +286,7 @@ func main() {
 	bag.Add(NewSq(2))
 	fmt.Println(Total(shapes))
 	fmt.Println(rt.Is[*Bag](rt.Unview(shapes)))
-	seen := F(sqs)
+	var seen any = F(sqs)
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.Equals(F(sqs), sqs))
 	local := rt.WidenIterable[Shape, *Sq](sqs)

@@ -214,7 +214,7 @@ var CmpName any = Name
 var AnyS any = Name
 
 //line top_level_iface_var.kt:63:1
-var AnyBox any = rt.AnyOrNil(MaybeN)
+var AnyBox = rt.AnyOrNil(MaybeN)
 
 //line top_level_iface_var.kt:64:1
 var FromNullable Shape = rt.IfaceOrNil[Shape](MaybeCircle)

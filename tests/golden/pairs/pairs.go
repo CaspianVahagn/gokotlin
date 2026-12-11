@@ -147,6 +147,6 @@ func main() {
 	fmt.Println(rt.EqualsRef(Find(1), Find(1)))
 	ps := []*rt.Pair[int, string]{&rt.Pair[int, string]{First: 1, Second: "a"}, &rt.Pair[int, string]{First: 2, Second: "b"}}
 	fmt.Println(len(ps))
-	any_ := &rt.Pair[int, int]{First: 1, Second: 2}
+	var any_ any = &rt.Pair[int, int]{First: 1, Second: 2}
 	fmt.Println(rt.Equals(any_, &rt.Pair[int, int]{First: 1, Second: 2}))
 }

@@ -176,7 +176,7 @@ func main() {
 	fmt.Println(Describe(nil))
 	fmt.Println(Describe(rt.WidenIterable[Shape, *Sq](bag)))
 	fmt.Println(Describe(Widened(rt.SliceIterable[*Sq]([]*Sq{NewSq(4)}))))
-	asAny := None()
+	var asAny any = None()
 	fmt.Println(rt.ToString(asAny))
 	maybe := Some()
 	fmt.Println("maybe=" + rt.ToString(maybe))

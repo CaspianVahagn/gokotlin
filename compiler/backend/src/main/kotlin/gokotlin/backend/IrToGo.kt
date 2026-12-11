@@ -334,10 +334,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
-            // P-217: a property is declared at its type by the rule of a local; also an `Any` / `Any?` / `Comparable<*>` (Go's `any`) of a value of another Go type
-            // (`val anyVal: Any = count` is `var AnyVal any = Count`): `anyN = "s"` and the type assertion `AnyVal.(int)` of a smart cast need the interface
-            val toGoAny = TypeMapper.isGoAny(field.type) && TypeMapper.map(initExpr.type) != TypeMapper.map(field.type)
-            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && !toGoAny && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
+            // P-217: a property is declared at its type by the rule of a local
+            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             val goType = if (natural) null else type
             decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p))
             else VarDecl(name, goType, init, pos(p))
@@ -1111,7 +1109,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * - an interface that the initializer's class only implements: `var g Greeter = b` (a later `g = other`, a type assertion `g.(*B)` need the interface);
          * - P-211: a `var v: Iterable<Shape> = listOf(...)` is an `rt.Iterable[Shape]`, not the `rt.SliceIterable` of its first value: a later `v = bag` assigns another one
          *   (P-213: the same for a `var v: Iterator<Shape> = ListIt(...)`, a later `v = SqIt(3)` is the view `rt.WidenIterator`); a `val` keeps the short form;
-         * - an `Any` that holds a class or exception: `val any: Any = B(1)` is `var any_ any = NewB(1)`, so that `any is B` is a type assertion on an interface.
+         * - an `Any` / `Any?` / `Comparable<*>` (Go's `any`) whose initializer has another Go type: `val any: Any = B(1)` is `var any_ any = NewB(1)`, `var n: Any = count`
+         *   is `var n any = count` (P-217 for a top-level property, P-227 for a local), so that `any is B` / `n is String` is a type assertion on an interface and a later
+         *   `n = "t"` compiles; an initializer that Go types as `any` already keeps the short form, also after its conversion ([convertsToGoAny]: `c := rt.AnyOrNil(n)`).
          * P-217: the same rule for a top-level property (`var Kept rt.Iterable[int] = ...`) as for a local.
          */
         private fun needsDeclaredType(declared: IrType, isVar: Boolean, initType: IrType?): Boolean {
@@ -1119,8 +1119,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val upcast = TypeMapper.isInterface(declared) && TypeMapper.classOf(initType) != TypeMapper.classOf(declared) ||
                 isVar && (TypeMapper.isIterable(declared) || TypeMapper.isIterator(declared)) && TypeMapper.map(initType) != TypeMapper.map(declared)
             val toAny = TypeMapper.isAny(declared) && !TypeMapper.isAny(initType) && (TypeMapper.userClass(initType) != null || TypeMapper.isException(initType))
-            return upcast || toAny
+            val toGoAny = TypeMapper.isGoAny(declared) && TypeMapper.map(initType) != TypeMapper.map(declared) && !convertsToGoAny(initType)
+            return upcast || toAny || toGoAny
         }
+
+        /**
+         * Whether [exprAs] converts a value of the Kotlin type [t] that goes to Go's `any` by a call that Go already types `any`: a box `Int?` (`rt.AnyOrNil`), a value of
+         * a type parameter that may be a box or a typed nil (`rt.Erase`, also an `rt.Opt`), a nullable class reference or collection pointer (`rt.IfaceOrNil[any]`).
+         */
+        private fun convertsToGoAny(t: IrType): Boolean =
+            TypeMapper.isBoxed(t) || TypeMapper.isOpt(t) || erasesOperand(t) || t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer
 
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
         private fun lookupVariable(v: IrVariable, name: String, out: MutableList<GoStmt>): Boolean {

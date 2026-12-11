@@ -122,7 +122,7 @@ func main() {
 //line numeric_edges.kt:69:5
 	var boxedDouble any = 2.5
 	var boxedWhole any = 5.0
-	boxedFloat := float32(1.5)
+	var boxedFloat any = float32(1.5)
 	var boxedChar any = 'x'
 	var boxedBig any = 1.0e10
 	fmt.Println(rt.ToString(boxedDouble))

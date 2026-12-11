@@ -58,11 +58,11 @@ func main() {
 	fmt.Println(rt.IsPair(n))
 	var nullable *rt.Pair[int, int] = nil
 	fmt.Println(nullable == nil || rt.IsPair(nullable))
-	h := &rt.Pair[int, string]{First: 2, Second: "b"}
+	var h any = &rt.Pair[int, string]{First: 2, Second: "b"}
 	fmt.Println(rt.HashCode(h))
 	fmt.Println(rt.IsPair(h))
 	fmt.Println(!rt.IsPair(h))
-	tri := &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
+	var tri any = &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 	fmt.Println(rt.IsPair(tri))
 	fmt.Println(rt.IsTriple(tri))
 //line pairs_variance.kt:37:10

@@ -178,9 +178,9 @@ func main() {
 	fmt.Println(rt.HashCode(boxed))
 	fmt.Println(rt.HashCode(a))
 	zero := 0.0
-	nan := zero / zero
-	negZero := -zero
-	posZero := zero
+	var nan any = zero / zero
+	var negZero any = -zero
+	var posZero any = zero
 	fmt.Println(rt.HashCode(nan))
 	fmt.Println(rt.Equals(nan, nan))
 	fmt.Println(rt.Equals(negZero, posZero))

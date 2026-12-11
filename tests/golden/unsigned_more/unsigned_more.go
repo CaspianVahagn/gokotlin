@@ -127,7 +127,7 @@ func main() {
 	fmt.Println(p.String())
 	fmt.Println(p.HashCode())
 	fmt.Println(rt.Equals(p, NewPixel(10, 20, 255)))
-	any_ := uint(5)
+	var any_ any = uint(5)
 	fmt.Println(rt.ToString(any_))
 	fmt.Println(rt.Is[uint](any_))
 	fmt.Println(strconv.FormatUint(uint64(5), 10))

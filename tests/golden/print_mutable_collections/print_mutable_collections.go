@@ -25,7 +25,7 @@ func main() {
 	ys := []string{"a", "b"}
 	fmt.Println("size " + strconv.Itoa(len(ys)) + " " + rt.ToString(ys))
 	zs := &[]int{7}
-	any_ := zs
+	var any_ any = zs
 	*zs = append(*zs, 8)
 	fmt.Println(rt.ToString(any_))
 //line print_mutable_collections.kt:19:5

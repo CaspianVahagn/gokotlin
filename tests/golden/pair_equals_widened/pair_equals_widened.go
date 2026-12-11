@@ -26,7 +26,7 @@ func main() {
 //line pair_equals_widened.kt:6:1
 	defer rt.Uncaught()
 	p := &rt.Pair[*int, string]{First: rt.Ptr(5), Second: "five"}
-	q := AnyOf(p)
+	var q any = AnyOf(p)
 	fmt.Println(rt.Equals(p, q))
 	fmt.Println(rt.HashCode(p) == rt.HashCode(q))
 	fmt.Println(strconv.FormatBool(rt.Equals(q, p)) + " " + strconv.FormatBool(rt.Equals(p, q)) + " " + strconv.FormatBool(!rt.Equals(p, q)))
@@ -38,7 +38,7 @@ func main() {
 	t := &rt.Triple[*int, int64, *string]{First: rt.Ptr(1), Second: 2, Third: nil}
 	u := TripleOf(t)
 	fmt.Println(strconv.FormatBool(rt.Equals(t, u)) + " " + strconv.FormatBool(rt.HashCode(t) == rt.HashCode(u)) + " " + strconv.FormatBool(rt.Equals(t, &rt.Triple[int, int64, string]{First: 1, Second: 2, Third: "c"})))
-	tr := &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
+	var tr any = &rt.Triple[int, int, int]{First: 1, Second: 2, Third: 3}
 	fmt.Println(rt.Equals(&rt.Pair[int, int]{First: 1, Second: 2}, tr))
 //line pair_equals_widened.kt:23:5
 	a := rt.Ptr(5)

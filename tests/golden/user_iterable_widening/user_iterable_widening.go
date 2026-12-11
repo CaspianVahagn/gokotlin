@@ -432,7 +432,7 @@ func main() {
 	fmt.Println(Total(v))
 	fmt.Println(Total(local))
 //line user_iterable_widening.kt:122:5
-	seen := shapes
+	var seen any = shapes
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.ToString(seen))
 	fmt.Println(rt.Equals(shapes, bag))
