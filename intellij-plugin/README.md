@@ -81,9 +81,19 @@ The line numbers in the checks are those of that file. The steps and what to see
   continue at each hit (Q241). "Caught only" exception breakpoints are "thrown" (Q240). Method breakpoints match by name (Q245). All of
   this is listed in `docs/debugging.md`, "IntelliJ debugger".
 - A gokotlin module is a `.kt` file below `<dir>/src/main/kotlin` with `<dir>/go.mod`, or an IntelliJ module named `ide-...` (Q178).
-- gokotlin files show a "Project JDK is not defined" banner: their module has no SDK on purpose (S8-13); ignore it (Q189).
+- gokotlin modules get the plugin's empty `gokotlin` SDK, not a JDK (S8-13, P-223). Without the plugin they need `<No SDK>`, and then the Kotlin plugin
+  shows its "Project JDK is not defined / Setup SDK" banner on their files (Q189, workaround in `docs/ide.md`). Disabling the plugin leaves
+  modules that name an SDK type IntelliJ no longer knows: set them to `<No SDK>`.
 - The "Configure Kotlin in project" banner cannot be hidden by the plugin, and the Kotlin plugin's own Run icon may show next to ours (Q177).
 
 ## Module SDK of the analysis modules (S8-13, ADR-0014)
 
-`GoktModuleSdk` sets the module SDK of the `ide-*` / `stdlib` Gradle modules to none after every Gradle import and at project startup, so K2 does not map `kotlin.String` / collections to `java.*`. Known limits: a sync briefly shows the JDK until the import finishes; the effect on K2 and the import hook are not covered by headless tests (`GoktModuleSdkTest` tests the SDK logic only).
+`GoktModuleSdk` sets the module SDK of the `ide-*` / `stdlib` Gradle modules (and of a gokotlin project's modules, P-97) to the `gokotlin` SDK
+after every Gradle import and at project startup, so K2 does not map `kotlin.String` / collections to `java.*`. `GoktSdkType` (P-223,
+registered as `<sdkType>`) is an SDK type with no home and no roots, not a `JavaSdkType`, and not creatable by hand; `GoktSdk.getOrCreate`
+adds one SDK of it to the SDK table (of the project's environment) in the same write action as the single `multiCommit` of all modules, and
+reuses it across runs and projects. A non-null SDK keeps the Kotlin plugin's "Setup SDK" banner away (`KotlinSetupEnvironmentNotificationProvider`
+shows it for a JVM module whose SDK is `null`). Known limits: a sync briefly shows the JDK until the import finishes; the import hook in a real
+Gradle sync and the S8-13 errors under `-Xstdlib-compilation` are not covered by headless tests. `GoktModuleSdkTest` covers the SDK logic, the
+banner provider on a `.kt` file (control: it shows with `null`), and that K2 (Analysis API) finds no `java.lang` / `java.util` class in such a
+module (control: it does with the JDK).

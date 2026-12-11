@@ -7,7 +7,6 @@ import com.intellij.openapi.module.Module
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
-import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.roots.impl.ModifiableModelCommitter
@@ -19,9 +18,11 @@ import java.nio.file.Path
 /**
  * S8-13 (Q187, ADR-0014): the IDE-analysis modules (`:ide-*`, `:stdlib`, ADR-0010) must be analysed without a JDK.
  * The Kotlin IDE ignores `-no-jdk` and uses the module SDK that the Gradle import sets (the toolchain JDK); K2 then maps `kotlin.String`, `CharSequence`
- * and the collections to `java.lang` / `java.util`. This sets the SDK of those modules to none after every Gradle import and when a project opens.
+ * and the collections to `java.lang` / `java.util`. This replaces the SDK of those modules after every Gradle import and when a project opens.
  * P-97 (Q224): the same for the modules of a user project (`gokt init`, the Gradle plugin): `<root>`, `<root>.main`, `<root>.test`, found by
  * their directory ([isGoktProjectDir]), not by name.
+ * P-223 (Q189): the replacement is the empty [GoktSdk] (no roots, so still no JDK class), not `null` any more: the Kotlin plugin shows its
+ * "Project JDK is not defined / Setup SDK" banner on every file of a JVM-platform module whose SDK is `null`.
  */
 object GoktModuleSdk {
     /** `<root>.ide-e2e-io_writer`, `<root>.ide-e2e-io_writer.main`, ... (IntelliJ appends the source set); `<root>.stdlib.main` only in a project that has `ide-*` modules. */
@@ -59,22 +60,26 @@ object GoktModuleSdk {
             .any(::isGoktProjectDir)
     }
 
-    private fun needsClearing(module: Module): Boolean = ModuleRootManager.getInstance(module).let { it.sdk != null || it.isSdkInherited }
+    /** The module's SDK is not the gokotlin SDK: a JDK, an inherited project SDK, none (`null`, also from plugin versions before P-223). */
+    private fun needsGoktSdk(module: Module): Boolean =
+        ModuleRootManager.getInstance(module).let { it.isSdkInherited || !GoktSdk.isGoktSdk(it.sdk) }
 
     /**
-     * Sets the module SDK of every analysis module that has one (or inherits one) to none; returns the modules changed. Idempotent.
+     * Sets the module SDK of every analysis module to the gokotlin SDK ([GoktSdk.getOrCreate], created here the first time); returns the
+     * modules changed. Idempotent: a second run changes nothing and commits nothing.
      * All modules change in ONE write action and ONE workspace-model commit (`multiCommit`): a commit per module (`ModuleRootModificationUtil`)
      * re-indexes the storage and fires a roots-changed event each time, which froze the EDT for seconds with the ~500 golden/debug case modules (S8-04).
      */
-    fun clear(project: Project): List<Module> {
+    fun apply(project: Project): List<Module> {
         val app = ApplicationManager.getApplication()
         var changed: List<Module> = emptyList()
         val change = {
             if (!project.isDisposed) {
-                val todo = analysisModules(project).filter { !it.isDisposed && needsClearing(it) }
+                val todo = analysisModules(project).filter { !it.isDisposed && needsGoktSdk(it) }
                 if (todo.isNotEmpty()) {
                     WriteAction.run<RuntimeException> {
-                        val models = todo.map { m -> ModuleRootManager.getInstance(m).modifiableModel.also { it.setSdk(null as Sdk?) } }
+                        val sdk = GoktSdk.getOrCreate(project)
+                        val models = todo.map { m -> ModuleRootManager.getInstance(m).modifiableModel.also { it.sdk = sdk } }
                         ModifiableModelCommitter.multiCommit(models, ModuleManager.getInstance(project).getModifiableModel())
                     }
                 }
@@ -86,27 +91,27 @@ object GoktModuleSdk {
     }
 }
 
-/** After a Gradle (external system) import the SDK is set again: clear it once the import data is applied. */
+/** After a Gradle (external system) import the SDK is set again (the toolchain JDK): replace it once the import data is applied. */
 class GoktSdkImportListener : ProjectDataImportListener {
     override fun onImportFinished(projectPath: String?) {
-        clearAll(projectPath)
+        applyAll(projectPath)
         // P-101: only here, not in onFinalTasksFinished (which follows the same import)
         openFor(projectPath).forEach { GoktSyncRunner.afterImport(it) }
     }
-    override fun onFinalTasksFinished(projectPath: String?) = clearAll(projectPath)
+    override fun onFinalTasksFinished(projectPath: String?) = applyAll(projectPath)
 
-    private fun clearAll(projectPath: String?) {
+    private fun applyAll(projectPath: String?) {
         // the listener is registered per project (<projectListeners>), but the topic is also published for the application: match by base path
-        openFor(projectPath).forEach { GoktModuleSdk.clear(it) }
+        openFor(projectPath).forEach { GoktModuleSdk.apply(it) }
     }
 
     private fun openFor(projectPath: String?): List<Project> =
         ProjectManager.getInstance().openProjects.filter { projectPath == null || it.basePath == projectPath || projectPath.startsWith(it.basePath ?: "\u0000") }
 }
 
-/** A project that was opened (not imported) keeps the persisted SDK of the last import: clear it there as well. */
+/** A project that was opened (not imported) keeps the persisted SDK of the last import: replace it there as well. */
 class GoktSdkStartupActivity : ProjectActivity {
     override suspend fun execute(project: Project) {
-        GoktModuleSdk.clear(project)
+        GoktModuleSdk.apply(project)
     }
 }

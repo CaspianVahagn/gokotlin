@@ -21,6 +21,7 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <postStartupActivity implementation="gokotlin.intellij.GoktSdkStartupActivity"/>
+    <sdkType implementation="gokotlin.intellij.GoktSdkType"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktLineBreakpointType"/>
     <xdebugger.breakpointType implementation="gokotlin.intellij.GoktExceptionBreakpointType"/>
     <configurationType implementation="gokotlin.intellij.GoktConfigurationType"/>

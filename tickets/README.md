@@ -359,6 +359,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-220 | IDE probe: `Modifier 'external' is not applicable to 'class'` in the `gokotlin.concurrent` ext stub (`external class Group`), pre-existing; after the 0.6.0-alpha release | P-189 | major |
 | [ ] | P-221 | A box (`Int?`) given to a `vararg` `Any?` element or a Go `...any` keeps the box (found in P-219, Q568) | P-219 | major |
 | [ ] | P-222 | A value of a type parameter given to an interface type keeps a typed nil; a `List<T : Any>` widened to `List<Any>` keeps a box (found in P-219, Q569) | P-219 | major |
+| [x] | P-223 | IntelliJ plugin: an empty `gokotlin` SDK type on gokotlin modules instead of `<No SDK>`, so the "Project JDK is not defined / Setup SDK" banner goes away without JDK mapping (split from P-136 A3/E3, Q189) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

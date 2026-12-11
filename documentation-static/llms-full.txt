@@ -188,7 +188,7 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 | 0011 IDE debugging                            | `gokt debug` over Delve                                                                                  | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0012 IntelliJ debugger                        | own `XDebugProcess`                                                                                      | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0013 blank import, plain named types          | `@GoBlankImport`, typealiases                                                                            | [Go interop](/gokotlin/decisions/go-interop/), [Interfaces](/gokotlin/decisions/interfaces/) |
-| 0014 IDE modules without JDK                  | plugin clears the module SDK                                                                             | [Tooling](/gokotlin/decisions/tooling/)                                                      |
+| 0014 IDE modules without JDK                  | plugin sets an empty `gokotlin` SDK (no classes)                                                         | [Tooling](/gokotlin/decisions/tooling/)                                                      |
 | 0015 nested classes                           | lowered to file level, joined names                                                                      | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
 | 0016 struct tags                              | typed annotations, compiler builds the text                                                              | [Go interop](/gokotlin/decisions/go-interop/)                                                |
 | 0017 class model gaps                         | enum bodies, lazy companions, `lateinit`, SAM                                                            | [Classes](/gokotlin/decisions/classes-and-inheritance/)                                      |
@@ -1611,7 +1611,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 * `gokt build --debug` uses absolute `//line` paths and builds with `-gcflags=all=-N -l`; `gokt debug` starts Delve headless and registers `.kt` breakpoints ([ADR-0011](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0011-ide-debugging.md)). Breakpoints in the generated `.go` file never hit, because lines with a directive are not in the DWARF line table. Inlined stdlib code keeps the call-site line, so stepping into an inline function is not possible.
 * **An own debugger in the IntelliJ plugin** ([ADR-0012](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0012-intellij-plugin-debugger.md), [ADR-0027](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0027-debugger-integration.md)). The Go plugin’s breakpoint type is `final` and checks the PSI language is Go, so it ignores `.kt` files, and its debug process has no extension points. A small `XDebugProcess` over Delve’s JSON-RPC owns the session, which makes conditions, log points, step filters and Kotlin frame names possible. It works in any 2026.2 IDE with the Kotlin plugin.
-* **IDE analysis model** ([ADR-0010](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0010-ide-analysis-model.md), [ADR-0014](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0014-ide-modules-without-jdk.md)). The dialect declares `package kotlin` and has no JDK, so a normal Kotlin module would clash with the JVM stdlib. Analysis-only Gradle modules per dialect root pass the compiler’s arguments and generated stubs; the gokotlin plugin clears the module SDK, because IntelliJ ignores `-no-jdk`.
+* **IDE analysis model** ([ADR-0010](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0010-ide-analysis-model.md), [ADR-0014](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0014-ide-modules-without-jdk.md)). The dialect declares `package kotlin` and has no JDK, so a normal Kotlin module would clash with the JVM stdlib. Analysis-only Gradle modules per dialect root pass the compiler’s arguments and generated stubs; the gokotlin plugin replaces the module SDK by an empty `gokotlin` SDK without classes, because IntelliJ ignores `-no-jdk`. An empty SDK rather than none: with no SDK the Kotlin plugin shows “Project JDK is not defined / Setup SDK” on every file, and it does not check whether the SDK is a JDK (P-223).
 
 ## Warm compiler, native launcher, Gradle plugin
 
@@ -1643,6 +1643,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 * GraalVM native image, a hand-written Go front end, a shell script wrapper for the launcher: rejected in ADR-0033.
 * The Go plugin’s debugger for `.kt` breakpoints: not extensible (ADR-0012).
 * Manual `<No SDK>` in IntelliJ project structure: reset by every Gradle sync, fallback only (ADR-0014).
+* No module SDK at all (the plugin did this before P-223): no JDK mapping either, but the “Setup SDK” banner on every file. Hiding the banner by replacing the Kotlin plugin’s notification provider, or by turning off `kotlin.enable.autoconfiguration` for the whole IDE: rejected (ADR-0014).
 
 ## What it costs you
 
@@ -8164,9 +8165,14 @@ Set these Gradle properties in `~/.gradle/gradle.properties`, so that every buil
 [Section titled “Setup in IntelliJ IDEA”](#setup-in-intellij-idea)
 
 1. Open the project directory (File, Open) and import it as a Gradle project. Set the Gradle JVM to a JDK 25.
+
 2. Do not click “Configure Kotlin in project”. It edits the build files and breaks them.
+
 3. Sync Gradle. The gokotlin IntelliJ plugin then runs `goktSync` in the background (stdlib sources, Go stubs, `gen/`), so a version bump or a changed `import go.*` needs no manual task; it re-imports once when a fresh clone had no stubs yet. Without the plugin run `./gradlew goktSync` and sync again, or put it on the Gradle tool window’s right-click menu, Execute After Sync.
-4. The modules of a gokotlin project have no module SDK on purpose, so the IDE uses the gokotlin stdlib instead of the JDK classes. The plugin clears it after each sync. If `isEmpty` or `!in` show up red, set Project Structure, Modules, `<project>.main`, Module SDK to `<No SDK>`. Ignore the “Project JDK is not defined” banner and do not click “Setup SDK”.
+
+4. The modules of a gokotlin project get no JDK on purpose, so the IDE uses the gokotlin stdlib instead of the JDK classes. The gokotlin IntelliJ plugin gives them the empty `gokotlin` SDK (no classes) after each sync; Project Structure, Modules, `<project>.main` shows Module SDK `gokotlin`. If you see “Project JDK is not defined”, do not click “Setup SDK”: it would put the JDK back.
+
+   Without the plugin: set Project Structure, Modules, `<project>.main`, Module SDK to `<No SDK>` after each sync (if `isEmpty` or `!in` show up red, that is the cause). The “Project JDK is not defined” banner then stays; Settings, Advanced Settings, Kotlin, “Enable Kotlin autoconfiguration” off hides it, but in every project of that IDE.
 
 Ctrl+click on `toUpper` opens the generated stub `build/gokt/bindings/go/strings.kt` with the Go doc comments as KDoc. Ctrl+click on `println` opens the gokotlin stdlib source.
 
