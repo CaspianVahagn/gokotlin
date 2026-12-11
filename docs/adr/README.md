@@ -44,7 +44,7 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0029 | coroutines-on-goroutines | Accepted | P-02 |
 | 0030 | export-to-go | Accepted | P-01 |
 | 0031 | kotlin-test-and-gokt-test | Accepted | P-45 |
-| 0032 | warm-compiler-and-preanalysed-stdlib | Accepted | P-49 |
+| 0032 | warm-compiler-and-preanalysed-stdlib | Accepted | P-49, P-188 |
 | 0033 | native-gokt-launcher | Accepted | P-51 |
 | 0034 | go-version-range | Accepted | P-50 |
 | 0035 | license-apache-2 | Accepted | Q221 |
@@ -57,7 +57,8 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0042 | go-build-constraints | Accepted | P-126 |
 | 0043 | hash-bucket-map | Accepted | P-25 |
 | 0044 | collection-chain-fusion | Accepted | P-142 |
-| 0045 | gokotlin-library-dependency | Accepted | P-145 |
+| 0045 | gokotlin-library-dependency | Accepted | P-145, P-183 |
 | 0046 | go-struct-embedding | Accepted | P-153 |
 | 0047 | name-clash-type-keeps-name | Accepted | P-163 |
 | 0048 | non-null-go-results | Accepted | P-160 |
+| 0049 | readable-file-modes | Accepted | P-181 |

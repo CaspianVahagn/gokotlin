@@ -47,6 +47,8 @@ Reflection on functions (`KFunction.name` and friends) is **not a goal** (owner:
 a value of that type. A `List` / `Collection` / `MutableList` given where an `Iterable` is expected is wrapped: `rt.SliceIterable[int](xs)`, a named slice type with the method (a view, no copy;
 `rt.IterableOrNil` for a nullable list). `for (x in it)` over an `Iterable` value calls `Iterator()`, `HasNext()`, `Next()`. Everything typed `List` / `Collection` is unchanged
 (no wrapping when the static type is `List`). `List<Circle>` as `Iterable<Shape>` is widened first (Q88), then wrapped. A `Set` as `Iterable` stays reported.
+*P-215: a `MutableList` is not wrapped by its slice (`rt.SliceIterable[int](*ml)` kept the header of the moment and missed a later `add`) but viewed through its box: `rt.PtrIterable[int](ml)`,
+nil for null, its elements widened as they are read (`rt.WidenIterable[Shape, *Sq](rt.PtrIterable[*Sq](ml))`); equals, hashCode and toString are the list's.*
 
 ### Q113 · A non-generic erased interface per generic class
 

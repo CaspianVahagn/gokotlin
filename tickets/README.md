@@ -308,22 +308,57 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-169 | Gradle workspace with several gokotlin projects (one `fun main` each): `gokt init --workspace`, `gokt add app|lib` edit `settings.gradle.kts` / `go.work` (GK-002) | P-168 | major |
 | [x] | P-170 | `gokt add app|lib` in an existing project: the project stays the Gradle root, the new one is included next to it; `gokt add dep` (GK-002) | P-169 | major |
 | [x] | P-171 | Library boundary check (P-145) misses `internal` enum entries and type arguments (found in P-159) | — | major |
-| [ ] | P-172 | Native `gokt` at the root of a workspace (no `go.mod`): `gokt tasks`, palette, `gokt sync`, `gokt doctor` across the projects (found in P-169) | P-169 | major |
-| [ ] | P-173 | `gokt bind` / `goktStubs` bind the `go.*` imports of the tests too (Q512, found in P-169) | — | major |
-| [ ] | P-174 | `gokt add --move-root`: move a root project into a subdirectory, the root becomes a workspace (Q515, deferred from P-170) | P-170 | major |
+| [x] | P-172 | Native `gokt` at the root of a workspace (no `go.mod`): `gokt tasks`, palette, `gokt sync`, `gokt doctor` across the projects (found in P-169) | P-169 | major |
+| [x] | P-173 | `gokt bind` / `goktStubs` bind the `go.*` imports of the tests too (Q512, found in P-169) | — | major |
+| [x] | P-174 | `gokt add --move-root`: move a root project into a subdirectory, the root becomes a workspace (Q515, deferred from P-170) | P-170 | major |
 | [x] | P-175 | `@GoEmbed` resources of a dependency go with its code (GK-039, blocker) | — | major |
 | [x] | P-176 | List lookups use data-class equality like `==` (GK-043) | — | major |
 | [x] | P-177 | `as? T` in an inline reified member of a generic class emits broken Go (GK-048) | P-156, P-157 | major |
 | [x] | P-178 | `gokt build` in a directory with `gokt.yaml` but no `go.mod` must not build the parent project (GK-040) | — | major |
-| [ ] | P-179 | A program with `dependencies:` gets a complete `go.mod`/`go.sum` (GK-041) | — | major |
+| [x] | P-179 | A program with `dependencies:` gets a complete `go.mod`/`go.sum` (GK-041) | — | major |
 | [x] | P-180 | `import gokotlin.concurrent.Chan` names where `Chan` lives (GK-044) | — | major |
-| [ ] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
+| [x] | P-181 | Readable Go file modes: an octal form for `FileMode` (GK-045) | — | major |
 | [x] | P-182 | Bind rune constants above the Unicode range (GK-046) | — | major |
-| [ ] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
+| [x] | P-183 | Do not recompile a dependency for every consumer (GK-042) | P-175 | major |
+| [ ] | P-198 | Analyse and generate a gokotlin library once, not in every consumer (ADR-0045 B) | P-183 | research, then major |
+| [x] | P-199 | Import diagnostics from the FIR tree, not from regexes over source lines and messages (Driver.kt P-60/P-162/P-165/P-180) | P-193 | major |
 | [x] | P-184 | Reified casts of a primitive, `String` or `null` operand after inlining (Q517) | P-157, P-177 | major |
 | [x] | P-185 | Golden `export_suspend` is timing-dependent | — | major |
-| [ ] | P-186 | `go.work` written by `gokt init --workspace` / `gokt add` lists a `go` line older than its modules (GK-049) | P-169, P-170 | major |
-| [ ] | P-187 | Unresolved extension in a destructuring declaration: one error with an import hint instead of a cascade (GK-030 remainder) | P-162 | major |
+| [x] | P-186 | `go.work` written by `gokt init --workspace` / `gokt add` lists a `go` line older than its modules (GK-049) | P-169, P-170 | major |
+| [x] | P-187 | Unresolved extension in a destructuring declaration: one error with an import hint instead of a cascade (GK-030 remainder) | P-162 | major |
+| [x] | P-188 | Machine-wide memory budget for warm compiler workers: parallel builds / TestKit / IDE goktSync must not exhaust RAM (OOM 2026-12-10) | P-49, P-101 | major |
+| [x] | P-189 | IDE: a `path:` library inside the same Gradle build is a module dependency, not a second source root (false "conflicting overloads", genki) | P-145, P-169 | major |
+| [x] | P-190 | `Pair(null, "text")` returned as `Pair<T?, String?>` panics at run time (`rt.WidenPair`, string to *string; found in P-174) | — | major |
+| [x] | P-191 | A counting `for` loop whose body ends in `return` is "unsupported: counting loop without its step" (found in P-186) | — | major |
+| [x] | P-192 | Tuple widening of a nested tuple, a function component or a box to `Any?` (found in P-190) | P-190 | major |
+| [x] | P-193 | P-187's cascade filter on the FIR tree instead of a text scan (brace counting, Q539, Q540) | P-187 | major |
+| [x] | P-194 | Widening holes next to tuples: a `Map` component of a tuple, a list of boxes / tuples / functions inside a function type (found in P-192, Q542, Q543) | P-192 | major |
+| [x] | P-195 | `==` of a Pair and its widened copy is `false` (found in P-192, Q541) | P-192 | major |
+| [x] | P-196 | `Map<K, V?>[key]` on a map read from a tuple emits `**V` (vet error, found in P-192) | — | major |
+| [x] | P-197 | `toList()` / `toMutableList()` of a list is `slices.Clone`, not a `make` + `for` copy loop (owner request) | — | major |
+| [x] | P-200 | Go binding and extension discovery from the parsed import directives, not from regexes over source lines (found in P-199) | P-199 | major |
+| [x] | P-201 | Function-type adapters of a `MutableList` / `Iterable` / `Set` result, and `Set` covariance: Go that does not compile (found in P-194) | P-194 | major |
+| [x] | P-202 | `mapOf("a" to 1.5)` declared as `Map<String, Double?>` is made at the declared type, not reported (found in P-196) | P-196 | major |
+| [x] | P-203 | A box given as `Comparable<*>?` (the inferred type of a mixed literal) keeps the box: `is Double` is `false` (found in P-196, Q548) | — | major |
+| [x] | P-204 | Copies that are `slices.Clone` of a nil Go slice give `null`, not an empty list (`Array.toList`, `toTypedArray`, `copyOf`, `sortedBy`; found in P-197) | P-197 | major |
+| [x] | P-205 | Project layout checks (`package`, `fun main`, library `go.*` imports) and `@GoBlankImport` from the parsed sources, not from regexes over source lines (found in P-200) | P-200 | major |
+| [x] | P-206 | Parsed layout facts kept with the build digest (a no-op `gokt build` does not parse, Q552); one `fun main` rule for `gokt build`, `gokt add` (JVM, native) and the plugin, `suspend fun main` included (Q553, owner option a) | P-205 | major |
+| [x] | P-207 | `is` / `as` / `as?` on a `Comparable<*>` operand (the value type of a mixed literal) is reported, though Go's type is `any` (found in P-203) | P-203 | major |
+| [x] | P-208 | A class of the user's code that implements `Iterable<Sq>`, given as `Iterable<Shape>`: Go that does not compile (found in P-201) | P-201 | major |
+| [x] | P-209 | An interface of the user's code that extends `Iterable<Sq>` is no Go `rt.Iterable` (found in P-208) | P-208 | major |
+| [x] | P-210 | `Iterable<Sq>` (a value of the stdlib type) given as `Iterable<Shape>` could be the view `rt.WidenIterable` (found in P-208) | P-208 | major |
+| [x] | P-211 | `"$v"` of a `Comparable<*>`, a `var` of `Iterable` type declared as `rt.SliceIterable`, a type switch on a smart-cast final class: Go that does not compile or a needless diagnostic (found in P-207/P-208) | P-207, P-208 | major |
+| [x] | P-212 | The smart cast of a nullable interface value to a nullable final class panics on null (found in P-211, Q559) | — | major |
+| [x] | P-213 | A class of the program that implements `Iterator<Sq>` given as `Iterator<Shape>`: Go that does not compile (found in P-209, Q560) | P-208 | major |
+| [x] | P-214 | `println` of a null `Iterable?` prints `<nil>`, `"$shapes"` of an `Iterable` is reported, `Iterable<T>.sumOf` and other everyday extensions missing on `Iterable` (found in the docs pass) | P-208, P-211 | major |
+| [x] | P-215 | A `MutableList` given as an `Iterable` (`rt.SliceIterable[T](*ml)`) does not see a later `add` (found in P-214, Q561) | — | major |
+| [x] | P-216 | A `when` branch `is Sq?` of a type switch does not match null: Kotlin's branch, Go's `default` (found in P-212, Q562) | — | major |
+| [ ] | P-217 | A top-level `var x: Iterable<T> = listOf(...)` is declared at the Go type of its first value: a later `x = other` is a vet error (found in P-215, Q564) | — | major |
+| [x] | P-218 | A type test of a type-parameter operand sees a typed nil pointer (`T = Circle?`) and a box (`T = Int?`) as their Go types (found in P-216, Q565) | — | major |
+| [x] | P-219 | A value of a type parameter given to `Any` / `Any?` keeps a typed nil pointer (`T = String?`) or a box (`T = Int?`): a later `is Int` / `== null` of the `Any` is wrong (found in P-218, Q567) | P-218 | major |
+| [ ] | P-220 | IDE probe: `Modifier 'external' is not applicable to 'class'` in the `gokotlin.concurrent` ext stub (`external class Group`), pre-existing; after the 0.6.0-alpha release | P-189 | major |
+| [ ] | P-221 | A box (`Int?`) given to a `vararg` `Any?` element or a Go `...any` keeps the box (found in P-219, Q568) | P-219 | major |
+| [ ] | P-222 | A value of a type parameter given to an interface type keeps a typed nil; a `List<T : Any>` widened to `List<Any>` keeps a box (found in P-219, Q569) | P-219 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
