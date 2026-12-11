@@ -235,15 +235,18 @@ Every page has the same shape: **The rule**, **Why**, **Alternatives considered*
 
 [Section titled “The rule”](#the-rule)
 
-| Kotlin                                                                    | Go                                                                   |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `x is T`                                                                  | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                  |
-| `x as T`                                                                  | `rt.As[T](x, "T")`                                                   |
-| `x as? T`                                                                 | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`            |
-| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?` |
-| smart cast after `is`                                                     | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`              |
+| Kotlin                                                                           | Go                                                                                                                           |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `x is T`                                                                         | `rt.Is[T](x)`, a Go type assertion `_, ok := x.(T)`                                                                          |
+| `x as T`                                                                         | `rt.As[T](x, "T")`                                                                                                           |
+| `x as? T`                                                                        | `rt.AsOrNil[T](x)`; for a primitive `rt.AsPtrOrNil[T](x)`                                                                    |
+| `x as? T`, `x as T?` with `T` a type parameter of the generic declaration        | `rt.AsOpt[T](x)`, `rt.AsOptCast[T](x, "T")`: the `rt.Opt[T]` of `T?`                                                         |
+| smart cast after `is`                                                            | comma-ok temporary: `if _t1, _t2 := x.(T); _t2 { ... }`                                                                      |
+| `t is C`, `t as C`, smart cast, `when (t)` of a value `t: T` of a type parameter | the same on `rt.Erase(t)`; `any(t)` when `T` is bounded by a non-null class of the program or the target is a type parameter |
 
 A failed `as` is a catchable `ClassCastException`. For a null operand it is a `NullPointerException`.
+
+An operand whose Go type is `any` is tested like an `Any`: `Comparable<*>`, the type Kotlin infers for a mixed literal (`m["n"] is Int` of `val m = mapOf("n" to 1, "s" to "x")`), smart casts and `when` included. An `Iterable` operand tested for a class of the program asserts on `rt.Unview(x)`, so `shapes is Bag` sees the class behind a [widened `Iterable`](/gokotlin/guide/generics/#differs-from-jvm-kotlin), not the view.
 
 ```kotlin
 val a: Any = "x"
@@ -258,7 +261,9 @@ This program prints `string cannot be cast to Point`: the message names the Go t
 
 The bare Go assertion `x.(T)` panics with the Go runtime message `interface conversion: ...`, which carries no Kotlin type names and is not a Kotlin exception. So `x as T` is a generic helper ([ADR-0005](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0005-casts.md)): `rt.As[T](x, "T")` returns `x.(T)` when the assertion holds and panics with `rt.CCE(from, to)` otherwise, a catchable `ClassCastException` ([Exceptions](/gokotlin/decisions/exceptions/); Q100).
 
-Only the explicit operator changes. A **smart cast** stays the plain assertion, because it cannot fail: the frontend already checked the type. `x as? T` for a primitive is a pointer helper because `T?` of a primitive is `*T` ([Nullability](/gokotlin/decisions/nullability/)).
+Only the explicit operator changes. A **smart cast** stays the plain assertion, because it cannot fail: the frontend already checked the type. The exception is a smart cast to a nullable type of a value that may be null (after `if (s !is Sq?) return`, `s` is a `Sq?`): a Go assertion panics on a nil interface, so the read is `rt.AsOrNilCast[*Sq](s, "Sq")`, the cast of `s as Sq?`, which keeps null. `x as? T` for a primitive is a pointer helper because `T?` of a primitive is `*T` ([Nullability](/gokotlin/decisions/nullability/)).
+
+A value `t: T` of a type parameter needs one more step. In Go it holds what its type argument is: a `T = Circle?` holds null as the typed nil `(*Circle)(nil)`, and a typed nil inside an interface is not `== nil`, so `any(t).(*Circle)` succeeds where Kotlin’s `t is Circle` is `false`; a `T = Int?` holds the box `*int`, which is not its value, so `any(t).(int)` fails where Kotlin’s `t is Int` is `true`. The operand of a type test, cast, smart cast or type switch of such a `t` is therefore `rt.Erase(t)`, Kotlin’s `Any?` of it: nil for any nil, the value of a box (Q565). The same holds where `t` is given to `Any` or `Any?` (an argument, a local, a result, a collection element): the receiver tests it later and must see the same value (Q567). A `T` bounded by a non-null class of the program skips it, because its values are never nil and never a box; an unchecked cast to a type parameter (`t as R`) skips it too, so a box or a typed nil passes as the Go type argument it is ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)).
 
 For an open class the check is against the Go **interface**, which has an unexported marker method so a type with the same methods by accident is not accepted ([Classes](/gokotlin/decisions/classes-and-inheritance/)). Exception classes use the same marker scheme, which makes `catch (e: X)` exactly `rt.Is[rt.X]`.
 
@@ -274,7 +279,8 @@ For an open class the check is against the Go **interface**, which has an unexpo
 [Section titled “What it costs you”](#what-it-costs-you)
 
 * The explicit `as` is a function call in the generated Go, not the bare assertion.
-* `is` and `as` work from `Any`, an interface or an open class to a primitive, `Any`, a class or interface of the program, a nullable form of those, or an instantiation such as `Pair<Int, Int>` (unchecked, as in Kotlin). Other targets (`is List<*>`, `is Color`) are `unsupported:` diagnostics naming both types (Q96).
+* `is` and `as` work from `Any` (or another type whose Go type is `any`, such as `Comparable<*>`), an interface or an open class to a primitive, `Any`, a class or interface of the program, a nullable form of those, or an instantiation such as `Pair<Int, Int>` (unchecked, as in Kotlin). Other targets (`is List<*>`, `is Color`) are `unsupported:` diagnostics naming both types (Q96).
+* A type test of a value of a type parameter that is not bounded by a class of the program goes through `rt.Erase`, which uses reflection: about 10 to 50 ns per test instead of a plain assertion.
 * A cast whose value is discarded (`a as Int` alone as a statement) is reported as unsupported rather than generated.
 * `is List<Int>`-style generic tests are impossible, as on the JVM (`is Box<Int>` is an erased-type error, [Generics](/gokotlin/decisions/generics/)).
 
@@ -283,7 +289,7 @@ For an open class the check is against the Go **interface**, which has an unexpo
 [Section titled “Sources”](#sources)
 
 * ADR: [0005](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0005-casts.md), [0002](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0002-inheritance-lowering.md) (marker methods)
-* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q96, Q100, Q101, Q102
+* Open questions ([open-questions.md](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/open-questions.md)): Q96, Q100, Q101, Q102, Q565, Q567
 
 # Classes and inheritance
 
@@ -955,7 +961,7 @@ The guiding principle of ADR-0021 is **convert at the boundary**. Go types stay 
 
 * **`List<Circle>` as `List<Shape>`** (Q88). Slices `[]*Circle` and `[]Shape` are unrelated in Go, so a copy is made: `rt.WidenList[Shape](cs)`. It is emitted only when the Go slice types differ.
 * **Function types** (Q47). `() -> Circle` where `() -> Shape` is expected is an adapter closure `func() Shape { return f() }`.
-* **`Iterable<T>`** (Q124) is the Go interface `rt.Iterable[T]`; a list given to it is wrapped in `rt.SliceIterable`, a view and not a copy.
+* **`Iterable<T>`** (Q124) is the Go interface `rt.Iterable[T]`; a list given to it is wrapped in `rt.SliceIterable`, a view and not a copy; a `MutableList` is the view `rt.PtrIterable` over its `*[]T`, since in Kotlin it is the same object and a later `add` must be seen. An `Iterable` of narrower elements (a class or interface of the program that implements `Iterable<Sq>`, or a stdlib `Iterable<Sq>`) given as `Iterable<Shape>` is the view `rt.WidenIterable[Shape, *Sq](b)`, which widens each element as it is read: in Kotlin it is the same object, and a copy would not see a later change of the class. `==`, `hashCode()`, `toString()` and type tests see through it (`rt.Unview`); a type test through an `Any` does not, the view being an object of its own (Q558). `Iterator<T>` is `rt.Iterator[T]` and widens the same way: `rt.WidenIterator[Shape, *Sq](it)` is a view that calls the source’s `hasNext()` / `next()`, because a copy could not share the iteration state.
 * **`Box<*>`** (Q113) is a generated non-generic interface `BoxAny` with the members Kotlin allows through a star projection.
 * **`T?`** (Q112). Without a representation, a declaration that uses `T?` could only be instantiated with a type that has `nil` in Go: `Opt<Int>` would have no Go type (`*int` is not `int`). `rt.Opt[T]` holds the value and a present flag. The *declared* type of the callee decides the conversion. The alternative `*T` would make `Box<Point>` hold a `**Point` while Kotlin’s `Point?` is `*Point`.
 
@@ -1028,7 +1034,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 
 [Section titled “Why”](#why)
 
-**Stubs as Kotlin source.** A Go tool using `go/types` knows exactly what a package exports, writes JSON to disk (cached per package under `build/gokt/bind/`), and the compiler generates `.kt` stubs. Real source files mean the Kotlin frontend does name resolution, overloads and diagnostics for Go calls, and the IDE highlights them (stubs are generated into a module the IDE reads, see [Tooling](/gokotlin/decisions/tooling/)). The stubs carry a `@GoName` annotation per declaration with the Go name, import path, receiver kind and conversions, which the call codegen reads.
+**Stubs as Kotlin source.** A Go tool using `go/types` knows exactly what a package exports, writes JSON to disk (cached per package under `build/gokt/cache/`), and the compiler generates `.kt` stubs. Real source files mean the Kotlin frontend does name resolution, overloads and diagnostics for Go calls, and the IDE highlights them (stubs are generated into a module the IDE reads, see [Tooling](/gokotlin/decisions/tooling/)). The stubs carry a `@GoName` annotation per declaration with the Go name, import path, receiver kind and conversions, which the call codegen reads.
 
 **Errors as exceptions.** Kotlin has one error style. A function that fails throws `GoError`; code that prefers values calls the `fResult` twin. A method of a Go interface has no twin, because a Kotlin class implementing the interface would have to implement it; an extension function is provided instead (Q157).
 
@@ -1040,7 +1046,7 @@ The mapping ([ADR-0009](https://github.com/CaspianVahagn/gokotlin/blob/master/do
 
 **Transitive binding, one level deep** ([ADR-0025](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0025-go-generics-transitive-binding.md), Q156). A package whose exported API names a type from a package the program does not import (`net.Conn` in `net/http`) has that package bound too, so the type has its members. The dependencies of those packages stay opaque classes. The cost is more stubs and a slower frontend.
 
-**Bind cache key without `go.sum`** ([ADR-0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md)). `gokt-bind` runs `go list -mod=mod`, which adds checksums to `go.sum`, so a key that included `go.sum` would change during every first build and never settle. With `go.mod` fixed, versions and the package set are fixed; `go.sum` only holds checksums. The key is `go.mod` plus Go version plus environment plus the data revision.
+**Bind cache key without `go.sum`** ([ADR-0036](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0036-bind-cache-key-without-go-sum.md)). `gokt-bind` runs `go list -mod=mod`, which adds checksums to `go.sum`, so a key that included `go.sum` would change during every first build and never settle. With `go.mod` fixed, versions and the package set are fixed; `go.sum` only holds checksums. The key was `go.mod` plus Go version plus environment plus the data revision; since P-183 (ADR-0045 amendment) it is the Go modules of the package’s import closure (path and version, a local `replace` by content) instead of `go.mod` itself, which lets the projects of a workspace share the cache.
 
 **Go-specific annotations.** `@file:GoBlankImport("path")` is `import _ "path"` for packages used only for `init` (a `database/sql` driver) (ADR-0013). `@GoTag` and friends build struct tags (`key:"value"` text) so a missing `\"` cannot silently break a tag; the compiler builds the quoted text and diagnoses duplicates ([ADR-0016](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0016-go-struct-tags.md)). `@GoEmbed("file") val x: String = embedded()` is `//go:embed` on a package variable, with the files of `src/main/resources/` copied next to the generated Go file so that `go build` embeds them (a library brings its own resources, P-175) ([ADR-0041](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0041-embedded-resources-go-embed.md), [guide](/gokotlin/interop/embedding-files/)). `@file:GoBuild("cgo")` is a `//go:build` line on the generated file; files whose constraints exclude each other may declare the same name, because the compiler compiles every selection of files that a Go build can make and writes all of them, so `gen/` does not depend on tags ([ADR-0042](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0042-go-build-constraints.md), [guide](/gokotlin/interop/build-constraints/)). `@GoEmbedded var env: Envelope` is an anonymous Go field (`*Envelope`), so `encoding/json` flattens it; Kotlin sees no promoted members, only final classes and Go structs qualify, and a tag on it is an error ([ADR-0046](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0046-go-struct-embedding.md)). Plain named types and interface supertypes are in [Interfaces](/gokotlin/decisions/interfaces/).
 
@@ -1611,7 +1617,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “Warm compiler, native launcher, Gradle plugin”](#warm-compiler-native-launcher-gradle-plugin)
 
-* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. So the Gradle plugin keeps a persistent compiler process. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 15 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build.
+* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. So the Gradle plugin keeps a persistent compiler process. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 10 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build. Amended in P-188, after parallel builds in several worktrees exhausted a 31 GB machine: all Gradle daemons of a user share at most `gokotlin.worker.maxProcesses` warm processes (default 2, about 5.5 GB at worst). Each process holds an OS file lock in `~/.gokt/workers` itself, so the slot is freed however it ends, also after a `kill -9` of its daemon. A task that finds no free slot compiles in a JVM of its own at once instead of waiting, because a slot is held for a process’s whole idle time, not for one build. The generated directories that the IDE indexes (`gen/`, `build/gokt/bindings`, `build/gokt/stdlib`) are written file by file, and only where the bytes changed.
 * **Gradle plugin** ([ADR-0026](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0026-gradle-plugin.md)). A standalone build, included with `pluginManagement`. It applies the Kotlin Gradle plugin itself at the pinned version and fails with a clear message when another version is loaded, because the embedded compiler and the plugin must match. Tasks are `goktBuild`, `goktRun`, `goktDebug`, `goktStubs`.
 * **Native `gokt` launcher** ([ADR-0033](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0033-native-gokt-launcher.md)). The compiler can never run as Go: it is the embedded Kotlin compiler, and a GraalVM native image is not practical (reflection, service loading, IntelliJ core). Commands that compile nothing (`init`, `doctor`, `clean`, `--version`) need no JVM. The launcher is a Go binary **written in gokotlin itself** (sources in `launcher/`, generated Go committed in `gokt/`), which downloads and verifies JDK 25 and the compiler jars. That makes installation `go install` or a release binary, and it is a dogfooding proof on `os`, `net/http`, `archive/zip`, `crypto/sha256`. The compiler jars come from a published classpath manifest with sha256 hashes rather than a hand-written Maven resolver. The JVM script is named `gokt-jvm` to avoid the name clash.
 * **`kotlin.test` and `gokt test`** ([ADR-0031](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0031-kotlin-test-and-gokt-test.md)). `@Test` functions become `func TestX(t *testing.T)` wrappers in a `*_test.go` file; assertions throw `AssertionError`. A hidden `*testing.T` parameter was rejected because it infects every signature.
@@ -1625,7 +1631,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 * **Go 1.26 or newer** ([ADR-0034](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0034-go-version-range.md)). `rt` and `bind` need nothing newer than Go 1.26, and their tests pass unchanged under it. The `go` lines say 1.26, so `GOTOOLCHAIN=auto` does not silently download a newer toolchain (Q305). The supported range is 1.26 and newer, the two newest minors are tested, and `gokt build` stops with `Go 1.26 or newer required` on an older `go`.
 * **Bind cache key without `go.sum`**: see [Go interop](/gokotlin/decisions/go-interop/) (ADR-0036).
 * **Stdlib extension sources**: see [Go interop](/gokotlin/decisions/go-interop/) (ADR-0038).
-* **Source dependency between gokotlin projects** ([ADR-0045](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0045-gokotlin-library-dependency.md)). A library’s Kotlin sources are compiled with the application and generated as more packages of its `gen/`; `gokt export` plus a Go import would lose default arguments, receiver lambdas, sealed `when` and `inline` functions, because the Go API has none of them. `module:` dependencies are fetched with `go mod download` (the module zip carries the `.kt`), versions follow Go’s minimal version selection, `internal` is closed at the boundary and a Kotlin package may belong to one place only. Linking against the library’s own Go module (header linking) is the planned next step; the `gokt.yaml` key and the rules stay.
+* **Source dependency between gokotlin projects** ([ADR-0045](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0045-gokotlin-library-dependency.md)). A library’s Kotlin sources are compiled with the application and generated as more packages of its `gen/`; `gokt export` plus a Go import would lose default arguments, receiver lambdas, sealed `when` and `inline` functions, because the Go API has none of them. `module:` dependencies are fetched with `go mod download` (the module zip carries the `.kt`), versions follow Go’s minimal version selection, `internal` is closed at the boundary and a Kotlin package may belong to one place only. In the IDE a library outside the build is a read-only source root of the application; a library that is a project of the same Gradle build is a module dependency, because one directory that is a source root of two modules makes IntelliJ analyse its files twice. Linking against the library’s own Go module (header linking) is the planned next step; the `gokt.yaml` key and the rules stay.
 * **Release tag scheme** ([ADR-0037](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0037-release-tag-scheme-go-root-module.md)) is **proposed, not accepted**. JitPack serves the git tag verbatim as the Maven version, and a root tag `vX.Y.Z` is also a valid Go version of the repository’s module path, so the Go proxy downloads the whole root zip on `go install`. A root tag that is not a Go semver avoids it.
 
 ## Alternatives considered
@@ -2522,7 +2528,7 @@ func TopCustomers(orders []*Order) []string {
       result = append(result, &rt.Pair[string, int]{First: it.Customer, Second: it.Total})
     }
   }
-  result_1 := slices.Clone(result)
+  result_1 := append([]*rt.Pair[string, int]{}, result...)
   slices.SortStableFunc(result_1, func(a *rt.Pair[string, int], b *rt.Pair[string, int]) int {
     x := a.Second
     y := b.Second
@@ -3095,18 +3101,19 @@ The details are in the [dialect reference](https://github.com/CaspianVahagn/goko
 
 [Section titled “Types”](#types)
 
-| Kotlin                          | Go                                                             |
-| ------------------------------- | -------------------------------------------------------------- |
-| `List<T>`                       | `[]T`                                                          |
-| `MutableList<T>`                | `*[]T`, or a bare `[]T` for a local that nobody else can reach |
-| `Map<K, V>`, `MutableMap<K, V>` | `map[K]V`                                                      |
-| `Set<T>`, `MutableSet<T>`       | `map[T]struct{}`                                               |
-| `IntArray`, `Array<T>`          | `[]int`, `[]T`                                                 |
-| `Iterable<T>`                   | the interface `rt.Iterable[T]`                                 |
+| Kotlin                          | Go                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `List<T>`                       | `[]T`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `MutableList<T>`                | `*[]T`, or a bare `[]T` for a local that nobody else can reach                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Map<K, V>`, `MutableMap<K, V>` | `map[K]V`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `Set<T>`, `MutableSet<T>`       | `map[T]struct{}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `IntArray`, `Array<T>`          | `[]int`, `[]T`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Iterable<T>`                   | the interface `rt.Iterable[T]`; a `List` given to it is `rt.SliceIterable[T](xs)`, a `MutableList` the view `rt.PtrIterable[T](ml)`, so a later `add` to the list is seen through the `Iterable`; an `Iterable` of narrower elements (a class or interface of the program, or the stdlib `Iterable<Sq>`) given as `Iterable<Shape>` is the view `rt.WidenIterable[Shape, *Sq](b)`, not a copy ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)). `println`, `print` and a template print it as Kotlin does (`[1, 2, 3]` for a list, the `toString()` of a class), null as `null` |
+| `Iterator<T>`                   | the interface `rt.Iterator[T]`; an `Iterator` of narrower elements given as `Iterator<Shape>` is the view `rt.WidenIterator[Shape, *Sq](it)`, which shares the source’s position                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Arrays have the list reads `first()`, `last()`, `firstOrNull()`, `lastOrNull()` and the slices `drop(n)`, `take(n)`, `dropLast(n)`, `takeLast(n)`, as `args.drop(1)` in `fun main(args: Array<String>)`; a slice is a new `List` (a copy). `joinToString` (both overloads) on an array is the list’s, over `asList()` (P-161). `slice(1..2)`, `slice(0 until n)` and `slice(1..<n)` take a range written at the call and give a new `List` (an empty range gives an empty list); a range in a variable (`a.slice(r)`) is a compile error, since a range is not a value. `List.slice` is not there.
 
-A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe.
+A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe. `xs.toMutableList()` kept in a local is the slice `c := append([]int{}, xs...)`; returned or shared it is the box `rt.Ptr(append([]int{}, xs...))`.
 
 ## Order of maps and sets
 
@@ -3145,7 +3152,9 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 
 * In place (`MutableList`): `sort()`, `sortDescending()`, `sortBy { }`, `sortByDescending { }`, `sortWith(cmp)`; the list changes and nothing is returned. `sortBy` and `sortByDescending` are stable.
 * Transforms: `map`, `mapIndexed`, `filter`, `filterNot`, `flatMap`, `flatten`, `distinct`, `reversed`, `take`, `drop`, `sorted`, `sortedBy`, `sortedDescending`, `sortedWith(compareBy { })`, `sortedWith(compareBy<T> { }.thenBy { })`, `sortWith`, `withIndex().map { }`, `groupBy`, `associateBy`, `associateWith`, `chunked`, `windowed`, `zip`, `partition`, `plus`, `minus`.
+* Copies: `toList()`, `toMutableList()` and `ArrayList(xs)` of a `List` (or `m.values`) are one Go expression, `append([]T{}, xs...)`: a new backing array, so a change of the copy does not show in the original and the reverse (the elements are shared, as in Kotlin). The copy of a nil Go slice is `[]`, never `null`, and so is every other copy (`copyOf()`, `toTypedArray()`, the list `sortedBy` sorts).
 * Aggregates: `fold`, `reduce`, `sum`, `sumOf`, `average`, `count`, `any`, `all`, `none`, `first`, `last`, `min`, `max`, `joinToString`, and the `...OrNull` forms.
+* On an `Iterable` receiver (an `Iterable` parameter or value, a class of the program that implements `Iterable`, `m.values`, a range written at the call such as `(1..4).sumOf { it * it }`): `sumOf`, `count`, `any`, `none`, `all`, `first`, `forEach`, `map`, `filter`, `toList` and `joinToString`. Each is a loop over the receiver’s iterator that stops asking for elements on an early exit; the calls are not fused into one loop. A `List` or `Set` keeps its own overload. The other calls (`fold`, `firstOrNull`, `find`, `min`, `sorted`, …) are not on an `Iterable` yet.
 * Maps: `getOrPut`, `getValue`, `getOrDefault`, `mapValues`, `mapKeys`, `filter`, `filterKeys`, `toMap()`, `toMutableMap()` (copies of the entries, P-161).
 * Builders: `listOf`, `mutableListOf`, `mapOf`, `setOf`, `buildList`, `buildMap`, `ArrayList`, `HashMap`, `LinkedHashMap`.
 
@@ -3157,7 +3166,8 @@ These collections keep **insertion order** and print like Kotlin (`{[a, b]=1}`),
 * `m.keys` and `m.values` are copies, not views. `m.entries` is a `List` of entries, not a `Set`. `Map.forEach` takes an entry. `toSortedMap()` does not exist.
 * Modifying a list while a `for` loop walks it is not detected (no `ConcurrentModificationException`).
 * An out-of-range index throws `IndexOutOfBoundsException` (`Index 5 out of bounds for length 2`), and `first()` on an empty list throws `NoSuchElementException` (`List is empty.`), both catchable.
-* A `List` that you keep does not follow later `add` calls on the `MutableList` it came from: it is a snapshot. Keep the `MutableList`.
+* `first()` on an empty `Iterable` throws `NoSuchElementException` with `Collection is empty.`, also when the `Iterable` is a list at run time (Kotlin says `List is empty.` then).
+* A `List` that you keep does not follow later `add` calls on the `MutableList` it came from: it is a snapshot. Keep the `MutableList`, or an `Iterable`, which is a view of the `MutableList` and sees the `add`.
 * `ms += x` and `ms -= x` on a `val` `MutableList` are `add` / `remove`. A `Comparator` is a Go interface (`rt.Comparator[T]`): `Comparator<T> { a, b -> }`, `compareBy`, `thenBy`, `reversed()`, and a class or `companion object : Comparator<Item>` all work.
 * Not available: `range.toList()` on a range held in a variable (write it inline), `subList` and `LinkedHashSet`.
 * Keys of a `Map` or `Set`: simple types, enums, data classes of simple fields and `Pair`/`Triple` of those are Go map keys (see [Data classes](/gokotlin/guide/data-classes/)). Every other key is compared by `hashCode` / `equals`, see below. Nullable keys, arrays and a `Set`, `Map` or `MutableList` as a key are not supported.
@@ -3428,7 +3438,7 @@ The block is `suspend () -> T` without a coroutine scope; write `coroutineScope 
 
 * Nothing here is `kotlinx.coroutines`: there are no `suspend` functions, scopes or dispatchers. A function that waits takes a `Context` parameter.
 * `5.seconds` is a `go.time.Duration` (`time.Second * 5`), not `kotlin.time.Duration`. It is declared only in `gokotlin.concurrent`; the [HTTP DSL](/gokotlin/interop/http-dsl/) uses the same one.
-* The root context is the binding’s `background()` (`import go.context.background` or `import go.context.*`), non-null; `gokotlin.concurrent` has no `background()` of its own. Without the import the error names it: `Unresolved reference 'background'. (import go.context.background)`. So `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` work together without an ambiguity (up to 0.4.0-alpha `gokotlin.concurrent` and `gokotlin.http` had copies, and such a file needed imports by name).
+* The root context is the binding’s `background()` (`import go.context.background` or `import go.context.*`), non-null; `gokotlin.concurrent` has no `background()` of its own. Without the import the error names it: `Unresolved reference 'background'. (import go.context.background)`. The same holds for the extensions of `gokotlin.concurrent`: `val (ctx, cancel) = background().withCancel()` without `import gokotlin.concurrent.withCancel` (or `.*`) is one error, `Unresolved reference 'withCancel' on receiver of type 'Context'. (import gokotlin.concurrent.withCancel)`, with no follow-up errors about `component1()` or `cancel()`. So `import go.context.*`, `import gokotlin.concurrent.*` and `import gokotlin.http.*` work together without an ambiguity (up to 0.4.0-alpha `gokotlin.concurrent` and `gokotlin.http` had copies, and such a file needed imports by name).
 * `Mutex` here is `sync.Mutex` (`go.sync.Mutex`), not `kotlinx.coroutines.sync.Mutex`; `withLock` exists on both.
 * The two tracks meet at the channel: `ch.asGo()` and `chan.asChannel()` convert a `Channel` and a `Chan` for free, so a coroutine can feed a group of goroutines and the other way round.
 
@@ -3533,6 +3543,27 @@ repeat 1
 | `when (x) { is A -> ...; is B -> ... }`                                                  | `switch x.(type)`             |
 
 Branches are tried in order and the first match wins. Nothing falls through.
+
+The subject of a type switch can be of any type: one that Kotlin smart cast to a final class (`if (s is Sq) when (s) { is Circle -> ...; else -> ... }`, where the frontend warns that the test is always false) is switched on as `any(s)`, a nullable one as `rt.IfaceOrNil[any](s)` (null matches no `is` branch), a box `Int?` as its value. Each branch gives Kotlin’s answer.
+
+A branch `is T?` takes a null subject, as in Kotlin: its case lists `nil` (`case *Sq, nil:`, `case int, nil:` for `is Int?`, `case nil:` for `is Nothing?`), and the branch reads the subject as a `T?` (`rt.AsOrNilCast[*Sq](s, "Sq")`, see [Null safety](/gokotlin/guide/null-safety/#representation)). Branches are tried in order, so only the first `is T?` lists `nil`, and a type that an earlier branch tests is left out of a later case:
+
+```kotlin
+fun kind(s: Shape?): String = when (s) {
+    is Circle -> "circle"
+    is Sq? -> "sq or null"
+    else -> "other"
+}
+
+
+fun twice(s: Shape?): String = when (s) {
+    is Sq -> "sq"
+    is Sq? -> "null"
+    else -> "other"
+}
+```
+
+`kind` is `case *Circle:` and `case *Sq, nil:`; `twice` is `case *Sq:` and `case nil:`. `kind(null)` is `sq or null` and `twice(null)` is `null`. An `is T?` branch followed by another type test (`is Int? -> ...; is String -> ...`: after the first branch Kotlin knows the subject is not null) and a branch `!is T?` stay an `if` chain with `rt.IsOrNil`.
 
 Generated Go of `label` above
 
@@ -3878,6 +3909,36 @@ The generated `Equals` and `HashCode` are not shown. `p == q` is `rt.Equals(p, q
 
 `Pair` and `Triple` are `*rt.Pair[A, B]` and `*rt.Triple[A, B, C]`. `a to b` makes a pair, but inside `mapOf(...)` it becomes the map entry directly. Destructuring works for pairs, triples, data classes and map entries, also in `for` loops and lambda parameters.
 
+`Pair<out A, out B>` is covariant in Kotlin, a Go generic type is not. Where a tuple of other type arguments is expected, the compiler makes a tuple of the target type, converting each component the way a single value would be converted:
+
+```kotlin
+fun anyOf(p: Pair<Int?, String>): Pair<Any?, Any> = p
+fun shapes(p: Pair<Pair<Sq, String>, () -> Sq>): Pair<Pair<Shape, String>, () -> Shape> = p
+fun counts(): Pair<Int?, String?> = Pair(3, "x")
+```
+
+```go
+func AnyOf(p *rt.Pair[*int, string]) *rt.Pair[any, any] {
+  return &rt.Pair[any, any]{First: rt.AnyOrNil(p.First), Second: p.Second}
+}
+
+
+func Shapes(p *rt.Pair[*rt.Pair[*Sq, string], func() *Sq]) *rt.Pair[*rt.Pair[Shape, string], func() Shape] {
+  return &rt.Pair[*rt.Pair[Shape, string], func() Shape]{First: rt.WidenPair[Shape, string](p.First), Second: func(f func() *Sq) func() Shape {
+    return func() Shape {
+      return f()
+    }
+  }(p.Second)}
+}
+
+
+func Counts() *rt.Pair[*int, *string] {
+  return &rt.Pair[*int, *string]{First: rt.Ptr(3), Second: rt.Ptr("x")}
+}
+```
+
+The widened pair is a new pair of the target type, and `anyOf(p).first is Int` is true, as in Kotlin. A list component whose Go element type differs (`Pair<Int, List<Circle>>` as `Pair<Int, List<Shape>>`) is a diagnostic: build the pair with the target type. The same holds for a map of another Go map type (`Pair<Map<String, Double>, Int>` as `Pair<Map<String, Double?>, Int>`), a `Set` of other elements, a `MutableList` used as a `List` and a `List` used as an `Iterable`. A pair and its widened copy are equal and have the same `hashCode`.
+
 ## Data classes as map keys
 
 [Section titled “Data classes as map keys”](#data-classes-as-map-keys)
@@ -3889,6 +3950,7 @@ A data class whose primary constructor properties are all simple types (numbers,
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * `hashCode` follows Kotlin’s formulas (`31 * h + field hash`), but Kotlin does not promise the values (D21).
+* `Pair` and `Triple` compare by components whatever their type arguments (`Pair<Int, String>(1, "a") == Pair<Any, Any>(1, "a")` is true, with `1L` it is false); `p.hashCode()` and `p.equals(q)` work.
 * A data class is a key only when its properties are simple. A data class with a nullable, `Float`/`Double`, `List`/`Set`/`Map` or other class field, or with an `init` block, is not a key struct: it is stored by `hashCode` / `equals` in a hash map instead (a nullable field makes the whole key a diagnostic; see [Collections](/gokotlin/guide/collections/)). An `Int` or `String` key, or a data class of simple fields, is the fast one.
 * Keys read back from a map are new instances: `===` with the instance you put in is false.
 * `Double` and `Float` fields compare the way Kotlin’s boxed `equals` does: `NaN` equals `NaN` and `0.0` differs from `-0.0`.
@@ -4451,15 +4513,96 @@ Go infers type arguments when it can. When it cannot, the compiler writes them (
 [Section titled “Differs from JVM Kotlin”](#differs-from-jvm-kotlin)
 
 * A generic **member** is only supported on a final member of a final class. Generic members of interfaces, open or abstract classes, `abstract`, `open` and `override` generic members, and generic local functions or lambdas are reported with their position.
+
 * A bound that is a final class of the program is not supported.
+
 * A type parameter as the key of a `Map` or `Set` works (`fun <T> countDistinct(s: Set<T>)` is `[T comparable]`); a call that instantiates it with a data class or `Pair` is reported, because their keys are key structs in Go.
+
 * The same holds inside a generic class: a type parameter that its members use as a map key or set element is `comparable` on the struct and its methods (`type Registry[K comparable] struct`). `m[k] ?: default` with a type-parameter value type works in generic code. `contains` / `indexOf` / `in` of a list need no `comparable`: they compare with `==` at run time, so a data class may instantiate such a type parameter.
+
 * `is Box<Int>` is impossible, the type argument is erased as on the JVM. `Box<*>` of a generic class works.
-* A `List<Circle>` given as `List<Shape>` is a copy (`rt.WidenList`). A `List<Double>` given as `List<Double?>` is a copy of the values’ addresses (`rt.PtrList`); the same for a `Map` is a diagnostic (use `mapValues { }`). Interfaces such as `Source<Circle>` are not widened.
+
+* A `List<Circle>` given as `List<Shape>` is a copy (`rt.WidenList`). A list of `Int?`, of pairs or of functions given as a list of another Go element type (`List<() -> Sq>` as `List<() -> Shape>`) is a diagnostic: copy it with `map` (`fs.map { f -> fun(): Shape = f() }`). A `List<Double>` given as `List<Double?>` is a copy of the values’ addresses (`rt.PtrList`); the same for a `Map` is a diagnostic (use `mapValues { }`). Interfaces such as `Source<Circle>` are not widened (`Iterable` is, see the next point). A list of lists or maps of another Go type is a diagnostic too. Inside a function type (`() -> List<Sq>` as `() -> List<Shape>`) the adapter copies the list the same way; what a single list cannot do is the same diagnostic there (`() -> List<Int?>` as `() -> List<Any?>`: write `{ f().map<Int?, Any?> { it } }`). A literal built where a wider type is expected is made at that type, with no copy: `val m: Map<String, Double?> = mapOf("a" to 1.5)` is `map[string]*float64{"a": rt.Ptr(1.5)}`, and `val xs: List<Shape> = listOf(Circle())` is `[]Shape{NewCircle()}`. A `Set<Circle>` given as `Set<Shape>` is a diagnostic: copy it with `s.map<Circle, Shape> { it }.toSet()`. The adapter of a function type converts a collection result as a value is converted: `() -> MutableList<Int>` as `() -> List<Int>` is `*f()`, and `() -> List<Circle>` as `() -> Iterable<Shape>` is `rt.SliceIterable[Shape](rt.WidenList[Shape](f()))`.
+
+* An `Iterable` of narrower elements given as `Iterable<Shape>` is a view, not a copy: `rt.WidenIterable[Shape, *Sq](b)` for a class of the program (`class Bag : Iterable<Sq>`, also generic or a subclass), an interface of the program that extends `Iterable<Sq>`, and a value of the stdlib `Iterable<Sq>` (also `Iterable<T>` with `T : Shape`), as an argument, a result, a local, a tuple component or inside a function type (`() -> Bag` as `() -> Iterable<Shape>`). Each loop asks the source for a new iterator and widens each element as it is read, so a later `add` to the class is seen; null stays null; `==`, `hashCode()` and `toString()` are the source’s, and `shapes is Bag` / `as Bag` / `when (shapes) { is Bag -> }` see the class. The limit: the view is an object of its own, so a type test through an `Any` does not see the class (`val a: Any = shapes; a is Bag` is `false`). Elements that cannot be converted one by one stay a diagnostic: `Iterable<Int?>` as `Iterable<Any?>` (boxes), pairs, nested iterables of other elements.
+
+* A `MutableList` given as an `Iterable` is a view of the list as well, because in Kotlin it is the same object: `rt.PtrIterable[*Sq](ml)`, and given as `Iterable<Shape>` `rt.WidenIterable[Shape, *Sq](rt.PtrIterable[*Sq](ml))`, also as the result or parameter of a function type and as a nullable value. A later `add` (or `remove`, `set`, `clear`) of the list is seen through the `Iterable`. A `List` is wrapped in `rt.SliceIterable` instead.
+
+  ```kotlin
+  class Board(val shapes: Iterable<Shape>)
+
+
+  val sqs = mutableListOf(Sq(1))
+  val board = Board(sqs)
+  sqs.add(Sq(2))
+  println(board.shapes.sumOf { it.area() })
+  ```
+
+  prints `5`, as in Kotlin: the board sees both squares.
+
+* An `Iterator` of narrower elements (`class SqIt : Iterator<Sq>`, `ListIt<Sq>` of a generic `class ListIt<T> : Iterator<T>`, an interface that extends `Iterator<Sq>`, a stdlib `Iterator<Sq>` or `Iterator<T>` with `T : Shape`) given as `Iterator<Shape>` is the view `rt.WidenIterator[Shape, *Sq](it)`, wherever an `Iterable` is widened (an argument, a result such as `override fun iterator(): Iterator<Shape> = ListIt(listOf(Sq(5)))`, a local, a `var`, a function type, a tuple component). `hasNext()` and `next()` are the source’s, so the view and the source share one position, and each element is widened as it is read; null stays null. Elements that cannot be converted are reported as for an `Iterable`. Still reported: `is` / `as` / a smart cast of an `Iterator` value to a class, and `println` / `==` of an `Iterator` value.
+
+  ```kotlin
+  fun total(it: Iterator<Shape>): Int {
+      var t = 0
+      while (it.hasNext()) t += it.next().area()
+      return t
+  }
+
+
+  val src = SqIt(3)   // hands out Sq(1), Sq(2), Sq(3)
+  src.next()
+  println(total(src)) // Total(rt.WidenIterator[Shape, *Sq](src))
+  println(src.hasNext())
+  ```
+
+  prints `13` (`4 + 9`) and `false`.
+
+* A `List<T>` of a type parameter given as `List<Shape>` or `Iterable<Shape>` (also inside a function type, `() -> List<T>` as `() -> List<Shape>`) is `rt.WidenList[Shape](xs)` when every `T` converts: the target is an interface or open class of the program, or `Any` with a bound that is not nullable (`T : Any`). Otherwise (`fun <T> f(xs: List<T>): List<Any?>`, where a `T` may be a box) it is a diagnostic, and so are `Set<T>` and `Map<K, T>` as the same collection of `Shape`.
+
+* A `var` of an `Iterable` type is declared at that type even when its first value is a list, so it can be reassigned to any `Iterable`: `var shapes: Iterable<Shape> = listOf(Circle(1))`, then `shapes = Bag(...)`, then `shapes = listOf(...)`.
+
 * `reified` checks need an operand of type `Any` or a user class or interface; `isType<Int>("x")` with a `String` literal is `false` and a warning.
+
 * `m as T` and `m as? T` work in an `inline` function with a reified `T` (`m as T` panics with a `ClassCastException` when `m` is not a `T`, `m as? T` is `null`); after `if (m is T)` the cast is the value itself.
+
 * An `inline` member of a generic class sees the receiver’s type arguments: `inline fun <reified T> on(noinline f: (S, T) -> Pair<S, Int>)` of `class B<S>`, called on a `B<Tally>`, uses `Tally` for `S`.
+
 * Inside such a member, `val t = m as? T; if (t != null) …`, `(m as? T)?.let { }` and `m as? T ?: return null` work too. Pass the reified function a value of type `Any`: `safe<Int>("x")` with a `String` literal is not supported yet. An unchecked `x as? S` of a non-reified type parameter is a real check in Go: a value of another type gives `null` (the JVM lets it through).
+
+* A value `t: T` of a type parameter holds what its type argument is in Go: a `T = Circle?` holds null as the typed nil `(*Circle)(nil)`, a `T = Int?` holds the box `*int`. A type test, cast, smart cast or type switch of `t` therefore tests `rt.Erase(t)`, Kotlin’s `Any?` of the value (nil for any nil, the value of a box): a `Circle?` holding null is null (`is Circle` is `false`, a branch `is Sq?` takes it, `t as Circle` is the `NullPointerException`), and the box of an `Int?` is its `Int` (`is Int` matches, `t as Int` is the value).
+
+  ```kotlin
+  fun <T> c(t: T): String = if (t is Circle) "circle" else "other"
+
+
+  fun <T> b(t: T): String = when (t) {
+      is Int -> "int"
+      else -> "other"
+  }
+
+
+  println("${c<Circle?>(null)} ${c<Circle?>(Circle(1))} ${b<Int?>(3)} ${b<Int?>(null)}")
+  ```
+
+  prints `other circle int other`; the tests are `if _, _t3 := rt.Erase(t).(*Circle); _t3` and `switch rt.Erase(t).(type)`. `rt.Erase` uses reflection, about 10 to 50 ns per test. A `T` bounded by a non-null class of the program (`fun <T : Shape> ofShape(t: T)`, also through the bound of a bound) keeps `any(t)` at no cost: its values are never nil and never a box. An unchecked cast to a type parameter (`t as R`) keeps `any(t)` too, so a box or a typed nil passes as itself.
+
+* For the same reason a `t: T` given where Kotlin expects `Any` or `Any?` (or another type whose Go type is `any`, such as `Comparable<*>?`) is `rt.Erase(t)`: an argument (also of a constructor), a local, a result, a property, a lambda result, a branch of `if` / `when` / `try` / `?:`, a collection element (`listOf<Any?>(t)`, `xs.add(t)`, `m["k"] = t`), a `vararg xs: Any?` element, a Go `...any` element (`sprint(t, 1)` is `fmt.Sprint(rt.Erase(t), 1)`), a tuple component and the result of a function adapter (`() -> T` given as `() -> Any?`).
+
+  ```kotlin
+  fun takeAnyN(a: Any?): String = if (a is Int) "int" else if (a == null) "null" else if (a is Circle) "circle" else "other"
+
+
+  fun <T> anyArgN(t: T): String = takeAnyN(t)   // return TakeAnyN(rt.Erase(t))
+
+
+  println(anyArgN<Int?>(3))
+  println(anyArgN<Circle?>(null))
+  println(anyArgN<Circle?>(Circle(2)))
+  ```
+
+  prints `int`, `null` and `circle`, as in Kotlin. A `T` bounded by a non-null class of the program stays `t` (`fun <T : Shape> bounded(t: T) = takeAny(t)` is `TakeAny(t)`); `println(t)` and `"$t"` already read `t` through `rt.ToString`. Still open: a box that is not a `T` (an `Int?` value) given as a `vararg` `Any?` element or a Go `...any` element keeps the box (P-221), and a `T` given to an interface of the program (`fun <T : Named?> f(t: T) = takeNamed(t)`) keeps the typed nil, so `takeNamed` does not see null (P-222).
+
 * Inside a generic function the standard collection functions work on `T` (`xs.map(f)`, `xs.sorted()` for `T : Comparable<T>`).
 
 Why: [Generics](/gokotlin/decisions/generics/).
@@ -5048,7 +5191,20 @@ NPE caught
 | `(() -> Unit)?`                        | a nilable `func()`                      | `nil`          |
 | `T?` inside a generic declaration      | `rt.Opt[T]`                             | `rt.None[T]()` |
 
-A boxed value (`*int`) is made by `rt.Ptr(v)` and never written afterwards, so copying the pointer copies the value. A smart cast reads the box: `if (n != null) n + 1` is `*n + 1`. `n == 3` is `rt.EqVal(n, 3)`, which compares values, never addresses.
+A boxed value (`*int`) is made by `rt.Ptr(v)` and never written afterwards, so copying the pointer copies the value. A smart cast reads the box: `if (n != null) n + 1` is `*n + 1`. `n == 3` is `rt.EqVal(n, 3)`, which compares values, never addresses. `n == x` with `x: Any` is `rt.Equals(n, x)`: an `Int?` holding 5 equals an `Any` holding 5. `m[k]` of a `Map<String, Double?>` is `m[k]` (the map holds the boxes; a missing key and a stored null are both `nil`), and `mapOf("a" to 1.5, "b" to null)` boxes its values.
+
+Given where Go has `any` (`Any?`, or the `Comparable<*>?` that Kotlin infers for `mapOf("n" to d, "s" to "x")`), a box is its value or nil (`rt.AnyOrNil`), a value of a type parameter that may be a box or a typed nil is `rt.Erase(t)` there ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)), and a value of such a type is tested and cast like an `Any`: `m["n"] is Double`, `m["n"] as Double`, `m["s"] as? String` and `when (m["n"]) { is Double -> ... }` work directly on the mixed literal and give Kotlin’s answer (a missing key is `false`, a `NullPointerException` for `as`, `null` for `as?`). A cast *to* `Comparable` is still reported.
+
+A smart cast to a nullable type keeps null. After `if (s !is Sq?) return`, after `if (s is Sq || s == null)` or in a `when` branch `null, is Sq ->`, Kotlin knows `s` is a `Sq?`, which may still be null. Each read of it is `rt.AsOrNilCast[*Sq](s, "Sq")`, the cast of `s as Sq?`: null stays `nil`, where a plain Go assertion `s.(*Sq)` would panic on a nil interface. This holds wherever `s` is read (a `when` subject, an argument, a local, a result, the receiver of `?.`, an elvis operand), for a nullable interface target too, and for an operand of an open class, `Any?` or a type parameter. A smart cast of an `Any?` to a nullable primitive (`x !is Int?`, then `x` as an `Int?`) is still reported.
+
+```kotlin
+fun side(s: Shape?): String {
+    if (s !is Sq?) return "other"
+    return "side ${s?.side}"
+}
+```
+
+`side(Sq(2))`, `side(null)` and `side(Circle())` give `side 2`, `side null` and `other`.
 
 ## Operators
 
@@ -5458,7 +5614,7 @@ func Eval(e Expr) int {
 }
 ```
 
-The compiler drops the synthetic `else` of an exhaustive `when`. A type switch that ends a function with a result gets `default: panic(rt.Unreachable())`. A missing subtype is a Kotlin compile error. A sealed class is an open class that is not constructed itself, and `object` subtypes work (`Zero ->` and `is Zero ->` are the same case).
+The compiler drops the synthetic `else` of an exhaustive `when`. A type switch that ends a function with a result gets `default: panic(rt.Unreachable())`. A missing subtype is a Kotlin compile error. A nullable sealed subject is exhaustive with an `is Leaf?` branch, which takes null (`case *Leaf, nil:`): `when (t) { is Node -> sum(t.l) + sum(t.r); is Leaf? -> t?.v ?: 0 }` of a `Tree?` gives `0` for null. A sealed class is an open class that is not constructed itself, and `object` subtypes work (`Zero ->` and `is Zero ->` are the same case).
 
 ## Enums
 
@@ -5666,16 +5822,18 @@ true
 
 [Section titled “Templates”](#templates)
 
-| Part type              | Go                                            |
-| ---------------------- | --------------------------------------------- |
-| `String`               | the value itself                              |
-| `Int`, `Short`, `Byte` | `strconv.Itoa(x)`                             |
-| `Long`                 | `strconv.FormatInt(x, 10)`                    |
-| `Boolean`              | `strconv.FormatBool(x)`                       |
-| `Char`                 | `string(c)`                                   |
-| `Double`, `Float`      | `rt.FormatDouble(x)`, `rt.FormatFloat(x)`     |
-| `Any`                  | `fmt.Sprint(x)` or `rt.ToString(x)`           |
-| `Int?`                 | `rt.Str(x)`, which prints the value or `null` |
+| Part type                                                                                                                  | Go                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `String`                                                                                                                   | the value itself                                                                                                                                                                                            |
+| `Int`, `Short`, `Byte`                                                                                                     | `strconv.Itoa(x)`                                                                                                                                                                                           |
+| `Long`                                                                                                                     | `strconv.FormatInt(x, 10)`                                                                                                                                                                                  |
+| `Boolean`                                                                                                                  | `strconv.FormatBool(x)`                                                                                                                                                                                     |
+| `Char`                                                                                                                     | `string(c)`                                                                                                                                                                                                 |
+| `Double`, `Float`                                                                                                          | `rt.FormatDouble(x)`, `rt.FormatFloat(x)`                                                                                                                                                                   |
+| `Any`                                                                                                                      | `rt.ToString(x)`, which prints the value as Kotlin does (`5.0` for a `Double`, a class’s `toString()`)                                                                                                      |
+| `Int?`                                                                                                                     | `rt.Str(x)`, which prints the value or `null`                                                                                                                                                               |
+| `Any?`, `Comparable<*>`, `Comparable<*>?` (a value of a mixed literal: `"${mixed["n"]}"` of `mapOf("n" to 1, "s" to "x")`) | `rt.ToString(x)`, which prints the value’s `toString()` or `null`                                                                                                                                           |
+| `Iterable<T>`, `Iterable<T>?`                                                                                              | `rt.ToString(xs)`: a list given to it prints `[1, 2, 3]`, a class of the program its `toString()`, a widened view the `toString()` of its source, null `null`; `println(xs)` and `print(xs)` print the same |
 
 Adjacent literals merge at compile time, and `strconv` and `rt` are imported only when used.
 
@@ -5920,7 +6078,7 @@ Why interop is built this way: [Go interop decisions](/gokotlin/decisions/go-int
 
 > How Go packages are bound to Kotlin and how Go types map to Kotlin types.
 
-The Go packages that your code imports are seen through generated Kotlin stubs, one file per package, in `build/gokt/bindings/go/<import path>.kt`. They are never edited by hand. `gokt bind` writes them without compiling, and the IDE reads them (`goktStubs` task).
+The Go packages that your code imports are seen through generated Kotlin stubs, one file per package, in `build/gokt/bindings/go/<import path>.kt`. They are never edited by hand. `gokt bind` writes them without compiling, and the IDE reads them (`goktStubs` task). They cover the `go.*` imports of your tests (`src/test/kotlin`) too, so a Go package that only a test imports resolves in the IDE; `gokt build` compiles with the stubs of the sources alone and leaves those of the tests in place.
 
 ## Naming
 
@@ -6307,6 +6465,18 @@ Two or three results are a `Pair` or `Triple`, and `val (a, b) = f()` assigns th
 
 * Named integer types (`time.Duration`, `os.FileMode`, `syscall.Signal`) are made like a constructor call: `Duration(5L)`. Arithmetic and comparison use Go’s operators: `Second * 30`, `d > Second`.
 
+* Kotlin has no octal literal. Write a file mode as `FileMode("600".toInt(8))`: a string literal with a literal radix of 2, 8, 10 or 16 folds to the Go constant in that base, so the Go code reads like hand-written Go. A `FileMode` literal from 1 to `0o777` is printed in octal as well, so `FileMode(384)` also becomes `0o600`:
+
+  ```kotlin
+  import go.os.chmod
+  import go.os.writeFile
+  import go.io.fs.FileMode
+
+
+  writeFile(path, data, FileMode("644".toInt(8)))  // os.WriteFile(path, data, fs.FileMode(0o644))
+  chmod(path, FileMode("600".toInt(8)))            // os.Chmod(path, fs.FileMode(0o600))
+  ```
+
 * A Go array `[N]byte` is a `ByteArray`. A result is a copy.
 
 * A Go `nil` slice is `null` where the Kotlin type is nullable, and an empty list where it is not.
@@ -6370,7 +6540,8 @@ newForm(newText("Welcome"), jdk).run()
 
 * `import go.net.http.*` imports every name of `net/http`. Two packages that export the same name are told apart with an alias: `import go.compress.gzip.newReader as gzipReader`.
 * A fully qualified name (`go.compress.gzip.newReader(f)`) binds its package without an import.
-* Packages that only register themselves (a `database/sql` driver) are imported with `@file:GoBlankImport("modernc.org/sqlite")`.
+* Imports and qualified names are read from the parsed file, so every form Kotlin accepts binds the package: a trailing comment, a `;`, backticked names (``import go.crypto.`md5`.`new` as newMd5``), a directive split over lines, two directives on one line. A `go.x` name in a comment or string binds nothing.
+* Packages that only register themselves (a `database/sql` driver) are imported with `@file:GoBlankImport("modernc.org/sqlite")`. Every form is checked: `@file:gokotlin.GoBlankImport(...)`, `path = "..."`, a raw string, `@file:[...]`, an aliased import of the annotation; the error points at the annotation.
 * A package that is not in the standard library or `go.mod` is an error that names the package.
 * A Go package is not a qualifier: `import go.crypto.sha256` is one error (`Go packages are imported with .* or by member`). Import a member (`import go.crypto.sha256.new`, then `new()`) or the package with `.*`; `sha256.new()` is not available yet (P-165, Q502).
 * The KDoc of a stub whose Go result is a tuple with an error starts with that result, for example `Go: (int, []byte, error); a non-nil error is thrown as GoError` (P-168), so the error that is thrown is visible in the stub.
@@ -6568,13 +6739,21 @@ A Go program ships files inside its binary with `//go:embed`. gokotlin has the s
 
 The files, below `src/main/resources/`:
 
-```text
-banner.txt
-data/logo.bin
-templates/index.html
-templates/partials/footer.html
-templates/.draft
-```
+* banner.txt
+
+* data/
+
+  * logo.bin
+
+* templates/
+
+  * index.html
+
+  * partials/
+
+    * footer.html
+
+  * .draft
 
 `src/main/kotlin/assets/Assets.kt`:
 
@@ -7239,23 +7418,29 @@ gokotlin is Kotlin syntax with Go semantics, compiled to Go source. This page is
 
 [Section titled “Project”](#project)
 
-```text
-myapp/
-  go.mod                 Go module, requires github.com/CaspianVahagn/gokotlin/rt
-  gokt.yaml              source: src/main/kotlin, test, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies
-  src/main/kotlin/*.kt   sources (Kotlin package = Go package; the one with fun main = package main)
-  src/test/kotlin/*.kt   kotlin.test tests
-  gen/                   generated Go, never edit, never commit
-```
+* myapp/
+
+  * go.mod Go module, requires github.com/CaspianVahagn/gokotlin/rt
+
+  * gokt.yaml source: src/main/kotlin, test, bind.transitive, bind.extra, bind.nonNull, build.tags, program, dependencies
+
+  * src/main/kotlin/\*.kt sources (Kotlin package = Go package; the one with fun main = package main)
+
+  * src/test/kotlin/\*.kt kotlin.test tests
+
+  * gen/ generated Go, never edit, never commit
+
+    * …
 
 ```bash
 gokt init demo            # new project
 gokt init ws --workspace  # Gradle root for several projects; then in ws/:
 gokt add lib core ; gokt add app api --uses core ; gokt add dep api core
+gokt add app tool2 --move-root tool  # in a single project: move it into tool/, the root becomes a workspace
 gokt run [-- args]        # build + run; exits with the program's exit code, no `exit status` line (P-167)
 gokt build                # Kotlin -> gen/ (diagnostics: file.kt:line:col: error: ...)
 gokt test [-- -v -run X]  # kotlin.test via go test
-gokt bind                 # write Go binding stubs
+gokt bind                 # write Go binding stubs (imports of sources and tests)
 gokt debug --break Main.kt:20
 gokt export --out ../lib-go ; gokt api-dump ; gokt api-check
 ```
@@ -7407,7 +7592,7 @@ Write chains so they fuse:
 * `lazy`, `lateinit`, `companion object`, `object : Interface { }`, `by` delegation of interfaces, `fun interface`, operator overloading, `@GoName`.
 * Tests: `kotlin.test` (`@Test`, `@BeforeTest`, `assertEquals`, `assertFailsWith<T> { }`), run by `gokt test`.
 * Go imports: `import go.<package path with dots>.*` or by member (`import go.crypto.sha256.new`); a package is not a qualifier (`sha256.new()` is an error, P-165); third-party modules need `go get` first. Names are lowerCamel.
-* The annotations `GoTags`, `GoTag`, `GoName`, `GoEmbed`, `GoBuild`, `GoBlankImport`, `GoOverloads` and `GoNamedType` are in package `gokotlin`: import each one before using it (`import gokotlin.GoTags`, or `import gokotlin.*`). Without the import the error is `Unresolved reference 'GoTags'. (import gokotlin.GoTags)`.
+* The annotations `GoTags`, `GoTag`, `GoName`, `GoEmbed`, `GoBuild`, `GoBlankImport`, `GoOverloads` and `GoNamedType` are in package `gokotlin`: import each one before using it (`import gokotlin.GoTags`, or `import gokotlin.*`). Without the import the error is `Unresolved reference 'GoTags'. (import gokotlin.GoTags)`. The same hint names the import of a `gokotlin.concurrent` / `gokotlin.http` / `gokotlin.sync` declaration, extensions included: `Unresolved reference 'withCancel' on receiver of type 'Context'. (import gokotlin.concurrent.withCancel)`; add exactly that import.
 * Concurrency, **Go-native first** (`go { }`, `defer { }`, `Chan<T>` and `select` need no import; `import gokotlin.concurrent.*` adds `group`, `withTimeout`, the `onDone` / `onAfter` / `onTick` select cases, [guide](/gokotlin/guide/concurrency/)): `go { }`, `defer { }`, `Chan<T>(n)`, `select { onReceive(ch) { v -> }; onDone(ctx) { }; onAfter(100.milliseconds) { }; default { } }`; `val (ctx, cancel) = background().withTimeout(2.seconds)` (`background()` is the binding’s: `import go.context.background` or `go.context.*`; `seconds` and the other durations are `gokotlin.concurrent`’s); `group(ctx) { gctx -> go { fetch(gctx, u) } }` waits, cancels `gctx` on the first failure and rethrows it; `mu.withLock { }`, `AtomicLong()`; `runSuspending(gctx) { suspendFun() }` calls suspend code with that context (the pair of `goContext()`); `ctx` is passed explicitly. Coroutines (`suspend`, `launch`) are the Kotlin track, for ported kotlinx code only. **Agents: default to `gokotlin.concurrent` and write goroutines directly instead of Kotlin coroutines that the compiler translates to goroutines; do not introduce `kotlinx.coroutines` into a project that does not already use it.**
 * Raw primitives: `WaitGroup()` from `gokotlin.sync` or `go.sync.WaitGroup` (`wg.go { }`).
 * HTTP: `import gokotlin.http.*` then `listenAndServe(":8080") { routes { get("/x") { w, r -> w.text("ok") } } }`; timeouts (`readTimeout = 5.seconds`) need `import gokotlin.concurrent.seconds`.
@@ -7421,6 +7606,10 @@ Write chains so they fuse:
 * Arrays: `args.drop(1)`, `first`, `last`, `take`, `takeLast`, `joinToString`; `arr.slice(1..2)` / `slice(0 until n)` with the range written at the call (a range held in a `val` is an error, P-146).
 * Stdlib additions (P-161): `s.dropLast(n)`, `s.takeLast(n)` (bytes), `map.toMutableMap()`, `map.toMap()` (copies), `joinToString` on arrays.
 * Generics: an `inline` member of a generic class sees the receiver’s type arguments (`Box<Tally>`); reified `as T`, `as? T`, `as T?` work in top-level functions and in inline members of generic classes (`(m as? T)?.let { }`, `m as? T ?: return null`; P-156, P-157, P-177). Still unsupported: a reified cast whose argument is a primitive, `String` or `null` literal after inlining (pass an `Any` value, P-184). An unchecked `as? S` of a non-reified type parameter is a real check in Go (null where the JVM lets the value through).
+* Mixed literals and variance: `m["n"] is Int`, `as`, `as?` and `when (m["n"]) { is Int -> }` work directly on a value of `mapOf("n" to 1, "s" to "x")` (type `Comparable<*>`), and `"${m["n"]}"` prints it (`null` when missing; P-207, P-211). An `Iterable<Sq>` (a class or interface of yours, or the stdlib type) given as `Iterable<Shape>` is a view, not a copy (`val a: Any = shapes; a is Bag` is false); a `List<T>` with `T : Shape` given as `List<Shape>` is a copy. A `var` of an `Iterable` type takes any `Iterable` later (P-208 to P-211). A `MutableList` given as an `Iterable` is a view: a later `add` is seen (P-215). An `Iterator<Sq>` given as `Iterator<Shape>` is a view sharing the source’s position (`rt.WidenIterator`); `is`, `println` and `==` of an `Iterator` value are reported (P-213). `sumOf`, `count`, `any`, `none`, `all`, `first`, `forEach`, `map`, `filter`, `toList`, `joinToString` take an `Iterable` receiver (not yet `fold`, `find`, `min`, `sorted`, …), and `println(xs)` / `"$xs"` of an `Iterable` print like Kotlin, null as `null` (P-214).
+* Nullable type tests: after `if (s !is Sq?) return`, `s` may still be null and reads keep it (P-212); a `when` branch `is Sq?` takes a null subject (`case *Sq, nil:`), so a nullable sealed subject is exhaustive with `is Leaf?` (P-216).
+* Type tests of a type-parameter value: `is`, `as`, smart casts and `when (t)` of a `t: T` test `rt.Erase(t)`, so `T = Circle?` holding null is null (`is Circle` false) and the box of `T = Int?` is its `Int` (`is Int` matches); about 10 to 50 ns per test, none for a `T` bounded by a non-null class of yours; an unchecked `t as R` keeps the value as it is (P-218).
+* Type-parameter value given to `Any` / `Any?`: an argument, local, result, property, collection, `vararg` / Go `...any` element, tuple component or lambda result of a `t: T` is `rt.Erase(t)` (value of a box, nil for null), so `takeAnyN(t)` of `T = Int?` sees an `Int`; still open: an `Int?` value (not a `T`) as a `vararg Any?` / `...any` element keeps the box (P-221), a `T` given to an interface of yours keeps the typed nil (P-222) (P-219).
 * Overrides are type-checked like Kotlin (P-155): a wrong parameter or result type (also `Cmd` vs `Cmd?`), overriding a `final` member, less visibility, `val` for `var`, a missing implementation are errors.
 * Tests: a declaration in `src/test/kotlin` (or a file with `@Test`) is visible only to the tests of the same Kotlin package; another package’s use is an error at the use (as Go’s `_test.go`, P-159). Put shared helpers in each package’s tests or in main sources.
 * `gokt init` writes `gokt.yaml` with every key, `program:` and `dependencies:` commented out; a Go multi-result stub has the KDoc `Go: (int, []byte, error); a non-nil error is thrown as GoError` (P-168).
@@ -7445,7 +7634,7 @@ Write chains so they fuse:
 | Concurrency                        | prefer `go { }` + `group(ctx)` + `select` + explicit `ctx` (Go-native); a bare `go { }` that throws ends the process, `group` rethrows the first failure after waiting                                   |
 | Coroutines                         | goroutines; cancellation is cooperative; a CPU loop must poll `isActive`; `catch (e: Exception)` swallows `CancellationException`                                                                        |
 | Ranges                             | never values: write them in `for`, `in`, `asSequence()`; `step` must be a positive constant                                                                                                              |
-| `MutableList` kept as `List`       | a snapshot, later `add` is not seen                                                                                                                                                                      |
+| `MutableList` kept as `List`       | a snapshot, later `add` is not seen (kept as `Iterable` it is a view and sees it)                                                                                                                        |
 | Generic members                    | only on final members of final classes                                                                                                                                                                   |
 | Effect in a terminal               | `forEach { println(it) }` runs after the fused stages, on the list they build; Kotlin’s order is kept, stages and terminal do not interleave                                                             |
 | Chains that stay one loop per call | two statements (`val a = xs.filter { }` then `a.map { }`), a parameter default value, a `Set` / `Array` / range after the first call, more than three nested `inline` functions                          |
@@ -7487,9 +7676,9 @@ A library is a project without `fun main`. Add `@Throws(E::class)` for `(T, erro
 
 [Section titled “Depending on another gokotlin project”](#depending-on-another-gokotlin-project)
 
-`dependencies:` in `gokt.yaml` (`- path: ../lib` or `- module: github.com/x/lib@v1.2.3`) compiles a library’s Kotlin sources with your project, so its receiver lambdas, default arguments, sealed types and `inline` functions work as in Kotlin; the library’s Kotlin package `a.b` is `gen/a/b` of your project. A library is a gokotlin project without `fun main` (its `source`, its tests are not compiled). Errors, each with a position or the place: an `internal` declaration of a library used from your code (also an enum entry, an annotation or a type argument such as `List<Hidden>`), a Kotlin package declared in two of {project, libraries}, `fun main` in a library, `import go.<module>` of a gokotlin dependency (use the Kotlin API), `path:` inside a library. Do not symlink or copy shared packages into `src/main/kotlin` any more. A library’s `@GoEmbed` reads its own `src/main/resources/`. Publish a library by tagging its Go module (`v0.1.0`, `core/v0.1.0` for a subdirectory); users list `- module: <path>@v0.1.0`. Full guide: [Libraries](/gokotlin/start/libraries/).
+`dependencies:` in `gokt.yaml` (`- path: ../lib` or `- module: github.com/x/lib@v1.2.3`) compiles a library’s Kotlin sources with your project, so its receiver lambdas, default arguments, sealed types and `inline` functions work as in Kotlin; the library’s Kotlin package `a.b` is `gen/a/b` of your project. A library is a gokotlin project without `fun main` (its `source`, its tests are not compiled). Errors, each with a position or the place: an `internal` declaration of a library used from your code (also an enum entry, an annotation or a type argument such as `List<Hidden>`), a Kotlin package declared in two of {project, libraries}, `fun main` in a library, `import go.<module>` of a gokotlin dependency (use the Kotlin API), `path:` inside a library. Do not symlink or copy shared packages into `src/main/kotlin` any more. A library’s `@GoEmbed` reads its own `src/main/resources/`. After a build with dependencies `go.mod` / `go.sum` hold the indirect requirements and checksums of the generated packages (P-179), so `go build ./gen/cmd/<program>` needs no `go mod tidy`; offline with a module missing from the module cache that is a `gokt: warning:`, not a failure. Publish a library by tagging its Go module (`v0.1.0`, `core/v0.1.0` for a subdirectory); users list `- module: <path>@v0.1.0`. Full guide: [Libraries](/gokotlin/start/libraries/).
 
-Several programs (one `fun main` each) live in one Gradle build as one project per directory: `gokt init ws --workspace`, then `gokt add app <name> [--uses lib]` / `gokt add lib <name>` (also next to an existing project, which stays the root project; `.` names it, `gokt add dep . core`). gokt edits `settings.gradle.kts` and `go.work` only between `// gokt:projects begin` / `end`; a refused edit (exit 1) writes nothing and prints the line to add. Run one program with `./gradlew :<name>:goktRun` or `gokt run` in its directory; `./gradlew goktRun` runs every program and skips libraries; `./gradlew goktTest` tests all. One project has one `fun main` (two are an error; no `programs:` key): for several binaries use one project each plus a shared library, for one executable dispatch on `args[0]` in `when`. Names are one directory (`examples/x` is exit 2); `--move-root`, `gokt` palette / `sync` / `doctor` at a workspace root and stubs for test-only `go.*` imports are not there yet. Layouts and commands: [Several programs](/gokotlin/start/multi-program/).
+Several programs (one `fun main` each) live in one Gradle build as one project per directory: `gokt init ws --workspace`, then `gokt add app <name> [--uses lib]` / `gokt add lib <name>` (also next to an existing project, which stays the root project; `.` names it, `gokt add dep . core`). gokt edits `settings.gradle.kts` and `go.work` only between `// gokt:projects begin` / `end`; a refused edit (exit 1) writes nothing and prints the line to add. Run one program with `./gradlew :<name>:goktRun` or `gokt run` in its directory; `./gradlew goktRun` runs every program and skips libraries; `./gradlew goktTest` tests all. One project has one `fun main` (two are an error; no `programs:` key): for several binaries use one project each plus a shared library, for one executable dispatch on `args[0]` in `when`. Names are one directory (`examples/x` is exit 2). At the workspace root (no `go.mod`) `gokt tasks --json` lists the tasks of every project by path (`:app-a:goktRun`, run with `gokt :app-a:goktRun` or `./gradlew`), `gokt sync` syncs all projects, `gokt doctor` checks the root and prints one line per project; `gokt build|run|test` stay per project. `gokt add app <name> --move-root <dir>` turns a single project into a workspace: the root project moves into `<dir>/` (paths, `.run/` tasks and the build script rewritten; a file it cannot rewrite safely: exit 1, nothing written). The `go` line of `go.work` is the newest one of its modules (`go 1.26.0` > `go 1.26`), raised by `gokt add`. `go vet work` in the root vets all projects after a build. Layouts and commands: [Several programs](/gokotlin/start/multi-program/).
 
 ## Debugging and tests
 
@@ -7648,26 +7837,26 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 
 > The gokt commands and their options.
 
-| Command                                                | Does                                                                                                                                                                                                            |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gokt init [dir]`                                      | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                                                                                                                      |
-| `gokt init <dir> --workspace`                          | create the root of a Gradle build for several gokotlin projects (no project of its own)                                                                                                                         |
-| `gokt add app\|lib <name>`, `gokt add dep <app> <lib>` | add a project to the Gradle build (directory, `settings.gradle.kts`, `go.work`), or a library to an app’s `dependencies:`                                                                                       |
-| `gokt build`                                           | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                                                                                                                      |
-| `gokt run [-- args]`                                   | build, then start the program (its exit code is the program’s, P-167)                                                                                                                                           |
-| `gokt test [-- go test flags]`                         | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                                                                                                                              |
-| `gokt debug`                                           | build with absolute `//line` paths and start Delve                                                                                                                                                              |
-| `gokt bind`                                            | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                                                                                                                         |
-| `gokt export --out <dir>`                              | write a Kotlin library as a Go module that Go users `go get` without a JDK                                                                                                                                      |
-| `gokt api-dump`, `gokt api-check`                      | record and check the exported Go API in `api.txt`                                                                                                                                                               |
-| `gokt clean [--all]`                                   | remove `gen/` and `build/gokt`                                                                                                                                                                                  |
-| `gokt` (no arguments, on a terminal, in a project)     | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                                                                                                                         |
-| `gokt tasks [--refresh] [--json]`                      | list the commands and the Gradle tasks with their descriptions                                                                                                                                                  |
-| `gokt help <command\|task>`                            | the help of a command, or the description of a Gradle task                                                                                                                                                      |
-| `gokt sync`                                            | bring the project up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                                                           |
-| `gokt doctor [--fix]`                                  | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK |
-| `gokt jdk [--choose \| --set <path> \| --unset]`       | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                        |
-| `gokt setup`                                           | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                       |
+| Command                                                                | Does                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gokt init [dir]`                                                      | create a project: `go.mod`, Gradle build, `gokt.yaml`, hello world, a test                                                                                                                                      |
+| `gokt init <dir> --workspace`                                          | create the root of a Gradle build for several gokotlin projects (no project of its own)                                                                                                                         |
+| `gokt add app\|lib <name>`, `gokt add dep <app> <lib>`                 | add a project to the Gradle build (directory, `settings.gradle.kts`, `go.work`), or a library to an app’s `dependencies:`                                                                                       |
+| `gokt build`                                                           | compile `src/main/kotlin` to Go below `gen/`; skipped when nothing changed                                                                                                                                      |
+| `gokt run [-- args]`                                                   | build, then start the program (its exit code is the program’s, P-167)                                                                                                                                           |
+| `gokt test [-- go test flags]`                                         | build with `src/test/kotlin` (`kotlin.test`), then `go test ./...`                                                                                                                                              |
+| `gokt debug`                                                           | build with absolute `//line` paths and start Delve                                                                                                                                                              |
+| `gokt bind`                                                            | write the Kotlin stubs of the imported Go packages (what the IDE reads)                                                                                                                                         |
+| `gokt export --out <dir>`                                              | write a Kotlin library as a Go module that Go users `go get` without a JDK                                                                                                                                      |
+| `gokt api-dump`, `gokt api-check`                                      | record and check the exported Go API in `api.txt`                                                                                                                                                               |
+| `gokt clean [--all]`                                                   | remove `gen/` and `build/gokt`; a workspace’s shared binding cache (next to `go.work`) stays                                                                                                                    |
+| `gokt` (no arguments, on a terminal, in a project or a workspace root) | the palette: filter the commands and the Gradle tasks (custom ones too), Enter runs one                                                                                                                         |
+| `gokt tasks [--refresh] [--json]`                                      | list the commands and the Gradle tasks with their descriptions                                                                                                                                                  |
+| `gokt help <command\|task>`                                            | the help of a command, or the description of a Gradle task                                                                                                                                                      |
+| `gokt sync`                                                            | bring the project (at a workspace root: every project) up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                      |
+| `gokt doctor [--fix]`                                                  | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK |
+| `gokt jdk [--choose \| --set <path> \| --unset]`                       | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                        |
+| `gokt setup`                                                           | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                       |
 
 `gokt <command> --help` lists the options. `--verbose` works on every command (before it or after it, but not after `--`) and is the same as `GOKT_VERBOSE=1`.
 
@@ -7691,6 +7880,8 @@ Inside a project `gokt` knows the Gradle build (it needs the wrapper, `gradlew`,
 
 * On a terminal, `gokt build`, `run`, `test` and `debug` print a few lines on stderr first when the project is not ready. The output of the compiler itself is never changed.
 
+* At the root of a [workspace](/gokotlin/start/multi-program/#the-native-gokt-at-the-root) (no `go.mod`, the projects in subdirectories) the palette, `gokt tasks` and `gokt help` list the tasks of every project by path (`:app-a:goktRun`, `:core:goktTest`), and a typed path runs it (`gokt :app-a:goktRun`); `gokt sync` runs `goktSync` of every project; `gokt doctor` checks the root’s wrapper, `gradle.properties`, plugin version and tool pins and prints one line per project. `gokt build`, `run` and `test` stay per project.
+
 ## `gokt init`
 
 [Section titled “gokt init”](#gokt-init)
@@ -7708,15 +7899,16 @@ Without `--module` the module path becomes `example.com/<directory name>`. A non
 [Section titled “gokt add”](#gokt-add)
 
 ```bash
-gokt add app <name> [--uses <lib>,<lib>] [--module <go module path>]
-gokt add lib <name> [--module <go module path>]
+gokt add app <name> [--uses <lib>,<lib>] [--module <go module path>] [--move-root <dir>]
+gokt add lib <name> [--module <go module path>] [--move-root <dir>]
 gokt add dep <app> <lib>...
 ```
 
 Runs in the root of a Gradle build or in any directory below it, in a workspace and next to an existing single project alike (that project stays the root project, its `gen/` does not change).
 
 * `app` and `lib` create `<name>/` with `go.mod` (module `<prefix>/<name>`), `gokt.yaml`, `build.gradle.kts`, `src/main/kotlin` and `src/test/kotlin`: an app gets `Main.kt` and `program: <name>` (as a Go identifier: `app-a` is `app_a`), `--uses core` lists `- path: ../core`, and `.run/<name>-goktRun` / `-goktDebug` configurations; a library gets `src/main/kotlin/<name>/Library.kt` (package `<name>`, one public function) and a test.
-* `include("<name>")` goes into the block between `// gokt:projects begin` and `// gokt:projects end` of `settings.gradle.kts`, `use ./<name>` into the same block of `go.work` (created when missing). A file without the markers gets them appended once; nothing else in the file is touched.
+* `include("<name>")` goes into the block between `// gokt:projects begin` and `// gokt:projects end` of `settings.gradle.kts`, `use ./<name>` into the same block of `go.work` (created when missing). A file without the markers gets them appended once; nothing else in the file is touched, apart from the `go` line of `go.work`: it is the newest `go` line of the modules it uses (`go 1.26.0` is newer than `go 1.26`), raised when a project is added, never lowered.
+* `--move-root <dir>` first moves the root project into `<dir>/` and makes the root a workspace: see [Grow an existing project](/gokotlin/start/multi-program/#move-the-root-project-into-a-directory).
 * `dep` appends `- path: ../<lib>` to the `dependencies:` of the app’s `gokt.yaml`, after its items, keeping comments (`.` is the root project: `gokt add dep . core` writes `- path: ./core`). A library that is listed already is a no-op.
 * An existing name, a program named as a library, `dep` for a library project, or a file that gokt cannot edit safely (markers that are not one pair, a `dependencies:` that is not a list) exit 1 and write nothing; the message shows the line to add by hand. A bad name is exit 2.
 
@@ -7729,7 +7921,7 @@ Then `./gradlew :<name>:goktRun`, or `gokt run` in `<name>/`. A whole walk-throu
 [Section titled “gokt build”](#gokt-build)
 
 * Finds `go.mod` from the working directory upwards, binds the Go packages the sources import, generates stubs, compiles to `gen/`, prints diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`) and exits 1 without generating anything on an error.
-* When no input changed, it prints `gokt: gen/ is up to date` and does not run `go` at all. `--no-cache` builds anyway.
+* When no input changed, it prints `gokt: gen/ is up to date` and does not run `go` at all. `--no-cache` builds anyway. What the layout reads from each source (its package, `fun main`, its `go.*` names) is kept by content in `build/gokt/source-facts`, so a build with nothing to do parses no file and an edit parses only the edited file; a missing or damaged file there means a parse, never another result.
 * `--debug` writes absolute `//line` paths and a debug binary.
 * `--tests` compiles `src/test/kotlin` without running it.
 * `--export-check` builds as a library whose exported Go names are a promise ([Export to Go](/gokotlin/interop/export-to-go/)).
@@ -7939,14 +8131,33 @@ The plugin models the project for the IDE (stdlib sources, Go stubs) and adds ta
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it |
 | `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                           |
-| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs to `build/gokt/bindings`                                                                                                                |
+| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs of the sources and tests to `build/gokt/bindings`                                                                                       |
 | `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                              |
 | `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                           |
 | `goktTest`                                                     | `gokt test`; flags with `--args="-run TestX -v"`                                                                                                                            |
 | `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                         |
 | `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                        |
 
-Gradle itself must run on JDK 25. The plugin keeps one warm compiler JVM per Gradle daemon, so repeated builds are fast.
+Gradle itself must run on JDK 25. The plugin keeps a warm compiler JVM per Gradle daemon, so repeated builds are fast. `goktSync` writes only the files below `build/gokt` and `gen/` whose content changed, so a sync that changes nothing does not make the IDE index them again.
+
+### Warm compiler memory
+
+[Section titled “Warm compiler memory”](#warm-compiler-memory)
+
+A warm compiler uses about 0.5 GB for a small project and up to about 2.75 GB (its 2 GB heap plus the JVM) for a large one. All Gradle daemons of your user (terminals, IDE windows, worktrees) share a machine-wide limit of warm compilers, 2 by default. Each one takes a slot in `~/.gokt/workers`, and the slot is freed when the compiler ends in any way, also when its Gradle daemon is killed. When every slot is taken, a task prints `all 2 warm compiler slots of this machine are in use` and compiles in a JVM of its own, which is slower but ends with the task.
+
+Set these Gradle properties in `~/.gradle/gradle.properties`, so that every build on the machine uses the same values, or pass them with `-P`:
+
+| Property                       | Default           | Does                                                                              |
+| ------------------------------ | ----------------- | --------------------------------------------------------------------------------- |
+| `gokotlin.worker`              | `true`            | `false`: no warm compiler, a JVM per task                                         |
+| `gokotlin.worker.maxProcesses` | `2`               | warm compilers of all Gradle daemons of the user together; `1` on a small machine |
+| `gokotlin.worker.maxHeap`      | `2g`              | heap of a warm compiler, and of the JVM a task starts when no slot is free        |
+| `gokotlin.worker.idleMinutes`  | `10`              | an unused warm compiler ends after this time and frees its slot                   |
+| `gokotlin.worker.restartAfter` | `200`             | a fresh warm compiler replaces one after this many builds                         |
+| `gokotlin.worker.slotDir`      | `~/.gokt/workers` | where the slots are                                                               |
+
+`./gradlew --info goktBuild` logs which warm compiler served a build (`gokt warm compiler pid 4711: request 3`).
 
 ## Setup in IntelliJ IDEA
 
@@ -7969,7 +8180,7 @@ The gokotlin IntelliJ plugin adds a Run icon on `fun main`, a Debug action, and 
 
 [Section titled “Libraries and several projects”](#libraries-and-several-projects)
 
-A library under `dependencies:` is a read-only source root of the project that uses it, after `./gradlew goktSync` ([Libraries](/gokotlin/start/libraries/)). In a Gradle build of several projects ([Several programs](/gokotlin/start/multi-program/)) open the root: each project is a module with its own stubs, and the plugin is loaded once for all of them. IntelliJ gives a directory to one module only, so a library that is also a source root of an app may show a “duplicate content root” notice or red references there (not verified yet, Q511).
+A library under `dependencies:` is a read-only source root of the project that uses it, after `./gradlew goktSync` ([Libraries](/gokotlin/start/libraries/)). In a Gradle build of several projects ([Several programs](/gokotlin/start/multi-program/)) open the root: each project is a module with its own stubs, and the plugin is loaded once for all of them. A `path:` library that is a project of the same build is a module dependency of the project that uses it, not a second source root: its files belong to the library’s module only, so they are analysed once (no “Conflicting overloads” or “Redeclaration” of a declaration with itself), and the library’s `internal` declarations are red in the app, as gokt reports them. After `gokt add ... --move-root <dir>` the old root project is the module `:<dir>`: reload the Gradle project (the `.run/` configurations are rewritten to `:<dir>:goktRun`; gokt leaves `.idea/` alone).
 
 ## What the IDE does not do
 
@@ -8004,7 +8215,7 @@ curl -fsSL https://raw.githubusercontent.com/CaspianVahagn/gokotlin/master/insta
 go install github.com/CaspianVahagn/gokotlin/gokt@latest
 ```
 
-* A specific version: `curl -fsSL .../install.sh | sh -s -- v0.4.0-alpha`.
+* A specific version: `curl -fsSL .../install.sh | sh -s -- v0.6.0-alpha`.
 * Another directory: set `GOKT_INSTALL_DIR=/usr/local/bin`.
 * Windows: download `gokt-<version>-windows-amd64.exe` from the GitHub releases, or use `go install`.
 
@@ -8170,13 +8381,15 @@ fun bookHasDefaultPages() {
 
 [Section titled “Use it from a project”](#use-it-from-a-project)
 
-```text
-shop-dsl/          the library above
-shop-app/
-  go.mod           module example.com/shop-app
-  gokt.yaml
-  src/main/kotlin/Main.kt
-```
+* shop-dsl/ the library above
+
+  * …
+
+* shop-app/
+
+  * go.mod module example.com/shop-app
+  * gokt.yaml
+  * src/main/kotlin/Main.kt
 
 shop-app/gokt.yaml
 
@@ -8230,9 +8443,10 @@ What happens in the build:
 
 * The library is **compiled with your project**, as more Kotlin packages of your program: the package `shop.dsl` is `gen/shop/dsl` of `shop-app`, the program is `gen/cmd/shop`. The library’s own `gen/` is not used.
 * Your `go.mod` does not list the library. The Go modules the library imports (its `require` lines, `github.com/google/uuid` say) are added to your `go.mod` when they are missing or older (`gokt: go.mod now requires github.com/google/uuid@v1.6.0 (needed by the dependencies)`).
+* After the build, `go.mod` and `go.sum` are completed for the generated packages: the indirect requirements of those modules and their checksums are added (`gokt: go.mod now lists the indirect requirements of the dependencies' Go modules (go.sum completed too)`), so `go build ./gen/cmd/<program>` works right after `gokt build` without `go mod tidy`. Nothing is removed, and a complete `go.mod` is not touched. Offline (`GOPROXY=off`) this needs the modules in the Go module cache. If a module cannot be fetched, the build still succeeds with `gokt: warning: go.mod and go.sum could not be completed ...` (`gen/` is complete, a plain `go build` asks for `go mod tidy`), and the next `gokt build` tries again.
 * A change in the library’s sources rebuilds your project, in `gokt build` and in the Gradle tasks.
 * The library’s tests are not compiled into your project; run them in the library (`gokt test` there, or `./gradlew goktTest` in a [workspace](/gokotlin/start/multi-program/)).
-* Every project that uses a library compiles it again (ADR-0045).
+* Every project that uses a library compiles its Kotlin again (ADR-0045). The Go packages it uses are bound once per workspace: the projects that one `go.work` lists share one binding cache (`build/gokt/cache` next to the `go.work`), keyed by the Go modules each package imports, so a second program that uses the library binds nothing the first one bound with the same module versions.
 
 ### Resources of a library
 
@@ -8291,13 +8505,14 @@ dependencies:
 
 Each of these stops the build (exit 1) and names the place:
 
-| You write                                                                                                                                                                                             | gokt says                                                                                                                                                                                                                                    |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a use of an `internal` declaration of a library: a call, a property, an enum entry (`HiddenMode.FAST`), an annotation, a class literal, `is` / `as`, a type, also as a type argument (`List<Hidden>`) | `src/main/kotlin/Main.kt:20:28: error: 'secretCount' is internal in the dependency path: ../shop-dsl: Kotlin's internal is scoped to the module that declares it, so a dependency's internal declaration is not part of its API`             |
-| the same Kotlin package in your project and a library, or in two libraries                                                                                                                            | `the Kotlin package shop.dsl is declared in the project (src/main/kotlin/shop/dsl/Extra.kt) and in path: ../shop-dsl (...): each Kotlin package must belong to one of the project and its dependencies (rename a package)`                   |
-| `fun main` in a library                                                                                                                                                                               | `path: ../shop-dsl: .../Main.kt declares fun main: a dependency is a library, a project with a program cannot be one`                                                                                                                        |
-| `import go.<module>...` of a module that is also a gokotlin dependency                                                                                                                                | `'import go.example.com.shop_dsl.gen.shop.dsl' is a Go import of example.com/shop-dsl, which is a gokotlin dependency (path: ../shop-dsl): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types` |
-| `path:` in a library’s `gokt.yaml`                                                                                                                                                                    | `path: ../shop-dsl: gokt.yaml:2: 'path: ../other' is not allowed in a dependency: path: entries are only honoured in the project that is built, like a Go replace. ...`                                                                      |
+| You write                                                                                                                                                                                             | gokt says                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a use of an `internal` declaration of a library: a call, a property, an enum entry (`HiddenMode.FAST`), an annotation, a class literal, `is` / `as`, a type, also as a type argument (`List<Hidden>`) | `src/main/kotlin/Main.kt:20:28: error: 'secretCount' is internal in the dependency path: ../shop-dsl: Kotlin's internal is scoped to the module that declares it, so a dependency's internal declaration is not part of its API`                                                        |
+| the same Kotlin package in your project and a library, or in two libraries                                                                                                                            | `the Kotlin package shop.dsl is declared in the project (src/main/kotlin/shop/dsl/Extra.kt) and in path: ../shop-dsl (...): each Kotlin package must belong to one of the project and its dependencies (rename a package)`                                                              |
+| `fun main` in a library                                                                                                                                                                               | `path: ../shop-dsl: .../Main.kt declares fun main: a dependency is a library, a project with a program cannot be one`                                                                                                                                                                   |
+| `import go.<module>...` of a module that is also a gokotlin dependency                                                                                                                                | `'import go.example.com.shop_dsl.gen.shop.dsl' is a Go import of example.com/shop-dsl, which is a gokotlin dependency (path: ../shop-dsl): use its Kotlin API (import its Kotlin packages), a Go import would be a second copy of its types`                                            |
+| a qualified `go.<module>...` name in the code, for a module that is also a gokotlin dependency                                                                                                        | `src/main/kotlin/Main.kt:11:13: error: 'go.example.com.shop_dsl.gen.shop.dsl.buildCart' names a Go package of example.com/shop-dsl, which is a gokotlin dependency (path: ../shop-dsl): use its Kotlin API (import its Kotlin packages), a Go name would be a second copy of its types` |
+| `path:` in a library’s `gokt.yaml`                                                                                                                                                                    | `path: ../shop-dsl: gokt.yaml:2: 'path: ../other' is not allowed in a dependency: path: entries are only honoured in the project that is built, like a Go replace. ...`                                                                                                                 |
 
 `@PublishedApi internal` declarations reached through the body of a public `inline` function are fine, as in Kotlin (`roundUp` above). Not caught yet: an `internal typealias` of a library and an `internal const val` inside an annotation argument.
 
@@ -8313,7 +8528,7 @@ Each of these stops the build (exit 1) and names the place:
 
 [Section titled “IDE”](#ide)
 
-After `./gradlew goktSync` (the IntelliJ plugin runs it after a Gradle sync) the library sources are read-only source roots of your project’s module, so `import shop.dsl.*` resolves and Go to declaration opens the library’s `.kt` files. See [IDE setup](/gokotlin/start/ide/).
+After `./gradlew goktSync` (the IntelliJ plugin runs it after a Gradle sync) the library sources are read-only source roots of your project’s module, so `import shop.dsl.*` resolves and Go to declaration opens the library’s `.kt` files. When the library is a project of the same Gradle build (the root project is the library and `app/` lists `path: ..`, or a [workspace](/gokotlin/start/multi-program/)), your project’s module depends on the library’s module instead, so each library file belongs to one module. See [IDE setup](/gokotlin/start/ide/).
 
 Differs from JVM Kotlin
 
@@ -8378,25 +8593,45 @@ gokt: next: ./gradlew :app-a:goktRun, or cd app-a && gokt run
 
 `gokt init --workspace` writes the root of a Gradle build that is not a project itself; `gokt add` adds one project per directory:
 
-```text
-multi/
-  settings.gradle.kts        pluginManagement, repositories, the include lines (between markers)
-  build.gradle.kts           the gokotlin plugin, declared once: apply false
-  gradle.properties          configuration cache, gokt.modulePrefix=example.com/multi
-  gradlew, gradle/           the one wrapper of the build
-  go.work                    the Go modules of the build, for gopls and go vet
-  .run/                      app-a-goktRun, app-a-goktDebug, app-b-...
-  core/                      library: module example.com/multi/core
-    go.mod, gokt.yaml, build.gradle.kts
-    src/main/kotlin/core/Library.kt
-    src/test/kotlin/core/LibraryTest.kt
-  app-a/                     program app_a: module example.com/multi/app-a
-    go.mod, gokt.yaml, build.gradle.kts
-    src/main/kotlin/Main.kt
-    src/test/kotlin/MainTest.kt
-  app-b/                     program app_b: module example.com/multi/app-b
-    ...
-```
+* multi/
+
+  * settings.gradle.kts pluginManagement, repositories, the include lines (between markers)
+
+  * build.gradle.kts the gokotlin plugin, declared once: apply false
+
+  * gradle.properties configuration cache, gokt.modulePrefix=example.com/multi
+
+  * gradlew the one wrapper of the build
+
+  * gradle/
+
+    * …
+
+  * go.work the Go modules of the build, for gopls and go vet
+
+  * .run/ app-a-goktRun, app-a-goktDebug, app-b-…
+
+    * …
+
+  * core/ library: module example.com/multi/core
+
+    * go.mod
+    * gokt.yaml
+    * build.gradle.kts
+    * src/main/kotlin/core/Library.kt
+    * src/test/kotlin/core/LibraryTest.kt
+
+  * app-a/ program app_a: module example.com/multi/app-a
+
+    * go.mod
+    * gokt.yaml
+    * build.gradle.kts
+    * src/main/kotlin/Main.kt
+    * src/test/kotlin/MainTest.kt
+
+  * app-b/ program app_b: module example.com/multi/app-b
+
+    * …
 
 Each project is a Go module of its own (`go.mod`, module `<prefix>/<name>`) and a Gradle subproject (`:core`, `:app-a`). An app’s `gokt.yaml` names its program and the library (the comments of the defaults left out here):
 
@@ -8472,6 +8707,8 @@ use ./app-b
 // gokt:projects end
 ```
 
+The `go` line of `go.work` is the newest `go` line of the modules it uses: Go refuses a workspace whose line is older than a module’s (`module . listed in go.work file requires go >= 1.26.0, but go.work lists go 1.26`), and `go 1.26.0` is newer than `go 1.26` in Go’s order. `gokt add` raises it when a module has a newer one (`gokt: go.work: use ./app-c, go 1.26.0 (the newest go line of its modules; it was 1.26)`) and never lowers it.
+
 A file without the markers gets them appended once. `gokt add dep app-b core` adds `- path: ../core` to `app-b/gokt.yaml` after its other items (a library that is listed already is a no-op). When an edit is not safe, gokt refuses with exit 1, **writes nothing** and prints the line to add by hand: an existing name, a program named as a library, `dep` for a library project (`path:` dependencies count only in the project that is built), markers that are not one begin/end pair, a `dependencies:` that is not a list.
 
 ```text
@@ -8513,7 +8750,47 @@ cd core && gokt test
 cd app-b && gokt build && go build -o ../bin/app-b ./gen/cmd/app_b    # a release binary
 ```
 
-`go.work` is for the Go tools: `gopls`, `go vet ./core/... ./app-a/... ./app-b/...` from the root (`go vet ./...` there fails, the root is no module). gokt and the Gradle tasks build each project on its own (`GOWORK=off`).
+`go.work` is for the Go tools: `gopls`, and `go vet work` from the root after a build vets the generated Go of every project (`work` is the package pattern of all workspace modules; `go vet ./...` there fails, the root is no module). gokt and the Gradle tasks build each project on its own (`GOWORK=off`).
+
+gokt reads `go.work` for one more thing: the projects it lists share one binding cache, `build/gokt/cache` in the root, so a Go package that two projects import with the same module versions is bound once (`gokt: binding cache <dir> (shared by the projects of <go.work>)` with `--verbose`). A project that no `go.work` lists keeps its own `build/gokt/cache`.
+
+### The native `gokt` at the root
+
+[Section titled “The native gokt at the root”](#the-native-gokt-at-the-root)
+
+The root has no `go.mod`, but the native `gokt` knows it is a workspace (its `settings.gradle.kts` includes gokotlin projects, or holds the `gokt:projects` markers). The palette (`gokt` alone on a terminal), `gokt tasks` and `gokt help` list the Gradle tasks of every project by path, which `./gradlew` in the root runs:
+
+```text
+$ gokt tasks
+...
+gokotlin tasks (./gradlew, goktTasks):
+  :app-a:goktApiCheck      Fails, printing - and + lines, when the exported Go surface differs from api.txt (gokt api-check)
+  ...
+  :app-a:goktRun           Builds and runs the program (gokt run); program arguments: --args="a b"
+  ...
+  :core:goktTest           Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); ...
+$ gokt :app-a:goktRun -q
+hello, app-a
+```
+
+`gokt sync` in the root runs `./gradlew goktSync`, which brings every project up to date (stubs, stdlib sources, `gen/`). `gokt doctor` checks the root’s wrapper, `gradle.properties`, plugin version and tool pins, then prints one line per project:
+
+```text
+  workspace readiness (.../multi):
+  ok   go                go1.26.2
+  ok   plugin            gokotlin Gradle plugin v0.5.0-alpha
+  ok   gradle            wrapper Gradle 9.5.0
+  ok   gradle.properties configuration cache is on
+  --   mise              no mise.toml / .tool-versions: no tool versions are pinned
+  projects:
+  ok   app-a             ready
+  warn app-b             stubs: no stubs in build/gokt/bindings, the sources import 1 Go names
+                         todo: gokt doctor in app-b/ shows it and fixes what is safe
+  ok   core              ready
+gokt doctor: ok
+```
+
+A project with a problem names the first one and points to `gokt doctor` inside its directory, which shows them all and fixes what is safe (here `gokt sync` writes the missing stubs). `gokt build`, `run` and `test` stay per project: run them in the project’s directory.
 
 ## Grow an existing project
 
@@ -8538,6 +8815,62 @@ gokt: gokt.yaml: dependencies: - path: ./core
 
 The library keeps the Kotlin package names (`tool.text`), so the imports of the root program do not change. Then `gokt run` in the root and in `app-b/`, `./gradlew :app-b:goktRun`, `./gradlew goktTest`. `./gradlew goktRun` in the root runs only the root program (`:app-b:goktRun skipped: Gradle runs in the gokotlin program ..., so only that program runs`). The root can be a dependency (`--uses .`) only when it is a library itself.
 
+### Move the root project into a directory
+
+[Section titled “Move the root project into a directory”](#move-the-root-project-into-a-directory)
+
+To get the [workspace](#a-gradle-workspace) layout instead, where every program is a directory of its own, `--move-root <dir>` moves the root project into `<dir>/` before it adds the new one:
+
+```bash
+gokt init tool --module example.com/tool
+cd tool
+gokt add app app-b --move-root tool
+```
+
+```text
+gokt: moved the root project into tool/: go.mod, gokt.yaml, src
+gokt: rewritten for the move: build.gradle.kts, tool/build.gradle.kts, .run/tool-goktDebug.run.xml, .run/tool-goktRun.run.xml, gradle.properties
+gokt: the files were moved, not git mv'd: git add -A records the moves as renames
+gokt: created the app app-b in .../tool/app-b: module example.com/tool/app-b, program app_b
+gokt: settings.gradle.kts: include("tool"), include("app-b")
+gokt: go.work: created, use ./tool, use ./app-b
+gokt: next: ./gradlew :app-b:goktRun, or cd app-b && gokt run
+```
+
+* tool/
+
+  * settings.gradle.kts `include("tool")`, `include("app-b")` between the markers
+
+  * build.gradle.kts `plugins { id("io.github.caspianvahagn.gokotlin") version "..." apply false }`
+
+  * gradle.properties + gokt.modulePrefix=example.com/tool
+
+  * go.work use ./tool, use ./app-b
+
+  * .run/ tool-goktRun (:tool:goktRun), app-b-goktRun, …
+
+    * …
+
+  * tool/ the old root project, module example.com/tool (unchanged)
+
+    * go.mod
+
+    * gokt.yaml
+
+    * build.gradle.kts the old one, the plugin without a version
+
+    * src/
+
+      * …
+
+  * app-b/
+
+    * …
+
+What moves: `go.mod`, `go.sum`, `gokt.yaml`, `api.txt`, `src/` (and the top directories of `source:` / `test:`), `gen/`, `build/`. What is rewritten: relative `replace` targets and `path:` entries (one `../` more), the `path:` / `replace` of other projects that pointed at the root (`..` is `../tool`), relative `file("...")` paths of the build script, the `.run/` tasks, anchored `.gitignore` patterns. README, wrapper, `settings.gradle.kts` and `.idea/` stay in the root (reload the Gradle project in IntelliJ afterwards). `./gradlew :tool:goktRun :app-b:goktRun goktTest` and `gokt run` in `tool/` and `app-b/` work right away; the moved `gen/` is up to date.
+
+When a file cannot be rewritten safely, gokt refuses with exit 1 and writes nothing: the root is no project (a workspace already), `<dir>` exists, a root `build.gradle.kts` it cannot split (the plugin applied with a version that is not a literal, twice, with `apply false`, or an `allprojects` / `subprojects` block), Go code of the root module outside the moved entries (`tools/gen.go`), broken markers.
+
 ## Projects side by side, without Gradle
 
 [Section titled “Projects side by side, without Gradle”](#projects-side-by-side-without-gradle)
@@ -8553,13 +8886,26 @@ rm core/src/main/kotlin/Main.kt core/src/test/kotlin/MainTest.kt
 go work init ./core ./app-a ./app-b      # optional: for gopls, the IDE and go vet across the modules
 ```
 
-```text
-multi/
-  go.work
-  core/    go.mod (module example.com/multi/core),  src/main/kotlin/core/Greeting.kt
-  app-a/   go.mod (module example.com/multi/app-a), gokt.yaml, src/main/kotlin/Main.kt
-  app-b/   go.mod (module example.com/multi/app-b), gokt.yaml, src/main/kotlin/Main.kt
-```
+* multi/
+
+  * go.work
+
+  * core/
+
+    * go.mod module example.com/multi/core
+    * src/main/kotlin/core/Greeting.kt
+
+  * app-a/
+
+    * go.mod module example.com/multi/app-a
+    * gokt.yaml
+    * src/main/kotlin/Main.kt
+
+  * app-b/
+
+    * go.mod module example.com/multi/app-b
+    * gokt.yaml
+    * src/main/kotlin/Main.kt
 
 `core/src/main/kotlin/core/Greeting.kt` holds `greeting` from above. Each app’s `gokt.yaml` gets the two keys (`gokt init` wrote them as comments):
 
@@ -8659,8 +9005,7 @@ Several programs never share one `gen/`: every app compiles the library into its
 [Section titled “Not yet”](#not-yet)
 
 * A project name is one directory: `gokt add app examples/x` is exit 2. A nested project is added by hand: its `go.mod`, `gokt.yaml` (`- path: ../../core`) and `build.gradle.kts` (copy them from an app), then `include("x")` and `project(":x").projectDir = file("examples/x")` between the markers of `settings.gradle.kts` and `use ./examples/x` in those of `go.work`; later `gokt add` runs keep the lines.
-* `--move-root` (turn a root project into a subproject and the root into a workspace): P-174.
-* At a workspace root (no `go.mod`) the native `gokt` has no palette, `tasks`, `sync` or project `doctor` (P-172); `gokt build` and `run` work in the project directories, `./gradlew` works at the root.
+* `--move-root` rewrites `file("...")` paths of the build script, not `files(...)`, `fileTree(...)` or `"$projectDir/..."` (Q534); check a hand-written script after the move.
 * `go.*` packages that only tests import get no stub, so the IDE shows them red (the tests pass; P-173).
 * No `gokt run --project <name>` from the root: use `./gradlew :<name>:goktRun` or `gokt run` in the project.
 
@@ -8668,7 +9013,7 @@ Several programs never share one `gen/`: every app compiles the library into its
 
 [Section titled “IDE”](#ide)
 
-Open the workspace root in IntelliJ: each project is a Gradle module with its own stubs and source roots, and a library that an app lists is also a read-only source root of the app, so its imports resolve. IntelliJ gives a directory to one module only; a “duplicate content root” notice or a red reference in an app that uses a library is a known limit that is not verified yet (Q511). See [IDE setup](/gokotlin/start/ide/).
+Open the workspace root in IntelliJ: each project is a Gradle module with its own stubs and source roots, and an app depends on the module of each library it lists (`dependencies: - path: ../core`), so its imports resolve and Go to declaration opens the library’s files. The library’s directory is a source root of the library’s module only, so its declarations are analysed once. See [IDE setup](/gokotlin/start/ide/).
 
 ## See also
 
@@ -8684,17 +9029,27 @@ Open the workspace root in IntelliJ: each project is a Gradle module with its ow
 
 A gokotlin project is a Go module with the Kotlin sources in `src/main/kotlin`.
 
-```text
-demo/
-  go.mod                  Go module; requires the gokotlin runtime rt
-  gokt.yaml               project settings (optional)
-  build.gradle.kts        Gradle and IntelliJ support (optional for gokt)
-  settings.gradle.kts
-  src/main/kotlin/Main.kt
-  src/test/kotlin/MainTest.kt
-  gen/                    generated Go (do not edit, do not commit)
-  build/gokt/             binding cache, stubs, digest of the last build
-```
+* demo/
+
+  * go.mod Go module; requires the gokotlin runtime rt
+
+  * gokt.yaml project settings (optional)
+
+  * build.gradle.kts Gradle and IntelliJ support (optional for gokt)
+
+  * settings.gradle.kts
+
+  * src/main/kotlin/Main.kt
+
+  * src/test/kotlin/MainTest.kt
+
+  * gen/ generated Go (do not edit, do not commit)
+
+    * …
+
+  * build/gokt/ binding cache (in a workspace: the one next to go.work), stubs, digest of the last build
+
+    * …
 
 ## `gen/`
 
@@ -8706,7 +9061,7 @@ demo/
 
 [Section titled “Kotlin packages become Go packages”](#kotlin-packages-become-go-packages)
 
-Every Kotlin package is a Go package: `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file that has `fun main`; it becomes `package main` in `gen/cmd/<name>`, `<name>` being the last segment of that package unless `gokt.yaml` sets `program` (see below). Other packages are importable libraries.
+Every Kotlin package is a Go package: `a.b` is `gen/a/b`, import path `<module>/gen/a/b`, package name `b`. The program is the Kotlin package of the one file that has a top-level `fun main` (with any modifiers, `suspend fun main` too; a `fun main` in a comment or string does not count; `gokt add` and the Gradle plugin’s `goktRun` / `goktDebug` selection decide the same way: the native `gokt` and the plugin, which have no Kotlin parser, look for the tokens `fun main(` at the top level of the file, outside comments, strings and brackets, and differ from the parse only on a named anonymous function inside an expression, `val f = 1 + fun main() {}`, which does not compile); it becomes `package main` in `gen/cmd/<name>`, `<name>` being the last segment of that package unless `gokt.yaml` sets `program` (see below). Other packages are importable libraries.
 
 * A file without a `package` line is only allowed in the program package.
 * Two files with `fun main`, a package that uses the program’s `main` package, and packages that use each other in a cycle are errors.
@@ -8763,8 +9118,8 @@ val c = cart("ann") { book("kotlin"); book("go", pages = 300) }
 * A library is **compiled with your project**, as more Kotlin packages of the same program: the Kotlin package `shop.dsl` is `gen/shop/dsl`. Its generated Go is part of your `gen/`.
 * `path:` is relative to the project and may use `..`. `module: path@version` is fetched with `go mod download`, so `GOPROXY`, `GOPRIVATE`, `go.sum` and the Go module cache apply; the module zip of a gokotlin project holds its Kotlin sources. The libraries’ own `module:` dependencies are followed and the highest version of each module in the whole graph is used (Go’s minimal version selection). `path:` entries only count in the project you build, like a Go `replace`; one inside a library is an error.
 * The Go modules that a library imports are added to your `go.mod` as `require` lines when they are missing or lower.
-* **Boundary rules**, each an error that names the place: using an `internal` declaration of a library in any way: a call, a property, an enum entry (`HiddenMode.FAST`), an annotation, a class literal, an `is` / `as` check or a type, also as a type argument (`List<Hidden>`) (`@PublishedApi internal` reached through a public `inline` function is fine); one Kotlin package declared in your project and a library, or in two libraries; a library with `fun main`; `import go.<module>` of a Go module that is also a gokotlin dependency (use its Kotlin API instead).
-* A change in a library rebuilds your project (`gokt build` and the Gradle tasks both notice). The IDE gets the library sources as read-only source roots after `goktSync`.
+* **Boundary rules**, each an error that names the place: using an `internal` declaration of a library in any way: a call, a property, an enum entry (`HiddenMode.FAST`), an annotation, a class literal, an `is` / `as` check or a type, also as a type argument (`List<Hidden>`) (`@PublishedApi internal` reached through a public `inline` function is fine); one Kotlin package declared in your project and a library, or in two libraries; a library with `fun main`; `import go.<module>`, or a qualified `go.<module>...` name in the code, of a Go module that is also a gokotlin dependency (use its Kotlin API instead).
+* A change in a library rebuilds your project (`gokt build` and the Gradle tasks both notice). The IDE gets the library sources as read-only source roots after `goktSync`, or a module dependency when the library is a project of the same Gradle build.
 * A library’s `@GoEmbed` reads the library’s own `src/main/resources`; the files are copied next to its package in your `gen/` (`gen/store/migrations/...`), also for `module:` libraries and in `gokt export`, and a changed library resource rebuilds. Not yet: a library’s `bind.extra` and `build.tags` (set them in your project).
 
 ## Go dependencies

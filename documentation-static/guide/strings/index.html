@@ -96,11 +96,19 @@
 </tr>
 <tr>
 <td><code dir="auto">Any</code></td>
-<td><code dir="auto">fmt.Sprint(x)</code> or <code dir="auto">rt.ToString(x)</code></td>
+<td><code dir="auto">rt.ToString(x)</code>, which prints the value as Kotlin does (<code dir="auto">5.0</code> for a <code dir="auto">Double</code>, a class’s <code dir="auto">toString()</code>)</td>
 </tr>
 <tr>
 <td><code dir="auto">Int?</code></td>
 <td><code dir="auto">rt.Str(x)</code>, which prints the value or <code dir="auto">null</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Any?</code>, <code dir="auto">Comparable&lt;*&gt;</code>, <code dir="auto">Comparable&lt;*&gt;?</code> (a value of a mixed literal: <code dir="auto">"${mixed["n"]}"</code> of <code dir="auto">mapOf("n" to 1, "s" to "x")</code>)</td>
+<td><code dir="auto">rt.ToString(x)</code>, which prints the value’s <code dir="auto">toString()</code> or <code dir="auto">null</code></td>
+</tr>
+<tr>
+<td><code dir="auto">Iterable&lt;T&gt;</code>, <code dir="auto">Iterable&lt;T&gt;?</code></td>
+<td><code dir="auto">rt.ToString(xs)</code>: a list given to it prints <code dir="auto">[1, 2, 3]</code>, a class of the program its <code dir="auto">toString()</code>, a widened view the <code dir="auto">toString()</code> of its source, null <code dir="auto">null</code>; <code dir="auto">println(xs)</code> and <code dir="auto">print(xs)</code> print the same</td>
 </tr>
 </tbody>
 </table>
