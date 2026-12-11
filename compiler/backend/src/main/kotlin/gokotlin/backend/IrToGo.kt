@@ -334,7 +334,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
             val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
             if (init == null) return
-            val natural = TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init)
+            // P-217: a property is declared at its type by the rule of a local; also an `Any` / `Any?` / `Comparable<*>` (Go's `any`) of a value of another Go type
+            // (`val anyVal: Any = count` is `var AnyVal any = Count`): `anyN = "s"` and the type assertion `AnyVal.(int)` of a smart cast need the interface
+            val toGoAny = TypeMapper.isGoAny(field.type) && TypeMapper.map(initExpr.type) != TypeMapper.map(field.type)
+            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && !toGoAny && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             val goType = if (natural) null else type
             decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p))
             else VarDecl(name, goType, init, pos(p))
@@ -1091,14 +1094,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val init = v.initializer?.let { (if (private) listValue(it) else exprAs(it, v.type)) ?: return }
             val p = pos(v)
             // `x := init` keeps the Kotlin type when Go types the initializer the same way: a typed operand, or a constant of a default type
-            // ... not when the variable is an interface that the initializer's class only implements: `var g Greeter = b`
-            val upcast = TypeMapper.isInterface(v.type) && v.initializer?.type?.let { TypeMapper.classOf(it) != TypeMapper.classOf(v.type) } == true ||
-                // P-211: a `var v: Iterable<Shape> = listOf(...)` is an `rt.Iterable[Shape]`, not the `rt.SliceIterable` of its first value: a later `v = bag` assigns another one
-                // (P-213: the same for a `var v: Iterator<Shape> = ListIt(...)`, a later `v = SqIt(3)` is the view `rt.WidenIterator`)
-                v.isVar && (TypeMapper.isIterable(v.type) || TypeMapper.isIterator(v.type)) && v.initializer?.type?.let { TypeMapper.map(it) != TypeMapper.map(v.type) } == true
-            // ... nor an `Any` that holds a class or exception: `val any: Any = B(1)` is `var any_ any = NewB(1)`, so that `any is B` is a type assertion on an interface
-            val toAny = TypeMapper.isAny(v.type) && v.initializer?.type?.let { !TypeMapper.isAny(it) && (TypeMapper.userClass(it) != null || TypeMapper.isException(it)) } == true
-            val natural = init != null && !upcast && !toAny && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
+            val natural = init != null && !needsDeclaredType(v.type, v.isVar, v.initializer?.type) && (TypeMapper.fqName(v.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
             out += when {
                 init == null -> VarStmt(name, type, null, p)
                 natural -> Assign(listOf(Ident(name)), ":=", listOf(init), p)
@@ -1107,6 +1103,23 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // Go rejects a local that is never read (Kotlin only warns): `_ = x` right after the declaration counts as a use (S1-11).
             // Compiler temporaries are always read, so a missing read there would be a bug that Go should report.
             if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), p)
+        }
+
+        /**
+         * Whether a variable of the Kotlin type [declared] (a local or a top-level property, [isVar] for a `var`) with an initializer of the Kotlin type [initType] is declared at
+         * its own Go type although Go types the initializer: `x := init` / `var X = init` would give the variable the Go type of the initializer.
+         * - an interface that the initializer's class only implements: `var g Greeter = b` (a later `g = other`, a type assertion `g.(*B)` need the interface);
+         * - P-211: a `var v: Iterable<Shape> = listOf(...)` is an `rt.Iterable[Shape]`, not the `rt.SliceIterable` of its first value: a later `v = bag` assigns another one
+         *   (P-213: the same for a `var v: Iterator<Shape> = ListIt(...)`, a later `v = SqIt(3)` is the view `rt.WidenIterator`); a `val` keeps the short form;
+         * - an `Any` that holds a class or exception: `val any: Any = B(1)` is `var any_ any = NewB(1)`, so that `any is B` is a type assertion on an interface.
+         * P-217: the same rule for a top-level property (`var Kept rt.Iterable[int] = ...`) as for a local.
+         */
+        private fun needsDeclaredType(declared: IrType, isVar: Boolean, initType: IrType?): Boolean {
+            if (initType == null) return false
+            val upcast = TypeMapper.isInterface(declared) && TypeMapper.classOf(initType) != TypeMapper.classOf(declared) ||
+                isVar && (TypeMapper.isIterable(declared) || TypeMapper.isIterator(declared)) && TypeMapper.map(initType) != TypeMapper.map(declared)
+            val toAny = TypeMapper.isAny(declared) && !TypeMapper.isAny(initType) && (TypeMapper.userClass(initType) != null || TypeMapper.isException(initType))
+            return upcast || toAny
         }
 
         /** The statements of [v] when its initializer is a presence test or a `getOrDefault` that has a statement form (Q67); false when it has none. */
@@ -1597,6 +1610,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          */
         private fun typeParamToIface(from: IrType, to: IrType): Boolean =
             erasesOperand(from) && TypeMapper.isInterface(to) && !TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to)
+
+        /**
+         * P-225 (Q572): true when a nullable class reference [from] (a Go pointer, nil for null; not a collection, which is no interface value itself) goes where Go has
+         * the interface [to] of the program or of a Go package (`Named?`, an open class `Shape?`): the nil pointer must become the nil interface (`rt.IfaceOrNil`, S3-05).
+         */
+        private fun nilRefToIface(from: IrType, to: IrType): Boolean =
+            from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer && !isCollection(from) && TypeMapper.isInterface(to) && !TypeMapper.isTypeParam(to)
 
         /** `rt.Widen[I](g)`: [g], a value of a type parameter (or an interface value on its way back to one), as the Go type [to] that Kotlin holds there (P-222). */
         private fun ifaceOf(g: GoExpr, to: GoType, p: SourcePos?): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(g), targs = listOf(to), pos = p)
@@ -2813,11 +2833,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 TypeMapper.isBoxed(param.type.substitute(substitution(at, callee))) -> exprAs(a, param.type.substitute(substitution(at, callee)))
             // P-203: a box or a nullable class stored as a `T` whose Go type is `any` (`mm["m"] = d` of a `MutableMap<String, Comparable<*>?>`, `MutableList<Any?>.add(n)`):
             // the value or nil, as for any other value that goes into an `any`; P-219: the same for a value of a type parameter that may be a box or a typed nil
-            // (`xs.add(t)` of a `MutableList<Any?>` with `T = Int?`); P-222: and where the Go type is an interface of the program (`xs.add(t)` of a `MutableList<Named?>`)
+            // (`xs.add(t)` of a `MutableList<Any?>` with `T = Int?`); P-222: and where the Go type is an interface of the program (`xs.add(t)` of a `MutableList<Named?>`);
+            // P-225 (Q572): a nullable class reference (`t: Tag?`, a `*Tag`) stored as such an interface is the nil interface for null (`rt.IfaceOrNil[Named](t)`), not
+            // the typed nil `(*Tag)(nil)`, which is != nil: `xs.add(t)`, `xs[i] = t`, `xs.add(0, t)`, `m[k] = t`, `m.put(k, t)`, `xs.contains(t)` ...
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression &&
                 param.type.substitute(substitution(at, callee)).let { to ->
                     (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type)) && TypeMapper.isGoAny(to) ||
-                        typeParamToIface(a.type, to)
+                        typeParamToIface(a.type, to) || nilRefToIface(a.type, to)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
             // P-197: a `List<Square>` given to a `List<T>` receiver or parameter whose `T` is a wider type at this call (`squares.toList<Shape>()`, `ArrayList<Shape>(squares)`):
