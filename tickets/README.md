@@ -362,8 +362,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-223 | IntelliJ plugin: an empty `gokotlin` SDK type on gokotlin modules instead of `<No SDK>`, so the "Project JDK is not defined / Setup SDK" banner goes away without JDK mapping (split from P-136 A3/E3, Q189) | — | major |
 | [x] | P-224 | A spread of an array whose Go element type differs from the vararg's (`*arrayOf<Int?>(n)` into `vararg xs: Any?`) is Go that does not compile; after the 0.6.0-alpha release (found in P-221, Q570) | P-221 | major |
 | [x] | P-225 | A nullable class reference (`Tag?`) given to `add` / `set` / `put` of a collection of an interface keeps the typed nil (found in P-222, Q572) | P-222 | major |
-| [ ] | P-226 | A nullable value class (`Label?`, a box) given to an interface keeps the box: `n is Label` is false (found in P-225, Q575) | P-225 | major |
+| [x] | P-226 | A nullable value class (`Label?`, a box) given to an interface keeps the box: `n is Label` is false (found in P-225, Q575) | P-225 | major |
 | [ ] | P-227 | A local `Any` / `Comparable<*>` is declared at the Go type of its initializer: a later `x = "t"` or a smart cast is a vet error (found in P-217, Q576) | P-217 | major |
+| [ ] | P-228 | A `T` holding the box of a non-scalar value class (`Ids?`) given to an interface keeps the box (found in P-226, Q579) | P-226 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

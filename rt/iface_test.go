@@ -99,3 +99,57 @@ func TestStructValue(t *testing.T) {
 		t.Fatal("nil list must stay nil")
 	}
 }
+
+type label string
+
+func (l label) Area() int { return len(l) }
+
+type ids []int
+
+func (i ids) Area() int { return len(i) }
+
+func TestBoxValue(t *testing.T) {
+	l := label("abc")
+	is := ids{1, 2}
+	tests := []struct {
+		name     string
+		got      shape
+		wantNil  bool
+		wantArea int
+		wantType string
+	}{
+		{"nil box of a string value class is the nil interface", BoxValue[shape, label](nil), true, 0, ""},
+		{"box of a string value class holds the value", BoxValue[shape](&l), false, 3, "label"},
+		{"nil box of a list value class is the nil interface", BoxValue[shape, ids](nil), true, 0, ""},
+		{"box of a list value class holds the value", BoxValue[shape](&is), false, 2, "ids"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if (tc.got == nil) != tc.wantNil {
+				t.Fatalf("BoxValue == nil is %v, want %v", tc.got == nil, tc.wantNil)
+			}
+			if tc.wantNil {
+				return
+			}
+			if got := tc.got.Area(); got != tc.wantArea {
+				t.Errorf("Area() = %d, want %d", got, tc.wantArea)
+			}
+			switch tc.got.(type) {
+			case label:
+				if tc.wantType != "label" {
+					t.Errorf("holds a label, want %s", tc.wantType)
+				}
+			case ids:
+				if tc.wantType != "ids" {
+					t.Errorf("holds ids, want %s", tc.wantType)
+				}
+			default:
+				t.Errorf("holds %T, want the value %s (not its box)", tc.got, tc.wantType)
+			}
+		})
+	}
+	n := 7
+	if got := BoxValue[any](&n); got != any(7) {
+		t.Errorf("BoxValue[any](&7) = %#v, want the value 7", got)
+	}
+}

@@ -1618,6 +1618,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun nilRefToIface(from: IrType, to: IrType): Boolean =
             from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer && !isCollection(from) && TypeMapper.isInterface(to) && !TypeMapper.isTypeParam(to)
 
+        /**
+         * P-226 (Q575): true when a box ([TypeMapper.isBoxed]: a `Label?` of a value class, a `*Label`; also a nullable enum or primitive) goes where Go has the interface
+         * [to] of the program or of a Go package (`Named?`), not `any` (`rt.AnyOrNil`) and not a type parameter: the interface must hold the value, whose type has the
+         * methods ([boxValueOf]), or be nil for null; the box itself would make `n is Label` false.
+         */
+        private fun boxToIface(from: IrType, to: IrType): Boolean =
+            TypeMapper.isBoxed(from) && TypeMapper.isInterface(to) && !TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to)
+
+        /** `rt.BoxValue[I](g)`: the box [g] as the interface [to], its value or the nil interface for null (P-226, [boxToIface]). */
+        private fun boxValueOf(g: GoExpr, to: GoType, p: SourcePos?): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "BoxValue"), listOf(g), targs = listOf(to), pos = p)
+
         /** `rt.Widen[I](g)`: [g], a value of a type parameter (or an interface value on its way back to one), as the Go type [to] that Kotlin holds there (P-222). */
         private fun ifaceOf(g: GoExpr, to: GoType, p: SourcePos?): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Widen"), listOf(g), targs = listOf(to), pos = p)
 
@@ -1858,7 +1869,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 // P-177: `x as T?` of a type parameter `T` of a generic declaration is a `T?`, an `rt.Opt[T]` (Q112)
                 val cast = when {
                     TypeMapper.isOpt(e.typeOperand) -> "AsOptCast"
-                    TypeMapper.isPrimitive(plain.typeOperand) -> "AsPtrOrNilCast"
+                    // P-226: a value class is held in an interface as its value (`rt.BoxValue`), so `n as Label?` boxes it again, as for a primitive
+                    TypeMapper.isPrimitive(plain.typeOperand) || TypeMapper.isValueClass(plain.typeOperand) -> "AsPtrOrNilCast"
                     else -> "AsOrNilCast"
                 }
                 return when (e.operator) {
@@ -1890,14 +1902,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 IrTypeOperator.INSTANCEOF -> Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p)
                 IrTypeOperator.NOT_INSTANCEOF -> Unary("!", Call(Selector(rt, "Is"), listOf(x), targs = listOf(goTarget), pos = p), p)
                 IrTypeOperator.SAFE_CAST ->
-                    if (TypeMapper.isPrimitive(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
+                    if (TypeMapper.isPrimitive(e.typeOperand) || TypeMapper.isValueClass(e.typeOperand)) Call(Selector(rt, "AsPtrOrNil"), listOf(x), targs = listOf(goTarget), pos = p) // P-226: the box of a value class
                     // P-177 (GK-048): `x as? T` of a type parameter `T` (the Go copy of an inline reified member of a generic class) is a `T?`, an `rt.Opt[T]` (Q112);
                     // `rt.AsOrNil` would give a `T`, and the zero value instead of null for an `Int` argument
                     else if (TypeMapper.isOpt(e.type)) Call(Selector(rt, "AsOpt"), listOf(x), targs = listOf(goTarget), pos = p)
                     else Call(Selector(rt, "AsOrNil"), listOf(x), targs = listOf(goTarget), pos = p)
                 IrTypeOperator.CAST -> Call(Selector(rt, "As"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand), p)), targs = listOf(goTarget), pos = p)
-                // P-212: `rt.AsOrNilCast[*Sq](s, "Sq")`, nil for nil (a nullable primitive target, `Int?`, is no target of [operatorTarget])
-                else -> if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
+                // P-212: `rt.AsOrNilCast[*Sq](s, "Sq")`, nil for nil (a nullable primitive target, `Int?`, is no target of [operatorTarget]); P-226: the smart cast to a
+                // nullable value class (`n = l`, then `n` is a `Label?`) boxes the value that the interface holds again, `rt.AsPtrOrNilCast[Label](n, "Label")`
+                else -> if (keepsNull && TypeMapper.isValueClass(e.typeOperand.makeNotNull()))
+                        Call(Selector(rt, "AsPtrOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOfNotNull(TypeMapper.map(e.typeOperand.makeNotNull())), pos = p)
+                    else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
                     else TypeAssert(x, goTarget, p)
             }
         }
@@ -2866,8 +2881,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && (TypeMapper.isIterable(e.argument.type) || TypeMapper.isIterator(e.argument.type)) && e.argument is IrGetValue &&
                 TypeMapper.map(e.argument.type).let { it != null && it == TypeMapper.map(expected) }) exprAs(e.argument, expected)
             // P-222: the smart cast of an interface or `Any?` value to a type parameter (`n = t`, then `n` is a `T`) that goes where that same Go interface type is
-            // expected (`takeNamed(n)`) is the value itself: the cast and the way back ([typeParamToIface]) change nothing Kotlin sees
-            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && TypeMapper.isTypeParam(e.typeOperand) &&
+            // expected (`takeNamed(n)`) is the value itself: the cast and the way back ([typeParamToIface]) change nothing Kotlin sees; P-226: the same for the smart
+            // cast to a box (`n = l`, then `n` is a `Label?`: `rt.AsPtrOrNilCast` boxes the value, [boxToIface] unboxes it again)
+            else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && (TypeMapper.isTypeParam(e.typeOperand) || TypeMapper.isBoxed(e.typeOperand)) &&
                 (TypeMapper.isInterface(expected) || TypeMapper.isGoAny(expected)) && TypeMapper.map(e.argument.type).let { it != null && it == TypeMapper.map(expected) }) exprAs(e.argument, expected)
             // P-119 (Q470): a Go struct class (a pointer in Kotlin) that goes where a Go empty interface is named is the struct value, as Go code sends it
             else if (expected != null && TypeMapper.isGoEmptyInterface(expected) && sendsStructValue(e)) structValue(e, expected)
@@ -2902,6 +2918,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // `rt.Iterable[Shape]`, so the view `rt.WidenIterable` (before the nil interface below: a nil `Bag?` is a nil `Iterable` there too); the same for an interface
             // of the program that extends `Iterable` (P-209) and for a value of the stdlib `Iterable<Sq>` or `Iterable<T>` (P-210)
             else if (expected != null && userIterableWidens(e.type, expected)) expr(e)?.let { userIterableConv(it, e.type, expected, e) }
+            // P-226 (Q575): a box (`l: Label?` of a value class that implements `Named`) where Go has an interface of the program: `rt.BoxValue[Named](l)`, the value
+            // `Label` or the nil interface (before the nil interface of a pointer below, which would store the box `*Label`)
+            else if (expected != null && boxToIface(e.type, expected)) goType(e, expected)?.let { t -> expr(e)?.let { boxValueOf(it, t, pos(e)) } }
             // a `*T` that is nil must become a nil interface, not an interface holding a nil pointer (that one is != nil): S3-05; a nullable collection that is a pointer
             // (`MutableList<T>?`, a set of hashed keys) is no `Iterable` itself (P-201: [iterableOf] below)
             else if (expected != null && (TypeMapper.isInterface(expected) && !isCollection(e.type) || TypeMapper.isGoAny(expected)) && e.type.isMarkedNullable() && TypeMapper.map(e.type) is GoType.Pointer)
@@ -2965,6 +2984,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     TypeMapper.map(from).let { it != null && it != TypeMapper.map(to) } -> listConv(g, from, to, at) ?: g
                 // P-208: a class of the program that implements `Iterable<Sq>` as an `Iterable<Shape>`: the view `rt.WidenIterable` (nil for nil, before the nil interface)
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) ?: g
+                boxToIface(from, to) -> TypeMapper.map(to)?.let { boxValueOf(g, it, p) } ?: g // P-226: the value of the box, not the box
                 (TypeMapper.isInterface(to) && !isCollection(from) || TypeMapper.isGoAny(to)) && from.isMarkedNullable() && TypeMapper.map(from) is GoType.Pointer ->
                     Call(rtq("IfaceOrNil"), listOf(g), targs = listOfNotNull(TypeMapper.map(to)), pos = p)
                 // P-194: a map of another Go map type is not copied implicitly, as for a single map value (P-122); P-201: a set neither
@@ -3476,7 +3496,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /**
          * [g], the component of a tuple of the Kotlin type [from], as a component of the type [to] in the tuple that [tupleConv] builds (P-192): a nested tuple is converted
-         * itself, a function gets an adapter ([funcAdapter]), a box that goes into an interface is its value (`rt.AnyOrNil`, Q103), a value that goes into a box is boxed, a
+         * itself, a function gets an adapter ([funcAdapter]), a box that goes into an interface is its value (`rt.AnyOrNil`, Q103; `rt.BoxValue[I]` for an interface of the program, P-226), a value that goes into a box is boxed, a
          * nullable class reference that goes into an interface is a nil interface for nil (`rt.IfaceOrNil`, S3-05), any other value that goes into an interface is assigned as
          * Go converts it; a type parameter that may be a box or a typed nil that goes into an `any` is `rt.Erase` (P-219); what is left (a type parameter, which may stand
          * for a nil pointer) is `rt.Widen`, the conversion of `rt.WidenPair`.
@@ -3492,6 +3512,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 TypeMapper.isTuple(from) && TypeMapper.isTuple(to) -> tupleConv(g, from, to, at)
                 funcWidens(from, to) -> funcAdapter(from, to, at, simple = false) { g }
                 userIterableWidens(from, to) -> userIterableConv(g, from, to, at) // P-208
+                boxToIface(from, to) -> boxValueOf(g, b, p) // P-226: the value of the box, one typed call
                 TypeMapper.isBoxed(from) && b !is GoType.Pointer -> Call(rtq("AnyOrNil"), listOf(g), pos = p).let { v -> if (TypeMapper.isGoAny(to)) v else Call(rtq("Widen"), listOf(v), targs = listOf(b), pos = p) }
                 a != null && (b as? GoType.Pointer)?.elem == a && !from.isMarkedNullable() -> Call(rtq("Ptr"), listOf(g), pos = p)
                 iface && from.isMarkedNullable() && a is GoType.Pointer -> Call(rtq("IfaceOrNil"), listOf(g), targs = listOf(b), pos = p)
