@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
 
@@ -159,10 +160,23 @@ internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asStri
  * True when [e] never completes normally (S4-11): its type is `Nothing`, it is a `throw`, a block whose last statement is one, or a `try`
  * whose body and every catch never complete (the try is typed `Unit` when it is a statement, though nothing follows it). A jump
  * (`return`, `break`) is `Nothing`-typed too. Go sees the same: a statement after it is unreachable, and a loop that ends with it needs no `break`.
+ * P-234: a `while (true)` / `do { } while (true)` that no `break` leaves only ends by a jump out of it or an exception (Go's bare `for {}` without a
+ * `break` is a terminating statement too), so a `try` whose body is such a loop cannot complete either.
  */
 internal fun cannotComplete(e: IrExpression): Boolean = when {
     e.type.isNothing() || e is IrThrow -> true
     e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
     e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true
+    e is IrLoop -> (e.condition as? IrConst)?.value == true && !breaksOut(e)
     else -> false
+}
+
+/** True when a `break` of [loop] is in its body (a `break` cannot leave a lambda or a local function, so they need no special case). */
+private fun breaksOut(loop: IrLoop): Boolean {
+    var found = false
+    loop.body?.accept(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+        override fun visitBreak(jump: IrBreak) { if (jump.loop === loop) found = true }
+    }, null)
+    return found
 }

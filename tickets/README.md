@@ -368,9 +368,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-229 | ~7 s of every cold build in sequential `go list` name-resolution probes (`GoBindings.requiredModule`; found in the P-198 spike) | P-183 | major |
 | [x] | P-230 | A default argument that names a private declaration of another package is Go that does not compile (found in the P-198 spike) | — | major |
 | [ ] | P-231 | Stdlib gaps: `String.toLongOrNull()`, `List.subList` / `takeLast` / `dropLast`, `ByteArray + ByteArray` (GK-056, GK-057, GK-076, GK-086) | — | major |
-| [ ] | P-232 | An elvis in an `else if` condition loses its temp (Go does not compile); an `if` expression in a `select` case argument is rejected (GK-090, GK-088) | — | major |
+| [x] | P-232 | An elvis in an `else if` condition loses its temp (Go does not compile); an `if` expression in a `select` case argument is rejected (GK-090, GK-088) | — | major |
 | [ ] | P-233 | Invoking a function value with a `(Long?) -> R` parameter does not convert the argument (GK-074) | — | major |
-| [ ] | P-234 | `return` inside `while (true)` inside `try`/`finally`: Go "missing return" (GK-079) | — | major |
+| [x] | P-234 | `return` inside `while (true)` inside `try`/`finally`: Go "missing return" (GK-079) | — | major |
 | [x] | P-235 | A `ByteArray` given to Go as `any` (or `ptr(bytes)`) is a `[]int8`: `database/sql`, `encoding/json`, `fmt` see the wrong type (GK-073) | — | major |
 | [ ] | P-236 | Binder: built-in never-nil list for well-known stdlib symbols, `[]byte` parameters accept null (GK-058, GK-063, GK-075) | — | major |
 | [ ] | P-237 | `gokotlin.http`: request-side helpers `r.json<T>(maxBytes)`, `r.query(name)` (GK-063) | P-236 | major |

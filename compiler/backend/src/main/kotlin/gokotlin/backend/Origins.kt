@@ -55,6 +55,13 @@ object GoktOrigins {
      */
     val INIT_FUNC = IrStatementOriginImpl("GOKT_INIT_FUNC")
 
+    /**
+     * `IrBlock` that starts the block of a `select { }` (P-232), made by the expression lowering: the statements that the arguments of the cases need (temporaries of
+     * an `if`, an elvis, an inlined `.milliseconds`), in source order. The Go `select` evaluates the channels and values of its cases when it is reached, so IrToGo
+     * prints these statements before it.
+     */
+    val SELECT_ARGS = IrStatementOriginImpl("GOKT_SELECT_ARGS")
+
     /** `IrBlock` made by `IntrinsicLowering` (S2-06): temporaries for the arguments of an intrinsic call, then the call as its value. Flattened by the expression lowering. */
     val INTRINSIC_ARGS = IrStatementOriginImpl("GOKT_INTRINSIC_ARGS")
 

@@ -110,9 +110,10 @@ func TakeStops(ctx context.Context) {
 			}
 //line flow.kt:37:9
 		}()
-//line flow.kt:46:9
-		fmt.Println("unreachable")
+//line flow.kt:37:9
+		panic(rt.Unreachable())
 	})
+//line flow.kt:48:30
 	_t1 := rt.FlowTake(producer, 3)
 //line flow.kt:48:30
 	result := []int{}
@@ -256,6 +257,8 @@ func Cancelled(ctx context.Context) {
 				}
 //line flow.kt:87:9
 			}()
+//line flow.kt:87:9
+			panic(rt.Unreachable())
 		})
 //line flow.kt:93:5
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {

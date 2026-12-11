@@ -1,0 +1,32 @@
+A
+B
+-
+-
+A
+  eval dflt
+B
+-
+C-or-x
+C-or-x
+  eval other
+-
+A
+  eval box
+named box
+  eval abc
+c with a three-letter box
+-
+zero
+  eval neg
+negative or neg
+negative or neg
+  eval big
+big
+  eval small
+-
+zero
+one
+long
+other
+  eval none
+other

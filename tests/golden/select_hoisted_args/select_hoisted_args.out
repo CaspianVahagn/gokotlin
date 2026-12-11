@@ -1,0 +1,20 @@
+timeout
+received
+  eval first
+  eval second
+  eval value p
+  eval third
+x received 1
+  eval first
+  eval value q
+none received 2
+sent 3
+3
+sent 0
+timeout slow
+null
+none
+got 4
+no channel
+got 5
+first 6

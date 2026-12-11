@@ -164,7 +164,8 @@ private class ClosureWrites(private val symbols: Set<IrValueSymbol>) {
     }
 }
 
-private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites) {
+/** [selectBlock]: [fn] is the lambda of a `select { }` (P-232), whose statements are the cases of the Go `select`. */
+private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val selectBlock: Boolean = false) {
     private val temps = TempNames()
     private val builtIns = ctx.irBuiltIns
 
@@ -173,7 +174,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         lowerNested(body)
         if (!hasWork(body)) return
         val out = ArrayList<IrStatement>()
-        for (s in body.statements) { statement(s, out); if (terminates(s)) break }
+        if (selectBlock) selectCases(body.statements, out)
+        else for (s in body.statements) { statement(s, out); if (terminates(s)) break }
         body.statements.clear()
         body.statements.addAll(out)
         if (fn is IrSimpleFunction && GoImplements.stubMethod(fn)?.let { GoImplements.directMulti(fn, it) } == true) returnInBranches(body)
@@ -216,18 +218,79 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         st.remove(v)
     }
 
+    /** The lambdas of the `select { }`s of this function (not of the literals in it): their statements are statements of this function in Go. */
+    private val selectBlocks: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
     /** Lambdas and local functions inside [body] are lowered as functions of their own (each recursion handles the literals nested deeper). */
     private fun lowerNested(body: IrBlockBody) {
         body.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
             override fun visitClass(declaration: IrClass) {}
+            override fun visitCall(expression: IrCall) {
+                if (SelectCalls.isSelect(expression)) (expression.arguments.singleOrNull() as? IrFunctionExpression)?.let { selectBlocks += it.function }
+                super.visitCall(expression)
+            }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) {
-                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites).run()
+                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaration in selectBlocks).run()
             }
         }, null)
     }
 
-    /** Names every compiler temporary `_t1`, `_t2`, ... in order of appearance, so the numbers read top to bottom. */
+    /**
+     * P-232: the block of `select { }`. Its case calls stay its statements (IrToGo reads them as the cases of the Go `select`); the arguments of the cases (the
+     * channels, the sent values, the duration of `onAfter`) are what Go evaluates once, in source order, when the `select` is reached. When one needs statements
+     * (`onAfter((if (left < 1L) 1L else left).milliseconds)`), they go into one block of origin [GoktOrigins.SELECT_ARGS] at the start, printed before the `select`.
+     * Order: an argument of an earlier case that is not pure is first spilled to a temporary, so that it is still evaluated before those statements. A `val` of
+     * the block is a statement of that block too, in its place; any other statement is left as it is and reported by IrToGo (S5-06).
+     */
+    private fun selectCases(statements: List<IrStatement>, out: MutableList<IrStatement>) {
+        val scope = fn.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.symbol
+        val pre = ArrayList<IrStatement>()
+        val earlier = ArrayList<Pair<IrCall, Int>>() // the arguments of the cases before the one being lowered
+        fun spillEarlier(later: List<IrStatement>) {
+            for ((call, i) in earlier) {
+                val a = call.arguments[i] ?: continue
+                if (isPure(a, later)) continue
+                val t = temp(a.type, a)
+                t.initializer = a
+                pre += t
+                call.arguments[i] = read(t, a)
+            }
+        }
+        val cases = ArrayList<IrStatement>()
+        for (s in statements) {
+            val call = SelectCalls.caseCall(s, scope)
+            when {
+                call != null -> {
+                    // the arguments between the receiver and the case's block
+                    for (i in 1 until call.arguments.size - 1) {
+                        val a = call.arguments[i] ?: continue
+                        val p = ArrayList<IrStatement>()
+                        val v = value(a, p)
+                        if (p.isNotEmpty()) spillEarlier(p)
+                        pre += p
+                        call.arguments[i] = v
+                        earlier += call to i
+                    }
+                    cases += s
+                }
+                s is IrVariable -> {
+                    val p = ArrayList<IrStatement>()
+                    statement(s, p)
+                    if (p.size > 1 || containsCall(s)) spillEarlier(p)
+                    pre += p
+                }
+                else -> cases += s
+            }
+        }
+        if (pre.isNotEmpty()) out += IrBlockImpl(fn.startOffset, fn.endOffset, builtIns.unitType, GoktOrigins.SELECT_ARGS, pre)
+        out += cases
+    }
+
+    /**
+     * Names every compiler temporary `_t1`, `_t2`, ... in order of appearance, so the numbers read top to bottom. The temporaries of the arguments of a `select`
+     * (P-232) are printed before the Go `select`, in this function: they go on from its numbers instead of starting a second `_t1`.
+     */
     private fun numberTemporaries(body: IrBlockBody) {
         body.acceptChildren(object : IrVisitorVoid() {
             override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
@@ -237,7 +300,9 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 super.visitVariable(declaration)
             }
 
-            override fun visitFunction(declaration: IrFunction) {} // a literal numbers its own temporaries
+            override fun visitFunction(declaration: IrFunction) { // a literal numbers its own temporaries
+                if (declaration in selectBlocks) declaration.body?.acceptChildren(this, null)
+            }
         }, null)
     }
 
@@ -823,7 +888,11 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     /** `when` lowered to an if chain; each branch assigns [target] (null: value unused or Unit). */
     private fun whenStmt(w: IrWhen, target: IrVariable?, out: MutableList<IrStatement>) = branches(w, 0, target, out)
 
-    private fun branches(w: IrWhen, from: Int, target: IrVariable?, out: MutableList<IrStatement>) {
+    /**
+     * The branches of [w] from index [from] on as an if chain appended to [out]. [lowered] is the condition of branch [from] when it was already lowered (its
+     * statements are in [out]): lowering rewrites the condition's nodes in place, so a second [value] of it would find nothing to hoist and lose the statements (P-232).
+     */
+    private fun branches(w: IrWhen, from: Int, target: IrVariable?, out: MutableList<IrStatement>, lowered: IrExpression? = null) {
         val kept = ArrayList<IrBranch>()
         var i = from
         while (i < w.branches.size) {
@@ -833,11 +902,11 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 break
             }
             val condPre = ArrayList<IrStatement>()
-            val cond = value(b.condition, condPre)
+            val cond = if (i == from && lowered != null) lowered else value(b.condition, condPre)
             if (condPre.isNotEmpty() && kept.isNotEmpty()) {
-                // the condition's statements must only run when the earlier conditions failed: nest in else
-                val rest = ArrayList<IrStatement>()
-                branches(w, i, target, rest)
+                // the condition's statements must only run when the earlier conditions failed: nest in else, the statements first
+                val rest = ArrayList<IrStatement>(condPre)
+                branches(w, i, target, rest, cond)
                 kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), IrBlockImpl(b.startOffset, b.endOffset, builtIns.unitType, null, rest))
                 break
             }

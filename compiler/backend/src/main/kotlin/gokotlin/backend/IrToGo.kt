@@ -24,6 +24,7 @@ import gokotlin.backend.codegen.MapKeys
 import gokotlin.backend.codegen.MutableLists
 import gokotlin.backend.lower.cannotComplete
 import gokotlin.backend.lower.HoistedNames
+import gokotlin.backend.lower.SelectCalls
 import gokotlin.backend.codegen.GoTyping
 import gokotlin.backend.codegen.Labels
 import gokotlin.backend.codegen.OpResult
@@ -2529,19 +2530,13 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /** `select { }` or one of the case calls of [SelectScope]: the calls whose lambdas are read in place (P-31). */
         private fun isSelectPart(c: IrCall): Boolean =
-            kotlinFunction(c) == "select" || (c.symbol.owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" || selectCaseExtension(c.symbol.owner) != null
+            SelectCalls.isSelect(c) || SelectCalls.isCaseFunction(c.symbol.owner)
 
         /**
          * The case functions of `gokotlin.concurrent` (P-99, ADR-0039): extensions of `SelectScope` that are read in place like its members, `onDone(ctx)` is
          * `case <-ctx.Done():`, `onAfter(d)` is `case <-time.After(d):`, `onTick(ticker)` is `case <-ticker.C:`. Their Kotlin bodies are never run.
          */
-        private fun selectCaseExtension(f: IrSimpleFunction): String? {
-            if ((f.parent as? IrPackageFragment)?.packageFqName?.asString() != "gokotlin.concurrent") return null
-            val name = f.name.asString()
-            if (name != "onDone" && name != "onAfter" && name != "onTick") return null
-            val receiver = f.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.type?.classFqName?.asString()
-            return name.takeIf { receiver == "kotlin.SelectScope" }
-        }
+        private fun selectCaseExtension(f: IrSimpleFunction): String? = SelectCalls.caseExtension(f)
 
         /** The `t := &_t1` that starts the body of a case on a channel of a struct by value (P-137), by the lambda of the case. */
         private val caseConversions = HashMap<IrSimpleFunction, GoStmt>()
@@ -2555,10 +2550,11 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 // the temporaries of an inlined argument of a case (`onAfter((n * 10).milliseconds)`): Go evaluates the channels and values of all cases once, when the `select`
                 // is reached, so the variable is declared before the `select` (P-99)
                 if (s is IrVariable) { statement(s, before); continue }
-                val call = (s as? IrCall) ?: ((s as? IrTypeOperatorCall)?.takeIf { it.operator == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT }?.argument as? IrCall)
-                val owner = call?.symbol?.owner
-                val isCase = owner != null && ((owner.parent as? IrClass)?.kotlinFqName?.asString() == "kotlin.SelectScope" || selectCaseExtension(owner) != null) && (call.arguments[0] as? IrGetValue)?.symbol == scope
-                if (!isCase) { unsupported(s, "${describe(s)} in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)"); failed = true; continue }
+                // P-232: the statements that the arguments of the cases need (an `if`, an elvis), made by the expression lowering in source order
+                if (s is IrBlock && s.origin == GoktOrigins.SELECT_ARGS) { for (st in s.statements) statement(st, before); continue }
+                val call = SelectCalls.caseCall(s, scope)
+                if (call == null) { unsupported(s, "${describe(s)} in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)"); failed = true; continue }
+                val owner = call.symbol.owner
                 val name = owner.name.asString()
                 val block = call.arguments.last() as? IrFunctionExpression
                 if (block == null) { unsupported(call, "`$name` with something other than a lambda literal as its block (S5-06)"); failed = true; continue }

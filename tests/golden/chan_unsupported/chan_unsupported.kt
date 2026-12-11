@@ -6,6 +6,14 @@ fun foreign(ch: RecvChan<Int>) {
     }
 }
 
+// P-232: the arguments of the cases may need statements (they run before the Go select), a statement of the block is still rejected
+fun statementBesideArgs(a: RecvChan<Int>, b: RecvChan<Int>, first: Boolean) {
+    select {
+        if (first) println("first")
+        onReceive(if (first) a else b) { v -> println(v) }
+    }
+}
+
 fun notLiteral(ch: RecvChan<Int>) {
     val handler = { v: Int -> println(v) }
     select {
@@ -27,6 +35,7 @@ fun asValue(ch: SendChan<Int>) {
 fun main() {
     val ch = Chan<Int>(1)
     foreign(ch)
+    statementBesideArgs(ch, ch, true)
     notLiteral(ch)
     twoDefaults()
     asValue(ch)
