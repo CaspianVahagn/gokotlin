@@ -66,7 +66,7 @@
 <li>A type parameter as the key of a <code dir="auto">Set</code> or <code dir="auto">Map</code> instantiated with a data class or <code dir="auto">Pair</code>.</li>
 <li><code dir="auto">Unit</code> as the type argument of a generic function whose parameter is a function type (<code dir="auto">fun &lt;T&gt; timed(work: () -&gt; T)</code> called with a <code dir="auto">Unit</code> lambda). Declare a second function for <code dir="auto">() -&gt; Unit</code>.</li>
 <li><code dir="auto">@Throws</code> on a member of an interface, an open class or an abstract class.</li>
-<li><code dir="auto">select</code> clauses other than <code dir="auto">onReceive</code>, <code dir="auto">onReceiveOk</code>, <code dir="auto">onSend</code> and <code dir="auto">default</code>, and a <code dir="auto">select</code> with more than one <code dir="auto">default</code>.</li>
+<li><code dir="auto">select</code> cases other than <code dir="auto">onReceive</code>, <code dir="auto">onReceiveOk</code>, <code dir="auto">onSend</code>, <code dir="auto">default</code> and the <code dir="auto">gokotlin.concurrent</code> cases <code dir="auto">onDone</code>, <code dir="auto">onAfter</code>, <code dir="auto">onTick</code>, and a <code dir="auto">select</code> with more than one <code dir="auto">default</code>. kotlinx’s <code dir="auto">onTimeout</code> is <code dir="auto">onAfter(d) { }</code>.</li>
 <li><code dir="auto">defer</code> with something other than a lambda literal, <code dir="auto">defer</code> used as a value, and <code dir="auto">ptr</code> of an expression that is not addressable.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="constructs-that-fail-with-the-real-diagnostic">Constructs that fail, with the real diagnostic</h2><a class="sl-anchor-link" href="#constructs-that-fail-with-the-real-diagnostic"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Constructs that fail, with the real diagnostic”</span></a></div>
@@ -91,7 +91,7 @@
 </tr>
 <tr>
 <td><code dir="auto">class Local(val x: Int)</code> inside a function</td>
-<td><code dir="auto">unsupported: local class Local (a class declared in a function; only anonymous objects are lifted)</code></td>
+<td><code dir="auto">unsupported: local class Local (a class declared in a function; only anonymous objects are lifted, S3-17)</code>, once at the declaration (its uses are not reported again)</td>
 <td>a top-level class, or <code dir="auto">object : Interface { }</code></td>
 </tr>
 <tr>
@@ -105,9 +105,9 @@
 <td><code dir="auto">strings</code>/<code dir="auto">regexp</code> from Go (<code dir="auto">import go.regexp.*</code>), string templates</td>
 </tr>
 <tr>
-<td><code dir="auto">xs.subList(0, 1)</code></td>
-<td><code dir="auto">Unresolved reference 'subList'</code></td>
-<td><code dir="auto">take</code>/<code dir="auto">drop</code></td>
+<td><code dir="auto">ms.subList(0, 2).clear()</code></td>
+<td><code dir="auto">Unresolved reference 'clear' on receiver of type 'List&lt;Int&gt;'.</code> (<code dir="auto">subList</code> is a read-only view)</td>
+<td>change the list itself (<code dir="auto">repeat(2) { ms.removeAt(0) }</code>) or build a new one (<code dir="auto">ms.drop(2).toMutableList()</code>)</td>
 </tr>
 <tr>
 <td><code dir="auto">(1..5).toList()</code>, <code dir="auto">(1..5).map { }</code></td>
@@ -115,15 +115,25 @@
 <td><code dir="auto">(1..5).asSequence().toList()</code>, or a <code dir="auto">for</code> loop</td>
 </tr>
 <tr>
-<td><code dir="auto">x is List&lt;*&gt;</code>, <code dir="auto">x is Color</code></td>
-<td>reported unsupported at the operator</td>
-<td>test the element type, or use a sealed interface</td>
+<td><code dir="auto">x is List&lt;*&gt;</code>, <code dir="auto">x is IntArray</code>, <code dir="auto">x is Color</code></td>
+<td><code dir="auto">unsupported: instanceof from kotlin.Any? to kotlin.collections.List (the operand must be Any or an interface / open class of the user's code, the target a primitive, Any, or a class or interface of the user's code; S3-08)</code></td>
+<td>test for the classes you expect and treat the rest as “not mine” (<code dir="auto">when (m) { is Tick -&gt; ...; else -&gt; null }</code>), or use a sealed interface; <code dir="auto">x is ByteArray</code> works</td>
+</tr>
+<tr>
+<td><code dir="auto">class Row</code> in two files of one package, one of them <code dir="auto">private</code></td>
+<td><code dir="auto">Go packages share one namespace: private class Row in a.kt and private class Row in b.kt are one name in the package; rename one of them</code></td>
+<td>rename one of them</td>
+</tr>
+<tr>
+<td><code dir="auto">r.toString()</code> of a Go type without a <code dir="auto">String()</code> method (<code dir="auto">bytes.Reader</code>)</td>
+<td><code dir="auto">unsupported: call to go.bytes.Reader.toString has no Go mapping: the Go type bytes.Reader has no String() method; format it with go.fmt.sprint(x) (Go's default format)</code></td>
+<td><code dir="auto">sprint(r)</code> (<code dir="auto">import go.fmt.sprint</code>)</td>
 </tr>
 </tbody>
 </table>
 <div class="sl-heading-wrapper level-h2"><h2 id="limits-listed-in-the-guide">Limits listed in the guide</h2><a class="sl-anchor-link" href="#limits-listed-in-the-guide"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Limits listed in the guide”</span></a></div>
 <ul>
-<li>Collections: no <code dir="auto">LinkedHashSet</code>, <code dir="auto">subList</code>, <code dir="auto">toSortedMap</code>, <code dir="auto">thenBy</code> / <code dir="auto">reversed()</code> on a comparator, no nullable, array or collection-typed keys, no insertion order of maps and sets (except keys compared by <code dir="auto">equals</code>), no <code dir="auto">ConcurrentModificationException</code>.</li>
+<li>Collections: no <code dir="auto">LinkedHashSet</code>, writable <code dir="auto">subList</code> (it is a read-only view), <code dir="auto">toSortedMap</code>, <code dir="auto">thenBy</code> / <code dir="auto">reversed()</code> on a comparator, no nullable, array or collection-typed keys, no insertion order of maps and sets (except keys compared by <code dir="auto">equals</code>), no <code dir="auto">ConcurrentModificationException</code>.</li>
 <li>Strings: no <code dir="auto">Regex</code>, <code dir="auto">String.format</code>, <code dir="auto">split</code> with a <code dir="auto">limit</code>, <code dir="auto">ignoreCase</code> parameters.</li>
 <li>Sequences: no <code dir="auto">sequence { yield() }</code>, no <code dir="auto">iterator { }</code>, no custom <code dir="auto">Sequence</code> classes.</li>
 <li>Classes: no <code dir="auto">inner class</code>, no local classes, no delegated properties other than <code dir="auto">by lazy</code>, no companion object that extends a class, no covariant override results, no <code dir="auto">value class</code> with several properties, no context parameters.</li>
