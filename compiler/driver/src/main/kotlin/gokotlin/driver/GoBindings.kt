@@ -91,10 +91,17 @@ class GoBindings(
      */
     fun request(sources: List<Path>): Request {
         val names = sources.map { namesOf(Files.readString(it)) }
+        resolveAll(names.flatMap { goNames(it) }) // P-229: the names of all sources in one go, not one `go list` per name
         val exts = names.flatMap { ExtSources.usedBy(it) }.distinct().sorted()
         val extFiles = ExtSources.sources().filter { it.name in exts }
         return Request((names.flatMap { importedPackages(it) } + extFiles.flatMap { it.goPackages }).distinct().sorted(), exts)
     }
+
+    /**
+     * P-229: resolves the `go.*` names of [sources] to Go packages with one batched `go list` ([resolveAll]), so that the [request]s of parts of them that follow (the sources
+     * alone, then the tests, P-173) run none again. The same `go list` calls as the requests themselves would run, only fewer.
+     */
+    fun resolveNames(sources: List<Path>) = resolveAll(sources.flatMap { goNames(namesOf(Files.readString(it))) })
 
     /** The [SourceNames] per source text: a build asks for the request of the same sources several times (P-173: sources alone, sources and tests). Lookups only. */
     private val parsed = HashMap<String, SourceNames>()
@@ -205,59 +212,130 @@ class GoBindings(
     }
 
     /** The Go import paths named by the `import go.<path>` directives and the qualified `go.<path>` names of [source] (one `.kt` file); see [importedPackages]. */
-    fun importedPackages(source: String): List<String> = importedPackages(SourceNames.of(source))
+    fun importedPackages(source: String): List<String> = SourceNames.of(source).let { names -> resolveAll(goNames(names)); importedPackages(names) }
 
     /**
      * The Go import paths that the `import go.<path>` directives of a source name, then the ones that its fully qualified names (`go.compress.gzip.newReader(f)` in the body,
      * a type `go.net.http.Request`) reach without an import (P-60), in source order: for each name the longest prefix of its path that is a package. Only standard packages and
      * packages of the modules of `go.mod` count; a name that reaches none binds nothing (the frontend reports it, P-60).
      */
-    private fun importedPackages(names: SourceNames): List<String> =
-        (names.imports + names.qualified).filter { it.names[0] == GO_ROOT }.mapNotNull { resolve(it.names.drop(1)) }
+    private fun importedPackages(names: SourceNames): List<String> = goNames(names).mapNotNull { resolve(it) }
 
-    /** The packages that [resolve] found per dotted name (`go list` runs once per name and binding, P-173 asks twice: sources alone, sources and tests). Lookups only. */
+    /** The `go.*` names of a source (imports, then qualified names) without the `go` root, in source order. */
+    private fun goNames(names: SourceNames): List<List<String>> = (names.imports + names.qualified).filter { it.names[0] == GO_ROOT }.map { it.names.drop(1) }
+
+    /** The packages that [resolveAll] found per dotted name (P-173 asks twice per build: sources alone, sources and tests). Lookups only. */
     private val resolved = HashMap<String, String?>()
+
+    /** Held while names are resolved: two requests of one build do not run the same `go list` twice. Taken before [lock] (through [standardPackages]), never inside it. */
+    private val resolveLock = Any()
 
     private fun resolve(segments: List<String>): String? {
         val key = segments.joinToString(".")
         synchronized(resolved) { if (resolved.containsKey(key)) return resolved[key] }
-        return resolveUncached(segments).also { synchronized(resolved) { resolved[key] = it } }
-    }
-
-    private fun resolveUncached(segments: List<String>): String? {
-        val std = standardPackages()
-        for (n in segments.size downTo 1) {
-            val candidate = segments.take(n).joinToString("/")
-            if (candidate in std) return candidate
-        }
-        return requiredModule(segments)
+        resolveAll(listOf(segments))
+        return synchronized(resolved) { resolved[key] }
     }
 
     /**
-     * `[github, com, google, uuid]` -> `github.com/google/uuid` when a required module is named so (the longest module wins, the rest is the path below it).
-     * The Kotlin name is the sanitized one of the stub package ([NameMapper.kotlinPackage]): `github.com/gin-gonic/gin` is `github.com.gin_gonic.gin`.
+     * Resolves the dotted names [names] (Kotlin segments below `go`) that are not resolved yet, into [resolved]. Per name, as before P-229: the longest prefix that is a standard
+     * package; else, below the longest module of `go.mod` that the name starts with ([modulePlan]), the longest candidate that `go list` loads without an error; else the
+     * longest one whose Kotlin name is a package of that module (`go list -e <module>/...`); else the module. P-229: the candidates of all names are probed with one
+     * `go list -e` ([probe]) instead of one `go list` each (the shorter candidates of a name are asked too when a longer one is a package; they are directories of that path),
+     * and the listing of a module is made once per `go.mod` state ([moduleListing]), not once per name.
      */
-    private fun requiredModule(segments: List<String>): String? {
+    private fun resolveAll(names: List<List<String>>) {
+        synchronized(resolveLock) {
+            val open = LinkedHashMap<String, List<String>>()
+            synchronized(resolved) { for (s in names) { val k = s.joinToString("."); if (!resolved.containsKey(k)) open.putIfAbsent(k, s) } }
+            if (open.isEmpty()) return
+            val std = standardPackages()
+            val found = LinkedHashMap<String, String?>()
+            val plans = LinkedHashMap<String, ModulePlan>()
+            for ((key, segments) in open) {
+                val inStd = (segments.size downTo 1).map { segments.take(it).joinToString("/") }.firstOrNull { it in std }
+                val plan = if (inStd == null) modulePlan(segments) else null
+                if (plan == null) found[key] = inStd else plans[key] = plan
+            }
+            val dir = moduleDir
+            if (dir != null && plans.isNotEmpty()) {
+                val exists = probe(dir, plans.values.flatMap { it.candidates }.distinct())
+                for ((key, plan) in plans) found[key] = plan.candidates.firstOrNull { exists[it] == true } ?: byKotlinName(dir, plan)
+            }
+            synchronized(resolved) { resolved.putAll(found) }
+        }
+    }
+
+    /** A name below a required [module]: the [parts] below it (Kotlin names) and the package paths that they may name, longest first. */
+    private class ModulePlan(val module: String, val parts: List<String>) {
+        val candidates: List<String> = (parts.size downTo 1).map { n -> (listOf(module) + parts.take(n)).joinToString("/") }
+    }
+
+    private fun dottedOf(path: String) = path.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { NameMapper.sanitize(it) } }
+
+    /**
+     * `[github, com, google, uuid, UUID]` -> module `github.com/google/uuid`, parts `[UUID]` when a required module is named so (the longest module wins, the rest is the path below it),
+     * null without a [moduleDir] or such a module. The Kotlin name is the sanitized one of the stub package ([NameMapper.kotlinPackage]): `github.com/gin-gonic/gin` is `github.com.gin_gonic.gin`.
+     */
+    private fun modulePlan(segments: List<String>): ModulePlan? {
         val dir = moduleDir ?: return null
         val dotted = segments.joinToString(".")
-        fun dottedOf(path: String) = path.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { NameMapper.sanitize(it) } }
         val module = modules(dir).filter { dotted == dottedOf(it) || dotted.startsWith(dottedOf(it) + ".") }.maxByOrNull { it.length } ?: return null
         val rest = dotted.removePrefix(dottedOf(module)).removePrefix(".")
         // the segments below the module are directories, the last ones may be a type or function of the package (`.UUID`): the longest existing package wins
-        val parts = if (rest.isEmpty()) emptyList() else rest.split('.')
-        for (n in parts.size downTo 1) {
-            val candidate = (listOf(module) + parts.take(n)).joinToString("/")
-            if (go(dir, "go", "list", *tagFlag(), candidate).exit == 0) return candidate
+        return ModulePlan(module, if (rest.isEmpty()) emptyList() else rest.split('.'))
+    }
+
+    /** No candidate of [plan] is a package: a directory with a character that the Kotlin name replaced (`foo-bar` is `foo_bar`), matched by its Kotlin name; else the module. */
+    private fun byKotlinName(dir: Path, plan: ModulePlan): String {
+        if (plan.parts.isEmpty()) return plan.module
+        val packages = moduleListing(dir, plan.module)
+        for (n in plan.parts.size downTo 1) {
+            val wanted = dottedOf(plan.module) + "." + plan.parts.take(n).joinToString(".")
+            packages.firstOrNull { dottedOf(it) == wanted }?.let { return it }
         }
-        if (parts.isNotEmpty()) {
-            // a directory with a character that the Kotlin name replaced (`foo-bar` is `foo_bar`): match the packages of the module by their Kotlin name
-            val packages = go(dir, "go", "list", "-e", *tagFlag(), "$module/...").stdout.lines().filter { it.isNotBlank() }
-            for (n in parts.size downTo 1) {
-                val wanted = dottedOf(module) + "." + parts.take(n).joinToString(".")
-                packages.firstOrNull { dottedOf(it) == wanted }?.let { return it }
+        return plan.module
+    }
+
+    /** `go list -e <module>/...` by module and the digest of `go.mod` it was listed with (a probe with `-mod=mod` may have changed the build list). Under [resolveLock]. */
+    private val listings = HashMap<String, List<String>>()
+
+    private fun moduleListing(dir: Path, module: String): List<String> {
+        val state = runCatching { sha256(Files.readAllBytes(dir.resolve("go.mod"))) }.getOrDefault("")
+        return listings.getOrPut("$module\n$state") { go(dir, "go", "list", "-e", *tagFlag(), "$module/...").stdout.lines().filter { it.isNotBlank() } }
+    }
+
+    /**
+     * Whether `go list <candidate>` (with the tags) exits with 0 for each of [candidates]: `go list -e` over all of them; without `-e` the command fails when a package that it
+     * names has an `Error` of its own (one of a package that it imports, `DepsErrors`, does not fail it). An error can depend on the order in which the named packages are
+     * loaded (the `import cycle` error is on the package of the cycle that is loaded first), so a package with errors below it is asked on its own; so is a candidate that is
+     * not a plain import path (a pattern or a version query: one argument could change the whole command), one that the output does not name, or the candidates of a batch
+     * that fails as a whole. Batches of at most [PROBE_ARGS] characters of arguments.
+     */
+    internal fun probe(dir: Path, candidates: List<String>): Map<String, Boolean> {
+        val out = HashMap<String, Boolean>()
+        val plain = candidates.distinct().filter { plainImportPath(it) }
+        val batches = ArrayList<MutableList<String>>()
+        var size = 0
+        for (c in plain) {
+            if (batches.isEmpty() || size + c.length + 1 > PROBE_ARGS) { batches += ArrayList<String>(); size = 0 }
+            batches.last() += c; size += c.length + 1
+        }
+        for (batch in batches) {
+            val r = go(dir, "go", "list", "-e", *tagFlag(), "-f", "{{.ImportPath}}\t{{if .Error}}error{{else if .DepsErrors}}deps{{else}}ok{{end}}", *batch.toTypedArray())
+            if (r.exit != 0) continue
+            val asked = batch.toSet()
+            val seen = HashMap<String, String>()
+            val conflicting = HashSet<String>()
+            for (line in r.stdout.lines()) {
+                val f = line.split('\t')
+                if (f.size != 2 || f[0] !in asked || (f[1] != "ok" && f[1] != "error")) continue
+                if (seen.putIfAbsent(f[0], f[1]).let { it != null && it != f[1] }) conflicting += f[0]
             }
+            for ((path, status) in seen) if (path !in conflicting) out[path] = status == "ok"
         }
-        return module
+        for (c in candidates) if (c !in out) out[c] = go(dir, "go", "list", *tagFlag(), c).exit == 0
+        return out
     }
 
     private var requiredModules: List<String>? = null
@@ -403,10 +481,25 @@ class GoBindings(
     /** A `gokt-bind` that the caller built (`GOKT_BIND`, set by the Gradle plugin, S8-06): no `bind` checkout is needed then. */
     private fun prebuilt(): Path? = env["GOKT_BIND"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) }?.takeIf { Files.isRegularFile(it) }?.also { binary = it }
 
-    private companion object {
-        const val BLANK_IMPORT_NAME = "GoBlankImport"
-        val BLANK_IMPORT_TYPE = listOf("gokotlin", BLANK_IMPORT_NAME)
+    internal companion object {
+        private const val BLANK_IMPORT_NAME = "GoBlankImport"
+        private val BLANK_IMPORT_TYPE = listOf("gokotlin", BLANK_IMPORT_NAME)
         /** The first name of a Go package's Kotlin name (`go.net.http`). */
-        const val GO_ROOT = "go"
+        private const val GO_ROOT = "go"
+
+        /** The characters of candidate paths per batched `go list` of [probe] (well below the 32 k of a Windows command line). */
+        private const val PROBE_ARGS = 8000
+
+        private val PLAIN_SEGMENT = Regex("[A-Za-z0-9_~+-][A-Za-z0-9._~+-]*")
+
+        /** Go's meta-patterns: an argument named so is not an import path. */
+        private val META = setOf("all", "std", "cmd", "tool", "work", "local")
+
+        /**
+         * A path that `go list` takes as one import path and nothing else: segments of letters, digits and `._~+-` that do not start with `.`, no `...` pattern, no
+         * `@version`, no meta-pattern, no leading `-`, `.` or `/`.
+         */
+        fun plainImportPath(path: String): Boolean =
+            path !in META && "..." !in path && path.split('/').all { PLAIN_SEGMENT.matches(it) } && !path.startsWith("-")
     }
 }

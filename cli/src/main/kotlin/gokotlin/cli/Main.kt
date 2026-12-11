@@ -100,6 +100,7 @@ object Gokt {
         val tests = layout.uncompiledTestFiles
         if (tests.isEmpty()) return false
         return try {
+            runCatching { bindings.resolveNames(layout.sources + tests) } // P-229: one go list for the names of both; a problem shows in the requests
             val sources = bindings.request(layout.sources)
             sources + bindings.request(tests) != sources
         } catch (e: Exception) { false }
@@ -182,6 +183,7 @@ object Gokt {
             Dependencies.syncGoMod(layout.root, layout.libraries, env)
             Dependencies.writeSourceRoots(layout)
             val tests = layout.uncompiledTestFiles
+            if (tests.isNotEmpty()) runCatching { bindings.resolveNames(layout.sources + tests) } // P-229: one go list for the names of both; a problem shows below
             val sources = bindings.request(layout.sources)
             if (tests.isEmpty()) bindings.stubsFor("", sources) else {
                 try {
