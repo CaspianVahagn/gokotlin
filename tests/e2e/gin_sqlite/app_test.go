@@ -2,6 +2,7 @@ package gin_sqlite_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -151,5 +152,28 @@ func TestXMLOfKotlinBuiltH(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("xml body %q lacks %s", body, want)
 		}
+	}
+}
+
+// P-235 (GK-073): a ByteArray written with exec(sql, bytes) is a BLOB and reads back with scan(ptr(ct)); scanned into an Any? it is a ByteArray.
+func TestBlobRoundTrip(t *testing.T) {
+	db := store.OpenDb(":memory:")
+	tests := []struct {
+		name string
+		in   []int8
+	}{
+		{"text bytes", []int8{104, 105}},
+		{"signed bytes", []int8{0, 1, -1, 127, -128}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := store.BlobRoundTrip(db, tc.in)
+			if got.Second != "blob" || fmt.Sprint(got.First) != fmt.Sprint(tc.in) {
+				t.Fatalf("round trip = %v as %s, want %v as blob", got.First, got.Second, tc.in)
+			}
+			if n := store.BlobAsAny(db, tc.in); n != len(tc.in) {
+				t.Fatalf("scanned into an Any?: %d, want %d", n, len(tc.in))
+			}
+		})
 	}
 }

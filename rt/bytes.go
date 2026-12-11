@@ -1,0 +1,71 @@
+package rt
+
+import "unsafe"
+
+// Kotlin's ByteArray (and `List<Byte>`) is the Go `[]int8` (D3, P-166): Kotlin's Byte is signed. Go code reads bytes as `[]byte`, so the two meet here,
+// always as a view of the same memory, never as a copy: a typed `[]byte` parameter or result of a Go function (`rt.Bytes` / `rt.Int8s`, ADR-0009), and,
+// since P-235, every place where a ByteArray becomes an `any` (`Any`, a Go `...any`, `ptr(bytes)` given to `rows.Scan`) and the way back (`a is ByteArray`,
+// `a as ByteArray`). The two functions with `unsafe` are view and BytesPtr; `int8` and `byte` have the same size and alignment, a slice header of either
+// is the same three words.
+
+// view is s as a slice of the other byte type: the same array, length and capacity; nil stays nil.
+func view[To, From int8 | byte](s []From) []To {
+	if s == nil {
+		return nil
+	}
+	return unsafe.Slice((*To)(unsafe.Pointer(unsafe.SliceData(s))), cap(s))[:len(s)]
+}
+
+// BytesPtr is `ptr(b)` of a ByteArray variable given to a Go `any` (P-235): the `*[]byte` at the same address, so a Go function that assigns the slice
+// (`rows.Scan` of a BLOB, `json.Unmarshal`) assigns the Kotlin variable. nil stays nil.
+func BytesPtr(p *[]int8) *[]byte { return (*[]byte)(unsafe.Pointer(p)) }
+
+// Int8s is the Go `[]byte` b as the `List<Byte>` / `ByteArray` of Kotlin, a `[]int8` (the same memory: the stubs of the Go packages say `[]byte`, Kotlin's Byte is signed).
+func Int8s(b []byte) []int8 { return view[int8](b) }
+
+// Bytes is the Kotlin `List<Byte>` / `ByteArray` b, a `[]int8`, as a Go `[]byte` (the same memory). It is also a ByteArray given to `Any` (P-235): Go
+// code that takes an `any` (`fmt`, `encoding/json`, `database/sql`) sees a `[]byte`.
+func Bytes(b []int8) []byte { return view[byte](b) }
+
+// BytesOrNil is a `ByteArray?` given to `Any?` (P-235): the `[]byte` view, or the nil interface for null (a nil slice), which `== null` sees.
+func BytesOrNil(b []int8) any {
+	if b == nil {
+		return nil
+	}
+	return Bytes(b)
+}
+
+// BytesValues is a `Map<K, ByteArray>` given to `Any` (P-235): a map of the `[]byte` views (the map is a copy, the arrays are shared). nil stays nil.
+func BytesValues[K comparable](m map[K][]int8) map[K][]byte {
+	if m == nil {
+		return nil
+	}
+	out := make(map[K][]byte, len(m))
+	for k, b := range m {
+		out[k] = Bytes(b)
+	}
+	return out
+}
+
+// Unbytes is the operand of a type test or cast to ByteArray (`a is ByteArray`, `a as ByteArray`, a `when` branch `is ByteArray`, P-235): a Go `[]byte`
+// that an `Any` holds (a ByteArray given to Go, or what Go put there: `rows.Scan` into an `Any?`, a value of a `map[string]any`) is the `[]int8` view that
+// Kotlin reads; any other value as it is.
+func Unbytes(x any) any {
+	if b, ok := x.([]byte); ok {
+		return Int8s(b)
+	}
+	return x
+}
+
+// assert is the Go type assertion x.(T) of a Kotlin type test or cast (`rt.Is`, `rt.As`, `rt.AsOrNil`, ...), where a Go `[]byte` is also the ByteArray
+// that it stands for (P-235): a cast to a type parameter `T` whose argument is ByteArray (`a as T`, the `[]int8`) of an `Any` that holds the `[]byte`
+// view succeeds with the `[]int8` view, as it does on the JVM. The fallback costs nothing where the assertion succeeds.
+func assert[T any](x any) (T, bool) {
+	v, ok := x.(T)
+	if !ok {
+		if b, isBytes := x.([]byte); isBytes {
+			v, ok = any(Int8s(b)).(T)
+		}
+	}
+	return v, ok
+}

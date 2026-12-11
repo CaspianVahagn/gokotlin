@@ -156,7 +156,7 @@ func Widen[T any](v any) T {
 			}
 		}
 	}
-	if t, ok := v.(T); ok {
+	if t, ok := assert[T](v); ok {
 		return t
 	}
 	if box := reflect.TypeFor[T](); box.Kind() == reflect.Pointer && reflect.TypeOf(v) == box.Elem() {

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"reflect"
 	"runtime"
-	"unsafe"
 )
 
 // Helpers of the code generated for calls into Go (S5-07, docs/spec/06-go-interop.md). A Go function that returns a value and an `error` is called as
@@ -133,22 +132,6 @@ func ErrorOf(e GoError) error {
 		return nil
 	}
 	return e.Err()
-}
-
-// Int8s is the Go `[]byte` b as the `List<Byte>` / `ByteArray` of Kotlin, a `[]int8` (the same memory: the stubs of the Go packages say `[]byte`, Kotlin's Byte is signed).
-func Int8s(b []byte) []int8 {
-	if b == nil {
-		return nil
-	}
-	return unsafe.Slice((*int8)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
-}
-
-// Bytes is the Kotlin `List<Byte>` / `ByteArray` b, a `[]int8`, as a Go `[]byte` (the same memory).
-func Bytes(b []int8) []byte {
-	if b == nil {
-		return nil
-	}
-	return unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(b))), len(b))
 }
 
 // BytesList is the Kotlin `List<List<Byte>>`, a `[][]int8`, as the Go `[][]byte` (the outer slice is a copy, the byte slices share their memory).

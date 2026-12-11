@@ -12,7 +12,7 @@ func CCE(from, to string) ClassCastException {
 // As is Kotlin's `x as T` for a primitive, a class or an interface of the program (ADR-0005): x when it holds a T. A null x is Kotlin's
 // NullPointerException (`null cannot be cast to non-null type`), any other value of another type is a ClassCastException (see CCE).
 func As[T any](x any, to string) T {
-	v, ok := x.(T)
+	v, ok := assert[T](x)
 	if !ok {
 		if x == nil {
 			m := "null cannot be cast to non-null type " + to
@@ -25,7 +25,7 @@ func As[T any](x any, to string) T {
 
 // AsPtrOrNil is Kotlin's `x as? T` for a primitive: the box of x when it holds a T, else nil (the type of `as? Int` is `Int?`, a `*int`).
 func AsPtrOrNil[T any](x any) *T {
-	v, ok := x.(T)
+	v, ok := assert[T](x)
 	if !ok {
 		return nil
 	}
@@ -41,7 +41,7 @@ func IsOrNil[T any](x any) bool {
 	if x == nil {
 		return true
 	}
-	_, ok := x.(T)
+	_, ok := assert[T](x)
 	return ok
 }
 

@@ -69,7 +69,7 @@ func (o Opt[T]) Any() any { return o.optAny() }
 // AsOpt is Kotlin's `x as? T` where T is a type parameter of a generic declaration (P-177): the `T?` of x when it holds a T, else null.
 // A failed cast is null even for a T without nil (`Int`), where AsOrNil would give the zero value.
 func AsOpt[T any](x any) Opt[T] {
-	v, ok := x.(T)
+	v, ok := assert[T](x)
 	if !ok {
 		return Opt[T]{}
 	}

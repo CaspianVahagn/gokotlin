@@ -709,7 +709,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
                 // the read of a local under a type test that the static types decide is folded away (S3-21): Go sees no use, so `_ = x` follows its declaration
                 override fun visitTypeOperator(expression: IrTypeOperatorCall) {
-                    if (expression.argument is IrGetValue && staticAnswer(expression) != null) return
+                    if (expression.argument is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) return
                     super.visitTypeOperator(expression)
                 }
                 override fun visitCall(expression: IrCall) { found += expression.symbol; super.visitCall(expression) }
@@ -1543,7 +1543,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (previous == null) narrowed.remove(local) else narrowed[local] = previous
             val value = if (n.used) n.name else "_"
             val st = structTarget(test.typeOperand)
-            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p) else TypeAssert(x, goType, p)
+            val assertion: GoExpr = if (st != null) Call(Selector(Ident(imports.use(Templates.RT)), "StructOf"), listOf(x), targs = listOf(st), pos = p)
+                else TypeAssert(if (isByteArray(test.typeOperand)) unbytesCall(x) else x, goType, p)
             return If(
                 init = Assign(listOf(Ident(value, p), Ident(ok, p)), ":=", listOf(assertion), p),
                 cond = Ident(ok, p), then = then, els = els(), pos = pos(test),
@@ -1556,6 +1557,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
          * `v = bag` assert on `rt.Unview(v)`. Every other operand as it is.
          */
         private fun unview(arg: IrExpression, g: GoExpr, target: IrType): GoExpr = if (unviews(arg, target)) unviewCall(g) else g
+
+        /**
+         * P-235: [g], the operand of a Go type assertion or type switch on ByteArray, as `rt.Unbytes(g)`: a Go `[]byte` in the `any` (a ByteArray given to Go, or what Go
+         * put there) is the `[]int8` view. The run-time tests and casts of rt (`rt.Is`, `rt.As`, ...) do the same themselves.
+         */
+        private fun unbytesCall(g: GoExpr): GoExpr = Call(Selector(Ident(imports.use(Templates.RT)), "Unbytes"), listOf(g), pos = g.pos)
 
         private fun unviews(arg: IrExpression, target: IrType): Boolean = TypeMapper.isIterable(arg.type) && TypeMapper.userClass(target.makeNotNull()) != null
 
@@ -1573,6 +1580,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val rt = { Ident(imports.use(Templates.RT)) }
             return when {
                 TypeMapper.isBoxed(t) -> Call(Selector(rt(), "AnyOrNil"), listOf(g), pos = g.pos)
+                // P-235: a ByteArray subject (`when (n) { null -> ...; is ByteArray -> ... }`) is the `any` of it, the nil interface for a null `ByteArray?`
+                holdsBytes(t) -> bytesToAny(g, t, g.pos) ?: g
                 t.isMarkedNullable() && TypeMapper.map(t) is GoType.Pointer -> Call(Selector(rt(), "IfaceOrNil"), listOf(g), targs = listOf(GoType.Any()), pos = g.pos)
                 TypeMapper.userClass(t) != null && TypeMapper.map(t) is GoType.Pointer -> Conversion(GoType.Any(), g, g.pos)
                 else -> g
@@ -1683,6 +1692,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             var subjectSymbol: IrSymbol? = null
             var typeParamCase: IrType? = null // P-218: a case that is a type parameter keeps the subject `any(t)` ([anyOf])
             var unviewed = false // P-208: a branch tests an `Iterable` subject for a class of the program ([unview])
+            var unbytes = false // P-235: a branch tests for ByteArray: the subject is `rt.Unbytes` of it ([unbytesCall])
             var narrows = true
             var admitsNull = false // P-216: the branch being read has an `is T?` test
             val structs = ArrayList<GoType.Named>() // P-105: the Go structs of the branch being read, each is the cases `T` and `*T`
@@ -1701,6 +1711,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 if (subject == null) { subject = expr(arg) ?: return false; subjectArg = arg; subjectSymbol = (arg as? IrGetValue)?.symbol }
                 if (c is IrTypeOperatorCall && unviews(arg, type)) unviewed = true
+                if (c is IrTypeOperatorCall && isByteArray(type)) unbytes = true
                 // P-216: `is T?` is `is T` or null, `is Nothing?` null only
                 if (c is IrTypeOperatorCall && type.isMarkedNullable()) { admitsNull = true; if (type.makeNotNull().isNothing()) return true }
                 val tested = if (c is IrTypeOperatorCall) type.makeNotNull() else type
@@ -1734,7 +1745,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 branchStructs += if (one && NIL_CASE !in ts) structs.singleOrNull() else null
             }
             val sa = subjectArg ?: return null
-            val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }?.let { g -> if (unviewed) unviewCall(g) else g } ?: return null
+            val x = subject?.let { g -> switchOperand(sa, anyOf(sa, g, typeParamCase)) }?.let { g -> if (unviewed) unviewCall(g) else if (unbytes) unbytesCall(g) else g } ?: return null
             val bind = (x as? Ident)?.name?.takeIf { !retyped } ?: freshTemp()
             val uses = ArrayList<Narrowing>()
             val cases = ArrayList<TypeCase>()
@@ -1843,6 +1854,15 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 (TypeMapper.isInterface(arg.type) || TypeMapper.isGoAny(arg.type)) && !TypeMapper.isTypeParam(arg.type)) {
                 return ifaceOf(expr(arg) ?: return null, target ?: return null, p)
             }
+            // P-235: `bytes as Any` (`as Any?`, `as? Any`; also `ptr(bytes)`, a list or map of ByteArrays) is the `[]byte` view that Go reads in an `any` ([bytesToAny]);
+            // `n as Any` of a `ByteArray?` that is null is the NullPointerException of `rt.As`
+            if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.SAFE_CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && holdsBytes(arg.type)) {
+                val v = bytesToAny(expr(arg) ?: return null, arg.type, p) ?: return null
+                return if (e.operator == IrTypeOperator.CAST && !e.typeOperand.isMarkedNullable() && arg.type.isMarkedNullable())
+                    Call(Selector(Ident(imports.use(Templates.RT)), "As"), listOf(v, BasicLit.string("Any", p)), targs = listOf(GoType.Any()), pos = p) else v
+            }
+            // P-235: a test or cast of a ByteArray to ByteArray or `Any`: the static types decide
+            if (e.operator != IrTypeOperator.IMPLICIT_CAST && isByteArray(arg.type) && (isByteArray(e.typeOperand) || TypeMapper.isAny(e.typeOperand))) byteArrayOperand(e)?.let { return it }
             // `x as Any` (or the implicit cast of an interface value to Any) of a value that is not null: the value itself (an `any` holds it)
             if ((e.operator == IrTypeOperator.CAST || e.operator == IrTypeOperator.IMPLICIT_CAST) && TypeMapper.isAny(e.typeOperand) && !arg.type.isMarkedNullable() && !TypeMapper.isBoxed(arg.type)) {
                 // P-218: a `T` that may hold a typed nil or a box ([erasesOperand]) is its `rt.Erase`; `t as Any` is the NullPointerException of `rt.As` for null
@@ -1921,7 +1941,39 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 else -> if (keepsNull && TypeMapper.isValueClass(e.typeOperand.makeNotNull()))
                         Call(Selector(rt, "AsPtrOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOfNotNull(TypeMapper.map(e.typeOperand.makeNotNull())), pos = p)
                     else if (keepsNull) Call(Selector(rt, "AsOrNilCast"), listOf(x, BasicLit.string(TypeMapper.describe(e.typeOperand.makeNotNull()), p)), targs = listOf(goTarget), pos = p)
-                    else TypeAssert(x, goTarget, p)
+                    else TypeAssert(if (isByteArray(e.typeOperand)) unbytesCall(x) else x, goTarget, p)
+            }
+        }
+
+        /** P-235: `x is ByteArray` / `x is Any` (also `!is`, a nullable target) of a `ByteArray`, or `is ByteArray?` of a `ByteArray?`: always true, a constant ([byteArrayOperand]). */
+        private fun byteArrayTestFolds(e: IrTypeOperatorCall): Boolean =
+            (e.operator == IrTypeOperator.INSTANCEOF || e.operator == IrTypeOperator.NOT_INSTANCEOF) && isByteArray(e.argument.type) &&
+                (isByteArray(e.typeOperand) || TypeMapper.isAny(e.typeOperand)) && (!e.argument.type.isMarkedNullable() || e.typeOperand.isMarkedNullable())
+
+        /**
+         * P-235: `is`, `as`, `as?` of an operand of the static type `ByteArray` / `ByteArray?` to `ByteArray` / `ByteArray?` / `Any` / `Any?` (the casts to `Any` are
+         * [bytesToAny]'s): a `ByteArray` is an instance, a `ByteArray?` one when it is not null (`n != nil`; a nil slice is null, P-166). `n as ByteArray` of a null
+         * `ByteArray?` is the NullPointerException of `rt.NotNil`. An operand with an effect is evaluated (`rt.Const`), as in [staticTypeTest].
+         */
+        private fun byteArrayOperand(e: IrTypeOperatorCall): GoExpr? {
+            val p = pos(e)
+            val arg = e.argument
+            val x = expr(arg) ?: return null
+            val nullOperand = arg.type.isMarkedNullable()
+            val nullTarget = e.typeOperand.isMarkedNullable()
+            return when (e.operator) {
+                IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF -> {
+                    val negated = e.operator == IrTypeOperator.NOT_INSTANCEOF
+                    when {
+                        !byteArrayTestFolds(e) -> Binary(if (negated) "==" else "!=", x, Ident("nil", p), p)
+                        // a read of a local is folded away with the test, as in [staticTypeTest] (see readsOf)
+                        arg is IrConst || arg is IrGetValue -> Ident((!negated).toString(), p)
+                        else -> Call(Selector(Ident(imports.use(Templates.RT)), "Const"), listOf(x, Ident((!negated).toString(), p)), pos = p)
+                    }
+                }
+                IrTypeOperator.CAST -> if (nullOperand && !nullTarget) Call(Selector(Ident(imports.use(Templates.RT)), "NotNil"), listOf(x), pos = p) else x
+                IrTypeOperator.SAFE_CAST -> x
+                else -> null
             }
         }
 
@@ -2082,7 +2134,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (e.operator != IrTypeOperator.IMPLICIT_CAST && e.typeOperand.isMarkedNullable()) return null
             val t = e.typeOperand
             val userTarget = TypeMapper.userClass(t)
-            val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS)
+            // P-235: a ByteArray target sees a Go `[]byte` as the `[]int8` view (`rt.Unbytes` before a Go assertion, [unbytesCall]; rt's tests and casts themselves)
+            val ok = structTarget(t) != null || TypeMapper.isPrimitive(t) || TypeMapper.isAny(t) || TypeMapper.isTypeParam(t) || TypeMapper.isException(t) || TypeMapper.isTuple(t) || (userTarget != null && userTarget.kind != ClassKind.ENUM_CLASS) || isByteArray(t)
             return if (ok) TypeMapper.map(t)?.also { if (TypeMapper.isException(t)) imports.use(Templates.RT) } else null
         }
 
@@ -2861,7 +2914,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // the typed nil `(*Tag)(nil)`, which is != nil: `xs.add(t)`, `xs[i] = t`, `xs.add(0, t)`, `m[k] = t`, `m.put(k, t)`, `xs.contains(t)` ...
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol && at is IrFunctionAccessExpression &&
                 param.type.substitute(substitution(at, callee)).let { to ->
-                    (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type)) && TypeMapper.isGoAny(to) ||
+                    // P-235: and a ByteArray stored as an `Any` (`xs.add(bytes)` of a `MutableList<Any>`) is the `[]byte` view, as for any other `any`
+                    (TypeMapper.isBoxed(a.type) || a.type.isMarkedNullable() && TypeMapper.map(a.type) is GoType.Pointer || erasesOperand(a.type) || holdsBytes(a.type)) && TypeMapper.isGoAny(to) ||
                         typeParamToIface(a.type, to) || nilRefToIface(a.type, to)
                 } -> exprAs(a, param.type.substitute(substitution(at, callee)))
             param != null && param.type.classifierOrNull is IrTypeParameterSymbol -> expr(a)
@@ -2893,6 +2947,8 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             // cast to a box (`n = l`, then `n` is a `Label?`: `rt.AsPtrOrNilCast` boxes the value, [boxToIface] unboxes it again)
             else if (e is IrTypeOperatorCall && e.operator == IrTypeOperator.IMPLICIT_CAST && expected != null && (TypeMapper.isTypeParam(e.typeOperand) || TypeMapper.isBoxed(e.typeOperand)) &&
                 (TypeMapper.isInterface(expected) || TypeMapper.isGoAny(expected)) && TypeMapper.map(e.argument.type).let { it != null && it == TypeMapper.map(expected) }) exprAs(e.argument, expected)
+            // P-235 (GK-073): a ByteArray (`ptr(bytes)`, a list or map of them) that goes where Go has an `any` is the `[]byte` view of the same memory ([bytesToAny])
+            else if (expected != null && TypeMapper.isGoAny(expected) && !TypeMapper.isTypeParam(expected) && holdsBytes(e.type)) expr(e)?.let { bytesToAny(it, e.type, pos(e)) ?: it }
             // P-119 (Q470): a Go struct class (a pointer in Kotlin) that goes where a Go empty interface is named is the struct value, as Go code sends it
             else if (expected != null && TypeMapper.isGoEmptyInterface(expected) && sendsStructValue(e)) structValue(e, expected)
             // the `this` of a `produce` block (`*rt.ProducerScope[T]`) where a `CoroutineScope` (its embedded `*rt.Scope`) or a channel (its `Ch`) is expected (P-30)
@@ -2977,11 +3033,48 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             return a != b
         }
 
+        /** P-235: true for `ByteArray` and `ByteArray?` (the Go `[]int8`, P-166). */
+        private fun isByteArray(t: IrType): Boolean = t.classFqName?.asString() == "kotlin.ByteArray"
+
+        private fun typeArgOf(t: IrType, i: Int): IrType? = ((t as? IrSimpleType)?.arguments?.getOrNull(i) as? IrTypeProjection)?.type
+
+        /**
+         * P-235 (GK-073): true when a value of the Kotlin type [t] holds a ByteArray that Go code reads as a `[]byte` where it becomes an `any` ([bytesToAny]): a `ByteArray`
+         * (`ByteArray?`), `ptr(bytes)` (a `Ptr<ByteArray>`), a read-only `List<ByteArray>` or `Map<K, ByteArray>`.
+         */
+        private fun holdsBytes(t: IrType): Boolean = when (t.classFqName?.asString()) {
+            "kotlin.ByteArray" -> true
+            "kotlin.Ptr", "kotlin.collections.List" -> typeArgOf(t, 0)?.let(::isByteArray) == true
+            "kotlin.collections.Map" -> typeArgOf(t, 1)?.let(::isByteArray) == true
+            else -> false
+        }
+
+        /**
+         * P-235 (GK-073, ADR-0009 amendment): [g], a value of the Kotlin type [from] that [holdsBytes], as the `any` (`Any`, `Any?`, a Go `...any`) that Go code reads: a
+         * ByteArray is the Go `[]int8` in Kotlin code and the `[]byte` view of the same memory wherever it becomes an `any`, so `fmt` prints `[]uint8`, `encoding/json`
+         * writes base64 and `database/sql` stores a BLOB. `rt.Bytes(b)` (`[]byte(s)` for `s.toByteArray()`, the Go result itself for `rt.Int8s(r)`), `rt.BytesOrNil(b)` for a
+         * `ByteArray?` (the nil interface for null), `rt.BytesPtr(p)` for `ptr(b)` (the `*[]byte` at the same address: `rows.Scan` assigns the Kotlin variable),
+         * `rt.BytesList(xs)` / `rt.BytesValues(m)` for a read-only list or map of ByteArrays (a copy of the list or map, the arrays shared). Null when [from] holds none.
+         */
+        private fun bytesToAny(g: GoExpr, from: IrType, p: SourcePos?): GoExpr? {
+            if (!holdsBytes(from)) return null
+            val rt = { Ident(imports.use(Templates.RT)) }
+            fun call(name: String, x: GoExpr) = Call(Selector(rt(), name), listOf(x), pos = p)
+            return when (from.classFqName?.asString()) {
+                "kotlin.ByteArray" -> if (from.isMarkedNullable()) call("BytesOrNil", g) else goCalls.bytesOf(g, p)
+                // a nullable `Ptr<ByteArray>?` is the nil interface for null, as any other nil pointer (S3-05)
+                "kotlin.Ptr" -> call("BytesPtr", g).let { if (from.isMarkedNullable()) Call(Selector(rt(), "IfaceOrNil"), listOf(it), targs = listOf(GoType.Any()), pos = p) else it }
+                "kotlin.collections.List" -> call("BytesList", g)
+                else -> call("BytesValues", g)
+            }
+        }
+
         /** [g], a Go value of the Kotlin type [from], as a value of its supertype [to] where Go would not convert it by itself (a nil pointer in an interface, a value in a box). */
         private fun convertGo(g: GoExpr, from: IrType, to: IrType, at: IrElement): GoExpr {
             val p = pos(at)
             val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
             return when {
+                TypeMapper.isGoAny(to) && !TypeMapper.isTypeParam(to) && holdsBytes(from) -> bytesToAny(g, from, p) ?: g // P-235: the `[]byte` view
                 TypeMapper.isBoxed(from) && TypeMapper.isGoAny(to) -> Call(rtq("AnyOrNil"), listOf(g), pos = p)
                 TypeMapper.isGoAny(to) && erasesOperand(from) -> eraseCall(g) // P-219: a `T` that may be a box or a typed nil, as Kotlin's `Any?`
                 typeParamToIface(from, to) -> TypeMapper.map(to)?.let { ifaceOf(g, it, p) } ?: g // P-222: the same as an interface of the program

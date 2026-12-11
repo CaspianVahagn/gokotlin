@@ -10,8 +10,12 @@ import (
 // `map[K]V`, and a `MutableList` that more than one holder sees is a `*[]T` (ADR-0004): ToString, Equals and HashCode (which see them as `any`)
 // read through that pointer and give the text, the equality and the hash Kotlin gives.
 
-// collectionOf returns the slice or map held by v (through the pointer of a boxed MutableList), or ok == false for any other value.
+// collectionOf returns the slice or map held by v (through the pointer of a boxed MutableList), or ok == false for any other value. A Go `[]byte` is
+// the ByteArray that it stands for in an `Any` (P-235), the `[]int8` view: its elements print, compare and hash as Kotlin's signed bytes.
 func collectionOf(v any) (reflect.Value, bool) {
+	if b, ok := v.([]byte); ok {
+		v = Int8s(b)
+	}
 	rv := reflect.ValueOf(v)
 	if rv.Kind() == reflect.Pointer && !rv.IsNil() && rv.Elem().Kind() == reflect.Slice {
 		rv = rv.Elem()

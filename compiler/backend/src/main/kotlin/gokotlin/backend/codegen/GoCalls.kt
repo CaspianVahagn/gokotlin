@@ -703,7 +703,7 @@ class GoCalls(private val host: ClassHost) {
     private fun bangReason(token: String): String = if (token.startsWith("!?")) "the Go type ${token.removePrefix("!?")} is held by value but its package is not bound (add the package to `bind.extra` in gokt.yaml, or import it as go.<path> so that it is bound)" else "a pointer to the Go ${token.removePrefix("!*")} has no Kotlin form (`Int?` is a `*int`, a different Go type, and Kotlin cannot take the address of a variable); use the typed values of sync/atomic (`atomic.Int32`) or a Go struct that holds the number"
 
     /** The Go `[]byte` of the Kotlin bytes [arg]: `[]byte(s)` for `s.encodeToByteArray()`, `x` for `rt.Int8s(x)` (a result that goes straight into a parameter), else `rt.Bytes(arg)`. */
-    private fun bytesOf(arg: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr {
+    fun bytesOf(arg: GoExpr, p: gokotlin.goast.SourcePos?): GoExpr {
         if ((arg as? Ident)?.name == "nil") return arg // `h.sum(null)`: Go's nil slice (P-68)
         val call = arg as? Call
         val sel = (call?.fn as? Selector)?.takeIf { (it.x as? Ident)?.name == rt().name }?.sel

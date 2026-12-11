@@ -14,13 +14,13 @@ func IfaceOrNil[I any, P comparable](p P) I {
 // Is reports whether x holds a value of the type T: Kotlin's `x is T` for a class or interface of the program (ADR-0002). A nil interface is
 // of no type.
 func Is[T any](x any) bool {
-	_, ok := x.(T)
+	_, ok := assert[T](x)
 	return ok
 }
 
 // AsOrNil is Kotlin's `x as? T`: x when it holds a T, else the zero value of T (nil for a class reference or an interface).
 func AsOrNil[T any](x any) T {
-	v, _ := x.(T)
+	v, _ := assert[T](x)
 	return v
 }
 

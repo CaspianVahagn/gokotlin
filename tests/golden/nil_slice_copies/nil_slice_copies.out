@@ -23,8 +23,8 @@ BooleanArray.toList false []
 CharArray.copyOf false []
 CharArray.copyOfRange false []
 CharArray.toList false []
-ByteArray.copyOf false []
-ByteArray.copyOfRange false []
+ByteArray.copyOf false ""
+ByteArray.copyOfRange false ""
 ByteArray.toList false []
 null 0
 List.toTypedArray false []

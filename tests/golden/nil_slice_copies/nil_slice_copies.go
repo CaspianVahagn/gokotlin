@@ -79,8 +79,8 @@ func main() {
 	Report("CharArray.copyOfRange", append([]rune{}, d.Chars[0:0]...))
 	Report("CharArray.toList", append([]rune{}, d.Chars...))
 //line nil_slice_copies.kt:66:5
-	Report("ByteArray.copyOf", append([]int8{}, d.Bytes...))
-	Report("ByteArray.copyOfRange", append([]int8{}, d.Bytes[0:0]...))
+	Report("ByteArray.copyOf", rt.Bytes(append([]int8{}, d.Bytes...)))
+	Report("ByteArray.copyOfRange", rt.Bytes(append([]int8{}, d.Bytes[0:0]...)))
 	Report("ByteArray.toList", append([]int8{}, d.Bytes...))
 //line nil_slice_copies.kt:71:5
 	none := rt.Must(filepath.Glob("/gokotlin-p204-no-such-dir/*"))
