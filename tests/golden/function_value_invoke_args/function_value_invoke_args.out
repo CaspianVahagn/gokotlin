@@ -1,0 +1,41 @@
+got 5
+got null
+got 5
+got 7
+got 6
+got 8
+made 5
+got 5
+block 5
+got 5
+log 1
+log 2
+1, 2
+int 3
+int 4
+null
+long 6
+circle 1
+6
+no shape
+shape 9
+2 [1, 2]
+12
+bytes 2
+12
+cb 9
+cb 5
+maybe 5
+maybe null
+ext 5
+ext 5
+6
+ref 5
+generic 5
+nullable generic 5
+event 5
+event 5
+event null
+optional 5
+optional null
+erased 5

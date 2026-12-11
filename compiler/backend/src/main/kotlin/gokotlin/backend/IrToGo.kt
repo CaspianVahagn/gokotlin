@@ -2716,7 +2716,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 }
                 is CalleeKind.Invoke -> {
                     val fn = expr(args[0] ?: return null) ?: return null
-                    Call(fn, (if (callee.isSuspend) listOf(suspendContext(c)) else emptyList()) + (goArgs(c, args.drop(1)) ?: return null), pos = p)
+                    Call(fn, (if (callee.isSuspend) listOf(suspendContext(c)) else emptyList()) + (invokeArgs(c, callee) ?: return null), pos = p)
                 }
                 is CalleeKind.StringPlus -> stringConcat(c, p)
                 is CalleeKind.ArrayFactory -> {
@@ -4033,6 +4033,27 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         private fun goArgs(c: IrCall, args: List<IrExpression?>): List<GoExpr>? = args.map { a ->
             if (a == null) { unsupported(c, "call with an omitted argument of a function value"); return null }
             expr(a) ?: return null
+        }
+
+        /**
+         * P-233 (GK-074): the arguments of `f(x)` / `f.invoke(x)` / `f?.invoke(x)` of a function value [c] (the `invoke` [callee] of `kotlin.FunctionN`), each converted
+         * to its parameter type in the function type of the receiver as the argument of any other call is ([exprAs]): `(Long?) -> R` takes the box `rt.Ptr(n)`, `(Any?) -> R`
+         * the value of a box or nil, `(Shape?) -> R` the nil interface for a nil class, `(List<Any>) -> R` a widened list. The Go func type is the one of the receiver's
+         * Kotlin type, so its type arguments are the parameter types. A receiver whose function type is not known here (a type parameter bounded by one) and a `suspend`
+         * function type (out of P-233) keep the plain arguments.
+         */
+        private fun invokeArgs(c: IrCall, callee: IrSimpleFunction): List<GoExpr>? {
+            val owner = callee.parent as? IrClass
+            val fnType = if (callee.isSuspend || owner == null) null else c.arguments.getOrNull(0)?.type?.let { generics.supertypeOf(it, owner) } as? IrSimpleType
+            val subst = fnType?.let { t ->
+                if (t.arguments.size != owner!!.typeParameters.size) return@let null
+                owner.typeParameters.zip(t.arguments).associate { (tp, a) -> tp.symbol to ((a as? IrTypeProjection)?.type ?: return@let null) }
+            }
+            if (subst == null) return goArgs(c, c.arguments.drop(1))
+            return callee.parameters.withIndex().filter { it.value.kind == IrParameterKind.Regular }.map { (i, param) ->
+                val a = c.arguments.getOrNull(i) ?: run { unsupported(c, "call with an omitted argument of a function value"); return null }
+                exprAs(a, param.type.substitute(subst)) ?: return null
+            }
         }
 
         /**
