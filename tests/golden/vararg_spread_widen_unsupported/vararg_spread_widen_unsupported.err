@@ -1,0 +1,2 @@
+vararg_spread_widen_unsupported.kt:11:18: error: unsupported: a spread of an array of Ids? into a vararg of kotlin.Any? (the box of a value class whose value is no Go scalar would stay a pointer there; copy it with map { })
+vararg_spread_widen_unsupported.kt:14:21: error: unsupported: a spread of an array of kotlin.collections.List into a vararg of kotlin.collections.Iterable (the Go element types differ; copy it with map { })

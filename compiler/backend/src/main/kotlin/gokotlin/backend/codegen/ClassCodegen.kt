@@ -78,6 +78,9 @@ interface ClassHost {
     fun expr(e: IrExpression): GoExpr?
     fun exprAs(e: IrExpression, expected: IrType?): GoExpr?
 
+    /** The spread `*arr` [e] as a Go slice of the vararg element type [elem]: the array itself, or a copy of it where the Go element types differ (P-224); null after a diagnostic. */
+    fun spreadAs(e: IrExpression, elem: IrType): GoExpr?
+
     /** The local qualifier of the Go package [path] in this file (the import is added). */
     /** The local qualifier of the Go package [path]; [packageName] is its package clause name when the import path does not suggest it (P-103). */
     fun importPkg(path: String, packageName: String? = null): String

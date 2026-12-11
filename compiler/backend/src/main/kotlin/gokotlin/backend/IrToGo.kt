@@ -3689,11 +3689,12 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                     // or a typed nil is Kotlin's `Any?` of it (`rt.Erase`)
                     parts.none { it.spread } -> for (part in parts) args += argAs(part.expr, elem, subst, optCallee(callee)) ?: return null
                     parts.size == 1 -> { // f(*arr) is f(arr...); Kotlin copies, so a callee that may write to its vararg gets `slices.Clone(arr)...` (Q51)
-                        val spread = expr(parts[0].expr) ?: return null
-                        args += if (mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
+                        // P-224 (Q570): an array of another Go element type is converted, which is a copy already
+                        val (spread, copied) = spreadSlice(parts[0].expr, inst(elem)) ?: return null
+                        args += if (!copied && mayWriteVararg(callee, param)) Call(Selector(Ident(imports.use("slices")), "Clone"), listOf(spread), pos = p) else spread
                         ellipsis = true
                     }
-                    else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p) ?: return null; ellipsis = true }
+                    else -> { args += sliceOf(a, GoType.Slice(goType(a, inst(elem)) ?: return null), p, inst(elem)) ?: return null; ellipsis = true }
                 }
             }
             return GoArgs(args, ellipsis)
@@ -3736,9 +3737,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         /**
          * The elements of [v] as one Go slice of [type]: `[]T{a, b}`; with spreads `append(append([]T{a}, xs...), b)`, in source order
-         * (a leading spread copies: `append([]T(nil), xs...)`, so the result never aliases the spread array). A null [v] is no element.
+         * (a leading spread copies: `append([]T(nil), xs...)`, so the result never aliases the spread array). A null [v] is no element. Elements are converted to [elem],
+         * the instantiated element type, and so is a spread of another Go element type ([spreadSlice], P-224: `rt.WidenList[any](xs)`, which is a copy itself).
          */
-        private fun sliceOf(v: IrVararg?, type: GoType.Slice, p: SourcePos?): GoExpr? {
+        private fun sliceOf(v: IrVararg?, type: GoType.Slice, p: SourcePos?, elem: IrType? = v?.varargElementType): GoExpr? {
             val parts = v?.let { varargParts(it) } ?: emptyList()
             var acc: GoExpr? = null
             var run = ArrayList<GoExpr>()
@@ -3748,13 +3750,63 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
                 run = ArrayList()
             }
             for (part in parts) {
-                val g = (if (part.spread) expr(part.expr) else exprAs(part.expr, v?.varargElementType)) ?: return null
-                if (!part.spread) { run += g; continue }
+                if (!part.spread) { run += exprAs(part.expr, elem) ?: return null; continue }
+                val (g, copied) = (if (elem == null) expr(part.expr)?.let { it to false } else spreadSlice(part.expr, elem)) ?: return null
                 flush()
-                acc = Call(Ident("append"), listOf(acc ?: Conversion(type, Ident("nil"), p), g), ellipsis = true, pos = p)
+                // P-224: a leading spread of another Go element type is converted into a new slice already, which needs no second copy
+                acc = if (acc == null && copied) g else Call(Ident("append"), listOf(acc ?: Conversion(type, Ident("nil"), p), g), ellipsis = true, pos = p)
             }
             flush()
             return acc ?: CompositeLit(type, emptyList(), p)
+        }
+
+        override fun spreadAs(e: IrExpression, elem: IrType): GoExpr? = spreadSlice(e, elem)?.first
+
+        /**
+         * P-224 (Q570): the spread `*arr` ([e], an `Array<A>`) given to a `vararg` of the element type [elem] (instantiated), as the Go slice that the variadic takes, and
+         * whether that slice is a copy of the array. Kotlin's `Array<out B>` takes an `Array<A>` of a subtype `A`; a Go slice `[]A` is no `[]B` where the Go types differ,
+         * so the elements are copied as a list is widened ([listWiden]): `rt.PtrList(arr)` of values that go into boxes (`Int` as `Int?`), `rt.WidenList[B](arr)`
+         * into `Any` / an interface (a box is its value, P-222, a nil pointer the nil interface; `rt.WidenStructList` of Go structs into a named Go empty interface,
+         * P-119). A box whose value is no Go scalar (a value class of a list) has no such copy, and neither have elements that `rt.Widen` does not convert into an
+         * interface ([elementWidenProblem]): a diagnostic. Any other pair is the array as it is (same Go type, or no conversion known: Go reports it).
+         */
+        private fun spreadSlice(e: IrExpression, elem: IrType): Pair<GoExpr, Boolean>? {
+            val g = expr(e) ?: return null
+            val a = (e.type as? IrSimpleType)?.takeIf { TypeMapper.fqName(it) == "kotlin.Array" }?.let { (it.arguments.singleOrNull() as? IrTypeProjection)?.type } ?: return g to false
+            val ga = TypeMapper.map(a) ?: return g to false
+            val gb = TypeMapper.map(elem) ?: return g to false
+            if (ga == gb || TypeMapper.isTypeParam(elem)) return g to false
+            val p = pos(e)
+            val rtq = { name: String -> Selector(Ident(imports.use(Templates.RT)), name) }
+            val iface = TypeMapper.isGoAny(elem) || TypeMapper.isInterface(elem)
+            return when {
+                !a.isMarkedNullable() && elem.isMarkedNullable() && a == elem.makeNotNull() && gb is GoType.Pointer && ga !is GoType.Pointer -> Call(rtq("PtrList"), listOf(g), pos = p) to true
+                !iface -> g to false
+                TypeMapper.isBoxed(a) && !scalarBox(a) -> {
+                    unsupported(e, "a spread of an array of ${TypeMapper.describe(a)} into a vararg of ${TypeMapper.describe(elem)} (the box of a value class whose value is no Go scalar would stay a pointer there; copy it with map { })")
+                    null
+                }
+                TypeMapper.isGoAny(elem) || TypeMapper.isBoxed(a) || TypeMapper.isTypeParam(a) || !elementWidenProblem(a, elem) ->
+                    Call(rtq(if (structElements(a, elem)) "WidenStructList" else "WidenList"), listOf(g), targs = listOf(gb), pos = p) to true
+                else -> {
+                    unsupported(e, "a spread of an array of ${TypeMapper.describe(a)} into a vararg of ${TypeMapper.describe(elem)} (the Go element types differ; copy it with map { })")
+                    null
+                }
+            }
+        }
+
+        /** True for a box (`Int?`, `Color?`, a `Label?` of `value class Label(val s: String)`) whose value is a Go scalar: `rt.Widen` into an interface holds that value (P-222). */
+        private fun scalarBox(t: IrType): Boolean {
+            var cur = t
+            repeat(8) { // a value class of a value class; Kotlin rejects a cycle, the bound only keeps this finite
+                if (!TypeMapper.isBoxed(cur)) return false
+                val inner = cur.makeNotNull()
+                if (!TypeMapper.isValueClass(inner)) return true // a primitive (StringBuilder is no box) or an enum (`type Color int`)
+                val field = TypeMapper.userClass(inner)?.declarations?.filterIsInstance<IrProperty>()?.firstNotNullOfOrNull { it.backingField }?.type ?: return false
+                if (field.isMarkedNullable()) return false
+                cur = field.makeNullable()
+            }
+            return false
         }
 
         private fun arrayOp(c: IrCall, kind: CalleeKind.ArrayOp, p: SourcePos?): GoExpr? {

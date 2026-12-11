@@ -427,12 +427,13 @@ class GoCalls(private val host: ClassHost) {
             if (parts.any { it.second }) {
                 // P-115: a spread of Go structs by value (token `val`) is converted as a slice, `rt.DerefAll(list)...`
                 if (parts.size != 1 || (token.isNotEmpty() && token != "val")) { host.unsupported(c, "a spread argument mixed with others, or of a type that needs a conversion, in the call of the Go function ${callee.name}"); return null }
-                val spread = host.expr(parts[0].first) ?: return null
                 // P-120 (Q475): a variadic of a defined Go func type (`...tea.Cmd`) takes `[]tea.Cmd`; the Kotlin array is `[]func() uv.Event`, which Go does not convert, so `rt.ConvertAll[tea.Cmd](xs)...`
                 val named = param.varargElementType?.let { GoImplements.namedType(it) }
-                args += if (token == "val") rtCall("DerefAll", spread, pos = host.pos(parts[0].first))
-                    else if (named != null) Call(Selector(Ident(host.importPkg(Templates.RT), host.pos(parts[0].first)), "ConvertAll", host.pos(parts[0].first)), listOf(spread), targs = listOf(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name)), pos = host.pos(parts[0].first))
-                    else spread
+                val elem = param.varargElementType!!.let { if (subst.isEmpty()) it else it.substitute(subst) }
+                args += if (token == "val") rtCall("DerefAll", host.expr(parts[0].first) ?: return null, pos = host.pos(parts[0].first))
+                    else if (named != null) Call(Selector(Ident(host.importPkg(Templates.RT), host.pos(parts[0].first)), "ConvertAll", host.pos(parts[0].first)), listOf(host.expr(parts[0].first) ?: return null), targs = listOf(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name)), pos = host.pos(parts[0].first))
+                    // P-224 (Q570): an array of another Go element type (`[]*int` into `...any`) is copied into a slice of the variadic's (`rt.WidenList[any](xs)...`)
+                    else host.spreadAs(parts[0].first, elem) ?: return null
                 ellipsis = true
             } else {
                 // P-221 (Q568): each element is converted to the element type as a single argument is: a box (`Int?`) given to a `...any` is its value or nil
