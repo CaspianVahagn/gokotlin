@@ -11,7 +11,7 @@ Current target: **0.1.0 POC = milestones M0–M3** (pipeline, core language, typ
 | Locked decisions (stack, versions, scope) | `docs/spec/00-decisions.md` |
 | Diagram-first spec per area | `docs/spec/01-…07-*.md` |
 | Tickets (index + order) | `tickets/README.md`, open in `tickets/tbd/`, finished in `tickets/done/` |
-| Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC) |
+| Open questions / findings | `docs/open-questions.md` (non-blocking, resolved after POC); closed rows move to `docs/close_questions.md` |
 | ADRs | `docs/adr/NNNN-title.md` |
 | User-facing dialect reference | `docs/dialect.md` |
 | Docs site (GitHub Pages) | sources in `../gokotlinDocs` (Astro + Starlight), built output in `documentation-static/` (tracked), publishing in `docs/github-pages.md` |
