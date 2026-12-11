@@ -194,7 +194,7 @@ func AsInt[T any](x T) *int {
 //line generics_more.kt:53:29
 	var _t1 *int
 //line generics_more.kt:53:33
-	if _t2, _t3 := any(x).(int); _t3 {
+	if _t2, _t3 := rt.Erase(x).(int); _t3 {
 //line generics_more.kt:53:43
 		_t1 = rt.Ptr(_t2)
 	} else {

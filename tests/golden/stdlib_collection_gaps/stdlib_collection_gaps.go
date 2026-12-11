@@ -249,7 +249,7 @@ func main() {
 		return rt.CompareValues(len(a), len(b))
 	})
 //line stdlib_collection_gaps.kt:33:44
-	result := slices.Clone(_t33)
+	result := append([]string{}, _t33...)
 //line stdlib_collection_gaps.kt:33:44
 	slices.SortStableFunc(result, _t34.Compare)
 //line stdlib_collection_gaps.kt:33:5
@@ -261,7 +261,7 @@ func main() {
 		return rt.CompareValues(len(b), len(a))
 	})
 //line stdlib_collection_gaps.kt:34:44
-	result_1 := slices.Clone(_t35)
+	result_1 := append([]string{}, _t35...)
 //line stdlib_collection_gaps.kt:34:44
 	slices.SortStableFunc(result_1, _t36.Compare)
 //line stdlib_collection_gaps.kt:34:5
@@ -297,7 +297,7 @@ func main() {
 //line stdlib_collection_gaps.kt:36:44
 	_t37 := []string{"xb", "ya", "zc", "wa"}
 //line stdlib_collection_gaps.kt:36:44
-	result_4 := slices.Clone(_t37)
+	result_4 := append([]string{}, _t37...)
 //line stdlib_collection_gaps.kt:36:44
 	slices.SortStableFunc(result_4, byLast.Compare)
 //line stdlib_collection_gaps.kt:36:5
@@ -309,7 +309,7 @@ func main() {
 		return rt.CompareValues(a, b)
 	})
 //line stdlib_collection_gaps.kt:37:30
-	result_5 := slices.Clone(_t38)
+	result_5 := append([]int{}, _t38...)
 //line stdlib_collection_gaps.kt:37:30
 	slices.SortStableFunc(result_5, _t39.Compare)
 //line stdlib_collection_gaps.kt:37:5
@@ -320,7 +320,7 @@ func main() {
 		return rt.CompareValues(b.Age, a.Age)
 	})
 //line stdlib_collection_gaps.kt:39:20
-	result_6 := slices.Clone(people)
+	result_6 := append([]*Person{}, people...)
 //line stdlib_collection_gaps.kt:39:20
 	slices.SortStableFunc(result_6, _t40.Compare)
 //line stdlib_collection_gaps.kt:39:63
@@ -338,7 +338,7 @@ func main() {
 		return rt.CompareValues(a, b)
 	})
 //line stdlib_collection_gaps.kt:41:22
-	result_8 := slices.Clone(original)
+	result_8 := append([]int{}, original...)
 //line stdlib_collection_gaps.kt:41:22
 	slices.SortStableFunc(result_8, _t41.Compare)
 //line stdlib_collection_gaps.kt:41:5

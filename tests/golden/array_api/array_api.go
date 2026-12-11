@@ -68,14 +68,14 @@ func main() {
 //line array_api.kt:14:5
 	fmt.Println(rt.ToString(flags))
 //line array_api.kt:16:5
-	copy_ := slices.Clone(squares)
+	copy_ := append([]int{}, squares...)
 	copy_[0] = 100
 	fmt.Println(squares[0])
 	fmt.Println(copy_[0])
 	fmt.Println(rt.ToString(rt.Resize(squares, 7)))
 	fmt.Println(rt.ToString(rt.Resize(squares, 2)))
-	fmt.Println(rt.ToString(slices.Clone(squares[1:4:len(squares)])))
-	fmt.Println(rt.ToString(slices.Clone(names[1:3:len(names)])))
+	fmt.Println(rt.ToString(append([]int{}, squares[1:4]...)))
+	fmt.Println(rt.ToString(append([]string{}, names[1:3]...)))
 //line array_api.kt:25:5
 	filled := make([]int, 4)
 	{
@@ -101,10 +101,10 @@ func main() {
 	fmt.Println(rt.Equals([]*Item{NewItem("a"), NewItem("b")}, []*Item{NewItem("a"), NewItem("b")}))
 	fmt.Println(rt.Equals([]float64{1.5, 2.0}, []float64{1.5, 2.0}))
 //line array_api.kt:36:5
-	list := slices.Clone(squares)
+	list := append([]int{}, squares...)
 	fmt.Println(rt.ToString(list))
 	fmt.Println(len(list))
-	fmt.Println(rt.ToString(slices.Clone(names)))
+	fmt.Println(rt.ToString(append([]string{}, names...)))
 //line array_api.kt:41:5
 	slots := make([]*string, 2)
 	slots[0] = rt.Ptr("x")

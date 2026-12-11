@@ -1,0 +1,8 @@
+user_iterator_widen_unsupported.kt:37:50: error: unsupported: an Iterator<T> as Iterator<Any?>: rt.WidenIterator cannot convert each T to Any? (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:40:18: error: unsupported: a MaybeInts (an Iterator<Int?>) as Iterator<Any?>: rt.WidenIterator cannot convert each Int? to Any? (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:41:19: error: unsupported: a PairIt (an Iterator<Pair<Sq, Int>>) as Iterator<Pair<Shape, Int>>: rt.WidenIterator cannot convert each Pair<Sq, Int> to Pair<Shape, Int> (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:42:23: error: unsupported: a Nested (an Iterator<Iterator<Sq>>) as Iterator<Iterator<Shape>>: rt.WidenIterator cannot convert each Iterator<Sq> to Iterator<Shape> (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:44:18: error: unsupported: an Iterator<Int?> as Iterator<Any?>: rt.WidenIterator cannot convert each Int? to Any? (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:45:40: error: unsupported: a MaybeInts (an Iterator<Int?>) as Iterator<Any?>: rt.WidenIterator cannot convert each Int? to Any? (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:47:45: error: unsupported: a MaybeInts (an Iterator<Int?>) as Iterator<Any?>: rt.WidenIterator cannot convert each Int? to Any? (ADR-0021; build the elements with the target type, `map { }`)
+user_iterator_widen_unsupported.kt:50:37: error: unsupported: a list of SqIt as kotlin.collections.List (copy it with map { })

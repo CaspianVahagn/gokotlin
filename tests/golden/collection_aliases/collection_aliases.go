@@ -29,18 +29,9 @@ func main() {
 	sized := result
 	Fill(sized)
 	fmt.Println(rt.ToString(sized))
-	result_1 := &[]int{}
-//line collection_aliases.kt:14:16
-	*result_1 = slices.Grow(*result_1, len(list))
-//line collection_aliases.kt:14:16
-	for _, x := range list {
-//line collection_aliases.kt:14:16
-		*result_1 = append(*result_1, x)
-	}
-//line collection_aliases.kt:14:5
-	copy_ := result_1
-	*copy_ = append(*copy_, 3)
-	fmt.Println(len(*copy_))
+	copy_ := append([]int{}, list...)
+	copy_ = append(copy_, 3)
+	fmt.Println(len(copy_))
 	fmt.Println(len(list))
 	hm := map[string]int{}
 	hm["b"] = 2

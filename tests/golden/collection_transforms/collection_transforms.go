@@ -259,7 +259,7 @@ func main() {
 	fmt.Println(Render(result_13))
 //line collection_transforms.kt:45:5
 	fmt.Println(Render(rt.SortedOrdered(xs)))
-	result_14 := slices.Clone(xs)
+	result_14 := append([]int{}, xs...)
 //line collection_transforms.kt:46:23
 	slices.SortStableFunc(result_14, func(a int, b int) int {
 //line collection_transforms.kt:46:23
@@ -286,7 +286,7 @@ func main() {
 	fmt.Println(Render(result_14))
 	_t14 := []int{10, 21, 12, 31, 5}
 //line collection_transforms.kt:47:46
-	result_15 := slices.Clone(_t14)
+	result_15 := append([]int{}, _t14...)
 //line collection_transforms.kt:47:46
 	slices.SortStableFunc(result_15, func(a int, b int) int {
 //line collection_transforms.kt:47:46
@@ -313,7 +313,7 @@ func main() {
 	fmt.Println(Render(result_15))
 	_t15 := []int{10, 21, 12, 31, 5}
 //line collection_transforms.kt:48:46
-	result_16 := slices.Clone(_t15)
+	result_16 := append([]int{}, _t15...)
 //line collection_transforms.kt:48:46
 	slices.SortStableFunc(result_16, func(a int, b int) int {
 //line collection_transforms.kt:48:46

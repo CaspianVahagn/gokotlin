@@ -1,0 +1,3 @@
+destructuring_unresolved_scopes.kt:8:42: error: Unresolved reference 'withCancel' on receiver of type 'Context'. (import gokotlin.concurrent.withCancel)
+destructuring_unresolved_scopes.kt:20:5: error: Unresolved reference 'cancel'.
+destructuring_unresolved_scopes.kt:24:13: error: Unresolved reference 'ctx'.

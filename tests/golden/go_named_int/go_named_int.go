@@ -19,9 +19,9 @@ func main() {
 	defer rt.Uncaught()
 	dir := rt.Must(os.MkdirTemp("", "gokt"))
 	path := dir + "/f.txt"
-	rt.Check(os.WriteFile(path, []byte("hi"), fs.FileMode(420)))
+	rt.Check(os.WriteFile(path, []byte("hi"), fs.FileMode(0o644)))
 	fmt.Println(int(rt.NonNil(rt.Must(os.Stat(path)), "os.Stat").Mode()))
-	rt.Check(os.Chmod(path, fs.FileMode(416)))
+	rt.Check(os.Chmod(path, fs.FileMode(0o640)))
 	fmt.Println(int64(rt.NonNil(rt.Must(os.Stat(path)), "os.Stat").Mode().Perm()))
 	rt.Check(os.RemoveAll(dir))
 //line go_named_int.kt:17:5

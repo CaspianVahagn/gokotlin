@@ -145,7 +145,8 @@ public fun FloatArray.withIndex(): Iterable<IndexedValue<Float>>
 public fun DoubleArray.withIndex(): Iterable<IndexedValue<Double>>
 
 // ------------------------------------------------------------ the array API (P-10, Q69)
-// An array is a Go slice, so the copies are `slices.Clone` and the elements of a list made of an array are a copy (`toList`), as in Kotlin.
+// An array is a Go slice, so the copies are `append($R{}, xs...)` and the elements of a list made of an array are a copy (`toList`), as in Kotlin. Not `slices.Clone`:
+// the copy of a nil Go slice (an empty array or list from Go) must be empty and non-nil, as every collection the program makes (ADR-0019, P-204).
 // Generated once from a table per element type; edit by hand from here on.
 
 /** `Array(size) { index -> element }`: the array of the elements the lambda makes (the function of the same name as the class, as in Kotlin's `List(n) { }`). */
@@ -159,11 +160,11 @@ public inline fun <T> Array(size: Int, init: (Int) -> T): Array<T> {
 @GoIntrinsic("make(\$R, \$0)")
 public fun <T> newArray(size: Int): Array<T>
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun <T> Array<T>.copyOf(): Array<T>
 
 /** The elements from [fromIndex] (inclusive) to [toIndex] (exclusive) as a new array; a [toIndex] beyond the size is a Go slice-bounds panic (Kotlin: an exception). */
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun <T> Array<T>.copyOfRange(fromIndex: Int, toIndex: Int): Array<T>
 
 public inline fun <T> Array<T>.fill(element: T, fromIndex: Int = 0, toIndex: Int = size) {
@@ -178,7 +179,7 @@ public infix fun <T> Array<T>.contentEquals(other: Array<T>): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun <T> Array<T>.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun <T> Array<T>.toList(): List<T>
 
 /** `x in array` (P-114, Q453): [element] equals one of the elements, by the equality of `==` like `List.contains` (P-176: `slices.Contains` for Int / String / an enum). */
@@ -199,14 +200,14 @@ public inline fun BooleanArray(size: Int, init: (Int) -> Boolean): BooleanArray 
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun BooleanArray.copyOf(): BooleanArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun BooleanArray.copyOf(newSize: Int): BooleanArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun BooleanArray.copyOfRange(fromIndex: Int, toIndex: Int): BooleanArray
 
 public inline fun BooleanArray.fill(element: Boolean, fromIndex: Int = 0, toIndex: Int = size) {
@@ -219,7 +220,7 @@ public infix fun BooleanArray.contentEquals(other: BooleanArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun BooleanArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun BooleanArray.toList(): List<Boolean>
 
 public inline fun CharArray(size: Int, init: (Int) -> Char): CharArray {
@@ -228,14 +229,14 @@ public inline fun CharArray(size: Int, init: (Int) -> Char): CharArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun CharArray.copyOf(): CharArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun CharArray.copyOf(newSize: Int): CharArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun CharArray.copyOfRange(fromIndex: Int, toIndex: Int): CharArray
 
 public inline fun CharArray.fill(element: Char, fromIndex: Int = 0, toIndex: Int = size) {
@@ -248,7 +249,7 @@ public infix fun CharArray.contentEquals(other: CharArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun CharArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun CharArray.toList(): List<Char>
 
 public inline fun ByteArray(size: Int, init: (Int) -> Byte): ByteArray {
@@ -257,14 +258,14 @@ public inline fun ByteArray(size: Int, init: (Int) -> Byte): ByteArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun ByteArray.copyOf(): ByteArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun ByteArray.copyOf(newSize: Int): ByteArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun ByteArray.copyOfRange(fromIndex: Int, toIndex: Int): ByteArray
 
 public inline fun ByteArray.fill(element: Byte, fromIndex: Int = 0, toIndex: Int = size) {
@@ -277,7 +278,7 @@ public infix fun ByteArray.contentEquals(other: ByteArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun ByteArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun ByteArray.toList(): List<Byte>
 
 public inline fun ShortArray(size: Int, init: (Int) -> Short): ShortArray {
@@ -286,14 +287,14 @@ public inline fun ShortArray(size: Int, init: (Int) -> Short): ShortArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun ShortArray.copyOf(): ShortArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun ShortArray.copyOf(newSize: Int): ShortArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun ShortArray.copyOfRange(fromIndex: Int, toIndex: Int): ShortArray
 
 public inline fun ShortArray.fill(element: Short, fromIndex: Int = 0, toIndex: Int = size) {
@@ -306,7 +307,7 @@ public infix fun ShortArray.contentEquals(other: ShortArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun ShortArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun ShortArray.toList(): List<Short>
 
 public inline fun IntArray(size: Int, init: (Int) -> Int): IntArray {
@@ -315,14 +316,14 @@ public inline fun IntArray(size: Int, init: (Int) -> Int): IntArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun IntArray.copyOf(): IntArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun IntArray.copyOf(newSize: Int): IntArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun IntArray.copyOfRange(fromIndex: Int, toIndex: Int): IntArray
 
 public inline fun IntArray.fill(element: Int, fromIndex: Int = 0, toIndex: Int = size) {
@@ -335,7 +336,7 @@ public infix fun IntArray.contentEquals(other: IntArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun IntArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun IntArray.toList(): List<Int>
 
 public inline fun LongArray(size: Int, init: (Int) -> Long): LongArray {
@@ -344,14 +345,14 @@ public inline fun LongArray(size: Int, init: (Int) -> Long): LongArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun LongArray.copyOf(): LongArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun LongArray.copyOf(newSize: Int): LongArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun LongArray.copyOfRange(fromIndex: Int, toIndex: Int): LongArray
 
 public inline fun LongArray.fill(element: Long, fromIndex: Int = 0, toIndex: Int = size) {
@@ -364,7 +365,7 @@ public infix fun LongArray.contentEquals(other: LongArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun LongArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun LongArray.toList(): List<Long>
 
 public inline fun FloatArray(size: Int, init: (Int) -> Float): FloatArray {
@@ -373,14 +374,14 @@ public inline fun FloatArray(size: Int, init: (Int) -> Float): FloatArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun FloatArray.copyOf(): FloatArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun FloatArray.copyOf(newSize: Int): FloatArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun FloatArray.copyOfRange(fromIndex: Int, toIndex: Int): FloatArray
 
 public inline fun FloatArray.fill(element: Float, fromIndex: Int = 0, toIndex: Int = size) {
@@ -393,7 +394,7 @@ public infix fun FloatArray.contentEquals(other: FloatArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun FloatArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun FloatArray.toList(): List<Float>
 
 public inline fun DoubleArray(size: Int, init: (Int) -> Double): DoubleArray {
@@ -402,14 +403,14 @@ public inline fun DoubleArray(size: Int, init: (Int) -> Double): DoubleArray {
     return result
 }
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun DoubleArray.copyOf(): DoubleArray
 
 /** A copy of [newSize] elements: shorter cuts, longer is padded with zeros. */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.Resize(\$0, \$1)")
 public fun DoubleArray.copyOf(newSize: Int): DoubleArray
 
-@GoIntrinsic("slices.Clone(\$0[\$1:\$2:len(\$0)])")
+@GoIntrinsic("append(\$R{}, \$0[\$1:\$2]...)")
 public fun DoubleArray.copyOfRange(fromIndex: Int, toIndex: Int): DoubleArray
 
 public inline fun DoubleArray.fill(element: Double, fromIndex: Int = 0, toIndex: Int = size) {
@@ -422,7 +423,7 @@ public infix fun DoubleArray.contentEquals(other: DoubleArray): Boolean
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.ToString(\$0)")
 public fun DoubleArray.contentToString(): String
 
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun DoubleArray.toList(): List<Double>
 
 // ------------------------------------------------------------ slices (P-146, Q53)
@@ -563,7 +564,7 @@ public fun ByteArray.decodeToString(): String
 public fun List<Byte>.decodeToString(): String
 
 /** The bytes of the list as an array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Byte>.toByteArray(): ByteArray
 
 // ------------------------------------------------------------ the rest of the array API (P-22, Q199)
@@ -594,7 +595,7 @@ public inline fun <T> Array<T>.copyInto(destination: Array<T>, destinationOffset
     arrayCopyInto(this, destination, destinationOffset, startIndex, endIndex)
 
 /** The elements of the list as a new array. */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun <T> List<T>.toTypedArray(): Array<T>
 
 public inline fun Array<Int>.sum(): Int {
@@ -623,7 +624,7 @@ public inline fun BooleanArray.copyInto(destination: BooleanArray, destinationOf
 public fun BooleanArray.asList(): List<Boolean>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Boolean>.toBooleanArray(): BooleanArray
 
 public inline fun CharArray.copyInto(destination: CharArray, destinationOffset: Int = 0, startIndex: Int = 0, endIndex: Int = size): CharArray =
@@ -634,7 +635,7 @@ public inline fun CharArray.copyInto(destination: CharArray, destinationOffset: 
 public fun CharArray.asList(): List<Char>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Char>.toCharArray(): CharArray
 
 /** Sorts the array in place. */
@@ -674,7 +675,7 @@ public inline fun ShortArray.copyInto(destination: ShortArray, destinationOffset
 public fun ShortArray.asList(): List<Short>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Short>.toShortArray(): ShortArray
 
 /** Sorts the array in place. */
@@ -699,7 +700,7 @@ public inline fun IntArray.copyInto(destination: IntArray, destinationOffset: In
 public fun IntArray.asList(): List<Int>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Int>.toIntArray(): IntArray
 
 /** Sorts the array in place. */
@@ -724,7 +725,7 @@ public inline fun LongArray.copyInto(destination: LongArray, destinationOffset: 
 public fun LongArray.asList(): List<Long>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Long>.toLongArray(): LongArray
 
 /** Sorts the array in place. */
@@ -749,7 +750,7 @@ public inline fun FloatArray.copyInto(destination: FloatArray, destinationOffset
 public fun FloatArray.asList(): List<Float>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Float>.toFloatArray(): FloatArray
 
 /** Sorts the array in place. */
@@ -774,7 +775,7 @@ public inline fun DoubleArray.copyInto(destination: DoubleArray, destinationOffs
 public fun DoubleArray.asList(): List<Double>
 
 /** The elements of the list as a new array (a copy). */
-@GoIntrinsic("slices.Clone(\$0)")
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun List<Double>.toDoubleArray(): DoubleArray
 
 /** Sorts the array in place. */

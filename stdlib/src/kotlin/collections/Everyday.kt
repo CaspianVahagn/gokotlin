@@ -5,7 +5,8 @@ package kotlin.collections
 import gokotlin.internal.GoIntrinsic
 
 // The everyday calls of a small program that the first stdlib passes missed (P-24 sweep): `isNotEmpty`, `toList` / `toMutableList` copies, `getOrNull`,
-// `takeWhile`, `filterIndexed`, `maxOf` / `minOf` with a selector, `sumOf` on a set. All inline loops; results are new, non-nil collections (ADR-0019).
+// `takeWhile`, `filterIndexed`, `maxOf` / `minOf` with a selector, `sumOf` on a set. Inline loops, the copies one `append` (P-197); results are new, non-nil
+// collections (ADR-0019).
 
 public inline fun <T> Collection<T>.isNotEmpty(): Boolean = size > 0
 
@@ -15,24 +16,17 @@ public inline fun <K, V> Map<K, V>.isNotEmpty(): Boolean = size > 0
 @Suppress("BOUNDS_NOT_ALLOWED_IF_BOUNDED_BY_TYPE_PARAMETER")
 public inline fun <C, R> C.ifEmpty(defaultValue: () -> R): R where C : Collection<*>, C : R = if (isEmpty()) defaultValue() else this
 
-/** A copy of the list (the receiver stays the owner of its elements). */
-public inline fun <T> List<T>.toList(): List<T> {
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (element in this) {
-        result.add(element)
-    }
-    return result
-}
+/**
+ * A copy of the list: a new slice with its own backing array, so a change of the copy is not seen by the receiver and the reverse (P-197). It is
+ * `append([]T{}, xs...)`, the body of `slices.Clone` without its nil case: the copy of a nil Go slice (an empty `List` from Go, ADR-0019) is an empty,
+ * non-nil list, as every list the program makes (JSON `[]`, not `null`).
+ */
+@GoIntrinsic("append([]\$T0{}, \$0...)")
+public fun <T> List<T>.toList(): List<T>
 
-public inline fun <T> List<T>.toMutableList(): MutableList<T> {
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (element in this) {
-        result.add(element)
-    }
-    return result
-}
+/** A copy of the list as a new `MutableList` (P-197): the slice of [toList]; a local that stays a bare slice (ADR-0004) is that slice, any other holder its box. */
+@GoIntrinsic("&append([]\$T0{}, \$0...)")
+public fun <T> List<T>.toMutableList(): MutableList<T>
 
 public inline fun <T> Set<T>.toMutableSet(): MutableSet<T> {
     val result = mutableSetOf<T>()
@@ -243,14 +237,9 @@ public inline fun <T> Set<T>.sumOf(selector: (T) -> Double): Double {
 
 // `Map.values` is a `Collection` (a Go slice): the calls a `List` has for it.
 
-public inline fun <T> Collection<T>.toList(): List<T> {
-    val result = mutableListOf<T>()
-    result.ensureCapacity(size)
-    for (element in this) {
-        result.add(element)
-    }
-    return result
-}
+/** A copy (`m.values.toList()`), as [List.toList] (P-197). */
+@GoIntrinsic("append([]\$T0{}, \$0...)")
+public fun <T> Collection<T>.toList(): List<T>
 
 /** Sorted copy; the receiver is not changed (`m.values.sorted()`). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt`.SortedOrdered(\$0)", unorderedTarget = "`github.com/CaspianVahagn/gokotlin/rt`.Sorted(\$0)")

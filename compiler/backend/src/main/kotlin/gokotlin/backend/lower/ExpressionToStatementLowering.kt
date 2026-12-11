@@ -547,7 +547,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
     private fun whileLoop(w: IrWhileLoop, out: MutableList<IrStatement>) {
         val condPre = ArrayList<IrStatement>()
         val cond = value(w.condition, condPre)
-        val body = w.body?.let { loopBody(it) }
+        val body = w.body?.let { countingLoopBody(w, it) ?: loopBody(it) }
         if (condPre.isEmpty()) {
             w.condition = cond
             w.body = body
@@ -642,6 +642,25 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         if (!hasWork(body)) return body
         val stmts = ArrayList<IrStatement>()
         into(body, null, stmts)
+        return IrBlockImpl(body.startOffset, body.endOffset, builtIns.unitType, null, stmts)
+    }
+
+    /**
+     * P-191: the body of a counting loop ([GoktOrigins.RANGE_FOR], [GoktOrigins.RANGE_FOR_GUARDED]) ends with its step (and the next test of a guarded loop), which
+     * IrToGo prints as the post statement of the Go `for` header. A user body that ends in `return`, `throw`, `break` or `continue` makes them unreachable *in the
+     * body*, but not in Go: `continue` still runs the post statement. So they are kept: the user statements are lowered as before (what follows a jump in them is
+     * dropped as anywhere), then the step is appended. Null for any other loop, or a body without that tail (left to [loopBody]).
+     */
+    private fun countingLoopBody(w: IrWhileLoop, body: IrExpression): IrExpression? {
+        if (w.origin != GoktOrigins.RANGE_FOR && w.origin != GoktOrigins.RANGE_FOR_GUARDED) return null
+        if (!hasWork(body)) return null
+        val all = (body as? IrContainerExpression)?.statements ?: return null
+        val tail = if (w.origin == GoktOrigins.RANGE_FOR_GUARDED) 2 else 1
+        if (all.size < tail || all.takeLast(tail).zip(listOf(GoktOrigins.RANGE_NEXT, GoktOrigins.RANGE_STEP).takeLast(tail)).any { (s, o) -> (s as? IrSetValue)?.origin != o }) return null
+        // as [into] lowers the whole body (each statement on its own, nothing after a jump), but the tail stays
+        val stmts = ArrayList<IrStatement>()
+        for (s in all.dropLast(tail)) { statement(s, stmts); if (terminates(s)) break }
+        for (s in all.takeLast(tail)) statement(s, stmts)
         return IrBlockImpl(body.startOffset, body.endOffset, builtIns.unitType, null, stmts)
     }
 

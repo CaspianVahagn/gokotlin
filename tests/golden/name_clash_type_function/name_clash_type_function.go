@@ -69,19 +69,8 @@ func (p *PipelineBuilder) Stage(s string) {
 
 //line name_clash_type_function.kt:28:5
 func (p *PipelineBuilder) Build() *Pipeline {
-//line name_clash_type_function.kt:28:28
-	_t1 := p.name
-//line name_clash_type_function.kt:28:41
-	_t2 := *p.stages
-//line name_clash_type_function.kt:28:41
-	result := make([]string, 0, len(_t2))
-//line name_clash_type_function.kt:28:41
-	for _, element := range _t2 {
-//line name_clash_type_function.kt:28:41
-		result = append(result, element)
-	}
 //line name_clash_type_function.kt:28:50
-	return NewPipeline(_t1, result)
+	return NewPipeline(p.name, append([]string{}, *p.stages...))
 }
 
 //line name_clash_type_function.kt:32:1

@@ -212,6 +212,17 @@ func checkRadix(radix int) {
 	}
 }
 
+// AtoiRadix is Kotlin's String.toInt(radix) (P-181): the Int of the digits in base radix, a leading - or + allowed. Bad digits panic with
+// Kotlin's NumberFormatException, a radix outside 2..36 with an IllegalArgumentException. The compiler folds a call of two literals to a constant.
+func AtoiRadix(s string, radix int) int {
+	checkRadix(radix)
+	n, err := strconv.ParseInt(s, radix, 64)
+	if err != nil {
+		panic(numberFormatError(s))
+	}
+	return int(n)
+}
+
 // ToIntOrNilRadix is Kotlin's String.toIntOrNull(radix): the box of the number, or nil. A radix outside 2..36 panics with an IllegalArgumentException.
 func ToIntOrNilRadix(s string, radix int) *int {
 	checkRadix(radix)

@@ -1,0 +1,1 @@
+destructuring_unresolved_extension.kt:7:38: error: Unresolved reference 'withCancel' on receiver of type 'Context'. (import gokotlin.concurrent.withCancel)

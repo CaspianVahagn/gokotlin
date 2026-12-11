@@ -49,7 +49,7 @@ func main() {
 		return rt.CompareValues(a.Size, b.Size)
 	})
 //line comparator_compare_by.kt:9:24
-	bySize := slices.Clone(items)
+	bySize := append([]*Item{}, items...)
 //line comparator_compare_by.kt:9:24
 	slices.SortStableFunc(bySize, _t1.Compare)
 	result_1 := make([]string, 0, len(bySize))
@@ -84,7 +84,7 @@ func main() {
 		return _t1
 	})
 //line comparator_compare_by.kt:11:22
-	both := slices.Clone(items)
+	both := append([]*Item{}, items...)
 //line comparator_compare_by.kt:11:22
 	slices.SortStableFunc(both, _t3.Compare)
 	result_3 := make([]string, 0, len(both))
@@ -119,7 +119,7 @@ func main() {
 		return _t1
 	})
 //line comparator_compare_by.kt:13:22
-	desc := slices.Clone(items)
+	desc := append([]*Item{}, items...)
 //line comparator_compare_by.kt:13:22
 	slices.SortStableFunc(desc, _t5.Compare)
 	result_5 := make([]string, 0, len(desc))
@@ -130,7 +130,7 @@ func main() {
 	}
 //line comparator_compare_by.kt:14:5
 	fmt.Println(rt.ToString(result_5))
-	result_6 := slices.Clone(items)
+	result_6 := append([]*Item{}, items...)
 //line comparator_compare_by.kt:15:19
 	slices.SortStableFunc(result_6, ItemCompanion.Compare)
 //line comparator_compare_by.kt:15:36
@@ -154,7 +154,7 @@ func main() {
 		return first_2.Compare(b, a)
 	})
 //line comparator_compare_by.kt:16:19
-	result_8 := slices.Clone(items)
+	result_8 := append([]*Item{}, items...)
 //line comparator_compare_by.kt:16:19
 	slices.SortStableFunc(result_8, _t7.Compare)
 //line comparator_compare_by.kt:16:70
@@ -166,27 +166,18 @@ func main() {
 	}
 //line comparator_compare_by.kt:16:5
 	fmt.Println(rt.ToString(result_9))
-	result_10 := &[]*Item{}
-//line comparator_compare_by.kt:17:19
-	*result_10 = slices.Grow(*result_10, len(items))
-//line comparator_compare_by.kt:17:19
-	for _, element := range items {
-//line comparator_compare_by.kt:17:19
-		*result_10 = append(*result_10, element)
-	}
-//line comparator_compare_by.kt:17:5
-	m := result_10
-	slices.SortStableFunc(*m, rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
+	m := append([]*Item{}, items...)
+	slices.SortStableFunc(m, rt.ComparatorFunc[*Item](func(a *Item, b *Item) int {
 //line comparator_compare_by.kt:18:16
 		return rt.CompareValues(a.Name, b.Name)
 	}).Compare)
 //line comparator_compare_by.kt:19:15
-	result_11 := make([]string, 0, len(*m))
+	result_10 := make([]string, 0, len(m))
 //line comparator_compare_by.kt:19:15
-	for _, it := range *m {
+	for _, it := range m {
 //line comparator_compare_by.kt:19:15
-		result_11 = append(result_11, it.Name)
+		result_10 = append(result_10, it.Name)
 	}
 //line comparator_compare_by.kt:19:5
-	fmt.Println(rt.ToString(result_11))
+	fmt.Println(rt.ToString(result_10))
 }

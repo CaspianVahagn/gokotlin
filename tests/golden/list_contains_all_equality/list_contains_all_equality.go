@@ -362,7 +362,7 @@ loop7:
 	}
 //line list_contains_all_equality.kt:26:5
 	fmt.Println(_t15)
-	_t16 := rt.WidenList[Message]([]*Log{L()})
+	_t16 := []Message{L()}
 //line list_contains_all_equality.kt:27:22
 	var _t17 bool
 //line list_contains_all_equality.kt:27:22

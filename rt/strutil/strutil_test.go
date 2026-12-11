@@ -336,6 +336,57 @@ func TestToIntOrNilRadix(t *testing.T) {
 	}
 }
 
+func TestAtoiRadix(t *testing.T) {
+	tests := []struct {
+		s     string
+		radix int
+		want  int
+		ok    bool
+	}{
+		{"600", 8, 384, true},
+		{"0755", 8, 493, true},
+		{"-17", 8, -15, true},
+		{"+7", 10, 7, true},
+		{"ff", 16, 255, true},
+		{"z", 36, 35, true},
+		{"9", 8, 0, false},
+		{"0o600", 8, 0, false},
+		{"", 8, 0, false},
+		{"1_0", 10, 0, false},
+	}
+	for _, tt := range tests {
+		func() {
+			defer func() {
+				r := recover()
+				if tt.ok && r != nil {
+					t.Errorf("AtoiRadix(%q, %d) panicked: %v", tt.s, tt.radix, r)
+				}
+				if !tt.ok {
+					if _, isNFE := r.(rt.NumberFormatException); !isNFE {
+						t.Errorf("AtoiRadix(%q, %d) = no NumberFormatException, recovered %v", tt.s, tt.radix, r)
+					}
+				}
+			}()
+			if got := AtoiRadix(tt.s, tt.radix); got != tt.want {
+				t.Errorf("AtoiRadix(%q, %d) = %d, want %d", tt.s, tt.radix, got, tt.want)
+			}
+		}()
+	}
+	for _, radix := range []int{1, 37} {
+		func() {
+			defer func() {
+				r := recover()
+				_, isIAE := r.(rt.IllegalArgumentException)
+				_, isNFE := r.(rt.NumberFormatException)
+				if !isIAE || isNFE {
+					t.Errorf("radix %d: recovered %v, want an IllegalArgumentException", radix, r)
+				}
+			}()
+			AtoiRadix("1", radix)
+		}()
+	}
+}
+
 func TestFormatRadix(t *testing.T) {
 	if got := FormatRadix(255, 16); got != "ff" {
 		t.Errorf("FormatRadix = %q", got)

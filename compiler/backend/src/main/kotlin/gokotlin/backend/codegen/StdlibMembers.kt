@@ -60,6 +60,13 @@ object StdlibMembers {
         else -> null
     }
 
+    /**
+     * P-209: the Go method of [f], a fake override of `Iterable.iterator` or `Iterator.hasNext` / `next` that no class of the program implements on the way
+     * (`squares.iterator()` of `interface Squares : Iterable<Sq>`, whose Go interface embeds `rt.Iterable`): the method of the rt interface. Null for anything else.
+     */
+    fun inheritedIteratorName(f: IrSimpleFunction): String? =
+        if (!f.isFakeOverride) null else f.overriddenSymbols.firstNotNullOfOrNull { o -> libraryIteratorName(o.owner) ?: inheritedIteratorName(o.owner) }
+
     /** True for an override of the getter of `kotlin.Throwable.message` or `cause` (S4-01): the Go method `Message()` / `Cause()` of `rt.Throwable`. */
     fun overridesThrowable(f: IrSimpleFunction): Boolean =
         f.correspondingPropertySymbol?.owner?.name?.asString().let { it == "message" || it == "cause" } &&

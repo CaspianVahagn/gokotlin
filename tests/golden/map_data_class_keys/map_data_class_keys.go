@@ -333,7 +333,7 @@ func main() {
 	fmt.Println(len(grid))
 	_t1 := rt.EntriesBy(grid, PointKey.AsValue)
 //line map_data_class_keys.kt:26:33
-	result := slices.Clone(_t1)
+	result := append([]rt.Entry[*Point, string]{}, _t1...)
 //line map_data_class_keys.kt:26:33
 	slices.SortStableFunc(result, func(a rt.Entry[*Point, string], b rt.Entry[*Point, string]) int {
 //line map_data_class_keys.kt:26:33
@@ -379,7 +379,7 @@ func main() {
 		result_1 = append(result_1, element)
 	}
 //line map_data_class_keys.kt:27:32
-	result_2 := slices.Clone(result_1)
+	result_2 := append([]*Point{}, result_1...)
 //line map_data_class_keys.kt:27:32
 	slices.SortStableFunc(result_2, func(a *Point, b *Point) int {
 //line map_data_class_keys.kt:27:32
@@ -585,7 +585,7 @@ func main() {
 		result_10 = append(result_10, it.Color)
 	}
 //line map_data_class_keys.kt:68:46
-	result_11 := slices.Clone(result_10)
+	result_11 := append([]Color{}, result_10...)
 //line map_data_class_keys.kt:68:46
 	slices.SortStableFunc(result_11, func(a Color, b Color) int {
 //line map_data_class_keys.kt:68:46
@@ -639,7 +639,7 @@ func main() {
 	fmt.Println(rt.HasKey(cells2, rt.KeyOfPair(&rt.Pair[int, int]{First: 9, Second: 9})))
 	_t20 := rt.EntriesBy(cells2, rt.PairKey[int, int].AsValue)
 //line map_data_class_keys.kt:90:35
-	result_13 := slices.Clone(_t20)
+	result_13 := append([]rt.Entry[*rt.Pair[int, int], rune]{}, _t20...)
 //line map_data_class_keys.kt:90:35
 	slices.SortStableFunc(result_13, func(a rt.Entry[*rt.Pair[int, int], rune], b rt.Entry[*rt.Pair[int, int], rune]) int {
 //line map_data_class_keys.kt:90:35

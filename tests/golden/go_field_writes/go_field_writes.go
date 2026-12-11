@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
-	"slices"
 	"strconv"
 
 	"github.com/CaspianVahagn/gokotlin/rt"
@@ -37,20 +36,11 @@ func main() {
 	}
 //line go_field_writes.kt:21:18
 	result = append(result, "again")
-//line go_field_writes.kt:21:39
-	result_1 := &[]string{}
-//line go_field_writes.kt:21:39
-	*result_1 = slices.Grow(*result_1, len(result))
-//line go_field_writes.kt:21:39
-	for _, element := range result {
-//line go_field_writes.kt:21:39
-		*result_1 = append(*result_1, element)
-	}
 //line go_field_writes.kt:21:10
-	cmd2.Args = *result_1
+	cmd2.Args = append([]string{}, result...)
 	_t2 := *&cmd2.Args
 //line go_field_writes.kt:22:23
-	result_2 := ""
+	result_1 := ""
 //line go_field_writes.kt:22:23
 	_t3 := len(_t2)
 //line go_field_writes.kt:22:23
@@ -58,13 +48,13 @@ func main() {
 //line go_field_writes.kt:22:23
 		if i > 0 {
 //line go_field_writes.kt:22:23
-			result_2 += " "
+			result_1 += " "
 		}
 //line go_field_writes.kt:22:23
-		result_2 += _t2[i]
+		result_1 += _t2[i]
 	}
 //line go_field_writes.kt:22:5
-	fmt.Println(result_2)
+	fmt.Println(result_1)
 //line go_field_writes.kt:25:5
 	mux := rt.NotNil(http.NewServeMux())
 	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) {

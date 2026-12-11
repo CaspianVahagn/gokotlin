@@ -1,0 +1,55 @@
+5
+5
+14
+14
+14
+25
+14
+30
+30
+Bag[Sq(1), Sq(2), Sq(3), Sq(4)]
+Bag[Sq(1), Sq(2), Sq(3), Sq(4)]
+true
+true
+true
+true
+4
+narrowed 4
+bag of 4
+4
+true
+true
+0
+narrowed 0
+bag of 0
+0
+false
+false
+null
+derived
+ClassCastException
+true
+30
+true
+30
+30
+16
+36
+25
+113
+113
+25
+true
+true
+9
+30
+30
+30
+30
+13
+4
+2
+49
+9
+2
+55

@@ -1,0 +1,6 @@
+mutable_list_iterable_view_unsupported.kt:10:52: error: unsupported: a list of kotlin.Int? as kotlin.collections.Iterable (copy it with map { })
+mutable_list_iterable_view_unsupported.kt:11:59: error: unsupported: a list of kotlin.Int? as kotlin.collections.Iterable? (copy it with map { })
+mutable_list_iterable_view_unsupported.kt:12:73: error: unsupported: a list of kotlin.Pair as kotlin.collections.Iterable (copy it with map { })
+mutable_list_iterable_view_unsupported.kt:13:69: error: unsupported: a list of kotlin.collections.MutableList as kotlin.collections.Iterable (copy it with map { })
+mutable_list_iterable_view_unsupported.kt:14:68: error: unsupported: a list of kotlin.Int? as kotlin.collections.Iterable (copy it with map { })
+mutable_list_iterable_view_unsupported.kt:15:95: error: unsupported: a list of kotlin.Pair as kotlin.collections.Iterable (copy it with map { })

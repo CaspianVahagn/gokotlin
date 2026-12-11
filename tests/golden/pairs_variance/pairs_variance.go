@@ -49,7 +49,7 @@ func main() {
 	fmt.Println(Describe(rt.WidenPair[any, Animal](p)))
 	wide := rt.WidenPair[any, Animal](p)
 	fmt.Println(wide.Second.Name())
-	t := rt.WidenTriple[any, any, Animal](&rt.Triple[int, string, *Dog]{First: 1, Second: "two", Third: NewDog()})
+	t := &rt.Triple[any, any, Animal]{First: 1, Second: "two", Third: NewDog()}
 	fmt.Println(t.Third.Name())
 //line pairs_variance.kt:22:5
 	fmt.Println(IsPair(p))

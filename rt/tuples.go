@@ -1,5 +1,7 @@
 package rt
 
+import "reflect"
+
 // Pair and Triple are Kotlin's kotlin.Pair and kotlin.Triple (S2-08, ADR-0007): immutable tuples that the generated code uses through a pointer
 // (`*rt.Pair[int, string]`, like a final class, D11; a nullable Pair is the nil pointer). `Pair(a, b)` is the literal `&rt.Pair[A, B]{...}`, a read
 // of `first` the field `First`, and `val (a, b) = p` reads the fields.
@@ -29,14 +31,25 @@ func (p *Pair[A, B]) String() string {
 	return "(" + ToString(p.First) + ", " + ToString(p.Second) + ")"
 }
 
-// Equals is `equals` of a data class (D20): the other is a Pair too and every component is Equals to its counterpart.
+// Equals is `equals` of a data class (D20): the other is a Pair too and every component is Equals to its counterpart. The other Pair may have other
+// type arguments (P-195): Kotlin's Pair is one class whose type arguments are erased, so a `Pair<Int?, String>` equals the same pair widened to a
+// `Pair<Any?, Any>` (a `*Pair[any, any]`, whose first component is the value of the box).
 func (p *Pair[A, B]) Equals(other any) bool {
-	o, ok := other.(*Pair[A, B])
-	if !ok || o == nil {
+	o, ok := other.(pairParts)
+	if !ok || isNilValue(other) {
 		return false
 	}
-	return p == o || Equals(p.First, o.First) && Equals(p.Second, o.Second)
+	if any(p) == other {
+		return true
+	}
+	first, second := o.parts()
+	return Equals(p.First, first) && Equals(p.Second, second)
 }
+
+// pairParts is a *Pair of any type arguments: its components as values of type any (P-195).
+type pairParts interface{ parts() (any, any) }
+
+func (p *Pair[A, B]) parts() (any, any) { return p.First, p.Second }
 
 // HashCode is Kotlin's `31 * first.hashCode() + second.hashCode()`.
 func (p *Pair[A, B]) HashCode() int { return HashCombine(HashAny(p.First), HashAny(p.Second)) }
@@ -46,26 +59,37 @@ func (t *Triple[A, B, C]) String() string {
 	return "(" + ToString(t.First) + ", " + ToString(t.Second) + ", " + ToString(t.Third) + ")"
 }
 
-// Equals is `equals` of a data class (D20).
+// Equals is `equals` of a data class (D20), as for Pair also against a Triple of other type arguments (P-195).
 func (t *Triple[A, B, C]) Equals(other any) bool {
-	o, ok := other.(*Triple[A, B, C])
-	if !ok || o == nil {
+	o, ok := other.(tripleParts)
+	if !ok || isNilValue(other) {
 		return false
 	}
-	return t == o || Equals(t.First, o.First) && Equals(t.Second, o.Second) && Equals(t.Third, o.Third)
+	if any(t) == other {
+		return true
+	}
+	first, second, third := o.parts()
+	return Equals(t.First, first) && Equals(t.Second, second) && Equals(t.Third, third)
 }
+
+// tripleParts is a *Triple of any type arguments: its components as values of type any (P-195).
+type tripleParts interface{ parts() (any, any, any) }
+
+func (t *Triple[A, B, C]) parts() (any, any, any) { return t.First, t.Second, t.Third }
 
 // HashCode is Kotlin's hash of a data class of three properties.
 func (t *Triple[A, B, C]) HashCode() int {
 	return HashCombine(HashCombine(HashAny(t.First), HashAny(t.Second)), HashAny(t.Third))
 }
 
-// HashAny is `x.hashCode()` of a value of type Any? that is a Kotlin primitive, a Pair or Triple, or a class with a HashCode method; null is 0. Any
-// other value has no hash that is Kotlin's (the identity hash), so it hashes to 0.
+// HashAny is `x.hashCode()` of a value of type Any? that is a Kotlin primitive, a Pair or Triple, or a class with a HashCode method; null is 0. The box
+// of a value type (`Int?`, a `*int`) hashes as its value, which it equals (P-195: a component of a tuple and of its widened copy). Any other value has
+// no hash that is Kotlin's (the identity hash), so it hashes to 0.
 func HashAny(v any) int {
 	if isNilValue(v) {
 		return 0
 	}
+	v = unbox(unOpt(v))
 	switch x := v.(type) {
 	case interface{ HashCode() int }:
 		return x.HashCode()
@@ -105,13 +129,22 @@ func IsTriple(v any) bool {
 }
 
 // Widen is the value v as the type T of a supertype of its static type (S3-27, Q125): a component of a tuple that is copied with WidenPair. A nil
-// value (also a typed nil pointer) is the zero T, which is nil for an interface and for a pointer.
+// value (also a typed nil pointer) is the zero T, which is nil for an interface and for a pointer. A value whose nullable form is a box (`String`
+// as `String?`: a string as a *string, `Int` as `Int?`, ADR-0019) is a pointer to a copy of it, as rt.Ptr makes it (P-190).
 func Widen[T any](v any) T {
 	var zero T
 	if isNilValue(v) {
 		return zero
 	}
-	return v.(T)
+	if t, ok := v.(T); ok {
+		return t
+	}
+	if box := reflect.TypeFor[T](); box.Kind() == reflect.Pointer && reflect.TypeOf(v) == box.Elem() {
+		p := reflect.New(box.Elem())
+		p.Elem().Set(reflect.ValueOf(v))
+		return p.Interface().(T)
+	}
+	return v.(T) // no conversion of Kotlin: the panic of the type assertion
 }
 
 // WidenPair is the Pair p as a Pair of the type arguments A2 and B2 that are wider than its own (S3-27, Q125): Kotlin's Pair<out A, out B> is

@@ -275,6 +275,13 @@ object TypeMapper {
     /** True for `kotlin.Any`, nullable or not. */
     fun isAny(type: IrType): Boolean = (type as? IrSimpleType)?.classFqName?.asString() == "kotlin.Any"
 
+    /**
+     * P-203: true when Go's type of [type] is the empty interface, whatever Kotlin type it stands for: `Any` (also a named empty interface of a stub), `Comparable<*>`
+     * ([anyType]), a use-site variant generic class erased to `any`. A box (`Double?`, a `*float64`) that goes there is its value or nil (`rt.AnyOrNil`, Q103), and a
+     * nil pointer a nil interface (`rt.IfaceOrNil`), or a type test of the `any` would see the box / the typed nil.
+     */
+    fun isGoAny(type: IrType): Boolean = isAny(type) || map(type) == GoType.Named(null, "any")
+
     /** True for a non-null primitive of the table above (`Int`, `Long`, `String`, ...): the Go types a type test of an `Any` can name (S3-08). */
     fun isPrimitive(type: IrType): Boolean = fqName(type)?.let { PRIMITIVES.containsKey(it) } == true
 
@@ -514,7 +521,7 @@ object TypeMapper {
 
     /**
      * `Iterable<T>` of the stdlib is the Go interface `rt.Iterable[T]` (rt/iterator.go, Q124, ADR-0021): a class of the user's code that implements it has the
-     * method `Iterator()`, a list given to an Iterable is wrapped in `rt.SliceIterable`, and nil is null.
+     * method `Iterator()`, a list given to an Iterable is wrapped in `rt.SliceIterable` (a `MutableList` is the view `rt.PtrIterable`, P-215), and nil is null.
      */
     private fun iterableType(type: IrType): GoType? {
         if (!isIterable(type)) return null

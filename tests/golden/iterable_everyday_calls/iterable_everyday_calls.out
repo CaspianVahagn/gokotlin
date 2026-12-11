@@ -1,0 +1,67 @@
+14
+14000000000
+7.0
+3
+2
+true
+true
+false
+true
+true
+Sq(1)
+Sq(2)
+[1, 4, 9]
+[Sq(1), Sq(3)]
+[Sq(1), Sq(2), Sq(3)]
+Sq(1), Sq(2), Sq(3)
+<a=1; a=4; a=9>
+1 4 9 
+13
+true
+2
+7
+3
+false
+2
+false
+3
+true
+1
+9
+-1
+4 item(s): {5 | -1 | 7 | -2}
+3 item(s): {3 | 2 | 1}
+4
+4
+20
+0
+false
+true
+true
+0
+[]
+[]
+[]
+0 item(s): {}
+Collection is empty.
+Collection contains no element matching the predicate.
+1, null, 3
+1
+1.5/2.0
+3.5
+abcd
+14
+null
+96
+2
+true
+true
+[26, 32, 41]
+[31, 40]
+30
+4
+true
+5
+1+2+3
+6
+2

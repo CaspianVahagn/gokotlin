@@ -1,0 +1,1 @@
+list_function_widen_unsupported.kt:6:52: error: unsupported: a list of kotlin.Function0 as kotlin.collections.List (copy it with map { })

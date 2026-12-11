@@ -1,0 +1,19 @@
+null
+[1, 2]
+null
+[Sq(1)]
+null
+Bag[Sq(3)]
+null [1, 2]
+[Sq(1), Sq(2)]
+[Sq(1), Sq(2)]
+shapes: [Sq(1), Sq(2)], none: null, some: [1, 2], empty: []
+concat [Sq(1), Sq(2)]
+Bag[Sq(1), Sq(2)]
+viewed: Bag[Sq(1), Sq(2)]
+shapes=null
+shapes=Bag[Sq(1), Sq(2)]
+shapes=[Sq(4)]
+null
+maybe=[1, 2]
+maybe=null

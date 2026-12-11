@@ -124,7 +124,7 @@ func main() {
 //line go_bytes_bytearray.kt:53:16
 		return rt.Bytes(func(word []int8) []int8 {
 //line go_bytes_bytearray.kt:53:72
-			result := slices.Clone(word)
+			result := append([]int8{}, word...)
 //line go_bytes_bytearray.kt:53:72
 			slices.Reverse(result)
 //line go_bytes_bytearray.kt:53:87
@@ -149,5 +149,5 @@ func main() {
 //line go_bytes_bytearray.kt:61:5
 	fmt.Println()
 //line go_bytes_bytearray.kt:64:5
-	fmt.Println(rt.DecodeToString(strutil.Bytes("hi")) + " " + strconv.Itoa(len(buf)) + " " + strconv.Itoa(len(slices.Clone(strutil.Bytes("hi")))))
+	fmt.Println(rt.DecodeToString(strutil.Bytes("hi")) + " " + strconv.Itoa(len(buf)) + " " + strconv.Itoa(len(append([]int8{}, strutil.Bytes("hi")...))))
 }

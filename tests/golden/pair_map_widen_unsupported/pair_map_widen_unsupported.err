@@ -1,0 +1,7 @@
+pair_map_widen_unsupported.kt:6:80: error: unsupported: kotlin.Pair as kotlin.Pair: the map inside the tuple has another Go map type (build it with the target type, `mapOf<...>(...)` or `mapValues { }`; Q542)
+pair_map_widen_unsupported.kt:7:102: error: unsupported: kotlin.Pair as kotlin.Pair: the map inside the tuple has another Go map type (build it with the target type, `mapOf<...>(...)` or `mapValues { }`; Q542)
+pair_map_widen_unsupported.kt:8:100: error: unsupported: kotlin.Triple as kotlin.Triple: the map inside the tuple has another Go map type (build it with the target type, `mapOf<...>(...)` or `mapValues { }`; Q542)
+pair_map_widen_unsupported.kt:9:95: error: unsupported: a map of kotlin.collections.Map as kotlin.collections.Map (the Go map types differ; copy it with mapValues { })
+pair_map_widen_unsupported.kt:10:58: error: unsupported: kotlin.Pair as kotlin.Pair: the kotlin.collections.Set inside the tuple has another Go type than kotlin.collections.Set (build the tuple with the target type; Q542)
+pair_map_widen_unsupported.kt:11:73: error: unsupported: kotlin.Pair as kotlin.Pair: the kotlin.collections.MutableList inside the tuple has another Go type than kotlin.collections.List (build the tuple with the target type; Q542)
+pair_map_widen_unsupported.kt:12:67: error: unsupported: kotlin.Pair as kotlin.Pair: the kotlin.collections.List inside the tuple has another Go type than kotlin.collections.Iterable (build the tuple with the target type; Q542)

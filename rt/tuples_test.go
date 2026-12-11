@@ -36,11 +36,50 @@ func TestPairEquals(t *testing.T) {
 		{"nested", &Pair[*Pair[int, int], int]{First: &Pair[int, int]{First: 1, Second: 2}}, &Pair[*Pair[int, int], int]{First: &Pair[int, int]{First: 1, Second: 2}}, true},
 		{"triple", &Triple[int, int, int]{First: 1, Second: 2, Third: 3}, &Triple[int, int, int]{First: 1, Second: 2, Third: 3}, true},
 		{"triple differs", &Triple[int, int, int]{First: 1, Second: 2, Third: 3}, &Triple[int, int, int]{First: 1, Second: 2, Third: 4}, false},
+		// P-195: Kotlin's tuples compare by components whatever their type arguments
+		{"widened copy", p, &Pair[any, any]{First: 1, Second: "x"}, true},
+		{"widened copy, other way round", &Pair[any, any]{First: 1, Second: "x"}, p, true},
+		{"widened copy with another component", p, &Pair[any, any]{First: 1, Second: "y"}, false},
+		{"box and its value", &Pair[*int, string]{First: Ptr(5), Second: "five"}, &Pair[any, any]{First: 5, Second: "five"}, true},
+		{"box and value types", &Pair[*int, string]{First: Ptr(5), Second: "five"}, &Pair[int, string]{First: 5, Second: "five"}, true},
+		{"null boxes", &Pair[*int, string]{Second: "a"}, &Pair[any, any]{First: nil, Second: "a"}, true},
+		{"null box and a value", &Pair[*int, string]{Second: "a"}, &Pair[any, any]{First: 0, Second: "a"}, false},
+		{"Int and Long of the same value differ", &Pair[int, int]{First: 1, Second: 1}, &Pair[int64, int]{First: 1, Second: 1}, false},
+		{"nested widened", &Pair[*Pair[int, string], int]{First: &Pair[int, string]{First: 1, Second: "a"}, Second: 2}, &Pair[any, any]{First: &Pair[any, any]{First: 1, Second: "a"}, Second: 2}, true},
+		{"pair and triple", p, &Triple[int, string, int]{First: 1, Second: "x"}, false},
+		{"pair and a nil pair of other type arguments", p, (*Pair[any, any])(nil), false},
+		{"triple widened", &Triple[int, *int, string]{First: 1, Second: Ptr(2), Third: "c"}, &Triple[any, any, any]{First: 1, Second: 2, Third: "c"}, true},
+		{"triple widened with another component", &Triple[int, *int, string]{First: 1, Second: Ptr(2), Third: "c"}, &Triple[any, any, any]{First: 1, Second: 3, Third: "c"}, false},
 	}
 	for _, c := range cases {
 		if got := Equals(c.a, c.b); got != c.equal {
 			t.Errorf("%s: Equals = %v, want %v", c.name, got, c.equal)
 		}
+	}
+}
+
+// Equal tuples of other type arguments hash equally (P-195): a box hashes as its value.
+func TestPairHashCodeAcrossTypeArguments(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b Hasher
+	}{
+		{"box and its value", &Pair[*int, string]{First: Ptr(5), Second: "five"}, &Pair[any, any]{First: 5, Second: "five"}},
+		{"box and value types", &Pair[*float64, *string]{First: Ptr(1.5), Second: Ptr("s")}, &Pair[float64, string]{First: 1.5, Second: "s"}},
+		{"null box", &Pair[*int, string]{Second: "a"}, &Pair[any, any]{Second: "a"}},
+		{"triple", &Triple[*int, *bool, int64]{First: Ptr(1), Second: Ptr(true), Third: 3}, &Triple[any, any, any]{First: 1, Second: true, Third: int64(3)}},
+	}
+	for _, c := range cases {
+		if !Equals(c.a, c.b) {
+			t.Errorf("%s: not equal", c.name)
+		}
+		if ha, hb := c.a.HashCode(), c.b.HashCode(); ha != hb {
+			t.Errorf("%s: hash %d != %d", c.name, ha, hb)
+		}
+	}
+	// Kotlin: Pair<Int?, String>(5, "five").hashCode() == 31 * 5 + "five".hashCode()
+	if got, want := (&Pair[*int, string]{First: Ptr(5), Second: "five"}).HashCode(), HashCombine(5, HashString("five")); got != want {
+		t.Errorf("hash of a box component = %d, want %d", got, want)
 	}
 }
 
@@ -122,6 +161,60 @@ func TestWidenTriple(t *testing.T) {
 	if got.First != 1 || got.Second != "b" || got.Third != nil { // a nil element of a Triple is a nil interface
 		t.Fatalf("got (%v, %v, %v)", got.First, got.Second, got.Third)
 	}
+}
+
+// A component widened to its nullable form that is a box (`String` to `String?`, `Int` to `Int?`, ADR-0019) is a pointer to a copy of the value;
+// a class (already a pointer) is the same pointer, and a nil component stays nil (P-190).
+func TestWidenToBox(t *testing.T) {
+	dog := &testAnimalDog{}
+	type plan struct{ n int }
+	p := &plan{1}
+	pair := WidenPair[*plan, *string](&Pair[*plan, string]{nil, "refused"})
+	if pair.First != nil || pair.Second == nil || *pair.Second != "refused" {
+		t.Fatalf("Pair(null, \"refused\") as Pair<Plan?, String?>: got (%v, %v)", pair.First, pair.Second)
+	}
+	ints := []struct {
+		name string
+		got  *Pair[*int, *string]
+		want [2]any // the values behind the boxes, nil for none
+	}{
+		{"Int and String boxed", WidenPair[*int, *string](&Pair[int, string]{3, "x"}), [2]any{3, "x"}},
+		{"zero values boxed, not null", WidenPair[*int, *string](&Pair[int, string]{0, ""}), [2]any{0, ""}},
+		{"a box stays the box", WidenPair[*int, *string](&Pair[*int, string]{nil, "y"}), [2]any{nil, "y"}},
+	}
+	for _, c := range ints {
+		t.Run(c.name, func(t *testing.T) {
+			var first, second any
+			if c.got.First != nil {
+				first = *c.got.First
+			}
+			if c.got.Second != nil {
+				second = *c.got.Second
+			}
+			if first != c.want[0] || second != c.want[1] {
+				t.Fatalf("got (%v, %v), want (%v, %v)", first, second, c.want[0], c.want[1])
+			}
+		})
+	}
+	src := &Triple[int, string, *plan]{1, "two", p}
+	tri := WidenTriple[*int, *string, *plan](src)
+	if *tri.First != 1 || *tri.Second != "two" || tri.Third != p {
+		t.Fatalf("Triple(1, \"two\", plan) as Triple<Int?, String?, Plan?>: got (%v, %v, %v)", tri.First, tri.Second, tri.Third)
+	}
+	// the box is a copy: the tuples are immutable, but the widened one must not alias the narrow one's fields
+	if any(tri.First) == any(&src.First) {
+		t.Fatal("the box aliases the component of the source tuple")
+	}
+	// a class to an interface still asserts; a value with no Kotlin conversion still panics
+	if got := Widen[testAnimal](dog); got != dog {
+		t.Fatalf("Widen[testAnimal](dog) = %v", got)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Widen[*string](3) did not panic")
+		}
+	}()
+	Widen[*string](3)
 }
 
 // Widen keeps a nil pointer as the nil interface of the wider type (S3-05).

@@ -2,6 +2,8 @@ package gokotlin.backend.codegen
 
 import gokotlin.backend.TypeMapper
 import gokotlin.goast.Assign
+import gokotlin.goast.BasicLit
+import gokotlin.goast.LitKind
 import gokotlin.goast.Call
 import gokotlin.goast.CompositeLit
 import gokotlin.goast.Conversion
@@ -24,6 +26,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrVararg
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstKind
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isUnit
@@ -133,7 +136,7 @@ class GoCalls(private val host: ClassHost) {
         val given = host.exprAs(value, type) ?: return null
         // P-65: a `MutableList` is the pointer `*[]T`, the field is the slice itself: the slice is stored (`cmd.Env = *l`). Go and Kotlin hold the same elements from then on, but not the same
         // length: an `add` to the list that happens later is not seen by the field (docs/dialect.md, Calling Go)
-        val slice = if (TypeMapper.isMutableList(type)) ((given as? Unary)?.takeIf { it.op == "&" }?.x ?: Star(given, p)) else given
+        val slice = if (TypeMapper.isMutableList(type)) (IntrinsicCodegen.boxedSlice(given, host.importPkg(Templates.RT)) ?: Star(given, p)) else given
         val v = convertArgument(slice, stub.returns.firstOrNull().orEmpty(), c, stub, type) ?: return null
         return Assign(listOf(target), "=", listOf(v), p)
     }
@@ -156,6 +159,18 @@ class GoCalls(private val host: ClassHost) {
         return gokotlin.goast.Binary(stub.name, receiver, converted, p)
     }
 
+    /**
+     * P-181 (ADR-0049): the integer literal of `FileMode(384)` / `FileMode(0b110_000_000)` written as Go writes a file mode, `0o600`. Only `io/fs.FileMode` (`os.FileMode` is an
+     * alias of it) and only a permission value from 1 to `0o777`; null for anything else (the type bits such as `ModeDir`, 0, a value that is not a literal).
+     */
+    private fun fileModeLiteral(named: GoStub, arg: IrExpression): GoExpr? {
+        if (named.pkg != "io/fs" || named.name != "FileMode") return null
+        val c = arg as? IrConst ?: return null
+        val v = (c.value as? Number)?.takeIf { c.kind == IrConstKind.Int || c.kind == IrConstKind.Long }?.toLong() ?: return null
+        if (v < 1 || v > 0b111_111_111) return null
+        return BasicLit(LitKind.INT, "0o" + v.toString(8), host.pos(arg))
+    }
+
     /** `&pkg.T{}`: the zero value of a Go struct (`T()` in Kotlin); `make(pkg.M)` / `pkg.S{}` for a defined map / slice type (P-158). */
     fun constructor(c: IrConstructorCall): GoExpr? {
         val cls = c.symbol.owner.parent as IrClass
@@ -164,7 +179,7 @@ class GoCalls(private val host: ClassHost) {
         if (stub != null && stub.recv == "convert") {
             val named = GoStub.of(cls) ?: run { host.unsupported(c, "constructor of ${cls.name}: a class without its @GoName"); return null }
             val arg = c.arguments.firstOrNull() ?: run { host.unsupported(c, "constructor of ${cls.name} without a value"); return null }
-            return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), host.expr(arg) ?: return null, host.pos(c))
+            return Conversion(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name), fileModeLiteral(named, arg) ?: host.expr(arg) ?: return null, host.pos(c))
         }
         if (stub == null || (stub.recv != "zero" && stub.recv != "make" && stub.recv != "empty")) { host.unsupported(c, "constructor of ${cls.name} (a Go type without a zero-value constructor)"); return null }
         val tokens = GoStub.of(cls)?.typeParams.orEmpty()
@@ -419,7 +434,11 @@ class GoCalls(private val host: ClassHost) {
                     else if (named != null) Call(Selector(Ident(host.importPkg(Templates.RT), host.pos(parts[0].first)), "ConvertAll", host.pos(parts[0].first)), listOf(spread), targs = listOf(GoType.Named(host.importPkg(named.pkg, named.pkgName.ifEmpty { null }), named.name)), pos = host.pos(parts[0].first))
                     else spread
                 ellipsis = true
-            } else for ((e, _) in parts) args += convertArgument(host.expr(e) ?: return null, token, c, stub) ?: return null
+            } else {
+                // P-219: a value of a type parameter given to a `...any` is Kotlin's `Any?` of it (`rt.Erase` in [ClassHost.exprAs] where it may be a box or a typed nil)
+                val elem = param.varargElementType!!.let { if (subst.isEmpty()) it else it.substitute(subst) }
+                for ((e, _) in parts) args += convertArgument((if (TypeMapper.isTypeParam(e.type) && TypeMapper.isGoAny(elem)) host.exprAs(e, elem) else host.expr(e)) ?: return null, token, c, stub) ?: return null
+            }
         }
         return GoArgs(args, ellipsis)
     }

@@ -1,0 +1,4 @@
+go_package_import_formatting.kt:3:18: error: Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.<member>
+go_package_import_formatting.kt:4:20: error: Go packages are imported with .* or by member: import go.crypto.md5.* or import go.crypto.md5.<member>
+go_package_import_formatting.kt:5:18: error: Go packages are imported with .* or by member: import go.crypto.sha1.* or import go.crypto.sha1.<member>
+go_package_import_formatting.kt:7:6: error: Go packages are imported with .* or by member: import go.crypto.sha512.* or import go.crypto.sha512.<member>

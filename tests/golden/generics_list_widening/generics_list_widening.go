@@ -149,7 +149,7 @@ func main() {
 	fmt.Println(len(snap))
 	fmt.Println(len(m))
 	fmt.Println(List_biggest(rt.WidenList[Shape](cs)))
-	fmt.Println(Describe(rt.WidenList[any]([]int{1, 2, 3})))
+	fmt.Println(Describe([]any{1, 2, 3}))
 	h := NewHolder(rt.WidenList[Shape](cs))
 	fmt.Println(len(h.Shapes))
 	some := cs

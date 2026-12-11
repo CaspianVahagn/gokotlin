@@ -255,27 +255,11 @@ loop2:
 	_t19 := map[int]int{1: 2}
 //line everyday_calls.kt:25:5
 	fmt.Println(len(_t19) > 0)
-	result_2 := &[]int{}
-//line everyday_calls.kt:26:19
-	*result_2 = slices.Grow(*result_2, len(xs))
-//line everyday_calls.kt:26:19
-	for _, element := range xs {
-//line everyday_calls.kt:26:19
-		*result_2 = append(*result_2, element)
-	}
-//line everyday_calls.kt:26:5
-	copy_ := result_2
-	*copy_ = append(*copy_, 5)
+	copy_ := append([]int{}, xs...)
+	copy_ = append(copy_, 5)
 	fmt.Println(rt.ToString(xs))
 	fmt.Println(rt.ToString(copy_))
-	result_3 := make([]int, 0, len(xs))
-//line everyday_calls.kt:30:16
-	for _, element := range xs {
-//line everyday_calls.kt:30:16
-		result_3 = append(result_3, element)
-	}
-//line everyday_calls.kt:30:5
-	fmt.Println(rt.ToString(result_3))
+	fmt.Println(rt.ToString(append([]int{}, xs...)))
 	ms := map[int]struct{}{}
 //line everyday_calls.kt:31:16
 	for element := range s {
@@ -290,16 +274,16 @@ loop2:
 //line everyday_calls.kt:37:35
 	_t20 := []string{"a", "b", "c"}
 //line everyday_calls.kt:37:35
-	result_5 := ""
+	result_3 := ""
 //line everyday_calls.kt:37:35
 	_t21 := len(_t20)
 //line everyday_calls.kt:37:35
 	for i_5 := 0; i_5 < _t21; i_5++ {
 //line everyday_calls.kt:37:35
-		result_5 += _t20[i_5]
+		result_3 += _t20[i_5]
 	}
 //line everyday_calls.kt:37:5
-	fmt.Println(result_5)
+	fmt.Println(result_3)
 	text := "x"
 //line everyday_calls.kt:41:5
 	fmt.Println(text)

@@ -75,7 +75,7 @@ func Names(xs []*string) int {
 //line widen_nullable_primitive_list.kt:7:1
 func Ints() []*int {
 //line widen_nullable_primitive_list.kt:7:41
-	return rt.PtrList([]int{1, 2, 3})
+	return []*int{rt.Ptr(1), rt.Ptr(2), rt.Ptr(3)}
 }
 
 //line widen_nullable_primitive_list.kt:9:1
@@ -99,7 +99,7 @@ func main() {
 	ds := []float64{1.5, 2.5}
 	r := NewReading(rt.PtrList(ds))
 	fmt.Println(rt.ToString(r.Values))
-	fmt.Println(Names(rt.PtrList([]string{"a", "b"})))
+	fmt.Println(Names([]*string{rt.Ptr("a"), rt.Ptr("b")}))
 	n := []int{4, 5}
 	m := rt.PtrList(n)
 	fmt.Println(rt.ToString(m))

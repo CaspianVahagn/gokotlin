@@ -1,0 +1,7 @@
+list_function_box_widen_unsupported.kt:7:52: error: unsupported: a list of kotlin.Int? as kotlin.collections.List (copy it with map { })
+list_function_box_widen_unsupported.kt:8:62: error: unsupported: a list of kotlin.Int? as kotlin.collections.List (copy it with map { })
+list_function_box_widen_unsupported.kt:9:80: error: unsupported: a list of kotlin.Pair as kotlin.collections.List (copy it with map { })
+list_function_box_widen_unsupported.kt:10:73: error: unsupported: a list of kotlin.Function0 as kotlin.collections.List (copy it with map { })
+list_function_box_widen_unsupported.kt:11:75: error: unsupported: a map of kotlin.collections.Map as kotlin.collections.Map (the Go map types differ; copy it with mapValues { })
+list_function_box_widen_unsupported.kt:12:58: error: unsupported: a list of kotlin.collections.List as kotlin.collections.List (copy it with map { })
+list_function_box_widen_unsupported.kt:13:71: error: unsupported: a list of kotlin.collections.Map as kotlin.collections.List (copy it with map { })

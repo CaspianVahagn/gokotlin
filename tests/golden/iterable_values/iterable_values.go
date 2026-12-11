@@ -190,7 +190,7 @@ func main() {
 	fmt.Println(FirstOf(items))
 	fmt.Println(Total(rt.SliceIterable[int]([]int{1, 2, 3})))
 	numbers := &[]int{5, 6}
-	fmt.Println(Total(rt.SliceIterable[int](*numbers)))
+	fmt.Println(Total(rt.PtrIterable[int](numbers)))
 	fmt.Println(FirstOf(rt.SliceIterable[int]([]int{})))
 	fmt.Println(Areas(rt.SliceIterable[Shape](rt.WidenList[Shape]([]*Circle{NewCircle(1), NewCircle(2)}))))
 	circles := []*Circle{NewCircle(3)}

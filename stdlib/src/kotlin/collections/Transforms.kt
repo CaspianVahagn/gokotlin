@@ -175,8 +175,8 @@ public inline fun <T> List<T>.distinct(): List<T> {
     return result
 }
 
-/** A copy of the list (`slices.Clone`). Stdlib-internal: the sorted* functions sort the copy. */
-@GoIntrinsic("slices.Clone(\$0)")
+/** A copy of the list (`append([]T{}, xs...)`, never nil, P-204). Stdlib-internal: the sorted* functions sort the copy. */
+@GoIntrinsic("append(\$R{}, \$0...)")
 public fun <T> List<T>.cloneForSort(): List<T>
 
 /** Sorts a list in place, stably (`slices.SortStableFunc`). Stdlib-internal: only ever called on a fresh copy, a `List` is read-only for the program. */

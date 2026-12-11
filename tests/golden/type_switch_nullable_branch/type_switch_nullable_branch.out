@@ -1,0 +1,67 @@
+sq or null null
+statement -1
+circle or null null
+null null
+sq or null null
+null first
+generic sq or null null
+reduced tri or null null
+sq or null 2
+statement 2
+sq 2
+sq 2
+sq or null 2
+sq 2
+generic sq or null 2
+reduced 4
+circle
+statement circle 3
+circle or null 3
+other
+not sq
+other
+generic circle
+reduced circle 3
+other
+?
+tri 4
+other
+not sq
+other
+generic other
+reduced tri or null 4
+int or null
+string or null
+circle or null null
+int or null
+int 2
+other
+string 2
+string or null
+other
+other
+other
+other
+other
+other
+circle or null 1
+other
+other
+sq 3
+final null
+final 8
+box null
+box 10
+leaf or null null
+leaf or null 4
+fork
+returns leaf or null null
+returns leaf or null 5
+returns fork
+val sq or null null
+val sq or null 5
+val circle 6
+val other
+generic sq or null null
+generic sq or null 1
+generic other

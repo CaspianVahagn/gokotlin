@@ -168,7 +168,7 @@ func SmallestOrNull[T any](xs []T) rt.Opt[T] {
 //line generics_stdlib.kt:20:1
 func SortKey[T, K any](xs []T, f func(T) K) []T {
 //line generics_stdlib.kt:20:76
-	result := slices.Clone(xs)
+	result := append([]T{}, xs...)
 //line generics_stdlib.kt:20:76
 	slices.SortStableFunc(result, func(a T, b T) int {
 //line generics_stdlib.kt:20:76

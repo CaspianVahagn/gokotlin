@@ -105,6 +105,17 @@ object IntrinsicCodegen {
         val place = spec.into?.let { TemplateParser(it, holes, imports, pos).parseAll() }
         return Expansion(TemplateParser(spec.target, holes, imports, pos).parseAll(), place)
     }
+
+    /**
+     * The slice inside the new box [g] of a `MutableList` (ADR-0004), where the slice itself is wanted (a list that stays a bare slice, a Go slice field): `&[]T{...}`, or
+     * the `rt.Ptr(f(x))` that a template's `&f(x)` is (P-197; [rt] is the file's qualifier of the runtime package). `*rt.Ptr(v)` is `v`, so this is never a change of
+     * meaning. Null for any other expression.
+     */
+    fun boxedSlice(g: GoExpr, rt: String): GoExpr? = when {
+        g is Unary && g.op == "&" -> g.x
+        g is Call && g.args.size == 1 && !g.ellipsis && g.targs.isEmpty() && (g.fn as? Selector)?.let { it.sel == "Ptr" && (it.x as? Ident)?.name == rt } == true -> g.args[0]
+        else -> null
+    }
 }
 
 internal sealed interface Tok {
@@ -234,6 +245,13 @@ private class TemplateParser(
 
     private fun unary(): GoExpr {
         val t = peek()
+        // `&f(x)` written in the template (P-197: `&append([]$T0{}, $0...)`, a fresh MutableList made by a call): Go takes no address of a call, so it is the box
+        // `rt.Ptr(f(x))`; a list that stays a bare slice (`MutableLists`) unwraps it again. `&$0` (the argument itself) and `&T{...}` keep Go's `&`.
+        if (t is Tok.Op && t.text == "&" && peek(1) !is Tok.Hole) {
+            next()
+            val x = unary()
+            return if (x is Call) Call(Selector(Ident(imports.use(Templates.RT), pos), "Ptr", pos), listOf(x), pos = pos) else Unary("&", x, pos)
+        }
         if (t is Tok.Op && t.text in UNARY_OPS) { next(); return Unary(t.text, unary(), pos) }
         if (t is Tok.Op && t.text == "*") { next(); return Star(unary(), pos) }
         return postfix(primary())

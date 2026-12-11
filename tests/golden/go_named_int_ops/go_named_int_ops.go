@@ -19,7 +19,7 @@ func main() {
 	fmt.Println(d <= time.Second)
 	fmt.Println(d < time.Minute && d >= time.Second)
 //line go_named_int_ops.kt:13:5
-	mode := fs.FileMode(420)
+	mode := fs.FileMode(0o644)
 	fmt.Println(int(mode | fs.ModeDir))
 	fmt.Println(int(mode & fs.ModePerm))
 	fmt.Println(int(mode ^ fs.ModePerm))
@@ -30,7 +30,7 @@ func main() {
 //line go_named_int_ops.kt:23:5
 	fmt.Println(d == time.Second*3)
 	fmt.Println(d != time.Second)
-	fmt.Println(fs.FileMode(493) == fs.FileMode(493)&fs.ModePerm)
+	fmt.Println(fs.FileMode(0o755) == fs.FileMode(0o755)&fs.ModePerm)
 	_t1 := d
 //line go_named_int_ops.kt:26:5
 	var label string

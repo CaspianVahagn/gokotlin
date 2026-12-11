@@ -202,16 +202,7 @@ func main() {
 //line hashed_collections_usage.kt:63:30
 		fmt.Println(rt.ToString(k))
 	}
-//line hashed_collections_usage.kt:64:29
-	_t7 := idx.Rows.Values()
-//line hashed_collections_usage.kt:64:29
-	result := make([]string, 0, len(_t7))
-//line hashed_collections_usage.kt:64:29
-	for _, element := range _t7 {
-//line hashed_collections_usage.kt:64:29
-		result = append(result, element)
-	}
 //line hashed_collections_usage.kt:64:5
-	fmt.Println(rt.ToString(result))
+	fmt.Println(rt.ToString(append([]string{}, idx.Rows.Values()...)))
 	fmt.Println(rt.HashCode(idx.Rows) == rt.HashCode(rt.HashMapOf[[]int, string](rt.Entry[[]int, string]{Key: []int{1, 2}, Value: "c"}, rt.Entry[[]int, string]{Key: []int{3}, Value: "b"})))
 }

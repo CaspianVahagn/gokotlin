@@ -250,7 +250,10 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         if (virtual) {
             // a Go interface of the supertypes is embedded: a value of the open class is one (its `Write` is on the struct, P-46)
-            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } }
+            val embeds = c.superTypes.mapNotNull { t -> (TypeMapper.userClass(t)?.takeIf { it.kind == ClassKind.INTERFACE || TypeMapper.isOpenClass(it) } ?: TypeMapper.exceptionClass(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } } +
+                // P-209: `abstract class Shapes : Iterable<Shape>` that leaves `iterator()` to its subclasses: the interface has the method all the same
+                (if (c.declarations.none { it is IrSimpleFunction && names.method(it) == null && StdlibMembers.inheritedIteratorName(it) != null }) emptyList()
+                else c.superTypes.filter { TypeMapper.isIterable(it) || TypeMapper.isIterator(it) }.map { t -> host.goType(c, t) ?: return })
             val marker = names.marker(c)
             decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
             decls += TypeDecl(structName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
@@ -778,7 +781,12 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         if (failed) return
         // a Go interface among the supertypes is embedded: the implementers get its methods as wrappers (P-46)
         val embeds = c.superTypes.mapNotNull { t -> (userInterface(t) ?: TypeMapper.goClass(t)?.takeIf { GoStub.isInterface(it) })?.let { host.goType(c, t) ?: return } }
-        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds), pos = host.pos(c))
+        // P-209: `interface Squares : Iterable<Sq>` embeds `rt.Iterable[*Sq]` (`Iterator<Sq>`: `rt.Iterator[*Sq]`), so a value of it is one and its implementers,
+        // whose `iterator()` is the Go method `Iterator()` (S3-19), have the method; not when the interface declares the methods again (`override fun iterator()`)
+        val own = methods.map { it.name }.toSet()
+        val iterables = c.superTypes.filter { (TypeMapper.isIterable(it) && "Iterator" !in own) || (TypeMapper.isIterator(it) && !own.containsAll(listOf("HasNext", "Next"))) }
+            .map { t -> host.goType(c, t) ?: return }
+        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables), pos = host.pos(c))
         decls += funcs
         samFuncDecls(c, tps)?.let { decls += it }
     }
@@ -1929,6 +1937,11 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val name = names.method(callee)
         if (name == null) {
             if (StdlibMembers.overridesAny(callee)) return anyMemberCall(c, callee)
+            // P-209: `squares.iterator()` of an interface of the program that extends `Iterable` (its Go interface embeds `rt.Iterable`): the method of the rt interface
+            StdlibMembers.inheritedIteratorName(callee)?.let { n ->
+                val recv = c.arguments[0] ?: run { host.unsupported(c, "member call without a receiver"); return null }
+                return Call(Selector(host.expr(recv) ?: return null, n, p), emptyList(), pos = p)
+            }
             host.unsupported(c, "call of ${callee.name}: no Go method")
             return null
         }

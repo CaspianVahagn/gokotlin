@@ -54,7 +54,7 @@ func main() {
 //line go_func_values.kt:13:18
 		return rt.Bytes(func(word []int8) []int8 {
 //line go_func_values.kt:13:80
-			result := slices.Clone(word)
+			result := append([]int8{}, word...)
 //line go_func_values.kt:13:80
 			slices.Reverse(result)
 //line go_func_values.kt:13:95

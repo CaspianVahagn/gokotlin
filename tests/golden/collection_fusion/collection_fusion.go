@@ -1350,7 +1350,7 @@ func TopTitles(books []*Book) []string {
 		}
 	}
 //line collection_fusion.kt:131:110
-	result_1 := slices.Clone(result)
+	result_1 := append([]*rt.Pair[string, int]{}, result...)
 //line collection_fusion.kt:131:110
 	slices.SortStableFunc(result_1, func(a *rt.Pair[string, int], b *rt.Pair[string, int]) int {
 //line collection_fusion.kt:131:110

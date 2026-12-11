@@ -168,6 +168,10 @@ func TestErase(t *testing.T) {
 		{"nil box", Erase(nilPtr), nil},
 		{"typed nil", Erase(nilShape), nil},
 		{"nil any", Erase[any](nil), nil},
+		{"opt", Erase(Some(3)), 3},
+		{"opt none", Erase(None[int]()), nil},
+		{"opt of a box", Erase(Some(&n)), 7},
+		{"opt of a typed nil", Erase(Some(nilShape)), nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

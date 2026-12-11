@@ -26,19 +26,26 @@ func Equals(a, b any) bool {
 	if e, ok := a.(Equaler); ok {
 		return e.Equals(b)
 	}
-	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
 	if ca, ok := collectionOf(a); ok {
 		cb, ok := collectionOf(b)
 		return ok && collectionEquals(ca, cb)
 	}
+	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, also with the value itself (an `Int?` and an `Any` that hold 5
+	// are equal, P-195); a class reference compares by identity (a generic `T` may be either, ADR-0003)
+	a, b = unbox(a), unbox(b)
+	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
 	if ta != tb || !ta.Comparable() {
 		return false
 	}
-	// the box of a nullable value type (`Int?` is a `*int`, S3-09) compares by its value, a class reference by identity (a generic `T` may be either, ADR-0003)
-	if ta.Kind() == reflect.Pointer && isScalarKind(ta.Elem().Kind()) {
-		return scalarEqual(reflect.ValueOf(a).Elem().Interface(), reflect.ValueOf(b).Elem().Interface())
-	}
 	return scalarEqual(a, b)
+}
+
+// unbox is the value in the box v of a nullable value type (a non-nil pointer to a Kotlin primitive or an enum, `*int` for `Int?`), any other v as it is.
+func unbox(v any) any {
+	if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && !rv.IsNil() && isScalarKind(rv.Elem().Kind()) {
+		return rv.Elem().Interface()
+	}
+	return v
 }
 
 // scalarEqual is `a == b` of two values of the same comparable type, with floats compared by their bits (Q105).
@@ -139,10 +146,14 @@ func isNilValue(v any) bool {
 	return rv.Kind() == reflect.Pointer && rv.IsNil()
 }
 
-// unOpt is the value inside an Opt (nil when null), any other value as it is.
+// unOpt is the value inside an Opt (nil when null), the value that a view such as WidenIterable or PtrIterable shows (P-208, P-215: equals, hashCode
+// and toString are those of the object itself, also through a view of a view), any other value as it is.
 func unOpt(v any) any {
-	if o, ok := v.(optValue); ok {
+	switch o := v.(type) {
+	case optValue:
 		return o.optAny()
+	case viewOf:
+		return Unview(o)
 	}
 	return v
 }

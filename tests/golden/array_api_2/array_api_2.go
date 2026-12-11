@@ -196,13 +196,13 @@ func main() {
 	fmt.Println(rt.ToString(rt.Sorted(unordered)))
 //line array_api_2.kt:49:5
 	list := []int{1, 2, 3}
-	array := slices.Clone(list)
+	array := append([]int{}, list...)
 	array[0] = 100
 	fmt.Println(rt.ToString(list))
 	fmt.Println(rt.ToString(array))
-	fmt.Println(len(slices.Clone([]string{"a", "b"})))
-	fmt.Println(rt.ToString(slices.Clone([]float64{1.5, 2.5})))
-	fmt.Println(len(slices.Clone([]string{})))
+	fmt.Println(len(append([]string{}, []string{"a", "b"}...)))
+	fmt.Println(rt.ToString(append([]float64{}, []float64{1.5, 2.5}...)))
+	fmt.Println(len(append([]string{}, []string{}...)))
 //line array_api_2.kt:58:5
 	target := make([]int, 5)
 	_t11 := []int{1, 2, 3}

@@ -132,10 +132,14 @@ func Zero[T any]() T {
 // Kotlin's null. A type argument that is not nilable (`Int`) never makes a `T?`, so the answer is false there.
 func IsNil[T any](x T) bool { return isNilValue(any(x)) }
 
-// Erase is a value of the type parameter T as an `Any?` (Q113, ADR-0021): what a member of a star-projected `Box<*>` returns for its `T`. A nil
-// pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`) is its value.
+// Erase is a value of the type parameter T as an `Any?` (Q113, ADR-0021): what a member of a star-projected `Box<*>` returns for its `T`, and the
+// operand of a type test or cast of a `T` (P-218). A nil pointer or interface (also a typed nil) is nil, the pointer of a nullable value type (`Int?`)
+// is its value, an Opt (the `U?` of a generic declaration given as a `T`) its value or nil.
 func Erase[T any](x T) any {
 	v := any(x)
+	if o, ok := v.(optValue); ok {
+		return o.optAny()
+	}
 	if isNilValue(v) {
 		return nil
 	}

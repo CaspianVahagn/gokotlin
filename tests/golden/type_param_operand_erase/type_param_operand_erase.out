@@ -1,0 +1,20 @@
+g: sq or null circle sq or null other sq or null other
+c: other circle other other other
+b: int other int other other
+reads: int 4 circle 5 string 3 null null other
+statement: marker sq 7 int 8 ? ?
+tests: [int 13,not circle,any,big] [not circle,circle or null] [any,circle or null] [not circle,circle or null] [not circle,any]
+asCircle: as 6 npe cce
+asInt: as 4 npe npe cce
+asAny: any true npe npe any false
+safeCasts: null 4 false true | 8 null false false | null null true false
+asNullableInt: 5 null null cce
+outer: int null other int
+checked: int 9 null null other
+bounded: other circle other
+named: tag t
+shape: circle 9 shape
+legacy: other,circle,other other,circle
+unchecked: 3 true
+viaOpt: int other other int 5 null circle 2
+holder: int other other circle

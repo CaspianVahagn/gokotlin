@@ -130,6 +130,13 @@ public fun String.bytes(): List<Byte>
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.Atoi(\$0)")
 public fun String.toInt(): Int
 
+/**
+ * The `Int` of the digits in base [radix] (2..36, else an `IllegalArgumentException`), a leading `-` or `+` allowed; anything else throws Kotlin's `NumberFormatException`
+ * (P-181). A string literal with a literal radix 2, 8, 10 or 16 folds to the Go constant in that base: `FileMode("600".toInt(8))` is `fs.FileMode(0o600)` (ADR-0049).
+ */
+@GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.AtoiRadix(\$0, \$1)")
+public fun String.toInt(radix: Int): Int
+
 /** The decimal `Int` or `null` (a `*int`, S3-09). */
 @GoIntrinsic("`github.com/CaspianVahagn/gokotlin/rt/strutil`.AtoiOrNil(\$0)")
 public fun String.toIntOrNull(): Int?

@@ -1,0 +1,2 @@
+destructuring_unresolved_for.kt:5:29: error: Unresolved reference 'pairs' on receiver of type 'List<String>'.
+destructuring_unresolved_for.kt:9:5: error: Unresolved reference 'show'.
