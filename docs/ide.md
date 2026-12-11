@@ -7,7 +7,7 @@ How the IDE analyses `.kt` files that use the gokotlin stdlib (`package kotlin` 
 1. Toolchain: `mise install` (Temurin 25). In IntelliJ: Settings > Build Tools > Gradle > **Gradle JVM** = the Temurin 25 of mise (`~/.local/share/mise/installs/java/...`).
 2. **Open the repository directory** (File > Open) and import it as a Gradle project. Do not open a sub-directory.
 3. **Never click "Configure Kotlin in project"** (the banner that appears on files the IDE thinks are unconfigured). It edits the root `build.gradle.kts`: a second `kotlin("jvm") version ...` next to the catalog alias (duplicate plugin request, the build fails) and `jvmToolchain(8)`.
-4. Write the stubs once: run the shared configuration **ideStubs** (or `./gradlew ideStubs`), then sync Gradle (elephant icon). Repeat after you add or change an `import go.<pkg>` line. The same run writes the compiler-shipped extension sources (P-98: `import gokotlin.http.*`) to `<bindings>/gokotlin-ext/`, so they resolve like the `go.*` stubs; repeat it after adding or removing such an import.
+4. Write the stubs once: run the shared configuration **ideStubs** (or `./gradlew ideStubs`), then sync Gradle (elephant icon). Repeat after you add or change an `import go.<pkg>` line. The same run writes the compiler-shipped extension sources (P-98: `import gokotlin.http.*`) to `<bindings>/gokotlin-ext/`, so they resolve like the `go.*` stubs; repeat it after adding or removing such an import. Like the stubs, an extension file that declares a Go type by hand (`external class Group` of `gokotlin.concurrent`) suppresses `WRONG_MODIFIER_TARGET`, the error that a Kotlin/JVM analysis reports there (P-220, ADR-0038 amendment).
 5. Wait for indexing; open `tests/e2e/io_writer/src/main/kotlin/Main.kt`.
 
 ## What resolves

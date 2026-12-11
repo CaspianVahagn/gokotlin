@@ -935,8 +935,14 @@ class GokotlinPluginTest {
         usePluginCopy(root)
         root.resolve("src/main/kotlin/Main.kt").delete()
         root.resolve("src/main/kotlin/shop/store").mkdirs()
+        // P-220: the library uses gokotlin.concurrent (a lock with a block, a group: the hand-written `external class Group`) and imports every other extension of stdlib/ext,
+        // so the zero-errors probe below covers the shipped extension sources that `gokt stubs` writes to build/gokt/bindings/gokotlin-ext/, as the IDE analyses them
+        val extensions = repo.resolve("stdlib/ext").listFiles { f -> f.isDirectory }.orEmpty().map { it.name }.sorted()
+        assertTrue("concurrent" in extensions, extensions.toString())
         root.resolve("src/main/kotlin/shop/store/Store.kt").writeText(
-            "package shop.store\n\ndata class User(val name: String)\n\nfun openStore(path: String): String = \"store:\" + path\n",
+            "package shop.store\n\nimport go.sync.Mutex\n" + extensions.joinToString("") { "import gokotlin.$it.*\n" } +
+                "\ndata class User(val name: String)\n\nprivate val mu = Mutex()\n\nfun openStore(path: String): String = mu.withLock { \"store:\" + path }\n\n" +
+                "fun warmUp() = group { go { } }\n",
         )
         scaffold(root, "add", "app", "app", "--uses", ".")
         assertTrue(root.resolve("app/gokt.yaml").readText().contains("  - path: ..\n"))
@@ -965,6 +971,8 @@ class GokotlinPluginTest {
         // the probe compiles each project on its own: the library's sources are a probe-only root of the app, both analyse with zero errors
         fun probe() = runner(root, "-PideProbe", "--continue", ":compileKotlin", ":app:compileKotlin").buildAndFail().output.lines().filter { it.startsWith("e: file:") }
         assertEquals(emptyList<String>(), probe())
+        // P-220: the probe saw the extension sources (before P-220: `Concurrent.kt:120:1 Modifier 'external' is not applicable to 'class'.`)
+        for (name in extensions) assertTrue(root.resolve("build/gokt/bindings/gokotlin-ext/$name").listFiles().orEmpty().any { it.name.endsWith(".kt") }, "gokotlin-ext/$name is not a stub source of the library")
         // and it is not blind: a wrong use of the library in the app is reported at its line
         root.resolve("app/src/main/kotlin/Main.kt").appendText("val brokenProbe: Int = openStore(\"x\")\n")
         val errors = probe()

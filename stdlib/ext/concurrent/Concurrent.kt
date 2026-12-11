@@ -8,7 +8,10 @@
 //
 // P-162 (GK-021, GK-030): nothing here may repeat a name of the Go stubs or of another extension that a program star-imports next to it. The root contexts are
 // the stub's `go.context.background()` / `todo()` (non-null since P-160), and the durations (`5.seconds`) live only here; `gokotlin.http` uses these.
-@file:Suppress("NOTHING_TO_INLINE", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "NON_MEMBER_FUNCTION_NO_BODY")
+//
+// P-220: `WRONG_MODIFIER_TARGET` as in the binding stubs (ADR-0010): the IDE analyses this file as Kotlin/JVM, where `external class Group` is an error; gokt's own
+// analysis (Wasm-style, ADR-0001) accepts it, so the suppression changes nothing in `gokt build`.
+@file:Suppress("WRONG_MODIFIER_TARGET", "NOTHING_TO_INLINE", "NON_ABSTRACT_FUNCTION_WITH_NO_BODY", "MUST_BE_INITIALIZED_OR_BE_ABSTRACT", "MUST_BE_INITIALIZED", "NON_MEMBER_FUNCTION_NO_BODY")
 
 package gokotlin.concurrent
 
