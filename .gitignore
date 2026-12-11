@@ -32,3 +32,6 @@ build/gokt/
 /launcher/gen/
 /gokt/gokt
 /gokt/gokt.exe
+
+# JVM heap dumps (Gradle daemons run with -XX:+HeapDumpOnOutOfMemoryError)
+*.hprof

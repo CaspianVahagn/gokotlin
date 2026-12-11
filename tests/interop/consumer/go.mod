@@ -4,7 +4,7 @@ go 1.26
 
 require (
 	example.com/lib v0.0.0
-	github.com/CaspianVahagn/gokotlin/rt v0.6.1-alpha
+	github.com/CaspianVahagn/gokotlin/rt v0.6.2-alpha
 )
 
 // the library is the committed tree that `gokt export` wrote (../consumer_lib is its Kotlin source); rt is the checkout, as every interop case
