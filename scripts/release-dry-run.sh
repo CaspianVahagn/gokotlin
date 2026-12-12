@@ -13,7 +13,9 @@
 # 5. gokt setup, then gokt run in <tmp>/app with the native launcher: the JDK is the machine's, the compiler jars come from a mirror of <tmp>/m2 (launcher-mirror.go, GOKT_MAVEN_URL),
 #    gokt-bind is `go install`ed from the proxy, setup creates the start-up cache (P-250) and run starts from it: prints the hello output
 # (steps 1 and 6 run without a daemon: a reused daemon keeps the PATH / Go proxy of the build that started it)
-# 6. <tmp>/app: ./gradlew goktRun with -Dmaven.repo.local=<tmp>/m2 and the Go proxy: prints the hello output
+# 6. <tmp>/app: ./gradlew goktRun with -Dmaven.repo.local=<tmp>/m2 and the Go proxy: prints the hello output; the plugin's goktNative installs the native gokt of the
+#    version (go install .../gokt@<version>, P-252c), which runs the command and hands its compiles to the plugin's warm compiler process
+# 7. the same with GOPROXY=off after removing the plugin's native gokt: goktNative installs it again from the warm Go module cache alone (offline, P-252c)
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -33,7 +35,7 @@ echo "release-dry-run: $version, working in $work"
 realcache=$(go env GOMODCACHE)/cache/download
 goenv() { env GOPROXY="file://$proxy,file://$realcache" GOMODCACHE="$gomodcache" GOSUMDB=off GOWORK=off GOTOOLCHAIN=local GOBIN="$gobin" "$@"; }
 
-echo "== 1/6 publishToMavenLocal -x test (no Go on PATH: the JitPack build does not need it)"
+echo "== 1/7 publishToMavenLocal -x test (no Go on PATH: the JitPack build does not need it)"
 mkdir -p "$work/nogo" && printf '#!/bin/sh\necho "the publish build must not need Go" >&2\nexit 97\n' > "$work/nogo/go" && printf '#!/bin/sh\necho "the publish build must not need gofmt" >&2\nexit 97\n' > "$work/nogo/gofmt" && chmod +x "$work/nogo/go" "$work/nogo/gofmt"
 (cd "$repo" && env PATH="$work/nogo:$PATH" VERSION="$version" ./gradlew publishToMavenLocal -x test -Dmaven.repo.local="$m2" -q --console=plain --no-daemon)
 group=$m2/com/github/CaspianVahagn/gokotlin
@@ -45,13 +47,13 @@ done
   || { echo "release-dry-run: the plugin marker is missing" >&2; exit 1; }
 echo "   artifacts: $(cd "$group" && ls | paste -sd' ' -)"
 
-echo "== 2/6 Go proxy with rt, bind and gokt at $version"
+echo "== 2/7 Go proxy with rt, bind and gokt at $version"
 (cd "$repo" && go run scripts/goproxy-pack.go "$repo" "$proxy" "$version" rt bind)
 # the launcher module at this version: generated Go of launcher/ (version constants, rt required at $version), packed from a directory that is no git work tree
 "$repo/scripts/launcher-sync.sh" --out "$work/launcher-repo/gokt" --version "$version"
 (cd "$repo" && go run scripts/goproxy-pack.go "$work/launcher-repo" "$proxy" "$version" gokt)
 
-echo "== 3/6 go install gokt@$version and bind@$version"
+echo "== 3/7 go install gokt@$version and bind@$version"
 (cd "$work" && goenv go install "github.com/CaspianVahagn/gokotlin/gokt@$version" && goenv go install "github.com/CaspianVahagn/gokotlin/bind@$version")
 # a pre-release shaped version: gokt/go.mod must require rt at exactly this tag, or `go install` of a tag like v0.2.0-alpha.2 would look for a release that does not exist
 grep -Eqx "(require )?[[:space:]]*github.com/CaspianVahagn/gokotlin/rt $version" "$work/launcher-repo/gokt/go.mod" || { echo "release-dry-run: gokt/go.mod does not require rt $version" >&2; exit 1; }
@@ -59,14 +61,14 @@ grep -Eqx "(require )?[[:space:]]*github.com/CaspianVahagn/gokotlin/rt $version"
 gokt=$gobin/gokt
 (cd "$repo" && go build -o "$gobin/launcher-mirror" scripts/launcher-mirror.go)
 
-echo "== 4/6 gokt --version, gokt init (published setup, mavenLocal) with the native launcher, no JDK on its PATH"
+echo "== 4/7 gokt --version, gokt init (published setup, mavenLocal) with the native launcher, no JDK on its PATH"
 nojava() { env -u JAVA_HOME -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_JVM_HOME PATH="$(dirname "$(command -v go)"):/usr/bin:/bin" "$@"; }
 [ "$(nojava "$gokt" --version)" = "gokt $version (Kotlin $(sed -n 's/^kotlin *= *"\(.*\)"/\1/p' "$repo/gradle/libs.versions.toml"))" ] || { echo "release-dry-run: gokt --version of the installed launcher is not $version" >&2; exit 1; }
 nojava "$gokt" init "$work/app" --module example.com/dryrun --maven-local
 if grep -rIl --exclude-dir=.gradle --exclude-dir=build -e "$repo" "$work/app"; then echo "release-dry-run: the scaffold refers to the checkout $repo" >&2; exit 1; fi
 grep -q "version \"$version\"" "$work/app/build.gradle.kts" || { echo "release-dry-run: the scaffold of the launcher does not pin $version" >&2; exit 1; }
 
-echo "== 5/6 gokt run with the native launcher: compiler jars from a mirror of mavenLocal, gokt-bind from the Go proxy"
+echo "== 5/7 gokt run with the native launcher: compiler jars from a mirror of mavenLocal, gokt-bind from the Go proxy"
 "$gobin/launcher-mirror" build "$group/cli/$version/cli-$version-classpath.jar" "$repo/cli/build/install/gokt/lib" "$work/mirror" "$m2"
 rm -f "$work/requests.log"; "$gobin/launcher-mirror" serve "$work/mirror" "$work/requests.log" "$work/addr" & mirror_pid=$!
 for _ in $(seq 50); do [ -s "$work/addr" ] && break; sleep 0.1; done
@@ -83,7 +85,18 @@ case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected output 
 [ -x "$work/gokthome/bind/$version/bin/bind" ] && [ -f "$work/gokthome/jars/$version/.gokt-complete" ] || { echo "release-dry-run: the toolchain cache of the launcher is incomplete" >&2; exit 1; }
 kill "$mirror_pid" 2>/dev/null || true; mirror_pid=
 
-echo "== 6/6 ./gradlew goktRun in the scaffold, from mavenLocal and the Go proxy only"
-out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR GOKT_AOT=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
+echo "== 6/7 ./gradlew goktRun in the scaffold, from mavenLocal and the Go proxy only"
+out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
-case $out in *"HELLO, GOKOTLIN") echo "release-dry-run: OK ($version)";; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac
+case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac
+[ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative left no native gokt in build/gokt/bin" >&2; exit 1; }
+[ "$("$work/app/build/gokt/bin/gokt" --version | cut -d' ' -f2)" = "$version" ] || { echo "release-dry-run: the plugin's native gokt is not $version" >&2; exit 1; }
+
+echo "== 7/7 offline: goktNative installs the native gokt from the warm Go module cache alone (GOPROXY=off)"
+rm -f "$work/app/build/gokt/bin/gokt"
+echo "// offline" >> "$work/app/src/main/kotlin/Main.kt"
+out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOPROXY=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
+echo "$out"
+case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output offline" >&2; exit 1;; esac
+[ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative did not install the native gokt offline" >&2; exit 1; }
+echo "release-dry-run: OK ($version)"

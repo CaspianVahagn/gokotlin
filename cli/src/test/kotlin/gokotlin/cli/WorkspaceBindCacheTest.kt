@@ -23,29 +23,7 @@ class WorkspaceBindCacheTest {
 
     private val env = System.getenv().filterKeys { it != "GOFLAGS" } + mapOf("GOKT_VERBOSE" to "1", "GOPROXY" to "off", "GOWORK" to "off")
 
-    // ---- where the cache is
-
-    @Test
-    fun `the cache of a project listed in the nearest go_work is below that go_work, otherwise the project's own`(@TempDir tmp: Path) {
-        val ws = tmp.resolve("ws")
-        write(ws.resolve("go.work"), "go 1.26\n\n// gokt:projects begin\nuse ./core\nuse (\n\t./apps/one\n\t\"./apps/two\" // quoted\n)\n// gokt:projects end\n")
-        for (p in listOf("core", "apps/one", "apps/two", "apps/three")) write(ws.resolve(p).resolve("go.mod"), "module example.com/x\n\ngo 1.26\n")
-        assertEquals(ws.resolve("build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("core")))
-        assertEquals(ws.resolve("build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("apps/one")))
-        assertEquals(ws.resolve("build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("apps/two")))
-        assertEquals(ws.resolve("apps/three/build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("apps/three")), "not listed: its own")
-        assertEquals(tmp.resolve("alone/build/gokt/cache"), Gokt.bindCacheDir(tmp.resolve("alone")), "no go.work: its own")
-
-        // the root project of a workspace (`use .`, genki) keeps its own directory, which is the one of the workspace
-        write(tmp.resolve("root/go.work"), "go 1.26\n\nuse .\nuse ./app\n")
-        assertEquals(tmp.resolve("root/build/gokt/cache"), Gokt.bindCacheDir(tmp.resolve("root")))
-        assertEquals(tmp.resolve("root/build/gokt/cache"), Gokt.bindCacheDir(tmp.resolve("root/app")))
-
-        // the nearest go.work decides, as for the Go tools
-        write(ws.resolve("apps/go.work"), "go 1.26\n\nuse ./three\n")
-        assertEquals(ws.resolve("apps/build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("apps/three")))
-        assertEquals(ws.resolve("apps/one/build/gokt/cache"), Gokt.bindCacheDir(ws.resolve("apps/one")), "the nearest go.work does not list it")
-    }
+    // where the cache is: the native gokt's bindCacheDir (launcher ResolveTest, P-252c)
 
     // ---- builds
 
@@ -74,7 +52,7 @@ class WorkspaceBindCacheTest {
 
     private fun build(dir: Path, noCache: Boolean = false): Captured {
         val log = Captured()
-        val outcome = Gokt.build(dir, log.stream, bindDir, noCache = noCache, env = env)
+        val outcome = TestBuild.build(dir, log.stream, bindDir, noCache = noCache, env = env)
         assertEquals(0, outcome.exitCode, log.toString())
         return log
     }

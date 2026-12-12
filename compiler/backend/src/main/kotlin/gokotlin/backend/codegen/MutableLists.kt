@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrEnumConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
@@ -169,7 +170,13 @@ class MutableLists(files: List<IrFile>) {
 
         override fun visitWhileLoop(loop: IrWhileLoop) {
             val c = loop.condition
-            if (c is IrGetValue && (loop.origin == GoktOrigins.RANGE_VALUE || loop.origin == GoktOrigins.RANGE_KEY || loop.origin == GoktOrigins.RANGE_PAIR)) borrowed += c
+            val range = loop.origin == GoktOrigins.RANGE_VALUE || loop.origin == GoktOrigins.RANGE_KEY || loop.origin == GoktOrigins.RANGE_PAIR
+            if (c is IrGetValue && range) borrowed += c
+            // P-259: the variables of a range loop (`for (b in out)` over a `List<MutableList<T>>`, the values of a `Map<K, MutableList<T>>`) are the boxes (`*[]T`) that
+            // the collection holds, never a fresh list: an `add` through them changes the element
+            if (range) (loop.body as? IrContainerExpression)?.statements?.take(if (loop.origin == GoktOrigins.RANGE_PAIR) 2 else 1)?.forEach { v ->
+                if (v is IrVariable && TypeMapper.isMutableList(v.type)) shared += v.symbol
+            }
             super.visitWhileLoop(loop)
         }
 

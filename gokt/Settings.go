@@ -25,104 +25,106 @@ type Settings struct {
 	JavaHome *string
 	// GOKT_JVM_HOME: an installed JVM distribution (`cli/build/install/gokt`, `./gradlew :cli:installDist`); its `lib/` is the classpath. Development and the release dry run.
 	JvmHome *string
+	// P-252c: the compiler of the JVM front end that started this `gokt` (`gokt-jvm`, the Gradle plugin, the tests): compile requests go there ([CompileServer]).
+	CompileServer *CompileServer
 }
 
 //line src/main/kotlin/Settings.kt:7:15
-func NewSettings(home string, noDownload bool, mavenUrl *string, jdkUrl *string, javaHome *string, jvmHome *string) *Settings {
+func NewSettings(home string, noDownload bool, mavenUrl *string, jdkUrl *string, javaHome *string, jvmHome *string, compileServer *CompileServer) *Settings {
 //line src/main/kotlin/Settings.kt:7:15
-	return &Settings{Home: home, NoDownload: noDownload, MavenUrl: mavenUrl, JdkUrl: jdkUrl, JavaHome: javaHome, JvmHome: jvmHome}
+	return &Settings{Home: home, NoDownload: noDownload, MavenUrl: mavenUrl, JdkUrl: jdkUrl, JavaHome: javaHome, JvmHome: jvmHome, CompileServer: compileServer}
 }
 
-//line src/main/kotlin/Settings.kt:22:9
+//line src/main/kotlin/Settings.kt:24:9
 func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 	configured := os.Getenv("GOKT_HOME")
 	var home string
-//line src/main/kotlin/Settings.kt:24:28
+//line src/main/kotlin/Settings.kt:26:28
 	if len(configured) != 0 {
-//line src/main/kotlin/Settings.kt:24:53
+//line src/main/kotlin/Settings.kt:26:53
 		home = configured
 	} else {
-//line src/main/kotlin/Settings.kt:24:69
+//line src/main/kotlin/Settings.kt:26:69
 		home = filepath.Join(HomeDir(), ".gokt")
 	}
-//line src/main/kotlin/Settings.kt:27:17
+//line src/main/kotlin/Settings.kt:29:17
 	_t1 := noDownloadFlag || os.Getenv("GOKT_NO_DOWNLOAD") == "1"
 	_t2 := os.Getenv("GOKT_MAVEN_URL")
-//line src/main/kotlin/Settings.kt:28:42
+//line src/main/kotlin/Settings.kt:30:42
 	var _t3 *string
-//line src/main/kotlin/Settings.kt:28:42
+//line src/main/kotlin/Settings.kt:30:42
 	if len(_t2) != 0 {
-//line src/main/kotlin/Settings.kt:28:42
+//line src/main/kotlin/Settings.kt:30:42
 		_t3 = rt.Ptr(_t2)
 	}
-//line src/main/kotlin/Settings.kt:29:40
+//line src/main/kotlin/Settings.kt:31:40
 	_t4 := os.Getenv("GOKT_JDK_URL")
-//line src/main/kotlin/Settings.kt:29:40
+//line src/main/kotlin/Settings.kt:31:40
 	var _t5 *string
-//line src/main/kotlin/Settings.kt:29:40
+//line src/main/kotlin/Settings.kt:31:40
 	if len(_t4) != 0 {
-//line src/main/kotlin/Settings.kt:29:40
+//line src/main/kotlin/Settings.kt:31:40
 		_t5 = rt.Ptr(_t4)
 	}
-//line src/main/kotlin/Settings.kt:30:42
+//line src/main/kotlin/Settings.kt:32:42
 	_t6 := os.Getenv("GOKT_JAVA_HOME")
-//line src/main/kotlin/Settings.kt:30:42
+//line src/main/kotlin/Settings.kt:32:42
 	var _t7 *string
-//line src/main/kotlin/Settings.kt:30:42
+//line src/main/kotlin/Settings.kt:32:42
 	if len(_t6) != 0 {
-//line src/main/kotlin/Settings.kt:30:42
+//line src/main/kotlin/Settings.kt:32:42
 		_t7 = rt.Ptr(_t6)
 	}
-//line src/main/kotlin/Settings.kt:31:41
+//line src/main/kotlin/Settings.kt:33:41
 	_t8 := os.Getenv("GOKT_JVM_HOME")
-//line src/main/kotlin/Settings.kt:31:41
+//line src/main/kotlin/Settings.kt:33:41
 	var _t9 *string
-//line src/main/kotlin/Settings.kt:31:41
+//line src/main/kotlin/Settings.kt:33:41
 	if len(_t8) != 0 {
-//line src/main/kotlin/Settings.kt:31:41
+//line src/main/kotlin/Settings.kt:33:41
 		_t9 = rt.Ptr(_t8)
 	}
-//line src/main/kotlin/Settings.kt:25:13
-	return NewSettings(home, _t1, _t3, _t5, _t7, _t9)
+//line src/main/kotlin/Settings.kt:27:13
+	return NewSettings(home, _t1, _t3, _t5, _t7, _t9, CompileServerFromEnvironment())
 }
 
 // The `os` and `arch` words of the Adoptium API for this machine.
 //
-//line src/main/kotlin/Settings.kt:38:1
+//line src/main/kotlin/Settings.kt:41:1
 func AdoptiumOs() string {
-//line src/main/kotlin/Settings.kt:38:34
+//line src/main/kotlin/Settings.kt:41:34
 	_t1 := "linux"
-//line src/main/kotlin/Settings.kt:38:28
+//line src/main/kotlin/Settings.kt:41:28
 	switch _t1 {
 	case "linux":
-//line src/main/kotlin/Settings.kt:39:16
+//line src/main/kotlin/Settings.kt:42:16
 		return "linux"
 	case "darwin":
-//line src/main/kotlin/Settings.kt:40:17
+//line src/main/kotlin/Settings.kt:43:17
 		return "mac"
 	case "windows":
-//line src/main/kotlin/Settings.kt:41:18
+//line src/main/kotlin/Settings.kt:44:18
 		return "windows"
 	default:
-//line src/main/kotlin/Settings.kt:42:13
+//line src/main/kotlin/Settings.kt:45:13
 		panic(NewGoktException("no Temurin JDK is published for linux: set JAVA_HOME to a JDK 25", 1))
 	}
 }
 
-//line src/main/kotlin/Settings.kt:45:1
+//line src/main/kotlin/Settings.kt:48:1
 func AdoptiumArch() string {
-//line src/main/kotlin/Settings.kt:45:36
+//line src/main/kotlin/Settings.kt:48:36
 	_t1 := "amd64"
-//line src/main/kotlin/Settings.kt:45:30
+//line src/main/kotlin/Settings.kt:48:30
 	switch _t1 {
 	case "amd64":
-//line src/main/kotlin/Settings.kt:46:16
+//line src/main/kotlin/Settings.kt:49:16
 		return "x64"
 	case "arm64":
-//line src/main/kotlin/Settings.kt:47:16
+//line src/main/kotlin/Settings.kt:50:16
 		return "aarch64"
 	default:
-//line src/main/kotlin/Settings.kt:48:13
+//line src/main/kotlin/Settings.kt:51:13
 		panic(NewGoktException("no Temurin JDK is published for amd64: set JAVA_HOME to a JDK 25", 1))
 	}
 }

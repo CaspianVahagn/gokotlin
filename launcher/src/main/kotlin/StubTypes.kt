@@ -151,11 +151,8 @@ class PackageIndex(packages: List<BindPackage>) {
         for (p in packages) for (t in p.types) for (impl in t.implementedBy) satisfied.getOrPut(impl) { ArrayList() }.add(p.path + "." + t.name)
     }
 
-    fun interfacesSatisfiedBy(qualified: String): List<String> {
-        // not `satisfied[qualified]?.distinct()`: a safe call on a `MutableList?` is not compiled yet (P-258)
-        val found = satisfied[qualified] ?: return emptyList()
-        return found.distinct().sortedWith { a, b -> a.compareTo(b) }
-    }
+    fun interfacesSatisfiedBy(qualified: String): List<String> =
+        satisfied[qualified]?.distinct()?.sortedWith { a, b -> a.compareTo(b) } ?: emptyList()
 
     fun pkg(path: String): BindPackage? = byPath[path]
 

@@ -461,13 +461,14 @@ class GokotlinPluginTest {
     private fun workerRuns(r: BuildResult): List<Pair<Long, Int>> = workerLine.findAll(r.output).map { it.groupValues[1].toLong() to it.groupValues[2].toInt() }.toList()
 
     @Test
-    fun `goktBuild and goktStubs run in one warm compiler process that later builds reuse, and gen is the same as without it (P-49)`(@TempDir dir: Path) {
+    fun `goktBuild compiles in one warm compiler process that later builds reuse, goktStubs compiles nothing, and gen is the same as without it (P-49, P-252c)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)
         val first = runner(project, "goktBuild", "goktStubs", "--info").build()
         val a = workerRuns(first)
-        assertEquals(2, a.size, "goktStubs and goktBuild: ${first.output}")
-        assertEquals(1, a.map { it.first }.distinct().size, "one worker process")
+        // P-252c: the native gokt writes the stubs itself (gokt bind); only goktBuild hands a compile request to the warm process
+        assertEquals(1, a.size, "goktBuild: ${first.output}")
+        assertTrue(project.resolve("build/gokt/bindings/go/strings.kt").isFile)
         val generated = genFiles(project)
         assertTrue(generated.isNotEmpty())
 
@@ -673,7 +674,7 @@ class GokotlinPluginTest {
         test.appendText("\n@Test\nfun fails() {\n    assertEquals(1, 2, \"in the test\")\n}\n")
         val failed = runner(project, "goktTest").buildAndFail()
         assertTrue(failed.output.contains("MainTest.kt:12: in the test. expected:<1> but was:<2>"), failed.output)
-        assertTrue(failed.output.contains("go test failed with exit code 1"), failed.output)
+        assertTrue(failed.output.contains("gokt test failed with exit code 1"), failed.output) // P-252c: the native gokt test runs go test
         test.appendText("\nval brokenProbe: Int = \"x\"\n")
         val errors = probe(project)
         assertTrue(errors.size == 1 && errors.single().contains("MainTest.kt:") && errors.single().contains("type mismatch"), errors.toString())

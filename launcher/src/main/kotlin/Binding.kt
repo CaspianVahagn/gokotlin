@@ -177,14 +177,21 @@ fun plainImportPath(path: String): Boolean {
 
 /** The stub generator, part of the key of a stub set (a rebuilt `gokt` does not read the stubs of another one): the version and the digest of this executable. */
 fun stubGeneratorIdentity(): String {
+    val known = generatorIdentity
+    if (known != null) return known
     val path = go.os.executableResult().getOrNull()
     val digest = if (path == null) "unknown" else try {
         sha256Hex(readFile(path))
     } catch (e: GoError) {
         "unknown"
     }
-    return "$GOKT_VERSION $digest"
+    val id = "$GOKT_VERSION $digest"
+    generatorIdentity = id
+    return id
 }
+
+/** The [stubGeneratorIdentity] of this process, computed once (the executable does not change while it runs). */
+private var generatorIdentity: String? = null
 
 /**
  * The binder of one build (`GoBindings` of a project): [root] is the Go module (its `go.mod` decides the keys, its required modules are bound too), [work] its `build/gokt`,
@@ -219,7 +226,6 @@ class GoBinder(
     private val noClosure = mutableSetOf<String>()
     private var closuresOf: String? = null
     private val replacedDigests = HashMap<String, String>()
-    private var generatorId: String? = null
 
     /** A variable of the environment the binder sees: [bindEnv] (later entries win), else this process's. */
     fun envValue(key: String): String {
@@ -383,19 +389,19 @@ class GoBinder(
     fun probe(dir: String, candidates: List<String>): Map<String, Boolean> {
         val out = HashMap<String, Boolean>()
         val plain = candidates.distinct().filter { plainImportPath(it) }
-        // a list of lists by start index, not a `List<MutableList<String>>`: the element of such a list is not read as a list yet (P-259)
-        val batches = ArrayList<List<String>>()
-        var start = 0
+        val batches = ArrayList<MutableList<String>>()
+        var current: MutableList<String> = ArrayList()
         var size = 0
-        for (k in plain.indices) {
-            if (k > start && size + plain[k].length + 1 > PROBE_ARGS) {
-                batches.add(plain.subList(start, k).toList())
-                start = k
+        for (path in plain) {
+            if (current.isNotEmpty() && size + path.length + 1 > PROBE_ARGS) {
+                batches.add(current)
+                current = ArrayList()
                 size = 0
             }
-            size += plain[k].length + 1
+            current.add(path)
+            size += path.length + 1
         }
-        if (start < plain.size) batches.add(plain.subList(start, plain.size).toList())
+        if (current.isNotEmpty()) batches.add(current)
         for (batch in batches) {
             val r = go(dir, listOf("list", "-e") + tagFlag() + listOf("-f", "{{.ImportPath}}\t{{if .Error}}error{{else if .DepsErrors}}deps{{else}}ok{{end}}") + batch)
             if (r.exit != 0) continue
@@ -556,8 +562,7 @@ class GoBinder(
     private fun stubSet(json: List<String>): StubSet {
         val sorted = json.sortedBy { base(it) }
         val keyText = StringBuilder()
-        val generator = generatorId ?: stubGeneratorIdentity()
-        generatorId = generator
+        val generator = stubGeneratorIdentity()
         keyText.append("stubs=$STUB_SET_FORMAT\ngenerator=$generator\nnonNull=${nonNull.joinToString(",")}\n")
         for (f in sorted) keyText.append("json=").append(relSlashPath(cacheRoot, f)).append('\n')
         val key = sha256Text(keyText.toString())

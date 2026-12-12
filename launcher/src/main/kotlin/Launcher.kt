@@ -2,6 +2,7 @@ import gokotlin.tui.Role
 import gokotlin.tui.Tui
 import gokotlin.tui.UiKind
 import go.fmt.fprint
+import go.os.chdir
 import go.os.getwd
 import go.os.stderr
 import go.path.filepath.join
@@ -147,10 +148,10 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             note("./gradlew goktSync")
             return runInherited(gradlew(root), listOf("goktSync"), gradleEnvironment(javaHome(root)), root)
         }
-        val version = versionFor(cwd())
-        val bound = delegate(s, version, listOf("bind"), tui)
+        // P-252c: bind and build as the commands of this gokt (natively, or the command line of a toolchain that predates compile requests)
+        val bound = execute(listOf("bind"))
         if (bound != 0) return bound
-        return delegate(s, version, listOf("build"), tui)
+        return execute(listOf("build"))
     }
 
     /** `gokt sync` at the root of the workspace [ws] (P-172): `./gradlew goktSync` of all projects, else `bind` and `build` of the compiler in each project, in the order of their paths. */
@@ -161,13 +162,18 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             note("./gradlew goktSync (${projects.joinToString(", ")})")
             return runInherited(gradlew(ws), listOf("goktSync"), gradleEnvironment(javaHome(ws)), ws)
         }
-        val version = versionFor(ws)
-        for (p in projects) {
-            note("$p: gokt bind, gokt build")
-            val bound = delegate(s, version, listOf("bind"), tui, join(ws, p))
-            if (bound != 0) return bound
-            val built = delegate(s, version, listOf("build"), tui, join(ws, p))
-            if (built != 0) return built
+        val back = cwd()
+        try {
+            for (p in projects) {
+                note("$p: gokt bind, gokt build")
+                chdir(join(ws, p))
+                val bound = execute(listOf("bind"))
+                if (bound != 0) return bound
+                val built = execute(listOf("build"))
+                if (built != 0) return built
+            }
+        } finally {
+            chdir(back)
         }
         return 0
     }
@@ -268,7 +274,22 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             val flags = parseFlags(command, rest) ?: return 2
             return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
         }
+        // P-252c: a JVM front end (gokt-jvm, the Gradle plugin, the tests) started this gokt and compiles the requests itself, with its own toolchain
+        val server = s.compileServer
+        if (server != null && (command.name in REQUEST_COMMANDS || command.name == "bind")) {
+            val format = toolchainRequestFormat(server.classpath)
+            if (format != REQUEST_FORMAT) throw GoktException(frontEndFormatMismatch(server.version, format), 2)
+            if (command.name == "bind") return nativeBind(s, server.version, server.classpath, command, rest)
+            return requestCommand(s, server.version, server.classpath, command, rest, tui)
+        }
         if (tui.ui.kind != UiKind.PLAIN && !tui.ui.yes && (command.name == "build" || command.name == "run" || command.name == "test" || command.name == "debug")) readinessNote()
+        if (command.name == "bind") {
+            // P-252c: the stubs are written here when the toolchain reads compile requests and is of this gokt's version; another toolchain binds itself (its command line)
+            val version = versionFor(cwd())
+            val classpath = cachedClasspath(s, version) ?: ensureCompiler(s, version)
+            if (version == GOKT_VERSION && toolchainRequestFormat(classpath) == REQUEST_FORMAT) return nativeBind(s, version, classpath, command, rest)
+            return delegate(s, version, argv, tui)
+        }
         if (command.name in REQUEST_COMMANDS) {
             val version = versionFor(cwd())
             // P-252a: a toolchain that reads compile requests gets one: the project is resolved here, the JVM only compiles (NativeBuild.kt). The jars are fetched first when
@@ -291,6 +312,28 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         return delegate(s, versionFor(cwd()), argv, tui)
     }
 }
+
+/** `gokt bind` here (P-252c): the options of the table, a usage problem as for the other commands ([bindCommand]). */
+fun nativeBind(s: Settings, version: String, classpath: String, c: Command, args: List<String>): Int {
+    try {
+        val p = parseCommandLine(c, args)
+        val cwd = try {
+            physicalCwd()
+        } catch (e: NoNativeDecision) {
+            throw GoktException(e.message ?: "the working directory cannot be resolved")
+        }
+        return bindCommand(s, version, classpath, p, cwd)
+    } catch (e: UsageProblem) {
+        note(e.message ?: "usage")
+        eprintln("usage: gokt ${c.name} ${c.synopsis}  (gokt ${c.name} --help)")
+        return 2
+    }
+}
+
+/** The line for a front end whose toolchain reads request format [format] (null: none) instead of this gokt's. */
+fun frontEndFormatMismatch(version: String, format: Int?): String =
+    "the compiler of the front end (gokotlin $version) reads compile requests of format ${format ?: "none"}, this gokt ($GOKT_VERSION) writes format $REQUEST_FORMAT: " +
+        "run the native gokt of version $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
 
 /** The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check). */
 val REQUEST_COMMANDS = setOf("build", "run", "test", "debug", "export", "api-dump", "api-check")

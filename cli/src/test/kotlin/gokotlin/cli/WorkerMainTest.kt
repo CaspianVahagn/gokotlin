@@ -84,7 +84,7 @@ class WorkerMainTest {
             val second = w.request(listOf("build"), b, base)
             assertEquals(0, second.result.exitCode, second.err)
             assertTrue(Files.isRegularFile(b.resolve("gen/cmd/hello/Main.go")))
-            assertTrue(!Files.exists(b.resolve("build/gokt/bindings/go/crypto")), "nothing of a's settings in b")
+            assertTrue(!Files.exists(b.resolve("build/gokt/bindings/go/crypto")), "nothing of a's settings in b: " + Files.walk(b.resolve("build/gokt/bindings")).use { w -> w.toList().joinToString(" ") } + "\n" + second.err)
 
             // the environment of the request decides: GOKT_BIND_TRANSITIVE=0 in this one only
             Files.delete(a.resolve("build/gokt/last-build"))

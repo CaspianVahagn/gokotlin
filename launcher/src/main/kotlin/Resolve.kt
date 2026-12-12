@@ -94,7 +94,7 @@ private fun loadYaml(dir: String, prefix: String): GoktYaml {
 }
 
 /** The `.kt` files below [dir], sorted; an unreadable directory is a problem of the project. */
-private fun kotlinFiles(dir: String): List<String> {
+fun kotlinFiles(dir: String): List<String> {
     try {
         return kotlinFilesBelow(dir)
     } catch (e: NoNativeDecision) {

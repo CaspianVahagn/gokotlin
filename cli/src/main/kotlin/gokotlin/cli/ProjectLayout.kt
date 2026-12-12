@@ -1,6 +1,5 @@
 package gokotlin.cli
 
-import gokotlin.driver.ConfigException
 import gokotlin.driver.PackageTarget
 import gokotlin.driver.ProjectConfig
 import gokotlin.driver.SourceFactsCache
@@ -11,15 +10,16 @@ import java.nio.file.Path
 class ProjectException(message: String) : RuntimeException(message)
 
 /**
- * The convention of spec 07#gokt-build--gokt-run-s8-01-lite: a Go module (`go.mod`, found from the working directory upwards) with the Kotlin
- * sources in `src/main/kotlin` (`source` of `gokt.yaml`, [ProjectConfig]); the generated Go goes to `gen/`.
+ * The convention of spec 07#gokt-build--gokt-run-s8-01-lite: a Go module with the Kotlin sources in `src/main/kotlin` (`source` of `gokt.yaml`); the generated Go goes to `gen/`.
+ * P-252c: the native `gokt` finds the project, reads `gokt.yaml` and lists the files (`launcher/src/main/kotlin/Resolve.kt`); a compile request brings them ([CompileRequest]) and
+ * this class holds what needs their parse ([of]).
  *
  * Packages (S8-02): every Kotlin package is a Go package, `a.b` in `gen/a/b` (import path `<module>/gen/a/b`, package name `b`). A project has at most one
  * program: the Kotlin package of the one file that declares `fun main` is `package main` in `gen/cmd/<name>` (`<name>` is `program` of `gokt.yaml` when it is set (P-149), else the last
  * segment of the Kotlin package, or of the module path for the default package). Other packages must not use it (Go cannot import `main`), and packages must not depend on each other in a cycle
  * (Go forbids import cycles): both are diagnostics of the driver. Two files with `fun main` are an error, also in different packages. A file without a `package` declaration is only allowed in the program's package.
  *
- * Dependencies (P-145, ADR-0045): the gokotlin libraries of `dependencies:` in `gokt.yaml` ([Dependencies]) are more Kotlin sources of the same program. Their files come last in [sources],
+ * Dependencies (P-145, ADR-0045): the gokotlin libraries of `dependencies:` in `gokt.yaml` ([Library]) are more Kotlin sources of the same program. Their files come last in [sources],
  * [librarySources] tells which they are, their Kotlin packages are generated like the project's own (`genki.dsl` in `gen/genki/dsl`).
  */
 class ProjectLayout private constructor(
@@ -37,12 +37,12 @@ class ProjectLayout private constructor(
     val mainFile: Path?,
     /** The Kotlin package of every source, sorted and distinct. */
     val kotlinPackages: List<String> = emptyList(),
-    /** `gokt.yaml` of the project (defaults when there is none). */
+    /** The settings of `gokt.yaml` that the compile reads, as the request gives them ([CompileRequest.config]). */
     val config: ProjectConfig = ProjectConfig(),
     /** The gokotlin libraries of the project (P-145): `path:` ones in the order of `gokt.yaml`, then the module ones by path. Their files are in [sources]. */
     val libraries: List<Library> = emptyList(),
-    /** P-252a: the [uncompiledTestFiles] as a compile request lists them (the native `gokt` walked the test directory); null: walked here (the argv path). */
-    private val uncompiledTests: List<Path>? = null,
+    /** P-252a: the Kotlin files of the test directory that this compile leaves out, as the compile request lists them (the native `gokt` walked the test directory). */
+    private val uncompiledTests: List<Path> = emptyList(),
 ) {
     /** The files of [sources] that belong to a library, not to the project. */
     val librarySources: Set<Path> = libraries.flatMap { it.sources }.toSet()
@@ -53,23 +53,17 @@ class ProjectLayout private constructor(
     /** The resources directory of each library by name (P-175): where the `@GoEmbed` patterns of its sources are resolved. */
     val libraryResources: Map<String, Path> = libraries.associate { it.name to it.resourcesDir }
 
-    /** `bind.nonNull` of the project and of its libraries (P-160, ADR-0048): one set of stubs serves all of their sources, so the lists add up. Sorted, distinct. */
-    val bindNonNull: List<String> get() = (config.bindNonNull + libraries.flatMap { it.bindNonNull }).distinct().sorted()
+    /** `bind.nonNull` of the project and of its libraries (P-160, ADR-0048), merged by the native `gokt` into the request. Sorted, distinct. */
+    val bindNonNull: List<String> get() = config.bindNonNull.distinct().sorted()
 
     /** The files of the project itself: [sources] without the libraries'. */
     val appSources: List<Path> get() = if (librarySources.isEmpty()) sources else sources.filter { it !in librarySources }
 
     /**
-     * P-173: the Kotlin files of the test directory (`test` of `gokt.yaml`) that are not in [sources], whether or not the layout was loaded with tests: their `import go.*` lines are bound
-     * for the IDE, which analyses the tests with the sources (P-45). Empty when the layout compiles the tests (they are in [sources]) or there is no test directory. Sorted.
+     * P-173: the Kotlin files of the test directory (`test` of `gokt.yaml`) that are not in [sources]: their `import go.*` lines are bound for the IDE, which analyses the tests
+     * with the sources (P-45). Empty when the compile includes the tests or there is no test directory. Sorted; listed by the compile request.
      */
-    val uncompiledTestFiles: List<Path> get() {
-        uncompiledTests?.let { return it }
-        val dir = root.resolve(config.testSource)
-        if (testSources.isNotEmpty() || !Files.isDirectory(dir)) return emptyList()
-        val compiled = sources.toSet()
-        return Files.walk(dir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) && it !in compiled }.sorted().toList() }
-    }
+    val uncompiledTestFiles: List<Path> get() = uncompiledTests
 
     val isProgram: Boolean get() = mainFile != null
     val outDir: Path get() = root.resolve(genDir)
@@ -103,61 +97,13 @@ class ProjectLayout private constructor(
 
 
         /**
-         * The directory with a `go.mod`, [start] or its nearest parent. The search stops at the first directory with a `gokt.yaml` (P-178, GK-040): that directory is the project,
-         * and without a `go.mod` it is an error ([noGoMod]), never the project of a parent directory. The native `gokt` searches the same way (`launcher/src/main/kotlin/Project.kt`).
-         */
-        fun findRoot(start: Path): Path {
-            var dir: Path? = start.toAbsolutePath().normalize()
-            while (dir != null) {
-                if (Files.isRegularFile(dir.resolve("go.mod"))) return dir
-                if (Files.isRegularFile(dir.resolve(ProjectConfig.FILE))) throw ProjectException(noGoMod(dir))
-                dir = dir.parent
-            }
-            throw ProjectException("no go.mod found in $start or any parent directory: run gokt inside a Go module (go mod init <module>)")
-        }
-
-        /** The message of a directory [dir] with a `gokt.yaml` and no `go.mod` (P-178); the native `gokt` prints the same (`noGoModMessage`). */
-        fun noGoMod(dir: Path): String {
-            val name = dir.fileName?.toString()?.let { "$it/" } ?: dir.toString()
-            return "${name}gokt.yaml found but no go.mod in $name: a gokotlin project is a Go module, run go mod init <module> in $dir (gokt init or gokt add app|lib writes a new project)"
-        }
-
-        /**
-         * `gokt: project <root>` on [err] when [root] is not [cwd] or under `GOKT_VERBOSE=1` / `--verbose` (P-178): which project a command works on, when it is not the working directory.
-         */
-        fun announceRoot(root: Path, cwd: Path, env: Map<String, String>, err: java.io.PrintStream) {
-            if (root != cwd.toAbsolutePath().normalize() || gokotlin.driver.verboseEnabled(env)) err.println("gokt: project $root")
-        }
-
-        /**
-         * The project that contains [start]. With [tests] the Kotlin tests (`src/test/kotlin`, `test` of `gokt.yaml`; the directory may be absent) are compiled too: they are part of
-         * [ProjectLayout.sources] and listed in [ProjectLayout.testSources]; they are never the program (a `fun main` in a test is not one) and their packages are those of the code they test.
-         * The dependencies of `gokt.yaml` are resolved here (`module:` ones are fetched with `go mod download` under [env], or with [fetcher]) and their sources are part of the layout (P-145).
-         */
-        fun load(start: Path, tests: Boolean = false, env: Map<String, String> = System.getenv(), fetcher: ModuleFetcher? = null): ProjectLayout {
-            val root = findRoot(start)
-            val module = Files.readAllLines(root.resolve("go.mod")).map { it.trim() }.firstOrNull { it.startsWith("module ") }
-                ?.removePrefix("module ")?.trim()?.trim('"') ?: throw ProjectException("${root.resolve("go.mod")} has no module line")
-            val config = try { ProjectConfig.load(root) } catch (e: ConfigException) { throw ProjectException(e.message!!) }
-            val srcDir = root.resolve(config.source)
-            if (!Files.isDirectory(srcDir)) throw ProjectException("no Kotlin sources: $srcDir does not exist" + if (config.source != ProjectConfig.DEFAULT_SOURCE) " (source in gokt.yaml)" else "")
-            fun kotlinFiles(dir: Path) = Files.walk(dir).use { s -> s.filter { it.toString().endsWith(".kt") && Files.isRegularFile(it) }.sorted().toList() }
-            val mainSources = kotlinFiles(srcDir)
-            if (mainSources.isEmpty()) throw ProjectException("no .kt files below $srcDir")
-            val testDir = root.resolve(config.testSource)
-            val testSources = if (tests && Files.isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
-            val libraries = Dependencies.resolve(root, config, fetcher ?: GoModDownload(root, env))
-            return of(root, module, config, mainSources, testSources, libraries, null)
-        }
-
-        /**
          * The layout of resolved inputs (P-252a): the project at [root] with the Go module [module], its settings [config], its own [mainSources] and [testSources] (sorted) and
          * its [libraries]. What needs the parse of the files is decided here, from [SourceFactsCache]: the program, the Go package of every Kotlin package and the layout checks
-         * (several `fun main`, the dependency boundary, a file in the default package, two packages in one directory). [load] resolves the inputs from the tree; a compile
-         * request ([CompileRequest]) brings them resolved by the native `gokt`, with [uncompiledTests] (null: the test directory of [config] is walked when they are asked for).
+         * (several `fun main`, the dependency boundary, a file in the default package, two packages in one directory). The inputs come resolved by the native `gokt` in a
+         * compile request ([CompileRequest]), with [uncompiledTests] (the files of the test directory that this compile leaves out).
          */
         fun of(
-            root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>, uncompiledTests: List<Path>?,
+            root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>, uncompiledTests: List<Path>,
         ): ProjectLayout {
             val librarySources = libraries.flatMap { it.sources }
             val sources = mainSources + testSources + librarySources
@@ -195,8 +141,23 @@ class ProjectLayout private constructor(
             return layout
         }
 
-        /** What the cached source facts of a project are valid for ([SourceFactsCache]): this toolchain, as the build digest names it; the class path does not change while the JVM runs. */
-        private val toolchainKey: String by lazy { BuildDigest.toolchainFingerprint() }
+        /** What the cached source facts of a project are valid for ([SourceFactsCache]): this toolchain; the class path does not change while the JVM runs. */
+        private val toolchainKey: String by lazy { toolchainFingerprint(System.getProperty("java.class.path").orEmpty()) }
+
+        /**
+         * The version of gokt and Kotlin and name, size and modification time of every jar (every file below a class directory) of [classPath]: a rebuilt compiler or stdlib
+         * changes what the parse gives while the version number stays. Names, not paths: the same toolchain in another place has the same fingerprint.
+         */
+        internal fun toolchainFingerprint(classPath: String): String {
+            val entries = classPath.split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }.flatMap { p ->
+                when {
+                    Files.isRegularFile(p) -> listOf("${p.fileName} ${Files.size(p)} ${Files.getLastModifiedTime(p).toMillis()}")
+                    Files.isDirectory(p) -> Files.walk(p).use { s -> s.filter { Files.isRegularFile(it) }.map { "${p.fileName}/${p.relativize(it)} ${Files.size(it)} ${Files.getLastModifiedTime(it).toMillis()}" }.toList() }
+                    else -> emptyList()
+                }
+            }.sorted()
+            return "${BuildInfo.version} ${BuildInfo.kotlin}\n" + entries.joinToString("\n")
+        }
 
         private fun goIdent(s: String): String = s.map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("").let { if (it.firstOrNull()?.isDigit() == true) "_$it" else it }.ifEmpty { "app" }
     }

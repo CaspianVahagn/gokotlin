@@ -302,6 +302,19 @@ project(":tests:runner") {
     }
     tasks.named("check") { dependsOn(goldenTest) }
 
+    // P-252c: `gokt build` / `gokt run` of the runner run the native gokt of this checkout, which compiles its requests in the runner's JVM; the toolchain it fingerprints
+    // and reads the request format from is the distribution of installDist (built from the same sources)
+    fun JavaExec.nativeGokt() {
+        val native = rootProject.tasks.named<Exec>("nativeGokt")
+        dependsOn(native, ":cli:installDist")
+        environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
+        environment("GOKT_AOT", "off")
+        val lib = project(":cli").layout.buildDirectory.dir("install/gokt/lib")
+        jvmArgumentProviders.add(CommandLineArgumentProvider {
+            listOf("-Dgokt.toolchain=" + (lib.get().asFile.listFiles { f -> f.name.endsWith(".jar") } ?: emptyArray()).sortedBy { it.name }.joinToString(File.pathSeparator) { it.absolutePath })
+        })
+    }
+
     // e2eTest (S5-10): `./gradlew e2eTest [-Pcase=<project>]`; every tests/e2e/<name>/ is built with gokt and tested; offline (GOPROXY=off)
     tasks.register<JavaExec>("e2eTest") {
         group = "verification"
@@ -311,6 +324,7 @@ project(":tests:runner") {
         mainClass.set("gokotlin.tests.E2eRunnerKt")
         workingDir = rootProject.projectDir
         environment("GOPROXY", "off")
+        nativeGokt()
         val case = providers.gradleProperty("case").orNull
         args = listOf("--e2e", "tests/e2e", "--bind", "bind") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
         inputs.dir(rootProject.file("tests/e2e"))
@@ -329,6 +343,7 @@ project(":tests:runner") {
         mainClass.set("gokotlin.tests.E2eRunnerKt")
         workingDir = rootProject.projectDir
         environment("GOPROXY", "off")
+        nativeGokt()
         val case = providers.gradleProperty("case").orNull
         args = listOf("--e2e", "tests/interop", "--bind", "bind", "--export-check", "--determinism") + (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList())
         inputs.dir(rootProject.file("tests/interop"))

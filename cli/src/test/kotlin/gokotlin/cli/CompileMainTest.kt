@@ -81,7 +81,7 @@ class CompileMainTest {
         val viaBuild = project(tmp.resolve("build"))
         write(viaBuild.resolve("gokt.yaml"), "program: tool\n")
         val log = Captured()
-        assertEquals(0, Gokt.build(viaBuild, log.stream, env = env, noCache = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(viaBuild, log.stream, env = env, noCache = true).exitCode, log.toString())
 
         val viaRequest = project(tmp.resolve("request"))
         // the JVM must not read gokt.yaml: a broken one changes nothing, the request's program wins
@@ -99,7 +99,7 @@ class CompileMainTest {
             response,
         )
         // the tests: _test.go next to the code they test, as gokt build --tests writes them
-        assertEquals(0, Gokt.build(viaBuild, log.stream, env = env, noCache = true, tests = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(viaBuild, log.stream, env = env, noCache = true, tests = true).exitCode, log.toString())
         assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = true), err.stream, env), err.toString())
         assertTrue(Files.isRegularFile(viaRequest.resolve("gen/app/util/UtilTest_test.go")) || tree(viaRequest.resolve("gen")).keys.any { it.endsWith("_test.go") })
         assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/ with the tests")
@@ -142,7 +142,7 @@ class CompileMainTest {
         // P-253: the native gokt bound the packages and wrote the stubs; here they come from a build on the command line
         val viaBuild = project(tmp.resolve("build"))
         val log = Captured()
-        assertEquals(0, Gokt.build(viaBuild, log.stream, env = env, noCache = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(viaBuild, log.stream, env = env, noCache = true).exitCode, log.toString())
         val stubs = Files.walk(viaBuild.resolve("build/gokt/bindings")).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() }
         assertTrue(stubs.isNotEmpty(), "the build bound go.strings")
 

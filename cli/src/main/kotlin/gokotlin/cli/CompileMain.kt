@@ -93,7 +93,7 @@ class CompileRequest(
             }
             val libraries = (o["libraries"] as? List<*> ?: fail("'libraries' is not a list")).map { l ->
                 val m = l as? Map<*, *> ?: fail("a library is not an object")
-                Library(str(m, "name"), str(m, "module"), strOrNull(m, "version"), path(m, "dir"), path(m, "sourceDir"), paths(m, "sources"), emptyList(), emptyList(), path(m, "resources"))
+                Library(str(m, "name"), str(m, "module"), strOrNull(m, "version"), path(m, "dir"), path(m, "sourceDir"), paths(m, "sources"), path(m, "resources"))
             }
             val bind = obj(o, "bind")
             val linePaths = when (val v = str(o, "linePaths")) {
@@ -144,18 +144,18 @@ object CompileMain {
             err.println("gokt: ${e.message}")
             return respond(request, 1, null, err)
         }
-        // P-253: the native gokt bound the Go packages and names the stubs; the bindings are made here only for a request without them.
-        // An export request (P-252b) binds here: the launcher sends no stubs for it, and Export.compile needs the bindings
-        val bindings = if (request.stubs != null && request.exportStage == null) null else try {
+        // P-253: the native gokt bound the Go packages and names the stubs (P-252c: for an export too); the bindings are made here only for a request without them
+        // (a gokt of another version, whose stubs would not fit this compiler)
+        val bindings = if (request.stubs != null) null else try {
             Gokt.bindingsOf(layout, err, null, request.transitive, env, request.tags, request.cache)
         } catch (e: ProjectException) {
             err.println("gokt: ${e.message}")
             return respond(request, 1, layout, err)
         }
         val stage = request.exportStage
-        val code = if (stage == null) Gokt.compile(layout, bindings, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, writeSourceRoots = false, givenStubs = request.stubs)
+        val code = if (stage == null) Gokt.compile(layout, bindings, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, givenStubs = request.stubs)
         // P-252b: `gokt export`; the launcher packages the staged tree (go.mod, api.txt, README, --check) itself
-        else Export.compile(layout, checkNotNull(bindings), stage, request.resources, request.linePaths, err, env, goModReady = true, writeSourceRoots = false)
+        else Export.compile(layout, bindings, request.stubs, stage, request.resources, request.linePaths, err, env)
         return respond(request, code, if (code == 0) layout else null, err)
     }
 

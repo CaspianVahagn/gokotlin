@@ -205,7 +205,11 @@ fun exportCommand(s: Settings, version: String, classpath: String, p: ParsedComm
     // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
     if (!prepareGoMod(project)) return 1
     writeSourceRoots(project)
-    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, true, if (noLine) "none" else "relative", stage), tui)
+    // P-252c: the stubs are bound here as for a build (P-253), so the compiler binds nothing for an export either
+    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion())
+    val stubs = if (binder == null) null else (compileStubs(binder, project) ?: return 1)
+    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, true, if (noLine) "none" else "relative", stage, stubs?.files), tui)
+    if (binder != null) ideStubsAfterCompile(binder, project)
     val response = compiled.second
     if (compiled.first != 0 || response == null) return if (compiled.first == 0) 2 else compiled.first
     if (response.program != null) removeAll(join(project.root, response.program))

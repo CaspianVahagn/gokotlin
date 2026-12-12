@@ -28,15 +28,15 @@ class CliTest {
         hello.resolve("build").toFile().deleteRecursively()
 
         val log1 = Captured()
-        val first = Gokt.build(hello.resolve("src/main/kotlin/hello"), log1.stream, bindDir, env = verbose) // found go.mod upwards
+        val first = TestBuild.build(hello.resolve("src/main/kotlin/hello"), log1.stream, bindDir, env = verbose) // found go.mod upwards
         assertEquals(0, first.exitCode, log1.toString())
         assertTrue(log1.toString().contains("bind cache miss strings"), log1.toString())
         val out = ByteArrayOutputStream()
-        assertEquals(0, Gokt.run(first.layout!!, emptyList(), stdout = out))
+        assertEquals(0, TestBuild.run(hello, stdout = out))
         assertEquals("HELLO GOKT\nababab\n", out.toString())
 
         val log2 = Captured()
-        assertEquals(0, Gokt.build(hello, log2.stream, bindDir, noCache = true, env = verbose).exitCode, log2.toString()) // a build of unchanged inputs would be skipped (P-04)
+        assertEquals(0, TestBuild.build(hello, log2.stream, bindDir, noCache = true, env = verbose).exitCode, log2.toString()) // a build of unchanged inputs would be skipped (P-04)
         assertTrue(log2.toString().contains("bind cache hit strings"), log2.toString())
         assertTrue(Files.isRegularFile(hello.resolve("gen/cmd/hello/Main.go")))
         // gofmt -l gen prints nothing
@@ -48,13 +48,13 @@ class CliTest {
     fun `the bind cache lines are for GOKT_VERBOSE only, and an unchanged build hits every package once (P-87)`() {
         val hello = fixture("hello")
         val quiet = Captured()
-        assertEquals(0, Gokt.build(hello, quiet.stream, bindDir, noCache = true).exitCode, quiet.toString())
+        assertEquals(0, TestBuild.build(hello, quiet.stream, bindDir, noCache = true).exitCode, quiet.toString())
         assertFalse(quiet.toString().contains("bind cache"), quiet.toString())
 
         // the first build of a project writes go.sum; the cache must not key on it, or the next build misses (P-87)
         repeat(2) {
             val log = Captured()
-            assertEquals(0, Gokt.build(hello, log.stream, bindDir, noCache = true, env = verbose).exitCode, log.toString())
+            assertEquals(0, TestBuild.build(hello, log.stream, bindDir, noCache = true, env = verbose).exitCode, log.toString())
             val lines = log.toString().lines().filter { it.startsWith("gokt: bind cache") }
             assertEquals(listOf("gokt: bind cache hit strings"), lines.sorted().filter { it.endsWith("strings") }, log.toString())
             assertTrue(lines.isNotEmpty() && lines.all { it.startsWith("gokt: bind cache hit ") }, log.toString())
@@ -88,10 +88,10 @@ class CliTest {
         val dir = fixture("multi_package")
         dir.resolve("gen").toFile().deleteRecursively()
         val log = Captured()
-        val built = Gokt.build(dir, log.stream, bindDir)
+        val built = TestBuild.build(dir, log.stream, bindDir)
         assertEquals(0, built.exitCode, log.toString())
         val out = ByteArrayOutputStream()
-        assertEquals(0, Gokt.run(built.layout!!, emptyList(), stdout = out))
+        assertEquals(0, TestBuild.run(dir, stdout = out))
         assertEquals(
             "main says hi to gokt\nutil says hello to util\nHELLO!\n3\n42\n2\n4\ncircle r=2.0 area=12.0\nsquare side=3.0 area=9.0\n21.0\nGREEN #00f\nlocal\n",
             out.toString(),
@@ -110,7 +110,7 @@ class CliTest {
         // the output does not depend on the run: building again gives the same bytes
         fun snapshot() = Files.walk(dir.resolve("gen")).use { s -> s.filter { Files.isRegularFile(it) }.sorted().map { it.toString() + "\n" + Files.readString(it) }.toList() }
         val first = snapshot()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir, noCache = true).exitCode)
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir, noCache = true).exitCode)
         assertEquals(first, snapshot())
     }
 
@@ -121,7 +121,7 @@ class CliTest {
         // the program: `suspend fun main` after a license comment that mentions another package and another main; a library file whose package follows a file annotation
         Files.writeString(src.resolve("A.kt"), "/*\npackage not.this\nfun main() {}\n*/\npackage app // the program\n\nimport tools.twice\n\nsuspend fun main() {\n    println(twice(21))\n}\n")
         Files.writeString(src.resolve("B.kt"), "@file:Suppress(\"unused\") package tools\n\nfun twice(n: Int) = n * 2\n\n// fun main() in a comment is no program\nval doc = \"\"\"\nfun main() {}\n\"\"\"\n")
-        val layout = ProjectLayout.load(dir)
+        val layout = TestBuild.layout(dir)
         assertEquals(src.resolve("A.kt"), layout.mainFile)
         assertEquals(listOf("app", "tools"), layout.kotlinPackages)
     }
@@ -132,11 +132,11 @@ class CliTest {
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "/*\n * Copyright 2026 The Authors. Licensed under the Apache License 2.0.\n */\npackage app\n\n@Suppress(\"RedundantSuspendModifier\")\nsuspend fun main() {\n    println(\"suspended\")\n}\n")
         val log = Captured()
-        val built = Gokt.build(dir, log.stream, bindDir)
+        val built = TestBuild.build(dir, log.stream, bindDir)
         assertEquals(0, built.exitCode, log.toString())
-        assertTrue(built.layout!!.isProgram)
+        assertTrue(TestBuild.layout(dir).isProgram)
         val out = ByteArrayOutputStream()
-        assertEquals(0, Gokt.run(built.layout!!, emptyList(), stdout = out))
+        assertEquals(0, TestBuild.run(dir, stdout = out))
         assertEquals("suspended\n", out.toString())
     }
 
@@ -146,7 +146,7 @@ class CliTest {
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport go.strings.toUpper\n\nfun main() { println(toUpper(\"x\")) }\n")
         Files.writeString(src.resolve("Util.kt"), "package app.util\n\nfun twice(n: Int) = n * 2\n")
-        val first = ProjectLayout.load(dir)
+        val first = TestBuild.layout(dir)
         assertEquals(src.resolve("Main.kt"), first.mainFile)
         val cache = dir.resolve("build/gokt/source-facts")
         val lines = Files.readAllLines(cache)
@@ -155,15 +155,15 @@ class CliTest {
         val forged = lines.map { l -> if (l.contains("\tapp\t1")) l.replace("\tapp\t1", "\tapp\t0") else l }
         assertNotEquals(lines, forged)
         Files.write(cache, forged)
-        assertEquals(null, ProjectLayout.load(dir).mainFile)
+        assertEquals(null, TestBuild.layout(dir).mainFile)
         // a damaged cache (the count at the end does not match) is ignored: the files are parsed again and the cache rewritten
         Files.write(cache, forged.dropLast(1) + "end 7")
-        assertEquals(src.resolve("Main.kt"), ProjectLayout.load(dir).mainFile)
+        assertEquals(src.resolve("Main.kt"), TestBuild.layout(dir).mainFile)
         assertEquals(lines, Files.readAllLines(cache))
         // an edited file is parsed again
         Files.writeString(src.resolve("Main.kt"), "package app\n\nfun notMain() {}\n")
-        assertEquals(null, ProjectLayout.load(dir).mainFile)
-        assertEquals(listOf("app", "app.util"), ProjectLayout.load(dir).kotlinPackages)
+        assertEquals(null, TestBuild.layout(dir).mainFile)
+        assertEquals(listOf("app", "app.util"), TestBuild.layout(dir).kotlinPackages)
     }
 
     @Test
@@ -173,7 +173,7 @@ class CliTest {
         Files.writeString(src.resolve("A.kt"), "package a\n\nfun main() { println(1) }\n")
         Files.writeString(src.resolve("B.kt"), "package b\n\nfun main() { println(2) }\n")
         val log = Captured()
-        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertEquals(1, TestBuild.build(dir, log.stream, bindDir).exitCode)
         assertTrue(log.toString().contains("several files declare fun main") && log.toString().contains("A.kt") && log.toString().contains("B.kt"), log.toString())
 
         Files.delete(src.resolve("B.kt"))
@@ -181,7 +181,7 @@ class CliTest {
         Files.writeString(src.resolve("C.kt"), "package b\n\nimport c.fromC\n\nfun fromB(): Int = fromC()\n")
         Files.writeString(src.resolve("D.kt"), "package c\n\nimport a.fromA\n\nfun fromC(): Int = fromA()\n")
         val log2 = Captured()
-        assertEquals(1, Gokt.build(dir, log2.stream, bindDir).exitCode)
+        assertEquals(1, TestBuild.build(dir, log2.stream, bindDir).exitCode)
         assertTrue(log2.toString().contains("the program's `main` package") || log2.toString().contains("depend on each other"), log2.toString())
         assertFalse(Files.exists(dir.resolve("gen")))
     }
@@ -193,7 +193,7 @@ class CliTest {
         Files.writeString(src.resolve("Base.kt"), "package lib\n\nopen class Base { open fun hi(): String = \"base\" }\n")
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport lib.Base\n\nclass Sub : Base() { override fun hi(): String = \"sub\" }\n\nfun main() { println(Sub().hi()) }\n")
         val log = Captured()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir).exitCode, log.toString())
         val lib = Files.readString(dir.resolve("gen/lib/Base.go"))
         assertTrue(lib.contains("func InitBase(") && lib.contains("func SetBaseSelf("), lib)
         val main = Files.readString(dir.resolve("gen/cmd/app/Main.go"))
@@ -206,11 +206,11 @@ class CliTest {
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "@file:GoBlankImport(\"example.org/nope/driver\")\n\nimport gokotlin.GoBlankImport\n\nfun main() { println(\"x\") }\n")
         val log = Captured()
-        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(1, TestBuild.build(dir, log.stream, bindDir).exitCode, log.toString())
         assertTrue(log.toString().contains("src/main/kotlin/Main.kt:1:1: error: @GoBlankImport(\"example.org/nope/driver\")"), log.toString())
         assertFalse(Files.exists(dir.resolve("gen")))
         Files.writeString(src.resolve("Main.kt"), "@file:GoBlankImport(\"time/tzdata\")\n\nimport gokotlin.GoBlankImport\n\nfun main() { println(\"x\") }\n")
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir).exitCode, log.toString())
         assertTrue(Files.readString(dir.resolve("gen/cmd/blank/Main.go")).contains("_ \"time/tzdata\""))
     }
 
@@ -221,13 +221,13 @@ class CliTest {
         Files.writeString(src.resolve("Model.kt"), "package model\n\nsealed interface R\n\nclass Ok(val n: Int) : R\n\nobject None : R\n\nobject Other : R\n")
         Files.writeString(src.resolve("Main.kt"), "package app\n\nimport model.*\n\nfun show(r: R): String = when (r) {\n    is Ok -> \"ok\"\n    is None -> \"none\"\n    Other -> \"other\"\n}\n\nfun main() { println(show(None) + show(Ok(1)) + show(Other)) }\n")
         val log = Captured()
-        val outcome = Gokt.build(dir, log.stream, bindDir)
+        val outcome = TestBuild.build(dir, log.stream, bindDir)
         assertEquals(0, outcome.exitCode, log.toString())
         val model = Files.readString(dir.resolve("gen/model/Model.go"))
         assertTrue(model.contains("type NoneType struct"), model)
         assertTrue(Files.readString(dir.resolve("gen/cmd/app/Main.go")).contains("case *model.NoneType:"))
         val out = java.io.ByteArrayOutputStream()
-        assertEquals(0, Gokt.run(outcome.layout!!, emptyList(), log.stream, out), log.toString())
+        assertEquals(0, TestBuild.run(dir, err = log.stream, stdout = out), log.toString())
         assertEquals("noneokother\n", out.toString())
     }
 
@@ -235,7 +235,7 @@ class CliTest {
     fun `a compile error prints the diagnostics, exits 1 and leaves no generated code`() {
         val broken = fixture("broken")
         val log = Captured()
-        val r = Gokt.build(broken, log.stream, bindDir)
+        val r = TestBuild.build(broken, log.stream, bindDir)
         assertEquals(1, r.exitCode)
         assertTrue(log.toString().contains("src/main/kotlin/Main.kt:2:16: error"), log.toString())
         assertFalse(Files.exists(broken.resolve("gen")))
@@ -244,7 +244,7 @@ class CliTest {
     @Test
     fun `a directory without go_mod is a clear error`(@TempDir dir: Path) {
         val log = Captured()
-        val r = Gokt.build(dir, log.stream, bindDir)
+        val r = TestBuild.build(dir, log.stream, bindDir)
         assertEquals(1, r.exitCode)
         assertTrue(log.toString().contains("no go.mod found"), log.toString())
     }
@@ -287,7 +287,7 @@ class CliTest {
         Files.writeString(src.resolve("A.kt"), "fun main() { println(1) }\n")
         Files.writeString(src.resolve("B.kt"), "fun main() { println(2) }\n")
         val log = Captured()
-        assertEquals(1, Gokt.build(dir, log.stream, bindDir).exitCode)
+        assertEquals(1, TestBuild.build(dir, log.stream, bindDir).exitCode)
         assertTrue(log.toString().contains("A.kt") && log.toString().contains("B.kt"), log.toString())
     }
 
@@ -297,7 +297,7 @@ class CliTest {
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
         val log = Captured()
-        val root = Gokt.stubs(dir, log.stream, bindDir)
+        val root = TestBuild.stubs(dir, log.stream, bindDir)
         assertEquals(dir.toRealPath().resolve("build/gokt/bindings"), root?.toRealPath(), log.toString())
         val stub = Files.readString(root!!.resolve("go/strings.kt"))
         assertTrue(stub.contains("package go.strings"), stub)
@@ -313,21 +313,21 @@ class CliTest {
         val test = Files.createDirectories(dir.resolve("src/test/kotlin"))
         Files.writeString(test.resolve("MainTest.kt"), "import go.strings.toUpper\nimport kotlin.test.*\n\n@Test\nfun upper() {\n    assertEquals(\"A\", toUpper(\"a\"))\n}\n")
         val log = Captured()
-        val root = Gokt.stubs(dir, log.stream, bindDir)
+        val root = TestBuild.stubs(dir, log.stream, bindDir)
         assertTrue(root != null && Files.isRegularFile(root.resolve("go/strings.kt")), "the test's import is bound: $log")
         assertFalse(Files.exists(dir.resolve("gen")), "stubs must not compile")
 
         // a build without tests compiles the sources alone, and the stubs dir keeps the test's package (written again when it was gone)
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir).exitCode, log.toString())
         assertFalse(Files.readString(dir.resolve("gen/cmd/ide/Main.go")).contains("strings"))
         assertTrue(Files.isRegularFile(root!!.resolve("go/strings.kt")), "a build must not take the test's stubs away")
         dir.resolve("build/gokt/bindings").toFile().deleteRecursively()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir, noCache = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir, noCache = true).exitCode, log.toString())
         assertTrue(Files.isRegularFile(root.resolve("go/strings.kt")), "the build writes the test's stubs: $log")
 
         // gokt test binds them for its compile, as before
         dir.resolve("gen").toFile().deleteRecursively()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir, tests = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir, tests = true).exitCode, log.toString())
         assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/ide/MainTest_test.go")), "gokt test compiles the test with its stub")
     }
 
@@ -342,16 +342,16 @@ class CliTest {
         val test = Files.createDirectories(dir.resolve("src/test/kotlin"))
         Files.writeString(test.resolve("MainTest.kt"), "import go.example.com.broken.f\nimport kotlin.test.*\n\n@Test\nfun broken() {\n    assertEquals(1, f())\n}\n")
         val log = Captured()
-        assertEquals(0, Gokt.build(dir, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(dir, log.stream, bindDir).exitCode, log.toString())
         assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/ide/Main.go")))
         val stubsLog = Captured()
-        val root = Gokt.stubs(dir, stubsLog.stream, bindDir)
+        val root = TestBuild.stubs(dir, stubsLog.stream, bindDir)
         assertTrue(root != null && Files.isRegularFile(root.resolve("go/strings.kt")), stubsLog.toString())
         assertFalse(Files.exists(root!!.resolve("go/example.com/broken.kt")))
         assertTrue(stubsLog.toString().contains("warning: the stubs cover the sources only") && stubsLog.toString().contains("undefinedName"), stubsLog.toString())
         // gokt test reports it
         val testLog = Captured()
-        assertEquals(1, Gokt.build(dir, testLog.stream, bindDir, tests = true).exitCode, testLog.toString())
+        assertEquals(1, TestBuild.build(dir, testLog.stream, bindDir, tests = true).exitCode, testLog.toString())
         assertTrue(testLog.toString().contains("undefinedName"), testLog.toString())
     }
 
@@ -360,8 +360,10 @@ class CliTest {
         val srcs = Files.createDirectories(dir.resolve("cases"))
         Files.writeString(srcs.resolve("a.kt"), "import go.strings.*\n\nfun main() { println(Builder().len()) }\n")
         val log = Captured()
-        val root = Gokt.stubs(listOf(srcs), dir.resolve("work"), log.stream, bindDir)
-        assertEquals(dir.resolve("work/bindings"), root, log.toString())
+        val (code, out, err) = TestBuild.gokt(dir, "bind", "--sources", srcs.toString(), "--work", dir.resolve("work").toString(), bindDir = bindDir)
+        assertEquals(0, code, err)
+        val root = Path.of(out.trim())
+        assertEquals(dir.resolve("work/bindings"), root, log.toString() + err)
         assertTrue(Files.isRegularFile(root!!.resolve("go/strings.kt")))
     }
 
@@ -394,7 +396,7 @@ class CliTest {
         val project = helloProject(dir)
         val main = project.resolve("src/main/kotlin/hello/Main.kt")
         val gen = project.resolve("gen/cmd/hello/Main.go")
-        fun build(): Pair<BuildOutcome, String> { val log = Captured(); return Gokt.build(project, log.stream, bindDir, env = verbose).also { assertEquals(0, it.exitCode, log.toString()) } to log.toString() }
+        fun build(): Pair<TestBuild.Outcome, String> { val log = Captured(); return TestBuild.build(project, log.stream, bindDir, env = verbose).also { assertEquals(0, it.exitCode, log.toString()) } to log.toString() }
 
         val (first, log1) = build()
         assertFalse(first.skipped, log1)
@@ -438,9 +440,9 @@ class CliTest {
     @Test
     fun `a missing or edited gen file, no-cache and the options that change the output rebuild, byte-identically (P-04, DoD 6)`(@TempDir dir: Path) {
         val project = helloProject(dir)
-        fun build(debug: Boolean = false, noCache: Boolean = false, transitive: Boolean = true): BuildOutcome {
+        fun build(debug: Boolean = false, noCache: Boolean = false, transitive: Boolean = true): TestBuild.Outcome {
             val log = Captured()
-            return Gokt.build(project, log.stream, bindDir, debug = debug, noCache = noCache, bindTransitive = transitive).also { assertEquals(0, it.exitCode, log.toString()) }
+            return TestBuild.build(project, log.stream, bindDir, debug = debug, noCache = noCache, bindTransitive = transitive).also { assertEquals(0, it.exitCode, log.toString()) }
         }
         build()
         val full = genSnapshot(project)
@@ -471,32 +473,13 @@ class CliTest {
     }
 
     @Test
-    fun `the digest follows the toolchain, the Go version, GOFLAGS, GOTOOLCHAIN and GOPROXY and nothing else of the environment (P-04, Q36)`(@TempDir dir: Path) {
-        val layout = ProjectLayout.load(helloProject(dir))
-        fun digest(toolchain: String = "tc", env: Map<String, String> = emptyMap(), go: String = "go1.27.2", debug: Boolean = false, transitive: Boolean = true) =
-            BuildDigest.compute(layout, debug, transitive, toolchain, env) { go }.value
-        val base = digest()
-        assertEquals(base, digest())
-        assertEquals(base, digest(env = mapOf("HOME" to "/x", "GOWORK" to "off", "PATH" to "/bin")), "other variables are not inputs")
-        for ((what, changed) in listOf(
-            "the compiler version / jars" to digest(toolchain = "tc2"),
-            "the Go version" to digest(go = "go1.28.0"),
-            "GOFLAGS" to digest(env = mapOf("GOFLAGS" to "-mod=vendor")),
-            "GOTOOLCHAIN" to digest(env = mapOf("GOTOOLCHAIN" to "go1.26.0")),
-            "GOPROXY" to digest(env = mapOf("GOPROXY" to "off")),
-            "debug" to digest(debug = true),
-            "bind.transitive" to digest(transitive = false),
-        )) assertNotEquals(base, changed, what)
-    }
-
-    @Test
     fun `the toolchain fingerprint follows the jars it runs from`(@TempDir dir: Path) {
         val jar = dir.resolve("a.jar")
         Files.writeString(jar, "one")
-        val before = BuildDigest.toolchainFingerprint(jar.toString())
-        assertEquals(before, BuildDigest.toolchainFingerprint(jar.toString()))
+        val before = ProjectLayout.toolchainFingerprint(jar.toString())
+        assertEquals(before, ProjectLayout.toolchainFingerprint(jar.toString()))
         Files.writeString(jar, "three")
-        assertNotEquals(before, BuildDigest.toolchainFingerprint(jar.toString()))
+        assertNotEquals(before, ProjectLayout.toolchainFingerprint(jar.toString()))
         assertTrue(before.startsWith(BuildInfo.version + " " + BuildInfo.kotlin), before)
     }
 
@@ -506,12 +489,12 @@ class CliTest {
         val main = project.resolve("src/main/kotlin/hello/Main.kt")
         val good = Files.readString(main)
         val log = Captured()
-        assertEquals(0, Gokt.build(project, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(project, log.stream, bindDir).exitCode, log.toString())
         Files.writeString(main, good + "\nval bad: Int = \"x\"\n")
-        assertEquals(1, Gokt.build(project, log.stream, bindDir).exitCode)
+        assertEquals(1, TestBuild.build(project, log.stream, bindDir).exitCode)
         assertFalse(Files.exists(project.resolve("gen")))
         Files.writeString(main, good)
-        val again = Gokt.build(project, log.stream, bindDir)
+        val again = TestBuild.build(project, log.stream, bindDir)
         assertEquals(0, again.exitCode, log.toString())
         assertFalse(again.skipped)
         assertTrue(Files.isRegularFile(project.resolve("gen/cmd/hello/Main.go")))
@@ -672,7 +655,7 @@ class CliTest {
     fun `clean removes gen and the work directory but keeps sources, go_mod, gokt-bind and the binding cache, --all removes those too (P-03)`(@TempDir dir: Path) {
         val project = helloProject(dir)
         val log = Captured()
-        assertEquals(0, Gokt.build(project, log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(project, log.stream, bindDir).exitCode, log.toString())
         val work = project.resolve("build/gokt")
         // what a build leaves, and what the Gradle plugin and the CLI keep as the gokt-bind binary
         assertTrue(Files.isRegularFile(work.resolve("gokt-bind")), "the CLI built gokt-bind here")
@@ -699,7 +682,7 @@ class CliTest {
 
         // clean, then build: the same gen/, bytes and all, from a bind cache hit
         val rebuilt = Captured()
-        val outcome = Gokt.build(project, rebuilt.stream, bindDir, env = verbose)
+        val outcome = TestBuild.build(project, rebuilt.stream, bindDir, env = verbose)
         assertEquals(0, outcome.exitCode, rebuilt.toString())
         assertFalse(outcome.skipped)
         assertTrue(rebuilt.toString().contains("bind cache hit strings"), rebuilt.toString())
@@ -711,24 +694,9 @@ class CliTest {
         assertEquals("not ours", Files.readString(project.resolve("build/other.txt")))
         assertEquals(sources, tree(project, "gen", "build"))
         val fresh = Captured()
-        assertEquals(0, Gokt.build(project, fresh.stream, bindDir, env = verbose).exitCode, fresh.toString())
+        assertEquals(0, TestBuild.build(project, fresh.stream, bindDir, env = verbose).exitCode, fresh.toString())
         assertTrue(fresh.toString().contains("bind cache miss strings"), fresh.toString())
         assertEquals(full, genSnapshot(project))
-    }
-
-    @Test
-    fun `bind transitive is the flag, then GOKT_BIND_TRANSITIVE, then gokt yaml, then on (P-03)`() {
-        val off = ProjectConfig(bindTransitive = false)
-        val on = ProjectConfig(bindTransitive = true)
-        fun r(flag: Boolean?, config: ProjectConfig, env: String?) = Gokt.resolveBindTransitive(flag, config) { if (it == "GOKT_BIND_TRANSITIVE") env else null }
-        assertEquals(true, r(null, ProjectConfig(), null), "default")
-        assertEquals(false, r(null, off, null), "gokt.yaml")
-        assertEquals(true, r(null, off, "1"), "the variable wins over the file")
-        assertEquals(false, r(null, on, "0"))
-        assertEquals(false, r(null, ProjectConfig(), "0"))
-        assertEquals(false, r(null, off, "yes"), "an unrecognised value does not count: the file decides")
-        assertEquals(true, r(true, off, "0"), "the flag wins over both")
-        assertEquals(false, r(false, on, "1"))
     }
 
     @Test
@@ -749,7 +717,7 @@ class CliTest {
 
         // comments and blank lines are part of the file: the digest takes the file, not its meaning (simple and safe)
         Files.writeString(project.resolve("gokt.yaml"), "# edited\nsource: kt\n")
-        assertFalse(Gokt.build(project, Captured().stream, bindDir).skipped, "gokt.yaml is an input")
+        assertFalse(TestBuild.build(project, Captured().stream, bindDir).skipped, "gokt.yaml is an input")
 
         Files.writeString(project.resolve("gokt.yaml"), "source: kt\nbind:\n  transitiv: 0\n")
         for (cmd in listOf("build", "bind")) {
@@ -767,25 +735,25 @@ class CliTest {
         val res = project.resolve("src/main/resources")
         Files.createDirectories(res)
         Files.writeString(res.resolve("msg.txt"), "one\n")
-        val first = Gokt.build(project, Captured().stream, bindDir)
+        val first = TestBuild.build(project, Captured().stream, bindDir)
         assertEquals(0, first.exitCode)
         val copy = project.resolve("gen/cmd/hello/msg.txt")
         assertEquals("one\n", Files.readString(copy))
-        assertTrue(Gokt.build(project, Captured().stream, bindDir).skipped, "nothing changed")
+        assertTrue(TestBuild.build(project, Captured().stream, bindDir).skipped, "nothing changed")
 
         Files.writeString(res.resolve("msg.txt"), "two\n")
-        val edited = Gokt.build(project, Captured().stream, bindDir)
+        val edited = TestBuild.build(project, Captured().stream, bindDir)
         assertEquals(0, edited.exitCode)
         assertFalse(edited.skipped, "the resource is an input of the digest")
         assertEquals("two\n", Files.readString(copy))
 
         // an unrelated resource is an input too: the digest takes the whole directory
         Files.writeString(res.resolve("other.txt"), "x")
-        assertFalse(Gokt.build(project, Captured().stream, bindDir).skipped)
+        assertFalse(TestBuild.build(project, Captured().stream, bindDir).skipped)
 
         Files.delete(res.resolve("msg.txt"))
         val log = Captured()
-        val removed = Gokt.build(project, log.stream, bindDir)
+        val removed = TestBuild.build(project, log.stream, bindDir)
         assertEquals(1, removed.exitCode, log.toString())
         assertTrue(log.toString().contains("Main.kt:7:1: error: @GoEmbed pattern 'msg.txt' matches no files"), log.toString())
     }
@@ -918,20 +886,20 @@ class CliTest {
 
         // `gokt build` does not compile the tests: another build, so it is no skip, and gen/ has no test file afterwards
         val log = Captured()
-        val plain = Gokt.build(project, log.stream, bindDir)
+        val plain = TestBuild.build(project, log.stream, bindDir)
         assertEquals(0, plain.exitCode, log.toString())
         assertFalse(plain.skipped, log.toString())
         assertFalse(Files.exists(testFile), "a build without tests has no _test.go")
-        assertTrue(Gokt.build(project, Captured().stream, bindDir).skipped, "the same build again is a skip")
+        assertTrue(TestBuild.build(project, Captured().stream, bindDir).skipped, "the same build again is a skip")
         // and `gokt test` after it compiles them again
-        val again = Gokt.build(project, Captured().stream, bindDir, tests = true)
+        val again = TestBuild.build(project, Captured().stream, bindDir, tests = true)
         assertEquals(0, again.exitCode)
         assertFalse(again.skipped)
         assertTrue(Files.isRegularFile(testFile))
-        assertTrue(Gokt.build(project, Captured().stream, bindDir, tests = true).skipped, "a test build of unchanged inputs is a skip")
+        assertTrue(TestBuild.build(project, Captured().stream, bindDir, tests = true).skipped, "a test build of unchanged inputs is a skip")
         // a test source is an input of the test build
         writeKotlinTest(project, "@Test fun extra() { assertTrue(true) }", "src/test/kotlin/hello/Extra.kt")
-        assertFalse(Gokt.build(project, Captured().stream, bindDir, tests = true).skipped)
+        assertFalse(TestBuild.build(project, Captured().stream, bindDir, tests = true).skipped)
     }
 
     @Test
@@ -1094,12 +1062,19 @@ class CliTest {
     @Test
     fun `a new compiler version is a new build - the same toolchain is a skip, another one rebuilds gen (P-04, GK-032)`(@TempDir dir: Path) {
         val project = helloProject(dir)
-        val first = Gokt.build(project, Captured().stream, bindDir, toolchain = "gokt 0.4.0")
-        assertEquals(0, first.exitCode)
-        assertTrue(Gokt.build(project, Captured().stream, bindDir, toolchain = "gokt 0.4.0").skipped, "the same toolchain is a skip")
-        val log = Captured()
-        val next = Gokt.build(project, log.stream, bindDir, toolchain = "gokt 0.5.0")
-        assertEquals(0, next.exitCode, log.toString())
-        assertFalse(next.skipped, "a new compiler rebuilds gen/: $log")
+        // the toolchain the native gokt fingerprints is the class path the front end names (gokt.toolchain in these tests): one more jar is another compiler
+        val base = System.getProperty("gokt.toolchain")
+        val extra = Files.write(dir.resolve("extra-0.5.0.jar"), byteArrayOf(1))
+        assertEquals(0, TestBuild.build(project, Captured().stream, bindDir).exitCode)
+        assertTrue(TestBuild.build(project, Captured().stream, bindDir).skipped, "the same toolchain is a skip")
+        try {
+            System.setProperty("gokt.toolchain", base + java.io.File.pathSeparator + extra)
+            val log = Captured()
+            val next = TestBuild.build(project, log.stream, bindDir)
+            assertEquals(0, next.exitCode, log.toString())
+            assertFalse(next.skipped, "a new compiler rebuilds gen/: $log")
+        } finally {
+            System.setProperty("gokt.toolchain", base)
+        }
     }
 }

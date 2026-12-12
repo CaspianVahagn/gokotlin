@@ -624,192 +624,220 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 	}
 //line src/main/kotlin/NativeExport.kt:207:5
 	WriteSourceRoots(project)
-	var _t2 string
-//line src/main/kotlin/NativeExport.kt:208:109
-	if noLine {
-//line src/main/kotlin/NativeExport.kt:208:117
-		_t2 = "none"
-	} else {
-//line src/main/kotlin/NativeExport.kt:208:129
-		_t2 = "relative"
+//line src/main/kotlin/NativeExport.kt:209:5
+	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
+	var stubs *NativeStubs
+//line src/main/kotlin/NativeExport.kt:210:21
+	if binder != nil {
+//line src/main/kotlin/NativeExport.kt:210:48
+		_t2 := CompileStubs(binder, project)
+//line src/main/kotlin/NativeExport.kt:210:48
+		if _t2 == nil {
+//line src/main/kotlin/NativeExport.kt:210:81
+			return 1
+		}
+//line src/main/kotlin/NativeExport.kt:210:48
+		stubs = _t2
 	}
-//line src/main/kotlin/NativeExport.kt:208:5
-	compiled := CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t2, rt.Ptr(stage), nil), tui_)
+//line src/main/kotlin/NativeExport.kt:211:105
+	var _t3 string
+//line src/main/kotlin/NativeExport.kt:211:109
+	if noLine {
+//line src/main/kotlin/NativeExport.kt:211:117
+		_t3 = "none"
+	} else {
+//line src/main/kotlin/NativeExport.kt:211:129
+		_t3 = "relative"
+	}
+//line src/main/kotlin/NativeExport.kt:211:155
+	var _t4 []string
+//line src/main/kotlin/NativeExport.kt:211:155
+	if stubs != nil {
+//line src/main/kotlin/NativeExport.kt:211:155
+		_t4 = stubs.Files
+	}
+//line src/main/kotlin/NativeExport.kt:211:5
+	compiled := CompileViaJvm(s, version, classpath, project, NewCompileOptions(transitive, tags, true, _t3, rt.Ptr(stage), _t4), tui_)
+	if binder != nil {
+//line src/main/kotlin/NativeExport.kt:212:25
+		IdeStubsAfterCompile(binder, project)
+	}
+//line src/main/kotlin/NativeExport.kt:213:5
 	response := compiled.Second
 	if compiled.First != 0 || response == nil {
-//line src/main/kotlin/NativeExport.kt:210:61
+//line src/main/kotlin/NativeExport.kt:214:61
 		if compiled.First == 0 {
-//line src/main/kotlin/NativeExport.kt:210:82
+//line src/main/kotlin/NativeExport.kt:214:82
 			return 2
 		}
-//line src/main/kotlin/NativeExport.kt:210:98
+//line src/main/kotlin/NativeExport.kt:214:98
 		return compiled.First
 	}
-//line src/main/kotlin/NativeExport.kt:211:9
+//line src/main/kotlin/NativeExport.kt:215:9
 	if response.Program != nil {
-//line src/main/kotlin/NativeExport.kt:211:35
+//line src/main/kotlin/NativeExport.kt:215:35
 		rt.Check(os.RemoveAll(filepath.Join(project.Root, *response.Program)))
 	}
-//line src/main/kotlin/NativeExport.kt:212:45
-	_t3 := FilesBelow(stage, false)
-//line src/main/kotlin/NativeExport.kt:212:45
+//line src/main/kotlin/NativeExport.kt:216:45
+	_t5 := FilesBelow(stage, false)
+//line src/main/kotlin/NativeExport.kt:216:45
 	result := []string{}
-//line src/main/kotlin/NativeExport.kt:212:45
-	for _, it := range _t3 {
-//line src/main/kotlin/NativeExport.kt:212:45
+//line src/main/kotlin/NativeExport.kt:216:45
+	for _, it := range _t5 {
+//line src/main/kotlin/NativeExport.kt:216:45
 		if strings.HasSuffix(it, ".go") {
-//line src/main/kotlin/NativeExport.kt:212:45
+//line src/main/kotlin/NativeExport.kt:216:45
 			result = append(result, it)
 		}
 	}
-//line src/main/kotlin/NativeExport.kt:212:75
+//line src/main/kotlin/NativeExport.kt:216:75
 	result_1 := make([]string, 0, len(result))
-//line src/main/kotlin/NativeExport.kt:212:75
+//line src/main/kotlin/NativeExport.kt:216:75
 	for _, it := range result {
-//line src/main/kotlin/NativeExport.kt:212:81
-		var _t4 string
-//line src/main/kotlin/NativeExport.kt:212:85
+//line src/main/kotlin/NativeExport.kt:216:81
+		var _t6 string
+//line src/main/kotlin/NativeExport.kt:216:85
 		if strings.Contains(it, "/") {
-//line src/main/kotlin/NativeExport.kt:212:106
+//line src/main/kotlin/NativeExport.kt:216:106
 			text := it
-//line src/main/kotlin/NativeExport.kt:212:106
+//line src/main/kotlin/NativeExport.kt:216:106
 			index := strings.LastIndex(text, "/")
-//line src/main/kotlin/NativeExport.kt:212:106
+//line src/main/kotlin/NativeExport.kt:216:106
 			if index < 0 {
-//line src/main/kotlin/NativeExport.kt:212:106
-				_t4 = it
+//line src/main/kotlin/NativeExport.kt:216:106
+				_t6 = it
 			} else {
-//line src/main/kotlin/NativeExport.kt:212:106
-				_t4 = text[0:index]
+//line src/main/kotlin/NativeExport.kt:216:106
+				_t6 = text[0:index]
 			}
 		} else {
-//line src/main/kotlin/NativeExport.kt:212:136
-			_t4 = "."
+//line src/main/kotlin/NativeExport.kt:216:136
+			_t6 = "."
 		}
-//line src/main/kotlin/NativeExport.kt:212:75
-		result_1 = append(result_1, _t4)
+//line src/main/kotlin/NativeExport.kt:216:75
+		result_1 = append(result_1, _t6)
 	}
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 	seen := map[string]struct{}{}
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 	result_2 := []string{}
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 	for _, element := range result_1 {
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 		if _, ok_1 := seen[element]; !ok_1 {
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 			seen[element] = struct{}{}
-//line src/main/kotlin/NativeExport.kt:212:142
+//line src/main/kotlin/NativeExport.kt:216:142
 			result_2 = append(result_2, element)
 		}
 	}
-//line src/main/kotlin/NativeExport.kt:212:5
+//line src/main/kotlin/NativeExport.kt:216:5
 	packages := rt.SortedOrdered(result_2)
 	if len(packages) == 0 {
 		Note("nothing to export: the only package is the program's (the package of fun main is not exported)")
 		return 1
 	}
-	_t5 := response.Toolchain
-//line src/main/kotlin/NativeExport.kt:217:5
+	_t7 := response.Toolchain
+//line src/main/kotlin/NativeExport.kt:221:5
 	var toolchain string
-//line src/main/kotlin/NativeExport.kt:217:21
-	if _t5 == nil {
-//line src/main/kotlin/NativeExport.kt:217:43
+//line src/main/kotlin/NativeExport.kt:221:21
+	if _t7 == nil {
+//line src/main/kotlin/NativeExport.kt:221:43
 		toolchain = version
 	} else {
-//line src/main/kotlin/NativeExport.kt:217:21
-		toolchain = *_t5
+//line src/main/kotlin/NativeExport.kt:221:21
+		toolchain = *_t7
 	}
-//line src/main/kotlin/NativeExport.kt:218:18
-	_t6 := response.Kotlin
-//line src/main/kotlin/NativeExport.kt:218:5
+//line src/main/kotlin/NativeExport.kt:222:18
+	_t8 := response.Kotlin
+//line src/main/kotlin/NativeExport.kt:222:5
 	var kotlin string
-//line src/main/kotlin/NativeExport.kt:218:18
-	if _t6 == nil {
-//line src/main/kotlin/NativeExport.kt:218:37
+//line src/main/kotlin/NativeExport.kt:222:18
+	if _t8 == nil {
+//line src/main/kotlin/NativeExport.kt:222:37
 		kotlin = KOTLIN_VERSION
 	} else {
-//line src/main/kotlin/NativeExport.kt:218:18
-		kotlin = *_t6
+//line src/main/kotlin/NativeExport.kt:222:18
+		kotlin = *_t8
 	}
-//line src/main/kotlin/NativeExport.kt:221:5
+//line src/main/kotlin/NativeExport.kt:225:5
 	goMod := ParseExportGoMod(ReadText(filepath.Join(project.Root, "go.mod")))
 	finalMod := ExportGoModText(project.Module, goMod, toolchain)
 	WriteText(filepath.Join(stage, "go.mod"), finalMod)
 	goSum := filepath.Join(project.Root, "go.sum")
 	if IsRegularFile(goSum) {
-//line src/main/kotlin/NativeExport.kt:225:31
+//line src/main/kotlin/NativeExport.kt:229:31
 		WriteBytes(filepath.Join(stage, "go.sum"), rt.Int8s(rt.Must(os.ReadFile(goSum))))
 	}
 	rtReplace := goMod.RtReplace
 	if rtReplace != nil {
 		var target string
-//line src/main/kotlin/NativeExport.kt:229:26
+//line src/main/kotlin/NativeExport.kt:233:26
 		if strings.HasPrefix(*rtReplace, ".") {
-//line src/main/kotlin/NativeExport.kt:229:53
+//line src/main/kotlin/NativeExport.kt:233:53
 			target = filepath.Clean(filepath.Join(project.Root, *rtReplace))
 		} else {
-//line src/main/kotlin/NativeExport.kt:229:95
+//line src/main/kotlin/NativeExport.kt:233:95
 			target = *rtReplace
 		}
-//line src/main/kotlin/NativeExport.kt:230:9
+//line src/main/kotlin/NativeExport.kt:234:9
 		WriteText(filepath.Join(stage, "go.mod"), finalMod+"\nreplace "+RT_MODULE+" => "+target+"\n")
 	}
 	if !DumpApi(func() []string {
-//line src/main/kotlin/NativeExport.kt:232:47
+//line src/main/kotlin/NativeExport.kt:236:47
 		return BindEnvironment(s, version)
 	}, stage, filepath.Join(stage, API_FILE), project.Work()) {
-//line src/main/kotlin/NativeExport.kt:232:96
+//line src/main/kotlin/NativeExport.kt:236:96
 		return 1
 	}
-//line src/main/kotlin/NativeExport.kt:233:5
+//line src/main/kotlin/NativeExport.kt:237:5
 	WriteText(filepath.Join(stage, "go.mod"), finalMod)
-//line src/main/kotlin/NativeExport.kt:235:5
+//line src/main/kotlin/NativeExport.kt:239:5
 	staged := map[string][]int8{}
 	for _, f := range FilesBelow(stage, false) {
-//line src/main/kotlin/NativeExport.kt:236:41
+//line src/main/kotlin/NativeExport.kt:240:41
 		staged[f] = rt.Int8s(rt.Must(os.ReadFile(filepath.Join(stage, f))))
 	}
-//line src/main/kotlin/NativeExport.kt:237:33
+//line src/main/kotlin/NativeExport.kt:241:33
 	packagePaths := make([]string, 0, len(packages))
-//line src/main/kotlin/NativeExport.kt:237:33
+//line src/main/kotlin/NativeExport.kt:241:33
 	for _, it := range packages {
-//line src/main/kotlin/NativeExport.kt:237:39
-		var _t7 string
-//line src/main/kotlin/NativeExport.kt:237:43
+//line src/main/kotlin/NativeExport.kt:241:39
+		var _t9 string
+//line src/main/kotlin/NativeExport.kt:241:43
 		if it == "." {
-//line src/main/kotlin/NativeExport.kt:237:62
-			_t7 = project.Module
+//line src/main/kotlin/NativeExport.kt:241:62
+			_t9 = project.Module
 		} else {
-//line src/main/kotlin/NativeExport.kt:237:74
-			_t7 = project.Module + "/" + it
+//line src/main/kotlin/NativeExport.kt:241:74
+			_t9 = project.Module + "/" + it
 		}
-//line src/main/kotlin/NativeExport.kt:237:33
-		packagePaths = append(packagePaths, _t7)
+//line src/main/kotlin/NativeExport.kt:241:33
+		packagePaths = append(packagePaths, _t9)
 	}
-//line src/main/kotlin/NativeExport.kt:238:48
-	_t8 := project.Module
-//line src/main/kotlin/NativeExport.kt:238:75
-	_t9 := goMod.Go
-//line src/main/kotlin/NativeExport.kt:238:75
-	var _t10 string
-//line src/main/kotlin/NativeExport.kt:238:75
-	if _t9 == nil {
-//line src/main/kotlin/NativeExport.kt:238:87
-		_t10 = EXPORT_DEFAULT_GO
+//line src/main/kotlin/NativeExport.kt:242:48
+	_t10 := project.Module
+//line src/main/kotlin/NativeExport.kt:242:75
+	_t11 := goMod.Go
+//line src/main/kotlin/NativeExport.kt:242:75
+	var _t12 string
+//line src/main/kotlin/NativeExport.kt:242:75
+	if _t11 == nil {
+//line src/main/kotlin/NativeExport.kt:242:87
+		_t12 = EXPORT_DEFAULT_GO
 	} else {
-//line src/main/kotlin/NativeExport.kt:238:75
-		_t10 = *_t9
+//line src/main/kotlin/NativeExport.kt:242:75
+		_t12 = *_t11
 	}
-//line src/main/kotlin/NativeExport.kt:238:5
-	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(_t8, toolchain, kotlin, _t10, packagePaths, noLine))
-//line src/main/kotlin/NativeExport.kt:241:5
+//line src/main/kotlin/NativeExport.kt:242:5
+	staged["README.md"] = rt.EncodeToByteArray(ExportReadme(_t10, toolchain, kotlin, _t12, packagePaths, noLine))
+//line src/main/kotlin/NativeExport.kt:245:5
 	existing := map[string][]int8{}
 	for _, f := range FilesBelow(outDir, true) {
-//line src/main/kotlin/NativeExport.kt:242:41
+//line src/main/kotlin/NativeExport.kt:246:41
 		existing[f] = rt.Int8s(rt.Must(os.ReadFile(filepath.Join(outDir, f))))
 	}
-//line src/main/kotlin/NativeExport.kt:243:5
+//line src/main/kotlin/NativeExport.kt:247:5
 	existingMod := existing["go.mod"]
 	if existingMod != nil && !startsWithText(existingMod, EXPORT_HEADER) {
 		Note(outArg + "/go.mod was not generated by gokotlin: export only replaces what it generated, pick another --out directory")
@@ -823,65 +851,65 @@ func ExportCommand(s *Settings, version string, classpath string, p *ParsedComma
 		}
 		Note(outArg + " is not what gokt export writes now (run gokt export --out " + outArg + " and commit the result):")
 		for _, f := range diff.Missing {
-//line src/main/kotlin/NativeExport.kt:255:33
+//line src/main/kotlin/NativeExport.kt:259:33
 			Eprintln("  missing: " + f)
 		}
-//line src/main/kotlin/NativeExport.kt:256:9
+//line src/main/kotlin/NativeExport.kt:260:9
 		for _, f := range diff.Changed {
-//line src/main/kotlin/NativeExport.kt:256:33
+//line src/main/kotlin/NativeExport.kt:260:33
 			Eprintln("  changed: " + f)
 		}
-//line src/main/kotlin/NativeExport.kt:257:9
+//line src/main/kotlin/NativeExport.kt:261:9
 		for _, f := range diff.Stale {
-//line src/main/kotlin/NativeExport.kt:257:31
+//line src/main/kotlin/NativeExport.kt:261:31
 			Eprintln("  stale:   " + f)
 		}
-//line src/main/kotlin/NativeExport.kt:258:9
+//line src/main/kotlin/NativeExport.kt:262:9
 		return 1
 	}
 	for _, f := range diff.Stale {
-//line src/main/kotlin/NativeExport.kt:260:27
+//line src/main/kotlin/NativeExport.kt:264:27
 		rt.Check(os.Remove(filepath.Join(outDir, f)))
 	}
-//line src/main/kotlin/NativeExport.kt:261:5
+//line src/main/kotlin/NativeExport.kt:265:5
 	for _, f := range rt.SortedKeys(rt.Keys(staged)) {
 		bytes := rt.NotNil(staged[f])
 		had := existing[f]
 		if had != nil && slices.Equal(had, bytes) {
-//line src/main/kotlin/NativeExport.kt:264:54
+//line src/main/kotlin/NativeExport.kt:268:54
 			continue
 		}
-//line src/main/kotlin/NativeExport.kt:265:9
+//line src/main/kotlin/NativeExport.kt:269:9
 		file := filepath.Join(outDir, f)
 		EnsureDir(ParentOf(file))
 		WriteBytes(file, bytes)
 	}
 	PruneEmptyDirectories(outDir)
 	rt.Check(os.RemoveAll(stage))
-	_t11 := rt.Keys(staged)
-//line src/main/kotlin/NativeExport.kt:271:31
+	_t13 := rt.Keys(staged)
+//line src/main/kotlin/NativeExport.kt:275:31
 	goFiles := 0
-//line src/main/kotlin/NativeExport.kt:271:31
-	for it := range _t11 {
-//line src/main/kotlin/NativeExport.kt:271:31
+//line src/main/kotlin/NativeExport.kt:275:31
+	for it := range _t13 {
+//line src/main/kotlin/NativeExport.kt:275:31
 		if strings.HasSuffix(it, ".go") {
-//line src/main/kotlin/NativeExport.kt:271:31
+//line src/main/kotlin/NativeExport.kt:275:31
 			goFiles++
 		}
 	}
-//line src/main/kotlin/NativeExport.kt:272:40
-	_t12 := len(packages)
-//line src/main/kotlin/NativeExport.kt:272:55
-	var _t13 string
-//line src/main/kotlin/NativeExport.kt:272:59
+//line src/main/kotlin/NativeExport.kt:276:40
+	_t14 := len(packages)
+//line src/main/kotlin/NativeExport.kt:276:55
+	var _t15 string
+//line src/main/kotlin/NativeExport.kt:276:59
 	if len(packages) == 1 {
-//line src/main/kotlin/NativeExport.kt:272:79
-		_t13 = ""
+//line src/main/kotlin/NativeExport.kt:276:79
+		_t15 = ""
 	} else {
-//line src/main/kotlin/NativeExport.kt:272:87
-		_t13 = "s"
+//line src/main/kotlin/NativeExport.kt:276:87
+		_t15 = "s"
 	}
-//line src/main/kotlin/NativeExport.kt:272:5
-	fmt.Println("gokt: exported " + strconv.Itoa(_t12) + " package" + _t13 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
+//line src/main/kotlin/NativeExport.kt:276:5
+	fmt.Println("gokt: exported " + strconv.Itoa(_t14) + " package" + _t15 + " (" + strconv.Itoa(goFiles) + " Go files) to " + outArg)
 	return 0
 }

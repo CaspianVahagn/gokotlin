@@ -1,3 +1,5 @@
+import go.os.getenv
+import go.path.filepath.clean
 import go.os.removeAll
 import go.path.filepath.join
 
@@ -30,7 +32,7 @@ fun projectBinder(s: Settings, version: String, classpath: String, project: Reso
 }
 
 /** The files the compile reads, in the order of `ProjectLayout.sources`: the project's sources, its compiled tests, the libraries' sources. */
-private fun compiledSources(project: ResolvedProject): List<String> = project.mainSources + project.testSources + project.libraries.flatMap { it.sources }
+fun compiledSources(project: ResolvedProject): List<String> = project.mainSources + project.testSources + project.libraries.flatMap { it.sources }
 
 /** True when the tests that this build does not compile need Go packages or extensions that the sources do not (P-173); false when that cannot be told. */
 private fun testsBindMore(binder: GoBinder, sources: List<String>, tests: List<String>): Boolean {
@@ -89,5 +91,95 @@ fun ideStubsAfterCompile(binder: GoBinder, project: ResolvedProject) {
         if (!all.same(sources)) binder.stubsFor(all, join(project.work, "bindings"))
     } catch (e: Exception) {
         if (verboseOutput()) note("the stubs of the tests were not written: ${e.message}")
+    }
+}
+
+/** The binder's failure as `Gokt.stubs` says it: `gokt: <message>` for an unknown binder, `gokt: cannot bind the Go packages: <message>` else. */
+private fun bindFailure(e: Exception): Int {
+    if (e is BinderUnknown || e is GoktException) note(e.message ?: "the bind module is unknown") else note("cannot bind the Go packages: ${e.message}")
+    return 1
+}
+
+/**
+ * `gokt bind` / `gokt stubs` (P-252c; `Gokt.stubs` of the JVM until then): the Go binding stubs of the project in `build/gokt/bindings` without compiling, the IDE's set: the
+ * sources' and the tests' (P-173), or the sources' alone with a warning when only the packages of the tests cannot be bound. The directory goes to stdout. With
+ * `--sources <dir>... --work <dir>` the stubs of loose sources ([bindLooseSources], the repository's golden cases). [version] and [classpath] are the toolchain's: the stubs are
+ * this `gokt`'s, so they must be of its version.
+ */
+fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedCommand, cwd: String): Int {
+    val transitiveFlag = transitiveFlagOf(p)
+    val tagFlag = tagFlagOf(p)
+    val sourceDirs = p.all("--sources")
+    if (sourceDirs.isNotEmpty()) {
+        val work = p.flags["--work"] ?: throw UsageProblem("gokt bind --sources needs --work <dir>")
+        return bindLooseSources(s, version, classpath, sourceDirs.map { resolveAgainst(cwd, it) }, resolveAgainst(cwd, work), resolveTransitive(transitiveFlag, GoktYaml()) { k -> getenv(k) })
+    }
+    val project = resolveProject(cwd, false) { m, v, by -> goModDownloadDir(findBuildRoot(cwd), m, v, by) }
+    if (project.root != clean(cwd) || verboseOutput()) note("project ${project.root}")
+    val tags = buildTags(tagFlag, project.config)
+    val transitive = resolveTransitive(transitiveFlag, project.config) { k -> getenv(k) }
+    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion()) ?: throw GoktException(otherVersionStubs(version))
+    if (!prepareGoMod(project)) return 1
+    try {
+        writeSourceRoots(project)
+        val into = join(project.work, "bindings")
+        val sources = compiledSources(project)
+        val tests = project.uncompiledTests
+        if (tests.isNotEmpty()) {
+            try {
+                binder.resolveNames(sources + tests) // P-229: one go list for the names of both; a problem shows below
+            } catch (e: Exception) {
+            }
+        }
+        val own = binder.request(sources)
+        if (tests.isEmpty()) {
+            binder.stubsFor(own, into)
+        } else {
+            try {
+                binder.stubsFor(own.plus(binder.request(tests)), into)
+            } catch (e: Exception) {
+                binder.stubsFor(own, into) // a problem of the sources themselves fails the command
+                note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: ${e.message}")
+            }
+        }
+        ensureDir(into)
+        println(into)
+        return 0
+    } catch (e: Exception) {
+        return bindFailure(e)
+    }
+}
+
+/** The line for a toolchain of [version] whose stubs this `gokt` cannot write (they follow that compiler's stdlib and its `gokt-bind`). */
+fun otherVersionStubs(version: String): String =
+    "this gokt ($GOKT_VERSION) writes the stubs of gokotlin $GOKT_VERSION, the compiler is gokotlin $version: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
+
+/** The scratch Go module of loose sources (`GoBindings` without a module): an empty module, so that the standard library resolves offline. */
+const val LOOSE_MODULE = "module goldencase\n\ngo 1.26\n"
+
+/**
+ * `gokt bind --sources <dir>... --work <dir>`: the stubs of the Kotlin files below [dirs] (each sorted, in the order given) in `<work>/bindings`, bound in the scratch module
+ * `<work>/module` ([LOOSE_MODULE], rewritten when it differs) with the cache `<work>/cache`. Loose sources have no `gokt.yaml`: no `bind.extra`, `bind.nonNull` or tags.
+ */
+fun bindLooseSources(s: Settings, version: String, classpath: String, dirs: List<String>, work: String, transitive: Boolean): Int {
+    if (version != GOKT_VERSION) throw GoktException(otherVersionStubs(version))
+    for (d in dirs) if (!isDirectory(d)) throw GoktException("--sources $d is not a directory")
+    val sources = dirs.flatMap { kotlinFiles(it) }
+    val module = join(work, "module")
+    ensureDir(module)
+    val goMod = join(module, "go.mod")
+    if (!isRegularFile(goMod) || readText(goMod) != LOOSE_MODULE) writeText(goMod, LOOSE_MODULE)
+    val binder = GoBinder(
+        module, work, join(work, "cache"), transitive, emptyList(), emptyList(), emptyList(), bindEnvironment(s, version), goToolchainVersion(), extSourcesOf(classpath),
+        { line -> eprintln(line) },
+    )
+    try {
+        val into = join(work, "bindings")
+        binder.stubsFor(binder.request(sources), into)
+        ensureDir(into)
+        println(into)
+        return 0
+    } catch (e: Exception) {
+        return bindFailure(e)
     }
 }

@@ -22,7 +22,7 @@ class ProgramNameTest {
 
     @Test
     fun `program names the directory of the program`(@TempDir dir: Path) {
-        val layout = ProjectLayout.load(project(dir, "program: genki\n"))
+        val layout = TestBuild.layout(project(dir, "program: genki\n"))
         assertEquals("gen/cmd/genki", layout.genDir)
         assertEquals("./gen/cmd/genki", layout.goTarget)
         assertEquals(dir.resolve("gen/cmd/genki"), layout.outDir)
@@ -31,14 +31,14 @@ class ProgramNameTest {
 
     @Test
     fun `without the key the directory is the last segment of the package of fun main`(@TempDir dir: Path) {
-        val layout = ProjectLayout.load(project(dir, null))
+        val layout = TestBuild.layout(project(dir, null))
         assertEquals("gen/cmd/cli", layout.genDir)
         assertEquals(dir.resolve("gen/cmd/cli"), layout.outDir)
     }
 
     @Test
     fun `an invalid program name is an error that names the line of gokt yaml`(@TempDir dir: Path) {
-        val message = assertThrows<ProjectException> { ProjectLayout.load(project(dir, "source: src/main/kotlin\nprogram: gen-ki\n")) }.message!!
+        val message = assertThrows<ProjectException> { TestBuild.layout(project(dir, "source: src/main/kotlin\nprogram: gen-ki\n")) }.message!!
         assertTrue(message.startsWith("gokt.yaml:2: 'program' needs a Go identifier"), message)
     }
 }

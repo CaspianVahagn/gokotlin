@@ -17,6 +17,8 @@ class Settings(
     val javaHome: String?,
     /** GOKT_JVM_HOME: an installed JVM distribution (`cli/build/install/gokt`, `./gradlew :cli:installDist`); its `lib/` is the classpath. Development and the release dry run. */
     val jvmHome: String?,
+    /** P-252c: the compiler of the JVM front end that started this `gokt` (`gokt-jvm`, the Gradle plugin, the tests): compile requests go there ([CompileServer]). */
+    val compileServer: CompileServer? = null,
 ) {
     companion object {
         fun fromEnvironment(noDownloadFlag: Boolean): Settings {
@@ -29,6 +31,7 @@ class Settings(
                 getenv("GOKT_JDK_URL").ifEmpty { null },
                 getenv("GOKT_JAVA_HOME").ifEmpty { null },
                 getenv("GOKT_JVM_HOME").ifEmpty { null },
+                CompileServer.fromEnvironment(),
             )
         }
     }

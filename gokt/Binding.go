@@ -544,52 +544,65 @@ func PlainImportPath(path string) bool {
 //
 //line src/main/kotlin/Binding.kt:179:1
 func StubGeneratorIdentity() string {
+	known := generatorIdentity
+	if known != nil {
+//line src/main/kotlin/Binding.kt:181:24
+		return *known
+	}
+//line src/main/kotlin/Binding.kt:182:41
 	_t1 := rt.ResultOf(os.Executable())
-//line src/main/kotlin/Binding.kt:180:5
+//line src/main/kotlin/Binding.kt:182:5
 	var path *string
-//line src/main/kotlin/Binding.kt:180:41
+//line src/main/kotlin/Binding.kt:182:41
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:180:41
+//line src/main/kotlin/Binding.kt:182:41
 		path = rt.Ptr(_t1.Value())
 	}
-//line src/main/kotlin/Binding.kt:181:5
+//line src/main/kotlin/Binding.kt:183:5
 	var digest string
-//line src/main/kotlin/Binding.kt:181:22
+//line src/main/kotlin/Binding.kt:183:22
 	if path == nil {
-//line src/main/kotlin/Binding.kt:181:36
+//line src/main/kotlin/Binding.kt:183:36
 		digest = "unknown"
 	} else {
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 		func() {
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 			defer func() {
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 				if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 					switch rt.ToThrowable(_t2).(type) {
 					case rt.GoError:
-//line src/main/kotlin/Binding.kt:184:9
+//line src/main/kotlin/Binding.kt:186:9
 						digest = "unknown"
 					default:
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 						panic(_t2)
 					}
 				}
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 			}()
 			digest = Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(*path))))
-//line src/main/kotlin/Binding.kt:181:51
+//line src/main/kotlin/Binding.kt:183:51
 		}()
 	}
-//line src/main/kotlin/Binding.kt:186:5
-	return GOKT_VERSION + " " + digest
+//line src/main/kotlin/Binding.kt:188:5
+	id := GOKT_VERSION + " " + digest
+	generatorIdentity = rt.Ptr(id)
+	return id
 }
+
+// The [stubGeneratorIdentity] of this process, computed once (the executable does not change while it runs).
+//
+//line src/main/kotlin/Binding.kt:194:9
+var generatorIdentity *string = nil
 
 // The binder of one build (`GoBindings` of a project): [root] is the Go module (its `go.mod` decides the keys, its required modules are bound too), [work] its `build/gokt`,
 // [cacheRoot] the binding cache ([bindCacheDir]). [bindEnv] are the variables that name the binder (`GOKT_BIND` / `GOKT_BIND_DIR`, [bindEnvironment]); [goVersion] is
 // `go env GOVERSION`. Every message is a whole line for stderr, given to [log] (`gokt: ...`).
 //
-//line src/main/kotlin/Binding.kt:194:1
+//line src/main/kotlin/Binding.kt:201:1
 type GoBinder struct {
 	Root            string
 	Work            string
@@ -617,14 +630,13 @@ type GoBinder struct {
 	noClosure       map[string]struct{}
 	closuresOf      *string
 	replacedDigests map[string]string
-	generatorId     *string
 }
 
-//line src/main/kotlin/Binding.kt:194:15
+//line src/main/kotlin/Binding.kt:201:15
 func NewGoBinder(root string, work string, cacheRoot string, transitive bool, extraPackages []string, tags []string, nonNull []string, bindEnv []string, goVersion *string, ext []*ExtSource, log func(string)) *GoBinder {
-//line src/main/kotlin/Binding.kt:194:15
+//line src/main/kotlin/Binding.kt:201:15
 	g := &GoBinder{Root: root, Work: work, CacheRoot: cacheRoot, Transitive: transitive, ExtraPackages: extraPackages, Tags: tags, NonNull: nonNull, BindEnv: bindEnv, GoVersion: goVersion, Ext: ext, Log: log}
-//line src/main/kotlin/Binding.kt:207:13
+//line src/main/kotlin/Binding.kt:214:13
 	g.verbose = g.EnvValue("GOKT_VERBOSE") == "1"
 	g.shownCacheLines = map[string]struct{}{}
 	g.shownWarnings = map[string]struct{}{}
@@ -640,180 +652,179 @@ func NewGoBinder(root string, work string, cacheRoot string, transitive bool, ex
 	g.noClosure = map[string]struct{}{}
 	g.closuresOf = nil
 	g.replacedDigests = map[string]string{}
-	g.generatorId = nil
-//line src/main/kotlin/Binding.kt:194:15
+//line src/main/kotlin/Binding.kt:201:15
 	return g
 }
 
 // A variable of the environment the binder sees: [bindEnv] (later entries win), else this process's.
 //
-//line src/main/kotlin/Binding.kt:225:5
+//line src/main/kotlin/Binding.kt:231:5
 func (g *GoBinder) EnvValue(key string) string {
 	var found *string = nil
 	for _, e := range g.BindEnv {
-//line src/main/kotlin/Binding.kt:227:32
+//line src/main/kotlin/Binding.kt:233:32
 		if strings.HasPrefix(e, key+"=") {
-//line src/main/kotlin/Binding.kt:227:65
+//line src/main/kotlin/Binding.kt:233:65
 			text := e
-//line src/main/kotlin/Binding.kt:227:65
+//line src/main/kotlin/Binding.kt:233:65
 			index := strings.Index(text, "=")
-//line src/main/kotlin/Binding.kt:227:65
+//line src/main/kotlin/Binding.kt:233:65
 			if index < 0 {
-//line src/main/kotlin/Binding.kt:227:65
+//line src/main/kotlin/Binding.kt:233:65
 				found = rt.Ptr(e)
 			} else {
-//line src/main/kotlin/Binding.kt:227:65
+//line src/main/kotlin/Binding.kt:233:65
 				found = rt.Ptr(text[index+len("="):])
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:228:16
+//line src/main/kotlin/Binding.kt:234:16
 	if found == nil {
-//line src/main/kotlin/Binding.kt:228:25
+//line src/main/kotlin/Binding.kt:234:25
 		return os.Getenv(key)
 	}
-//line src/main/kotlin/Binding.kt:228:16
+//line src/main/kotlin/Binding.kt:234:16
 	return *found
 }
 
-//line src/main/kotlin/Binding.kt:231:13
+//line src/main/kotlin/Binding.kt:237:13
 func (g *GoBinder) envSet(key string) bool {
 	for _, e := range g.BindEnv {
-//line src/main/kotlin/Binding.kt:232:32
+//line src/main/kotlin/Binding.kt:238:32
 		if strings.HasPrefix(e, key+"=") {
-//line src/main/kotlin/Binding.kt:232:55
+//line src/main/kotlin/Binding.kt:238:55
 			return true
 		}
 	}
-//line src/main/kotlin/Binding.kt:233:9
+//line src/main/kotlin/Binding.kt:239:9
 	return rt.MakePair(os.LookupEnv(key)).Second
 }
 
-//line src/main/kotlin/Binding.kt:236:13
+//line src/main/kotlin/Binding.kt:242:13
 func (g *GoBinder) message(text string) {
-//line src/main/kotlin/Binding.kt:236:41
+//line src/main/kotlin/Binding.kt:242:41
 	g.Log("gokt: " + text)
 }
 
 // The `bind cache hit|miss` lines are for `GOKT_VERBOSE=1` only (P-87), each package once per build; so is the note of a rewritten go.mod (it goes through the same log).
 //
-//line src/main/kotlin/Binding.kt:239:13
+//line src/main/kotlin/Binding.kt:245:13
 func (g *GoBinder) cacheLog(line string) {
 	var _t1 bool
-//line src/main/kotlin/Binding.kt:240:13
+//line src/main/kotlin/Binding.kt:246:13
 	if g.verbose {
-//line src/main/kotlin/Binding.kt:240:24
+//line src/main/kotlin/Binding.kt:246:24
 		_t2 := g.shownCacheLines
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 		text := line
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 		index := strings.LastIndex(text, " ")
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 		var _t3 string
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 		if index < 0 {
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 			_t3 = line
 		} else {
-//line src/main/kotlin/Binding.kt:240:49
+//line src/main/kotlin/Binding.kt:246:49
 			_t3 = text[index+len(" "):]
 		}
-//line src/main/kotlin/Binding.kt:240:40
+//line src/main/kotlin/Binding.kt:246:40
 		_t4 := !rt.HasKey(_t2, _t3)
-//line src/main/kotlin/Binding.kt:240:40
+//line src/main/kotlin/Binding.kt:246:40
 		_t2[_t3] = struct{}{}
-//line src/main/kotlin/Binding.kt:240:40
+//line src/main/kotlin/Binding.kt:246:40
 		_t1 = _t4
 	} else {
-//line src/main/kotlin/Binding.kt:240:40
+//line src/main/kotlin/Binding.kt:246:40
 		_t1 = false
 	}
-//line src/main/kotlin/Binding.kt:240:13
+//line src/main/kotlin/Binding.kt:246:13
 	if _t1 {
-//line src/main/kotlin/Binding.kt:240:75
+//line src/main/kotlin/Binding.kt:246:75
 		g.message(line)
 	}
 }
 
 // The environment of a Go tool of the binder: module mode without a workspace, `-mod=mod`, the local toolchain (`GoBindings.go`).
 //
-//line src/main/kotlin/Binding.kt:244:13
+//line src/main/kotlin/Binding.kt:250:13
 func (g *GoBinder) goEnv() []string {
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	_t1 := os.Environ()
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	_t2 := g.BindEnv
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	result := make([]string, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	for _, x := range _t1 {
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 		result = append(result, x)
 	}
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	_t3 := []string{"GOWORK=off", "GOFLAGS=-mod=mod", "GOTOOLCHAIN=local"}
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	result_1 := make([]string, 0, len(result)+len(_t3))
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	for _, x := range result {
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 	for _, x_2 := range _t3 {
-//line src/main/kotlin/Binding.kt:244:41
+//line src/main/kotlin/Binding.kt:250:41
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/Binding.kt:244:124
+//line src/main/kotlin/Binding.kt:250:124
 	return result_1
 }
 
-//line src/main/kotlin/Binding.kt:246:13
+//line src/main/kotlin/Binding.kt:252:13
 func (g *GoBinder) go_(dir string, args []string) *ToolRun {
-//line src/main/kotlin/Binding.kt:246:97
+//line src/main/kotlin/Binding.kt:252:97
 	return RunTool(dir, "go", args, g.goEnv())
 }
 
-//line src/main/kotlin/Binding.kt:248:13
+//line src/main/kotlin/Binding.kt:254:13
 func (g *GoBinder) tagFlag() []string {
-//line src/main/kotlin/Binding.kt:248:47
+//line src/main/kotlin/Binding.kt:254:47
 	if len(g.Tags) == 0 {
-//line src/main/kotlin/Binding.kt:248:63
+//line src/main/kotlin/Binding.kt:254:63
 		return []string{}
 	}
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 	_t1 := g.Tags
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 	result := ""
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 	_t2 := len(_t1)
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 	for i := 0; i < _t2; i++ {
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 			result += ","
 		}
-//line src/main/kotlin/Binding.kt:248:103
+//line src/main/kotlin/Binding.kt:254:103
 		result += _t1[i]
 	}
-//line src/main/kotlin/Binding.kt:248:80
+//line src/main/kotlin/Binding.kt:254:80
 	return []string{"-tags=" + result}
 }
 
-//line src/main/kotlin/Binding.kt:252:13
+//line src/main/kotlin/Binding.kt:258:13
 func (g *GoBinder) scanOf(file string) *SourceScan {
 	known := g.scans[file]
 	if known != nil {
-//line src/main/kotlin/Binding.kt:254:28
+//line src/main/kotlin/Binding.kt:260:28
 		return known
 	}
-//line src/main/kotlin/Binding.kt:255:9
+//line src/main/kotlin/Binding.kt:261:9
 	scan := ScanSource(ReadText(file))
 	g.scans[file] = scan
 	return scan
@@ -821,327 +832,327 @@ func (g *GoBinder) scanOf(file string) *SourceScan {
 
 // The `go.*` names of a source (imports, then qualified names) without the `go` root, in source order.
 //
-//line src/main/kotlin/Binding.kt:261:13
+//line src/main/kotlin/Binding.kt:267:13
 func (g *GoBinder) goNames(scan *SourceScan) [][]string {
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 	_t1 := scan.Imports
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 	_t2 := scan.Qualified
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 	result := make([]*ScanName, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 	for _, x := range _t1 {
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 		result = append(result, x)
 	}
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/Binding.kt:261:66
+//line src/main/kotlin/Binding.kt:267:66
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Binding.kt:261:97
+//line src/main/kotlin/Binding.kt:267:97
 	result_1 := []*ScanName{}
-//line src/main/kotlin/Binding.kt:261:97
+//line src/main/kotlin/Binding.kt:267:97
 	for _, it := range result {
-//line src/main/kotlin/Binding.kt:261:97
+//line src/main/kotlin/Binding.kt:267:97
 		if it.Names[0] == "go" {
-//line src/main/kotlin/Binding.kt:261:97
+//line src/main/kotlin/Binding.kt:267:97
 			result_1 = append(result_1, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:261:128
+//line src/main/kotlin/Binding.kt:267:128
 	this := result_1
-//line src/main/kotlin/Binding.kt:261:128
+//line src/main/kotlin/Binding.kt:267:128
 	result_3 := make([][]string, 0, len(this))
-//line src/main/kotlin/Binding.kt:261:128
+//line src/main/kotlin/Binding.kt:267:128
 	for _, it := range this {
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		_t3 := it.Names
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		var start int
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		if 1 < len(_t3) {
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 			start = 1
 		} else {
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 			start = len(_t3)
 		}
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		result_2 := make([]string, 0, len(_t3)-start)
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		_t4 := len(_t3)
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 		for i := start; i < _t4; i++ {
-//line src/main/kotlin/Binding.kt:261:143
+//line src/main/kotlin/Binding.kt:267:143
 			result_2 = append(result_2, _t3[i])
 		}
-//line src/main/kotlin/Binding.kt:261:128
+//line src/main/kotlin/Binding.kt:267:128
 		result_3 = append(result_3, result_2)
 	}
-//line src/main/kotlin/Binding.kt:261:152
+//line src/main/kotlin/Binding.kt:267:152
 	return result_3
 }
 
 // The extensions a source uses (`ExtSources.usedBy`).
 //
-//line src/main/kotlin/Binding.kt:264:13
+//line src/main/kotlin/Binding.kt:270:13
 func (g *GoBinder) extensionsUsedBy(scan *SourceScan) []string {
 	_t1 := scan.Imports
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 	_t2 := scan.Qualified
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 	result := make([]*ScanName, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 	for _, x := range _t1 {
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 		result = append(result, x)
 	}
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/Binding.kt:265:21
+//line src/main/kotlin/Binding.kt:271:21
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Binding.kt:265:52
+//line src/main/kotlin/Binding.kt:271:52
 	result_1 := []*ScanName{}
-//line src/main/kotlin/Binding.kt:265:52
+//line src/main/kotlin/Binding.kt:271:52
 	for _, it := range result {
-//line src/main/kotlin/Binding.kt:265:52
+//line src/main/kotlin/Binding.kt:271:52
 		if len(it.Names) > 1 && it.Names[0] == "gokotlin" {
-//line src/main/kotlin/Binding.kt:265:52
+//line src/main/kotlin/Binding.kt:271:52
 			result_1 = append(result_1, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:265:110
+//line src/main/kotlin/Binding.kt:271:110
 	used := make([]string, 0, len(result_1))
-//line src/main/kotlin/Binding.kt:265:110
+//line src/main/kotlin/Binding.kt:271:110
 	for _, it := range result_1 {
-//line src/main/kotlin/Binding.kt:265:110
+//line src/main/kotlin/Binding.kt:271:110
 		used = append(used, it.Names[1])
 	}
-//line src/main/kotlin/Binding.kt:266:20
+//line src/main/kotlin/Binding.kt:272:20
 	_t3 := g.Ext
-//line src/main/kotlin/Binding.kt:266:20
+//line src/main/kotlin/Binding.kt:272:20
 	result_3 := make([]string, 0, len(_t3))
-//line src/main/kotlin/Binding.kt:266:20
+//line src/main/kotlin/Binding.kt:272:20
 	for _, it := range _t3 {
-//line src/main/kotlin/Binding.kt:266:20
+//line src/main/kotlin/Binding.kt:272:20
 		result_3 = append(result_3, it.Name)
 	}
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 	result_4 := []string{}
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 	for _, element := range result_3 {
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:266:36
+//line src/main/kotlin/Binding.kt:272:36
 			result_4 = append(result_4, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:266:56
+//line src/main/kotlin/Binding.kt:272:56
 	_t4 := rt.SortedOrdered(result_4)
-//line src/main/kotlin/Binding.kt:266:56
+//line src/main/kotlin/Binding.kt:272:56
 	result_5 := []string{}
-//line src/main/kotlin/Binding.kt:266:56
+//line src/main/kotlin/Binding.kt:272:56
 	for _, it := range _t4 {
-//line src/main/kotlin/Binding.kt:266:56
+//line src/main/kotlin/Binding.kt:272:56
 		if slices.Contains(used, it) {
-//line src/main/kotlin/Binding.kt:266:56
+//line src/main/kotlin/Binding.kt:272:56
 			result_5 = append(result_5, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:266:9
+//line src/main/kotlin/Binding.kt:272:9
 	return result_5
 }
 
 // The [BindRequest] of [sources] (`GoBindings.request`).
 //
-//line src/main/kotlin/Binding.kt:270:5
+//line src/main/kotlin/Binding.kt:276:5
 func (g *GoBinder) Request(sources []string) *BindRequest {
 	scans := make([]*SourceScan, 0, len(sources))
-//line src/main/kotlin/Binding.kt:271:29
+//line src/main/kotlin/Binding.kt:277:29
 	for _, it := range sources {
-//line src/main/kotlin/Binding.kt:271:29
+//line src/main/kotlin/Binding.kt:277:29
 		scans = append(scans, g.scanOf(it))
 	}
-//line src/main/kotlin/Binding.kt:272:26
+//line src/main/kotlin/Binding.kt:278:26
 	result_1 := [][]string{}
-//line src/main/kotlin/Binding.kt:272:26
+//line src/main/kotlin/Binding.kt:278:26
 	for _, it := range scans {
-//line src/main/kotlin/Binding.kt:272:26
+//line src/main/kotlin/Binding.kt:278:26
 		_t1 := g.goNames(it)
-//line src/main/kotlin/Binding.kt:272:26
+//line src/main/kotlin/Binding.kt:278:26
 		for _, inner := range _t1 {
-//line src/main/kotlin/Binding.kt:272:26
+//line src/main/kotlin/Binding.kt:278:26
 			result_1 = append(result_1, inner)
 		}
 	}
-//line src/main/kotlin/Binding.kt:272:9
+//line src/main/kotlin/Binding.kt:278:9
 	g.resolveAll(result_1)
 	result_2 := []string{}
-//line src/main/kotlin/Binding.kt:273:26
+//line src/main/kotlin/Binding.kt:279:26
 	for _, it := range scans {
-//line src/main/kotlin/Binding.kt:273:26
+//line src/main/kotlin/Binding.kt:279:26
 		_t2 := g.extensionsUsedBy(it)
-//line src/main/kotlin/Binding.kt:273:26
+//line src/main/kotlin/Binding.kt:279:26
 		for _, inner := range _t2 {
-//line src/main/kotlin/Binding.kt:273:26
+//line src/main/kotlin/Binding.kt:279:26
 			result_2 = append(result_2, inner)
 		}
 	}
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 	result_3 := []string{}
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 	for _, element := range result_2 {
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:273:59
+//line src/main/kotlin/Binding.kt:279:59
 			result_3 = append(result_3, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:273:9
+//line src/main/kotlin/Binding.kt:279:9
 	exts := rt.SortedOrdered(result_3)
 	_t3 := g.Ext
-//line src/main/kotlin/Binding.kt:274:28
+//line src/main/kotlin/Binding.kt:280:28
 	extFiles := []*ExtSource{}
-//line src/main/kotlin/Binding.kt:274:28
+//line src/main/kotlin/Binding.kt:280:28
 	for _, it := range _t3 {
-//line src/main/kotlin/Binding.kt:274:28
+//line src/main/kotlin/Binding.kt:280:28
 		if slices.Contains(exts, it.Name) {
-//line src/main/kotlin/Binding.kt:274:28
+//line src/main/kotlin/Binding.kt:280:28
 			extFiles = append(extFiles, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:275:9
+//line src/main/kotlin/Binding.kt:281:9
 	packages := []string{}
 	for _, s := range scans {
-//line src/main/kotlin/Binding.kt:276:26
+//line src/main/kotlin/Binding.kt:282:26
 		for _, n := range g.goNames(s) {
 			p := g.resolve(n)
 			if p != nil {
-//line src/main/kotlin/Binding.kt:278:37
+//line src/main/kotlin/Binding.kt:284:37
 				packages = append(packages, *p)
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:280:9
+//line src/main/kotlin/Binding.kt:286:9
 	for _, f := range extFiles {
-//line src/main/kotlin/Binding.kt:280:38
+//line src/main/kotlin/Binding.kt:286:38
 		packages = append(packages, f.GoPackages...)
 	}
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 	seen_1 := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 	result_5 := []string{}
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 	for _, element := range packages {
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 		if _, ok := seen_1[element]; !ok {
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 			seen_1[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:281:37
+//line src/main/kotlin/Binding.kt:287:37
 			result_5 = append(result_5, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:281:9
+//line src/main/kotlin/Binding.kt:287:9
 	return NewBindRequest(rt.SortedOrdered(result_5), exts)
 }
 
 // P-229: resolves the `go.*` names of [sources] with one batched `go list`, so that the requests of parts of them run none again.
 //
-//line src/main/kotlin/Binding.kt:285:5
+//line src/main/kotlin/Binding.kt:291:5
 func (g *GoBinder) ResolveNames(sources []string) {
-//line src/main/kotlin/Binding.kt:285:66
+//line src/main/kotlin/Binding.kt:291:66
 	result := [][]string{}
-//line src/main/kotlin/Binding.kt:285:66
+//line src/main/kotlin/Binding.kt:291:66
 	for _, it := range sources {
-//line src/main/kotlin/Binding.kt:285:66
+//line src/main/kotlin/Binding.kt:291:66
 		_t1 := g.goNames(g.scanOf(it))
-//line src/main/kotlin/Binding.kt:285:66
+//line src/main/kotlin/Binding.kt:291:66
 		for _, inner := range _t1 {
-//line src/main/kotlin/Binding.kt:285:66
+//line src/main/kotlin/Binding.kt:291:66
 			result = append(result, inner)
 		}
 	}
-//line src/main/kotlin/Binding.kt:285:47
+//line src/main/kotlin/Binding.kt:291:47
 	g.resolveAll(result)
 }
 
-//line src/main/kotlin/Binding.kt:287:13
+//line src/main/kotlin/Binding.kt:293:13
 func (g *GoBinder) resolve(segments []string) *string {
 	result := ""
-//line src/main/kotlin/Binding.kt:288:28
+//line src/main/kotlin/Binding.kt:294:28
 	_t1 := len(segments)
-//line src/main/kotlin/Binding.kt:288:28
+//line src/main/kotlin/Binding.kt:294:28
 	for i := 0; i < _t1; i++ {
-//line src/main/kotlin/Binding.kt:288:28
+//line src/main/kotlin/Binding.kt:294:28
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:288:28
+//line src/main/kotlin/Binding.kt:294:28
 			result += "."
 		}
-//line src/main/kotlin/Binding.kt:288:28
+//line src/main/kotlin/Binding.kt:294:28
 		result += segments[i]
 	}
-//line src/main/kotlin/Binding.kt:288:9
+//line src/main/kotlin/Binding.kt:294:9
 	key := result
 	if _, ok_1 := g.unresolved[key]; ok_1 {
-//line src/main/kotlin/Binding.kt:289:32
+//line src/main/kotlin/Binding.kt:295:32
 		return nil
 	}
-//line src/main/kotlin/Binding.kt:290:9
+//line src/main/kotlin/Binding.kt:296:9
 	known, ok := g.resolved[key]
 	if ok {
-//line src/main/kotlin/Binding.kt:291:28
+//line src/main/kotlin/Binding.kt:297:28
 		return rt.Ptr(known)
 	}
-//line src/main/kotlin/Binding.kt:292:9
+//line src/main/kotlin/Binding.kt:298:9
 	g.resolveAll([][]string{segments})
 	return rt.Lookup(g.resolved, key)
 }
 
 // `GoBindings.resolveAll`: the longest standard package; else below the longest module of `go.mod` the longest candidate that loads, else by Kotlin name, else the module.
 //
-//line src/main/kotlin/Binding.kt:306:13
+//line src/main/kotlin/Binding.kt:312:13
 func (g *GoBinder) resolveAll(names [][]string) {
 	openKeys := []string{}
 	openNames := map[string][]string{}
 	for _, s := range names {
 		result := ""
-//line src/main/kotlin/Binding.kt:310:23
+//line src/main/kotlin/Binding.kt:316:23
 		_t1 := len(s)
-//line src/main/kotlin/Binding.kt:310:23
+//line src/main/kotlin/Binding.kt:316:23
 		for i := 0; i < _t1; i++ {
-//line src/main/kotlin/Binding.kt:310:23
+//line src/main/kotlin/Binding.kt:316:23
 			if i > 0 {
-//line src/main/kotlin/Binding.kt:310:23
+//line src/main/kotlin/Binding.kt:316:23
 				result += "."
 			}
-//line src/main/kotlin/Binding.kt:310:23
+//line src/main/kotlin/Binding.kt:316:23
 			result += s[i]
 		}
-//line src/main/kotlin/Binding.kt:310:13
+//line src/main/kotlin/Binding.kt:316:13
 		k := result
 		if rt.HasKey(g.unresolved, k) || rt.Lookup(g.resolved, k) != nil || openNames[k] != nil {
-//line src/main/kotlin/Binding.kt:311:81
+//line src/main/kotlin/Binding.kt:317:81
 			continue
 		}
-//line src/main/kotlin/Binding.kt:312:22
+//line src/main/kotlin/Binding.kt:318:22
 		openKeys = append(openKeys, k)
 		openNames[k] = s
 	}
 	if len(openKeys) == 0 {
-//line src/main/kotlin/Binding.kt:315:33
+//line src/main/kotlin/Binding.kt:321:33
 		return
 	}
-//line src/main/kotlin/Binding.kt:316:9
+//line src/main/kotlin/Binding.kt:322:9
 	standard := g.standardPackages()
 	planKeys := []string{}
 	plans := map[string]*goBinderModulePlan{}
@@ -1150,490 +1161,501 @@ func (g *GoBinder) resolveAll(names [][]string) {
 		var inStd *string = nil
 		for n := len(segments); n >= 1; n-- {
 			c := ""
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 			first := true
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 			taken := 0
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 			if n > 0 {
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 				for _, element := range segments {
-//line src/main/kotlin/Binding.kt:323:42
+//line src/main/kotlin/Binding.kt:329:42
 					if !first {
-//line src/main/kotlin/Binding.kt:323:42
+//line src/main/kotlin/Binding.kt:329:42
 						c += "/"
 					}
-//line src/main/kotlin/Binding.kt:323:42
+//line src/main/kotlin/Binding.kt:329:42
 					first = false
-//line src/main/kotlin/Binding.kt:323:42
+//line src/main/kotlin/Binding.kt:329:42
 					c += element
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 					taken++
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 					if taken == n {
-//line src/main/kotlin/Binding.kt:323:34
+//line src/main/kotlin/Binding.kt:329:34
 						break
 					}
 				}
 			}
-//line src/main/kotlin/Binding.kt:324:21
+//line src/main/kotlin/Binding.kt:330:21
 			if _, ok := standard[c]; ok {
 				inStd = rt.Ptr(c)
 				break
 			}
 		}
 		var plan *goBinderModulePlan
-//line src/main/kotlin/Binding.kt:329:28
+//line src/main/kotlin/Binding.kt:335:28
 		if inStd == nil {
-//line src/main/kotlin/Binding.kt:329:43
+//line src/main/kotlin/Binding.kt:335:43
 			plan = g.modulePlan(segments)
 		}
-//line src/main/kotlin/Binding.kt:330:17
+//line src/main/kotlin/Binding.kt:336:17
 		if plan == nil {
 			if inStd == nil {
-//line src/main/kotlin/Binding.kt:331:47
+//line src/main/kotlin/Binding.kt:337:47
 				g.unresolved[key] = struct{}{}
 			} else {
-//line src/main/kotlin/Binding.kt:331:61
+//line src/main/kotlin/Binding.kt:337:61
 				g.resolved[key] = *inStd
 			}
 		} else {
-//line src/main/kotlin/Binding.kt:333:26
+//line src/main/kotlin/Binding.kt:339:26
 			planKeys = append(planKeys, key)
 			plans[key] = plan
 		}
 	}
 	if len(planKeys) > 0 {
 		_t2 := g.Root
-//line src/main/kotlin/Binding.kt:338:47
+//line src/main/kotlin/Binding.kt:344:47
 		result_2 := []string{}
-//line src/main/kotlin/Binding.kt:338:47
+//line src/main/kotlin/Binding.kt:344:47
 		for _, it := range planKeys {
-//line src/main/kotlin/Binding.kt:338:47
+//line src/main/kotlin/Binding.kt:344:47
 			_t3 := rt.NotNil(plans[it]).Candidates()
-//line src/main/kotlin/Binding.kt:338:47
+//line src/main/kotlin/Binding.kt:344:47
 			for _, inner := range _t3 {
-//line src/main/kotlin/Binding.kt:338:47
+//line src/main/kotlin/Binding.kt:344:47
 				result_2 = append(result_2, inner)
 			}
 		}
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 		seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 		result_3 := []string{}
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 		for _, element := range result_2 {
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 			if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 				seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:338:82
+//line src/main/kotlin/Binding.kt:344:82
 				result_3 = append(result_3, element)
 			}
 		}
-//line src/main/kotlin/Binding.kt:338:13
+//line src/main/kotlin/Binding.kt:344:13
 		exists := g.Probe(_t2, result_3)
 		for _, key := range planKeys {
 			plan := rt.NotNil(plans[key])
 			_t4 := g.resolved
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 			_t5 := plan.Candidates()
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 			var _t6 *string
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 		loop:
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 			for {
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 				for _, it := range _t5 {
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 					if rt.EqVal(rt.Lookup(exists, it), true) {
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 						_t6 = rt.Ptr(it)
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 						break loop
 					}
 				}
-//line src/main/kotlin/Binding.kt:341:49
+//line src/main/kotlin/Binding.kt:347:49
 				break
 			}
-//line src/main/kotlin/Binding.kt:341:33
+//line src/main/kotlin/Binding.kt:347:33
 			var _t7 string
-//line src/main/kotlin/Binding.kt:341:33
+//line src/main/kotlin/Binding.kt:347:33
 			if _t6 == nil {
-//line src/main/kotlin/Binding.kt:341:87
+//line src/main/kotlin/Binding.kt:347:87
 				_t7 = g.byKotlinName(plan)
 			} else {
-//line src/main/kotlin/Binding.kt:341:33
+//line src/main/kotlin/Binding.kt:347:33
 				_t7 = *_t6
 			}
-//line src/main/kotlin/Binding.kt:341:17
+//line src/main/kotlin/Binding.kt:347:17
 			_t4[key] = _t7
 		}
 	}
 }
 
-//line src/main/kotlin/Binding.kt:346:13
+//line src/main/kotlin/Binding.kt:352:13
 func (g *GoBinder) dottedOf(path string) string {
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 	_t1 := strings.Split(path, "/")
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 	this := _t1
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 	result_1 := ""
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 	_t2 := len(this)
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 	for i := 0; i < _t2; i++ {
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 			result_1 += "."
 		}
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 		_t3 := this[i]
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 		_t4 := strings.Split(_t3, ".")
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 		result := ""
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 		_t5 := len(_t4)
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 		for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 			if i > 0 {
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 				result += "."
 			}
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 			_t6 := _t4[i]
-//line src/main/kotlin/Binding.kt:346:108
+//line src/main/kotlin/Binding.kt:352:108
 			result += StubSanitize(_t6)
 		}
-//line src/main/kotlin/Binding.kt:346:66
+//line src/main/kotlin/Binding.kt:352:66
 		result_1 += result
 	}
-//line src/main/kotlin/Binding.kt:346:148
+//line src/main/kotlin/Binding.kt:352:148
 	return result_1
 }
 
-//line src/main/kotlin/Binding.kt:348:13
+//line src/main/kotlin/Binding.kt:354:13
 func (g *GoBinder) modulePlan(segments []string) *goBinderModulePlan {
 	result := ""
-//line src/main/kotlin/Binding.kt:349:31
+//line src/main/kotlin/Binding.kt:355:31
 	_t1 := len(segments)
-//line src/main/kotlin/Binding.kt:349:31
+//line src/main/kotlin/Binding.kt:355:31
 	for i := 0; i < _t1; i++ {
-//line src/main/kotlin/Binding.kt:349:31
+//line src/main/kotlin/Binding.kt:355:31
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:349:31
+//line src/main/kotlin/Binding.kt:355:31
 			result += "."
 		}
-//line src/main/kotlin/Binding.kt:349:31
+//line src/main/kotlin/Binding.kt:355:31
 		result += segments[i]
 	}
-//line src/main/kotlin/Binding.kt:349:9
+//line src/main/kotlin/Binding.kt:355:9
 	dotted := result
 	var module *string = nil
 	for _, m := range g.modules() {
 		d := g.dottedOf(m)
 		if (dotted == d || strings.HasPrefix(dotted, d+".")) && (module == nil || len(m) > len(*module)) {
-//line src/main/kotlin/Binding.kt:353:108
+//line src/main/kotlin/Binding.kt:359:108
 			module = rt.Ptr(m)
 		}
 	}
-//line src/main/kotlin/Binding.kt:355:13
+//line src/main/kotlin/Binding.kt:361:13
 	if module == nil {
-//line src/main/kotlin/Binding.kt:355:29
+//line src/main/kotlin/Binding.kt:361:29
 		return nil
 	}
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 	_t2 := g.dottedOf(*module)
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 	text := dotted
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 	var _t3 string
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 	if strings.HasPrefix(text, _t2) {
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 		_t3 = text[len(_t2):]
 	} else {
-//line src/main/kotlin/Binding.kt:356:27
+//line src/main/kotlin/Binding.kt:362:27
 		_t3 = text
 	}
-//line src/main/kotlin/Binding.kt:356:58
+//line src/main/kotlin/Binding.kt:362:58
 	text_1 := _t3
-//line src/main/kotlin/Binding.kt:356:9
+//line src/main/kotlin/Binding.kt:362:9
 	var rest string
-//line src/main/kotlin/Binding.kt:356:58
+//line src/main/kotlin/Binding.kt:362:58
 	if strings.HasPrefix(text_1, ".") {
-//line src/main/kotlin/Binding.kt:356:58
+//line src/main/kotlin/Binding.kt:362:58
 		rest = text_1[len("."):]
 	} else {
-//line src/main/kotlin/Binding.kt:356:58
+//line src/main/kotlin/Binding.kt:362:58
 		rest = text_1
 	}
-//line src/main/kotlin/Binding.kt:357:27
+//line src/main/kotlin/Binding.kt:363:27
 	_t4 := *module
-//line src/main/kotlin/Binding.kt:357:35
+//line src/main/kotlin/Binding.kt:363:35
 	var _t5 []string
-//line src/main/kotlin/Binding.kt:357:39
+//line src/main/kotlin/Binding.kt:363:39
 	if len(rest) == 0 {
-//line src/main/kotlin/Binding.kt:357:55
+//line src/main/kotlin/Binding.kt:363:55
 		_t5 = []string{}
 	} else {
-//line src/main/kotlin/Binding.kt:357:77
+//line src/main/kotlin/Binding.kt:363:77
 		_t5 = strings.Split(rest, ".")
 	}
-//line src/main/kotlin/Binding.kt:357:9
+//line src/main/kotlin/Binding.kt:363:9
 	return newGoBinderModulePlan(_t4, _t5)
 }
 
-//line src/main/kotlin/Binding.kt:360:13
+//line src/main/kotlin/Binding.kt:366:13
 func (g *GoBinder) byKotlinName(plan *goBinderModulePlan) string {
 	if len(plan.Parts) == 0 {
-//line src/main/kotlin/Binding.kt:361:35
+//line src/main/kotlin/Binding.kt:367:35
 		return plan.Module
 	}
-//line src/main/kotlin/Binding.kt:362:9
+//line src/main/kotlin/Binding.kt:368:9
 	packages := g.moduleListing(plan.Module)
 	for n := len(plan.Parts); n >= 1; n-- {
 		_t1 := g.dottedOf(plan.Module) + "."
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 		result := ""
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 		first := true
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 		taken := 0
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 		if n > 0 {
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 			for _, element := range plan.Parts {
-//line src/main/kotlin/Binding.kt:364:75
+//line src/main/kotlin/Binding.kt:370:75
 				if !first {
-//line src/main/kotlin/Binding.kt:364:75
+//line src/main/kotlin/Binding.kt:370:75
 					result += "."
 				}
-//line src/main/kotlin/Binding.kt:364:75
+//line src/main/kotlin/Binding.kt:370:75
 				first = false
-//line src/main/kotlin/Binding.kt:364:75
+//line src/main/kotlin/Binding.kt:370:75
 				result += element
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 				taken++
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 				if taken == n {
-//line src/main/kotlin/Binding.kt:364:67
+//line src/main/kotlin/Binding.kt:370:67
 					break
 				}
 			}
 		}
-//line src/main/kotlin/Binding.kt:364:13
+//line src/main/kotlin/Binding.kt:370:13
 		wanted := _t1 + result
 		var _t2 *string
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 	loop:
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 		for {
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 			for _, it := range packages {
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 				if g.dottedOf(it) == wanted {
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 					_t2 = rt.Ptr(it)
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 					break loop
 				}
 			}
-//line src/main/kotlin/Binding.kt:365:30
+//line src/main/kotlin/Binding.kt:371:30
 			break
 		}
-//line src/main/kotlin/Binding.kt:365:13
+//line src/main/kotlin/Binding.kt:371:13
 		p := _t2
 		if p != nil {
-//line src/main/kotlin/Binding.kt:366:28
+//line src/main/kotlin/Binding.kt:372:28
 			return *p
 		}
 	}
-//line src/main/kotlin/Binding.kt:368:9
+//line src/main/kotlin/Binding.kt:374:9
 	return plan.Module
 }
 
-//line src/main/kotlin/Binding.kt:371:13
+//line src/main/kotlin/Binding.kt:377:13
 func (g *GoBinder) moduleListing(module string) []string {
 	goMod := filepath.Join(g.Root, "go.mod")
 	var state string
-//line src/main/kotlin/Binding.kt:373:25
+//line src/main/kotlin/Binding.kt:379:25
 	if IsRegularFile(goMod) {
-//line src/main/kotlin/Binding.kt:373:47
+//line src/main/kotlin/Binding.kt:379:47
 		state = Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(goMod))))
 	} else {
-//line src/main/kotlin/Binding.kt:373:79
+//line src/main/kotlin/Binding.kt:379:79
 		state = ""
 	}
-//line src/main/kotlin/Binding.kt:374:9
+//line src/main/kotlin/Binding.kt:380:9
 	key := module + "\n" + state
 	known := g.listings[key]
 	if known != nil {
-//line src/main/kotlin/Binding.kt:376:28
+//line src/main/kotlin/Binding.kt:382:28
 		return known
 	}
-//line src/main/kotlin/Binding.kt:377:25
+//line src/main/kotlin/Binding.kt:383:25
 	_t1 := g.Root
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	_t2 := []string{"list", "-e"}
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	_t3 := g.tagFlag()
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	result := make([]string, 0, len(_t2)+len(_t3))
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	for _, x := range _t2 {
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 		result = append(result, x)
 	}
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	for _, x_1 := range _t3 {
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	_t4 := []string{module + "/..."}
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	result_1 := make([]string, 0, len(result)+len(_t4))
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	for _, x := range result {
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 	for _, x_2 := range _t4 {
-//line src/main/kotlin/Binding.kt:377:31
+//line src/main/kotlin/Binding.kt:383:31
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/Binding.kt:377:104
+//line src/main/kotlin/Binding.kt:383:104
 	_t5 := strutil.Lines(g.go_(_t1, result_1).Stdout)
-//line src/main/kotlin/Binding.kt:377:104
+//line src/main/kotlin/Binding.kt:383:104
 	listed := []string{}
-//line src/main/kotlin/Binding.kt:377:104
+//line src/main/kotlin/Binding.kt:383:104
 	for _, it := range _t5 {
-//line src/main/kotlin/Binding.kt:377:104
+//line src/main/kotlin/Binding.kt:383:104
 		if strutil.IsNotBlank(it) {
-//line src/main/kotlin/Binding.kt:377:104
+//line src/main/kotlin/Binding.kt:383:104
 			listed = append(listed, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:378:9
+//line src/main/kotlin/Binding.kt:384:9
 	g.listings[key] = listed
 	return listed
 }
 
 // Whether `go list <candidate>` (with the tags) succeeds for each of [candidates]: batched `go list -e`, the doubtful ones asked on their own (`GoBindings.probe`).
 //
-//line src/main/kotlin/Binding.kt:383:5
+//line src/main/kotlin/Binding.kt:389:5
 func (g *GoBinder) Probe(dir string, candidates []string) map[string]bool {
 	out := map[string]bool{}
 	seen_1 := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:385:32
+//line src/main/kotlin/Binding.kt:391:32
 	result := []string{}
-//line src/main/kotlin/Binding.kt:385:32
+//line src/main/kotlin/Binding.kt:391:32
 	for _, element := range candidates {
-//line src/main/kotlin/Binding.kt:385:32
+//line src/main/kotlin/Binding.kt:391:32
 		if _, ok := seen_1[element]; !ok {
-//line src/main/kotlin/Binding.kt:385:32
+//line src/main/kotlin/Binding.kt:391:32
 			seen_1[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:385:32
+//line src/main/kotlin/Binding.kt:391:32
 			result = append(result, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:385:43
+//line src/main/kotlin/Binding.kt:391:43
 	plain := []string{}
-//line src/main/kotlin/Binding.kt:385:43
+//line src/main/kotlin/Binding.kt:391:43
 	for _, it := range result {
-//line src/main/kotlin/Binding.kt:385:43
+//line src/main/kotlin/Binding.kt:391:43
 		if PlainImportPath(it) {
-//line src/main/kotlin/Binding.kt:385:43
+//line src/main/kotlin/Binding.kt:391:43
 			plain = append(plain, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:387:9
-	batches := [][]string{}
-	start := 0
+//line src/main/kotlin/Binding.kt:392:9
+	batches := []*[]string{}
+	current := &[]string{}
 	size := 0
-	_t1 := len(plain)
-//line src/main/kotlin/Binding.kt:390:9
-	for k := 0; k < _t1; k++ {
-		if k > start && size+len(plain[k])+1 > pROBE_ARGS {
-			batches = append(batches, append([]string{}, plain[start:k:k]...))
-			start = k
+	for _, path := range plain {
+		var _t1 bool
+//line src/main/kotlin/Binding.kt:396:25
+		_t2 := *current
+//line src/main/kotlin/Binding.kt:396:25
+		if len(_t2) > 0 {
+//line src/main/kotlin/Binding.kt:396:41
+			_t1 = size+len(path)+1 > pROBE_ARGS
+		} else {
+//line src/main/kotlin/Binding.kt:396:41
+			_t1 = false
+		}
+//line src/main/kotlin/Binding.kt:396:17
+		if _t1 {
+			batches = append(batches, current)
+			current = &[]string{}
 			size = 0
 		}
-		size += len(plain[k]) + 1
+		*current = append(*current, path)
+		size += len(path) + 1
 	}
-	if start < len(plain) {
-//line src/main/kotlin/Binding.kt:398:72
-		_t2 := len(plain)
-//line src/main/kotlin/Binding.kt:398:41
-		batches = append(batches, append([]string{}, plain[start:_t2:_t2]...))
+	_t3 := *current
+//line src/main/kotlin/Binding.kt:404:13
+	if len(_t3) > 0 {
+//line src/main/kotlin/Binding.kt:404:43
+		batches = append(batches, current)
 	}
-//line src/main/kotlin/Binding.kt:399:9
+//line src/main/kotlin/Binding.kt:405:9
 	for _, batch := range batches {
-		_t3 := []string{"list", "-e"}
-//line src/main/kotlin/Binding.kt:400:29
-		_t4 := g.tagFlag()
-//line src/main/kotlin/Binding.kt:400:29
-		result_2 := make([]string, 0, len(_t3)+len(_t4))
-//line src/main/kotlin/Binding.kt:400:29
-		for _, x := range _t3 {
-//line src/main/kotlin/Binding.kt:400:29
+		_t4 := []string{"list", "-e"}
+//line src/main/kotlin/Binding.kt:406:29
+		_t5 := g.tagFlag()
+//line src/main/kotlin/Binding.kt:406:29
+		result_2 := make([]string, 0, len(_t4)+len(_t5))
+//line src/main/kotlin/Binding.kt:406:29
+		for _, x := range _t4 {
+//line src/main/kotlin/Binding.kt:406:29
 			result_2 = append(result_2, x)
 		}
-//line src/main/kotlin/Binding.kt:400:29
-		for _, x_1 := range _t4 {
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
+		for _, x_1 := range _t5 {
+//line src/main/kotlin/Binding.kt:406:29
 			result_2 = append(result_2, x_1)
 		}
-//line src/main/kotlin/Binding.kt:400:29
-		_t5 := []string{"-f", "{{.ImportPath}}\t{{if .Error}}error{{else if .DepsErrors}}deps{{else}}ok{{end}}"}
-//line src/main/kotlin/Binding.kt:400:29
-		result_3 := make([]string, 0, len(result_2)+len(_t5))
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
+		_t6 := []string{"-f", "{{.ImportPath}}\t{{if .Error}}error{{else if .DepsErrors}}deps{{else}}ok{{end}}"}
+//line src/main/kotlin/Binding.kt:406:29
+		result_3 := make([]string, 0, len(result_2)+len(_t6))
+//line src/main/kotlin/Binding.kt:406:29
 		for _, x := range result_2 {
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
 			result_3 = append(result_3, x)
 		}
-//line src/main/kotlin/Binding.kt:400:29
-		for _, x_2 := range _t5 {
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
+		for _, x_2 := range _t6 {
+//line src/main/kotlin/Binding.kt:406:29
 			result_3 = append(result_3, x_2)
 		}
-//line src/main/kotlin/Binding.kt:400:29
-		result_4 := make([]string, 0, len(result_3)+len(batch))
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
+		result_4 := make([]string, 0, len(result_3)+len(*batch))
+//line src/main/kotlin/Binding.kt:406:29
 		for _, x := range result_3 {
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
 			result_4 = append(result_4, x)
 		}
-//line src/main/kotlin/Binding.kt:400:29
-		for _, x_3 := range batch {
-//line src/main/kotlin/Binding.kt:400:29
+//line src/main/kotlin/Binding.kt:406:29
+		for _, x_3 := range *batch {
+//line src/main/kotlin/Binding.kt:406:29
 			result_4 = append(result_4, x_3)
 		}
-//line src/main/kotlin/Binding.kt:400:13
+//line src/main/kotlin/Binding.kt:406:13
 		r := g.go_(dir, result_4)
 		if r.Exit != 0 {
-//line src/main/kotlin/Binding.kt:401:30
+//line src/main/kotlin/Binding.kt:407:30
 			continue
 		}
-//line src/main/kotlin/Binding.kt:402:13
+//line src/main/kotlin/Binding.kt:408:13
 		seen := map[string]string{}
 		seenOrder := []string{}
 		conflicting := map[string]struct{}{}
 		for _, line := range strutil.Lines(r.Stdout) {
 			f := strings.Split(line, "\t")
-			if len(f) != 2 || !slices.Contains(batch, f[0]) || f[1] != "ok" && f[1] != "error" {
-//line src/main/kotlin/Binding.kt:407:89
+			if len(f) != 2 || !slices.Contains(*batch, f[0]) || f[1] != "ok" && f[1] != "error" {
+//line src/main/kotlin/Binding.kt:413:89
 				continue
 			}
-//line src/main/kotlin/Binding.kt:408:17
+//line src/main/kotlin/Binding.kt:414:17
 			was := rt.Lookup(seen, f[0])
 			if was == nil {
 				seen[f[0]] = f[1]
@@ -1643,732 +1665,732 @@ func (g *GoBinder) Probe(dir string, candidates []string) map[string]bool {
 			}
 		}
 		for _, path := range seenOrder {
-//line src/main/kotlin/Binding.kt:416:41
+//line src/main/kotlin/Binding.kt:422:41
 			if _, ok := conflicting[path]; !ok {
-//line src/main/kotlin/Binding.kt:416:63
+//line src/main/kotlin/Binding.kt:422:63
 				out[path] = rt.EqVal(rt.Lookup(seen, path), "ok")
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:418:9
+//line src/main/kotlin/Binding.kt:424:9
 	for _, c := range candidates {
-//line src/main/kotlin/Binding.kt:418:35
+//line src/main/kotlin/Binding.kt:424:35
 		if _, ok := out[c]; !ok {
-//line src/main/kotlin/Binding.kt:418:68
-			_t6 := []string{"list"}
-//line src/main/kotlin/Binding.kt:418:68
-			_t7 := g.tagFlag()
-//line src/main/kotlin/Binding.kt:418:68
-			result_5 := make([]string, 0, len(_t6)+len(_t7))
-//line src/main/kotlin/Binding.kt:418:68
-			for _, x := range _t6 {
-//line src/main/kotlin/Binding.kt:418:68
+//line src/main/kotlin/Binding.kt:424:68
+			_t7 := []string{"list"}
+//line src/main/kotlin/Binding.kt:424:68
+			_t8 := g.tagFlag()
+//line src/main/kotlin/Binding.kt:424:68
+			result_5 := make([]string, 0, len(_t7)+len(_t8))
+//line src/main/kotlin/Binding.kt:424:68
+			for _, x := range _t7 {
+//line src/main/kotlin/Binding.kt:424:68
 				result_5 = append(result_5, x)
 			}
-//line src/main/kotlin/Binding.kt:418:68
-			for _, x_4 := range _t7 {
-//line src/main/kotlin/Binding.kt:418:68
+//line src/main/kotlin/Binding.kt:424:68
+			for _, x_4 := range _t8 {
+//line src/main/kotlin/Binding.kt:424:68
 				result_5 = append(result_5, x_4)
 			}
-//line src/main/kotlin/Binding.kt:418:68
-			_t8 := []string{c}
-//line src/main/kotlin/Binding.kt:418:68
-			result_6 := make([]string, 0, len(result_5)+len(_t8))
-//line src/main/kotlin/Binding.kt:418:68
+//line src/main/kotlin/Binding.kt:424:68
+			_t9 := []string{c}
+//line src/main/kotlin/Binding.kt:424:68
+			result_6 := make([]string, 0, len(result_5)+len(_t9))
+//line src/main/kotlin/Binding.kt:424:68
 			for _, x := range result_5 {
-//line src/main/kotlin/Binding.kt:418:68
+//line src/main/kotlin/Binding.kt:424:68
 				result_6 = append(result_6, x)
 			}
-//line src/main/kotlin/Binding.kt:418:68
-			for _, x_5 := range _t8 {
-//line src/main/kotlin/Binding.kt:418:68
+//line src/main/kotlin/Binding.kt:424:68
+			for _, x_5 := range _t9 {
+//line src/main/kotlin/Binding.kt:424:68
 				result_6 = append(result_6, x_5)
 			}
-//line src/main/kotlin/Binding.kt:418:51
+//line src/main/kotlin/Binding.kt:424:51
 			out[c] = g.go_(dir, result_6).Exit == 0
 		}
 	}
-//line src/main/kotlin/Binding.kt:419:9
+//line src/main/kotlin/Binding.kt:425:9
 	return out
 }
 
 // The modules of `go.mod` without the main module (`go list -m all`).
 //
-//line src/main/kotlin/Binding.kt:423:13
+//line src/main/kotlin/Binding.kt:429:13
 func (g *GoBinder) modules() []string {
 	known := g.requiredModules
 	if known != nil {
-//line src/main/kotlin/Binding.kt:425:28
+//line src/main/kotlin/Binding.kt:431:28
 		return known
 	}
-//line src/main/kotlin/Binding.kt:426:9
+//line src/main/kotlin/Binding.kt:432:9
 	r := g.go_(g.Root, []string{"list", "-m", "-f", "{{if not .Main}}{{.Path}}{{end}}", "all"})
 	if r.Exit != 0 {
-//line src/main/kotlin/Binding.kt:427:26
+//line src/main/kotlin/Binding.kt:433:26
 		panic(NewBindProblem("go list -m all failed in " + g.Root + ":\n" + r.Stderr))
 	}
-//line src/main/kotlin/Binding.kt:428:39
+//line src/main/kotlin/Binding.kt:434:39
 	_t1 := strutil.Lines(r.Stdout)
-//line src/main/kotlin/Binding.kt:428:39
+//line src/main/kotlin/Binding.kt:434:39
 	listed := []string{}
-//line src/main/kotlin/Binding.kt:428:39
+//line src/main/kotlin/Binding.kt:434:39
 	for _, it := range _t1 {
-//line src/main/kotlin/Binding.kt:428:39
+//line src/main/kotlin/Binding.kt:434:39
 		if strutil.IsNotBlank(it) {
-//line src/main/kotlin/Binding.kt:428:39
+//line src/main/kotlin/Binding.kt:434:39
 			listed = append(listed, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:429:9
+//line src/main/kotlin/Binding.kt:435:9
 	g.requiredModules = listed
 	return listed
 }
 
-//line src/main/kotlin/Binding.kt:433:13
+//line src/main/kotlin/Binding.kt:439:13
 func (g *GoBinder) standardPackages() map[string]struct{} {
 	known := g.std
 	if known != nil {
-//line src/main/kotlin/Binding.kt:435:28
+//line src/main/kotlin/Binding.kt:441:28
 		return known
 	}
-//line src/main/kotlin/Binding.kt:436:9
+//line src/main/kotlin/Binding.kt:442:9
 	EnsureDir(g.Work)
 	r := g.go_(g.Work, []string{"list", "std"})
 	if r.Exit != 0 {
-//line src/main/kotlin/Binding.kt:438:26
+//line src/main/kotlin/Binding.kt:444:26
 		panic(NewBindProblem("go list std failed: " + r.Stderr))
 	}
-//line src/main/kotlin/Binding.kt:439:28
+//line src/main/kotlin/Binding.kt:445:28
 	_t1 := strutil.Lines(r.Stdout)
-//line src/main/kotlin/Binding.kt:439:36
+//line src/main/kotlin/Binding.kt:445:36
 	set := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:439:36
+//line src/main/kotlin/Binding.kt:445:36
 	for _, it := range _t1 {
-//line src/main/kotlin/Binding.kt:439:36
+//line src/main/kotlin/Binding.kt:445:36
 		if strutil.IsNotBlank(it) && !strings.HasPrefix(it, "vendor/") && !strings.Contains(it, "/internal") && !strings.HasPrefix(it, "internal/") {
-//line src/main/kotlin/Binding.kt:439:152
+//line src/main/kotlin/Binding.kt:445:152
 			set[it] = struct{}{}
 		}
 	}
-//line src/main/kotlin/Binding.kt:440:9
+//line src/main/kotlin/Binding.kt:446:9
 	g.std = set
 	return set
 }
 
 // The problems of the `@file:GoBlankImport("path")` annotations of [sources] (ADR-0013), rendered like diagnostics, the files relative to [projectRoot].
 //
-//line src/main/kotlin/Binding.kt:447:5
+//line src/main/kotlin/Binding.kt:453:5
 func (g *GoBinder) BlankImportProblems(sources []string, projectRoot string) []string {
 	problems := []string{}
 	for _, source := range sources {
 		var _t1 string
-//line src/main/kotlin/Binding.kt:450:30
+//line src/main/kotlin/Binding.kt:456:30
 		if strings.HasPrefix(source, projectRoot+"/") {
-//line src/main/kotlin/Binding.kt:450:73
+//line src/main/kotlin/Binding.kt:456:73
 			_t1 = source[len(projectRoot)+1:]
 		} else {
-//line src/main/kotlin/Binding.kt:450:112
+//line src/main/kotlin/Binding.kt:456:112
 			_t1 = source
 		}
-//line src/main/kotlin/Binding.kt:450:13
+//line src/main/kotlin/Binding.kt:456:13
 		shown := strings.ReplaceAll(_t1, "\\", "/")
 		scan := g.scanOf(source)
 		_t2 := []string{"GoBlankImport"}
-//line src/main/kotlin/Binding.kt:452:65
+//line src/main/kotlin/Binding.kt:458:65
 		_t3 := scan.Imports
-//line src/main/kotlin/Binding.kt:452:65
+//line src/main/kotlin/Binding.kt:458:65
 		result := []*ScanName{}
-//line src/main/kotlin/Binding.kt:452:65
+//line src/main/kotlin/Binding.kt:458:65
 		for _, it := range _t3 {
-//line src/main/kotlin/Binding.kt:452:65
+//line src/main/kotlin/Binding.kt:458:65
 			if rt.Equals(it.Names, []string{"gokotlin", "GoBlankImport"}) && it.Alias != nil {
-//line src/main/kotlin/Binding.kt:452:65
+//line src/main/kotlin/Binding.kt:458:65
 				result = append(result, it)
 			}
 		}
-//line src/main/kotlin/Binding.kt:452:144
+//line src/main/kotlin/Binding.kt:458:144
 		result_1 := make([]string, 0, len(result))
-//line src/main/kotlin/Binding.kt:452:144
+//line src/main/kotlin/Binding.kt:458:144
 		for _, it := range result {
-//line src/main/kotlin/Binding.kt:452:144
+//line src/main/kotlin/Binding.kt:458:144
 			result_1 = append(result_1, rt.Deref(it.Alias))
 		}
-//line src/main/kotlin/Binding.kt:452:26
+//line src/main/kotlin/Binding.kt:458:26
 		simple := make([]string, 0, len(_t2)+len(result_1))
-//line src/main/kotlin/Binding.kt:452:26
+//line src/main/kotlin/Binding.kt:458:26
 		for _, x := range _t2 {
-//line src/main/kotlin/Binding.kt:452:26
+//line src/main/kotlin/Binding.kt:458:26
 			simple = append(simple, x)
 		}
-//line src/main/kotlin/Binding.kt:452:26
+//line src/main/kotlin/Binding.kt:458:26
 		for _, x_1 := range result_1 {
-//line src/main/kotlin/Binding.kt:452:26
+//line src/main/kotlin/Binding.kt:458:26
 			simple = append(simple, x_1)
 		}
-//line src/main/kotlin/Binding.kt:453:13
+//line src/main/kotlin/Binding.kt:459:13
 		for _, a := range scan.FileAnnotations {
 			if !(rt.Equals(a.Type, []string{"gokotlin", "GoBlankImport"}) || len(a.Type) == 1 && slices.Contains(simple, a.Type[0])) {
-//line src/main/kotlin/Binding.kt:454:116
+//line src/main/kotlin/Binding.kt:460:116
 				continue
 			}
-//line src/main/kotlin/Binding.kt:455:39
+//line src/main/kotlin/Binding.kt:461:39
 			var first *ScanArgument
-//line src/main/kotlin/Binding.kt:455:39
+//line src/main/kotlin/Binding.kt:461:39
 			for _, it := range a.Arguments {
-//line src/main/kotlin/Binding.kt:455:39
+//line src/main/kotlin/Binding.kt:461:39
 				if rt.EqVal(it.Name, "path") {
-//line src/main/kotlin/Binding.kt:455:39
+//line src/main/kotlin/Binding.kt:461:39
 					first = it
-//line src/main/kotlin/Binding.kt:455:39
+//line src/main/kotlin/Binding.kt:461:39
 					break
 				}
 			}
-//line src/main/kotlin/Binding.kt:455:27
+//line src/main/kotlin/Binding.kt:461:27
 			_t4 := first
-//line src/main/kotlin/Binding.kt:455:27
+//line src/main/kotlin/Binding.kt:461:27
 			var _t5 *ScanArgument
-//line src/main/kotlin/Binding.kt:455:27
+//line src/main/kotlin/Binding.kt:461:27
 			if _t4 == nil {
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 				var first_1 *ScanArgument
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 				for _, it := range a.Arguments {
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 					if it.Name == nil {
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 						first_1 = it
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 						break
 					}
 				}
-//line src/main/kotlin/Binding.kt:455:88
+//line src/main/kotlin/Binding.kt:461:88
 				_t5 = first_1
 			} else {
-//line src/main/kotlin/Binding.kt:455:27
+//line src/main/kotlin/Binding.kt:461:27
 				_t5 = _t4
 			}
-//line src/main/kotlin/Binding.kt:455:27
+//line src/main/kotlin/Binding.kt:461:27
 			if _t5 == nil {
-//line src/main/kotlin/Binding.kt:455:123
+//line src/main/kotlin/Binding.kt:461:123
 				continue
 			}
-//line src/main/kotlin/Binding.kt:455:17
+//line src/main/kotlin/Binding.kt:461:17
 			arg := _t5
 			_t6 := arg.String
-//line src/main/kotlin/Binding.kt:456:28
+//line src/main/kotlin/Binding.kt:462:28
 			if _t6 == nil {
-//line src/main/kotlin/Binding.kt:456:42
+//line src/main/kotlin/Binding.kt:462:42
 				continue
 			}
-//line src/main/kotlin/Binding.kt:456:17
+//line src/main/kotlin/Binding.kt:462:17
 			path := *_t6
 			var known bool
-//line src/main/kotlin/Binding.kt:457:29
+//line src/main/kotlin/Binding.kt:463:29
 			if _, ok := g.standardPackages()[path]; ok {
-//line src/main/kotlin/Binding.kt:457:29
+//line src/main/kotlin/Binding.kt:463:29
 				known = true
 			} else {
-//line src/main/kotlin/Binding.kt:457:62
+//line src/main/kotlin/Binding.kt:463:62
 				_t7 := g.Root
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				_t8 := []string{"list"}
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				_t9 := g.tagFlag()
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				result_3 := make([]string, 0, len(_t8)+len(_t9))
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				for _, x := range _t8 {
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 					result_3 = append(result_3, x)
 				}
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				for _, x_2 := range _t9 {
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 					result_3 = append(result_3, x_2)
 				}
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				_t10 := []string{path}
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				result_4 := make([]string, 0, len(result_3)+len(_t10))
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				for _, x := range result_3 {
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 					result_4 = append(result_4, x)
 				}
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 				for _, x_3 := range _t10 {
-//line src/main/kotlin/Binding.kt:457:68
+//line src/main/kotlin/Binding.kt:463:68
 					result_4 = append(result_4, x_3)
 				}
-//line src/main/kotlin/Binding.kt:457:59
+//line src/main/kotlin/Binding.kt:463:59
 				known = g.go_(_t7, result_4).Exit == 0
 			}
-//line src/main/kotlin/Binding.kt:458:21
+//line src/main/kotlin/Binding.kt:464:21
 			if !known {
-//line src/main/kotlin/Binding.kt:458:38
+//line src/main/kotlin/Binding.kt:464:38
 				problems = append(problems, shown+":"+strconv.Itoa(a.Line)+":"+strconv.Itoa(a.Column)+": error: @GoBlankImport(\""+path+"\"): not a Go package of the standard library or of a module in go.mod")
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:461:9
+//line src/main/kotlin/Binding.kt:467:9
 	return problems
 }
 
 // The stub files of [request] written below [into] (`go/...` and `gokotlin-ext/...`), sorted, the extension files last (`GoBindings.stubsFor`); none, and nothing written,
 // when it names no Go package.
 //
-//line src/main/kotlin/Binding.kt:470:5
+//line src/main/kotlin/Binding.kt:476:5
 func (g *GoBinder) StubsFor(request *BindRequest, into string) []string {
 	_t1 := g.Ext
-//line src/main/kotlin/Binding.kt:471:28
+//line src/main/kotlin/Binding.kt:477:28
 	extFiles := []*ExtSource{}
-//line src/main/kotlin/Binding.kt:471:28
+//line src/main/kotlin/Binding.kt:477:28
 	for _, it := range _t1 {
-//line src/main/kotlin/Binding.kt:471:28
+//line src/main/kotlin/Binding.kt:477:28
 		if slices.Contains(request.Extensions, it.Name) {
-//line src/main/kotlin/Binding.kt:471:28
+//line src/main/kotlin/Binding.kt:477:28
 			extFiles = append(extFiles, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:472:9
+//line src/main/kotlin/Binding.kt:478:9
 	packages := request.Packages
 	if len(packages) == 0 {
-//line src/main/kotlin/Binding.kt:473:33
+//line src/main/kotlin/Binding.kt:479:33
 		return []string{}
 	}
-//line src/main/kotlin/Binding.kt:474:9
+//line src/main/kotlin/Binding.kt:480:9
 	json := g.Bind(packages)
-//line src/main/kotlin/Binding.kt:476:47
+//line src/main/kotlin/Binding.kt:482:47
 	_t2 := g.implementedPackages(json)
-//line src/main/kotlin/Binding.kt:476:47
+//line src/main/kotlin/Binding.kt:482:47
 	extra := []string{}
-//line src/main/kotlin/Binding.kt:476:47
+//line src/main/kotlin/Binding.kt:482:47
 	for _, it := range _t2 {
-//line src/main/kotlin/Binding.kt:476:47
+//line src/main/kotlin/Binding.kt:482:47
 		if !slices.Contains(packages, it) && rt.HasKey(g.standardPackages(), it) {
-//line src/main/kotlin/Binding.kt:476:47
+//line src/main/kotlin/Binding.kt:482:47
 			extra = append(extra, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:477:13
+//line src/main/kotlin/Binding.kt:483:13
 	if len(extra) > 0 {
-//line src/main/kotlin/Binding.kt:477:46
+//line src/main/kotlin/Binding.kt:483:46
 		result_2 := make([]string, 0, len(packages)+len(extra))
-//line src/main/kotlin/Binding.kt:477:46
+//line src/main/kotlin/Binding.kt:483:46
 		for _, x := range packages {
-//line src/main/kotlin/Binding.kt:477:46
+//line src/main/kotlin/Binding.kt:483:46
 			result_2 = append(result_2, x)
 		}
-//line src/main/kotlin/Binding.kt:477:46
+//line src/main/kotlin/Binding.kt:483:46
 		for _, x_1 := range extra {
-//line src/main/kotlin/Binding.kt:477:46
+//line src/main/kotlin/Binding.kt:483:46
 			result_2 = append(result_2, x_1)
 		}
-//line src/main/kotlin/Binding.kt:477:33
+//line src/main/kotlin/Binding.kt:483:33
 		json = g.Bind(rt.SortedOrdered(result_2))
 	}
 	result_3 := make([]string, 0, len(packages)+len(extra))
-//line src/main/kotlin/Binding.kt:479:22
+//line src/main/kotlin/Binding.kt:485:22
 	for _, x := range packages {
-//line src/main/kotlin/Binding.kt:479:22
+//line src/main/kotlin/Binding.kt:485:22
 		result_3 = append(result_3, x)
 	}
-//line src/main/kotlin/Binding.kt:479:22
+//line src/main/kotlin/Binding.kt:485:22
 	for _, x_2 := range extra {
-//line src/main/kotlin/Binding.kt:479:22
+//line src/main/kotlin/Binding.kt:485:22
 		result_3 = append(result_3, x_2)
 	}
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 	result_4 := []string{}
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 	for _, element := range result_3 {
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:479:40
+//line src/main/kotlin/Binding.kt:485:40
 			result_4 = append(result_4, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:479:9
+//line src/main/kotlin/Binding.kt:485:9
 	bound := result_4
 	if g.Transitive {
 		_t3 := g.referencedPackages(json)
-//line src/main/kotlin/Binding.kt:481:51
+//line src/main/kotlin/Binding.kt:487:51
 		deeper := []string{}
-//line src/main/kotlin/Binding.kt:481:51
+//line src/main/kotlin/Binding.kt:487:51
 		for _, it := range _t3 {
-//line src/main/kotlin/Binding.kt:481:51
+//line src/main/kotlin/Binding.kt:487:51
 			if !slices.Contains(bound, it) {
-//line src/main/kotlin/Binding.kt:481:51
+//line src/main/kotlin/Binding.kt:487:51
 				deeper = append(deeper, it)
 			}
 		}
-//line src/main/kotlin/Binding.kt:482:17
+//line src/main/kotlin/Binding.kt:488:17
 		if len(deeper) > 0 {
 			func() {
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 				defer func() {
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 					if _t4 := recover(); _t4 != nil {
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 						switch e := rt.ToThrowable(_t4).(type) {
 						case *BindProblem:
-//line src/main/kotlin/Binding.kt:487:61
+//line src/main/kotlin/Binding.kt:493:61
 							_t5 := e.Message()
-//line src/main/kotlin/Binding.kt:487:61
+//line src/main/kotlin/Binding.kt:493:61
 							var _t6 string
-//line src/main/kotlin/Binding.kt:487:61
+//line src/main/kotlin/Binding.kt:493:61
 							if _t5 == nil {
-//line src/main/kotlin/Binding.kt:487:74
+//line src/main/kotlin/Binding.kt:493:74
 								_t6 = ""
 							} else {
-//line src/main/kotlin/Binding.kt:487:61
+//line src/main/kotlin/Binding.kt:493:61
 								_t6 = *_t5
 							}
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 							_t7 := strutil.Lines(_t6)
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 							var _t8 *string
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 							for {
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 								if len(_t7) == 0 {
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 									break
 								}
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 								_t8 = rt.Ptr(_t7[0])
-//line src/main/kotlin/Binding.kt:487:86
+//line src/main/kotlin/Binding.kt:493:86
 								break
 							}
-//line src/main/kotlin/Binding.kt:487:21
+//line src/main/kotlin/Binding.kt:493:21
 							g.message("transitive binding skipped: " + rt.Str(_t8))
 						default:
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 							panic(_t4)
 						}
 					}
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 				}()
 				result_6 := make([]string, 0, len(packages)+len(extra))
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 				for _, x := range packages {
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 					result_6 = append(result_6, x)
 				}
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 				for _, x_3 := range extra {
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 					result_6 = append(result_6, x_3)
 				}
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 				result_7 := make([]string, 0, len(result_6)+len(deeper))
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 				for _, x := range result_6 {
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 					result_7 = append(result_7, x)
 				}
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 				for _, x_4 := range deeper {
-//line src/main/kotlin/Binding.kt:484:34
+//line src/main/kotlin/Binding.kt:490:34
 					result_7 = append(result_7, x_4)
 				}
-//line src/main/kotlin/Binding.kt:484:21
+//line src/main/kotlin/Binding.kt:490:21
 				json = g.Bind(rt.SortedOrdered(result_7))
 				result_8 := make([]string, 0, len(bound)+len(deeper))
-//line src/main/kotlin/Binding.kt:485:30
+//line src/main/kotlin/Binding.kt:491:30
 				for _, x := range bound {
-//line src/main/kotlin/Binding.kt:485:30
+//line src/main/kotlin/Binding.kt:491:30
 					result_8 = append(result_8, x)
 				}
-//line src/main/kotlin/Binding.kt:485:30
+//line src/main/kotlin/Binding.kt:491:30
 				for _, x_5 := range deeper {
-//line src/main/kotlin/Binding.kt:485:30
+//line src/main/kotlin/Binding.kt:491:30
 					result_8 = append(result_8, x_5)
 				}
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 				seen_1 := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 				result_9 := []string{}
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 				for _, element := range result_8 {
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 					if _, ok := seen_1[element]; !ok {
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 						seen_1[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:485:46
+//line src/main/kotlin/Binding.kt:491:46
 						result_9 = append(result_9, element)
 					}
 				}
-//line src/main/kotlin/Binding.kt:485:21
+//line src/main/kotlin/Binding.kt:491:21
 				bound = result_9
-//line src/main/kotlin/Binding.kt:483:17
+//line src/main/kotlin/Binding.kt:489:17
 			}()
 		}
 	}
-//line src/main/kotlin/Binding.kt:492:34
+//line src/main/kotlin/Binding.kt:498:34
 	_t9 := g.ExtraPackages
-//line src/main/kotlin/Binding.kt:492:34
+//line src/main/kotlin/Binding.kt:498:34
 	more := []string{}
-//line src/main/kotlin/Binding.kt:492:34
+//line src/main/kotlin/Binding.kt:498:34
 	for _, it := range _t9 {
-//line src/main/kotlin/Binding.kt:492:34
+//line src/main/kotlin/Binding.kt:498:34
 		if !slices.Contains(bound, it) {
-//line src/main/kotlin/Binding.kt:492:34
+//line src/main/kotlin/Binding.kt:498:34
 			more = append(more, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:493:13
+//line src/main/kotlin/Binding.kt:499:13
 	if len(more) > 0 {
 		result_11 := make([]string, 0, len(bound)+len(more))
-//line src/main/kotlin/Binding.kt:494:24
+//line src/main/kotlin/Binding.kt:500:24
 		for _, x := range bound {
-//line src/main/kotlin/Binding.kt:494:24
+//line src/main/kotlin/Binding.kt:500:24
 			result_11 = append(result_11, x)
 		}
-//line src/main/kotlin/Binding.kt:494:24
+//line src/main/kotlin/Binding.kt:500:24
 		for _, x_6 := range more {
-//line src/main/kotlin/Binding.kt:494:24
+//line src/main/kotlin/Binding.kt:500:24
 			result_11 = append(result_11, x_6)
 		}
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 		seen_2 := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 		result_12 := []string{}
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 		for _, element := range result_11 {
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 			if _, ok := seen_2[element]; !ok {
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 				seen_2[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:494:38
+//line src/main/kotlin/Binding.kt:500:38
 				result_12 = append(result_12, element)
 			}
 		}
-//line src/main/kotlin/Binding.kt:494:13
+//line src/main/kotlin/Binding.kt:500:13
 		all := rt.SortedOrdered(result_12)
 		var _t10 []string
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 		func() {
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 			defer func() {
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 				if _t11 := recover(); _t11 != nil {
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 					switch e := rt.ToThrowable(_t11).(type) {
 					case *BindProblem:
-//line src/main/kotlin/Binding.kt:498:17
+//line src/main/kotlin/Binding.kt:504:17
 						panic(NewBindProblem("bind.extra of gokt.yaml: " + rt.Str(e.Message())))
 					default:
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 						panic(_t11)
 					}
 				}
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 			}()
 			_t10 = g.Bind(all)
-//line src/main/kotlin/Binding.kt:495:20
+//line src/main/kotlin/Binding.kt:501:20
 		}()
-//line src/main/kotlin/Binding.kt:495:13
+//line src/main/kotlin/Binding.kt:501:13
 		json = _t10
 	}
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 	_t12 := g.writeStubs(json, into)
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 	_t13 := g.writeExtensions(into, extFiles)
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 	result_13 := make([]string, 0, len(_t12)+len(_t13))
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 	for _, x := range _t12 {
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 		result_13 = append(result_13, x)
 	}
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 	for _, x_7 := range _t13 {
-//line src/main/kotlin/Binding.kt:501:16
+//line src/main/kotlin/Binding.kt:507:16
 		result_13 = append(result_13, x_7)
 	}
-//line src/main/kotlin/Binding.kt:501:9
+//line src/main/kotlin/Binding.kt:507:9
 	return result_13
 }
 
-//line src/main/kotlin/Binding.kt:504:13
+//line src/main/kotlin/Binding.kt:510:13
 func (g *GoBinder) bindPackageOf(file string) *BindPackage {
-//line src/main/kotlin/Binding.kt:504:60
+//line src/main/kotlin/Binding.kt:510:60
 	defer func() {
-//line src/main/kotlin/Binding.kt:504:60
+//line src/main/kotlin/Binding.kt:510:60
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Binding.kt:504:60
+//line src/main/kotlin/Binding.kt:510:60
 			switch e := rt.ToThrowable(_t1).(type) {
 			case *StubGenException:
-//line src/main/kotlin/Binding.kt:507:27
+//line src/main/kotlin/Binding.kt:513:27
 				_t2 := e.Message()
-//line src/main/kotlin/Binding.kt:507:27
+//line src/main/kotlin/Binding.kt:513:27
 				var _t3 string
-//line src/main/kotlin/Binding.kt:507:27
+//line src/main/kotlin/Binding.kt:513:27
 				if _t2 == nil {
-//line src/main/kotlin/Binding.kt:507:40
+//line src/main/kotlin/Binding.kt:513:40
 					_t3 = "bind JSON"
 				} else {
-//line src/main/kotlin/Binding.kt:507:27
+//line src/main/kotlin/Binding.kt:513:27
 					_t3 = *_t2
 				}
-//line src/main/kotlin/Binding.kt:507:9
+//line src/main/kotlin/Binding.kt:513:9
 				panic(NewBindProblem(_t3))
 			default:
-//line src/main/kotlin/Binding.kt:504:60
+//line src/main/kotlin/Binding.kt:510:60
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Binding.kt:504:60
+//line src/main/kotlin/Binding.kt:510:60
 	}()
 	return ParseBindPackage(ReadText(file))
 }
 
-//line src/main/kotlin/Binding.kt:510:13
+//line src/main/kotlin/Binding.kt:516:13
 func (g *GoBinder) referencedPackages(json []string) []string {
 	standard := g.standardPackages()
 	mods := g.modules()
 	result := []string{}
-//line src/main/kotlin/Binding.kt:513:21
+//line src/main/kotlin/Binding.kt:519:21
 	for _, it := range json {
-//line src/main/kotlin/Binding.kt:513:21
+//line src/main/kotlin/Binding.kt:519:21
 		_t1 := ReferencedPackagesOf(g.bindPackageOf(it))
-//line src/main/kotlin/Binding.kt:513:21
+//line src/main/kotlin/Binding.kt:519:21
 		for _, inner := range _t1 {
-//line src/main/kotlin/Binding.kt:513:21
+//line src/main/kotlin/Binding.kt:519:21
 			result = append(result, inner)
 		}
 	}
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 	result_1 := []string{}
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 	for _, element := range result {
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:513:73
+//line src/main/kotlin/Binding.kt:519:73
 			result_1 = append(result_1, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:513:93
+//line src/main/kotlin/Binding.kt:519:93
 	_t2 := rt.SortedOrdered(result_1)
-//line src/main/kotlin/Binding.kt:513:93
+//line src/main/kotlin/Binding.kt:519:93
 	result_2 := []string{}
-//line src/main/kotlin/Binding.kt:513:93
+//line src/main/kotlin/Binding.kt:519:93
 	for _, p := range _t2 {
 		var _t3 bool
-//line src/main/kotlin/Binding.kt:514:13
+//line src/main/kotlin/Binding.kt:520:13
 		if p != "unsafe" && p != "C" && !strings.Contains("/"+p+"/", "/internal/") && !strings.HasPrefix(p, "vendor/") {
-//line src/main/kotlin/Binding.kt:514:105
+//line src/main/kotlin/Binding.kt:520:105
 			if _, ok := standard[p]; ok {
-//line src/main/kotlin/Binding.kt:514:105
+//line src/main/kotlin/Binding.kt:520:105
 				_t3 = true
 			} else {
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 				found := false
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 				for _, m := range mods {
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 					if p == m || strings.HasPrefix(p, m+"/") {
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 						found = true
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 						break
 					}
 				}
-//line src/main/kotlin/Binding.kt:514:127
+//line src/main/kotlin/Binding.kt:520:127
 				_t3 = found
 			}
 		} else {
-//line src/main/kotlin/Binding.kt:514:105
+//line src/main/kotlin/Binding.kt:520:105
 			_t3 = false
 		}
-//line src/main/kotlin/Binding.kt:513:93
+//line src/main/kotlin/Binding.kt:519:93
 		if _t3 {
-//line src/main/kotlin/Binding.kt:513:93
+//line src/main/kotlin/Binding.kt:519:93
 			result_2 = append(result_2, p)
 		}
 	}
-//line src/main/kotlin/Binding.kt:513:9
+//line src/main/kotlin/Binding.kt:519:9
 	return result_2
 }
 
-//line src/main/kotlin/Binding.kt:518:13
+//line src/main/kotlin/Binding.kt:524:13
 func (g *GoBinder) implementedPackages(json []string) []string {
 	out := []string{}
 	for _, f := range json {
-//line src/main/kotlin/Binding.kt:520:25
+//line src/main/kotlin/Binding.kt:526:25
 		for _, t := range g.bindPackageOf(f).Types {
-//line src/main/kotlin/Binding.kt:520:63
+//line src/main/kotlin/Binding.kt:526:63
 			if t.Kind == "interface" {
-//line src/main/kotlin/Binding.kt:520:86
+//line src/main/kotlin/Binding.kt:526:86
 				for _, i := range t.Implements {
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 					_t1 := i.Iface
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 					text := _t1
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 					index := strings.LastIndex(text, ".")
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 					var _t2 string
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 					if index < 0 {
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 						_t2 = _t1
 					} else {
-//line src/main/kotlin/Binding.kt:520:126
+//line src/main/kotlin/Binding.kt:526:126
 						_t2 = text[0:index]
 					}
-//line src/main/kotlin/Binding.kt:520:114
+//line src/main/kotlin/Binding.kt:526:114
 					out = append(out, _t2)
 				}
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 	result := []string{}
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 	for _, element := range out {
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:521:20
+//line src/main/kotlin/Binding.kt:527:20
 			result = append(result, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:521:9
+//line src/main/kotlin/Binding.kt:527:9
 	return rt.SortedOrdered(result)
 }
 
 // The stubs of the bind JSON [json] in [outDir]`/go` from their stub set ([stubSetDir], generated when it is not there); stale stubs removed. Sorted.
 //
-//line src/main/kotlin/Binding.kt:525:13
+//line src/main/kotlin/Binding.kt:531:13
 func (g *GoBinder) writeStubs(json []string, outDir string) []string {
 	set := g.stubSet(json)
 	for _, w := range set.Warnings {
-//line src/main/kotlin/Binding.kt:527:37
+//line src/main/kotlin/Binding.kt:533:37
 		_t1 := g.shownWarnings
-//line src/main/kotlin/Binding.kt:527:51
+//line src/main/kotlin/Binding.kt:533:51
 		_t2 := !rt.HasKey(_t1, w)
-//line src/main/kotlin/Binding.kt:527:51
+//line src/main/kotlin/Binding.kt:533:51
 		_t1[w] = struct{}{}
-//line src/main/kotlin/Binding.kt:527:37
+//line src/main/kotlin/Binding.kt:533:37
 		if _t2 {
-//line src/main/kotlin/Binding.kt:527:59
+//line src/main/kotlin/Binding.kt:533:59
 			g.message(w)
 		}
 	}
-//line src/main/kotlin/Binding.kt:528:9
+//line src/main/kotlin/Binding.kt:534:9
 	written := []string{}
 	for _, f := range set.Files {
 		target := filepath.Join(outDir, f.Path)
@@ -2379,7 +2401,7 @@ func (g *GoBinder) writeStubs(json []string, outDir string) []string {
 	return rt.SortedOrdered(written)
 }
 
-//line src/main/kotlin/Binding.kt:538:13
+//line src/main/kotlin/Binding.kt:544:13
 func (g *GoBinder) writeExtensions(outDir string, files []*ExtSource) []string {
 	root := filepath.Join(outDir, "gokotlin-ext")
 	written := []string{}
@@ -2395,428 +2417,416 @@ func (g *GoBinder) writeExtensions(outDir string, files []*ExtSource) []string {
 // The stubs of [json] and the `bind.nonNull` warnings of their generation: read from their set in the cache, or generated and stored there (a temporary directory renamed into
 // place, so that another build that shares the cache sees all of a set or none of it).
 //
-//line src/main/kotlin/Binding.kt:556:13
+//line src/main/kotlin/Binding.kt:562:13
 func (g *GoBinder) stubSet(json []string) *goBinderStubSet {
 	sorted := append([]string{}, json...)
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 	slices.SortStableFunc(sorted, func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 		x := filepath.Base(a)
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 		y := filepath.Base(b)
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 		if x < y {
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 			return -1
 		}
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 		if x > y {
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 			return 1
 		}
-//line src/main/kotlin/Binding.kt:557:27
+//line src/main/kotlin/Binding.kt:563:27
 		return 0
 	})
-//line src/main/kotlin/Binding.kt:558:9
+//line src/main/kotlin/Binding.kt:564:9
 	keyText := new(strings.Builder)
-	_t1 := g.generatorId
-//line src/main/kotlin/Binding.kt:559:9
-	var generator string
-//line src/main/kotlin/Binding.kt:559:25
-	if _t1 == nil {
-//line src/main/kotlin/Binding.kt:559:40
-		generator = StubGeneratorIdentity()
-	} else {
-//line src/main/kotlin/Binding.kt:559:25
-		generator = *_t1
-	}
-//line src/main/kotlin/Binding.kt:560:9
-	g.generatorId = rt.Ptr(generator)
-	_t2 := STUB_SET_FORMAT
-//line src/main/kotlin/Binding.kt:561:89
-	_t3 := g.NonNull
-//line src/main/kotlin/Binding.kt:561:89
+	generator := StubGeneratorIdentity()
+	_t1 := STUB_SET_FORMAT
+//line src/main/kotlin/Binding.kt:566:89
+	_t2 := g.NonNull
+//line src/main/kotlin/Binding.kt:566:89
 	result_1 := ""
-//line src/main/kotlin/Binding.kt:561:89
-	_t4 := len(_t3)
-//line src/main/kotlin/Binding.kt:561:89
-	for i := 0; i < _t4; i++ {
-//line src/main/kotlin/Binding.kt:561:89
+//line src/main/kotlin/Binding.kt:566:89
+	_t3 := len(_t2)
+//line src/main/kotlin/Binding.kt:566:89
+	for i := 0; i < _t3; i++ {
+//line src/main/kotlin/Binding.kt:566:89
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:561:89
+//line src/main/kotlin/Binding.kt:566:89
 			result_1 += ","
 		}
-//line src/main/kotlin/Binding.kt:561:89
-		result_1 += _t3[i]
+//line src/main/kotlin/Binding.kt:566:89
+		result_1 += _t2[i]
 	}
-//line src/main/kotlin/Binding.kt:561:17
-	keyText.WriteString("stubs=" + strconv.Itoa(_t2) + "\ngenerator=" + generator + "\nnonNull=" + result_1 + "\n")
+//line src/main/kotlin/Binding.kt:566:17
+	keyText.WriteString("stubs=" + strconv.Itoa(_t1) + "\ngenerator=" + generator + "\nnonNull=" + result_1 + "\n")
 	for _, f := range sorted {
-//line src/main/kotlin/Binding.kt:562:35
+//line src/main/kotlin/Binding.kt:567:35
 		keyText.WriteString("json=")
-//line src/main/kotlin/Binding.kt:562:58
-		_t5 := RelSlashPath(g.CacheRoot, f)
-//line src/main/kotlin/Binding.kt:562:51
-		keyText.WriteString(_t5)
-//line src/main/kotlin/Binding.kt:562:86
+//line src/main/kotlin/Binding.kt:567:58
+		_t4 := RelSlashPath(g.CacheRoot, f)
+//line src/main/kotlin/Binding.kt:567:51
+		keyText.WriteString(_t4)
+//line src/main/kotlin/Binding.kt:567:86
 		keyText.WriteRune('\n')
 	}
-//line src/main/kotlin/Binding.kt:563:9
+//line src/main/kotlin/Binding.kt:568:9
 	key := Sha256Text(keyText.String())
 	dir := StubSetDir(g.CacheRoot, key)
 	cached := g.readStubSet(dir)
 	if cached != nil {
-//line src/main/kotlin/Binding.kt:566:29
+//line src/main/kotlin/Binding.kt:571:29
 		return cached
 	}
-//line src/main/kotlin/Binding.kt:567:9
+//line src/main/kotlin/Binding.kt:572:9
 	warnings := []string{}
 	result_2 := make([]*BindPackage, 0, len(sorted))
-//line src/main/kotlin/Binding.kt:568:42
+//line src/main/kotlin/Binding.kt:573:42
 	for _, it := range sorted {
-//line src/main/kotlin/Binding.kt:568:42
+//line src/main/kotlin/Binding.kt:573:42
 		result_2 = append(result_2, g.bindPackageOf(it))
 	}
-//line src/main/kotlin/Binding.kt:568:9
+//line src/main/kotlin/Binding.kt:573:9
 	files := GenerateStubs(result_2, g.NonNull, func(w string) {
-//line src/main/kotlin/Binding.kt:568:94
+//line src/main/kotlin/Binding.kt:573:94
 		warnings = append(warnings, w)
 	})
-//line src/main/kotlin/Binding.kt:569:9
+//line src/main/kotlin/Binding.kt:574:9
 	stubs := filepath.Join(g.CacheRoot, "stubs")
 	EnsureDir(stubs)
 	tmp := rt.Must(os.MkdirTemp(stubs, "tmp-"))
 	func() {
-//line src/main/kotlin/Binding.kt:572:9
+//line src/main/kotlin/Binding.kt:577:9
 		defer func() {
-//line src/main/kotlin/Binding.kt:585:17
+//line src/main/kotlin/Binding.kt:590:17
 			if Exists(tmp) {
-//line src/main/kotlin/Binding.kt:585:30
+//line src/main/kotlin/Binding.kt:590:30
 				rt.Check(os.RemoveAll(tmp))
 			}
-//line src/main/kotlin/Binding.kt:572:9
+//line src/main/kotlin/Binding.kt:577:9
 		}()
 		for _, f := range files {
-//line src/main/kotlin/Binding.kt:573:30
+//line src/main/kotlin/Binding.kt:578:30
 			WriteText(filepath.Join(tmp, f.Path), f.Text)
 		}
-//line src/main/kotlin/Binding.kt:574:23
-		_t6 := filepath.Join(tmp, "warnings.txt")
-//line src/main/kotlin/Binding.kt:574:59
+//line src/main/kotlin/Binding.kt:579:23
+		_t5 := filepath.Join(tmp, "warnings.txt")
+//line src/main/kotlin/Binding.kt:579:59
 		result_3 := ""
-//line src/main/kotlin/Binding.kt:574:59
-		_t7 := len(warnings)
-//line src/main/kotlin/Binding.kt:574:59
-		for i := 0; i < _t7; i++ {
-//line src/main/kotlin/Binding.kt:574:59
-			_t8 := warnings[i]
-//line src/main/kotlin/Binding.kt:574:59
-			result_3 = result_3 + _t8 + "\n"
+//line src/main/kotlin/Binding.kt:579:59
+		_t6 := len(warnings)
+//line src/main/kotlin/Binding.kt:579:59
+		for i := 0; i < _t6; i++ {
+//line src/main/kotlin/Binding.kt:579:59
+			_t7 := warnings[i]
+//line src/main/kotlin/Binding.kt:579:59
+			result_3 = result_3 + _t7 + "\n"
 		}
-//line src/main/kotlin/Binding.kt:574:13
-		WriteText(_t6, result_3)
-//line src/main/kotlin/Binding.kt:576:23
-		_t9 := filepath.Join(tmp, "files.txt")
-//line src/main/kotlin/Binding.kt:576:53
+//line src/main/kotlin/Binding.kt:579:13
+		WriteText(_t5, result_3)
+//line src/main/kotlin/Binding.kt:581:23
+		_t8 := filepath.Join(tmp, "files.txt")
+//line src/main/kotlin/Binding.kt:581:53
 		result_4 := ""
-//line src/main/kotlin/Binding.kt:576:53
-		_t10 := len(files)
-//line src/main/kotlin/Binding.kt:576:53
-		for i := 0; i < _t10; i++ {
-//line src/main/kotlin/Binding.kt:576:53
-			_t11 := files[i]
-//line src/main/kotlin/Binding.kt:576:53
-			result_4 = result_4 + _t11.Path + "\n"
+//line src/main/kotlin/Binding.kt:581:53
+		_t9 := len(files)
+//line src/main/kotlin/Binding.kt:581:53
+		for i := 0; i < _t9; i++ {
+//line src/main/kotlin/Binding.kt:581:53
+			_t10 := files[i]
+//line src/main/kotlin/Binding.kt:581:53
+			result_4 = result_4 + _t10.Path + "\n"
 		}
-//line src/main/kotlin/Binding.kt:576:13
-		WriteText(_t9, result_4)
+//line src/main/kotlin/Binding.kt:581:13
+		WriteText(_t8, result_4)
 		if !Exists(dir) {
-//line src/main/kotlin/Binding.kt:579:21
+//line src/main/kotlin/Binding.kt:584:21
 			if err := os.Rename(tmp, dir); err != nil {
-//line src/main/kotlin/Binding.kt:579:21
+//line src/main/kotlin/Binding.kt:584:21
 				rt.Catch[rt.GoError](err)
 			}
 		}
-//line src/main/kotlin/Binding.kt:572:9
+//line src/main/kotlin/Binding.kt:577:9
 	}()
-//line src/main/kotlin/Binding.kt:587:9
+//line src/main/kotlin/Binding.kt:592:9
 	return newGoBinderStubSet(files, warnings)
 }
 
 // The set in [dir], or null when it is missing or incomplete.
 //
-//line src/main/kotlin/Binding.kt:591:13
+//line src/main/kotlin/Binding.kt:596:13
 func (g *GoBinder) readStubSet(dir string) (result *goBinderStubSet) {
 	list := filepath.Join(dir, "files.txt")
 	if !IsRegularFile(list) {
-//line src/main/kotlin/Binding.kt:593:35
+//line src/main/kotlin/Binding.kt:598:35
 		return nil
 	}
-//line src/main/kotlin/Binding.kt:594:16
+//line src/main/kotlin/Binding.kt:599:16
 	defer func() {
-//line src/main/kotlin/Binding.kt:594:16
+//line src/main/kotlin/Binding.kt:599:16
 		if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/Binding.kt:594:16
+//line src/main/kotlin/Binding.kt:599:16
 			switch rt.ToThrowable(_t1).(type) {
 			case rt.GoError:
-//line src/main/kotlin/Binding.kt:603:13
+//line src/main/kotlin/Binding.kt:608:13
 				rt.Check(os.RemoveAll(dir))
 				result = nil
 			default:
-//line src/main/kotlin/Binding.kt:594:16
+//line src/main/kotlin/Binding.kt:599:16
 				panic(_t1)
 			}
 		}
-//line src/main/kotlin/Binding.kt:594:16
+//line src/main/kotlin/Binding.kt:599:16
 	}()
-//line src/main/kotlin/Binding.kt:594:20
+//line src/main/kotlin/Binding.kt:599:20
 	{
 		files := []*StubFile{}
 		for _, p := range strutil.Lines(ReadText(list)) {
 			if len(p) == 0 {
-//line src/main/kotlin/Binding.kt:597:34
+//line src/main/kotlin/Binding.kt:602:34
 				continue
 			}
-//line src/main/kotlin/Binding.kt:598:23
+//line src/main/kotlin/Binding.kt:603:23
 			files = append(files, NewStubFile(p, ReadText(filepath.Join(dir, p))))
 		}
 		_t2 := strutil.Lines(ReadText(filepath.Join(dir, "warnings.txt")))
-//line src/main/kotlin/Binding.kt:600:72
+//line src/main/kotlin/Binding.kt:605:72
 		warnings := []string{}
-//line src/main/kotlin/Binding.kt:600:72
+//line src/main/kotlin/Binding.kt:605:72
 		for _, it := range _t2 {
-//line src/main/kotlin/Binding.kt:600:72
+//line src/main/kotlin/Binding.kt:605:72
 			if len(it) != 0 {
-//line src/main/kotlin/Binding.kt:600:72
+//line src/main/kotlin/Binding.kt:605:72
 				warnings = append(warnings, it)
 			}
 		}
-//line src/main/kotlin/Binding.kt:601:13
+//line src/main/kotlin/Binding.kt:606:13
 		return newGoBinderStubSet(files, warnings)
 	}
 }
 
 // The bind JSON file of each of [packages], binding only the ones without an entry; sorted by file name (`BindingCache.bind`).
 //
-//line src/main/kotlin/Binding.kt:616:5
+//line src/main/kotlin/Binding.kt:621:5
 func (g *GoBinder) Bind(packages []string) []string {
 	goMod := filepath.Join(g.Root, "go.mod")
 	if !IsRegularFile(goMod) {
-//line src/main/kotlin/Binding.kt:618:36
+//line src/main/kotlin/Binding.kt:623:36
 		panic(NewBindProblem("no go.mod in " + g.Root))
 	}
-//line src/main/kotlin/Binding.kt:619:13
+//line src/main/kotlin/Binding.kt:624:13
 	if g.GoVersion == nil {
-//line src/main/kotlin/Binding.kt:619:32
+//line src/main/kotlin/Binding.kt:624:32
 		panic(NewBindProblem("cannot run go env GOVERSION"))
 	}
-//line src/main/kotlin/Binding.kt:620:9
+//line src/main/kotlin/Binding.kt:625:9
 	modHash := Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(goMod))))
 	_t1 := BIND_ENV_KEYS
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 	result := ""
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 	_t2 := len(_t1)
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 	for i := 0; i < _t2; i++ {
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 			result += "\n"
 		}
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 		_t3 := _t1[i]
-//line src/main/kotlin/Binding.kt:621:41
+//line src/main/kotlin/Binding.kt:626:41
 		result = result + _t3 + "=" + g.EnvValue(_t3)
 	}
-//line src/main/kotlin/Binding.kt:621:9
+//line src/main/kotlin/Binding.kt:626:9
 	environment := result
 	binder := g.binderIdentity()
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:623:31
+//line src/main/kotlin/Binding.kt:628:31
 	wanted := []string{}
-//line src/main/kotlin/Binding.kt:623:31
+//line src/main/kotlin/Binding.kt:628:31
 	for _, element := range packages {
-//line src/main/kotlin/Binding.kt:623:31
+//line src/main/kotlin/Binding.kt:628:31
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:623:31
+//line src/main/kotlin/Binding.kt:628:31
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:623:31
+//line src/main/kotlin/Binding.kt:628:31
 			wanted = append(wanted, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:624:9
+//line src/main/kotlin/Binding.kt:629:9
 	entries := g.entries(wanted, modHash, environment, binder)
 	misses := []*goBinderEntry{}
 	for _, e := range entries {
 		hit := IsRegularFile(e.File())
 		var _t4 string
-//line src/main/kotlin/Binding.kt:628:40
+//line src/main/kotlin/Binding.kt:633:40
 		if hit {
-//line src/main/kotlin/Binding.kt:628:45
+//line src/main/kotlin/Binding.kt:633:45
 			_t4 = "hit"
 		} else {
-//line src/main/kotlin/Binding.kt:628:56
+//line src/main/kotlin/Binding.kt:633:56
 			_t4 = "miss"
 		}
-//line src/main/kotlin/Binding.kt:628:13
+//line src/main/kotlin/Binding.kt:633:13
 		g.cacheLog("bind cache " + _t4 + " " + e.Pkg)
 		if !hit {
-//line src/main/kotlin/Binding.kt:629:30
+//line src/main/kotlin/Binding.kt:634:30
 			misses = append(misses, e)
 		}
 	}
-//line src/main/kotlin/Binding.kt:631:9
+//line src/main/kotlin/Binding.kt:636:9
 	files := map[string]string{}
 	for _, e := range entries {
-//line src/main/kotlin/Binding.kt:632:28
+//line src/main/kotlin/Binding.kt:637:28
 		files[e.Pkg] = e.File()
 	}
-//line src/main/kotlin/Binding.kt:633:13
+//line src/main/kotlin/Binding.kt:638:13
 	if len(misses) > 0 {
 		EnsureDir(g.CacheRoot)
 		tmp := rt.Must(os.MkdirTemp(g.CacheRoot, "tmp-"))
 		func() {
-//line src/main/kotlin/Binding.kt:636:13
+//line src/main/kotlin/Binding.kt:641:13
 			defer func() {
-//line src/main/kotlin/Binding.kt:657:17
+//line src/main/kotlin/Binding.kt:662:17
 				rt.Check(os.RemoveAll(tmp))
-//line src/main/kotlin/Binding.kt:636:13
+//line src/main/kotlin/Binding.kt:641:13
 			}()
 			result_2 := make([]string, 0, len(misses))
-//line src/main/kotlin/Binding.kt:637:39
+//line src/main/kotlin/Binding.kt:642:39
 			for _, it := range misses {
-//line src/main/kotlin/Binding.kt:637:39
+//line src/main/kotlin/Binding.kt:642:39
 				result_2 = append(result_2, it.Pkg)
 			}
-//line src/main/kotlin/Binding.kt:637:17
+//line src/main/kotlin/Binding.kt:642:17
 			g.runBinder(tmp, result_2)
 			produced := make([]string, 0, len(misses))
-//line src/main/kotlin/Binding.kt:638:39
+//line src/main/kotlin/Binding.kt:643:39
 			for _, it := range misses {
-//line src/main/kotlin/Binding.kt:638:39
+//line src/main/kotlin/Binding.kt:643:39
 				produced = append(produced, filepath.Join(tmp, BindJsonFileName(it.Pkg)))
 			}
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 			var _t5 *string
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 		loop:
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 			for {
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 				for _, it := range produced {
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 					if !IsRegularFile(it) {
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 						_t5 = rt.Ptr(it)
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 						break loop
 					}
 				}
-//line src/main/kotlin/Binding.kt:639:39
+//line src/main/kotlin/Binding.kt:644:39
 				break
 			}
-//line src/main/kotlin/Binding.kt:639:17
+//line src/main/kotlin/Binding.kt:644:17
 			absent := _t5
 			if absent != nil {
-//line src/main/kotlin/Binding.kt:640:37
+//line src/main/kotlin/Binding.kt:645:37
 				panic(NewBindProblem("gokt-bind did not write " + filepath.Base(*absent)))
 			}
-//line src/main/kotlin/Binding.kt:641:17
+//line src/main/kotlin/Binding.kt:646:17
 			after := Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(goMod))))
 			if after == modHash {
 				_t6 := len(misses)
-//line src/main/kotlin/Binding.kt:643:21
+//line src/main/kotlin/Binding.kt:648:21
 				for k := 0; k < _t6; k++ {
-//line src/main/kotlin/Binding.kt:643:47
+//line src/main/kotlin/Binding.kt:648:47
 					g.publish(produced[k], misses[k].File(), true)
 				}
 			} else {
 				g.cacheLog("go.mod was rewritten by the Go tool while binding (an unpinned require or a missing go directive): review and commit the change")
 				result_4 := make([]string, 0, len(misses))
-//line src/main/kotlin/Binding.kt:647:48
+//line src/main/kotlin/Binding.kt:652:48
 				for _, it := range misses {
-//line src/main/kotlin/Binding.kt:647:48
+//line src/main/kotlin/Binding.kt:652:48
 					result_4 = append(result_4, it.Pkg)
 				}
-//line src/main/kotlin/Binding.kt:647:21
+//line src/main/kotlin/Binding.kt:652:21
 				again := g.entries(result_4, after, environment, binder)
 				_t7 := len(produced)
-//line src/main/kotlin/Binding.kt:648:21
+//line src/main/kotlin/Binding.kt:653:21
 				for k := 0; k < _t7; k++ {
 					before := misses[k]
 					now := again[k].File()
 					if !before.Shared || now == before.File() {
-//line src/main/kotlin/Binding.kt:651:67
+//line src/main/kotlin/Binding.kt:656:67
 						g.publish(produced[k], before.File(), false)
 					}
-//line src/main/kotlin/Binding.kt:652:25
+//line src/main/kotlin/Binding.kt:657:25
 					g.publish(produced[k], now, false)
 					files[before.Pkg] = now
 				}
 			}
-//line src/main/kotlin/Binding.kt:636:13
+//line src/main/kotlin/Binding.kt:641:13
 		}()
 	}
-//line src/main/kotlin/Binding.kt:660:23
+//line src/main/kotlin/Binding.kt:665:23
 	result_5 := make([]string, 0, len(wanted))
-//line src/main/kotlin/Binding.kt:660:23
+//line src/main/kotlin/Binding.kt:665:23
 	for _, it := range wanted {
-//line src/main/kotlin/Binding.kt:660:23
+//line src/main/kotlin/Binding.kt:665:23
 		result_5 = append(result_5, rt.Deref(rt.Lookup(files, it)))
 	}
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 	result_6 := append([]string{}, result_5...)
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 	slices.SortStableFunc(result_6, func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 		x := filepath.Base(a)
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 		y := filepath.Base(b)
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 		if x < y {
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 			return -1
 		}
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 		if x > y {
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 			return 1
 		}
-//line src/main/kotlin/Binding.kt:660:43
+//line src/main/kotlin/Binding.kt:665:43
 		return 0
 	})
-//line src/main/kotlin/Binding.kt:660:9
+//line src/main/kotlin/Binding.kt:665:9
 	return result_6
 }
 
-//line src/main/kotlin/Binding.kt:663:13
+//line src/main/kotlin/Binding.kt:668:13
 func (g *GoBinder) entries(packages []string, modHash string, environment string, binder string) []*goBinderEntry {
 	var _t1 map[string]string
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 	func() {
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 		defer func() {
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 				switch rt.ToThrowable(_t2).(type) {
 				case rt.Exception:
-//line src/main/kotlin/Binding.kt:667:13
+//line src/main/kotlin/Binding.kt:672:13
 					_t1 = map[string]string{}
 				default:
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 					panic(_t2)
 				}
 			}
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 		}()
 		_t1 = g.ClosureKeys(packages)
-//line src/main/kotlin/Binding.kt:664:20
+//line src/main/kotlin/Binding.kt:669:20
 	}()
-//line src/main/kotlin/Binding.kt:664:9
-	keys := _t1
 //line src/main/kotlin/Binding.kt:669:9
+	keys := _t1
+//line src/main/kotlin/Binding.kt:674:9
 	var replaces *string = nil
 	out := []*goBinderEntry{}
 	for _, pkg := range packages {
@@ -2825,79 +2835,79 @@ func (g *GoBinder) entries(packages []string, modHash string, environment string
 			out = append(out, newGoBinderEntry(pkg, filepath.Join(g.CacheRoot, g.closureCacheKey(pkg, closure, environment, binder)), true))
 		} else {
 			if replaces == nil {
-//line src/main/kotlin/Binding.kt:676:39
+//line src/main/kotlin/Binding.kt:681:39
 				replaces = rt.Ptr(g.replacesDigest())
 			}
-//line src/main/kotlin/Binding.kt:677:21
+//line src/main/kotlin/Binding.kt:682:21
 			out = append(out, newGoBinderEntry(pkg, filepath.Join(g.CacheRoot, g.goModCacheKey(pkg, modHash, *replaces, environment, binder)), false))
 		}
 	}
 	return out
 }
 
-//line src/main/kotlin/Binding.kt:683:13
+//line src/main/kotlin/Binding.kt:688:13
 func (g *GoBinder) closureCacheKey(pkg string, closure string, environment string, binder string) string {
 	_t1 := BIND_CACHE_SCHEMA
-//line src/main/kotlin/Binding.kt:684:54
+//line src/main/kotlin/Binding.kt:689:54
 	_t2 := BIND_DATA_REVISION
-//line src/main/kotlin/Binding.kt:684:94
+//line src/main/kotlin/Binding.kt:689:94
 	_t3 := g.GoVersion
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 	_t4 := g.Tags
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 	result := ""
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 	_t5 := len(_t4)
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 	for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 			result += ","
 		}
-//line src/main/kotlin/Binding.kt:684:145
+//line src/main/kotlin/Binding.kt:689:145
 		result += _t4[i]
 	}
-//line src/main/kotlin/Binding.kt:684:181
+//line src/main/kotlin/Binding.kt:689:181
 	return Sha256Text("schema=" + strconv.Itoa(_t1) + "\ndata=" + strconv.Itoa(_t2) + "\nbinder=" + binder + "\ngo=" + rt.Str(_t3) + "\npkg=" + pkg + "\nclosure=" + closure + "\ntags=" + result + "\n" + environment + "\n")
 }
 
-//line src/main/kotlin/Binding.kt:686:13
+//line src/main/kotlin/Binding.kt:691:13
 func (g *GoBinder) goModCacheKey(pkg string, modHash string, replaces string, environment string, binder string) string {
 	_t1 := BIND_CACHE_SCHEMA
-//line src/main/kotlin/Binding.kt:687:54
+//line src/main/kotlin/Binding.kt:692:54
 	_t2 := BIND_DATA_REVISION
-//line src/main/kotlin/Binding.kt:687:94
+//line src/main/kotlin/Binding.kt:692:94
 	_t3 := g.GoVersion
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 	_t4 := g.Tags
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 	result := ""
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 	_t5 := len(_t4)
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 	for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 			result += ","
 		}
-//line src/main/kotlin/Binding.kt:687:163
+//line src/main/kotlin/Binding.kt:692:163
 		result += _t4[i]
 	}
-//line src/main/kotlin/Binding.kt:687:199
+//line src/main/kotlin/Binding.kt:692:199
 	return Sha256Text("schema=" + strconv.Itoa(_t1) + "\ndata=" + strconv.Itoa(_t2) + "\nbinder=" + binder + "\ngo=" + rt.Str(_t3) + "\npkg=" + pkg + "\ngomod=" + modHash + "\nreplaces=" + replaces + "\ntags=" + result + "\n" + environment + "\n")
 }
 
 // Puts [src] at [dst] in one step (moved, or copied to a temporary file next to it first); an entry that exists already stays.
 //
-//line src/main/kotlin/Binding.kt:690:13
+//line src/main/kotlin/Binding.kt:695:13
 func (g *GoBinder) publish(src string, dst string, move bool) {
 	if IsRegularFile(dst) {
-//line src/main/kotlin/Binding.kt:691:33
+//line src/main/kotlin/Binding.kt:696:33
 		return
 	}
-//line src/main/kotlin/Binding.kt:692:9
+//line src/main/kotlin/Binding.kt:697:9
 	EnsureDir(ParentOf(dst))
 	if move {
 		rt.Check(os.Rename(src, dst))
@@ -2906,12 +2916,12 @@ func (g *GoBinder) publish(src string, dst string, move bool) {
 	tmp := rt.NonNil(rt.Must(os.CreateTemp(ParentOf(dst), "tmp-*.json")), "os.CreateTemp")
 	tmpName := tmp.Name()
 	defer func() {
-//line src/main/kotlin/Binding.kt:704:17
+//line src/main/kotlin/Binding.kt:709:17
 		if Exists(tmpName) {
-//line src/main/kotlin/Binding.kt:704:34
+//line src/main/kotlin/Binding.kt:709:34
 			rt.Check(os.Remove(tmpName))
 		}
-//line src/main/kotlin/Binding.kt:699:9
+//line src/main/kotlin/Binding.kt:704:9
 	}()
 	rt.Must(tmp.Write(rt.Must(os.ReadFile(src))))
 	rt.Check(tmp.Close())
@@ -2920,14 +2930,14 @@ func (g *GoBinder) publish(src string, dst string, move bool) {
 
 // The `gokt-bind` binary: `GOKT_BIND` when it is a file, else built from `GOKT_BIND_DIR` into `build/gokt/gokt-bind`.
 //
-//line src/main/kotlin/Binding.kt:711:13
+//line src/main/kotlin/Binding.kt:716:13
 func (g *GoBinder) bindBinary() string {
 	known := g.binary
 	if known != nil {
-//line src/main/kotlin/Binding.kt:713:28
+//line src/main/kotlin/Binding.kt:718:28
 		return *known
 	}
-//line src/main/kotlin/Binding.kt:714:9
+//line src/main/kotlin/Binding.kt:719:9
 	prebuilt := g.EnvValue("GOKT_BIND")
 	if strutil.IsNotBlank(prebuilt) && IsRegularFile(prebuilt) {
 		g.binary = rt.Ptr(prebuilt)
@@ -2937,183 +2947,183 @@ func (g *GoBinder) bindBinary() string {
 	out := Absolute(filepath.Join(g.Work, "gokt-bind"))
 	r := g.go_(g.BindDir(), []string{"build", "-o", out, "."})
 	if r.Exit != 0 {
-//line src/main/kotlin/Binding.kt:722:26
+//line src/main/kotlin/Binding.kt:727:26
 		panic(NewBindProblem("cannot build gokt-bind in " + g.BindDir() + ":\n" + r.Stderr + r.Stdout))
 	}
-//line src/main/kotlin/Binding.kt:723:9
+//line src/main/kotlin/Binding.kt:728:9
 	g.binary = rt.Ptr(out)
 	return out
 }
 
 // `Gokt.defaultBindDir`: `GOKT_BIND_DIR`; a usable `GOKT_BIND` needs none. A [BinderUnknown] otherwise.
 //
-//line src/main/kotlin/Binding.kt:728:5
+//line src/main/kotlin/Binding.kt:733:5
 func (g *GoBinder) BindDir() string {
 	dir := g.EnvValue("GOKT_BIND_DIR")
 	if g.envSet("GOKT_BIND_DIR") {
-//line src/main/kotlin/Binding.kt:730:38
+//line src/main/kotlin/Binding.kt:735:38
 		return dir
 	}
-//line src/main/kotlin/Binding.kt:731:9
+//line src/main/kotlin/Binding.kt:736:9
 	prebuilt := g.EnvValue("GOKT_BIND")
 	if strutil.IsNotBlank(prebuilt) && IsFile(prebuilt) {
-//line src/main/kotlin/Binding.kt:732:56
+//line src/main/kotlin/Binding.kt:737:56
 		return ""
 	}
-//line src/main/kotlin/Binding.kt:733:9
+//line src/main/kotlin/Binding.kt:738:9
 	panic(NewBinderUnknown("the bind module is unknown: set GOKT_BIND_DIR to the bind/ directory of the gokotlin checkout"))
 }
 
 // The SHA-256 of the binder (P-132, Q204): part of the cache key; `unresolved` when it cannot be found or read.
 //
-//line src/main/kotlin/Binding.kt:737:13
+//line src/main/kotlin/Binding.kt:742:13
 func (g *GoBinder) binderIdentity() string {
 	known := g.binderId
 	if known != nil {
-//line src/main/kotlin/Binding.kt:739:28
+//line src/main/kotlin/Binding.kt:744:28
 		return *known
 	}
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 	var _t1 string
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 	func() {
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 		defer func() {
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 				switch rt.ToThrowable(_t2).(type) {
 				case *BindProblem:
-//line src/main/kotlin/Binding.kt:743:13
+//line src/main/kotlin/Binding.kt:748:13
 					_t1 = "unresolved"
 				case rt.GoError:
 					_t1 = "unresolved"
 				default:
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 					panic(_t2)
 				}
 			}
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 		}()
 		_t1 = Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(g.bindBinary()))))
-//line src/main/kotlin/Binding.kt:740:18
+//line src/main/kotlin/Binding.kt:745:18
 	}()
-//line src/main/kotlin/Binding.kt:740:9
+//line src/main/kotlin/Binding.kt:745:9
 	id := _t1
-//line src/main/kotlin/Binding.kt:747:9
+//line src/main/kotlin/Binding.kt:752:9
 	g.binderId = rt.Ptr(id)
 	return id
 }
 
 // `gokt-bind -dir <root> -out <outDir> [-tags a,b] <packages...>` in [root]; stderr is the message of a failure.
 //
-//line src/main/kotlin/Binding.kt:752:13
+//line src/main/kotlin/Binding.kt:757:13
 func (g *GoBinder) runBinder(outDir string, packages []string) {
 	exe := g.bindBinary()
 	_t1 := []string{"-dir", g.Root, "-out", outDir}
-//line src/main/kotlin/Binding.kt:754:60
+//line src/main/kotlin/Binding.kt:759:60
 	var _t2 []string
-//line src/main/kotlin/Binding.kt:754:64
+//line src/main/kotlin/Binding.kt:759:64
 	if len(g.Tags) == 0 {
-//line src/main/kotlin/Binding.kt:754:80
+//line src/main/kotlin/Binding.kt:759:80
 		_t2 = []string{}
 	} else {
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 		_t3 := g.Tags
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 		result := ""
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 		_t4 := len(_t3)
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 		for i := 0; i < _t4; i++ {
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 			if i > 0 {
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 				result += ","
 			}
-//line src/main/kotlin/Binding.kt:754:118
+//line src/main/kotlin/Binding.kt:759:118
 			result += _t3[i]
 		}
-//line src/main/kotlin/Binding.kt:754:97
+//line src/main/kotlin/Binding.kt:759:97
 		_t2 = []string{"-tags", result}
 	}
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	result_1 := make([]string, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	for _, x := range _t1 {
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 		result_1 = append(result_1, x_1)
 	}
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	args := make([]string, 0, len(result_1)+len(packages))
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	for _, x := range result_1 {
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 		args = append(args, x)
 	}
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 	for _, x_2 := range packages {
-//line src/main/kotlin/Binding.kt:754:20
+//line src/main/kotlin/Binding.kt:759:20
 		args = append(args, x_2)
 	}
-//line src/main/kotlin/Binding.kt:755:9
+//line src/main/kotlin/Binding.kt:760:9
 	extra := []string{}
 	extra = append(extra, "GOWORK=off")
 	if !g.envSet("GOFLAGS") {
-//line src/main/kotlin/Binding.kt:757:39
+//line src/main/kotlin/Binding.kt:762:39
 		extra = append(extra, "GOFLAGS=-mod=mod")
 	}
-//line src/main/kotlin/Binding.kt:758:9
+//line src/main/kotlin/Binding.kt:763:9
 	cmd := exec.Command(exe, append([]string{}, args...)...)
 	cmd.Dir = g.Root
 	_t5 := os.Environ()
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	_t6 := g.BindEnv
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	result_3 := make([]string, 0, len(_t5)+len(_t6))
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	for _, x := range _t5 {
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 		result_3 = append(result_3, x)
 	}
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	for _, x_3 := range _t6 {
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 		result_3 = append(result_3, x_3)
 	}
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	result_4 := make([]string, 0, len(result_3)+len(extra))
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	for _, x := range result_3 {
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 		result_4 = append(result_4, x)
 	}
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 	for _, x_4 := range extra {
-//line src/main/kotlin/Binding.kt:760:20
+//line src/main/kotlin/Binding.kt:765:20
 		result_4 = append(result_4, x_4)
 	}
-//line src/main/kotlin/Binding.kt:760:13
+//line src/main/kotlin/Binding.kt:765:13
 	cmd.Env = append([]string{}, result_4...)
 	err := &bytes.Buffer{}
 	cmd.Stderr = err
-//line src/main/kotlin/Binding.kt:764:17
+//line src/main/kotlin/Binding.kt:769:17
 	if err_1 := cmd.Run(); err_1 != nil {
-//line src/main/kotlin/Binding.kt:764:17
+//line src/main/kotlin/Binding.kt:769:17
 		e := rt.Catch[rt.GoError](err_1)
-//line src/main/kotlin/Binding.kt:766:25
+//line src/main/kotlin/Binding.kt:771:25
 		_t7 := cmd.ProcessState
-//line src/main/kotlin/Binding.kt:766:25
+//line src/main/kotlin/Binding.kt:771:25
 		if _t7 == nil {
-//line src/main/kotlin/Binding.kt:766:45
+//line src/main/kotlin/Binding.kt:771:45
 			panic(NewBindProblem("cannot run " + exe + ": " + rt.Str(e.Message())))
 		}
-//line src/main/kotlin/Binding.kt:766:13
+//line src/main/kotlin/Binding.kt:771:13
 		state := _t7
 		panic(NewBindProblem("gokt-bind exited with status " + strconv.Itoa(state.ExitCode()) + ":\n" + strutil.TrimEnd(err.String())))
 	}
@@ -3122,71 +3132,71 @@ func (g *GoBinder) runBinder(outDir string, packages []string) {
 // P-183 (GK-042): for each of [packages] that it can describe, a digest of the Go modules of its import closure (`GoBindings.closureKeys`); none with a vendor directory, a
 // `GOFLAGS` other than `-mod=mod` / `-mod=readonly`, or when the listing would change `go.mod`.
 //
-//line src/main/kotlin/Binding.kt:777:5
+//line src/main/kotlin/Binding.kt:782:5
 func (g *GoBinder) ClosureKeys(packages []string) map[string]string {
 	_t1 := strutil.SplitAny(g.EnvValue("GOFLAGS"), []string{" ", "\t"})
-//line src/main/kotlin/Binding.kt:778:58
+//line src/main/kotlin/Binding.kt:783:58
 	flags := []string{}
-//line src/main/kotlin/Binding.kt:778:58
+//line src/main/kotlin/Binding.kt:783:58
 	for _, it := range _t1 {
-//line src/main/kotlin/Binding.kt:778:58
+//line src/main/kotlin/Binding.kt:783:58
 		if strutil.IsNotBlank(it) {
-//line src/main/kotlin/Binding.kt:778:58
+//line src/main/kotlin/Binding.kt:783:58
 			flags = append(flags, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:779:13
+//line src/main/kotlin/Binding.kt:784:13
 	var _t2 bool
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 	found_1 := false
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 	for _, it := range flags {
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 		if it != "-mod=mod" && it != "-mod=readonly" {
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 			found_1 = true
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 			break
 		}
 	}
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 	if found_1 {
-//line src/main/kotlin/Binding.kt:779:19
+//line src/main/kotlin/Binding.kt:784:19
 		_t2 = true
 	} else {
-//line src/main/kotlin/Binding.kt:779:72
+//line src/main/kotlin/Binding.kt:784:72
 		_t2 = Exists(filepath.Join(g.Root, "vendor"))
 	}
-//line src/main/kotlin/Binding.kt:779:13
+//line src/main/kotlin/Binding.kt:784:13
 	if _t2 {
-//line src/main/kotlin/Binding.kt:779:102
+//line src/main/kotlin/Binding.kt:784:102
 		return map[string]string{}
 	}
-//line src/main/kotlin/Binding.kt:780:9
+//line src/main/kotlin/Binding.kt:785:9
 	goMod := filepath.Join(g.Root, "go.mod")
 	if !IsRegularFile(goMod) {
-//line src/main/kotlin/Binding.kt:781:36
+//line src/main/kotlin/Binding.kt:786:36
 		return map[string]string{}
 	}
-//line src/main/kotlin/Binding.kt:782:21
+//line src/main/kotlin/Binding.kt:787:21
 	_t3 := Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(goMod)))) + "\n"
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 	_t4 := g.replaceTargets()
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 	result_1 := ""
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 	_t5 := len(_t4)
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 	for i := 0; i < _t5; i++ {
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 			result_1 += ","
 		}
-//line src/main/kotlin/Binding.kt:782:74
+//line src/main/kotlin/Binding.kt:787:74
 		result_1 += _t4[i]
 	}
-//line src/main/kotlin/Binding.kt:782:9
+//line src/main/kotlin/Binding.kt:787:9
 	state := _t3 + result_1
 	if !rt.EqVal(g.closuresOf, state) {
 		clear(g.closures)
@@ -3195,200 +3205,200 @@ func (g *GoBinder) ClosureKeys(packages []string) map[string]string {
 		g.closuresOf = rt.Ptr(state)
 	}
 	result_2 := []string{}
-//line src/main/kotlin/Binding.kt:789:32
+//line src/main/kotlin/Binding.kt:794:32
 	for _, it := range packages {
-//line src/main/kotlin/Binding.kt:789:32
+//line src/main/kotlin/Binding.kt:794:32
 		if rt.Lookup(g.closures, it) == nil && !rt.HasKey(g.noClosure, it) {
-//line src/main/kotlin/Binding.kt:789:32
+//line src/main/kotlin/Binding.kt:794:32
 			result_2 = append(result_2, it)
 		}
 	}
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 	missing := []string{}
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 	for _, element := range result_2 {
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 		if _, ok_2 := seen[element]; !ok_2 {
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:789:84
+//line src/main/kotlin/Binding.kt:794:84
 			missing = append(missing, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:790:13
+//line src/main/kotlin/Binding.kt:795:13
 	if len(missing) > 0 {
 		found := g.listClosures(missing)
 		for _, p := range missing {
 			k, ok := found[p]
 			if !ok {
-//line src/main/kotlin/Binding.kt:794:42
+//line src/main/kotlin/Binding.kt:799:42
 				g.noClosure[p] = struct{}{}
 			} else {
-//line src/main/kotlin/Binding.kt:794:54
+//line src/main/kotlin/Binding.kt:799:54
 				g.closures[p] = k
 			}
 		}
 	}
-//line src/main/kotlin/Binding.kt:797:9
+//line src/main/kotlin/Binding.kt:802:9
 	out := map[string]string{}
 	for _, p := range packages {
 		k, ok_1 := g.closures[p]
 		if ok_1 {
-//line src/main/kotlin/Binding.kt:800:28
+//line src/main/kotlin/Binding.kt:805:28
 			out[p] = k
 		}
 	}
-//line src/main/kotlin/Binding.kt:802:9
+//line src/main/kotlin/Binding.kt:807:9
 	return out
 }
 
-//line src/main/kotlin/Binding.kt:807:13
+//line src/main/kotlin/Binding.kt:812:13
 func (g *GoBinder) listClosures(packages []string) map[string]string {
 	format := "{{.ImportPath}}\t{{if or .Error .DepsErrors}}error{{else}}ok{{end}}\t{{with .Module}}{{if .Main}}main{{else}}{{.Path}}@{{.Version}}{{with .Replace}} => {{.Path}}@{{.Version}}{{end}}\t{{.Dir}}{{end}}{{else}}{{if .Standard}}std{{else}}none{{end}}{{end}}\t{{join .Deps \" \"}}"
-//line src/main/kotlin/Binding.kt:811:9
+//line src/main/kotlin/Binding.kt:816:9
 	EnsureDir(g.Work)
 	tmp := rt.Must(os.MkdirTemp(g.Work, "closure-"))
 	var r *ToolRun
 	var _t1 bool
-//line src/main/kotlin/Binding.kt:814:9
+//line src/main/kotlin/Binding.kt:819:9
 	var _t2 map[string]string
-//line src/main/kotlin/Binding.kt:814:9
+//line src/main/kotlin/Binding.kt:819:9
 	func() {
-//line src/main/kotlin/Binding.kt:814:9
+//line src/main/kotlin/Binding.kt:819:9
 		defer func() {
-//line src/main/kotlin/Binding.kt:822:13
+//line src/main/kotlin/Binding.kt:827:13
 			rt.Check(os.RemoveAll(tmp))
-//line src/main/kotlin/Binding.kt:814:9
+//line src/main/kotlin/Binding.kt:819:9
 		}()
 		goMod := rt.Int8s(rt.Must(os.ReadFile(filepath.Join(g.Root, "go.mod"))))
 		rt.Check(os.WriteFile(filepath.Join(tmp, "go.mod"), rt.Bytes(goMod), os.ModePerm))
 		goSum := filepath.Join(g.Root, "go.sum")
 		if IsRegularFile(goSum) {
-//line src/main/kotlin/Binding.kt:818:45
+//line src/main/kotlin/Binding.kt:823:45
 			rt.Check(os.WriteFile(filepath.Join(tmp, "go.sum"), rt.Must(os.ReadFile(goSum)), os.ModePerm))
 		}
-//line src/main/kotlin/Binding.kt:819:20
+//line src/main/kotlin/Binding.kt:824:20
 		_t3 := g.Root
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		_t4 := []string{"list", "-e", "-mod=mod", "-modfile=" + filepath.Join(tmp, "go.mod"), "-deps"}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		_t5 := g.tagFlag()
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		result := make([]string, 0, len(_t4)+len(_t5))
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x := range _t4 {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result = append(result, x)
 		}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x_1 := range _t5 {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result = append(result, x_1)
 		}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		_t6 := []string{"-f", format}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		result_1 := make([]string, 0, len(result)+len(_t6))
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x := range result {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result_1 = append(result_1, x)
 		}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x_2 := range _t6 {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result_1 = append(result_1, x_2)
 		}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		result_2 := make([]string, 0, len(result_1)+len(packages))
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x := range result_1 {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result_2 = append(result_2, x)
 		}
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 		for _, x_3 := range packages {
-//line src/main/kotlin/Binding.kt:819:26
+//line src/main/kotlin/Binding.kt:824:26
 			result_2 = append(result_2, x_3)
 		}
-//line src/main/kotlin/Binding.kt:819:13
+//line src/main/kotlin/Binding.kt:824:13
 		r = g.go_(_t3, result_2)
 		if !slices.Equal(rt.Int8s(rt.Must(os.ReadFile(filepath.Join(tmp, "go.mod")))), goMod) {
-//line src/main/kotlin/Binding.kt:820:70
+//line src/main/kotlin/Binding.kt:825:70
 			_t2 = map[string]string{}
-//line src/main/kotlin/Binding.kt:820:70
+//line src/main/kotlin/Binding.kt:825:70
 			_t1 = true
-//line src/main/kotlin/Binding.kt:820:70
+//line src/main/kotlin/Binding.kt:825:70
 			return
 		}
-//line src/main/kotlin/Binding.kt:814:9
+//line src/main/kotlin/Binding.kt:819:9
 	}()
-//line src/main/kotlin/Binding.kt:820:70
+//line src/main/kotlin/Binding.kt:825:70
 	if _t1 {
-//line src/main/kotlin/Binding.kt:820:70
+//line src/main/kotlin/Binding.kt:825:70
 		return _t2
 	}
-//line src/main/kotlin/Binding.kt:824:13
+//line src/main/kotlin/Binding.kt:829:13
 	if r.Exit != 0 {
-//line src/main/kotlin/Binding.kt:824:26
+//line src/main/kotlin/Binding.kt:829:26
 		return map[string]string{}
 	}
-//line src/main/kotlin/Binding.kt:825:9
+//line src/main/kotlin/Binding.kt:830:9
 	info := map[string]*goBinderClosureInfo{}
 	for _, line := range strutil.Lines(r.Stdout) {
 		f := strings.Split(line, "\t")
 		if len(f) < 4 {
-//line src/main/kotlin/Binding.kt:828:29
+//line src/main/kotlin/Binding.kt:833:29
 			continue
 		}
-//line src/main/kotlin/Binding.kt:829:13
+//line src/main/kotlin/Binding.kt:834:13
 		path := f[0]
 		status := f[1]
 		module := f[2]
 		_t7 := strings.Split(f[len(f)-1], " ")
-//line src/main/kotlin/Binding.kt:832:49
+//line src/main/kotlin/Binding.kt:837:49
 		deps := []string{}
-//line src/main/kotlin/Binding.kt:832:49
+//line src/main/kotlin/Binding.kt:837:49
 		for _, it := range _t7 {
-//line src/main/kotlin/Binding.kt:832:49
+//line src/main/kotlin/Binding.kt:837:49
 			if strutil.IsNotBlank(it) {
-//line src/main/kotlin/Binding.kt:832:49
+//line src/main/kotlin/Binding.kt:837:49
 				deps = append(deps, it)
 			}
 		}
-//line src/main/kotlin/Binding.kt:833:13
+//line src/main/kotlin/Binding.kt:838:13
 		var id *string
-//line src/main/kotlin/Binding.kt:833:35
+//line src/main/kotlin/Binding.kt:838:35
 		if module == "std" {
 			id = rt.Ptr("")
 		} else if module == "main" || module == "none" {
 		} else if strings.Contains(module, " => ") && strings.HasSuffix(module, "@") {
-//line src/main/kotlin/Binding.kt:839:21
+//line src/main/kotlin/Binding.kt:844:21
 			if len(f) >= 5 {
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 				text := module
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 				index := strings.Index(text, " => ")
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 				var _t8 string
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 				if index < 0 {
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 					_t8 = module
 				} else {
-//line src/main/kotlin/Binding.kt:839:41
+//line src/main/kotlin/Binding.kt:844:41
 					_t8 = text[0:index]
 				}
-//line src/main/kotlin/Binding.kt:839:34
+//line src/main/kotlin/Binding.kt:844:34
 				id = rt.Ptr(_t8 + " => local " + g.replacedContent(f[3]))
 			} else {
-//line src/main/kotlin/Binding.kt:839:109
+//line src/main/kotlin/Binding.kt:844:109
 				id = nil
 			}
 		} else {
-//line src/main/kotlin/Binding.kt:841:17
+//line src/main/kotlin/Binding.kt:846:17
 			id = rt.Ptr(module)
 		}
 		info[path] = newGoBinderClosureInfo(status == "ok", id, deps)
@@ -3396,38 +3406,38 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 	out := map[string]string{}
 	for _, p := range packages {
 		_t9 := info[p]
-//line src/main/kotlin/Binding.kt:847:23
+//line src/main/kotlin/Binding.kt:852:23
 		if _t9 == nil {
-//line src/main/kotlin/Binding.kt:847:34
+//line src/main/kotlin/Binding.kt:852:34
 			continue
 		}
-//line src/main/kotlin/Binding.kt:847:13
+//line src/main/kotlin/Binding.kt:852:13
 		own := _t9
 		if !own.Ok {
-//line src/main/kotlin/Binding.kt:848:26
+//line src/main/kotlin/Binding.kt:853:26
 			continue
 		}
-//line src/main/kotlin/Binding.kt:849:13
+//line src/main/kotlin/Binding.kt:854:13
 		mods := []string{}
 		shareable := true
 		_t10 := []string{p}
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 		_t11 := own.Deps
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 		result_4 := make([]string, 0, len(_t10)+len(_t11))
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 		for _, x := range _t10 {
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 			result_4 = append(result_4, x)
 		}
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 		for _, x_4 := range _t11 {
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 			result_4 = append(result_4, x_4)
 		}
-//line src/main/kotlin/Binding.kt:851:23
+//line src/main/kotlin/Binding.kt:856:23
 		_t12 := result_4
-//line src/main/kotlin/Binding.kt:851:13
+//line src/main/kotlin/Binding.kt:856:13
 		for _, q := range _t12 {
 			i := info[q]
 			if i == nil || !i.Ok || i.Module == nil {
@@ -3435,144 +3445,144 @@ func (g *GoBinder) listClosures(packages []string) map[string]string {
 				break
 			}
 			if len(*i.Module) != 0 {
-//line src/main/kotlin/Binding.kt:857:49
+//line src/main/kotlin/Binding.kt:862:49
 				mods = append(mods, *i.Module)
 			}
 		}
-//line src/main/kotlin/Binding.kt:859:17
+//line src/main/kotlin/Binding.kt:864:17
 		if shareable {
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 			seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 			result_5 := []string{}
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 			for _, element := range mods {
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 				if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 					seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:859:53
+//line src/main/kotlin/Binding.kt:864:53
 					result_5 = append(result_5, element)
 				}
 			}
-//line src/main/kotlin/Binding.kt:859:64
+//line src/main/kotlin/Binding.kt:864:64
 			_t13 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:859:99
+//line src/main/kotlin/Binding.kt:864:99
 				return rt.CompareStrings(a, b)
 			})
-//line src/main/kotlin/Binding.kt:859:64
+//line src/main/kotlin/Binding.kt:864:64
 			result_6 := append([]string{}, result_5...)
-//line src/main/kotlin/Binding.kt:859:64
+//line src/main/kotlin/Binding.kt:864:64
 			slices.SortStableFunc(result_6, _t13.Compare)
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 			result_7 := ""
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 			_t14 := len(result_6)
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 			for i_1 := 0; i_1 < _t14; i_1++ {
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 				if i_1 > 0 {
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 					result_7 += "\n"
 				}
-//line src/main/kotlin/Binding.kt:859:102
+//line src/main/kotlin/Binding.kt:864:102
 				result_7 += result_6[i_1]
 			}
-//line src/main/kotlin/Binding.kt:859:28
+//line src/main/kotlin/Binding.kt:864:28
 			out[p] = Sha256Text(result_7)
 		}
 	}
-//line src/main/kotlin/Binding.kt:861:9
+//line src/main/kotlin/Binding.kt:866:9
 	return out
 }
 
 // sha256 over the relative paths and contents of the files of a locally replaced module in [dir] (`GoBindings.replacedContent`): `.git` and the subdirectories that are
 // modules of their own skipped, symbolic links followed, a loop or an unreadable directory named as such.
 //
-//line src/main/kotlin/Binding.kt:868:13
+//line src/main/kotlin/Binding.kt:873:13
 func (g *GoBinder) replacedContent(dir string) string {
 	known, ok := g.replacedDigests[dir]
 	if ok {
-//line src/main/kotlin/Binding.kt:870:28
+//line src/main/kotlin/Binding.kt:875:28
 		return known
 	}
-//line src/main/kotlin/Binding.kt:871:9
+//line src/main/kotlin/Binding.kt:876:9
 	lines := map[string]string{}
 	g.walkReplaced(dir, dir, &[]string{}, lines)
 	_t1 := rt.Keys(lines)
-//line src/main/kotlin/Binding.kt:873:31
+//line src/main/kotlin/Binding.kt:878:31
 	result := make([]string, 0, len(_t1))
-//line src/main/kotlin/Binding.kt:873:31
+//line src/main/kotlin/Binding.kt:878:31
 	for element := range _t1 {
-//line src/main/kotlin/Binding.kt:873:31
+//line src/main/kotlin/Binding.kt:878:31
 		result = append(result, element)
 	}
-//line src/main/kotlin/Binding.kt:873:40
+//line src/main/kotlin/Binding.kt:878:40
 	_t2 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:873:75
+//line src/main/kotlin/Binding.kt:878:75
 		return rt.CompareStrings(a, b)
 	})
-//line src/main/kotlin/Binding.kt:873:40
+//line src/main/kotlin/Binding.kt:878:40
 	result_1 := append([]string{}, result...)
-//line src/main/kotlin/Binding.kt:873:40
+//line src/main/kotlin/Binding.kt:878:40
 	slices.SortStableFunc(result_1, _t2.Compare)
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 	result_2 := ""
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 	_t3 := len(result_1)
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 	for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 		if i > 0 {
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 			result_2 += "\n"
 		}
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 		_t4 := result_1[i]
-//line src/main/kotlin/Binding.kt:873:78
+//line src/main/kotlin/Binding.kt:878:78
 		result_2 = result_2 + _t4 + " " + rt.Str(rt.Lookup(lines, _t4))
 	}
-//line src/main/kotlin/Binding.kt:873:9
+//line src/main/kotlin/Binding.kt:878:9
 	text := result_2
 	digest := Sha256Text(text)
 	g.replacedDigests[dir] = digest
 	return digest
 }
 
-//line src/main/kotlin/Binding.kt:879:13
+//line src/main/kotlin/Binding.kt:884:13
 func (g *GoBinder) walkReplaced(top string, dir string, chain *[]string, lines map[string]string) {
 	_t1 := rt.ResultOf(filepath.EvalSymlinks(dir))
-//line src/main/kotlin/Binding.kt:880:44
+//line src/main/kotlin/Binding.kt:885:44
 	var _t2 *string
-//line src/main/kotlin/Binding.kt:880:44
+//line src/main/kotlin/Binding.kt:885:44
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:880:44
+//line src/main/kotlin/Binding.kt:885:44
 		_t2 = rt.Ptr(_t1.Value())
 	}
-//line src/main/kotlin/Binding.kt:880:9
+//line src/main/kotlin/Binding.kt:885:9
 	var real string
-//line src/main/kotlin/Binding.kt:880:20
+//line src/main/kotlin/Binding.kt:885:20
 	if _t2 == nil {
-//line src/main/kotlin/Binding.kt:880:59
+//line src/main/kotlin/Binding.kt:885:59
 		real = dir
 	} else {
-//line src/main/kotlin/Binding.kt:880:20
+//line src/main/kotlin/Binding.kt:885:20
 		real = *_t2
 	}
-//line src/main/kotlin/Binding.kt:881:13
+//line src/main/kotlin/Binding.kt:886:13
 	if slices.Contains(*chain, real) {
 		lines[RelSlashPath(top, dir)] = "unreadable FileSystemLoopException"
 		return
 	}
 	_t3 := rt.ResultOf(os.ReadDir(dir))
-//line src/main/kotlin/Binding.kt:885:9
+//line src/main/kotlin/Binding.kt:890:9
 	var entries []fs.DirEntry
-//line src/main/kotlin/Binding.kt:885:42
+//line src/main/kotlin/Binding.kt:890:42
 	if !_t3.IsFailure() {
-//line src/main/kotlin/Binding.kt:885:42
+//line src/main/kotlin/Binding.kt:890:42
 		entries = _t3.Value()
 	}
-//line src/main/kotlin/Binding.kt:886:13
+//line src/main/kotlin/Binding.kt:891:13
 	if entries == nil {
 		lines[RelSlashPath(top, dir)] = "unreadable AccessDeniedException"
 		return
@@ -3581,67 +3591,67 @@ func (g *GoBinder) walkReplaced(top string, dir string, chain *[]string, lines m
 	for _, e := range entries {
 		p := filepath.Join(dir, rt.NotNil(e).Name())
 		_t4 := rt.ResultOf(os.Stat(p))
-//line src/main/kotlin/Binding.kt:893:13
+//line src/main/kotlin/Binding.kt:898:13
 		var info fs.FileInfo
-//line src/main/kotlin/Binding.kt:893:38
+//line src/main/kotlin/Binding.kt:898:38
 		if !_t4.IsFailure() {
-//line src/main/kotlin/Binding.kt:893:38
+//line src/main/kotlin/Binding.kt:898:38
 			info = _t4.Value()
 		}
-//line src/main/kotlin/Binding.kt:894:17
+//line src/main/kotlin/Binding.kt:899:17
 		if info == nil {
 			lines[RelSlashPath(top, p)] = "unreadable NoSuchFileException"
 			continue
 		}
 		if info.IsDir() {
 			if e.Name() == ".git" || IsRegularFile(filepath.Join(p, "go.mod")) {
-//line src/main/kotlin/Binding.kt:899:77
+//line src/main/kotlin/Binding.kt:904:77
 				continue
 			}
-//line src/main/kotlin/Binding.kt:900:17
+//line src/main/kotlin/Binding.kt:905:17
 			g.walkReplaced(top, p, chain, lines)
 		} else if info.Mode().IsRegular() {
 			lines[RelSlashPath(top, p)] = Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(p))))
 		}
 	}
 	_t5 := len(*chain) - 1
-//line src/main/kotlin/Binding.kt:905:15
+//line src/main/kotlin/Binding.kt:910:15
 	*chain = slices.Delete(*chain, _t5, _t5+1)
 }
 
 // `LocalReplaces.targets`: the targets of the local replaces of `go.mod`, as written, sorted (JVM order) and distinct.
 //
-//line src/main/kotlin/Binding.kt:911:13
+//line src/main/kotlin/Binding.kt:916:13
 func (g *GoBinder) replaceTargets() []string {
 	goMod := filepath.Join(g.Root, "go.mod")
 	if !IsRegularFile(goMod) {
-//line src/main/kotlin/Binding.kt:913:36
+//line src/main/kotlin/Binding.kt:918:36
 		return []string{}
 	}
-//line src/main/kotlin/Binding.kt:914:9
+//line src/main/kotlin/Binding.kt:919:9
 	found := []string{}
 	inBlock := false
 	for _, raw := range strutil.Lines(ReadText(goMod)) {
 		text := raw
-//line src/main/kotlin/Binding.kt:917:28
+//line src/main/kotlin/Binding.kt:922:28
 		index := strings.Index(text, "//")
-//line src/main/kotlin/Binding.kt:917:28
+//line src/main/kotlin/Binding.kt:922:28
 		var _t1 string
-//line src/main/kotlin/Binding.kt:917:28
+//line src/main/kotlin/Binding.kt:922:28
 		if index < 0 {
-//line src/main/kotlin/Binding.kt:917:28
+//line src/main/kotlin/Binding.kt:922:28
 			_t1 = raw
 		} else {
-//line src/main/kotlin/Binding.kt:917:28
+//line src/main/kotlin/Binding.kt:922:28
 			_t1 = text[0:index]
 		}
-//line src/main/kotlin/Binding.kt:917:13
+//line src/main/kotlin/Binding.kt:922:13
 		line := strutil.Trim(_t1)
 		if len(line) == 0 {
-//line src/main/kotlin/Binding.kt:918:33
+//line src/main/kotlin/Binding.kt:923:33
 			continue
 		}
-//line src/main/kotlin/Binding.kt:919:17
+//line src/main/kotlin/Binding.kt:924:17
 		if inBlock {
 			if line == ")" {
 				inBlock = false
@@ -3652,63 +3662,63 @@ func (g *GoBinder) replaceTargets() []string {
 			continue
 		} else if strings.HasPrefix(line, "replace ") || strings.HasPrefix(line, "replace\t") {
 			text_1 := line
-//line src/main/kotlin/Binding.kt:928:29
+//line src/main/kotlin/Binding.kt:933:29
 			var _t2 string
-//line src/main/kotlin/Binding.kt:928:29
+//line src/main/kotlin/Binding.kt:933:29
 			if strings.HasPrefix(text_1, "replace") {
-//line src/main/kotlin/Binding.kt:928:29
+//line src/main/kotlin/Binding.kt:933:29
 				_t2 = text_1[len("replace"):]
 			} else {
-//line src/main/kotlin/Binding.kt:928:29
+//line src/main/kotlin/Binding.kt:933:29
 				_t2 = text_1
 			}
-//line src/main/kotlin/Binding.kt:928:17
+//line src/main/kotlin/Binding.kt:933:17
 			line = strutil.Trim(_t2)
 		} else {
 			continue
 		}
 		arrow := strings.Index(line, "=>")
 		if arrow < 0 {
-//line src/main/kotlin/Binding.kt:933:28
+//line src/main/kotlin/Binding.kt:938:28
 			continue
 		}
-//line src/main/kotlin/Binding.kt:934:13
+//line src/main/kotlin/Binding.kt:939:13
 		right := strings.Trim(firstJvmWord(strutil.Trim(line[arrow+2:])), string([]rune{'"', '`'}))
 		if right == "." || right == ".." || strings.HasPrefix(right, "./") || strings.HasPrefix(right, "../") || strings.HasPrefix(right, "/") {
-//line src/main/kotlin/Binding.kt:935:132
+//line src/main/kotlin/Binding.kt:940:132
 			found = append(found, right)
 		}
 	}
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 	seen := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 	result := []string{}
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 	for _, element := range found {
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 		if _, ok := seen[element]; !ok {
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 			seen[element] = struct{}{}
-//line src/main/kotlin/Binding.kt:937:22
+//line src/main/kotlin/Binding.kt:942:22
 			result = append(result, element)
 		}
 	}
-//line src/main/kotlin/Binding.kt:937:33
+//line src/main/kotlin/Binding.kt:942:33
 	_t3 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:937:68
+//line src/main/kotlin/Binding.kt:942:68
 		return rt.CompareStrings(a, b)
 	})
-//line src/main/kotlin/Binding.kt:937:33
+//line src/main/kotlin/Binding.kt:942:33
 	result_1 := append([]string{}, result...)
-//line src/main/kotlin/Binding.kt:937:33
+//line src/main/kotlin/Binding.kt:942:33
 	slices.SortStableFunc(result_1, _t3.Compare)
-//line src/main/kotlin/Binding.kt:937:9
+//line src/main/kotlin/Binding.kt:942:9
 	return result_1
 }
 
 // `LocalReplaces.digest`: the targets and every file below each (relative path and content; `.git`, and `gen/` and `build/` of the module, skipped).
 //
-//line src/main/kotlin/Binding.kt:941:13
+//line src/main/kotlin/Binding.kt:946:13
 func (g *GoBinder) replacesDigest() string {
 	baseDir := filepath.Clean(Absolute(g.Root))
 	skipped := []string{filepath.Join(baseDir, "gen"), filepath.Join(baseDir, "build")}
@@ -3716,15 +3726,15 @@ func (g *GoBinder) replacesDigest() string {
 	for _, target := range g.replaceTargets() {
 		sb.WriteString("replace " + target + "\n")
 		var dir string
-//line src/main/kotlin/Binding.kt:947:27
+//line src/main/kotlin/Binding.kt:952:27
 		if filepath.IsAbs(target) {
-//line src/main/kotlin/Binding.kt:947:59
+//line src/main/kotlin/Binding.kt:952:59
 			dir = filepath.Clean(target)
 		} else {
-//line src/main/kotlin/Binding.kt:947:78
+//line src/main/kotlin/Binding.kt:952:78
 			dir = filepath.Clean(filepath.Join(baseDir, target))
 		}
-//line src/main/kotlin/Binding.kt:948:17
+//line src/main/kotlin/Binding.kt:953:17
 		if !Exists(dir) {
 			sb.WriteString("missing\n")
 			continue
@@ -3732,424 +3742,424 @@ func (g *GoBinder) replacesDigest() string {
 		files := &[]string{}
 		g.collectReplaceFiles(dir, skipped, files)
 		this := *files
-//line src/main/kotlin/Binding.kt:954:30
+//line src/main/kotlin/Binding.kt:959:30
 		result := []string{}
-//line src/main/kotlin/Binding.kt:954:30
+//line src/main/kotlin/Binding.kt:959:30
 		for _, p := range this {
-//line src/main/kotlin/Binding.kt:954:44
+//line src/main/kotlin/Binding.kt:959:44
 			var _t1 bool
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 			_t2 := strings.Split(p, "/")
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 			found := false
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 			for _, it := range _t2 {
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 				if it == ".git" {
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 					found = true
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 					break
 				}
 			}
-//line src/main/kotlin/Binding.kt:954:57
+//line src/main/kotlin/Binding.kt:959:57
 			if !found {
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 				found_1 := false
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 				for _, it := range skipped {
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 					if p == it || strings.HasPrefix(p, it+"/") {
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 						found_1 = true
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 						break
 					}
 				}
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 				_t1 = !found_1
 			} else {
-//line src/main/kotlin/Binding.kt:954:90
+//line src/main/kotlin/Binding.kt:959:90
 				_t1 = false
 			}
-//line src/main/kotlin/Binding.kt:954:30
+//line src/main/kotlin/Binding.kt:959:30
 			if _t1 {
-//line src/main/kotlin/Binding.kt:954:30
+//line src/main/kotlin/Binding.kt:959:30
 				result = append(result, p)
 			}
 		}
-//line src/main/kotlin/Binding.kt:955:18
+//line src/main/kotlin/Binding.kt:960:18
 		result_1 := make([]string, 0, len(result))
-//line src/main/kotlin/Binding.kt:955:18
+//line src/main/kotlin/Binding.kt:960:18
 		for _, it := range result {
-//line src/main/kotlin/Binding.kt:955:24
+//line src/main/kotlin/Binding.kt:960:24
 			var _t3 string
-//line src/main/kotlin/Binding.kt:955:28
+//line src/main/kotlin/Binding.kt:960:28
 			if it == dir {
-//line src/main/kotlin/Binding.kt:955:39
+//line src/main/kotlin/Binding.kt:960:39
 				_t3 = ""
 			} else {
-//line src/main/kotlin/Binding.kt:955:47
+//line src/main/kotlin/Binding.kt:960:47
 				_t3 = RelSlashPath(dir, it)
 			}
-//line src/main/kotlin/Binding.kt:955:18
+//line src/main/kotlin/Binding.kt:960:18
 			result_1 = append(result_1, _t3)
 		}
-//line src/main/kotlin/Binding.kt:955:71
+//line src/main/kotlin/Binding.kt:960:71
 		_t4 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Binding.kt:955:106
+//line src/main/kotlin/Binding.kt:960:106
 			return rt.CompareStrings(a, b)
 		})
-//line src/main/kotlin/Binding.kt:955:71
+//line src/main/kotlin/Binding.kt:960:71
 		rels := append([]string{}, result_1...)
-//line src/main/kotlin/Binding.kt:955:71
+//line src/main/kotlin/Binding.kt:960:71
 		slices.SortStableFunc(rels, _t4.Compare)
 		for _, rel := range rels {
-//line src/main/kotlin/Binding.kt:956:68
+//line src/main/kotlin/Binding.kt:961:68
 			var _t5 string
-//line src/main/kotlin/Binding.kt:956:72
+//line src/main/kotlin/Binding.kt:961:72
 			if len(rel) == 0 {
-//line src/main/kotlin/Binding.kt:956:87
+//line src/main/kotlin/Binding.kt:961:87
 				_t5 = dir
 			} else {
-//line src/main/kotlin/Binding.kt:956:96
+//line src/main/kotlin/Binding.kt:961:96
 				_t5 = filepath.Join(dir, rel)
 			}
-//line src/main/kotlin/Binding.kt:956:34
+//line src/main/kotlin/Binding.kt:961:34
 			sb.WriteString(rel + " " + Sha256Hex(rt.Int8s(rt.Must(os.ReadFile(_t5)))) + "\n")
 		}
 	}
-//line src/main/kotlin/Binding.kt:958:9
+//line src/main/kotlin/Binding.kt:963:9
 	return Sha256Text(sb.String())
 }
 
 // The regular files below [start] as `Files.walk` finds them (no symbolic link to a directory followed; a link to a file counts); an unreadable directory is a [BindProblem].
 //
-//line src/main/kotlin/Binding.kt:962:13
+//line src/main/kotlin/Binding.kt:967:13
 func (g *GoBinder) collectReplaceFiles(start string, skipped []string, out *[]string) {
 	_t1 := rt.ResultOf(os.Lstat(start))
-//line src/main/kotlin/Binding.kt:963:39
+//line src/main/kotlin/Binding.kt:968:39
 	var _t2 fs.FileInfo
-//line src/main/kotlin/Binding.kt:963:39
+//line src/main/kotlin/Binding.kt:968:39
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:963:39
+//line src/main/kotlin/Binding.kt:968:39
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Binding.kt:963:20
+//line src/main/kotlin/Binding.kt:968:20
 	if _t2 == nil {
-//line src/main/kotlin/Binding.kt:963:54
+//line src/main/kotlin/Binding.kt:968:54
 		panic(NewBindProblem("cannot read " + start))
 	}
-//line src/main/kotlin/Binding.kt:963:9
+//line src/main/kotlin/Binding.kt:968:9
 	info := _t2
 	if !info.IsDir() {
 		if IsRegularFile(start) {
-//line src/main/kotlin/Binding.kt:965:43
+//line src/main/kotlin/Binding.kt:970:43
 			*out = append(*out, start)
 		}
-//line src/main/kotlin/Binding.kt:966:13
+//line src/main/kotlin/Binding.kt:971:13
 		return
 	}
 	_t3 := rt.ResultOf(os.ReadDir(start))
-//line src/main/kotlin/Binding.kt:968:44
+//line src/main/kotlin/Binding.kt:973:44
 	var _t4 []fs.DirEntry
-//line src/main/kotlin/Binding.kt:968:44
+//line src/main/kotlin/Binding.kt:973:44
 	if !_t3.IsFailure() {
-//line src/main/kotlin/Binding.kt:968:44
+//line src/main/kotlin/Binding.kt:973:44
 		_t4 = _t3.Value()
 	}
-//line src/main/kotlin/Binding.kt:968:23
+//line src/main/kotlin/Binding.kt:973:23
 	if _t4 == nil {
-//line src/main/kotlin/Binding.kt:968:59
+//line src/main/kotlin/Binding.kt:973:59
 		panic(NewBindProblem("cannot read the directory " + start))
 	}
-//line src/main/kotlin/Binding.kt:968:9
+//line src/main/kotlin/Binding.kt:973:9
 	entries := _t4
 	for _, e := range entries {
 		p := filepath.Join(start, rt.NotNil(e).Name())
 		if e.IsDir() {
-//line src/main/kotlin/Binding.kt:971:28
+//line src/main/kotlin/Binding.kt:976:28
 			g.collectReplaceFiles(p, skipped, out)
 		} else if IsRegularFile(p) {
-//line src/main/kotlin/Binding.kt:971:96
+//line src/main/kotlin/Binding.kt:976:96
 			*out = append(*out, p)
 		}
 	}
 }
 
-//line src/main/kotlin/Binding.kt:296:5
+//line src/main/kotlin/Binding.kt:302:5
 type goBinderModulePlan struct {
 	Module string
 	Parts  []string
 }
 
-//line src/main/kotlin/Binding.kt:296:29
+//line src/main/kotlin/Binding.kt:302:29
 func newGoBinderModulePlan(module string, parts []string) *goBinderModulePlan {
-//line src/main/kotlin/Binding.kt:296:29
+//line src/main/kotlin/Binding.kt:302:29
 	return &goBinderModulePlan{Module: module, Parts: parts}
 }
 
-//line src/main/kotlin/Binding.kt:298:13
+//line src/main/kotlin/Binding.kt:304:13
 func (m *goBinderModulePlan) Candidates() []string {
 	out := []string{}
 	for n := len(m.Parts); n >= 1; n-- {
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 		_t1 := []string{m.Module}
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 		_t2 := m.Parts
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 		var end int
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 		if n < 0 {
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 			end = 0
 		} else if n < len(_t2) {
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 			end = n
 		} else {
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 			end = len(_t2)
 		}
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 		result := make([]string, 0, end)
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 		for i := 0; i < end; i++ {
-//line src/main/kotlin/Binding.kt:300:80
+//line src/main/kotlin/Binding.kt:306:80
 			result = append(result, _t2[i])
 		}
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 		result_1 := make([]string, 0, len(_t1)+len(result))
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 		for _, x := range _t1 {
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 			result_1 = append(result_1, x)
 		}
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 		for _, x_1 := range result {
-//line src/main/kotlin/Binding.kt:300:57
+//line src/main/kotlin/Binding.kt:306:57
 			result_1 = append(result_1, x_1)
 		}
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 		result_2 := ""
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 		_t3 := len(result_1)
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 		for i := 0; i < _t3; i++ {
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 			if i > 0 {
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 				result_2 += "/"
 			}
-//line src/main/kotlin/Binding.kt:300:89
+//line src/main/kotlin/Binding.kt:306:89
 			result_2 += result_1[i]
 		}
-//line src/main/kotlin/Binding.kt:300:52
+//line src/main/kotlin/Binding.kt:306:52
 		out = append(out, result_2)
 	}
-//line src/main/kotlin/Binding.kt:301:17
+//line src/main/kotlin/Binding.kt:307:17
 	return out
 }
 
-//line src/main/kotlin/Binding.kt:296:5
+//line src/main/kotlin/Binding.kt:302:5
 func init() {
-//line src/main/kotlin/Binding.kt:296:5
+//line src/main/kotlin/Binding.kt:302:5
 	rt.RegisterClassName(new(goBinderModulePlan), "ModulePlan")
 }
 
-//line src/main/kotlin/Binding.kt:550:5
+//line src/main/kotlin/Binding.kt:556:5
 type goBinderStubSet struct {
 	Files    []*StubFile
 	Warnings []string
 }
 
-//line src/main/kotlin/Binding.kt:550:26
+//line src/main/kotlin/Binding.kt:556:26
 func newGoBinderStubSet(files []*StubFile, warnings []string) *goBinderStubSet {
-//line src/main/kotlin/Binding.kt:550:26
+//line src/main/kotlin/Binding.kt:556:26
 	return &goBinderStubSet{Files: files, Warnings: warnings}
 }
 
-//line src/main/kotlin/Binding.kt:550:5
+//line src/main/kotlin/Binding.kt:556:5
 func init() {
-//line src/main/kotlin/Binding.kt:550:5
+//line src/main/kotlin/Binding.kt:556:5
 	rt.RegisterClassName(new(goBinderStubSet), "StubSet")
 }
 
 // [shared]: the key is a closure key (P-183).
 //
-//line src/main/kotlin/Binding.kt:611:5
+//line src/main/kotlin/Binding.kt:616:5
 type goBinderEntry struct {
 	Pkg    string
 	Dir    string
 	Shared bool
 }
 
-//line src/main/kotlin/Binding.kt:611:24
+//line src/main/kotlin/Binding.kt:616:24
 func newGoBinderEntry(pkg string, dir string, shared bool) *goBinderEntry {
-//line src/main/kotlin/Binding.kt:611:24
+//line src/main/kotlin/Binding.kt:616:24
 	return &goBinderEntry{Pkg: pkg, Dir: dir, Shared: shared}
 }
 
-//line src/main/kotlin/Binding.kt:612:26
+//line src/main/kotlin/Binding.kt:617:26
 func (e *goBinderEntry) File() string {
-//line src/main/kotlin/Binding.kt:612:66
+//line src/main/kotlin/Binding.kt:617:66
 	return filepath.Join(e.Dir, BindJsonFileName(e.Pkg))
 }
 
-//line src/main/kotlin/Binding.kt:611:5
+//line src/main/kotlin/Binding.kt:616:5
 func init() {
-//line src/main/kotlin/Binding.kt:611:5
+//line src/main/kotlin/Binding.kt:616:5
 	rt.RegisterClassName(new(goBinderEntry), "Entry")
 }
 
-//line src/main/kotlin/Binding.kt:805:5
+//line src/main/kotlin/Binding.kt:810:5
 type goBinderClosureInfo struct {
 	Ok     bool
 	Module *string
 	Deps   []string
 }
 
-//line src/main/kotlin/Binding.kt:805:30
+//line src/main/kotlin/Binding.kt:810:30
 func newGoBinderClosureInfo(ok bool, module *string, deps []string) *goBinderClosureInfo {
-//line src/main/kotlin/Binding.kt:805:30
+//line src/main/kotlin/Binding.kt:810:30
 	return &goBinderClosureInfo{Ok: ok, Module: module, Deps: deps}
 }
 
-//line src/main/kotlin/Binding.kt:805:5
+//line src/main/kotlin/Binding.kt:810:5
 func init() {
-//line src/main/kotlin/Binding.kt:805:5
+//line src/main/kotlin/Binding.kt:810:5
 	rt.RegisterClassName(new(goBinderClosureInfo), "ClosureInfo")
 }
 
 // No binder configured (`GOKT_BIND` / `GOKT_BIND_DIR`): the JVM's `ProjectException`, said as `gokt: <message>`.
 //
-//line src/main/kotlin/Binding.kt:977:1
+//line src/main/kotlin/Binding.kt:982:1
 type BinderUnknown struct {
 	rt.ExceptionBase
 }
 
-//line src/main/kotlin/Binding.kt:977:20
+//line src/main/kotlin/Binding.kt:982:20
 func NewBinderUnknown(message string) *BinderUnknown {
-//line src/main/kotlin/Binding.kt:977:20
+//line src/main/kotlin/Binding.kt:982:20
 	b := &BinderUnknown{}
-//line src/main/kotlin/Binding.kt:977:1
+//line src/main/kotlin/Binding.kt:982:1
 	rt.InitThrowable(&b.ThrowableBase, b, rt.Ptr(message), nil)
-//line src/main/kotlin/Binding.kt:977:20
+//line src/main/kotlin/Binding.kt:982:20
 	return b
 }
 
-//line src/main/kotlin/Binding.kt:977:1
+//line src/main/kotlin/Binding.kt:982:1
 func (b *BinderUnknown) Kind() string {
-//line src/main/kotlin/Binding.kt:977:1
+//line src/main/kotlin/Binding.kt:982:1
 	return "BinderUnknown"
 }
 
 // `BindingCache.ENV_KEYS`: the environment that changes what `go list` finds (Q36).
 //
-//line src/main/kotlin/Binding.kt:980:1
+//line src/main/kotlin/Binding.kt:985:1
 var BIND_ENV_KEYS = []string{"GOFLAGS", "GOTOOLCHAIN", "GOPROXY"}
 
 // The output file name gokt-bind uses for [pkg]: `net/http` -> `net_http.json`.
 //
-//line src/main/kotlin/Binding.kt:983:1
+//line src/main/kotlin/Binding.kt:988:1
 func BindJsonFileName(pkg string) string {
-//line src/main/kotlin/Binding.kt:983:76
+//line src/main/kotlin/Binding.kt:988:76
 	return strings.ReplaceAll(pkg, "/", "_") + ".json"
 }
 
 // The first word of [s] as `split(Regex("\\s+")).first()` (Java's `\s`).
 //
-//line src/main/kotlin/Binding.kt:986:9
+//line src/main/kotlin/Binding.kt:991:9
 func firstJvmWord(s string) string {
 	i := 0
 	for i < len(s) && !isJvmSpace(strutil.CharAt(s, i)) {
-//line src/main/kotlin/Binding.kt:988:47
+//line src/main/kotlin/Binding.kt:993:47
 		i++
 	}
-//line src/main/kotlin/Binding.kt:989:5
+//line src/main/kotlin/Binding.kt:994:5
 	return s[0:i]
 }
 
 // [path] relative to [base] with `/`, the path itself when it is not below [base].
 //
-//line src/main/kotlin/Binding.kt:993:1
+//line src/main/kotlin/Binding.kt:998:1
 func RelSlashPath(base string, path string) string {
 	_t1 := rt.ResultOf(filepath.Rel(base, path))
-//line src/main/kotlin/Binding.kt:994:52
+//line src/main/kotlin/Binding.kt:999:52
 	var _t2 *string
-//line src/main/kotlin/Binding.kt:994:52
+//line src/main/kotlin/Binding.kt:999:52
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:994:52
+//line src/main/kotlin/Binding.kt:999:52
 		_t2 = rt.Ptr(_t1.Value())
 	}
-//line src/main/kotlin/Binding.kt:994:13
+//line src/main/kotlin/Binding.kt:999:13
 	if _t2 == nil {
-//line src/main/kotlin/Binding.kt:994:67
+//line src/main/kotlin/Binding.kt:999:67
 		return path
 	}
-//line src/main/kotlin/Binding.kt:994:5
+//line src/main/kotlin/Binding.kt:999:5
 	r := *_t2
 	return strings.ReplaceAll(r, "\\", "/")
 }
 
 // Writes [text] to [target] unless it is a regular file with exactly these bytes (P-188: an unchanged file keeps its time, the IDE does not index it again); true when it wrote.
 //
-//line src/main/kotlin/Binding.kt:1001:1
+//line src/main/kotlin/Binding.kt:1006:1
 func WriteIfChanged(target string, text string) bool {
 	bytes := rt.EncodeToByteArray(text)
 	_t1 := rt.ResultOf(os.Lstat(target))
-//line src/main/kotlin/Binding.kt:1003:5
+//line src/main/kotlin/Binding.kt:1008:5
 	var info fs.FileInfo
-//line src/main/kotlin/Binding.kt:1003:36
+//line src/main/kotlin/Binding.kt:1008:36
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:1003:36
+//line src/main/kotlin/Binding.kt:1008:36
 		info = _t1.Value()
 	}
-//line src/main/kotlin/Binding.kt:1004:9
+//line src/main/kotlin/Binding.kt:1009:9
 	if info != nil && info.Mode().IsRegular() && info.Size() == int64(len(bytes)) && slices.Equal(rt.Int8s(rt.Must(os.ReadFile(target))), bytes) {
-//line src/main/kotlin/Binding.kt:1004:129
+//line src/main/kotlin/Binding.kt:1009:129
 		return false
 	}
-//line src/main/kotlin/Binding.kt:1005:5
+//line src/main/kotlin/Binding.kt:1010:5
 	makeParents(ParentOf(target))
 	if info != nil {
-//line src/main/kotlin/Binding.kt:1006:23
+//line src/main/kotlin/Binding.kt:1011:23
 		rt.Check(os.RemoveAll(target))
 	}
-//line src/main/kotlin/Binding.kt:1007:5
+//line src/main/kotlin/Binding.kt:1012:5
 	WriteText(target, text)
 	return true
 }
 
 // Creates [dir]; a file of the old tree where a directory is needed is removed first.
 //
-//line src/main/kotlin/Binding.kt:1012:9
+//line src/main/kotlin/Binding.kt:1017:9
 func makeParents(dir string) {
 	p := dir
 	for {
 		_t1 := rt.ResultOf(os.Lstat(p))
-//line src/main/kotlin/Binding.kt:1015:9
+//line src/main/kotlin/Binding.kt:1020:9
 		var info fs.FileInfo
-//line src/main/kotlin/Binding.kt:1015:35
+//line src/main/kotlin/Binding.kt:1020:35
 		if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:1015:35
+//line src/main/kotlin/Binding.kt:1020:35
 			info = _t1.Value()
 		}
-//line src/main/kotlin/Binding.kt:1016:13
+//line src/main/kotlin/Binding.kt:1021:13
 		if info != nil && info.IsDir() {
-//line src/main/kotlin/Binding.kt:1016:43
+//line src/main/kotlin/Binding.kt:1021:43
 			break
 		}
-//line src/main/kotlin/Binding.kt:1017:13
+//line src/main/kotlin/Binding.kt:1022:13
 		if info != nil {
 			rt.Check(os.Remove(p))
 			break
 		}
 		up := ParentOf(p)
 		if up == p {
-//line src/main/kotlin/Binding.kt:1022:22
+//line src/main/kotlin/Binding.kt:1027:22
 			break
 		}
-//line src/main/kotlin/Binding.kt:1023:9
+//line src/main/kotlin/Binding.kt:1028:9
 		p = up
 	}
 	EnsureDir(dir)
@@ -4157,95 +4167,95 @@ func makeParents(dir string) {
 
 // Removes every file below [root] that is not in [keep], then the directories that became empty; [root] too when [removeEmptyRoot]. Links are removed as files.
 //
-//line src/main/kotlin/Binding.kt:1029:1
+//line src/main/kotlin/Binding.kt:1034:1
 func PruneTree(root string, keep []string, removeEmptyRoot bool) {
 	_t1 := rt.ResultOf(os.Lstat(root))
-//line src/main/kotlin/Binding.kt:1030:34
+//line src/main/kotlin/Binding.kt:1035:34
 	var _t2 fs.FileInfo
-//line src/main/kotlin/Binding.kt:1030:34
+//line src/main/kotlin/Binding.kt:1035:34
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:1030:34
+//line src/main/kotlin/Binding.kt:1035:34
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Binding.kt:1030:16
+//line src/main/kotlin/Binding.kt:1035:16
 	if _t2 == nil {
-//line src/main/kotlin/Binding.kt:1030:49
+//line src/main/kotlin/Binding.kt:1035:49
 		return
 	}
-//line src/main/kotlin/Binding.kt:1030:5
+//line src/main/kotlin/Binding.kt:1035:5
 	info := _t2
 	if !info.IsDir() {
-//line src/main/kotlin/Binding.kt:1031:24
+//line src/main/kotlin/Binding.kt:1036:24
 		return
 	}
-//line src/main/kotlin/Binding.kt:1032:21
+//line src/main/kotlin/Binding.kt:1037:21
 	result := make([]string, 0, len(keep))
-//line src/main/kotlin/Binding.kt:1032:21
+//line src/main/kotlin/Binding.kt:1037:21
 	for _, it := range keep {
-//line src/main/kotlin/Binding.kt:1032:21
+//line src/main/kotlin/Binding.kt:1037:21
 		result = append(result, filepath.Clean(Absolute(it)))
 	}
-//line src/main/kotlin/Binding.kt:1032:49
+//line src/main/kotlin/Binding.kt:1037:49
 	kept := map[string]struct{}{}
-//line src/main/kotlin/Binding.kt:1032:49
+//line src/main/kotlin/Binding.kt:1037:49
 	for _, element := range result {
-//line src/main/kotlin/Binding.kt:1032:49
+//line src/main/kotlin/Binding.kt:1037:49
 		kept[element] = struct{}{}
 	}
-//line src/main/kotlin/Binding.kt:1033:5
+//line src/main/kotlin/Binding.kt:1038:5
 	pruneDir(filepath.Clean(Absolute(root)), kept, removeEmptyRoot, true)
 }
 
-//line src/main/kotlin/Binding.kt:1036:9
+//line src/main/kotlin/Binding.kt:1041:9
 func pruneDir(dir string, kept map[string]struct{}, removeEmptyRoot bool, isRoot bool) {
 	_t1 := rt.ResultOf(os.ReadDir(dir))
-//line src/main/kotlin/Binding.kt:1037:38
+//line src/main/kotlin/Binding.kt:1042:38
 	var _t2 []fs.DirEntry
-//line src/main/kotlin/Binding.kt:1037:38
+//line src/main/kotlin/Binding.kt:1042:38
 	if !_t1.IsFailure() {
-//line src/main/kotlin/Binding.kt:1037:38
+//line src/main/kotlin/Binding.kt:1042:38
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Binding.kt:1037:19
+//line src/main/kotlin/Binding.kt:1042:19
 	if _t2 == nil {
-//line src/main/kotlin/Binding.kt:1037:53
+//line src/main/kotlin/Binding.kt:1042:53
 		return
 	}
-//line src/main/kotlin/Binding.kt:1037:5
+//line src/main/kotlin/Binding.kt:1042:5
 	entries := _t2
 	for _, e := range entries {
 		p := filepath.Join(dir, rt.NotNil(e).Name())
 		_t3 := rt.ResultOf(os.Lstat(p))
-//line src/main/kotlin/Binding.kt:1040:35
+//line src/main/kotlin/Binding.kt:1045:35
 		var _t4 fs.FileInfo
-//line src/main/kotlin/Binding.kt:1040:35
+//line src/main/kotlin/Binding.kt:1045:35
 		if !_t3.IsFailure() {
-//line src/main/kotlin/Binding.kt:1040:35
+//line src/main/kotlin/Binding.kt:1045:35
 			_t4 = _t3.Value()
 		}
-//line src/main/kotlin/Binding.kt:1040:20
+//line src/main/kotlin/Binding.kt:1045:20
 		if _t4 == nil {
-//line src/main/kotlin/Binding.kt:1040:50
+//line src/main/kotlin/Binding.kt:1045:50
 			continue
 		}
-//line src/main/kotlin/Binding.kt:1040:9
+//line src/main/kotlin/Binding.kt:1045:9
 		info := _t4
 		if info.IsDir() {
-//line src/main/kotlin/Binding.kt:1041:27
+//line src/main/kotlin/Binding.kt:1046:27
 			pruneDir(p, kept, removeEmptyRoot, false)
 		} else if _, ok := kept[p]; !ok {
-//line src/main/kotlin/Binding.kt:1041:90
+//line src/main/kotlin/Binding.kt:1046:90
 			rt.Check(os.Remove(p))
 		}
 	}
-//line src/main/kotlin/Binding.kt:1043:9
+//line src/main/kotlin/Binding.kt:1048:9
 	if isRoot && !removeEmptyRoot {
-//line src/main/kotlin/Binding.kt:1043:37
+//line src/main/kotlin/Binding.kt:1048:37
 		return
 	}
-//line src/main/kotlin/Binding.kt:1044:9
+//line src/main/kotlin/Binding.kt:1049:9
 	if len(ListNames(dir)) == 0 {
-//line src/main/kotlin/Binding.kt:1044:35
+//line src/main/kotlin/Binding.kt:1049:35
 		rt.Check(os.Remove(dir))
 	}
 }

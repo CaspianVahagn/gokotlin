@@ -7,8 +7,9 @@
 #  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) write the files and print the text of the fixture
 #     launcher/testdata/scaffold.txt, refusals included (scripts/scaffold-fixture.sh; before P-252d: the same as the JVM CLI's copy of the commands, which is gone); the native gokt at
 #     the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
-#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI (build and run through a compile request, P-252a); so do `export`,
-#     `api-dump`, `api-check` and `build --debug` (orchestrated by the launcher, P-252b); a build or a run with nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM
+#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as `gokt-jvm` (build and run through a compile request, P-252a); so do `export`,
+#     `api-dump`, `api-check` and `build --debug` (orchestrated by the launcher, P-252b); a build or a run with nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM.
+#     Since P-252c `gokt-jvm` runs the native gokt too, which hands its compiles back to that JVM (the compile server): the pair compares the two ways a compile is started
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
 #
@@ -162,8 +163,8 @@ grep -qx 'gokt: project P' "$work/subdir.nat.err" || die "gokt build in src/ doe
 printf 'fun main() { val x: Int = "no" }\n' > "$work/p/jvm/src/main/kotlin/Main.kt"; cp "$work/p/jvm/src/main/kotlin/Main.kt" "$work/p/native/src/main/kotlin/Main.kt"
 run_both broken build
 [ "$(cat "$work/broken.nat.rc")" = 1 ] || die "a compile error must exit 1"
-# P-252a: the launcher's builds went through compile requests, so its build/gokt also holds the request and the JVM's response, which clean removes and names
-nat_filter='s#, build/gokt/request.json, build/gokt/response.json##' run_both clean clean
+# P-252a, P-252c: both sides' builds went through compile requests (gokt-jvm through the native gokt and its compile server), so clean removes and names the same files
+run_both clean clean
 [ ! -e "$work/p/native/gen" ] || die "clean left gen/"
 [ ! -e "$work/p/native/build/gokt/request.json" ] || die "clean left build/gokt/request.json"
 

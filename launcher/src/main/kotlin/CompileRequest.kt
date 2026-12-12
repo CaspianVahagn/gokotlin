@@ -122,6 +122,9 @@ fun parseCompileResponse(text: String): CompileResponse {
  * and the binder's environment as for a command line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
  */
 fun compileViaJvm(s: Settings, version: String, classpath: String, project: ResolvedProject, options: CompileOptions, tui: gokotlin.tui.Tui?): Pair<Int, CompileResponse?> {
+    // P-252c: started by a JVM front end, which compiles the request itself
+    val server = s.compileServer
+    if (server != null) return compileViaServer(server, project, options)
     val request = requestFile(project)
     val response = responseFile(project)
     writeText(request, compileRequestJson(project, options))

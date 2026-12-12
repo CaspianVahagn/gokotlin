@@ -37,10 +37,15 @@ tasks.withType<Test>().configureEach {
     workingDir = rootProject.projectDir
     // NativeDigestTest (P-251) builds the native gokt from gokt/ and compares its build digest with the JVM's
     inputs.dir(rootProject.file("gokt")).withPropertyName("nativeLauncher")
-    // P-252d: `init`, `add` and `clean` run the native gokt of this checkout (NativeGokt)
+    // P-252d: `init`, `add` and `clean` run the native gokt of this checkout (NativeGokt); P-252c: every command does, and compiles its requests in the test's JVM
     val nativeGokt = rootProject.tasks.named<Exec>("nativeGokt")
     dependsOn(nativeGokt)
     environment("GOKT_NATIVE", nativeGokt.get().outputs.files.singleFile.absolutePath)
+    // the toolchain the native gokt reads (request format, digest, extension sources): the jars of installDist, built from the same sources as the classes under test
+    val lib = layout.buildDirectory.dir("install/gokt/lib")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dgokt.toolchain=" + (lib.get().asFile.listFiles { f -> f.name.endsWith(".jar") } ?: emptyArray()).sortedBy { it.name }.joinToString(File.pathSeparator) { it.absolutePath })
+    })
     // P-250: the builds of the tests (the InitTest scaffold, gokt-jvm) create no start-up cache in ~/.gokt/aot; AotCacheTest and StartScriptTest use their own directories
     environment("GOKT_AOT", "off")
 }

@@ -40,7 +40,7 @@ class DependenciesTest {
     private fun app(dir: Path, yaml: String, main: String = "package app\n\nimport greet.hello\n\nfun main() {\n    println(hello(\"x\"))\n}\n", files: Map<String, String> = emptyMap()) =
         project(dir, "example.com/app", yaml, mapOf("src/main/kotlin/app/Main.kt" to main) + files)
 
-    private fun layoutError(dir: Path, env: Map<String, String> = System.getenv()): String = assertThrows<ProjectException> { ProjectLayout.load(dir, env = env) }.message!!
+    private fun layoutError(dir: Path, env: Map<String, String> = System.getenv()): String = assertThrows<ProjectException> { TestBuild.layout(dir, env = env) }.message!!
 
     /** A file:// Go proxy below [dir] and the environment that uses it (own module cache, no checksum database, offline otherwise). */
     private class Proxy(val dir: Path, val cache: Path) {
@@ -77,7 +77,7 @@ class DependenciesTest {
     fun `a path dependency adds its sources, packages and Go targets to the project`(@TempDir tmp: Path) {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter)
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"))
+        val layout = TestBuild.layout(tmp.resolve("app"))
         assertEquals(1, layout.libraries.size)
         val lib = layout.libraries.single()
         assertEquals("path: ../lib", lib.name)
@@ -98,7 +98,7 @@ class DependenciesTest {
     fun `the source directory of the library comes from its own gokt yaml and its tests are not compiled`(@TempDir tmp: Path) {
         project(tmp.resolve("lib"), "example.com/greet", "source: kt\ntest: tt\n", mapOf("kt/greet/Greet.kt" to "package greet\n\nfun hello(n: String) = n\n", "tt/greet/GreetTest.kt" to "package greet\n\nclass GreetTest\n", "src/main/kotlin/other/Other.kt" to "package other\n"))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"), tests = true)
+        val layout = TestBuild.layout(tmp.resolve("app"), tests = true)
         assertEquals(listOf("kt/greet/Greet.kt"), layout.libraries.single().sources.map { tmp.resolve("lib").relativize(it).toString() })
         assertEquals(listOf("app", "greet"), layout.kotlinPackages)
         assertFalse(layout.sources.any { it.toString().endsWith("GreetTest.kt") })
@@ -203,7 +203,7 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter)
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport greet.*\n\nfun main() {\n$body\n}\n")
         val log = Captured()
-        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true)
+        val outcome = TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true)
         assertEquals(1, outcome.exitCode, log.toString())
         return log.toString()
     }
@@ -231,7 +231,7 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter + mapOf("src/main/kotlin/greet/Modes.kt" to modes))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = main)
         val log = Captured()
-        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true)
+        val outcome = TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true)
         val text = log.toString()
         val reported = Regex("""Main\.kt:(\d+:\d+): error: (.*)""").findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
         for ((at, message) in errors) assertTrue(reported.any { it.first == at && it.second.contains(message) }, "expected $at $message in:\n$text")
@@ -300,7 +300,7 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter + mapOf("src/main/kotlin/greet/Use.kt" to "package greet\n\nfun useSecret(): Int = secret() + Hidden(1).n + open(2).helper()\n"))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n", main = "package app\n\nimport greet.useSecret\n\nfun main() {\n    println(useSecret())\n}\n")
         val log = Captured()
-        assertEquals(0, Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true).exitCode, log.toString())
         assertTrue(Files.isRegularFile(tmp.resolve("app/gen/greet/Use.go")), "the library package is generated below the project's gen/")
     }
 
@@ -311,7 +311,7 @@ class DependenciesTest {
         val p = proxy(tmp)
         p.publish("example.com/greet", "v1.0.0", goModOf("example.com/greet"), null, greeter)
         app(tmp.resolve("app"), "dependencies:\n  - module: example.com/greet@v1.0.0\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"), env = p.env)
+        val layout = TestBuild.layout(tmp.resolve("app"), env = p.env)
         val lib = layout.libraries.single()
         assertEquals("example.com/greet@v1.0.0", lib.name)
         assertEquals("v1.0.0", lib.version)
@@ -319,7 +319,7 @@ class DependenciesTest {
         assertTrue(lib.dir.startsWith(tmp.resolve("modcache").toRealPath()) || lib.dir.startsWith(tmp.resolve("modcache")), "the sources are read from the module cache: ${lib.dir}")
         assertEquals(listOf("greet/Greet.kt"), lib.sources.map { lib.sourceDir.relativize(it).toString() })
         val log = Captured()
-        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true, env = p.env)
+        val outcome = TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true, env = p.env)
         assertEquals(0, outcome.exitCode, log.toString())
         assertTrue(Files.isRegularFile(tmp.resolve("app/gen/greet/Greet.go")), "the module's package is generated below the project's gen/")
         assertEquals(lib.sourceDir.toString() + "\n", Files.readString(tmp.resolve("app/build/gokt/dependencies.txt")), "the IDE reads the source roots from here")
@@ -335,7 +335,7 @@ class DependenciesTest {
         p.publish("example.com/c", "v0.1.0", goModOf("example.com/c"), "dependencies:\n  - module: example.com/a@v1.10.0\n  - module: example.com/b@v1.0.0\n", libFiles("c", "fun c() = 1"))
         // the project asks for a v1.0.0, b and c; b wants a v1.2.0, c wants a v1.10.0 (higher than v1.2.0 by number, not by string)
         app(tmp.resolve("app"), "dependencies:\n  - module: example.com/a@v1.0.0\n  - module: example.com/b@v1.0.0\n  - module: example.com/c@v0.1.0\n", main = "package app\n\nfun main() {\n    println(1)\n}\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"), env = p.env)
+        val layout = TestBuild.layout(tmp.resolve("app"), env = p.env)
         assertEquals(listOf("example.com/a@v1.10.0", "example.com/b@v1.0.0", "example.com/c@v0.1.0"), layout.libraries.map { it.name }, "one library per module, sorted by module path")
         assertEquals(listOf("a", "app", "b", "c"), layout.kotlinPackages)
         assertTrue(Files.readString(layout.libraries.first().sources.single()).contains("a() = 10"))
@@ -350,7 +350,7 @@ class DependenciesTest {
         p.publish("example.com/b", "v1.0.0", goModOf("example.com/b"), "dependencies:\n  - module: example.com/a@v1.0.0\n", libFiles("b", "fun b() = 1"))
         project(tmp.resolve("a-local"), "example.com/a", null, libFiles("a", "fun a() = 99"))
         app(tmp.resolve("app"), "dependencies:\n  - path: ../a-local\n  - module: example.com/b@v1.0.0\n", main = "package app\n\nfun main() {\n    println(1)\n}\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"), env = p.env)
+        val layout = TestBuild.layout(tmp.resolve("app"), env = p.env)
         assertEquals(listOf("path: ../a-local", "example.com/b@v1.0.0"), layout.libraries.map { it.name })
         assertTrue(layout.libraries.none { it.name == "example.com/a@v1.0.0" })
     }
@@ -379,71 +379,7 @@ class DependenciesTest {
         assertTrue(layoutError(tmp.resolve("app"), p.env).contains("example.com/other@v1.0.0"))
     }
 
-    // ---- go.mod of the project
-
-    @Test
-    fun `the Go modules that a library requires are added to go mod, once`(@TempDir tmp: Path) {
-        val libMod = goModOf("example.com/greet", "github.com/CaspianVahagn/gokotlin/rt v0.5.0", "example.com/dep v1.2.0", "example.com/lower v1.0.0", "example.com/ind v1.0.0 // indirect", "example.com/has v1.5.0")
-        project(tmp.resolve("lib"), "example.com/greet", null, greeter, goMod = libMod)
-        project(tmp.resolve("lib2"), "example.com/more", null, libFiles("more", "fun m() = 1"), goMod = goModOf("example.com/more", "example.com/dep v1.3.0", "example.com/lower v1.0.0", "example.com/greet v0.0.1"))
-        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n  - path: ../lib2\n")
-        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire (\n\texample.com/has v1.6.0\n\texample.com/lower v1.1.0\n)\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"))
-        val added = Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv())
-        assertEquals(Dependencies.GoModSync(listOf("example.com/dep@v1.3.0"), listOf("example.com/ind@v1.0.0")), added,
-            "highest of the libraries, their indirect requirements too (P-238); rt, the project's higher versions and the libraries themselves are left alone")
-        val mod = Files.readString(tmp.resolve("app/go.mod"))
-        assertTrue(Regex("""\texample\.com/dep v1\.3\.0\n""").containsMatchIn(mod), mod)
-        assertTrue(mod.contains("\texample.com/ind v1.0.0 // indirect\n"), "an indirect requirement of every library that lists it stays indirect: $mod")
-        assertTrue(mod.contains("example.com/has v1.6.0") && mod.contains("example.com/lower v1.1.0"), mod)
-        assertFalse(mod.contains("gokotlin/rt") || mod.contains("example.com/greet"), mod)
-        assertEquals(0, GoModDownload.run(tmp.resolve("app"), System.getenv(), "go", "mod", "edit", "-json").first, "go.mod stays valid: $mod")
-        assertEquals(Dependencies.GoModSync(emptyList(), emptyList()), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()), "a second run writes nothing")
-        assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
-    }
-
-    @Test
-    fun `P-238 an indirect requirement is direct when one library lists it so, and a raised version keeps the project's comment`(@TempDir tmp: Path) {
-        project(tmp.resolve("lib"), "example.com/greet", null, greeter, goMod = goModOf("example.com/greet", "example.com/both v1.0.0 // indirect", "example.com/up v1.4.0 // indirect", "example.com/new v0.2.0 // indirect"))
-        project(tmp.resolve("lib2"), "example.com/more", null, libFiles("more", "fun m() = 1"), goMod = goModOf("example.com/more", "example.com/both v1.1.0", "example.com/new v0.1.0 // indirect"))
-        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n  - path: ../lib2\n")
-        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire example.com/up v1.2.0 // indirect") // no newline at the end
-        val layout = ProjectLayout.load(tmp.resolve("app"))
-        assertEquals(Dependencies.GoModSync(listOf("example.com/both@v1.1.0"), listOf("example.com/new@v0.2.0", "example.com/up@v1.4.0")), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
-        val mod = Files.readString(tmp.resolve("app/go.mod"))
-        assertTrue(Regex("""example\.com/both v1\.1\.0\n""").containsMatchIn(mod), "direct in one library: direct, the highest version: $mod")
-        assertTrue(mod.contains("example.com/up v1.4.0 // indirect"), "raised in place: $mod")
-        assertTrue(mod.contains("\texample.com/new v0.2.0 // indirect\n"), mod)
-        assertEquals(1, Regex("example\\.com/up ").findAll(mod).count(), mod)
-        val parsed = Dependencies.requirements(mod).associate { (m, v, i) -> m to (v to i) }
-        assertEquals(mapOf("example.com/both" to ("v1.1.0" to false), "example.com/up" to ("v1.4.0" to true), "example.com/new" to ("v0.2.0" to true)), parsed)
-        assertEquals(0, GoModDownload.run(tmp.resolve("app"), System.getenv(), "go", "mod", "edit", "-json").first, "go.mod stays valid: $mod")
-    }
-
-    @Test
-    fun `P-238 go sum is complete when it has the go mod and the code checksum of each module at the required version or a higher code one`() {
-        val mod = goModOf("example.com/app", "example.com/a v1.2.0", "example.com/b v0.1.0 // indirect")
-        val full = "example.com/a v1.2.0 h1:x=\nexample.com/a v1.2.0/go.mod h1:y=\nexample.com/b v0.1.0 h1:x=\nexample.com/b v0.1.0/go.mod h1:y=\n"
-        val modules = listOf("example.com/a", "example.com/b")
-        assertTrue(Dependencies.sumsComplete(mod, full, modules))
-        assertFalse(Dependencies.sumsComplete(mod, "", modules), "no go.sum")
-        assertFalse(Dependencies.sumsComplete(mod, full.lines().filter { !it.startsWith("example.com/b v0.1.0/go.mod") }.joinToString("\n"), modules), "a go.mod checksum missing")
-        assertFalse(Dependencies.sumsComplete(mod, full.lines().filter { !it.startsWith("example.com/a v1.2.0 h1") }.joinToString("\n"), modules), "a code checksum missing")
-        assertFalse(Dependencies.sumsComplete(mod, full.replace("example.com/a v1.2.0 h1", "example.com/a v1.1.0 h1"), modules), "only an older code checksum")
-        assertTrue(Dependencies.sumsComplete(mod, full.replace("example.com/a v1.2.0 h1", "example.com/a v1.10.0 h1"), modules), "the build list selects a higher version: its code")
-        assertFalse(Dependencies.sumsComplete(mod, full, modules + "example.com/c"), "a module that go.mod does not require")
-        assertTrue(Dependencies.sumsComplete(mod, "", emptyList()))
-    }
-
-    @Test
-    fun `a replaced module of the project is left alone`(@TempDir tmp: Path) {
-        project(tmp.resolve("lib"), "example.com/greet", null, greeter, goMod = goModOf("example.com/greet", "example.com/dep v1.2.0"))
-        app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
-        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nreplace example.com/dep => ../dep\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"))
-        assertEquals(Dependencies.GoModSync(emptyList(), emptyList()), Dependencies.syncGoMod(layout.root, layout.libraries, System.getenv()))
-        assertFalse(Files.readString(tmp.resolve("app/go.mod")).contains("require"))
-    }
+    // ---- go.mod of the project: the sync of the libraries' requirements is the native gokt's (launcher ResolveTest, P-252c)
 
     // ---- P-179 (GK-041): go.mod and go.sum complete for a plain `go build`
 
@@ -459,13 +395,13 @@ class DependenciesTest {
     /** A `gokt-bind` built with the environment of the machine (its own module, `golang.org/x/tools`, is not on the test's proxy), for builds that bind through the proxy. */
     private fun prebuiltBind(tmp: Path): Map<String, String> {
         val out = tmp.resolve("gokt-bind").toAbsolutePath()
-        val r = GoModDownload.run(bindDir, System.getenv(), "go", "build", "-o", out.toString(), ".")
+        val r = TestBuild.exec(bindDir, System.getenv(), "go", "build", "-o", out.toString(), ".")
         assertEquals(0, r.first, r.second)
         return mapOf("GOKT_BIND" to out.toString())
     }
 
     /** `go` [args] in [dir] as a user runs it: `-mod=readonly` (Go's default), no proxy, so nothing can be fetched or written. */
-    private fun plainGo(dir: Path, p: Proxy, vararg args: String) = GoModDownload.run(dir, p.env + mapOf("GOFLAGS" to "-mod=readonly", "GOPROXY" to "off"), "go", *args)
+    private fun plainGo(dir: Path, p: Proxy, vararg args: String) = TestBuild.exec(dir, p.env + mapOf("GOFLAGS" to "-mod=readonly", "GOPROXY" to "off"), "go", *args)
 
     @Test
     fun `go build of the program works right after gokt build when a library requires a Go module with indirect requirements`(@TempDir tmp: Path) {
@@ -478,7 +414,7 @@ class DependenciesTest {
         Files.writeString(tmp.resolve("app/go.mod"), appMod)
         val env = p.env + prebuiltBind(tmp)
         val log = Captured()
-        val outcome = Gokt.build(tmp.resolve("app"), log.stream, bindDir, env = env)
+        val outcome = TestBuild.build(tmp.resolve("app"), log.stream, bindDir, env = env)
         assertEquals(0, outcome.exitCode, log.toString())
         assertFalse(log.toString().contains("warning"), log.toString())
         val mod = Files.readString(tmp.resolve("app/go.mod"))
@@ -488,56 +424,18 @@ class DependenciesTest {
         assertTrue(sum.contains("example.com/leaf v1.0.0 h1:") && sum.contains("example.com/mid v1.0.0 h1:"), sum)
 
         val bin = tmp.resolve("app-bin").toString()
-        val build = plainGo(tmp.resolve("app"), p, "build", "-o", bin, outcome.layout!!.goTarget)
+        val build = plainGo(tmp.resolve("app"), p, "build", "-o", bin, TestBuild.layout(tmp.resolve("app"), env = env).goTarget)
         assertEquals(0, build.first, "go build right after gokt build, without go mod tidy:\n${build.second}")
-        assertEquals("HI!\n", GoModDownload.run(tmp, emptyMap(), bin).second)
+        assertEquals("HI!\n", TestBuild.exec(tmp, emptyMap(), bin).second)
         assertEquals(0, plainGo(tmp.resolve("app"), p, "vet", "./gen/...").first)
 
         // nothing left to complete: the next build is skipped and go.mod stays as it is
-        assertTrue(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir, env = env).skipped)
+        assertTrue(TestBuild.build(tmp.resolve("app"), Captured().stream, bindDir, env = env).skipped)
         assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
         val again = Captured()
-        assertEquals(0, Gokt.build(tmp.resolve("app"), again.stream, bindDir, env = env, noCache = true).exitCode, again.toString())
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), again.stream, bindDir, env = env, noCache = true).exitCode, again.toString())
         assertFalse(again.toString().contains("go.mod now"), "a complete go.mod is not written again: $again")
         assertEquals(mod, Files.readString(tmp.resolve("app/go.mod")))
-    }
-
-    /** A project whose `gen/` imports example.com/mid (code) and example.com/check (a test only), its go.mod requires mid alone. */
-    private fun genOnly(dir: Path): Path {
-        write(dir.resolve("go.mod"), goModOf("example.com/gen", "example.com/mid v1.0.0"))
-        write(dir.resolve("gen/x/x.go"), "package x\n\nimport \"example.com/mid\"\n\nfunc X() string { return mid.Shout(\"x\") }\n")
-        write(dir.resolve("gen/x/x_test.go"), "package x\n\nimport (\n\t\"testing\"\n\n\t\"example.com/check\"\n)\n\nfunc TestX(t *testing.T) { check.That(t, X() == \"X!\") }\n")
-        return dir
-    }
-
-    @Test
-    fun `the completion follows the packages of gen, the test imports only for a test build`(@TempDir tmp: Path) {
-        val p = proxy(tmp)
-        publishMidAndLeaf(p)
-        p.publish("example.com/check", "v1.0.0", goModOf("example.com/check"), null, mapOf("check.go" to "package check\n\nimport \"testing\"\n\nfunc That(t *testing.T, ok bool) {\n\tif !ok {\n\t\tt.Fatal(\"not ok\")\n\t}\n}\n"))
-        val dir = genOnly(tmp.resolve("p"))
-        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = false, tags = emptyList()))
-        val built = Files.readString(dir.resolve("go.mod"))
-        assertTrue(built.contains("example.com/leaf v1.0.0 // indirect"), "mid needs leaf: $built")
-        assertFalse(built.contains("example.com/check"), "a build without tests does not look at the _test.go files: $built")
-        assertEquals(0, plainGo(dir, p, "build", "./gen/...").first)
-
-        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = true, tags = emptyList()))
-        val tested = Files.readString(dir.resolve("go.mod"))
-        assertTrue(tested.contains("example.com/check v1.0.0"), "a test build completes the test imports: $tested")
-        val t = plainGo(dir, p, "test", "./gen/...")
-        assertEquals(0, t.first, t.second)
-        assertEquals(null, Dependencies.completeGoMod(dir, p.env, tests = true, tags = emptyList()))
-        assertEquals(tested, Files.readString(dir.resolve("go.mod")), "complete already: nothing written")
-    }
-
-    @Test
-    fun `offline, a module that is not in the module cache is a warning that says so`(@TempDir tmp: Path) {
-        val p = proxy(tmp)
-        val dir = genOnly(tmp.resolve("p"))
-        val problem = Dependencies.completeGoMod(dir, p.env + ("GOPROXY" to "off"), tests = false, tags = emptyList())
-        assertTrue(problem != null && problem.startsWith("go.mod and go.sum could not be completed") && problem.contains("GOPROXY=off") && problem.contains("offline: the modules must be in the Go module cache"), problem)
-        assertEquals(null, Dependencies.completeGoMod(tmp.resolve("empty").also { Files.createDirectories(it) }, p.env, tests = false, tags = emptyList()), "no gen/: nothing to complete")
     }
 
     // ---- P-238 (GK-059, GK-080): a consumer's first build
@@ -582,7 +480,7 @@ class DependenciesTest {
         // GK-080's container: a GOFLAGS without -mod, so a go list that loads packages is -mod=readonly and needs go.sum
         val env = loggingGo(tmp, log, p.env + prebuiltBind(tmp) + ("GOFLAGS" to "-buildvcs=false"))
         val first = Captured()
-        val outcome = Gokt.build(app, first.stream, bindDir, env = env)
+        val outcome = TestBuild.build(app, first.stream, bindDir, env = env)
         assertEquals(0, outcome.exitCode, first.toString())
         assertTrue(first.toString().contains("gokt: go.mod now requires example.com/pen@v1.0.0 (needed by the dependencies) and 1 module that they require indirectly\n"), first.toString())
         assertFalse(first.toString().contains("warning") || first.toString().contains("error"), first.toString())
@@ -596,14 +494,14 @@ class DependenciesTest {
         assertEquals(listOf("mod download example.com/ink example.com/pen"), cold.filter { it.startsWith("mod download") }, cold.joinToString("\n"))
         assertTrue(download < cold.indexOfFirst { it.startsWith("list") }, "the checksums come before the first go list of the name resolution and the binder:\n" + cold.joinToString("\n"))
         val bin = tmp.resolve("app-bin").toString()
-        val build = plainGo(app, p, "build", "-o", bin, outcome.layout!!.goTarget)
+        val build = plainGo(app, p, "build", "-o", bin, TestBuild.layout(app, env = env).goTarget)
         assertEquals(0, build.first, build.second)
-        assertEquals("HI!\n", GoModDownload.run(tmp, emptyMap(), bin).second)
+        assertEquals("HI!\n", TestBuild.exec(tmp, emptyMap(), bin).second)
 
         // warm, with complete files: no go mod command, the files stay as they are
         Files.deleteIfExists(log)
         val warm = Captured()
-        assertEquals(0, Gokt.build(app, warm.stream, bindDir, env = env, noCache = true).exitCode, warm.toString())
+        assertEquals(0, TestBuild.build(app, warm.stream, bindDir, env = env, noCache = true).exitCode, warm.toString())
         assertFalse(warm.toString().contains("go.mod now") || warm.toString().contains("go.sum now"), warm.toString())
         assertEquals(emptyList<String>(), calls(log).filter { it.startsWith("mod ") }, calls(log).joinToString("\n"))
         assertEquals(mod, Files.readString(app.resolve("go.mod")))
@@ -613,7 +511,7 @@ class DependenciesTest {
         Files.delete(app.resolve("go.sum"))
         Files.deleteIfExists(log)
         val clone = Captured()
-        assertEquals(0, Gokt.build(app, clone.stream, bindDir, env = env, noCache = true).exitCode, clone.toString())
+        assertEquals(0, TestBuild.build(app, clone.stream, bindDir, env = env, noCache = true).exitCode, clone.toString())
         assertTrue(clone.toString().contains("gokt: go.sum now lists the checksums of the dependencies' Go modules"), clone.toString())
         assertEquals(1, calls(log).count { it.startsWith("mod download") }, calls(log).joinToString("\n"))
         assertTrue(Files.readString(app.resolve("go.sum")).contains("example.com/ink v1.1.0 h1:"))
@@ -628,7 +526,7 @@ class DependenciesTest {
         val env = p.env + mapOf("GOPROXY" to "off", "GOFLAGS" to "-buildvcs=false")
         for (attempt in 1..2) {
             val err = Captured()
-            assertEquals(1, Gokt.build(app, err.stream, bindDir, env = env).exitCode, err.toString())
+            assertEquals(1, TestBuild.build(app, err.stream, bindDir, env = env).exitCode, err.toString())
             val lines = err.toString().lines().filter { it.isNotBlank() }
             assertEquals(1, lines.size, "build $attempt: one line, no binder or Kotlin errors after it:\n$err")
             assertTrue(lines[0].startsWith("gokt: go.mod and go.sum are incomplete for the dependencies: go mod download failed: module lookup disabled by GOPROXY=off"), lines[0])
@@ -644,16 +542,16 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/greet", null, greeter)
         app(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
         val first = Captured()
-        assertEquals(0, Gokt.build(tmp.resolve("app"), first.stream, bindDir).exitCode, first.toString())
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), first.stream, bindDir).exitCode, first.toString())
         assertTrue(Files.readString(tmp.resolve("app/gen/greet/Greet.go")).contains("\"hello \""))
 
         val again = Captured()
-        val skipped = Gokt.build(tmp.resolve("app"), again.stream, bindDir)
+        val skipped = TestBuild.build(tmp.resolve("app"), again.stream, bindDir)
         assertTrue(skipped.skipped, "nothing changed: $again")
 
         write(tmp.resolve("lib/src/main/kotlin/greet/Greet.kt"), Files.readString(tmp.resolve("lib/src/main/kotlin/greet/Greet.kt")).replace("\"hello \"", "\"goodbye \""))
         val third = Captured()
-        val rebuilt = Gokt.build(tmp.resolve("app"), third.stream, bindDir)
+        val rebuilt = TestBuild.build(tmp.resolve("app"), third.stream, bindDir)
         assertEquals(0, rebuilt.exitCode, third.toString())
         assertFalse(rebuilt.skipped, "a change in the library rebuilds the project")
         assertTrue(Files.readString(tmp.resolve("app/gen/greet/Greet.go")).contains("\"goodbye \""))
@@ -675,21 +573,21 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/store", null, store + storeResources)
         storeApp(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
         val log = Captured()
-        assertEquals(0, Gokt.build(tmp.resolve("app"), log.stream, bindDir).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), log.stream, bindDir).exitCode, log.toString())
         assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")), "the library's files, below its package directory")
         assertEquals("create table a;\n", Files.readString(tmp.resolve("app/gen/store/migrations/001.sql")))
         assertEquals(listOf("migrations/app.sql"), files(tmp.resolve("app/gen/cmd/app")), "the project's own files, unchanged by the library")
         assertTrue(Files.readString(tmp.resolve("app/gen/store/Store.go")).contains("//go:embed migrations"))
 
-        assertTrue(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "nothing changed")
+        assertTrue(TestBuild.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "nothing changed")
         write(tmp.resolve("lib/src/main/resources/migrations/003.sql"), "create table c;\n")
         val again = Captured()
-        val rebuilt = Gokt.build(tmp.resolve("app"), again.stream, bindDir)
+        val rebuilt = TestBuild.build(tmp.resolve("app"), again.stream, bindDir)
         assertEquals(0, rebuilt.exitCode, again.toString())
         assertFalse(rebuilt.skipped, "a new resource of the library rebuilds the project")
         assertEquals(listOf("migrations/001.sql", "migrations/002.sql", "migrations/003.sql"), files(tmp.resolve("app/gen/store")))
         Files.delete(tmp.resolve("lib/src/main/resources/migrations/003.sql"))
-        assertFalse(Gokt.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "a removed resource of the library rebuilds the project")
+        assertFalse(TestBuild.build(tmp.resolve("app"), Captured().stream, bindDir).skipped, "a removed resource of the library rebuilds the project")
         assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")), "a removed resource does not stay behind")
     }
 
@@ -702,7 +600,7 @@ class DependenciesTest {
         app(tmp.resolve("app"), "dependencies:\n  - module: example.com/store@v1.0.0\n", main = "package app\n\nimport gokotlin.GoEmbed\nimport gokotlin.embedded\nimport store.first\n\n@GoEmbed(\"migrations/app.sql\")\nval own: String = embedded()\n\nfun main() {\n    println(first() + own)\n}\n",
             files = mapOf("src/main/resources/migrations/app.sql" to "app\n"))
         val log = Captured()
-        assertEquals(0, Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true, env = p.env).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true, env = p.env).exitCode, log.toString())
         assertEquals(listOf("migrations/001.sql", "migrations/002.sql"), files(tmp.resolve("app/gen/store")))
         assertEquals("create table b;\n", Files.readString(tmp.resolve("app/gen/store/migrations/002.sql")))
         assertEquals(listOf("migrations/app.sql"), files(tmp.resolve("app/gen/cmd/app")))
@@ -713,50 +611,43 @@ class DependenciesTest {
         project(tmp.resolve("lib"), "example.com/store", null, store)
         storeApp(tmp.resolve("app"), "dependencies:\n  - path: ../lib\n")
         val log = Captured()
-        assertEquals(1, Gokt.build(tmp.resolve("app"), log.stream, bindDir, noCache = true).exitCode, log.toString())
+        assertEquals(1, TestBuild.build(tmp.resolve("app"), log.stream, bindDir, noCache = true).exitCode, log.toString())
         assertTrue(Regex("""Store\.kt:8:1: error: @GoEmbed pattern 'migrations' matches no files: the dependency path: \.\./lib has no src/main/resources directory""").containsMatchIn(log.toString()), log.toString())
 
         write(tmp.resolve("lib/src/main/resources/other/x.sql"), "x\n")
         val again = Captured()
-        assertEquals(1, Gokt.build(tmp.resolve("app"), again.stream, bindDir, noCache = true).exitCode, again.toString())
+        assertEquals(1, TestBuild.build(tmp.resolve("app"), again.stream, bindDir, noCache = true).exitCode, again.toString())
         assertTrue(again.toString().contains("@GoEmbed pattern 'migrations' matches no files: nothing below src/main/resources of the dependency path: ../lib matches"), again.toString())
     }
 
     @Test
-    fun `the build digest follows the dependencies, the resolved versions of modules and the dependency list`(@TempDir tmp: Path) {
+    fun `a build follows the dependencies, the resolved versions of modules and the dependency list`(@TempDir tmp: Path) {
         val p = proxy(tmp)
         p.publish("example.com/greet", "v1.0.0", goModOf("example.com/greet"), null, greeter)
         p.publish("example.com/greet", "v1.1.0", goModOf("example.com/greet"), null, greeter)
-        fun digest(yaml: String): BuildDigest {
-            app(tmp.resolve("app"), yaml)
-            return BuildDigest.compute(ProjectLayout.load(tmp.resolve("app"), env = p.env), debug = false, bindTransitive = true, toolchain = "t", env = p.env, goVersion = { "go" })
+        val env = p.env + prebuiltBind(tmp)
+        app(tmp.resolve("app"), "dependencies: []\n")
+        Files.writeString(tmp.resolve("app/go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire $rtModule v0.0.0\n\nreplace $rtModule => $rtDir\n")
+        var log = Captured()
+        fun build(yaml: String): TestBuild.Outcome {
+            Files.writeString(tmp.resolve("app/gokt.yaml"), yaml)
+            log = Captured()
+            return TestBuild.build(tmp.resolve("app"), log.stream, bindDir, env = env + ("GOKT_VERBOSE" to "1")).also { assertEquals(0, it.exitCode, log.toString()) }
         }
-        val none = digest("source: src/main/kotlin\n")
-        val v10 = digest("dependencies:\n  - module: example.com/greet@v1.0.0\n")
-        val v11 = digest("dependencies:\n  - module: example.com/greet@v1.1.0\n")
-        assertNotEquals(none.parts.getValue("dependencies"), v10.parts.getValue("dependencies"))
-        assertNotEquals(v10.parts.getValue("dependencies"), v11.parts.getValue("dependencies"), "the resolved version changes the digest")
-        assertEquals(v10.value, digest("dependencies:\n  - module: example.com/greet@v1.0.0\n").value, "same inputs, same digest")
+        assertFalse(build("dependencies:\n  - module: example.com/greet@v1.0.0\n").skipped)
+        assertTrue(build("dependencies:\n  - module: example.com/greet@v1.0.0\n").skipped, "same inputs: nothing to do: $log")
+        assertFalse(build("dependencies:\n  - module: example.com/greet@v1.1.0\n").skipped, "the resolved version is an input")
+        assertTrue(build("dependencies:\n  - module: example.com/greet@v1.1.0\n").skipped, log.toString())
     }
 
     @Test
     fun `a project without dependencies has none and writes no source roots`(@TempDir tmp: Path) {
         app(tmp.resolve("app"), "source: src/main/kotlin\n", main = "package app\n\nfun main() {\n    println(1)\n}\n")
-        val layout = ProjectLayout.load(tmp.resolve("app"))
+        val layout = TestBuild.layout(tmp.resolve("app"))
         assertTrue(layout.libraries.isEmpty() && layout.librarySources.isEmpty() && layout.libraryOf.isEmpty())
         assertEquals(layout.sources, layout.appSources)
-        Dependencies.writeSourceRoots(layout)
+        val log = Captured()
+        assertEquals(0, TestBuild.build(tmp.resolve("app"), log.stream, bindDir).exitCode, log.toString())
         assertFalse(Files.exists(tmp.resolve("app/build/gokt/dependencies.txt")))
-    }
-
-    // ---- versions
-
-    @Test
-    fun `versions compare as Go compares them`() {
-        val order = listOf("v0.9.9", "v1.0.0-alpha", "v1.0.0-alpha.1", "v1.0.0-alpha.beta", "v1.0.0-beta", "v1.0.0-beta.2", "v1.0.0-beta.11", "v1.0.0-rc.1", "v1.0.0", "v1.2.0", "v1.10.0", "v2.0.0")
-        for (i in order.indices) for (j in order.indices) {
-            assertEquals(i.compareTo(j), Dependencies.compareVersions(order[i], order[j]).coerceIn(-1, 1), "${order[i]} vs ${order[j]}")
-        }
-        assertEquals(0, Dependencies.compareVersions("v1.0.0+meta", "v1.0.0"))
     }
 }

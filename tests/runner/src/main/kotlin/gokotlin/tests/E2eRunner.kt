@@ -1,7 +1,6 @@
 package gokotlin.tests
 
 import gokotlin.cli.Cli
-import gokotlin.cli.Gokt
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -31,9 +30,8 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         val log = ByteArrayOutputStream()
         val err = PrintStream(log, true)
         val kotlinTests = Files.isDirectory(dir.resolve("src/test/kotlin"))
-        val outcome = try { Gokt.build(dir, err, bindDir, tests = kotlinTests, exportCheck = exportCheck) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
-        if (outcome.exitCode != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
-        val layout = outcome.layout!!
+        val built = try { build(dir, err, kotlinTests, noCache = false) } catch (e: Exception) { return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", "gokt build: $e") }
+        if (built != 0) return CaseResult(name, Status.FAIL, FailKind.COMPILE, "build", log.toString().trim())
 
         val gofmt = GoTool.exec(dir, "gofmt", "-l", "gen")
         if (gofmt.exit != 0 || gofmt.stdout.isNotBlank()) return CaseResult(name, Status.FAIL, FailKind.GOFMT, "gofmt", "gofmt -l gen lists:\n${gofmt.stdout}${gofmt.stderr}")
@@ -63,7 +61,8 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         val expected = dir.resolve("expected.out")
         if (!Files.isRegularFile(expected)) return CaseResult(name, Status.FAIL, FailKind.STDOUT_DIFF, "stdout", "project has neither *_test.go nor expected.out")
         val out = ByteArrayOutputStream()
-        val code = Gokt.run(layout, emptyList(), err, out)
+        // P-252c: `gokt run` (the native gokt) runs the program of the build above; nothing changed, so it compiles nothing
+        val code = Cli.execute(listOf("run"), dir, PrintStream(out, true), err, programOut = out, env = bindEnv())
         if (code != 0) return CaseResult(name, Status.FAIL, FailKind.RUNTIME, "run", "exit $code\n${log}")
         val want = Files.readString(expected)
         val got = out.toString(Charsets.UTF_8)
@@ -138,7 +137,7 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
     /** `gokt <args>` in [cwd] in process: (exit code, stdout, stderr); the bind module is the runner's. */
     private fun gokt(cwd: Path, vararg args: String): Triple<Int, String, String> {
         val out = ByteArrayOutputStream(); val err = ByteArrayOutputStream()
-        val code = Cli.execute(args.toList(), cwd, PrintStream(out, true), PrintStream(err, true), env = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString()))
+        val code = Cli.execute(args.toList(), cwd, PrintStream(out, true), PrintStream(err, true), env = bindEnv())
         return Triple(code, out.toString(Charsets.UTF_8), err.toString(Charsets.UTF_8))
     }
 
@@ -191,14 +190,23 @@ class E2eRunner(private val e2eRoot: Path, private val bindDir: Path, private va
         } }
     }
 
+    /** The environment of the gokt commands: the bind module of the checkout. */
+    private fun bindEnv(): Map<String, String> = System.getenv() + ("GOKT_BIND_DIR" to bindDir.toString())
+
+    /** `gokt build` of [dir] (P-252c: the native gokt resolves the project, the JVM of the runner compiles its request), with the tests and `--export-check` of the run. */
+    private fun build(dir: Path, err: PrintStream, tests: Boolean, noCache: Boolean): Int {
+        val args = listOf("build") + (if (tests) listOf("--tests") else emptyList()) + (if (exportCheck) listOf("--export-check") else emptyList()) + (if (noCache) listOf("--no-cache") else emptyList())
+        return Cli.execute(args, dir, err, err, env = bindEnv())
+    }
+
     /** Builds [dir] a second time (`--no-cache`) and compares `gen/` byte for byte with the first build (S6.7, DoD 6); null when identical, else the first difference. */
     private fun deterministic(dir: Path, kotlinTests: Boolean, err: PrintStream, log: ByteArrayOutputStream): String? {
         fun tree(): Map<String, ByteArray> = Files.walk(dir.resolve("gen")).use { s ->
             s.filter { Files.isRegularFile(it) }.sorted().toList().associate { dir.resolve("gen").relativize(it).toString() to Files.readAllBytes(it) }
         }
         val first = tree()
-        val again = try { Gokt.build(dir, err, bindDir, tests = kotlinTests, exportCheck = exportCheck, noCache = true) } catch (e: Exception) { return "second build: $e" }
-        if (again.exitCode != 0) return "second build failed:\n${log.toString().trim()}"
+        val again = try { build(dir, err, kotlinTests, noCache = true) } catch (e: Exception) { return "second build: $e" }
+        if (again != 0) return "second build failed:\n${log.toString().trim()}"
         val second = tree()
         if (first.keys != second.keys) return "the second build wrote other files: ${(first.keys - second.keys) + (second.keys - first.keys)}"
         val differs = first.keys.firstOrNull { !first.getValue(it).contentEquals(second.getValue(it)) } ?: return null

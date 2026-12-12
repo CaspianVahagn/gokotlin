@@ -55,7 +55,8 @@ internal fun libraryProjects(project: Project, libraries: () -> List<Pair<java.n
  * 1. The IDE analysis model: the Kotlin Gradle plugin analyses `src/main/kotlin` with gokotlin's stdlib sources as the only stdlib and the generated `go.*` stubs as a
  *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe). The gokotlin libraries of
  *    `dependencies:` are more source roots, except one that is a project of this build: that one is a project dependency ([libraryProjects], P-169, P-189).
- * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`, running the `gokt` toolchain in a separate JVM.
+ * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`: the native `gokt` (`goktNative`) runs the command and the toolchain
+ *    compiles its requests in the warm compiler process (P-252c).
  * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher.
  * 4. Several gokotlin projects in one build (P-169, P-170): each applies the plugin, the root declares it once (`apply false`); `goktRun` / `goktDebug` selected by name run only
  *    the program that is meant ([ProgramSelection]) and never two at once ([GoktTerminal]). `goktSync` (P-101): `goktStdlib` + `goktStubs` + `goktBuild` (+ `goktApiCheck` when `api.txt` exists), the one task that brings a project up to date; the IntelliJ plugin runs it after a Gradle sync.
@@ -185,6 +186,21 @@ class GokotlinPlugin : Plugin<Project> {
             t.bindDir.convention(ext.bindDir)
             t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt-api"))
         }
+        // P-252c: the native gokt that runs every gokt* command; GOKT_NATIVE names one instead
+        val givenNative = env("GOKT_NATIVE")
+        val native = project.tasks.register("goktNative", GoktNativeTask::class.java) { t ->
+            t.group = "gokotlin"
+            t.description = "Provides the native gokt that the gokt* tasks run (go build ./gokt in a checkout, else go install github.com/CaspianVahagn/gokotlin/gokt@version, offline from the module cache first); needs Go on PATH"
+            t.version.convention(ext.version)
+            t.checkout.convention(project.provider { ext.bindDir.orNull?.asFile?.let(GoktNativeTask::checkoutOf)?.let { layout.projectDirectory.dir(it.absolutePath) } })
+            t.checkoutSources.from(project.provider {
+                ext.bindDir.orNull?.asFile?.let(GoktNativeTask::checkoutOf)?.let { root ->
+                    listOf(project.fileTree(File(root, "gokt")) { it.include("**/*.go", "go.mod", "go.sum") }, project.fileTree(File(root, "rt")) { it.include("**/*.go", "go.mod", "go.sum") }, File(root, "go.work"))
+                } ?: emptyList<Any>()
+            })
+            t.binary.convention(layout.buildDirectory.file("gokt/bin/gokt"))
+            t.onlyIf("GOKT_NATIVE does not name a native gokt") { !givenNative.isPresent }
+        }
         // the environment that changes what `go list` finds (Q36): inputs of the tasks that bind (P-48)
         val goEnvironmentValue = project.provider {
             listOf("GOFLAGS", "GOTOOLCHAIN", "GOPROXY", "GOKT_BIND_TRANSITIVE", "GOKT_TAGS").joinToString("\n") { "$it=${System.getenv(it).orEmpty()}" }
@@ -222,13 +238,14 @@ class GokotlinPlugin : Plugin<Project> {
             workerSlotDir.set(project.providers.gradleProperty("gokotlin.worker.slotDir").map { layout.projectDirectory.file(it).asFile.absolutePath })
             bindSources.from(project.provider { ext.bindDir.orNull?.let { d -> project.fileTree(d) { it.include("**/*.go", "go.mod", "go.sum") } } ?: emptyList<Any>() })
             bindBinary.convention(bind.flatMap { it.binary })
+            nativeBinary.convention(givenNative.map { layout.projectDirectory.file(it) }.orElse(native.flatMap { it.binary }))
             projectRoot.convention(layout.projectDirectory)
-            dependsOn(bind)
+            dependsOn(bind, native)
         }
         val stubs = project.tasks.register("goktStubs", GoktStubsTask::class.java) { t ->
-            t.wire("stubs", "Writes the Go binding stubs (gokt stubs) of the sources and tests that the IDE analysis reads from build/gokt/bindings; run before a Gradle sync and after changing an `import go.*`")
+            t.wire("bind", "Writes the Go binding stubs (gokt bind) of the sources and tests that the IDE analysis reads from build/gokt/bindings; run before a Gradle sync and after changing an `import go.*`")
             t.stubs.convention(layout.buildDirectory.dir("gokt/bindings"))
-            // P-173: `gokt stubs` binds the imports of the tests too
+            // P-173: `gokt bind` binds the imports of the tests too
             t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
         }
         if (probe) project.tasks.matching { it.name == "compileKotlin" }.configureEach { it.dependsOn(stubs) }
@@ -267,7 +284,7 @@ class GokotlinPlugin : Plugin<Project> {
                 t.program("goktRun")
             }
             project.tasks.register("goktTest", GoktTestTask::class.java) { t ->
-                t.wire("build", "Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
+                t.wire("test", "Compiles the Kotlin sources and tests (src/test/kotlin) to Go and runs go test ./... (gokt test); go test flags: --args=\"-run TestX -v\"")
                 t.testSources.from(project.provider { project.fileTree(layout.projectDirectory.dir(projectConfig.get().testSource)) { it.include("**/*.kt") } })
                 t.configTest.set(projectConfig.map { it.testSource })
                 t.outputs.upToDateWhen { false }

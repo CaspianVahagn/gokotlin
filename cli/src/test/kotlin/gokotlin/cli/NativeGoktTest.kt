@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeFalse
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
@@ -32,11 +33,11 @@ class NativeGoktTest {
         return Result(code, out.toString(), err.toString())
     }
 
-    /** A stand-in `gokt` that prints how it was started and exits 7; it leaves `ran` next to itself. */
-    private fun fake(dir: Path): Path {
+    /** A stand-in `gokt` of [version] (its `--version`) that prints how it was started and exits 7; it leaves `ran` next to itself. */
+    private fun fake(dir: Path, version: String = BuildInfo.version): Path {
         Files.createDirectories(dir)
         val bin = dir.resolve("gokt")
-        Files.writeString(bin, "#!/bin/sh\n: > \"\${0%/*}/ran\"\necho \"args:\$*\"\necho \"cwd:\$(pwd)\"\necho \"env:\$GOKT_VERBOSE,\$MINE,\$${NativeGokt.GUARD}\"\necho \"to stderr\" >&2\nexit 7\n")
+        Files.writeString(bin, "#!/bin/sh\nif [ \"\$1\" = --version ]; then echo \"gokt $version (Kotlin 2.4.21)\"; exit 0; fi\n: > \"\${0%/*}/ran\"\necho \"args:\$*\"\necho \"cwd:\$(pwd)\"\necho \"env:\$GOKT_VERBOSE,\$MINE,\$${NativeGokt.GUARD}\"\necho \"to stderr\" >&2\nexit 7\n")
         bin.toFile().setExecutable(true)
         return bin
     }
@@ -108,7 +109,19 @@ class NativeGoktTest {
         Files.delete(installed)
         assertEquals(onPath, NativeGokt.locate(env, null, quiet), "another version's binary is not taken")
         assertNull(NativeGokt.locate(env - "PATH", null, quiet))
+        // P-252c (Q619): a gokt on PATH of another release is not used (and without go on PATH nothing is installed)
+        fake(tmp.resolve("path"), "v0.0.1-other")
+        assertNull(NativeGokt.locate(env, null, quiet), "a gokt on PATH of another version")
         assertEquals(null, NativeGokt.onPath(""))
+    }
+
+    @Test
+    fun `the offline install reads the module cache as a file proxy, not GOPROXY=off (P-252c, Q636)`(@TempDir tmp: Path) {
+        assumeFalse(windows)
+        val go = NativeGokt.onPath(System.getenv("PATH"), "go")
+        assumeTrue(go != null, "go is not on PATH")
+        val proxy = NativeGokt.cacheProxy(go!!, System.getenv() + ("GOMODCACHE" to tmp.resolve("mc").toString()))
+        assertEquals("file://" + tmp.resolve("mc/cache/download"), proxy)
     }
 
     /** `gokt-jvm init` of the installed distribution (the checkout route: it builds `gokt/` into build/gokt-native) and the native gokt itself write the same files and messages. */

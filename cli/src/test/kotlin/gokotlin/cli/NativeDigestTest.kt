@@ -329,7 +329,7 @@ class NativeDigestTest {
         ws.resolve("lib").toFile().copyRecursively(copy.resolve("lib").toFile())
         copy.resolve("app/gen").toFile().deleteRecursively()
         val log = ByteArrayOutputStream()
-        assertEquals(0, Gokt.build(copy.resolve("app"), PrintStream(log, true), env = env, noCache = true).exitCode, log.toString())
+        assertEquals(0, TestBuild.build(copy.resolve("app"), PrintStream(log, true), env = env, noCache = true).exitCode, log.toString())
         fun tree(d: Path) = Files.walk(d).use { s -> s.filter { Files.isRegularFile(it) }.toList() }.associate { d.relativize(it).toString() to Files.readString(it) }
         assertEquals(tree(copy.resolve("app/gen")).mapValues { (_, v) -> v.replace(copy.toString(), ws.toString()) }, tree(app.resolve("gen")))
 

@@ -1432,7 +1432,8 @@ class IrToGo(
             when (val kind = Builtins.classify(c.symbol.owner, c.arguments.size)) {
                 is CalleeKind.PropertyWrite -> {
                     val value = c.arguments.last() ?: run { unsupported(c, "property write without a value"); return null }
-                    val v = expr(value) ?: return null
+                    // P-259: converted to the property's type (`cached = id` of a top-level `var cached: String?` stores `rt.Ptr(id)`)
+                    val v = exprAs(value, c.symbol.owner.parameters.last().type) ?: return null
                     classes.lazyCompanionWrite(kind.property, v, c)?.let { return it }
                     val n = propertyName(c, kind.property) ?: return null
                     if (isTopLevelLateinit(kind.property)) return ExprStmt(lateinitCall(QualifiedName.expr(n), "Set", listOf(v), p), p)
@@ -1487,7 +1488,8 @@ class IrToGo(
                 return assignment(target, e.origin, e.value, v, pos(e)) { false }
             }
             val name = packageVariable(e, e.symbol.owner) ?: return null
-            return Assign(listOf(Ident(name)), "=", listOf(expr(e.value) ?: return null), pos(e))
+            // P-259: the value converted to the variable's type, as for a field of a class (`cached = id` of a `String?` variable is `cached = rt.Ptr(id)`)
+            return Assign(listOf(Ident(name)), "=", listOf(exprAs(e.value, e.symbol.owner.type) ?: return null), pos(e))
         }
 
         /** A field of a class instance (a member property); the backing field of a companion object's property is a package variable (S3-03). */
@@ -2310,6 +2312,14 @@ class IrToGo(
             val from = TypeMapper.map(arg.type)
             val target = TypeMapper.map(e.typeOperand)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from != null && from == target) return expr(arg)
+            // P-259: the smart cast of a `MutableList<T>?` (the box `*[]T`) to the read-only `List<T>` that a receiver needs (`m[k]?.distinct()`): the slice in the box,
+            // which Kotlin knows is not null there; a cast to `List<T>?` is the slice or nil (ADR-0019). Other element types fall through to the diagnostic below.
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && TypeMapper.isMutableListOrNullable(arg.type) && TypeMapper.isSliceViewOrNullable(e.typeOperand) &&
+                TypeMapper.map(e.typeOperand.makeNotNull()).let { it != null && it == TypeMapper.map(arg.type.makeNotNull()).let { b -> (b as? GoType.Pointer)?.elem } }) {
+                if (!arg.type.isMarkedNullable()) return listValue(arg)
+                val box = expr(arg) ?: return null
+                return if (e.typeOperand.isMarkedNullable()) Call(Selector(Ident(imports.use(Templates.RT)), "ListOrNil"), listOf(box), pos = p) else Star(box, p)
+            }
             // the smart cast of a nullable value type (`if (n != null) n + 1`): the box is read (S3-09)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && from is GoType.Pointer && from.elem == target && TypeMapper.isBoxed(arg.type)) return Star(expr(arg) ?: return null, p)
             // P-222: the smart cast of an interface or `Any?` value to a type parameter that may be a typed nil or a box ([erasesOperand]: `n = t`, then `n` is a `T`) is

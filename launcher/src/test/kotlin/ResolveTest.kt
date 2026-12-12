@@ -234,4 +234,54 @@ class ResolveTest {
         assertNull(goVersionProblem("go1.26.0"))
         assertEquals("Go 1.26 or newer required (found go1.25.3); install it from https://go.dev/dl/ and make sure it is first on PATH", goVersionProblem("go1.25.3\n"))
     }
+    @Test
+    fun `bind transitive is the flag, then GOKT_BIND_TRANSITIVE, then gokt yaml, then on (P-03)`() {
+        val off = GoktYaml(bindTransitive = false)
+        val on = GoktYaml(bindTransitive = true)
+        fun r(flag: Boolean?, config: GoktYaml, env: String): Boolean = resolveTransitive(flag, config) { k -> if (k == "GOKT_BIND_TRANSITIVE") env else "" }
+        assertEquals(true, r(null, GoktYaml(), ""), "default")
+        assertEquals(false, r(null, off, ""), "gokt.yaml")
+        assertEquals(true, r(null, off, "1"), "the variable wins over the file")
+        assertEquals(false, r(null, on, "0"))
+        assertEquals(false, r(null, GoktYaml(), "0"))
+        assertEquals(false, r(null, off, "yes"), "an unrecognised value does not count: the file decides")
+        assertEquals(true, r(true, off, "0"), "the flag wins over both")
+        assertEquals(false, r(false, on, "1"))
+    }
+
+    @Test
+    fun `the Go version check reads release, candidate and distribution strings and wants 1_26 or newer (P-50)`() {
+        assertEquals(26, goVersionMinor("go1.26.11"))
+        assertEquals(27, goVersionMinor("go1.27rc1"))
+        assertEquals(27, goVersionMinor("go1.27.2-X:nodwarf5"))
+        assertEquals(9, goVersionMinor("go1.9"))
+        assertNull(goVersionMinor("devel go1.28-abc"))
+        assertNull(goVersionMinor("unknown"))
+        for (v in listOf("go1.25.9", "go1.24", "go1.9.7")) {
+            val p = goVersionProblem(v)
+            assertTrue(p != null && p.startsWith("Go 1.26 or newer required") && p.contains(v), "$v: $p")
+        }
+        for (v in listOf("go1.26.0", "go1.26.11", "go1.27.2-X:nodwarf5", "go1.28rc1", "devel go1.29-abc")) assertNull(goVersionProblem(v), v)
+    }
+
+    @Test
+    fun `the cache of a project listed in the nearest go_work is below that go_work, quoted, rooted and nested (P-183)`() {
+        val tmp = tempDir()
+        val ws = join(tmp, "ws")
+        writeText(join(ws, "go.work"), "go 1.26\n\n// gokt:projects begin\nuse ./core\nuse (\n\t./apps/one\n\t\"./apps/two\" // quoted\n)\n// gokt:projects end\n")
+        for (p in listOf("core", "apps/one", "apps/two", "apps/three")) writeText(join(ws, p, "go.mod"), "module example.com/x\n\ngo 1.26\n")
+        assertEquals(join(ws, "build", "gokt", "cache"), bindCacheDir(join(ws, "core")))
+        assertEquals(join(ws, "build", "gokt", "cache"), bindCacheDir(join(ws, "apps/one")))
+        assertEquals(join(ws, "build", "gokt", "cache"), bindCacheDir(join(ws, "apps/two")))
+        assertEquals(join(ws, "apps/three", "build", "gokt", "cache"), bindCacheDir(join(ws, "apps/three")), "not listed: its own")
+        // the root project of a workspace (`use .`, genki) keeps its own directory, which is the one of the workspace
+        writeText(join(tmp, "root", "go.work"), "go 1.26\n\nuse .\nuse ./app\n")
+        ensureDir(join(tmp, "root", "app"))
+        assertEquals(join(tmp, "root", "build", "gokt", "cache"), bindCacheDir(join(tmp, "root")))
+        assertEquals(join(tmp, "root", "build", "gokt", "cache"), bindCacheDir(join(tmp, "root", "app")))
+        // the nearest go.work decides, as for the Go tools
+        writeText(join(ws, "apps", "go.work"), "go 1.26\n\nuse ./three\n")
+        assertEquals(join(ws, "apps", "build", "gokt", "cache"), bindCacheDir(join(ws, "apps/three")))
+        assertEquals(join(ws, "apps/one", "build", "gokt", "cache"), bindCacheDir(join(ws, "apps/one")), "the nearest go.work does not list it")
+    }
 }

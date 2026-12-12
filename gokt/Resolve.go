@@ -277,8 +277,8 @@ func loadYaml(dir string, prefix string) *GoktYaml {
 
 // The `.kt` files below [dir], sorted; an unreadable directory is a problem of the project.
 //
-//line src/main/kotlin/Resolve.kt:97:9
-func kotlinFiles(dir string) []string {
+//line src/main/kotlin/Resolve.kt:97:1
+func KotlinFiles(dir string) []string {
 	defer func() {
 //line src/main/kotlin/Resolve.kt:98:5
 		if _t1 := recover(); _t1 != nil {
@@ -359,7 +359,7 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 		panic(NewGoktException(_t2+_t3, 1))
 	}
 //line src/main/kotlin/Resolve.kt:123:5
-	mainSources := kotlinFiles(srcDir)
+	mainSources := KotlinFiles(srcDir)
 	if len(mainSources) == 0 {
 //line src/main/kotlin/Resolve.kt:124:32
 		panic(NewGoktException("no .kt files below "+srcDir, 1))
@@ -370,7 +370,7 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 //line src/main/kotlin/Resolve.kt:126:27
 	if tests && IsDirectory(testDir) {
 //line src/main/kotlin/Resolve.kt:126:58
-		testSources = kotlinFiles(testDir)
+		testSources = KotlinFiles(testDir)
 	} else {
 //line src/main/kotlin/Resolve.kt:126:84
 		testSources = []string{}
@@ -437,7 +437,7 @@ func ResolveProject(start string, tests bool, fetch func(string, string, string)
 		uncompiled = []string{}
 	} else {
 //line src/main/kotlin/Resolve.kt:129:115
-		_t6 := kotlinFiles(testDir)
+		_t6 := KotlinFiles(testDir)
 //line src/main/kotlin/Resolve.kt:129:115
 		result_4 := []string{}
 //line src/main/kotlin/Resolve.kt:129:115
@@ -624,7 +624,7 @@ func loadLibrary(dir string, name string, version *string, where string) *Resolv
 		panic(NewGoktException(where+name+": no Kotlin sources: "+sourceDir+" does not exist (source in its gokt.yaml is "+config.Source+")", 1))
 	}
 //line src/main/kotlin/Resolve.kt:213:5
-	sources := kotlinFiles(sourceDir)
+	sources := KotlinFiles(sourceDir)
 	if len(sources) == 0 {
 //line src/main/kotlin/Resolve.kt:214:28
 		panic(NewGoktException(where+name+": no .kt files below "+sourceDir, 1))
