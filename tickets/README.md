@@ -391,7 +391,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-252 | Project resolution (layout, `gokt.yaml`, dependencies, go.mod, test args, export) in the native `gokt`; the JVM gets a resolved compile request | P-251 | major |
 | [ ] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252 | major |
 | [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252 | major |
-| [ ] | P-255 | Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
+| [ ] | P-255 | **On hold (owner discussion: IDE completion must keep every Go declaration).** Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

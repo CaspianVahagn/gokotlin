@@ -7,6 +7,8 @@
 | Route | research spike, then major |
 | Spec | docs/research/2026-12-compiler-cost-and-bootstrap.md ("What the frontend reads": genki 103 k lines of stubs for 14 k lines of code); ADR-0032 (options C and "skip checkers"); ADR-0001 (Kotlin internals list); P-198 (library analysed once) |
 
+> **On hold: needs an owner discussion first (owner 2026-12-12).** "No code completion would be possible for unstubbed or future use of a Go library." Whatever is pruned must never shrink what the IDE offers. Starting point for the discussion: the IDE reads the full set in `build/gokt/bindings` (source root, `GoktSyncRunner`), the compiler reads `build/gokt/compile-stubs` (P-173): pruning could apply to the compile set only, the IDE keeping every declaration of every bound package. Open points: the error for a Go name that exists but was pruned must equal the IDE's view (the IDE sees it, so the compiler must either keep it or re-add it on demand, e.g. a second pass when resolution fails on a bound package); `bind.extra` / transitive packages for future use stay fully bound for the IDE; does (b) "no checkers on stubs" alone give enough without touching what is bound.
+
 ## Goal
 The frontend analyses less than today for the same output, which makes builds faster and the heap smaller: stubs carry only what the sources can reach, and the FIR checkers run on the user's files only.
 
