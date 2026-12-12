@@ -171,3 +171,5 @@ flowchart TB
 - Q612: warm worker leak (≈ 235 MB per genki build; OOM at `-Xmx2g` on the second genki-app build).
 - Q617: re-measure the P-250 settings on a quiet machine (hello ≤ 3.8 s and genki ≤ 13.5 s with the cache trained on the bundled sample).
 - ADR-0033's statement that a native image of the compiler is not practical was never measured (step 5).
+
+**Results (2026-12-12):** before/after on genki in [2026-12-benchmark-before-after.md](2026-12-benchmark-before-after.md).
