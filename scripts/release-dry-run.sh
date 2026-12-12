@@ -14,7 +14,7 @@
 #    gokt-bind is `go install`ed from the proxy, setup creates the start-up cache (P-250) and run starts from it: prints the hello output
 # (steps 1 and 6 run without a daemon: a reused daemon keeps the PATH / Go proxy of the build that started it)
 # 6. <tmp>/app: ./gradlew goktRun with -Dmaven.repo.local=<tmp>/m2 and the Go proxy: prints the hello output; the plugin's goktNative installs the native gokt of the
-#    version (go install .../gokt@<version>, P-252c), which runs the command and hands its compiles to the plugin's warm compiler process
+#    version (go install .../gokt@<version>, P-252c), which runs the command and compiles in the compiler daemon of `gokt serve` (P-254)
 # 7. the same with GOPROXY=off after removing the plugin's native gokt: goktNative installs it again from the warm Go module cache alone (offline, P-252c)
 set -euo pipefail
 
@@ -26,7 +26,7 @@ command -v go >/dev/null || { echo "release-dry-run: 'go' not found on PATH" >&2
 if [ -z "${JAVA_HOME:-}" ]; then command -v java >/dev/null || { echo "release-dry-run: set JAVA_HOME to a JDK 25" >&2; exit 2; }; fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-dry-run.XXXXXX")
-cleanup() { [ -n "${mirror_pid:-}" ] && kill "$mirror_pid" 2>/dev/null || true; chmod -R u+w "$work" 2>/dev/null || true; if [ -z "${KEEP:-}" ]; then rm -rf "$work"; fi; }
+cleanup() { [ -n "${mirror_pid:-}" ] && kill "$mirror_pid" 2>/dev/null || true; pkill -f "gokotlin.cli.ServeMain $work/serve" 2>/dev/null || true; chmod -R u+w "$work" 2>/dev/null || true; if [ -z "${KEEP:-}" ]; then rm -rf "$work"; fi; }
 trap cleanup EXIT
 m2=$work/m2; proxy=$work/proxy; gomodcache=$work/gomod; gobin=$work/bin; mirror_pid=
 echo "release-dry-run: $version, working in $work"
@@ -86,7 +86,7 @@ case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected output 
 kill "$mirror_pid" 2>/dev/null || true; mirror_pid=
 
 echo "== 6/7 ./gradlew goktRun in the scaffold, from mavenLocal and the Go proxy only"
-out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
+out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOKT_SERVE_DIR="$work/serve" ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
 case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac
 [ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative left no native gokt in build/gokt/bin" >&2; exit 1; }
@@ -95,7 +95,7 @@ case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program
 echo "== 7/7 offline: goktNative installs the native gokt from the warm Go module cache alone (GOPROXY=off)"
 rm -f "$work/app/build/gokt/bin/gokt"
 echo "// offline" >> "$work/app/src/main/kotlin/Main.kt"
-out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOPROXY=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
+out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_NATIVE GOKT_AOT=off GOKT_SERVE_DIR="$work/serve" GOPROXY=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
 case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected program output offline" >&2; exit 1;; esac
 [ -x "$work/app/build/gokt/bin/gokt" ] || { echo "release-dry-run: goktNative did not install the native gokt offline" >&2; exit 1; }

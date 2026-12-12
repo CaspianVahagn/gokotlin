@@ -3,7 +3,7 @@ package gokotlin.cli
 import java.nio.file.Path
 
 /**
- * One request of a warm compiler process (P-49, [WorkerMain]): `gokt build` / `gokt bind` after another in the same JVM.
+ * One request of a warm compiler process (P-49; since P-254 the daemon of `gokt serve`, [ServeMain]): one compile request after another in the same JVM.
  *
  * What makes a long-lived process safe (Q27):
  * - requests run one at a time ([lock]): the Kotlin frontend (`FrontendBridge`) is one-at-a-time anyway, and the output of two builds must not interleave;

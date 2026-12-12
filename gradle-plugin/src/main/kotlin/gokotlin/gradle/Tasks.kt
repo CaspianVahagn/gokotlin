@@ -25,7 +25,6 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.options.Option
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.process.ExecOperations
-import gokotlin.driver.CompilerJvm
 import gokotlin.driver.OutputFiles
 import java.io.File
 import javax.inject.Inject
@@ -200,8 +199,9 @@ abstract class GoktStdlibTask : DefaultTask() {
 
 /**
  * Runs one `gokt` subcommand (`bind`, `build`, `run`, `test`, `debug`, `export`, `api-*`) in the project directory. P-252c (ADR-0033): the native `gokt` ([nativeBinary],
- * task `goktNative`) runs the command (it resolves the project, binds, decides whether anything changed and runs Go), and each compile request it writes is compiled here
- * ([gokotlin.driver.CompileServer]): in the warm compiler process (P-49) or, when none can be used, in a JVM of its own with `gokotlin.cli.CompileMain`.
+ * task `goktNative`) runs the command (it resolves the project, binds, decides whether anything changed and runs Go). P-254 (ADR-0032): it compiles with this build's
+ * toolchain ([toolchain], named in `GOKT_COMPILE_TOOLCHAIN` / `GOKT_COMPILE_CLASSPATH`) in the compiler daemon of that toolchain, one per user, which the shell, the other
+ * Gradle daemons and the IDE sync share (`gokt serve`), else in a JVM of its own; the Java of this Gradle daemon is the daemon's JDK unless `GOKT_JAVA_HOME` names one.
  *
  * Inputs (P-48), everything that decides the output of `gokt build` and `gokt stubs`: the Kotlin sources, `go.mod`, `go.sum`, `gokt.yaml` (P-03), the files of the local `replace` targets of
  * `go.mod` ([replaceDigest], the same function as the build digest of `gokt build`, P-04), the sources of the `path:` dependencies ([dependencySources], P-145), the toolchain jars, the Go version, `GOFLAGS` / `GOTOOLCHAIN` / `GOPROXY` /
@@ -241,19 +241,15 @@ abstract class GoktCommandTask : DefaultTask() {
     @get:Input abstract val subcommand: Property<String>
     @get:Internal protected open val needsDelve: Boolean get() = false
     @get:Inject abstract val exec: ExecOperations
-    /** Compile in the warm compiler process (P-49, default) instead of a fresh JVM per compile; `-Pgokotlin.worker=false` or `gokotlin { worker = false }`. Not an input: the output is the same. */
+    /** Compile in the compiler daemon (P-254, default) instead of a JVM per compile; `-Pgokotlin.worker=false` or `gokotlin { worker = false }` (`GOKT_SERVE=off`). Not an input: the output is the same. */
     @get:Internal abstract val useWorker: Property<Boolean>
     /**
-     * Heap of the warm process (`-Pgokotlin.worker.maxHeap`, default `2g`; also the heap of the JVM that runs a command when no warm process can), the number of builds after which a
-     * fresh one replaces it (`-Pgokotlin.worker.restartAfter`, default 200), its idle time in minutes before it ends (`-Pgokotlin.worker.idleMinutes`, default 10), the number of
-     * warm processes that all Gradle daemons of the user keep together (`-Pgokotlin.worker.maxProcesses`, default 2, P-188) and the directory of their slots
-     * (`-Pgokotlin.worker.slotDir`, default `~/.gokt/workers`).
+     * The settings of a compiler daemon that a task starts (`-Pgokotlin.worker.maxHeap`, `.idleMinutes`, `.restartAfter`; `GOKT_SERVE_HEAP`, `GOKT_SERVE_IDLE_MINUTES`,
+     * `GOKT_SERVE_RESTART_AFTER` of the native `gokt`, default `2g`, 10, 200). A running daemon keeps the settings it started with.
      */
     @get:Internal abstract val workerMaxHeap: Property<String>
     @get:Internal abstract val workerRestartAfter: Property<Int>
     @get:Internal abstract val workerIdleMinutes: Property<Int>
-    @get:Internal abstract val workerMaxProcesses: Property<Int>
-    @get:Internal abstract val workerSlotDir: Property<String>
 
     /** Flags after the subcommand; the program arguments (after `--`) are [programArgs]. */
     protected open fun flags(): List<String> = emptyList()
@@ -276,7 +272,7 @@ abstract class GoktCommandTask : DefaultTask() {
 
     private fun runGokt() {
         beforeCommand()
-        // the gokt classes are built for JDK 25 and run in the JVM of Gradle
+        // the gokt classes are built for JDK 25, and the compiler daemon runs on the Java of this Gradle (below)
         if (Runtime.version().feature() < 25) throw GradleException("gokotlin: gokt needs JDK 25, but Gradle runs on JDK ${Runtime.version().feature()}. Run Gradle with a JDK 25 (org.gradle.java.home, JAVA_HOME or the IDE's Gradle JVM setting).")
         val declared = sourceRoot.get().trimEnd('/')
         if (declared != configSource.get()) {
@@ -290,62 +286,28 @@ abstract class GoktCommandTask : DefaultTask() {
         env["GOKT_BIND"] = bindBinary.get().asFile.absolutePath
         env.putAll(extraEnvironment())
         val jars = toolchain.files.filter { it.exists() }
-        val code = gokotlin.driver.CompileServer(bindVersion.get(), jars.joinToString(File.pathSeparator) { it.path }) { request, out, err -> compile(request.toFile(), jars, env, out, err) }.use { server ->
-            exec.exec { spec ->
-                spec.workingDir = projectRoot.get().asFile
-                spec.commandLine(listOf(nativeBinary.get().asFile.absolutePath, "--plain") + args)
-                spec.environment(env)
-                spec.environment(server.environment)
-                spec.standardInput = System.`in`
-                spec.isIgnoreExitValue = true
-            }.exitValue
-        }
+        // P-254: this build's toolchain compiles, in the compiler daemon of that toolchain (started by the native gokt when none runs) or a JVM of its own
+        env.remove("GOKT_COMPILE_SERVER"); env.remove("GOKT_COMPILE_TOKEN")
+        env["GOKT_COMPILE_TOOLCHAIN"] = bindVersion.get()
+        env["GOKT_COMPILE_CLASSPATH"] = jars.joinToString(File.pathSeparator) { it.path }
+        // the gokt classes are built for JDK 25, which this Gradle runs on (checked above): the JVM that the native gokt starts, unless the user named one
+        if (env["GOKT_JAVA_HOME"].isNullOrBlank()) env["GOKT_JAVA_HOME"] = System.getProperty("java.home")
+        if (!useWorker.getOrElse(true)) env["GOKT_SERVE"] = "off"
+        workerMaxHeap.orNull?.let { env["GOKT_SERVE_HEAP"] = it }
+        workerIdleMinutes.orNull?.let { env["GOKT_SERVE_IDLE_MINUTES"] = it.toString() }
+        workerRestartAfter.orNull?.let { env["GOKT_SERVE_RESTART_AFTER"] = it.toString() }
+        // --info: the native gokt says which daemon compiled (`compiling in the compiler daemon (pid N, build M)`) or why a JVM of its own did
+        if (logger.isInfoEnabled) env["GOKT_VERBOSE"] = "1"
+        val code = exec.exec { spec ->
+            spec.workingDir = projectRoot.get().asFile
+            spec.commandLine(listOf(nativeBinary.get().asFile.absolutePath, "--plain") + args)
+            spec.environment(env)
+            spec.standardInput = System.`in`
+            spec.isIgnoreExitValue = true
+        }.exitValue
         if (code != 0) throw GradleException("gokotlin: gokt ${args.first()} failed with exit code $code")
     }
 
-    /**
-     * One compile request of the native `gokt`: in the warm compiler process (P-49, ADR-0032) that this Gradle daemon keeps between builds ([WarmCompilers]; another toolchain
-     * class path is another process), else in a JVM of its own. The request names everything; the process reads the environment of this build ([env]) from the request too.
-     */
-    private fun compile(request: File, jars: List<File>, env: Map<String, String>, out: java.io.OutputStream, err: java.io.OutputStream): Int {
-        if (useWorker.getOrElse(true)) {
-            val run = WarmCompilers.run(
-                jars, workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP), workerRestartAfter.getOrElse(DEFAULT_RESTART_AFTER), workerIdleMinutes.getOrElse(DEFAULT_IDLE_MINUTES),
-                gokotlin.driver.WorkerProtocol.Request(listOf(COMPILE_REQUEST, request.absolutePath), projectRoot.get().asFile.absolutePath, env),
-                { out.write(it); out.flush() }, { err.write(it); err.flush() },
-                unusable = { logger.warn("gokotlin: the warm compiler process is not usable ({}); this compile runs in a JVM of its own", it) },
-                maxProcesses = workerMaxProcesses.getOrElse(WarmCompilers.DEFAULT_MAX_PROCESSES),
-                slotDir = workerSlotDir.orNull?.let(::File) ?: WarmCompilers.defaultSlotDir(),
-                noSlot = { logger.lifecycle("gokotlin: {}; this compile runs in a JVM of its own", it) },
-            )
-            if (run != null) {
-                logger.info("gokt warm compiler pid {}: request {} (gokt {}) exit code {}", run.pid, run.request, subcommand.get(), run.exitCode)
-                return run.exitCode
-            }
-        }
-        return exec.javaexec { spec ->
-            spec.workingDir = projectRoot.get().asFile
-            // P-250: the JVM options of a one-shot compile and the toolchain's start-up cache (CompilerJvm); P-188: the heap of the warm process, so a compile without a free slot stays within the same bound
-            val heap = if (useWorker.getOrElse(true)) workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP) else null
-            val java = File(System.getProperty("java.home"), "bin/java").path
-            spec.jvmArgs(CompilerJvm.forOneShot(java, jars.joinToString(File.pathSeparator) { it.path }, System.getenv(), System.getProperty("user.home"), heap))
-            spec.classpath = toolchain
-            spec.mainClass.set("gokotlin.cli.CompileMain")
-            spec.args = listOf(request.absolutePath)
-            spec.environment(env)
-            spec.standardOutput = out
-            spec.errorOutput = err
-            spec.isIgnoreExitValue = true
-        }.exitValue
-    }
-
-    internal companion object {
-        /** The worker request of a compile request (`gokotlin.cli.CompileMain.WORKER_KIND`). */
-        const val COMPILE_REQUEST = "compile-request"
-        const val DEFAULT_WORKER_HEAP = "2g"
-        const val DEFAULT_RESTART_AFTER = 200
-        const val DEFAULT_IDLE_MINUTES = 10
-    }
 }
 
 /** The `gokt-api` binary that `api-dump`, `api-check` and `export` use (`GOKT_API`, P-43, P-82). */

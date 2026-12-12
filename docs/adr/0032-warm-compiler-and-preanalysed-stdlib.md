@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (owner 2026-12-03: D first, as a persistent Gradle worker; C not now)
+Accepted (owner 2026-12-03: D first, as a persistent Gradle worker; C not now). Amended P-254 (2026-12-12): the per-Gradle-daemon worker is **superseded** by `gokt serve`, one compiler daemon per user and toolchain owned by the native `gokt` (section "Amended in P-254" at the end)
 
 ## Date
 
@@ -106,7 +106,7 @@ After the fix the heap in use right after a build, before any collection, is 0.3
 - 60 % rule (collect when more than 60 % of the heap is in use after a request, retire when it still is): kept as a safety net. It no longer fires for genki (at most 0.74 GB of 1.2 GB before a collection, 14 MB after one); it bounds a future leak, which would otherwise end in an `OutOfMemoryError` (Q531).
 - Replacement after 200 builds: kept as a safety net, at the price of one cold start (about 25 s for genki) per 200 builds. Twenty builds showed no growth at all, so the number does not need to be lower.
 
-## Follow-up for P-51 (not done here)
+## Follow-up for P-51 (not done here; done in P-254, below)
 
 A `gokt serve` per-user daemon (owner decision 2, option a) would give the shell CLI and the native launcher the same warm compiler: `WorkerMain` and `WorkerProtocol` are already the request loop of such a daemon (a pipe today, a unix socket there, with the key, idle exit and replacement rules above, plus authentication of the socket). Not built: no CLI daemon in P-49.
 
@@ -136,3 +136,52 @@ A `gokt serve` per-user daemon (owner decision 2, option a) would give the shell
 A hello world's first build in a fresh worker: 8.1 s without the cache, 4.7 s with it.
 
 **Decision.** The worker keeps G1 (it gives memory back while the process idles, which the parallel collector does not) and `gokotlin.worker.maxHeap` stays `2g`: with the leak fixed (P-249) genki works in 1 GB at about 0.5 s more per build and 0.4 GB less RSS, but 1536m saved nothing measurable, and a heap that is too small for a larger project fails the build in the fallback JVM too (it takes the worker's heap). On a small machine `gokotlin.worker.maxHeap=1g` is the measured lower setting. The metaspace limit (512 MB against 62 to 71 MB used) only bounds a runaway. G1's periodic collection for the idle worker was not added: ADR-0032 (P-188) found that it returns no memory that matters, and the steady heap after the P-249 fix is 14 MB live after a collection; to be measured again with `gokt serve` (P-254), where one process idles for long.
+
+## Amended in P-254 (2026-12-12): `gokt serve`, one compiler daemon per user and toolchain; the per-Gradle-daemon worker is superseded
+
+**Why.** After P-252c every front end runs the native `gokt`, which resolves, binds and decides; only the compile is on the JVM. Two warm processes were left: the plugin's worker per Gradle daemon (P-49, capped machine-wide by P-188's slots) and none at all for the shell, whose every build paid a cold JVM. The owner's goal (research note `docs/research/2026-12-compiler-cost-and-bootstrap.md`, step 3): one compiler JVM on the machine per toolchain, shared by the shell, Gradle and the IDE.
+
+**Decision.**
+
+```mermaid
+sequenceDiagram
+  participant C as caller (shell, Gradle task, IDE sync = goktSync)
+  participant N as native gokt
+  participant D as compiler daemon (ServeMain, one per user and toolchain)
+  C->>N: gokt build | run | test | debug | export | api-*
+  N->>N: resolve, bind, digest (nothing to do: no compile, no daemon)
+  N->>D: connect ~/.gokt/serve/<key>.sock (none answers: start it, wait for the socket)
+  N->>D: gokt-serve 1 <token> compile <identity> <format> <request>, env
+  D-->>N: queued <n> (optional), start <pid> <build>
+  N->>D: go
+  D->>D: CompileMain.run(request) with the request's environment (one at a time, Q27)
+  D-->>N: out / err frames, exit <code>
+  N->>N: response, record, go.mod completion, tail
+  Note over N,D: no answer in 10 s, refuse, busy > GOKT_SERVE_WAIT, or the connection ends before exit: N compiles in a JVM of its own (never a failed build)
+```
+
+- **Owner and lifetime.** The native `gokt` starts the daemon (`java <options> -cp <toolchain> gokotlin.cli.ServeMain <dir> <key> <idle> <restartAfter>`, output to `<key>.log`) when no daemon answers, and every later `gokt` of the user with the same toolchain talks to it. The daemon is no child of any Gradle daemon or terminal session in effect: it ignores SIGINT and SIGHUP (a JVM cannot `setsid`, and the launcher is built for Windows too, so no `SysProcAttr`), its stdio is the log file, and the `gokt` that started it does not wait for it. It ends after `GOKT_SERVE_IDLE_MINUTES` (default 10, as P-188 chose for the worker: an idle daemon keeps its RSS), on `gokt serve --stop`, and by the rules below.
+- **Key and version handshake.** One daemon per **toolchain identity**: a hash of the names and sizes of the class path's jars (`ServeMain.identity`, launcher `serveIdentity`), not their paths, so the same release in the Gradle cache, in `~/.gokt/jars` and in an installed distribution is one daemon (P-49's key had the paths, which made the shell and Gradle two). The socket is `<key>.sock`; every compile names the identity and the request format, and the daemon refuses another one (`refuse identity|format`, the compile then runs in a JVM of its own). The exchange has its own version (protocol 1; `refuse protocol 1` for another). A **toolchain upgraded in place** (same names and sizes, new jars: a rebuilt distribution, a re-download) is seen by the daemon itself: it compares the size and time of its jars every 2 s while idle and before each compile, and retires when they changed (a JVM whose jars change under it can fail at the next class it loads). A new version is another identity, so another daemon; the old one ends after its idle time.
+- **Authentication.** The serve directory (`~/.gokt/serve`, `$GOKT_HOME/serve`, `GOKT_SERVE_DIR`) is 0700, the unix socket 0600, and every connection's first line names a random token from `<key>.token` (0600), rewritten by each daemon at its start; a wrong token is closed without an answer. **Windows:** AF_UNIX as well (Windows 10 1803 and later; JDK 16+ and Go support it), where the mode bits do not guard and the token in the user's profile (whose ACL is the user's) does. Decided over loopback TCP plus a token file: one transport for every OS, no port. Not tested on Windows (no Windows machine in the POC, Q651).
+- **One daemon per key** by construction: it holds an OS file lock on `<key>.lock` while it lives (as P-188's slots did). Two `gokt` that find no daemon at the same moment both start one; the second JVM finds the lock held and exits with 75 before it loads the compiler (well under a second, no compiler classes loaded), and both `gokt` connect to the first. A retiring daemon releases the lock within moments; a new one waits up to 10 s for it.
+- **Queue (Q27).** One compile at a time; a request that arrives during another gets `queued <ahead>`. **Busy:** a `gokt` that waited longer than `GOKT_SERVE_WAIT` seconds (default 120) gives up and compiles in a JVM of its own. So that the two never write the same `gen/`, the daemon says `start` and compiles only after the client's `go`; a client that gave up has closed the connection, and the daemon drops that request.
+- **Never a failed build.** A daemon that cannot start (no socket within 20 s, an early exit other than 75, a socket path longer than 103 bytes), does not answer within 10 s, refuses, is busy too long, or whose connection ends before `exit` (killed, crashed, out of memory) costs a one-shot JVM (P-250 options) for that compile, never the build. `retry` (it retires before this compile) makes the `gokt` start a new daemon (up to three attempts). **Q531 resolved:** an `OutOfMemoryError` in a compile ends the connection without an exit code, so the compile runs again in a JVM of its own instead of failing with exit 2.
+- **Memory (P-249 rules, now for one process).** `-Xmx` is `GOKT_SERVE_HEAP` (default `2g`, the plugin's `gokotlin.worker.maxHeap`), G1, `-XX:MaxMetaspaceSize=512m`, the start-up cache of P-250, then `GOKT_JVM_OPTS`. After each compile: more than 60 % of the heap in use after a collection, more than `GOKT_SERVE_RESTART_AFTER` builds (default 200), or a resident size above the heap limit plus 1 GiB (`RSS_HEADROOM`, Linux, from `/proc/self/status`; 3 GiB with the default heap) retire the daemon; the next `gokt` starts a fresh one. The ceiling is P-188's measured RSS of a full worker (2.75 GB at `2g`) with headroom.
+- **Gradle plugin.** The tasks run the native `gokt` without a compile server (ADR-0033, amendment P-254); `WarmCompilers`, `WorkerMain`, `WorkerSlots`, `WorkerProtocol` and the slot files `~/.gokt/workers` are removed, with `gokotlin.worker.maxProcesses` and `gokotlin.worker.slotDir`. `gokotlin.worker=false` is `GOKT_SERVE=off`; `maxHeap`, `idleMinutes`, `restartAfter` are the settings of a daemon that a task starts. `goktRun` and `goktDebug` run the program through the native `gokt` on the task's terminal as before. P-188's machine-wide budget is now structural: one JVM per toolchain, whatever the number of Gradle daemons.
+- **`gokt-jvm`** keeps compiling in its own JVM (its `CompileServer`, P-252c): it is a JVM already, and the cli tests and the e2e runner embed it (ADR-0033, amendment P-254).
+
+**Measured** (2026-12-12, this machine, shared with another agent's Gradle builds, load 5-10; the native `gokt` of the checkout, the installed distribution as toolchain, `gokt build --no-cache`, wall clock of the whole command; driver `/tmp/p254/mix.sh` style: builds of genki `app`, genki root and a hello world in turn):
+
+| | wall |
+|---|---|
+| hello, first build, daemon starts without a start-up cache | 6.6-7.1 s |
+| hello, daemon starts from the cache, first compile | 3.8 s |
+| hello, one-shot JVM with the cache (`GOKT_SERVE=off`) | 4.1-5.0 s |
+| hello, warm (32 builds over two runs) | median 0.81 s (0.78-1.04 s); 0.83-1.16 s at load 8-10. Of it 0.33 s are the native `gokt` before the compile (Q635, Q653) |
+| genki `app`, warm (16 builds) | median 7.0 s (6.7-9.4 s) |
+| genki root, warm (16 builds) | median 6.1 s (5.8-7.3 s) |
+| P-249's warm genki builds (the worker, builds 3-20) | 6.5-10.8 s, median 7.9 s |
+
+Resident size of the daemon (`VmRSS`), default `-Xmx2g`: 1.58-1.81 GB over the 47 builds of the first mixed run (83 builds of that daemon in all); a second run of 50 mixed builds on one daemon (while `launcherCheck` ran beside it, so the walls were 10-20 % longer: hello median 1.03 s, `app` 8.4 s, root 7.5 s): 1.52-1.76 GB, **1691 MB after build 50** (`heap 358 MB used of 938 MB committed`). The ceiling (3072 MB) was never reached, nor the 60 % heap rule (`gokt serve --status` after 83 builds: 599 MB used of 904 MB committed). The first mixed run ended at build 47 by design: a rebuild of the distribution (another `:cli:test`) changed the jars, the daemon retired (`retiring: the toolchain jars changed`) and the next build started the daemon of the new identity.
+
+**Tests.** `cli` `ServeTest` (the real client, the native `gokt` of the checkout, against the installed distribution): three builds and a `gokt serve` at once share one daemon that lives (one JVM of 2 s or more), the serve files' modes, `restartAfter`; `kill -9` of the daemon in the middle of a compile (the build succeeds in a JVM of its own, the stale socket is replaced by the next daemon); jars replaced in place (the daemon retires, a new one compiles) and another toolchain (a daemon of its own; `--status` lists two, `--stop` ends both); two users (two `GOKT_HOME`s: two daemons; a connection with another token gets no answer, another protocol is refused); `GOKT_SERVE_WAIT` (the waiting build compiles in a JVM of its own, the daemon does not compile it later) and `GOKT_SERVE=off`. "Two users on one machine" is tested as two `GOKT_HOME`s of one OS user, which is what the code distinguishes (the directory and the token); the OS permission check itself (another uid cannot open a 0600 socket in a 0700 directory) is the kernel's. Plugin TestKit: the IDE sync (`goktSync`) in one Gradle daemon, `goktBuild` in a second and `gokt build` in a shell at the same time are compiled by one daemon and the machine runs one compiler JVM; the daemon outlives a Gradle daemon killed with `kill -9` and serves the other; the same toolchain in another directory is the same daemon, another toolchain another one; `restartAfter`; two projects with different settings and environments in one build. `launcherCheck` step 4 checks that the launcher's build compiled in a daemon, step 5 that a daemon started after the cache exists starts from it.

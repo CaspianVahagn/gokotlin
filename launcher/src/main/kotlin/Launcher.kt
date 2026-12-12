@@ -278,6 +278,14 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         }
         // P-252c: a JVM front end (gokt-jvm, the Gradle plugin, the tests) started this gokt and compiles the requests itself, with its own toolchain
         val server = s.compileServer
+        if (command.name == "serve") {
+            val flags = parseFlags(command, rest) ?: return 2
+            if (flags.containsKey("--stop") && flags.containsKey("--status")) return usageError(command, "--stop and --status do not go together")
+            // P-254: the daemon of the front end's toolchain, else of the project's version (its jars fetched when they are not cached)
+            if (server != null) return serveCommand(s, flags, server.version, { server.classpath }, tui)
+            val version = versionFor(cwd())
+            return serveCommand(s, flags, version, { cachedClasspath(s, version) ?: ensureCompiler(s, version) }, tui)
+        }
         if (server != null && (command.name in REQUEST_COMMANDS || command.name == "bind")) {
             val format = toolchainRequestFormat(server.classpath)
             if (format != REQUEST_FORMAT) throw GoktException(frontEndFormatMismatch(server.version, format), 2)

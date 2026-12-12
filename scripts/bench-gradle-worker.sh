@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Edit-build loop of the Gradle plugin (P-49): `./gradlew goktBuild` after an edit, in one Gradle daemon, with the persistent worker and with one JVM per task
-# (-Pgokotlin.worker=false). Wall clock of the whole gradlew call, the daemon is already running (a warm-up build comes first), median of RUNS runs.
+# Edit-build loop of the Gradle plugin (P-49): `./gradlew goktBuild` after an edit, in one Gradle daemon, with the compiler daemon (`gokt serve`, P-254; before it the
+# persistent worker of the Gradle daemon) and with one JVM per compile (-Pgokotlin.worker=false). Wall clock of the whole gradlew call, the daemon is already running (a warm-up build comes first), median of RUNS runs.
 #
 #   scripts/bench-gradle-worker.sh               (JDK 25 and Go on PATH, e.g. `mise exec -- scripts/bench-gradle-worker.sh`; after ./gradlew :cli:installDist)
 #   RUNS=7 scripts/bench-gradle-worker.sh
@@ -16,7 +16,9 @@ runs=${RUNS:-5}
 command -v go >/dev/null || { echo "bench-gradle-worker: 'go' not found on PATH" >&2; exit 2; }
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-bench-gradle.XXXXXX")
-cleanup() { (cd "$work/app" 2>/dev/null && ./gradlew --stop >/dev/null 2>&1 || true); if [ -z "${KEEP:-}" ]; then rm -rf "$work"; fi; }
+# P-254: a compiler daemon of its own below $work, stopped at the end (the user's daemons in ~/.gokt/serve are not used)
+export GOKT_SERVE_DIR=$work/serve
+cleanup() { (cd "$work/app" 2>/dev/null && ./gradlew --stop >/dev/null 2>&1 || true); for p in $(pgrep -f "gokotlin.cli.ServeMain $GOKT_SERVE_DIR" || true); do kill "$p" 2>/dev/null || true; done; if [ -z "${KEEP:-}" ]; then rm -rf "$work"; fi; }
 trap cleanup EXIT
 echo "bench-gradle-worker: $runs runs per scenario, working in $work" >&2
 
@@ -44,7 +46,7 @@ echo "warming up (Gradle daemon, gokt-bind, Go build cache)" >&2
 ./gradlew -q goktBuild >/dev/null 2>&1 || { echo "bench-gradle-worker: the first goktBuild failed" >&2; exit 1; }
 echo "| Scenario (one Gradle daemon, a .kt edit before every run)       |   Median |"
 echo "|----------------------------------------------------------------|----------|"
-scenario "goktBuild, one JVM per task (-Pgokotlin.worker=false)" goktBuild -Pgokotlin.worker=false
-./gradlew -q goktBuild >/dev/null 2>&1 # starts the worker
-scenario "goktBuild, warm compiler process (default)" goktBuild
+scenario "goktBuild, one JVM per compile (-Pgokotlin.worker=false)" goktBuild -Pgokotlin.worker=false
+./gradlew -q goktBuild >/dev/null 2>&1 # starts the compiler daemon
+scenario "goktBuild, compiler daemon (default)" goktBuild
 

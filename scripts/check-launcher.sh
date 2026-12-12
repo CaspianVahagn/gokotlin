@@ -9,9 +9,11 @@
 #     the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
 #  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as `gokt-jvm` (build and run through a compile request, P-252a); so do `export`,
 #     `api-dump`, `api-check` and `build --debug` (orchestrated by the launcher, P-252b); a build or a run with nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM.
-#     Since P-252c `gokt-jvm` runs the native gokt too, which hands its compiles back to that JVM (the compile server): the pair compares the two ways a compile is started
+#     Since P-252c `gokt-jvm` runs the native gokt too, which hands its compiles back to that JVM (the compile server): the pair compares the two ways a compile is started.
+#     P-254: the launcher's compiles go to its compiler daemon (`gokt serve`, in a serve directory of this run, stopped at the end)
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
-#     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
+#     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88); a
+#     compiler daemon started after the start-up cache exists starts from it (P-250, P-254)
 #
 # Needs a JDK 25 (JAVA_HOME or PATH) for the JVM CLI that it compares with, and Go 1.26. Nothing leaves the machine.
 set -euo pipefail
@@ -30,7 +32,14 @@ realjava=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/gokt-launcher-check.XXXXXX")
 mirror_pid=
-cleanup() { [ -n "$mirror_pid" ] && kill "$mirror_pid" 2>/dev/null || true; chmod -R u+w "$work" 2>/dev/null || true; [ -n "${KEEP:-}" ] || rm -rf "$work"; }
+# P-254: the compiler daemons of this run live below $work (step 4: GOKT_SERVE_DIR, step 5: its GOKT_HOME) and are stopped at the end
+export GOKT_SERVE_DIR=$work/serve
+stop_daemons() {
+  [ -x "$work/bin/gokt" ] || return 0
+  "$work/bin/gokt" serve --stop >/dev/null 2>&1 || true
+  env -u GOKT_SERVE_DIR GOKT_HOME="$work/ghome" "$work/bin/gokt" serve --stop >/dev/null 2>&1 || true
+}
+cleanup() { stop_daemons; [ -n "$mirror_pid" ] && kill "$mirror_pid" 2>/dev/null || true; chmod -R u+w "$work" 2>/dev/null || true; [ -n "${KEEP:-}" ] || rm -rf "$work"; }
 trap cleanup EXIT
 echo "check-launcher: working in $work"
 step() { echo "== $*"; }
@@ -107,6 +116,10 @@ run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit
 }
 run_both build build --no-cache
 diff -r "$work/p/jvm/gen" "$work/p/native/gen" || die "gen/ differs"
+# P-254: the launcher's compile ran in its compiler daemon, which is still there for the next build
+(cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" serve --status >"$work/serve.status") && grep -q '^gokt: compiler daemon [0-9]* (gokotlin .*: up .*, 1 builds ' "$work/serve.status" \
+  || die "the launcher's build did not compile in a compiler daemon: $(cat "$work/serve.status")"
+echo "   gokt build compiled in the compiler daemon (gokt serve)"
 run_both again build
 # P-251: the launcher decides a build with nothing to do itself, against the record the JVM wrote: no java starts (a failing one is first on PATH, JAVA_HOME and GOKT_JAVA_HOME)
 nojava=$work/nojava; mkdir -p "$nojava/bin"; printf 'JAVA_VERSION="25.0.0"\n' > "$nojava/release"
@@ -278,6 +291,8 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   # P-250: the first build created the start-up cache of this JDK and toolchain in the background (GOKT_AOT is unset in this environment)
   for _ in $(seq 600); do [ -n "$(ls "$work/ghome/aot/"gokt-*.aot 2>/dev/null)" ] && break; sleep 0.5; done
   [ -n "$(ls "$work/ghome/aot/"gokt-*.aot 2>/dev/null)" ] || die "no start-up cache after the first build: $(cat "$work/ghome/aot/"*.log 2>/dev/null)"
+  # P-254: the first build's compiler daemon started without the cache; the next one starts from it
+  nojdk "$gokt" serve --stop >/dev/null
   # a second run downloads nothing, and starts from the cache
   nojdk env GOKT_VERBOSE=1 "$gokt" build --no-cache >"$work/dl2.out" 2>"$work/dl2.err" || { cat "$work/dl2.err" >&2; die "the second build failed"; }
   [ "$(wc -l < "$work/requests.log")" = "$first" ] || die "the second run downloaded again: $(tail -3 "$work/requests.log")"

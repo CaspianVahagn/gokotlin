@@ -32,7 +32,10 @@ class GokotlinPluginTest {
     private lateinit var pluginCopy: File
 
     @AfterAll
-    fun cleanUp() { shared.toFile().deleteRecursively() }
+    fun cleanUp() {
+        stopDaemons(serveDir)
+        shared.toFile().deleteRecursively()
+    }
 
     @BeforeAll
     fun copyPlugin() {
@@ -62,15 +65,16 @@ class GokotlinPluginTest {
     private fun toolchainPresent() = assumeTrue(goktHome.resolve("lib").isDirectory, "gokt is not installed: run ./gradlew :cli:installDist at the repository root first")
 
     /**
-     * P-188: the warm processes of these builds end after one idle minute and take their slots from a directory of this test run, not from the user's `~/.gokt/workers`
-     * (a test must neither wait for the IDE's workers nor count against them). The Kotlin daemon of the `-PideProbe` builds gets 768 MB (3 GB before P-188; 512 MB passed the
-     * probe tests too, the rest is headroom).
+     * P-254: the compiler daemons of these builds (`gokt serve`) live in a serve directory of this test run, not in the user's `~/.gokt/serve` (a test must neither use the
+     * IDE's daemon nor count it), get a 768 MB heap and end after one idle minute. The Kotlin daemon of the `-PideProbe` builds gets 768 MB (3 GB before P-188; 512 MB passed
+     * the probe tests too, the rest is headroom).
      */
-    private val slotDir: File get() = shared.resolve("slots").toFile()
+    private val serveDir: File get() = shared.resolve("serve").toFile()
 
-    private fun runner(dir: File, vararg args: String, env: Map<String, String> = emptyMap(), slots: File = slotDir) = GradleRunner.create()
-        .withProjectDir(dir).withArguments(*args, "--stacktrace", "--max-workers=2", "-Pkotlin.daemon.jvmargs=-Xmx768m", "-Pgokotlin.worker.idleMinutes=1", "-Pgokotlin.worker.slotDir=${slots.path}")
-        .withEnvironment(System.getenv() + mapOf("GOPROXY" to "off", "GOFLAGS" to "-mod=mod") + env) // the sample needs no download: the standard library and the local rt only
+    private fun runner(dir: File, vararg args: String, env: Map<String, String> = emptyMap(), serve: File = serveDir) = GradleRunner.create()
+        .withProjectDir(dir).withArguments(*args, "--stacktrace", "--max-workers=2", "-Pkotlin.daemon.jvmargs=-Xmx768m", "-Pgokotlin.worker.idleMinutes=1", "-Pgokotlin.worker.maxHeap=768m")
+        // the sample needs no download: the standard library and the local rt only
+        .withEnvironment(System.getenv() + mapOf("GOPROXY" to "off", "GOFLAGS" to "-mod=mod", "GOKT_SERVE_DIR" to serve.path) + env)
 
     @Test
     fun `goktRun prints the program output`(@TempDir dir: Path) {
@@ -305,8 +309,11 @@ class GokotlinPluginTest {
         build(project, TaskOutcome.SUCCESS, "another toolchain jar")
         build(project, TaskOutcome.UP_TO_DATE, "settled")
 
+        // another gokotlin version: the task runs again (not UP-TO-DATE); since P-260 the native gokt refuses a compiler of another version than its own
         edit(project.resolve("build.gradle.kts")) { it + "\ngokotlin { version = \"v9.9.9\" }\n" }
-        build(project, TaskOutcome.SUCCESS, "the gokotlin version")
+        val other = runner(project, "goktBuild").buildAndFail()
+        assertEquals(TaskOutcome.FAILED, outcome(other, ":goktBuild"), other.output)
+        assertTrue(other.output.contains("use gokt v9.9.9"), other.output)
     }
 
     @Test
@@ -453,46 +460,55 @@ class GokotlinPluginTest {
         assertEquals(TaskOutcome.SUCCESS, outcome(runner(project, "goktBuild").build()))
     }
 
-    // ---- P-49: the warm compiler process ----
+    // ---- P-49, P-254: the warm compiler (the compiler daemon of `gokt serve`) ----
 
-    private val workerLine = Regex("""gokt warm compiler pid (\d+): request (\d+) \(gokt (\w+)\) exit code (\d+)""")
+    private val daemonLine = Regex("""compiling in the compiler daemon \(pid (\d+), build (\d+)\)""")
 
-    /** `(pid, request number)` of the worker lines in the `--info` output of [r], in output order. */
-    private fun workerRuns(r: BuildResult): List<Pair<Long, Int>> = workerLine.findAll(r.output).map { it.groupValues[1].toLong() to it.groupValues[2].toInt() }.toList()
+    /** `(pid, build number)` of the compiles that a compiler daemon served in [output] (the native gokt says so with `--info`, which is `GOKT_VERBOSE=1`), in output order. */
+    private fun daemonRuns(output: String): List<Pair<Long, Int>> = daemonLine.findAll(output).map { it.groupValues[1].toLong() to it.groupValues[2].toInt() }.toList()
+    private fun daemonRuns(r: BuildResult): List<Pair<Long, Int>> = daemonRuns(r.output)
+
+    /** The live compiler daemons of [serve] (the user's own, in `~/.gokt/serve`, are not counted). */
+    private fun liveDaemons(serve: File): List<ProcessHandle> = ProcessHandle.allProcesses().filter { p ->
+        val cmd = p.info().commandLine().orElse("")
+        p.isAlive && cmd.contains("gokotlin.cli.ServeMain") && cmd.contains(serve.path)
+    }.toList()
+
+    private fun stopDaemons(serve: File) = liveDaemons(serve).forEach { it.destroyForcibly(); it.onExit().get(30, java.util.concurrent.TimeUnit.SECONDS) }
 
     @Test
-    fun `goktBuild compiles in one warm compiler process that later builds reuse, goktStubs compiles nothing, and gen is the same as without it (P-49, P-252c)`(@TempDir dir: Path) {
+    fun `goktBuild compiles in the compiler daemon that later builds reuse, goktStubs compiles nothing, and gen is the same as without it (P-49, P-252c, P-254)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)
         val first = runner(project, "goktBuild", "goktStubs", "--info").build()
-        val a = workerRuns(first)
-        // P-252c: the native gokt writes the stubs itself (gokt bind); only goktBuild hands a compile request to the warm process
+        val a = daemonRuns(first)
+        // P-252c: the native gokt writes the stubs itself (gokt bind); only goktBuild hands a compile request to the daemon
         assertEquals(1, a.size, "goktBuild: ${first.output}")
         assertTrue(project.resolve("build/gokt/bindings/go/strings.kt").isFile)
         val generated = genFiles(project)
         assertTrue(generated.isNotEmpty())
 
-        // another Gradle build in the same Gradle daemon: the same worker process serves it (the counter goes on)
+        // another Gradle build: the same daemon serves it (the build number goes on)
         edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
         val second = runner(project, "goktBuild", "--info").build()
-        val b = workerRuns(second)
+        val b = daemonRuns(second)
         assertEquals(1, b.size, second.output)
-        assertEquals(a.first().first, b.single().first, "the process of the first build serves the second")
+        assertEquals(a.first().first, b.single().first, "the daemon of the first build serves the second")
         assertTrue(b.single().second > a.maxOf { it.second }, "$a then $b")
 
-        // the fallback: one JVM per task, no worker, the same output
+        // the fallback: one JVM per compile (GOKT_SERVE=off), the same output
         edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited again\n" }
         val plain = runner(project, "goktBuild", "-Pgokotlin.worker=false", "--info").build()
-        assertEquals(emptyList<Pair<Long, Int>>(), workerRuns(plain), plain.output)
+        assertEquals(emptyList<Pair<Long, Int>>(), daemonRuns(plain), plain.output)
         assertEquals(TaskOutcome.SUCCESS, outcome(plain), plain.output)
         edit(project.resolve("src/main/kotlin/Main.kt")) { it.removeSuffix("\n// edited again\n") }
         val again = runner(project, "goktBuild", "--info").build()
-        assertEquals(1, workerRuns(again).size, again.output)
-        // gen/ of the worker equals gen/ of a javaexec build of the same sources
-        val viaWorker = genFiles(project)
+        assertEquals(1, daemonRuns(again).size, again.output)
+        // gen/ of the daemon equals gen/ of a one-shot JVM for the same sources
+        val viaDaemon = genFiles(project)
         project.resolve("gen").deleteRecursively(); project.resolve("build/gokt").deleteRecursively()
         runner(project, "goktBuild", "-Pgokotlin.worker=false").build()
-        assertEquals(viaWorker, genFiles(project), "the worker and a one-shot JVM generate the same gen/")
+        assertEquals(viaDaemon, genFiles(project), "the daemon and a one-shot JVM generate the same gen/")
     }
 
     @Test
@@ -500,28 +516,32 @@ class GokotlinPluginTest {
         toolchainPresent()
         val project = sample(dir)
         val home = dir.resolve("gokt-home").toFile()
-        val slots = dir.resolve("slots").toFile()
+        val serve = home.resolve("serve")
         val env = mapOf("GOKT_AOT" to "on", "GOKT_HOME" to home.path, "GOKT_VERBOSE" to "1")
-        val first = runner(project, "goktBuild", "--info", env = env, slots = slots).build()
-        assertEquals(TaskOutcome.SUCCESS, outcome(first), first.output)
-        assertTrue(first.output.contains("gokt: start-up cache missing: ${home.resolve("aot").path}/gokt-") && first.output.contains("(creating it in the background)"), first.output)
-        // the warm process runs with the worker's options and names the cache of its toolchain
-        val worker = liveWorkers(slots).single().info().commandLine().orElse("")
-        assertTrue(worker.contains("-XX:MaxMetaspaceSize=512m") && worker.contains("-Dgokt.aot.cache=${home.resolve("aot").path}/gokt-"), worker)
-        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(5)
-        fun cache() = home.resolve("aot").listFiles { f -> f.name.endsWith(".aot") }?.singleOrNull()
-        while (cache() == null && System.nanoTime() < deadline) Thread.sleep(500)
-        assertTrue(cache() != null, "no cache after 5 minutes: ${home.resolve("aot").listFiles()?.map { it.name }} ${home.resolve("aot").listFiles { f -> f.name.endsWith(".log") }?.joinToString { it.readText() }}")
+        try {
+            val first = runner(project, "goktBuild", "--info", env = env, serve = serve).build()
+            assertEquals(TaskOutcome.SUCCESS, outcome(first), first.output)
+            assertTrue(first.output.contains("gokt: start-up cache missing: ${home.resolve("aot").path}/gokt-") && first.output.contains("(creating it in the background)"), first.output)
+            // the daemon runs with its options and names the cache of its toolchain
+            val daemon = liveDaemons(serve).single().info().commandLine().orElse("")
+            assertTrue(daemon.contains("-Xmx768m") && daemon.contains("-XX:MaxMetaspaceSize=512m") && daemon.contains("-Dgokt.aot.cache=${home.resolve("aot").path}/gokt-"), daemon)
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(5)
+            fun cache() = home.resolve("aot").listFiles { f -> f.name.endsWith(".aot") }?.singleOrNull()
+            while (cache() == null && System.nanoTime() < deadline) Thread.sleep(500)
+            assertTrue(cache() != null, "no cache after 5 minutes: ${home.resolve("aot").listFiles()?.map { it.name }} ${home.resolve("aot").listFiles { f -> f.name.endsWith(".log") }?.joinToString { it.readText() }}")
 
-        // a JVM of its own (javaexec) for the same toolchain and Java starts from it
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
-        val second = runner(project, "goktBuild", "-Pgokotlin.worker=false", env = env, slots = slots).build()
-        assertEquals(TaskOutcome.SUCCESS, outcome(second), second.output)
-        assertTrue(second.output.contains("gokt: start-up cache used: ${cache()!!.path}"), second.output)
+            // a JVM of its own for the same toolchain and Java starts from it
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+            val second = runner(project, "goktBuild", "-Pgokotlin.worker=false", env = env, serve = serve).build()
+            assertEquals(TaskOutcome.SUCCESS, outcome(second), second.output)
+            assertTrue(second.output.contains("gokt: start-up cache used: ${cache()!!.path}"), second.output)
+        } finally {
+            stopDaemons(serve)
+        }
     }
 
     @Test
-    fun `two projects with different settings in one build get their own output from one warm process, and the environment of each build reaches it (P-49, Q27)`(@TempDir dir: Path) {
+    fun `two projects with different settings in one build get their own output from one daemon, and the environment of each build reaches it (P-49, Q27)`(@TempDir dir: Path) {
         toolchainPresent()
         val root = sample(dir)
         root.resolve("gokt.yaml").writeText("bind:\n  transitive: false\n")
@@ -543,9 +563,9 @@ class GokotlinPluginTest {
         root.resolve("settings.gradle.kts").appendText("\ninclude(\"sub\")\n")
 
         val r = runner(root, "goktBuild", ":sub:goktBuild", "--parallel", "--info").build()
-        val runs = workerRuns(r)
+        val runs = daemonRuns(r)
         assertEquals(2, runs.size, r.output)
-        assertEquals(1, runs.map { it.first }.distinct().size, "both projects were built by one worker: $runs")
+        assertEquals(1, runs.map { it.first }.distinct().size, "both projects were built by one daemon: $runs")
         assertEquals(runs.minOf { it.second } + 1, runs.maxOf { it.second }, "one after the other, serialized: $runs")
         val rootGen = genFiles(root).filterKeys { !it.startsWith("sub/") }
         assertTrue(rootGen.keys.any { it == "gen/cmd/sample/Main.go" }, rootGen.keys.toString())
@@ -555,101 +575,115 @@ class GokotlinPluginTest {
         // nothing of sub/ in root: `gen/` of the root holds only the sample
         assertTrue(root.resolve("gen").walkTopDown().filter { it.isFile }.none { it.readText().contains("example.com/sub") })
 
-        // the environment of a build is the one the worker uses, not the one it started with: GOKT_BIND_TRANSITIVE=0 for this build only (sub needs depth 1)
+        // the environment of a build is the one the daemon uses, not the one it started with: GOKT_BIND_TRANSITIVE=0 for this build only (sub needs depth 1)
         sub.resolve("gen").deleteRecursively()
         sub.resolve("build/gokt/last-build").delete()
         val off = runner(root, ":sub:goktBuild", "--info", env = mapOf("GOKT_BIND_TRANSITIVE" to "0")).buildAndFail()
         assertTrue(off.output.contains("rootCAs"), off.output)
         val on = runner(root, ":sub:goktBuild", "--info").build()
-        assertEquals(runs.first().first, workerRuns(on).single().first, "the same worker, after a build with another environment: ${on.output}")
+        assertEquals(runs.first().first, daemonRuns(on).single().first, "the same daemon, after a build with another environment: ${on.output}")
         assertTrue(sub.resolve("gen/cmd/sub/Main.go").isFile)
     }
 
     @Test
-    fun `another toolchain class path is another warm process, the memory rule starts a fresh one (P-49)`(@TempDir dir: Path) {
+    fun `the same toolchain in another place is the same daemon, another toolchain another one, and the memory rule starts a fresh one (P-49, P-254)`(@TempDir dir: Path) {
         toolchainPresent()
         val project = sample(dir)
-        val a = workerRuns(runner(project, "goktBuild", "--info").build()).single().first
+        val serve = dir.resolve("serve").toFile()
+        try {
+            val a = daemonRuns(runner(project, "goktBuild", "--info", serve = serve).build()).single().first
 
-        val home = dir.resolve("gokt-copy").toFile()
-        copyTree(goktHome, home, emptySet())
-        edit(project.resolve("build.gradle.kts")) { it.replace(goktHome.path, home.path) }
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
-        val moved = workerRuns(runner(project, "goktBuild", "--info").build()).single()
-        assertTrue(moved.first != a, "the toolchain is found at another path: another process")
-        assertEquals(1, moved.second)
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// again\n" }
-        assertEquals(moved.first, workerRuns(runner(project, "goktBuild", "--info").build()).single().first, "and then the same one")
-        java.util.zip.ZipOutputStream(home.resolve("lib/zz-extra.jar").outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("gokotlin/extra.txt")); z.write("x".toByteArray()); z.closeEntry() }
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited again\n" }
-        val c = workerRuns(runner(project, "goktBuild", "--info").build()).single()
-        assertTrue(c.first != a && c.first != moved.first, "another toolchain class path starts a fresh process")
-        assertEquals(1, c.second, "its first request")
+            // the jars of the same release in another directory (another Gradle cache, ~/.gokt/jars): one daemon for both
+            val home = dir.resolve("gokt-copy").toFile()
+            copyTree(goktHome, home, emptySet())
+            edit(project.resolve("build.gradle.kts")) { it.replace(goktHome.path, home.path) }
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+            assertEquals(a, daemonRuns(runner(project, "goktBuild", "--info", serve = serve).build()).single().first, "the toolchain is found at another path: the same daemon")
+            java.util.zip.ZipOutputStream(home.resolve("lib/zz-extra.jar").outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("gokotlin/extra.txt")); z.write("x".toByteArray()); z.closeEntry() }
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited again\n" }
+            val c = daemonRuns(runner(project, "goktBuild", "--info", serve = serve).build()).single()
+            assertTrue(c.first != a, "another toolchain starts a daemon of its own")
+            assertEquals(1, c.second, "its first build")
 
-        // the memory rule: after restartAfter builds the next one is served by a fresh worker
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// third\n" }
-        val d = workerRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2").build()).single()
-        assertEquals(c.first to 2, d, "the second request is the last one of this process")
-        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// fourth\n" }
-        val e = workerRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2").build()).single()
-        assertTrue(e.first != c.first && e.second == 1, "a fresh process after restartAfter builds: $c $d $e")
+            // the memory rule: after restartAfter builds the next one is served by a fresh daemon (a running daemon keeps its settings: stop it first)
+            stopDaemons(serve)
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// third\n" }
+            val d = daemonRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2", serve = serve).build()).single()
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// fourth\n" }
+            val e = daemonRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2", serve = serve).build()).single()
+            assertEquals(d.first to 2, e, "the second build is the last one of this daemon")
+            edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// fifth\n" }
+            val f = daemonRuns(runner(project, "goktBuild", "--info", "-Pgokotlin.worker.restartAfter=2", serve = serve).build()).single()
+            assertTrue(f.first != d.first && f.second == 1, "a fresh daemon after restartAfter builds: $d $e $f")
+        } finally {
+            stopDaemons(serve)
+        }
     }
 
-    /** The live warm compiler processes of [slots] (the user's own, in `~/.gokt/workers`, are not counted). */
-    private fun liveWorkers(slots: File): List<ProcessHandle> = ProcessHandle.allProcesses().filter { p ->
-        val cmd = p.info().commandLine().orElse("")
-        p.isAlive && cmd.contains("gokotlin.cli.WorkerMain") && cmd.contains(slots.path)
-    }.toList()
-
     @Test
-    fun `with maxProcesses 1 two concurrent builds in two Gradle daemons keep one warm process, the other builds cold, and a daemon killed with kill -9 frees its slot (P-188)`(@TempDir dir: Path) {
+    fun `two Gradle daemons, a shell and the IDE sync build three projects at once with one compiler JVM, which outlives a Gradle daemon killed with kill -9 (P-254)`(@TempDir dir: Path) {
         toolchainPresent()
-        val slots = dir.resolve("slots").toFile()
-        // two projects whose daemons differ (their JVM arguments), so the builds cannot share a daemon or its warm process
-        val projects = listOf("a", "b").map { name ->
-            sample(dir.resolve(name)).also { it.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx512m -Dgokt.p188=$name\n") }
+        val serve = dir.resolve("serve").toFile()
+        // two projects whose Gradle daemons differ (their JVM arguments), so the builds cannot share a Gradle daemon; a third one for the shell
+        val projects = listOf("a", "b", "c").map { name ->
+            sample(dir.resolve(name)).also { it.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx512m -Dgokt.p254=$name\n") }
         }
-        fun build(project: File) = runner(project, "goktBuild", "--info", "-Pgokotlin.worker.maxProcesses=1", slots = slots).build()
-
-        // the plugin build is included by both: built once before the two builds run at the same time
-        projects.forEach { runner(it, "help", slots = slots).build() }
-        // every 50 ms the live WorkerMain processes of this slot directory; a start that finds no slot is a JVM that ends before its hello (about 70 ms, no compiler
-        // loaded), so a warm process is one that lives for 2 s or more
-        val samples = java.util.concurrent.ConcurrentLinkedQueue<Pair<Long, Set<Long>>>()
-        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
-        val sampler = Thread { while (sampling.get()) { samples += System.nanoTime() to liveWorkers(slots).map { it.pid() }.toSet(); Thread.sleep(50) } }.also { it.isDaemon = true; it.start() }
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        // the shell's gokt: the native gokt of this checkout with the same toolchain (the installed distribution)
+        val native = dir.resolve("bin/gokt").toFile()
+        val built = ProcessBuilder("go", "build", "-o", native.path, "./gokt").directory(repo).redirectErrorStream(true).start()
+        assertEquals(0, built.waitFor(), built.inputStream.readAllBytes().toString(Charsets.UTF_8))
+        fun shell(project: File): Pair<Int, String> {
+            val pb = ProcessBuilder(native.path, "build").directory(project).redirectErrorStream(true)
+            pb.environment().putAll(mapOf("GOKT_SERVE_DIR" to serve.path, "GOKT_JVM_HOME" to goktHome.path, "GOKT_JAVA_HOME" to System.getProperty("java.home"), "GOKT_BIND_DIR" to repo.resolve("bind").path,
+                "GOWORK" to "off", "GOFLAGS" to "-mod=mod", "GOPROXY" to "off", "GOKT_VERBOSE" to "1", "GOKT_SERVE_IDLE_MINUTES" to "1", "GOKT_SERVE_HEAP" to "768m"))
+            val p = pb.start()
+            val text = p.inputStream.readAllBytes().toString(Charsets.UTF_8)
+            return p.waitFor() to text
+        }
         try {
-            val results = projects.map { p -> pool.submit<BuildResult> { build(p) } }.map { it.get(10, java.util.concurrent.TimeUnit.MINUTES) }
-            results.forEach { assertEquals(TaskOutcome.SUCCESS, outcome(it), it.output) }
-            projects.forEach { assertTrue(it.resolve("gen/cmd/sample/Main.go").isFile) }
-            val warm = results.indexOfFirst { workerRuns(it).isNotEmpty() }
-            assertTrue(warm >= 0, results.joinToString("\n----\n") { it.output })
-            val cold = 1 - warm
-            assertEquals(emptyList<Pair<Long, Int>>(), workerRuns(results[cold]), "one warm process at most")
-            assertTrue(results[cold].output.contains("all 1 warm compiler slots of this machine are in use"), results[cold].output)
-            assertEquals(1, liveWorkers(slots).size)
+            // the plugin build is included by both Gradle builds: built once before the builds run at the same time
+            projects.take(2).forEach { runner(it, "help", serve = serve).build() }
+            // every 50 ms the live compiler daemons of this serve directory; a daemon that lost the race for the lock ends before it loads the compiler (well under a second),
+            // so a compiler JVM is one that lives for 2 s or more
+            val samples = java.util.concurrent.ConcurrentLinkedQueue<Pair<Long, Set<Long>>>()
+            val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+            val sampler = Thread { while (sampling.get()) { samples += System.nanoTime() to liveDaemons(serve).map { it.pid() }.toSet(); Thread.sleep(50) } }.also { it.isDaemon = true; it.start() }
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+            val (sync, build, sh) = try {
+                // the IDE sync (goktSync) in one Gradle daemon, goktBuild in another, gokt build in a shell
+                val s = pool.submit<BuildResult> { runner(projects[0], "goktSync", "--info", serve = serve).build() }
+                val b = pool.submit<BuildResult> { runner(projects[1], "goktBuild", "--info", serve = serve).build() }
+                val c = pool.submit<Pair<Int, String>> { shell(projects[2]) }
+                Triple(s.get(10, java.util.concurrent.TimeUnit.MINUTES), b.get(10, java.util.concurrent.TimeUnit.MINUTES), c.get(10, java.util.concurrent.TimeUnit.MINUTES))
+            } finally {
+                sampling.set(false); sampler.join()
+                pool.shutdownNow()
+            }
+            assertEquals(TaskOutcome.SUCCESS, outcome(sync), sync.output) // goktSync ran goktStdlib, goktStubs and goktBuild
+            assertEquals(TaskOutcome.SUCCESS, outcome(build), build.output)
+            assertEquals(0, sh.first, sh.second)
+            projects.forEach { assertTrue(it.resolve("gen/cmd/sample/Main.go").isFile, it.path) }
+            val pids = (daemonRuns(sync) + daemonRuns(build) + daemonRuns(sh.second)).map { it.first }.toSet()
+            assertEquals(1, pids.size, "one compiler daemon compiled for all three: ${sync.output}\n----\n${build.output}\n----\n${sh.second}")
+            val lifetime = HashMap<Long, Pair<Long, Long>>()
+            for ((t, set) in samples) for (pid in set) lifetime.merge(pid, t to t) { x, y -> minOf(x.first, y.first) to maxOf(x.second, y.second) }
+            val long = lifetime.filterValues { (first, last) -> last - first >= 2_000_000_000L }.keys
+            assertEquals(pids, long, "one compiler JVM on the machine: ${lifetime.mapValues { (_, v) -> (v.second - v.first) / 1_000_000 }} ms")
 
-            // kill -9 of the daemon that holds the slot: its worker ends with the pipe, and the other daemon gets the slot
-            val worker = workerRuns(results[warm]).first().first
-            val daemon = ProcessHandle.of(worker).flatMap { it.parent() }.orElseThrow()
-            assertTrue(daemon.info().commandLine().orElse("").contains("GradleDaemon"), daemon.info().commandLine().orElse(""))
-            daemon.destroyForcibly()
-            ProcessHandle.of(worker).ifPresent { it.onExit().get(60, java.util.concurrent.TimeUnit.SECONDS) }
-            edit(projects[cold].resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
-            val again = build(projects[cold])
-            assertEquals(1, workerRuns(again).size, again.output)
-            assertEquals(1, workerRuns(again).single().second, "a fresh warm process in the other daemon: ${again.output}")
+            // kill -9 of a Gradle daemon that used it: the compiler daemon is no child of it and keeps serving the other one
+            // (Gradle passes the -D of org.gradle.jvmargs to its daemon over its connection, not on the command line: the pid comes from the --info output)
+            val gradlePid = Regex("""receive all logging from the daemon \(pid: (\d+)\)""").find(sync.output)?.groupValues?.get(1)?.toLong() ?: error(sync.output)
+            val gradle = ProcessHandle.of(gradlePid).orElseThrow()
+            assertTrue(gradle.info().commandLine().orElse("").contains("GradleDaemon"), gradle.info().commandLine().orElse(""))
+            assertTrue(ProcessHandle.of(pids.single()).flatMap { it.parent() }.map { it.pid() != gradlePid }.orElse(true), "the compiler daemon is no child of the Gradle daemon")
+            gradle.destroyForcibly()
+            gradle.onExit().get(60, java.util.concurrent.TimeUnit.SECONDS)
+            assertTrue(ProcessHandle.of(pids.single()).map { it.isAlive }.orElse(false), "the compiler daemon outlives the Gradle daemon")
+            edit(projects[1].resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+            assertEquals(pids.single(), daemonRuns(runner(projects[1], "goktBuild", "--info", serve = serve).build()).single().first)
         } finally {
-            sampling.set(false); sampler.join()
-            pool.shutdownNow()
+            stopDaemons(serve)
         }
-        val lifetime = HashMap<Long, Pair<Long, Long>>()
-        for ((t, pids) in samples) for (pid in pids) lifetime.merge(pid, t to t) { a, b -> minOf(a.first, b.first) to maxOf(a.second, b.second) }
-        val warmPids = lifetime.filterValues { (first, last) -> last - first >= 2_000_000_000L }.keys
-        val most = samples.maxOf { (_, pids) -> pids.count { it in warmPids } }
-        assertEquals(1, most, "never more than one live warm process: ${lifetime.mapValues { (_, v) -> (v.second - v.first) / 1_000_000 }} ms")
-        assertEquals(2, warmPids.size, "the first warm process and the one after the kill")
     }
 
     @Test

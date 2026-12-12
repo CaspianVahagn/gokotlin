@@ -144,6 +144,15 @@ object CommandTable {
             listOf(Flag("--version", "<vX.Y.Z>", "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
             native = true,
         ),
+        Command(
+            "serve", emptyList(), "[--status | --stop]",
+            "start the compiler daemon of the project's toolchain and show it: one warm compiler per user and toolchain, used by gokt, the Gradle tasks and the IDE sync; builds start it themselves, it ends after 10 idle minutes",
+            listOf(
+                Flag("--status", null, "show every compiler daemon of this user (process, builds, idle time, memory); starts none"),
+                Flag("--stop", null, "stop every compiler daemon of this user, each after the compile in progress; the next build starts a new one"),
+            ),
+            exit = "0 ok, 1 the daemon cannot be started (the builds then compile in a JVM of their own), 2 usage error", native = true,
+        ),
     )
 
     val commands: List<Command> = jvmCommands + nativeCommands

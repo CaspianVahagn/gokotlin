@@ -56,7 +56,7 @@ internal fun libraryProjects(project: Project, libraries: () -> List<Pair<java.n
  *    generated source root (compiler arguments of `Session.kt`); the JVM compile tasks are disabled (`-PideProbe` re-enables them for a probe). The gokotlin libraries of
  *    `dependencies:` are more source roots, except one that is a project of this build: that one is a project dependency ([libraryProjects], P-169, P-189).
  * 2. Tasks `goktStubs`, `goktBuild`, `goktRun`, `goktTest`, `goktDebug` for a project with a `go.mod`: the native `gokt` (`goktNative`) runs the command and the toolchain
- *    compiles its requests in the warm compiler process (P-252c).
+ *    compiles its requests in the compiler daemon of the user (P-254, `gokt serve`), which the shell and the other Gradle daemons share.
  * 3. `goktTasks` (P-102c): all tasks as JSON for the native launcher.
  * 4. Several gokotlin projects in one build (P-169, P-170): each applies the plugin, the root declares it once (`apply false`); `goktRun` / `goktDebug` selected by name run only
  *    the program that is meant ([ProgramSelection]) and never two at once ([GoktTerminal]). `goktSync` (P-101): `goktStdlib` + `goktStubs` + `goktBuild` (+ `goktApiCheck` when `api.txt` exists), the one task that brings a project up to date; the IntelliJ plugin runs it after a Gradle sync.
@@ -228,14 +228,10 @@ class GokotlinPlugin : Plugin<Project> {
             goEnvironment.set(goEnvironmentValue)
             bindVersion.set(ext.version)
             useWorker.set(ext.worker)
-            workerMaxHeap.set(project.providers.gradleProperty("gokotlin.worker.maxHeap").orElse(GoktCommandTask.DEFAULT_WORKER_HEAP))
-            workerIdleMinutes.set(project.providers.gradleProperty("gokotlin.worker.idleMinutes").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_IDLE_MINUTES))
-            workerRestartAfter.set(project.providers.gradleProperty("gokotlin.worker.restartAfter").map { it.toInt() }.orElse(GoktCommandTask.DEFAULT_RESTART_AFTER))
-            // P-188: machine-wide, so the same value belongs in every build of the user (~/.gradle/gradle.properties)
-            workerMaxProcesses.set(project.providers.gradleProperty("gokotlin.worker.maxProcesses").map { v ->
-                v.trim().toIntOrNull()?.takeIf { it >= 1 } ?: throw GradleException("gokotlin: gokotlin.worker.maxProcesses must be a whole number of 1 or more, not '$v' (-Pgokotlin.worker=false switches the warm process off)")
-            }.orElse(WarmCompilers.DEFAULT_MAX_PROCESSES))
-            workerSlotDir.set(project.providers.gradleProperty("gokotlin.worker.slotDir").map { layout.projectDirectory.file(it).asFile.absolutePath })
+            // P-254: the settings of a compiler daemon that this task starts (the native gokt's GOKT_SERVE_*); unset, the native gokt's defaults
+            workerMaxHeap.set(project.providers.gradleProperty("gokotlin.worker.maxHeap"))
+            workerIdleMinutes.set(project.providers.gradleProperty("gokotlin.worker.idleMinutes").map { it.toInt() })
+            workerRestartAfter.set(project.providers.gradleProperty("gokotlin.worker.restartAfter").map { it.toInt() })
             bindSources.from(project.provider { ext.bindDir.orNull?.let { d -> project.fileTree(d) { it.include("**/*.go", "go.mod", "go.sum") } } ?: emptyList<Any>() })
             bindBinary.convention(bind.flatMap { it.binary })
             nativeBinary.convention(givenNative.map { layout.projectDirectory.file(it) }.orElse(native.flatMap { it.binary }))

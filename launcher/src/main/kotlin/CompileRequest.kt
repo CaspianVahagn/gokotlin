@@ -119,17 +119,23 @@ fun parseCompileResponse(text: String): CompileResponse {
 }
 
 /**
- * Compiles [project]: writes the request, starts `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME`
- * and the binder's environment as for a command line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
+ * Compiles [project]: writes the request, sends it to the compiler daemon of the toolchain (P-254, [compileViaDaemon]) or, when that cannot take it, starts
+ * `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME` and the binder's environment as for a command
+ * line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
  */
 fun compileViaJvm(s: Settings, version: String, classpath: String, project: ResolvedProject, options: CompileOptions, tui: gokotlin.tui.Tui?): Pair<Int, CompileResponse?> {
     // P-252c: started by a JVM front end, which compiles the request itself
     val server = s.compileServer
-    if (server != null) return compileViaServer(server, project, options)
+    val address = server?.address
+    val token = server?.token
+    if (server != null && address != null && token != null) return compileViaServer(address, token, project, options)
     val request = requestFile(project)
     val response = responseFile(project)
     writeText(request, compileRequestJson(project, options))
     if (exists(response)) remove(response)
+    // P-254: the compiler daemon of this toolchain (started when none runs); null: it cannot take this compile, which then runs in a JVM of its own
+    val viaDaemon = compileViaDaemon(s, version, classpath, project, tui)
+    if (viaDaemon != null) return viaDaemon
     val jdk = ensureJdk(s, tui)
     val java = join(jdk.home, "bin", javaExecutable())
     val env = listOf("JAVA_HOME=${jdk.home}") + bindEnvironment(s, version)

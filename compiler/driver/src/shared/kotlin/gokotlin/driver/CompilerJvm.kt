@@ -4,10 +4,10 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * P-250: the JVM options of every compiler process that gokotlin starts, and the AOT cache (JDK 25, JEP 483/514/515) they start from. One place for the JVM starters
- * written in Kotlin: the Gradle plugin's `javaexec` and its warm processes ([forOneShot], [forWorker]). The two other starters carry the same rules in their own language:
- * the native `gokt` (`launcher/src/main/kotlin/Aot.kt`) and the `gokt-jvm` start script (`cli/build.gradle.kts`); `docs/dialect.md` ("JVM settings and the start-up cache")
- * is the table of all of them.
+ * P-250: the JVM options of every compiler process that gokotlin starts, and the AOT cache (JDK 25, JEP 483/514/515) they start from. The JVM side's copy of the rules
+ * ([ONE_SHOT], [forOneShot]: the training build of `AotCache`, the tests). Since P-254 the compiler JVMs are started by the native `gokt` (`launcher/src/main/kotlin/Aot.kt`,
+ * the one-shot JVM, and `Serve.kt`, the compiler daemon) and the `gokt-jvm` start script (`cli/build.gradle.kts`); the Gradle plugin starts none (it runs the native `gokt`).
+ * `docs/dialect.md` ("JVM settings and the start-up cache") is the table of all of them.
  *
  * The AOT cache of a toolchain is `<GOKT_HOME or ~/.gokt>/aot/gokt-<key>.aot`, the key a hash of the Java executable and the class path ([aotFile]). A starter passes
  * `-D[AOT_PROPERTY]=<file>` always and `-XX:AOTCache=<file>` when the file exists; the compiler JVM (`gokotlin.cli.AotCache`) then sees whether the JVM mapped it and
@@ -15,17 +15,14 @@ import java.security.MessageDigest
  * foreign or damaged cache (it runs without one, checked on JDK 25.0.5); its messages about the cache go to stdout by default, which is the protocol of the warm process and
  * the output of `gokt run`, so they are switched off ([AOT_QUIET]).
  *
- * This file is compiled into `compiler/driver`, and as a plain source copy into `gradle-plugin` (like [WorkerProtocol]): no other dependencies, no JDK API newer than 17.
+ * This file is compiled into `compiler/driver`, and as a plain source copy into `gradle-plugin` (like [CompileServer]): no other dependencies, no JDK API newer than 17.
  */
 object CompilerJvm {
     /**
-     * A compile in a JVM of its own (`gokt-jvm`, the native `gokt`, `javaexec` of the plugin). Measured on hello, `tests/e2e/gin_sqlite` and genki (P-250 completion note):
+     * A compile in a JVM of its own (`gokt-jvm`, the native `gokt` when no compiler daemon takes the compile). Measured on hello, `tests/e2e/gin_sqlite` and genki (P-250 completion note):
      * the parallel collector is as fast as G1 with less memory for a process that ends after one build; the heap limit replaces the JVM default of a quarter of the RAM.
      */
     val ONE_SHOT: List<String> = listOf("-XX:+UseParallelGC", "-Xmx1536m", "-XX:MaxMetaspaceSize=512m")
-
-    /** The warm process of the Gradle plugin (ADR-0032): G1 (it gives memory back while it lives), its heap limit is the plugin's `gokotlin.worker.maxHeap`. */
-    fun worker(heap: String): List<String> = listOf("-Xmx$heap", "-XX:MaxMetaspaceSize=512m")
 
     /** The system property that names the cache file of this process ([aotArgs]); the compiler JVM creates the file when it is missing or was refused. */
     const val AOT_PROPERTY = "gokt.aot.cache"
@@ -85,8 +82,4 @@ object CompilerJvm {
      */
     fun forOneShot(java: String, classpath: String, env: Map<String, String>, userHome: String, heap: String? = null): List<String> =
         ONE_SHOT.map { if (heap != null && it.startsWith("-Xmx")) "-Xmx$heap" else it } + aotArgs(aotFile(aotDir(env, userHome), java, classpath), env) + userOptions(env)
-
-    /** The options of a warm process with [heap]: [worker] and the cache of the same toolchain ([aotArgs]). */
-    fun forWorker(heap: String, java: String, classpath: String, env: Map<String, String>, userHome: String): List<String> =
-        worker(heap) + aotArgs(aotFile(aotDir(env, userHome), java, classpath), env)
 }

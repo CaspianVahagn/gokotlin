@@ -8,7 +8,7 @@ import java.lang.management.ManagementFactory
 import java.nio.file.Path
 
 /**
- * P-249 (Q612): a warm compiler (`WorkerMain`, ADR-0032) compiles one build after the other in one JVM, so nothing of a finished compile may stay reachable: not its FIR,
+ * P-249 (Q612): a warm compiler (the daemon of `gokt serve`, `ServeMain`, ADR-0032) compiles one build after the other in one JVM, so nothing of a finished compile may stay reachable: not its FIR,
  * its light trees or its IR. Compiles a set of golden cases [ROUNDS] times in this JVM through [Driver.compile] (frontend, lowerings, Go, gofmt, write) and fails when the heap in
  * use after a full collection grows by more than [BOUND_MB] per round between the third round and the last (rounds 1 and 2 load classes and fill the JIT's and the
  * compiler's process-wide caches). Before the fix (`HoistedNames` held its locals strongly) every round kept about 17 MB: the IR of a compile and, through it, the FIR and

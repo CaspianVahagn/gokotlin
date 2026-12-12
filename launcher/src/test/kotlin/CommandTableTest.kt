@@ -30,6 +30,6 @@ class CommandTableTest {
     @Test
     fun `the commands that go to the JVM are exactly the ones that are not native`() {
         val native = CommandTable.commands.filter { it.native }.map { it.name }
-        assertEquals(listOf("doctor", "tasks", "sync", "jdk", "setup"), native)
+        assertEquals(listOf("doctor", "tasks", "sync", "jdk", "setup", "serve"), native)
     }
 }

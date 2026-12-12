@@ -393,7 +393,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-252c | Gradle plugin (provisions native `gokt`), `gokt-jvm`, e2e runner, cli tests on compile requests; the JVM stops resolving | P-252a, P-252b | major |
 | [x] | P-252d | The JVM's `init`/`add`/`move-root`/`clean` forward to the native `gokt` (or are removed) | — | major |
 | [x] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252a | major |
-| [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
+| [x] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
 | [ ] | P-255 | **On hold (owner discussion: IDE completion must keep every Go declaration).** Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
 | [x] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
 | [ ] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |

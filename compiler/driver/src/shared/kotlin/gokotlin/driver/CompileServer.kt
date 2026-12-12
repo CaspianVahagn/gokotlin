@@ -13,8 +13,8 @@ import java.nio.file.Path
 import java.security.SecureRandom
 
 /**
- * P-252c (ADR-0033 amendment "P-252", implemented P-252c): how a JVM front end (`gokt-jvm`, the Gradle plugin, the e2e runner, the cli tests) runs a command through the native
- * `gokt` and still compiles in its own JVM or in its warm compiler process. The native `gokt` is the one resolver: it reads `gokt.yaml`, walks the project, resolves the
+ * P-252c (ADR-0033 amendment "P-252", implemented P-252c): how a JVM front end (`gokt-jvm`, the e2e runner, the cli tests; the Gradle plugin until P-254, which
+ * runs the native `gokt` with the compiler daemon of `gokt serve`) runs a command through the native `gokt` and still compiles in its own JVM. The native `gokt` is the one resolver: it reads `gokt.yaml`, walks the project, resolves the
  * dependencies, binds, decides the no-op, and runs the tail (`go build`, the program, `go test`, Delve, the export packaging); for the compile it connects to this server instead of
  * starting `java ... gokotlin.cli.CompileMain`.
  *
@@ -27,7 +27,7 @@ import java.security.SecureRandom
  * ```
  * The server listens on the loopback interface only and serves a connection that names its [token] (random, per server); a wrong first line is closed without an answer.
  *
- * Compiled into `compiler/driver` and, as a plain source copy, into `gradle-plugin` (like [WorkerProtocol]): no other dependencies, no JDK API newer than 17.
+ * Compiled into `compiler/driver` and, as a plain source copy, into `gradle-plugin` (like [CompilerJvm]): no other dependencies, no JDK API newer than 17.
  */
 class CompileServer(
     /** The version of the compiling toolchain (`vX.Y.Z`): the native `gokt` writes the request for it and refuses another request format. */

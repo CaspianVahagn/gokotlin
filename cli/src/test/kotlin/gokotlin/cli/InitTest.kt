@@ -100,10 +100,18 @@ class InitTest {
         pb.environment()["JAVA_HOME"] = System.getProperty("java.home")
         pb.environment()["GOPROXY"] = "off"
         pb.environment().remove("GOFLAGS")
-        val p = pb.start()
-        val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
-        assertTrue(p.waitFor(10, java.util.concurrent.TimeUnit.MINUTES), "gradlew timed out")
-        assertEquals(0, p.exitValue(), out)
+        // P-254: the task compiles in a compiler daemon; this test's own, below tmp, not the user's in ~/.gokt/serve, and stopped at the end
+        val serve = tmp.resolve("serve")
+        pb.environment()["GOKT_SERVE_DIR"] = serve.toString()
+        val out = try {
+            val p = pb.start()
+            val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertTrue(p.waitFor(10, java.util.concurrent.TimeUnit.MINUTES), "gradlew timed out")
+            assertEquals(0, p.exitValue(), out)
+            out
+        } finally {
+            ProcessHandle.allProcesses().filter { it.info().commandLine().orElse("").contains("gokotlin.cli.ServeMain $serve") }.forEach { it.destroyForcibly() }
+        }
         assertTrue(out.endsWith("HELLO, GOKOTLIN\n"), out)
         assertTrue(Files.isRegularFile(dir.resolve("gen/cmd/hello/Main.go")))
     }

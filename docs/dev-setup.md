@@ -40,7 +40,7 @@ mise exec -- ./gradlew build
 (cd rt && go vet ./... && go test ./...)
 (cd bind && go vet ./... && go test ./...)
 mise exec -- scripts/bench-build.sh   # build benchmark (P-04): gin_sqlite cold / warm / no-op / one edit, hello world; median of 3 (needs :cli:installDist)
-mise exec -- scripts/bench-gradle-worker.sh   # edit-build loop of the Gradle plugin (P-49): ./gradlew goktBuild with the warm compiler process and with a JVM per task (needs :cli:installDist)
+mise exec -- scripts/bench-gradle-worker.sh   # edit-build loop of the Gradle plugin (P-49): ./gradlew goktBuild with the compiler daemon (`gokt serve`, P-254) and with a JVM per compile (needs :cli:installDist)
 ```
 
 Two programs answer to `gokt` (P-51, [ADR-0033](adr/0033-native-gokt-launcher.md)): the **native launcher** (`go install ./gokt`, a Go binary written in gokotlin from `launcher/`; it needs no JVM for `init`, `clean`, `doctor`, `--version`, `--help`, and fetches a JDK 25 and the compiler jars for the rest) and the **JVM CLI** (`./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm`; the script that the launcher starts, and the one the checkout's tests, the Gradle plugin tests and the IntelliJ plugin use). In a checkout, point the launcher at the JVM CLI you just built: `GOKT_JVM_HOME=$PWD/cli/build/install/gokt gokt build` (it also finds the checkout's `bind/`). Both print the same `--help`:

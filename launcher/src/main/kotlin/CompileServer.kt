@@ -19,27 +19,32 @@ import go.os.unsetenv
  * `n` bytes of the compiler's stdout or stderr, written here as they come, so the output of the compile and of this process stay in one order) and ends with `exit <code>`.
  * The variables are taken out of this process' environment when it starts ([fromEnvironment]): the Go tools and the programs it runs do not see the secret.
  */
-class CompileServer(val address: String, val token: String, val version: String, val classpath: String) {
+class CompileServer(val address: String?, val token: String?, val version: String, val classpath: String) {
     companion object {
         /** The version of the exchange (the second word of the request line); the front end refuses another one. */
         const val PROTOCOL = 1
 
         private val names = listOf("GOKT_COMPILE_SERVER", "GOKT_COMPILE_TOKEN", "GOKT_COMPILE_TOOLCHAIN", "GOKT_COMPILE_CLASSPATH")
 
-        /** The front end's server, or null when `gokt` runs on its own; a partial set of the variables is a [GoktException] (exit 2). The variables are removed either way. */
+        /**
+         * The front end's toolchain and server, or null when `gokt` runs on its own; the variables are removed either way. P-254: the Gradle plugin names its toolchain
+         * (`GOKT_COMPILE_TOOLCHAIN`, `GOKT_COMPILE_CLASSPATH`) without a server: the compiles go to the compiler daemon of that toolchain ([compileViaDaemon]). The toolchain
+         * without the other, or a server without its token (or the reverse), is a [GoktException] (exit 2).
+         */
         fun fromEnvironment(): CompileServer? {
             val values = names.map { getenv(it) }
             for (n in names) unsetenv(n)
             if (values.all { it.isEmpty() }) return null
-            val missing = names.filterIndexed { i, _ -> values[i].isEmpty() }
+            val missing = names.filterIndexed { i, _ -> values[i].isEmpty() && (i >= 2 || values[0].isNotEmpty() || values[1].isNotEmpty()) }
             if (missing.isNotEmpty()) throw GoktException("the compiler of the front end is named incompletely: ${missing.joinToString(", ")} not set", 2)
-            return CompileServer(values[0], values[1], normalizeVersion(values[2]), values[3])
+            val address = values[0].ifEmpty { null }
+            return CompileServer(address, if (address == null) null else values[1], normalizeVersion(values[2]), values[3])
         }
     }
 }
 
 /** The response file of [project] read after the front end compiled: the exit code and the response (null when the compile failed); the same as [compileViaJvm]. */
-private fun readResponse(file: String, code: Int): Pair<Int, CompileResponse?> {
+fun readResponse(file: String, code: Int): Pair<Int, CompileResponse?> {
     if (code != 0) return Pair(code, null)
     val answer = try {
         parseCompileResponse(readText(file))
@@ -54,22 +59,22 @@ private fun readResponse(file: String, code: Int): Pair<Int, CompileResponse?> {
 }
 
 /**
- * Compiles [project] through the front end's [server]: writes the request, sends it, copies the compiler's output frames to this process' stdout and stderr, and reads the
+ * Compiles [project] through the front end's server at [address] (with its [token]): writes the request, sends it, copies the compiler's output frames to this process' stdout and stderr, and reads the
  * response. The exit code of the compile and the response (null when the compile failed); 2 with one line when the front end cannot be reached or ends the exchange early.
  */
-fun compileViaServer(server: CompileServer, project: ResolvedProject, options: CompileOptions): Pair<Int, CompileResponse?> {
+fun compileViaServer(address: String, token: String, project: ResolvedProject, options: CompileOptions): Pair<Int, CompileResponse?> {
     val request = requestFile(project)
     val response = responseFile(project)
     writeText(request, compileRequestJson(project, options))
     if (exists(response)) remove(response)
     val conn = try {
-        dial("tcp", server.address)
+        dial("tcp", address)
     } catch (e: GoError) {
-        note("cannot reach the compiler of the front end at ${server.address}: ${e.message}")
+        note("cannot reach the compiler of the front end at $address: ${e.message}")
         return Pair(2, null)
     }
     try {
-        conn.write("gokt-compile ${CompileServer.PROTOCOL} ${server.token} $request\n".encodeToByteArray())
+        conn.write("gokt-compile ${CompileServer.PROTOCOL} $token $request\n".encodeToByteArray())
         val reader = newReader(conn)
         while (true) {
             val line = reader.readString('\n'.code.toUByte()).trimEnd()
