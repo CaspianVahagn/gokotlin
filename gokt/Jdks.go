@@ -54,37 +54,27 @@ func NewJdkEnv(userHome string, vars map[string]string, goos string, root string
 //line src/main/kotlin/Jdks.kt:21:5
 func (j *JdkEnv) V(name string) string {
 //line src/main/kotlin/Jdks.kt:21:35
-	_t1 := rt.Lookup(j.Vars, name)
+	_t1, ok := j.Vars[name]
 //line src/main/kotlin/Jdks.kt:21:35
-	var _t2 string
-//line src/main/kotlin/Jdks.kt:21:35
-	if _t1 == nil {
+	if !ok {
 //line src/main/kotlin/Jdks.kt:21:49
-		_t2 = ""
-	} else {
-//line src/main/kotlin/Jdks.kt:21:35
-		_t2 = *_t1
+		return ""
 	}
-//line src/main/kotlin/Jdks.kt:21:51
-	return _t2
+//line src/main/kotlin/Jdks.kt:21:35
+	return _t1
 }
 
 // [p] below the fake root, or [p] itself.
 //
 //line src/main/kotlin/Jdks.kt:24:5
 func (j *JdkEnv) Sys(p string) string {
-//line src/main/kotlin/Jdks.kt:24:34
-	var _t1 string
 //line src/main/kotlin/Jdks.kt:24:38
 	if len(j.Root) == 0 {
 //line src/main/kotlin/Jdks.kt:24:54
-		_t1 = p
-	} else {
-//line src/main/kotlin/Jdks.kt:24:61
-		_t1 = filepath.Join(j.Root, p)
+		return p
 	}
-//line src/main/kotlin/Jdks.kt:24:74
-	return _t1
+//line src/main/kotlin/Jdks.kt:24:61
+	return filepath.Join(j.Root, p)
 }
 
 // The environment of this process.
@@ -111,24 +101,17 @@ func CaptureAll(name string, args []string) *string {
 //line src/main/kotlin/Jdks.kt:37:42
 	var _t2 []int8
 //line src/main/kotlin/Jdks.kt:37:42
-	if _t1.IsFailure() {
-//line src/main/kotlin/Jdks.kt:37:42
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Jdks.kt:37:42
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Jdks.kt:37:5
-	var out []int8
 //line src/main/kotlin/Jdks.kt:37:15
 	if _t2 == nil {
 //line src/main/kotlin/Jdks.kt:37:57
 		return nil
-	} else {
-//line src/main/kotlin/Jdks.kt:37:15
-		out = _t2
 	}
-//line src/main/kotlin/Jdks.kt:38:5
+//line src/main/kotlin/Jdks.kt:37:5
+	out := _t2
 	return rt.Ptr(strutil.Trim(rt.DecodeToString(out)))
 }
 
@@ -157,17 +140,17 @@ func ParseMajor(version string) int {
 //line src/main/kotlin/Jdks.kt:44:47
 	index_1 := strings.Index(text_1, "+")
 //line src/main/kotlin/Jdks.kt:44:47
-	var _t4 string
+	var _t3 string
 //line src/main/kotlin/Jdks.kt:44:47
 	if index_1 < 0 {
 //line src/main/kotlin/Jdks.kt:44:47
-		_t4 = _t2
+		_t3 = _t2
 	} else {
 //line src/main/kotlin/Jdks.kt:44:47
-		_t4 = text_1[0:index_1]
+		_t3 = text_1[0:index_1]
 	}
 //line src/main/kotlin/Jdks.kt:44:68
-	text_2 := _t4
+	text_2 := _t3
 //line src/main/kotlin/Jdks.kt:44:68
 	index_2 := strings.Index(text_2, "_")
 //line src/main/kotlin/Jdks.kt:44:5
@@ -175,83 +158,74 @@ func ParseMajor(version string) int {
 //line src/main/kotlin/Jdks.kt:44:68
 	if index_2 < 0 {
 //line src/main/kotlin/Jdks.kt:44:68
-		first = _t4
+		first = _t3
 	} else {
 //line src/main/kotlin/Jdks.kt:44:68
 		first = text_2[0:index_2]
 	}
 //line src/main/kotlin/Jdks.kt:45:13
-	_t6 := strutil.AtoiOrNil(first)
-//line src/main/kotlin/Jdks.kt:45:5
-	var n int
+	_t4 := strutil.AtoiOrNil(first)
 //line src/main/kotlin/Jdks.kt:45:13
-	if _t6 == nil {
+	if _t4 == nil {
 //line src/main/kotlin/Jdks.kt:45:36
 		return 0
-	} else {
-//line src/main/kotlin/Jdks.kt:45:13
-		n = *_t6
 	}
-//line src/main/kotlin/Jdks.kt:46:9
+//line src/main/kotlin/Jdks.kt:45:5
+	n := *_t4
 	if n == 1 && len(parts) > 1 {
 //line src/main/kotlin/Jdks.kt:46:51
-		_t7 := parts[1]
+		_t5 := parts[1]
 //line src/main/kotlin/Jdks.kt:46:51
-		text_3 := _t7
+		text_3 := _t5
 //line src/main/kotlin/Jdks.kt:46:51
 		index_3 := strings.Index(text_3, "-")
 //line src/main/kotlin/Jdks.kt:46:51
-		var _t8 string
+		var _t6 string
 //line src/main/kotlin/Jdks.kt:46:51
 		if index_3 < 0 {
 //line src/main/kotlin/Jdks.kt:46:51
-			_t8 = _t7
+			_t6 = _t5
 		} else {
 //line src/main/kotlin/Jdks.kt:46:51
-			_t8 = text_3[0:index_3]
+			_t6 = text_3[0:index_3]
 		}
 //line src/main/kotlin/Jdks.kt:46:72
-		text_4 := _t8
+		text_4 := _t6
 //line src/main/kotlin/Jdks.kt:46:72
 		index_4 := strings.Index(text_4, "+")
 //line src/main/kotlin/Jdks.kt:46:72
-		var _t10 string
+		var _t7 string
 //line src/main/kotlin/Jdks.kt:46:72
 		if index_4 < 0 {
 //line src/main/kotlin/Jdks.kt:46:72
-			_t10 = _t8
+			_t7 = _t6
 		} else {
 //line src/main/kotlin/Jdks.kt:46:72
-			_t10 = text_4[0:index_4]
+			_t7 = text_4[0:index_4]
 		}
 //line src/main/kotlin/Jdks.kt:46:93
-		text_5 := _t10
+		text_5 := _t7
 //line src/main/kotlin/Jdks.kt:46:93
 		index_5 := strings.Index(text_5, "_")
 //line src/main/kotlin/Jdks.kt:46:93
-		var _t12 string
+		var _t8 string
 //line src/main/kotlin/Jdks.kt:46:93
 		if index_5 < 0 {
 //line src/main/kotlin/Jdks.kt:46:93
-			_t12 = _t10
+			_t8 = _t7
 		} else {
 //line src/main/kotlin/Jdks.kt:46:93
-			_t12 = text_5[0:index_5]
+			_t8 = text_5[0:index_5]
 		}
 //line src/main/kotlin/Jdks.kt:46:42
-		_t13 := strutil.AtoiOrNil(_t12)
+		_t9 := strutil.AtoiOrNil(_t8)
 //line src/main/kotlin/Jdks.kt:46:42
-		var _t14 int
-//line src/main/kotlin/Jdks.kt:46:42
-		if _t13 == nil {
+		if _t9 == nil {
 //line src/main/kotlin/Jdks.kt:46:131
-			_t14 = 1
-		} else {
-//line src/main/kotlin/Jdks.kt:46:42
-			_t14 = *_t13
+			return 1
 		}
-//line src/main/kotlin/Jdks.kt:46:35
-		return _t14
+//line src/main/kotlin/Jdks.kt:46:42
+		return *_t9
 	}
 //line src/main/kotlin/Jdks.kt:47:5
 	return n
@@ -364,17 +338,12 @@ func unquote(s string) string {
 //line src/main/kotlin/Jdks.kt:80:70
 	text_1 := _t2
 //line src/main/kotlin/Jdks.kt:80:70
-	var _t4 string
-//line src/main/kotlin/Jdks.kt:80:70
 	if strings.HasSuffix(text_1, "\"") {
 //line src/main/kotlin/Jdks.kt:80:70
-		_t4 = text_1[0 : len(text_1)-len("\"")]
-	} else {
-//line src/main/kotlin/Jdks.kt:80:70
-		_t4 = text_1
+		return text_1[0 : len(text_1)-len("\"")]
 	}
-//line src/main/kotlin/Jdks.kt:80:88
-	return _t4
+//line src/main/kotlin/Jdks.kt:80:70
+	return text_1
 }
 
 // The JDK at [dir] (a JDK home, or a macOS bundle with `Contents/Home`), read from `bin/java` and the `release` file; null when it is none.
@@ -450,17 +419,13 @@ func jdksBelow(parent string, source string, accept func(string) bool) []*JdkInf
 		}
 //line src/main/kotlin/Jdks.kt:104:19
 		_t1 := ReadJdk(filepath.Join(parent, name), source)
-//line src/main/kotlin/Jdks.kt:104:9
-		var jdk *JdkInfo
 //line src/main/kotlin/Jdks.kt:104:19
 		if _t1 == nil {
 //line src/main/kotlin/Jdks.kt:104:58
 			continue
-		} else {
-//line src/main/kotlin/Jdks.kt:104:19
-			jdk = _t1
 		}
-//line src/main/kotlin/Jdks.kt:105:9
+//line src/main/kotlin/Jdks.kt:104:9
+		jdk := _t1
 		at := len(found)
 		for at > 0 && NewerVersion(jdk.Version, found[at-1].Version) {
 //line src/main/kotlin/Jdks.kt:106:76
@@ -481,17 +446,12 @@ func everyName(name string) bool {
 //line src/main/kotlin/Jdks.kt:114:9
 func dataHome(env *JdkEnv) string {
 	xdg := env.V("XDG_DATA_HOME")
-	var _t1 string
-//line src/main/kotlin/Jdks.kt:116:16
 	if len(xdg) != 0 {
 //line src/main/kotlin/Jdks.kt:116:34
-		_t1 = xdg
-	} else {
-//line src/main/kotlin/Jdks.kt:116:43
-		_t1 = filepath.Join(env.UserHome, ".local", "share")
+		return xdg
 	}
-//line src/main/kotlin/Jdks.kt:116:5
-	return _t1
+//line src/main/kotlin/Jdks.kt:116:43
+	return filepath.Join(env.UserHome, ".local", "share")
 }
 
 //line src/main/kotlin/Jdks.kt:119:9
@@ -578,10 +538,7 @@ func javaOnPath(env *JdkEnv) *JdkInfo {
 //line src/main/kotlin/Jdks.kt:145:44
 		var _t2 *string
 //line src/main/kotlin/Jdks.kt:145:44
-		if _t1.IsFailure() {
-//line src/main/kotlin/Jdks.kt:145:44
-			_t2 = nil
-		} else {
+		if !_t1.IsFailure() {
 //line src/main/kotlin/Jdks.kt:145:44
 			_t2 = rt.Ptr(_t1.Value())
 		}
@@ -606,17 +563,13 @@ func javaOnPath(env *JdkEnv) *JdkInfo {
 //line src/main/kotlin/Jdks.kt:152:9
 func javaHomeListing(env *JdkEnv) []string {
 	_t1 := env.Run("/usr/libexec/java_home", []string{"-V"})
-//line src/main/kotlin/Jdks.kt:153:5
-	var out string
 //line src/main/kotlin/Jdks.kt:153:15
 	if _t1 == nil {
 //line src/main/kotlin/Jdks.kt:153:66
 		return []string{}
-	} else {
-//line src/main/kotlin/Jdks.kt:153:15
-		out = *_t1
 	}
-//line src/main/kotlin/Jdks.kt:154:5
+//line src/main/kotlin/Jdks.kt:153:5
+	out := *_t1
 	paths := []string{}
 	for _, line := range strutil.Lines(out) {
 		text := line
@@ -705,17 +658,13 @@ func systemJdks(env *JdkEnv) []*JdkInfo {
 //line src/main/kotlin/Jdks.kt:188:27
 					_t4 = _t3
 				}
-//line src/main/kotlin/Jdks.kt:188:17
-				var jdk *JdkInfo
 //line src/main/kotlin/Jdks.kt:188:27
 				if _t4 == nil {
 //line src/main/kotlin/Jdks.kt:188:106
 					continue
-				} else {
-//line src/main/kotlin/Jdks.kt:188:27
-					jdk = _t4
 				}
-//line src/main/kotlin/Jdks.kt:189:23
+//line src/main/kotlin/Jdks.kt:188:17
+				jdk := _t4
 				found = append(found, jdk)
 			}
 		}
@@ -734,13 +683,13 @@ func systemJdks(env *JdkEnv) []*JdkInfo {
 	for _, name := range ListNames(brew) {
 		if strings.HasPrefix(name, "openjdk") {
 //line src/main/kotlin/Jdks.kt:201:41
-			_t6 := ReadJdk(filepath.Join(brew, name, "libexec"), "Homebrew")
+			_t5 := ReadJdk(filepath.Join(brew, name, "libexec"), "Homebrew")
 //line src/main/kotlin/Jdks.kt:201:91
-			if _t6 != nil {
+			if _t5 != nil {
 //line src/main/kotlin/Jdks.kt:201:91
-				_t7 := _t6
+				_t6 := _t5
 //line src/main/kotlin/Jdks.kt:201:103
-				found = append(found, _t7)
+				found = append(found, _t6)
 			}
 		}
 	}
@@ -830,10 +779,7 @@ func DiscoverJdks(s *Settings, env *JdkEnv) []*JdkInfo {
 //line src/main/kotlin/Jdks.kt:232:47
 		var _t12 *string
 //line src/main/kotlin/Jdks.kt:232:47
-		if _t11.IsFailure() {
-//line src/main/kotlin/Jdks.kt:232:47
-			_t12 = nil
-		} else {
+		if !_t11.IsFailure() {
 //line src/main/kotlin/Jdks.kt:232:47
 			_t12 = rt.Ptr(_t11.Value())
 		}
@@ -848,11 +794,11 @@ func DiscoverJdks(s *Settings, env *JdkEnv) []*JdkInfo {
 			real = *_t12
 		}
 //line src/main/kotlin/Jdks.kt:233:18
-		_t14 := !rt.HasKey(seen, real)
+		_t13 := !rt.HasKey(seen, real)
 //line src/main/kotlin/Jdks.kt:233:18
 		seen[real] = struct{}{}
 //line src/main/kotlin/Jdks.kt:233:13
-		if _t14 {
+		if _t13 {
 //line src/main/kotlin/Jdks.kt:233:36
 			unique = append(unique, j)
 		}
@@ -960,23 +906,16 @@ func pinInFile(file string, kind string) *string {
 				rest = rest[1:]
 				if strings.Contains(rest, quote) {
 //line src/main/kotlin/Jdks.kt:261:55
-					_t5 := rest
-//line src/main/kotlin/Jdks.kt:261:55
-					text_3 := _t5
+					text_3 := rest
 //line src/main/kotlin/Jdks.kt:261:55
 					index_1 := strings.Index(text_3, quote)
 //line src/main/kotlin/Jdks.kt:261:55
-					var _t6 string
-//line src/main/kotlin/Jdks.kt:261:55
 					if index_1 < 0 {
 //line src/main/kotlin/Jdks.kt:261:55
-						_t6 = _t5
-					} else {
-//line src/main/kotlin/Jdks.kt:261:55
-						_t6 = text_3[0:index_1]
+						return rt.Ptr(rest)
 					}
-//line src/main/kotlin/Jdks.kt:261:43
-					return rt.Ptr(_t6)
+//line src/main/kotlin/Jdks.kt:261:55
+					return rt.Ptr(text_3[0:index_1])
 				}
 			}
 		}

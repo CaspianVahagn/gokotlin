@@ -47,9 +47,6 @@ func main() {
 	if r.IsFailure() {
 //line go_runtime_error_recover.kt:16:15
 		_t1 = r.Exception()
-	} else {
-//line go_runtime_error_recover.kt:16:15
-		_t1 = nil
 	}
 //line go_runtime_error_recover.kt:16:5
 	fmt.Println(rt.Is[rt.IndexOutOfBoundsException](_t1))

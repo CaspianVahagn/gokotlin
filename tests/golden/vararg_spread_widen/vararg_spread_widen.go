@@ -187,50 +187,51 @@ func ColorValueOf(name string) Color {
 
 //line vararg_spread_widen.kt:30:1
 func TakeAnyN(a any) string {
-	var _t1 string
-//line vararg_spread_widen.kt:31:9
-	if _, _t3 := a.(int); _t3 {
+	if _, _t1 := a.(int); _t1 {
 //line vararg_spread_widen.kt:31:19
-		_t1 = "int"
-	} else if a == nil {
-//line vararg_spread_widen.kt:31:45
-		_t1 = "null"
-	} else if rt.Is[*Circle](a) {
-//line vararg_spread_widen.kt:31:74
-		_t1 = "circle"
-	} else if rt.Is[Label](a) {
-//line vararg_spread_widen.kt:31:104
-		_t1 = "label"
-	} else if rt.Is[string](a) {
-//line vararg_spread_widen.kt:31:134
-		_t1 = "string"
-	} else {
-//line vararg_spread_widen.kt:31:148
-		_t1 = "other"
+		return "int"
 	}
-//line vararg_spread_widen.kt:31:155
-	return _t1
+//line vararg_spread_widen.kt:31:34
+	if a == nil {
+//line vararg_spread_widen.kt:31:45
+		return "null"
+	}
+//line vararg_spread_widen.kt:31:61
+	if rt.Is[*Circle](a) {
+//line vararg_spread_widen.kt:31:74
+		return "circle"
+	}
+//line vararg_spread_widen.kt:31:92
+	if rt.Is[Label](a) {
+//line vararg_spread_widen.kt:31:104
+		return "label"
+	}
+//line vararg_spread_widen.kt:31:121
+	if rt.Is[string](a) {
+//line vararg_spread_widen.kt:31:134
+		return "string"
+	}
+//line vararg_spread_widen.kt:31:148
+	return "other"
 }
 
 //line vararg_spread_widen.kt:33:1
 func VaN(xs ...any) string {
 //line vararg_spread_widen.kt:33:39
-	_t1 := xs
-//line vararg_spread_widen.kt:33:39
 	result := ""
 //line vararg_spread_widen.kt:33:39
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:33:39
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:33:39
 		if i > 0 {
 //line vararg_spread_widen.kt:33:39
 			result += " "
 		}
 //line vararg_spread_widen.kt:33:39
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:33:39
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line vararg_spread_widen.kt:33:73
 	return result
@@ -239,22 +240,20 @@ func VaN(xs ...any) string {
 //line vararg_spread_widen.kt:35:1
 func Texts(xs ...any) string {
 //line vararg_spread_widen.kt:35:41
-	_t1 := xs
-//line vararg_spread_widen.kt:35:41
 	result := ""
 //line vararg_spread_widen.kt:35:41
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:35:41
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:35:41
 		if i > 0 {
 //line vararg_spread_widen.kt:35:41
 			result += " "
 		}
 //line vararg_spread_widen.kt:35:41
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:35:41
-		result += rt.ToString(_t3)
+		result += rt.ToString(_t2)
 	}
 //line vararg_spread_widen.kt:35:68
 	return result
@@ -263,22 +262,20 @@ func Texts(xs ...any) string {
 //line vararg_spread_widen.kt:37:1
 func Va(xs ...any) string {
 //line vararg_spread_widen.kt:37:37
-	_t1 := xs
-//line vararg_spread_widen.kt:37:37
 	result := ""
 //line vararg_spread_widen.kt:37:37
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:37:37
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:37:37
 		if i > 0 {
 //line vararg_spread_widen.kt:37:37
 			result += " "
 		}
 //line vararg_spread_widen.kt:37:37
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:37:37
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line vararg_spread_widen.kt:37:71
 	return result
@@ -287,32 +284,30 @@ func Va(xs ...any) string {
 //line vararg_spread_widen.kt:39:1
 func VaInts(xs ...*int) string {
 //line vararg_spread_widen.kt:39:42
-	_t1 := xs
-//line vararg_spread_widen.kt:39:42
 	result := ""
 //line vararg_spread_widen.kt:39:42
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_spread_widen.kt:39:42
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:39:42
 		if i > 0 {
 //line vararg_spread_widen.kt:39:42
 			result += " "
 		}
 //line vararg_spread_widen.kt:39:42
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_spread_widen.kt:39:62
-		var _t4 string
+		var _t3 string
 //line vararg_spread_widen.kt:39:66
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_spread_widen.kt:39:78
-			_t4 = "null"
+			_t3 = "null"
 		} else {
 //line vararg_spread_widen.kt:39:90
-			_t4 = strconv.Itoa(*_t3)
+			_t3 = strconv.Itoa(*_t2)
 		}
 //line vararg_spread_widen.kt:39:42
-		result += _t4
+		result += _t3
 	}
 //line vararg_spread_widen.kt:39:97
 	return result
@@ -455,22 +450,20 @@ func ForwardNamed[T Named](xs ...T) string {
 //line vararg_spread_widen.kt:55:1
 func PassOn(xs ...any) string {
 	ys := xs
-	_t1 := ys
-//line vararg_spread_widen.kt:57:15
 	result := ""
 //line vararg_spread_widen.kt:57:15
-	_t2 := len(_t1)
+	_t1 := len(ys)
 //line vararg_spread_widen.kt:57:15
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:57:15
 		if i > 0 {
 //line vararg_spread_widen.kt:57:15
 			result += " "
 		}
 //line vararg_spread_widen.kt:57:15
-		_t3 := _t1[i]
+		_t2 := ys[i]
 //line vararg_spread_widen.kt:57:15
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line vararg_spread_widen.kt:57:5
 	return result
@@ -533,22 +526,20 @@ func main() {
 	fmt.Println(ForwardNamed[Named](NewLabel("c"), NewBook("d")))
 //line vararg_spread_widen.kt:100:5
 	fmt.Println(PassOn(rt.WidenList[any](arr)...))
-	_t1 := arr
-//line vararg_spread_widen.kt:101:17
 	result := ""
 //line vararg_spread_widen.kt:101:17
-	_t2 := len(_t1)
+	_t1 := len(arr)
 //line vararg_spread_widen.kt:101:17
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_spread_widen.kt:101:17
 		if i > 0 {
 //line vararg_spread_widen.kt:101:17
 			result += " "
 		}
 //line vararg_spread_widen.kt:101:17
-		_t3 := _t1[i]
+		_t2 := arr[i]
 //line vararg_spread_widen.kt:101:17
-		result += TakeAnyN(rt.AnyOrNil(_t3))
+		result += TakeAnyN(rt.AnyOrNil(_t2))
 	}
 //line vararg_spread_widen.kt:101:5
 	fmt.Println(result)

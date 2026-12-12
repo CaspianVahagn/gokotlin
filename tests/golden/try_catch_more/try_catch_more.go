@@ -418,15 +418,15 @@ func main() {
 //line try_catch_more.kt:124:13
 			defer func() {
 //line try_catch_more.kt:124:13
-				if _t3 := recover(); _t3 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line try_catch_more.kt:124:13
-					switch rt.ToThrowable(_t3).(type) {
+					switch rt.ToThrowable(_t2).(type) {
 					case *Boom:
 //line try_catch_more.kt:124:13
 						_t1 = -3
 					default:
 //line try_catch_more.kt:124:13
-						panic(_t3)
+						panic(_t2)
 					}
 				}
 //line try_catch_more.kt:124:13
@@ -440,7 +440,7 @@ func main() {
 	}
 //line try_catch_more.kt:124:5
 	fmt.Println(_t1)
-	var _t2 int
+	var _t3 int
 //line try_catch_more.kt:125:13
 	for {
 //line try_catch_more.kt:125:13
@@ -453,7 +453,7 @@ func main() {
 					switch rt.ToThrowable(_t4).(type) {
 					case *Boom:
 //line try_catch_more.kt:125:13
-						_t2 = -4
+						_t3 = -4
 					default:
 //line try_catch_more.kt:125:13
 						panic(_t4)
@@ -462,14 +462,14 @@ func main() {
 //line try_catch_more.kt:125:13
 			}()
 //line try_catch_more.kt:125:13
-			_t2 = Fail(4) + 1
+			_t3 = Fail(4) + 1
 //line try_catch_more.kt:125:13
 		}()
 //line try_catch_more.kt:125:13
 		break
 	}
 //line try_catch_more.kt:125:5
-	fmt.Println(_t2)
+	fmt.Println(_t3)
 	TwoLevels()
 	fmt.Println(Names(1))
 	fmt.Println(Names(2))

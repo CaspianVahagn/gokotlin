@@ -132,9 +132,6 @@ func main() {
 		if r.Second {
 //line cancellation.kt:61:25
 			late = rt.Ptr(r.First)
-		} else {
-//line cancellation.kt:61:25
-			late = nil
 		}
 //line cancellation.kt:65:26
 		r_1 := rt.WithTimeoutPair(ctx, 60000, func(ctx context.Context, _this1 *rt.Scope) string {
@@ -147,9 +144,6 @@ func main() {
 		if r_1.Second {
 //line cancellation.kt:65:26
 			early = rt.Ptr(r_1.First)
-		} else {
-//line cancellation.kt:65:26
-			early = nil
 		}
 //line cancellation.kt:66:5
 		fmt.Println("late=" + rt.Str(late) + " early=" + rt.Str(early))

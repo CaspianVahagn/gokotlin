@@ -115,22 +115,22 @@ func main() {
 //line concurrent_suspend_bridge.kt:55:5
 		defer func() {
 //line concurrent_suspend_bridge.kt:55:5
-			if _t7 := recover(); _t7 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line concurrent_suspend_bridge.kt:55:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line concurrent_suspend_bridge.kt:71:9
 					fmt.Println("group failed: " + rt.Str(e.Message()))
 				default:
 //line concurrent_suspend_bridge.kt:55:5
-					panic(_t7)
+					panic(_t2)
 				}
 			}
 //line concurrent_suspend_bridge.kt:55:5
 		}()
-		_t2 := rt.NonNil(context.Background(), "context.Background")
+		_t3 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_suspend_bridge.kt:56:9
-		g_1 := rt.NewGroup(_t2)
+		g_1 := rt.NewGroup(_t3)
 //line concurrent_suspend_bridge.kt:56:9
 		gctx := g_1.Context()
 		g_1.Go(func() {
@@ -138,9 +138,9 @@ func main() {
 //line concurrent_suspend_bridge.kt:58:17
 				defer func() {
 //line concurrent_suspend_bridge.kt:58:17
-					if _t8 := recover(); _t8 != nil {
+					if _t4 := recover(); _t4 != nil {
 //line concurrent_suspend_bridge.kt:58:17
-						switch e := rt.ToThrowable(_t8).(type) {
+						switch e := rt.ToThrowable(_t4).(type) {
 						case rt.Throwable:
 //line concurrent_suspend_bridge.kt:61:21
 							fmt.Println("sibling stopped early")
@@ -167,22 +167,22 @@ func main() {
 //line concurrent_suspend_bridge.kt:75:5
 		defer func() {
 //line concurrent_suspend_bridge.kt:75:5
-			if _t8 := recover(); _t8 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line concurrent_suspend_bridge.kt:75:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case *IdTooBig:
 //line concurrent_suspend_bridge.kt:80:9
 					fmt.Println("group threw: " + rt.Str(e.Message()))
 				default:
 //line concurrent_suspend_bridge.kt:75:5
-					panic(_t8)
+					panic(_t4)
 				}
 			}
 //line concurrent_suspend_bridge.kt:75:5
 		}()
-		_t3 := rt.NonNil(context.Background(), "context.Background")
+		_t5 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_suspend_bridge.kt:76:9
-		g_2 := rt.NewGroup(_t3)
+		g_2 := rt.NewGroup(_t5)
 //line concurrent_suspend_bridge.kt:76:9
 		gctx := g_2.Context()
 		g_2.Go(func() {
@@ -194,11 +194,11 @@ func main() {
 //line concurrent_suspend_bridge.kt:75:5
 	}()
 //line concurrent_suspend_bridge.kt:84:38
-	_t4 := rt.NonNil(context.Background(), "context.Background")
+	_t6 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_suspend_bridge.kt:84:38
-	_t5 := time.Millisecond * 50
+	_t7 := time.Millisecond * 50
 //line concurrent_suspend_bridge.kt:84:5
-	ctx, cancel := context.WithTimeout(_t4, _t5)
+	ctx, cancel := context.WithTimeout(_t6, _t7)
 	defer func() {
 //line concurrent_suspend_bridge.kt:85:13
 		cancel()
@@ -208,9 +208,9 @@ func main() {
 //line concurrent_suspend_bridge.kt:86:5
 		defer func() {
 //line concurrent_suspend_bridge.kt:86:5
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line concurrent_suspend_bridge.kt:86:5
-				switch rt.ToThrowable(_t9).(type) {
+				switch rt.ToThrowable(_t8).(type) {
 				case rt.Throwable:
 //line concurrent_suspend_bridge.kt:89:9
 					fmt.Println("deadline reached the suspend code")

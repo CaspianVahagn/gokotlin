@@ -39,28 +39,19 @@ func FindProjectDir(start string) *string {
 //line src/main/kotlin/Project.kt:22:1
 func FindProjectRoot(start string) *string {
 	_t1 := FindProjectDir(start)
-//line src/main/kotlin/Project.kt:23:5
-	var d string
 //line src/main/kotlin/Project.kt:23:13
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:23:38
 		return nil
-	} else {
-//line src/main/kotlin/Project.kt:23:13
-		d = *_t1
 	}
-//line src/main/kotlin/Project.kt:24:12
-	var _t2 *string
-//line src/main/kotlin/Project.kt:24:16
+//line src/main/kotlin/Project.kt:23:5
+	d := *_t1
 	if IsFile(filepath.Join(d, "go.mod")) {
 //line src/main/kotlin/Project.kt:24:43
-		_t2 = rt.Ptr(d)
-	} else {
-//line src/main/kotlin/Project.kt:24:50
-		_t2 = nil
+		return rt.Ptr(d)
 	}
-//line src/main/kotlin/Project.kt:24:5
-	return _t2
+//line src/main/kotlin/Project.kt:24:50
+	return nil
 }
 
 // The problem of [start] when its project directory has a `gokt.yaml` and no `go.mod` (P-178), else null.
@@ -68,28 +59,19 @@ func FindProjectRoot(start string) *string {
 //line src/main/kotlin/Project.kt:28:1
 func ProjectWithoutGoMod(start string) *string {
 	_t1 := FindProjectDir(start)
-//line src/main/kotlin/Project.kt:29:5
-	var d string
 //line src/main/kotlin/Project.kt:29:13
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:29:38
 		return nil
-	} else {
-//line src/main/kotlin/Project.kt:29:13
-		d = *_t1
 	}
-//line src/main/kotlin/Project.kt:30:12
-	var _t2 *string
-//line src/main/kotlin/Project.kt:30:16
+//line src/main/kotlin/Project.kt:29:5
+	d := *_t1
 	if IsFile(filepath.Join(d, "go.mod")) {
 //line src/main/kotlin/Project.kt:30:43
-		_t2 = nil
-	} else {
-//line src/main/kotlin/Project.kt:30:53
-		_t2 = rt.Ptr(NoGoModMessage(d))
+		return nil
 	}
-//line src/main/kotlin/Project.kt:30:5
-	return _t2
+//line src/main/kotlin/Project.kt:30:53
+	return rt.Ptr(NoGoModMessage(d))
 }
 
 // The message of a directory [dir] with a `gokt.yaml` and no `go.mod` (P-178): the text of the JVM CLI (`ProjectLayout.noGoMod`).
@@ -141,17 +123,12 @@ func definedValue(name string, build string, properties string) *string {
 	}
 //line src/main/kotlin/Project.kt:56:5
 	p := regexp.MustCompile("(?m)^\\s*" + quoted + "\\s*[=:]\\s*(\\S+)\\s*$").FindStringSubmatch(properties)
-	var _t1 *string
-//line src/main/kotlin/Project.kt:57:16
 	if len(p) >= 2 {
 //line src/main/kotlin/Project.kt:57:29
-		_t1 = rt.Ptr(p[1])
-	} else {
-//line src/main/kotlin/Project.kt:57:39
-		_t1 = nil
+		return rt.Ptr(p[1])
 	}
-//line src/main/kotlin/Project.kt:57:5
-	return _t1
+//line src/main/kotlin/Project.kt:57:39
+	return nil
 }
 
 // `"$v"` / `"${v}"` inside a version string: the variable is looked up with [definedValue].
@@ -159,33 +136,23 @@ func definedValue(name string, build string, properties string) *string {
 //line src/main/kotlin/Project.kt:61:9
 func interpolated(text string, build string, properties string) *string {
 	m := regexp.MustCompile("^\\$\\{?([A-Za-z_][A-Za-z0-9_]*)\\}?$").FindStringSubmatch(text)
-	var _t1 *string
-//line src/main/kotlin/Project.kt:63:16
 	if len(m) >= 2 {
 //line src/main/kotlin/Project.kt:63:29
-		_t1 = definedValue(m[1], build, properties)
-	} else {
-//line src/main/kotlin/Project.kt:63:72
-		_t1 = rt.Ptr(text)
+		return definedValue(m[1], build, properties)
 	}
-//line src/main/kotlin/Project.kt:63:5
-	return _t1
+//line src/main/kotlin/Project.kt:63:72
+	return rt.Ptr(text)
 }
 
 //line src/main/kotlin/Project.kt:66:9
 func readIfFile(path string) string {
-//line src/main/kotlin/Project.kt:66:48
-	var _t1 string
 //line src/main/kotlin/Project.kt:66:52
 	if IsFile(path) {
 //line src/main/kotlin/Project.kt:66:66
-		_t1 = ReadText(path)
-	} else {
-//line src/main/kotlin/Project.kt:66:86
-		_t1 = ""
+		return ReadText(path)
 	}
-//line src/main/kotlin/Project.kt:66:88
-	return _t1
+//line src/main/kotlin/Project.kt:66:86
+	return ""
 }
 
 // The version of the plugin in a version catalog (`gradle/libs.versions.toml`), or null.
@@ -208,17 +175,12 @@ func catalogVersion(root string) *string {
 //line src/main/kotlin/Project.kt:76:9
 		key := regexp.QuoteMeta(ref[1])
 		v := regexp.MustCompile("(?m)^\\s*" + key + "\\s*=\\s*\"([^\"]+)\"").FindStringSubmatch(toml)
-		var _t1 *string
-//line src/main/kotlin/Project.kt:78:20
 		if len(v) >= 2 {
 //line src/main/kotlin/Project.kt:78:33
-			_t1 = rt.Ptr(v[1])
-		} else {
-//line src/main/kotlin/Project.kt:78:43
-			_t1 = nil
+			return rt.Ptr(v[1])
 		}
-//line src/main/kotlin/Project.kt:78:9
-		return _t1
+//line src/main/kotlin/Project.kt:78:43
+		return nil
 	}
 	return nil
 }
@@ -234,17 +196,12 @@ func SettingsTextOf(dir string) *string {
 	}
 //line src/main/kotlin/Project.kt:87:5
 	groovy := filepath.Join(dir, "settings.gradle")
-	var _t1 *string
-//line src/main/kotlin/Project.kt:88:16
 	if IsFile(groovy) {
 //line src/main/kotlin/Project.kt:88:32
-		_t1 = rt.Ptr(ReadText(groovy))
-	} else {
-//line src/main/kotlin/Project.kt:88:54
-		_t1 = nil
+		return rt.Ptr(ReadText(groovy))
 	}
-//line src/main/kotlin/Project.kt:88:5
-	return _t1
+//line src/main/kotlin/Project.kt:88:54
+	return nil
 }
 
 // The quoted strings of [text] (`"a"`, `'b'`), in order.
@@ -277,17 +234,13 @@ func quotedStrings(text string) []string {
 //line src/main/kotlin/Project.kt:113:1
 func IncludedProjects(root string) []string {
 	_t1 := SettingsTextOf(root)
-//line src/main/kotlin/Project.kt:114:5
-	var text string
 //line src/main/kotlin/Project.kt:114:16
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:114:40
 		return []string{}
-	} else {
-//line src/main/kotlin/Project.kt:114:16
-		text = *_t1
 	}
-//line src/main/kotlin/Project.kt:115:5
+//line src/main/kotlin/Project.kt:114:5
+	text := *_t1
 	out := []string{}
 	for _, raw := range strutil.Lines(text) {
 		line := strutil.Trim(raw)
@@ -356,30 +309,25 @@ func FindWorkspaceRoot(start string) *string {
 	for {
 		settings := SettingsTextOf(d)
 		if settings != nil {
-//line src/main/kotlin/Project.kt:138:38
-			var _t1 *string
 //line src/main/kotlin/Project.kt:138:42
-			var _t2 bool
+			var _t1 bool
 //line src/main/kotlin/Project.kt:138:51
 			if strings.Contains(*settings, "// gokt:projects begin") {
 //line src/main/kotlin/Project.kt:138:51
-				_t2 = true
+				_t1 = true
 			} else {
 //line src/main/kotlin/Project.kt:138:101
-				_t3 := IncludedProjects(d)
+				_t2 := IncludedProjects(d)
 //line src/main/kotlin/Project.kt:138:101
-				_t2 = len(_t3) > 0
+				_t1 = len(_t2) > 0
 			}
 //line src/main/kotlin/Project.kt:138:42
-			if _t2 {
+			if _t1 {
 //line src/main/kotlin/Project.kt:138:115
-				_t1 = rt.Ptr(d)
-			} else {
-//line src/main/kotlin/Project.kt:138:122
-				_t1 = nil
+				return rt.Ptr(d)
 			}
-//line src/main/kotlin/Project.kt:138:31
-			return _t1
+//line src/main/kotlin/Project.kt:138:122
+			return nil
 		}
 //line src/main/kotlin/Project.kt:139:9
 		up := ParentOf(d)
@@ -399,17 +347,12 @@ func FindGradleDir(cwd string) *string {
 //line src/main/kotlin/Project.kt:146:43
 	_t1 := FindProjectRoot(cwd)
 //line src/main/kotlin/Project.kt:146:43
-	var _t2 *string
-//line src/main/kotlin/Project.kt:146:43
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:146:67
-		_t2 = FindWorkspaceRoot(cwd)
-	} else {
-//line src/main/kotlin/Project.kt:146:43
-		_t2 = _t1
+		return FindWorkspaceRoot(cwd)
 	}
-//line src/main/kotlin/Project.kt:146:89
-	return _t2
+//line src/main/kotlin/Project.kt:146:43
+	return _t1
 }
 
 // The Gradle path of the project at [projectRoot] (P-172): `:` for the root of its build (a workspace root too), `:app-a` for a project of a workspace.
@@ -426,34 +369,24 @@ func GradlePathOf(projectRoot string) string {
 //line src/main/kotlin/Project.kt:152:45
 	var _t2 *string
 //line src/main/kotlin/Project.kt:152:45
-	if _t1.IsFailure() {
-//line src/main/kotlin/Project.kt:152:45
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Project.kt:152:45
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line src/main/kotlin/Project.kt:152:58
-	var _t4 *string
+	var _t3 *string
 //line src/main/kotlin/Project.kt:152:58
-	if _t2 == nil {
+	if _t2 != nil {
 //line src/main/kotlin/Project.kt:152:58
-		_t4 = nil
-	} else {
-//line src/main/kotlin/Project.kt:152:58
-		_t4 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
+		_t3 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
 	}
-//line src/main/kotlin/Project.kt:152:5
-	var rel string
 //line src/main/kotlin/Project.kt:152:15
-	if _t4 == nil {
+	if _t3 == nil {
 //line src/main/kotlin/Project.kt:152:80
 		return ":"
-	} else {
-//line src/main/kotlin/Project.kt:152:15
-		rel = *_t4
 	}
-//line src/main/kotlin/Project.kt:153:5
+//line src/main/kotlin/Project.kt:152:5
+	rel := *_t3
 	return ":" + strings.ReplaceAll(rel, "/", ":")
 }
 
@@ -484,34 +417,24 @@ func GradleRootFor(projectRoot string) string {
 //line src/main/kotlin/Project.kt:172:49
 			var _t2 *string
 //line src/main/kotlin/Project.kt:172:49
-			if _t1.IsFailure() {
-//line src/main/kotlin/Project.kt:172:49
-				_t2 = nil
-			} else {
+			if !_t1.IsFailure() {
 //line src/main/kotlin/Project.kt:172:49
 				_t2 = rt.Ptr(_t1.Value())
 			}
 //line src/main/kotlin/Project.kt:172:62
-			var _t4 *string
+			var _t3 *string
 //line src/main/kotlin/Project.kt:172:62
-			if _t2 == nil {
+			if _t2 != nil {
 //line src/main/kotlin/Project.kt:172:62
-				_t4 = nil
-			} else {
-//line src/main/kotlin/Project.kt:172:62
-				_t4 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
+				_t3 = rt.Ptr(strings.ReplaceAll(*_t2, "\\", "/"))
 			}
-//line src/main/kotlin/Project.kt:172:13
-			var rel string
 //line src/main/kotlin/Project.kt:172:23
-			if _t4 == nil {
+			if _t3 == nil {
 //line src/main/kotlin/Project.kt:172:84
 				return projectRoot
-			} else {
-//line src/main/kotlin/Project.kt:172:23
-				rel = *_t4
 			}
-//line src/main/kotlin/Project.kt:173:13
+//line src/main/kotlin/Project.kt:172:13
+			rel := *_t3
 			var settings string
 //line src/main/kotlin/Project.kt:173:32
 			if IsFile(kts) {
@@ -521,18 +444,13 @@ func GradleRootFor(projectRoot string) string {
 //line src/main/kotlin/Project.kt:173:64
 				settings = ReadText(groovy)
 			}
-//line src/main/kotlin/Project.kt:174:20
-			var _t6 string
 //line src/main/kotlin/Project.kt:174:24
 			if strings.Contains(settings, "\""+rel+"\"") || strings.Contains(settings, "\":"+strings.ReplaceAll(rel, "/", ":")+"\"") || strings.Contains(settings, "'"+rel+"'") || strings.Contains(settings, "':"+strings.ReplaceAll(rel, "/", ":")+"'") {
 //line src/main/kotlin/Project.kt:174:192
-				_t6 = d
-			} else {
-//line src/main/kotlin/Project.kt:174:199
-				_t6 = projectRoot
+				return d
 			}
-//line src/main/kotlin/Project.kt:174:13
-			return _t6
+//line src/main/kotlin/Project.kt:174:199
+			return projectRoot
 		}
 		up := ParentOf(d)
 		if up == d {
@@ -556,17 +474,12 @@ func PinnedVersion(root string) *string {
 		return rt.Ptr(*own)
 	}
 	build := GradleRootFor(root)
-	var _t1 *string
-//line src/main/kotlin/Project.kt:192:16
 	if build == root {
 //line src/main/kotlin/Project.kt:192:31
-		_t1 = nil
-	} else {
-//line src/main/kotlin/Project.kt:192:41
-		_t1 = pinnedIn(build)
+		return nil
 	}
-//line src/main/kotlin/Project.kt:192:5
-	return _t1
+//line src/main/kotlin/Project.kt:192:41
+	return pinnedIn(build)
 }
 
 //line src/main/kotlin/Project.kt:195:9
@@ -604,37 +517,27 @@ func pinnedIn(root string) *string {
 //line src/main/kotlin/Project.kt:206:12
 	_t1 := catalogVersion(root)
 //line src/main/kotlin/Project.kt:206:34
-	var _t2 *string
-//line src/main/kotlin/Project.kt:206:34
 	if _t1 == nil {
 //line src/main/kotlin/Project.kt:206:34
-		_t2 = nil
-	} else {
-//line src/main/kotlin/Project.kt:206:34
-		_t3 := *_t1
-//line src/main/kotlin/Project.kt:206:40
-		_t2 = rt.Ptr(NormalizeVersion(_t3))
+		return nil
 	}
-//line src/main/kotlin/Project.kt:206:5
-	return _t2
+//line src/main/kotlin/Project.kt:206:34
+	_t2 := *_t1
+//line src/main/kotlin/Project.kt:206:40
+	return rt.Ptr(NormalizeVersion(_t2))
 }
 
 // `0.2.0` and `v0.2.0` are the same release; the tags and the Maven versions carry the `v`.
 //
 //line src/main/kotlin/Project.kt:210:1
 func NormalizeVersion(v string) string {
-//line src/main/kotlin/Project.kt:210:43
-	var _t1 string
 //line src/main/kotlin/Project.kt:210:47
 	if strings.HasPrefix(v, "v") {
 //line src/main/kotlin/Project.kt:210:66
-		_t1 = v
-	} else {
-//line src/main/kotlin/Project.kt:210:73
-		_t1 = "v" + v
+		return v
 	}
-//line src/main/kotlin/Project.kt:210:78
-	return _t1
+//line src/main/kotlin/Project.kt:210:73
+	return "v" + v
 }
 
 // The version the commands of this directory use: the one the project pins, else the version of this `gokt`.
@@ -653,28 +556,19 @@ func VersionFor(cwd string) string {
 //line src/main/kotlin/Project.kt:216:16
 		_t2 = _t1
 	}
-//line src/main/kotlin/Project.kt:216:5
-	var root string
 //line src/main/kotlin/Project.kt:216:16
 	if _t2 == nil {
 //line src/main/kotlin/Project.kt:216:65
 		return GOKT_VERSION
-	} else {
-//line src/main/kotlin/Project.kt:216:16
-		root = *_t2
 	}
+//line src/main/kotlin/Project.kt:216:5
+	root := *_t2
+	_t3 := PinnedVersion(root)
 //line src/main/kotlin/Project.kt:217:12
-	_t4 := PinnedVersion(root)
-//line src/main/kotlin/Project.kt:217:12
-	var _t5 string
-//line src/main/kotlin/Project.kt:217:12
-	if _t4 == nil {
+	if _t3 == nil {
 //line src/main/kotlin/Project.kt:217:35
-		_t5 = GOKT_VERSION
-	} else {
-//line src/main/kotlin/Project.kt:217:12
-		_t5 = *_t4
+		return GOKT_VERSION
 	}
-//line src/main/kotlin/Project.kt:217:5
-	return _t5
+//line src/main/kotlin/Project.kt:217:12
+	return *_t3
 }

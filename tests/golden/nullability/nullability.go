@@ -63,128 +63,85 @@ func TagOf(t *Top) string {
 //line nullability.kt:16:38
 	var _t2 *Mid
 //line nullability.kt:16:38
-	if _t1 == nil {
-//line nullability.kt:16:38
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line nullability.kt:16:38
 		_t2 = _t1.Mid
 	}
 //line nullability.kt:16:43
-	var _t4 *Leaf
+	var _t3 *Leaf
 //line nullability.kt:16:43
-	if _t2 == nil {
+	if _t2 != nil {
 //line nullability.kt:16:43
-		_t4 = nil
-	} else {
-//line nullability.kt:16:43
-		_t4 = _t2.Leaf
+		_t3 = _t2.Leaf
 	}
 //line nullability.kt:16:49
-	var _t6 *string
+	var _t4 *string
 //line nullability.kt:16:49
+	if _t3 != nil {
+//line nullability.kt:16:49
+		_t4 = _t3.Tag
+	}
+//line nullability.kt:16:30
 	if _t4 == nil {
-//line nullability.kt:16:49
-		_t6 = nil
-	} else {
-//line nullability.kt:16:49
-		_t6 = _t4.Tag
-	}
-//line nullability.kt:16:30
-	var _t8 string
-//line nullability.kt:16:30
-	if _t6 == nil {
 //line nullability.kt:16:56
-		_t8 = "none"
-	} else {
-//line nullability.kt:16:30
-		_t8 = *_t6
+		return "none"
 	}
-//line nullability.kt:16:62
-	return _t8
+//line nullability.kt:16:30
+	return *_t4
 }
 
 //line nullability.kt:18:1
 func SizeOf(t *Top) int {
-//line nullability.kt:18:28
-	_t1 := t
 //line nullability.kt:18:31
-	var _t2 *Mid
+	var _t1 *Mid
 //line nullability.kt:18:31
-	if _t1 == nil {
+	if t != nil {
 //line nullability.kt:18:31
-		_t2 = nil
-	} else {
-//line nullability.kt:18:31
-		_t2 = _t1.Mid
+		_t1 = t.Mid
 	}
 //line nullability.kt:18:36
-	var _t4 *Leaf
+	var _t2 *Leaf
 //line nullability.kt:18:36
-	if _t2 == nil {
+	if _t1 != nil {
 //line nullability.kt:18:36
-		_t4 = nil
-	} else {
-//line nullability.kt:18:36
-		_t4 = _t2.Leaf
+		_t2 = _t1.Leaf
 	}
 //line nullability.kt:18:42
-	var _t6 *int
+	var _t3 *int
 //line nullability.kt:18:42
-	if _t4 == nil {
+	if _t2 != nil {
 //line nullability.kt:18:42
-		_t6 = nil
-	} else {
-//line nullability.kt:18:42
-		_t6 = _t4.Size
+		_t3 = _t2.Size
 	}
 //line nullability.kt:18:28
-	var _t8 int
-//line nullability.kt:18:28
-	if _t6 == nil {
+	if _t3 == nil {
 //line nullability.kt:18:50
-		_t8 = -1
-	} else {
-//line nullability.kt:18:28
-		_t8 = *_t6
+		return -1
 	}
-//line nullability.kt:18:52
-	return _t8
+//line nullability.kt:18:28
+	return *_t3
 }
 
 //line nullability.kt:20:1
 func FirstWord(s *string) string {
-	_t1 := s
-//line nullability.kt:21:5
-	var w string
-//line nullability.kt:21:13
-	if _t1 == nil {
+	if s == nil {
 //line nullability.kt:21:18
 		return "empty"
-	} else {
-//line nullability.kt:21:13
-		w = *_t1
 	}
-//line nullability.kt:22:5
+//line nullability.kt:21:5
+	w := *s
 	return w
 }
 
 //line nullability.kt:25:1
 func MustHave(s *string) string {
 //line nullability.kt:25:36
-	_t1 := s
-//line nullability.kt:25:36
-	var _t2 string
-//line nullability.kt:25:36
-	if _t1 == nil {
+	if s == nil {
 //line nullability.kt:25:41
 		panic(rt.NewThrowable(rt.Ptr("missing"), nil))
-	} else {
-//line nullability.kt:25:36
-		_t2 = *_t1
 	}
-//line nullability.kt:25:67
-	return _t2
+//line nullability.kt:25:36
+	return *s
 }
 
 //line nullability.kt:27:1
@@ -235,90 +192,64 @@ func LevelValueOf(name string) Level {
 //line nullability.kt:34:1
 func Parse(s string) *Level {
 //line nullability.kt:34:32
-	var _t1 *Level
-//line nullability.kt:34:32
 	switch s {
 	case "l":
 //line nullability.kt:35:18
-		_t1 = rt.Ptr(LevelLow)
+		return rt.Ptr(LevelLow)
 	case "h":
 //line nullability.kt:36:18
-		_t1 = rt.Ptr(LevelHigh)
+		return rt.Ptr(LevelHigh)
 	default:
 //line nullability.kt:37:13
-		_t1 = nil
+		return nil
 	}
-//line nullability.kt:38:2
-	return _t1
 }
 
 //line nullability.kt:40:1
 func LenPlus(s *string) int {
-//line nullability.kt:40:32
-	_t1 := s
 //line nullability.kt:40:35
-	var _t2 *int
+	var _t1 *int
 //line nullability.kt:40:35
-	if _t1 == nil {
+	if s != nil {
 //line nullability.kt:40:35
-		_t2 = nil
-	} else {
-//line nullability.kt:40:35
-		_t3 := *_t1
+		_t2 := *s
 //line nullability.kt:40:41
-		_t2 = rt.Ptr(len(_t3) + 1)
+		_t1 = rt.Ptr(len(_t2) + 1)
 	}
 //line nullability.kt:40:32
-	var _t5 int
-//line nullability.kt:40:32
-	if _t2 == nil {
+	if _t1 == nil {
 //line nullability.kt:40:60
-		_t5 = 0
-	} else {
-//line nullability.kt:40:32
-		_t5 = *_t2
+		return 0
 	}
-//line nullability.kt:40:61
-	return _t5
+//line nullability.kt:40:32
+	return *_t1
 }
 
 //line nullability.kt:42:1
 func Report(l *Leaf) {
-	_t1 := l
-//line nullability.kt:43:5
 	var size *int
 //line nullability.kt:43:19
-	if _t1 == nil {
+	if l != nil {
 //line nullability.kt:43:19
-		size = nil
-	} else {
-//line nullability.kt:43:19
-		size = _t1.Size
+		size = l.Size
 	}
 //line nullability.kt:44:5
 	fmt.Println("size " + rt.Str(size))
-	_t2 := l
+	var _t1 *string
 //line nullability.kt:45:23
-	var _t3 *string
+	if l != nil {
 //line nullability.kt:45:23
-	if _t2 == nil {
-//line nullability.kt:45:23
-		_t3 = nil
-	} else {
-//line nullability.kt:45:23
-		_t3 = _t2.Tag
+		_t1 = l.Tag
 	}
 //line nullability.kt:45:5
-	fmt.Println("tag " + rt.Str(_t3))
+	fmt.Println("tag " + rt.Str(_t1))
 }
 
 //line nullability.kt:48:1
 func Greet(l *Leaf) {
-	_t1 := l
+	if l != nil {
 //line nullability.kt:49:8
-	if _t1 != nil {
-//line nullability.kt:49:8
-		_t1.Hello()
+		l.Hello()
 	}
 }
 
@@ -343,52 +274,42 @@ func Biggest(xs []int) *int {
 
 //line nullability.kt:62:1
 func Half(d *float64) *float64 {
-//line nullability.kt:62:33
-	var _t1 *float64
 //line nullability.kt:62:37
 	if d == nil {
 //line nullability.kt:62:48
-		_t1 = nil
-	} else {
-//line nullability.kt:62:58
-		_t1 = rt.Ptr(*d / 2)
+		return nil
 	}
-//line nullability.kt:62:63
-	return _t1
+//line nullability.kt:62:58
+	return rt.Ptr(*d / 2)
 }
 
 //line nullability.kt:64:1
 func Initial(s *string) *rune {
-//line nullability.kt:64:34
-	var _t1 *rune
 //line nullability.kt:64:38
 	if s == nil || len(*s) == 0 {
 //line nullability.kt:64:66
-		_t1 = nil
-	} else {
+		return nil
+	}
 //line nullability.kt:64:78
-		_t2 := *s
+	_t1 := *s
 //line nullability.kt:64:78
-		var _t3 rune
+	var _t2 rune
 //line nullability.kt:64:78
-	loop:
+loop:
 //line nullability.kt:64:78
-		for {
+	for {
 //line nullability.kt:64:78
-			for _, c := range _t2 {
+		for _, c := range _t1 {
 //line nullability.kt:64:78
-				_t3 = c
+			_t2 = c
 //line nullability.kt:64:78
-				break loop
-			}
-//line nullability.kt:64:78
-			panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
+			break loop
 		}
 //line nullability.kt:64:78
-		_t1 = rt.Ptr(_t3)
+		panic(rt.NewNoSuchElementException(rt.Ptr("Char sequence is empty."), nil))
 	}
-//line nullability.kt:64:85
-	return _t1
+//line nullability.kt:64:78
+	return rt.Ptr(_t2)
 }
 
 //line nullability.kt:66:1
@@ -413,19 +334,17 @@ func main() {
 	fmt.Println(PlusOne(nil))
 	var m *int = nil
 	fmt.Println(m == nil)
-	_t1 := m
+	var _t1 int
 //line nullability.kt:85:13
-	var _t2 int
-//line nullability.kt:85:13
-	if _t1 == nil {
+	if m == nil {
 //line nullability.kt:85:18
-		_t2 = 7
+		_t1 = 7
 	} else {
 //line nullability.kt:85:13
-		_t2 = *_t1
+		_t1 = *m
 	}
 //line nullability.kt:85:5
-	fmt.Println(_t2)
+	fmt.Println(_t1)
 	a := rt.Ptr(5)
 	b := a
 	a = rt.Ptr(6)
@@ -439,19 +358,19 @@ func main() {
 	Report(nil)
 	fmt.Println(rt.Str(Parse("h")))
 	fmt.Println(rt.Str(Parse("q")))
-	_t3 := Parse("q")
+	_t2 := Parse("q")
 //line nullability.kt:99:13
-	var _t4 Level
+	var _t3 Level
 //line nullability.kt:99:13
-	if _t3 == nil {
+	if _t2 == nil {
 //line nullability.kt:99:33
-		_t4 = LevelLow
+		_t3 = LevelLow
 	} else {
 //line nullability.kt:99:13
-		_t4 = *_t3
+		_t3 = *_t2
 	}
 //line nullability.kt:99:5
-	fmt.Println(_t4)
+	fmt.Println(_t3)
 	fmt.Println(rt.EqVal(Parse("l"), LevelLow))
 	fmt.Println(rt.EqVal(Parse("q"), LevelLow))
 	xs := []*int{rt.Ptr(1), nil, rt.Ptr(3)}
@@ -467,20 +386,17 @@ func main() {
 	}
 //line nullability.kt:104:5
 	fmt.Println(total)
-	_t5 := []int{1, 2, 3, 4}
+	_t4 := []int{1, 2, 3, 4}
 //line nullability.kt:105:32
 	total_1 := 0
 //line nullability.kt:105:32
-	for _, it := range _t5 {
+	for _, it := range _t4 {
 //line nullability.kt:105:32
 		var value *int
 //line nullability.kt:105:49
 		if it%2 == 0 {
 //line nullability.kt:105:62
 			value = rt.Ptr(it * 10)
-		} else {
-//line nullability.kt:105:75
-			value = nil
 		}
 //line nullability.kt:105:32
 		if value != nil {
@@ -505,120 +421,108 @@ func main() {
 //line nullability.kt:107:5
 	fmt.Println(total_2)
 	fmt.Println(rt.Str(strutil.AtoiOrNil("12")))
-	_t6 := strutil.AtoiOrNil("1x")
+	_t5 := strutil.AtoiOrNil("1x")
 //line nullability.kt:109:13
-	var _t7 int
+	var _t6 int
 //line nullability.kt:109:13
-	if _t6 == nil {
+	if _t5 == nil {
 //line nullability.kt:109:35
-		_t7 = -1
+		_t6 = -1
 	} else {
 //line nullability.kt:109:13
-		_t7 = *_t6
+		_t6 = *_t5
 	}
 //line nullability.kt:109:5
-	fmt.Println(_t7)
+	fmt.Println(_t6)
 	fmt.Println(rt.StrDouble(strutil.ParseFloatOrNil("2.5")))
 	fmt.Println(rt.StrDouble(strutil.ParseFloatOrNil("z")))
 	mm := map[string]int{"a": 1, "b": 0}
 	fmt.Println(rt.Str(rt.Lookup(mm, "a")))
 	fmt.Println(rt.Str(rt.Lookup(mm, "b")))
 	fmt.Println(rt.Str(rt.Lookup(mm, "c")))
-	_t8 := rt.Lookup(mm, "c")
+	_t7, ok := mm["c"]
 //line nullability.kt:116:13
-	var _t9 int
+	var _t8 int
 //line nullability.kt:116:13
-	if _t8 == nil {
+	if !ok {
 //line nullability.kt:116:24
-		_t9 = 42
+		_t8 = 42
 	} else {
 //line nullability.kt:116:13
-		_t9 = *_t8
+		_t8 = _t7
 	}
 //line nullability.kt:116:5
-	fmt.Println(_t9)
+	fmt.Println(_t8)
 	fmt.Println(rt.EqVal(rt.Lookup(mm, "a"), 1))
 	leaves := map[string]*Leaf{"p": NewLeaf(rt.Ptr("pp"), rt.Ptr(1))}
-	_t10 := leaves["p"]
+	_t9 := leaves["p"]
 //line nullability.kt:119:26
-	var _t11 *string
+	var _t10 *string
 //line nullability.kt:119:26
-	if _t10 == nil {
+	if _t9 != nil {
 //line nullability.kt:119:26
-		_t11 = nil
-	} else {
-//line nullability.kt:119:26
-		_t11 = _t10.Tag
+		_t10 = _t9.Tag
 	}
 //line nullability.kt:119:5
-	fmt.Println(rt.Str(_t11))
-	_t12 := leaves["q"]
+	fmt.Println(rt.Str(_t10))
+	_t11 := leaves["q"]
 //line nullability.kt:120:26
-	var _t13 *string
+	var _t12 *string
 //line nullability.kt:120:26
-	if _t12 == nil {
+	if _t11 != nil {
 //line nullability.kt:120:26
-		_t13 = nil
-	} else {
-//line nullability.kt:120:26
-		_t13 = _t12.Tag
+		_t12 = _t11.Tag
 	}
 //line nullability.kt:120:5
-	fmt.Println(rt.Str(_t13))
+	fmt.Println(rt.Str(_t12))
 	nums := []int{3, 1, 2}
-	var _t14 *int
+	var _t13 *int
 //line nullability.kt:122:18
 	for {
 //line nullability.kt:122:18
 		if len(nums) == 0 {
 //line nullability.kt:122:18
-			_t14 = nil
-//line nullability.kt:122:18
 			break
 		}
 //line nullability.kt:122:18
-		_t14 = rt.Ptr(nums[0])
+		_t13 = rt.Ptr(nums[0])
 //line nullability.kt:122:18
 		break
 	}
 //line nullability.kt:122:5
-	fmt.Println(rt.Str(_t14))
-	_t15 := []int{}
+	fmt.Println(rt.Str(_t13))
+	_t14 := []int{}
 //line nullability.kt:123:30
-	var _t16 *int
+	var _t15 *int
 //line nullability.kt:123:30
 	for {
 //line nullability.kt:123:30
-		if len(_t15) == 0 {
-//line nullability.kt:123:30
-			_t16 = nil
+		if len(_t14) == 0 {
 //line nullability.kt:123:30
 			break
 		}
 //line nullability.kt:123:30
-		_t16 = rt.Ptr(_t15[0])
+		_t15 = rt.Ptr(_t14[0])
 //line nullability.kt:123:30
 		break
 	}
 //line nullability.kt:123:5
-	fmt.Println(rt.Str(_t16))
-	var _t17 *int
+	fmt.Println(rt.Str(_t15))
+	var _t16 *int
 //line nullability.kt:124:18
 	for {
 //line nullability.kt:124:18
 		if len(nums) == 0 {
 //line nullability.kt:124:18
-			_t17 = nil
-//line nullability.kt:124:18
 			break
 		}
 //line nullability.kt:124:18
-		_t17 = rt.Ptr(nums[len(nums)-1])
+		_t16 = rt.Ptr(nums[len(nums)-1])
 //line nullability.kt:124:18
 		break
 	}
 //line nullability.kt:124:5
-	fmt.Println(rt.Str(_t17))
+	fmt.Println(rt.Str(_t16))
 	var first *int
 //line nullability.kt:125:18
 	for _, it := range nums {
@@ -658,39 +562,35 @@ func main() {
 	}
 //line nullability.kt:127:5
 	fmt.Println(rt.Str(first_2))
-	var _t18 *int
+	var _t17 *int
 //line nullability.kt:128:18
 loop:
 //line nullability.kt:128:18
 	for {
 //line nullability.kt:128:18
-		_t19 := len(nums)
+		_t18 := len(nums)
 //line nullability.kt:128:18
-		for i := 0; i < _t19; i++ {
+		for i := 0; i < _t18; i++ {
 //line nullability.kt:128:18
 			it := nums[len(nums)-1-i]
 //line nullability.kt:128:18
 			if it > 1 {
 //line nullability.kt:128:18
-				_t18 = rt.Ptr(it)
+				_t17 = rt.Ptr(it)
 //line nullability.kt:128:18
 				break loop
 			}
 		}
 //line nullability.kt:128:18
-		_t18 = nil
-//line nullability.kt:128:18
 		break
 	}
 //line nullability.kt:128:5
-	fmt.Println(rt.Str(_t18))
-	var _t20 *int
+	fmt.Println(rt.Str(_t17))
+	var _t19 *int
 //line nullability.kt:129:18
 	for {
 //line nullability.kt:129:18
 		if len(nums) == 0 {
-//line nullability.kt:129:18
-			_t20 = nil
 //line nullability.kt:129:18
 			break
 		}
@@ -705,19 +605,17 @@ loop:
 			}
 		}
 //line nullability.kt:129:18
-		_t20 = rt.Ptr(best)
+		_t19 = rt.Ptr(best)
 //line nullability.kt:129:18
 		break
 	}
 //line nullability.kt:129:5
-	fmt.Println(rt.Str(_t20))
-	var _t21 *int
+	fmt.Println(rt.Str(_t19))
+	var _t20 *int
 //line nullability.kt:130:18
 	for {
 //line nullability.kt:130:18
 		if len(nums) == 0 {
-//line nullability.kt:130:18
-			_t21 = nil
 //line nullability.kt:130:18
 			break
 		}
@@ -732,28 +630,26 @@ loop:
 			}
 		}
 //line nullability.kt:130:18
-		_t21 = rt.Ptr(best)
+		_t20 = rt.Ptr(best)
 //line nullability.kt:130:18
 		break
 	}
 //line nullability.kt:130:5
-	fmt.Println(rt.Str(_t21))
-	_t22 := []int{}
+	fmt.Println(rt.Str(_t20))
+	_t21 := []int{}
 //line nullability.kt:131:30
-	var _t23 *int
+	var _t22 *int
 //line nullability.kt:131:30
 	for {
 //line nullability.kt:131:30
-		if len(_t22) == 0 {
-//line nullability.kt:131:30
-			_t23 = nil
+		if len(_t21) == 0 {
 //line nullability.kt:131:30
 			break
 		}
 //line nullability.kt:131:30
-		best := _t22[0]
+		best := _t21[0]
 //line nullability.kt:131:30
-		for _, element := range _t22 {
+		for _, element := range _t21 {
 //line nullability.kt:131:30
 			if element > best {
 //line nullability.kt:131:30
@@ -761,36 +657,32 @@ loop:
 			}
 		}
 //line nullability.kt:131:30
-		_t23 = rt.Ptr(best)
+		_t22 = rt.Ptr(best)
 //line nullability.kt:131:30
 		break
 	}
 //line nullability.kt:131:5
-	fmt.Println(rt.Str(_t23))
-	var _t24 *int
+	fmt.Println(rt.Str(_t22))
+	var _t23 *int
 //line nullability.kt:132:18
 	for {
 //line nullability.kt:132:18
 		if len(nums) == 0 {
-//line nullability.kt:132:18
-			_t24 = nil
 //line nullability.kt:132:18
 			break
 		}
 //line nullability.kt:132:18
 		best := nums[0]
 //line nullability.kt:132:18
-		_t25 := best
+		bestKey := -best
 //line nullability.kt:132:18
-		bestKey := -_t25
+		_t24 := len(nums)
 //line nullability.kt:132:18
-		_t26 := len(nums)
+		for i := 1; i < _t24; i++ {
 //line nullability.kt:132:18
-		for i := 1; i < _t26; i++ {
+			_t25 := nums[i]
 //line nullability.kt:132:18
-			_t27 := nums[i]
-//line nullability.kt:132:18
-			key := -_t27
+			key := -_t25
 //line nullability.kt:132:18
 			if key < bestKey {
 //line nullability.kt:132:18
@@ -800,36 +692,32 @@ loop:
 			}
 		}
 //line nullability.kt:132:18
-		_t24 = rt.Ptr(best)
+		_t23 = rt.Ptr(best)
 //line nullability.kt:132:18
 		break
 	}
 //line nullability.kt:132:5
-	fmt.Println(rt.Str(_t24))
-	var _t28 *int
+	fmt.Println(rt.Str(_t23))
+	var _t26 *int
 //line nullability.kt:133:18
 	for {
 //line nullability.kt:133:18
 		if len(nums) == 0 {
-//line nullability.kt:133:18
-			_t28 = nil
 //line nullability.kt:133:18
 			break
 		}
 //line nullability.kt:133:18
 		best := nums[0]
 //line nullability.kt:133:18
-		_t29 := best
+		bestKey := -best
 //line nullability.kt:133:18
-		bestKey := -_t29
+		_t27 := len(nums)
 //line nullability.kt:133:18
-		_t30 := len(nums)
+		for i := 1; i < _t27; i++ {
 //line nullability.kt:133:18
-		for i := 1; i < _t30; i++ {
+			_t28 := nums[i]
 //line nullability.kt:133:18
-			_t31 := nums[i]
-//line nullability.kt:133:18
-			key := -_t31
+			key := -_t28
 //line nullability.kt:133:18
 			if key > bestKey {
 //line nullability.kt:133:18
@@ -839,74 +727,66 @@ loop:
 			}
 		}
 //line nullability.kt:133:18
-		_t28 = rt.Ptr(best)
+		_t26 = rt.Ptr(best)
 //line nullability.kt:133:18
 		break
 	}
 //line nullability.kt:133:5
-	fmt.Println(rt.Str(_t28))
-	var _t32 *int
+	fmt.Println(rt.Str(_t26))
+	var _t29 *int
 //line nullability.kt:134:18
 	for {
 //line nullability.kt:134:18
 		if len(nums) == 0 {
-//line nullability.kt:134:18
-			_t32 = nil
 //line nullability.kt:134:18
 			break
 		}
 //line nullability.kt:134:18
 		accumulator := nums[0]
 //line nullability.kt:134:18
-		_t33 := len(nums)
+		_t30 := len(nums)
 //line nullability.kt:134:18
-		for i := 1; i < _t33; i++ {
+		for i := 1; i < _t30; i++ {
 //line nullability.kt:134:18
-			_t34 := accumulator
+			_t31 := nums[i]
 //line nullability.kt:134:18
-			_t35 := nums[i]
-//line nullability.kt:134:18
-			accumulator = _t34 + _t35
+			accumulator = accumulator + _t31
 		}
 //line nullability.kt:134:18
-		_t32 = rt.Ptr(accumulator)
+		_t29 = rt.Ptr(accumulator)
 //line nullability.kt:134:18
 		break
 	}
 //line nullability.kt:134:5
-	fmt.Println(rt.Str(_t32))
-	_t36 := []int{}
+	fmt.Println(rt.Str(_t29))
+	_t32 := []int{}
 //line nullability.kt:135:30
-	var _t37 *int
+	var _t33 *int
 //line nullability.kt:135:30
 	for {
 //line nullability.kt:135:30
-		if len(_t36) == 0 {
-//line nullability.kt:135:30
-			_t37 = nil
+		if len(_t32) == 0 {
 //line nullability.kt:135:30
 			break
 		}
 //line nullability.kt:135:30
-		accumulator := _t36[0]
+		accumulator := _t32[0]
 //line nullability.kt:135:30
-		_t38 := len(_t36)
+		_t34 := len(_t32)
 //line nullability.kt:135:30
-		for i := 1; i < _t38; i++ {
+		for i := 1; i < _t34; i++ {
 //line nullability.kt:135:30
-			_t39 := accumulator
+			_t35 := _t32[i]
 //line nullability.kt:135:30
-			_t40 := _t36[i]
-//line nullability.kt:135:30
-			accumulator = _t39 + _t40
+			accumulator = accumulator + _t35
 		}
 //line nullability.kt:135:30
-		_t37 = rt.Ptr(accumulator)
+		_t33 = rt.Ptr(accumulator)
 //line nullability.kt:135:30
 		break
 	}
 //line nullability.kt:135:5
-	fmt.Println(rt.Str(_t37))
+	fmt.Println(rt.Str(_t33))
 	Greet(NewLeaf(rt.Ptr("g"), rt.Ptr(1)))
 	Greet(nil)
 	fmt.Println(Same(rt.Ptr(3), rt.Ptr(3)))

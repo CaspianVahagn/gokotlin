@@ -3,6 +3,7 @@ package gokotlin.backend
 import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
+import gokotlin.backend.codegen.GoTidy
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
@@ -357,7 +358,7 @@ class IrToGo(
                     else -> BuildConstraint.problem(expr)?.let { problem(a, "@GoBuild(\"$expr\"): $it"); null } ?: expr.trim()
                 }
             }.let { if (it.size > 1) { problem(file.annotations.first { a -> a.type.classFqName?.asString() == "gokotlin.GoBuild" }, "@GoBuild twice on one file (combine the expressions with &&)"); null } else it.singleOrNull() }
-            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, decls, SourcePos(file.fileEntry.name, 1, 1), test = isTest, buildConstraint = build)
+            return GoFile(packages?.of(file.packageFqName.asString())?.name ?: packageName, all, GoTidy.decls(decls), SourcePos(file.fileEntry.name, 1, 1), test = isTest, buildConstraint = build)
         }
 
         // ------------------------------------------------------------ positions and diagnostics
@@ -578,6 +579,8 @@ class IrToGo(
             val f = b.statements.singleOrNull() as? IrSimpleFunction ?: run { unsupported(b, "malformed property initializer"); return null }
             reads = readsOf(f.body ?: return null)
             localNames = localNamesOf(f, f.body!!)
+            madeNames.clear()
+            splitLookups = splitLookupsOf(f.body!!)
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
         }
 
@@ -601,6 +604,8 @@ class IrToGo(
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
+            madeNames.clear()
+            splitLookups = splitLookupsOf(body)
             if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
             val block = functionBody0(f, body)
             if (name == null) return null
@@ -799,6 +804,8 @@ class IrToGo(
         override fun <T> inFunction(f: IrFunction, body: IrBlockBody, block: () -> T): T {
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
+            madeNames.clear()
+            splitLookups = splitLookupsOf(body)
             return enter(f, block)
         }
 
@@ -820,8 +827,88 @@ class IrToGo(
         private fun freeName(base: String): String {
             var n = base
             var i = 0
-            while (n in localNames || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = base + "_" + ++i
+            while (n in localNames || n in madeNames || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = base + "_" + ++i
             return n
+        }
+
+        /** Names that [freeName] handed out for a whole function (the flags of [splitLookups]): no other made-up name of the function may take them. */
+        private val madeNames = HashSet<String>()
+
+        // ------------------------------------------------------------ map lookups as comma-ok (P-244)
+
+        /**
+         * P-244: a local `val v = m[k]` of a `Map<K, V>` whose `V?` is a box (`rt.Lookup`, which allocates the box) and whose every read is a null test (`v == null`,
+         * `v != null`) or the smart cast to `V` after one: the Go comma-ok `v, ok := m[k]`, the tests read `ok`, the smart casts read `v` itself (the zero value
+         * where Kotlin has null, never read there). The temporary of `m[k] ?: d`, `m[k]?.let { }` has this shape. Any other read (the `V?` itself passed on,
+         * stored, returned, compared with a value) keeps `rt.Lookup`. [value] / [flag] are `_` when nothing reads them.
+         */
+        private var splitLookups: Map<IrSymbol, SplitLookup> = emptyMap()
+
+        /** The call [e] when it is `m[k]` (`Map.get`) that the intrinsic makes `rt.Lookup(m, k)`: a Go map whose values are the `V` of the box that the call returns. */
+        private fun lookupCall(e: IrExpression?): IrCall? {
+            val c = e as? IrCall ?: return null
+            val callee = c.symbol.owner
+            if (callee.name.asString() != "get" || c.arguments.size != 2 || c.arguments.any { it == null }) return null
+            if ((callee.parent as? IrClass)?.kotlinFqName?.asString().let { it != "kotlin.collections.Map" && it != "kotlin.collections.MutableMap" }) return null
+            val m = c.arguments[0]!!.type
+            if (!isMapOrSet(m) || TypeMapper.isOpt(c.type) || !TypeMapper.isBoxed(c.type) || ownBox(c, callee, c.type)) return null
+            val box = TypeMapper.map(c.type) as? GoType.Pointer ?: return null
+            val map = TypeMapper.map(m) as? GoType.Map ?: return null
+            return c.takeIf { map.value == box.elem }
+        }
+
+        /** True when [c] is `x == null` / `x != null` (in either order) of the read [x]. */
+        private fun nullTestOf(c: IrCall): IrGetValue? {
+            val kind = Builtins.classify(c.symbol.owner, c.arguments.size) as? CalleeKind.Operator ?: return null
+            if (kind.unary || (kind.op != "==" && kind.op != "!=") || c.arguments.size != 2) return null
+            val (a, b) = c.arguments
+            return when {
+                a is IrGetValue && b is IrConst && b.value == null -> a
+                b is IrGetValue && a is IrConst && a.value == null -> b
+                else -> null
+            }
+        }
+
+        private fun splitLookupsOf(body: IrElement): Map<IrSymbol, SplitLookup> {
+            val candidates = LinkedHashMap<IrSymbol, IrVariable>()
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) {
+                    if (!declaration.isVar && !declaration.isLateinit && declaration.origin != IrDeclarationOrigin.FOR_LOOP_VARIABLE && declaration.origin != IrDeclarationOrigin.FOR_LOOP_ITERATOR &&
+                        TypeMapper.map(declaration.type) == declaration.initializer?.type?.let { TypeMapper.map(it) } && lookupCall(declaration.initializer) != null) candidates[declaration.symbol] = declaration
+                    super.visitVariable(declaration)
+                }
+            }, null)
+            if (candidates.isEmpty()) return emptyMap()
+            val values = HashSet<IrSymbol>()
+            val tests = HashSet<IrSymbol>()
+            val other = HashSet<IrSymbol>()
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitTypeOperator(expression: IrTypeOperatorCall) {
+                    val arg = expression.argument
+                    val v = (arg as? IrGetValue)?.symbol?.let { candidates[it] }
+                    if (v != null && expression.operator == IrTypeOperator.IMPLICIT_CAST && (TypeMapper.map(v.type) as? GoType.Pointer)?.elem == TypeMapper.map(expression.typeOperand) && TypeMapper.map(expression.typeOperand) != null) {
+                        values += v.symbol
+                        return
+                    }
+                    super.visitTypeOperator(expression)
+                }
+                override fun visitCall(expression: IrCall) {
+                    val read = nullTestOf(expression)
+                    if (read != null && read.symbol in candidates) { tests += read.symbol; return }
+                    super.visitCall(expression)
+                }
+                override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in candidates) other += expression.symbol }
+                override fun visitSetValue(expression: IrSetValue) { other += expression.symbol; super.visitSetValue(expression) }
+            }, null)
+            val out = HashMap<IrSymbol, SplitLookup>() // lookups only
+            for ((symbol, v) in candidates) {
+                if (symbol in other || (symbol !in values && symbol !in tests)) continue
+                val flag = if (symbol in tests) freeName("ok").also { madeNames += it } else null
+                out[symbol] = SplitLookup(if (symbol in values) names.local(v) else null, flag)
+            }
+            return out
         }
 
         // ------------------------------------------------------------ rt-free lookups (P-18, Q67)
@@ -843,6 +930,21 @@ class IrToGo(
             val m = expr(c.arguments[0]!!) ?: return null
             val k = expr(c.arguments[1]!!)?.let { k -> keyedCollection(c.arguments[0]!!.type)?.let { asKey(k, pos(c), it) } ?: k } ?: return null
             return Index(m, listOf(k), pos(c))
+        }
+
+        /** P-244: `m[k] != null` (true) / `m[k] == null` (false), also negated, of a lookup that would be `rt.Lookup` ([lookupCall]); null for anything else. */
+        private fun lookupNullTest(c: IrExpression): Pair<IrCall, Boolean>? {
+            negatedOperand(c)?.let { inner -> return lookupNullTest(inner)?.let { (get, present) -> get to !present } }
+            val call = c as? IrCall ?: return null
+            val kind = Builtins.classify(call.symbol.owner, call.arguments.size) as? CalleeKind.Operator ?: return null
+            if (kind.unary || (kind.op != "==" && kind.op != "!=") || call.arguments.size != 2) return null
+            val (a, b) = call.arguments
+            val tested = when {
+                b is IrConst && b.value == null -> a
+                a is IrConst && a.value == null -> b
+                else -> null
+            }
+            return lookupCall(tested)?.let { it to (kind.op == "!=") }
         }
 
         /** `!x` of Kotlin's Boolean: its operand, or null. */
@@ -869,11 +971,21 @@ class IrToGo(
             return testOnly(b.condition) && stmts.isNotEmpty() && stmts.all { emptyAppend(it) }
         }
 
+        /** The values that the function being generated assigns somewhere (a parameter a lowering reassigns, such as `tailrec`'s); filled by [readsOf]. */
+        private val assignedValues = HashSet<IrSymbol>()
+
+        /** The fields that the function being generated sets (a constructor, an `init` block); filled by [readsOf]. */
+        private val assignedFields = HashSet<IrSymbol>()
+
         private fun readsOf(body: IrElement): Set<IrSymbol> {
             val found = HashSet<IrSymbol>()
+            assignedValues.clear()
+            assignedFields.clear()
             body.acceptChildren(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
                 override fun visitGetValue(expression: IrGetValue) { found += expression.symbol }
+                override fun visitSetValue(expression: IrSetValue) { assignedValues += expression.symbol; super.visitSetValue(expression) }
+                override fun visitSetField(expression: IrSetField) { assignedFields += expression.symbol; super.visitSetField(expression) }
                 // the read of a local under a type test that the static types decide is folded away (S3-21): Go sees no use, so `_ = x` follows its declaration
                 override fun visitTypeOperator(expression: IrTypeOperatorCall) {
                     if (expression.argument is IrGetValue && (staticAnswer(expression) != null || byteArrayTestFolds(expression))) return
@@ -1254,6 +1366,14 @@ class IrToGo(
                 if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
                 return
             }
+            // P-244: `val v = m[k]` read only by null tests and smart casts: `v, ok := m[k]`
+            splitLookups[v.symbol]?.let { split ->
+                val index = presenceIndex(v.initializer as IrCall) ?: return
+                val p = pos(v)
+                val lhs = listOf(Ident(split.value?.let { name } ?: "_", p)) + listOfNotNull(split.flag?.let { Ident(it, p) })
+                out += Assign(lhs, ":=", listOf(index), p)
+                return
+            }
             // `val has = m.containsKey(k)`: `_, has := m[k]`; `val x = m.getOrDefault(k, d)` of a stable `d`: `x, ok := m[k]` and `if !ok { x = d }`, no `rt` (Q67)
             if (lookupVariable(v, name, out)) return
             val private = lists.isPrivate(v.symbol)
@@ -1618,6 +1738,15 @@ class IrToGo(
                     if (parts.size == 1) return guarded(parts, 0, b.result, pos(b)) { chain(i + 1) }
                     if (i == w.branches.lastIndex) return guarded(parts, 0, b.result, pos(b)) { null }
                 }
+                // P-244: `if (m[k] != null)` / `if (m[k] == null)` of a map of values: `if _, ok := m[k]; ok {` / `!ok`, no box
+                lookupNullTest(b.condition)?.let { (get, present) ->
+                    val index = presenceIndex(get) ?: return null
+                    val flag = Ident(freeName("ok"), pos(b))
+                    val init = Assign(listOf(Ident("_", pos(b)), flag), ":=", listOf(index), pos(b))
+                    val then = block(b.result)
+                    val els = chain(i + 1)
+                    return If(init = init, cond = if (present) flag else Unary("!", flag, pos(b)), then = then, els = els as? Block ?: els as? If, pos = pos(b))
+                }
                 // `if (k in m)` / `if (!m.containsKey(k))`: `if _, ok := m[k]; ok {`, no `rt` (Q67)
                 val negatedTest = negatedOperand(b.condition)
                 presenceCall(negatedTest ?: b.condition)?.let { test ->
@@ -1629,8 +1758,8 @@ class IrToGo(
                     return If(init = init, cond = if (negatedTest != null) Unary("!", flag, pos(b)) else flag, then = then, els = els as? Block ?: els as? If, pos = pos(b))
                 }
                 val cond = expr(b.condition)
-                val then = block(b.result)
-                val els = chain(i + 1)
+                val then = assuming(b.condition, true) { block(b.result) }
+                val els = assuming(b.condition, false) { chain(i + 1) }
                 // `if x == nil { } else { f() }` (the safe call of a Unit member): the branch without a statement is dropped, `if x != nil { f() }`
                 if (cond != null && then.stmts.isEmpty() && els is Block && els.stmts.isNotEmpty()) negated(cond)?.let { return If(cond = it, then = els, pos = pos(b)) }
                 // `if i > 0 { }` with nothing in it and no else (the separator of `joinToString("")` was an empty string): the test has no effect, nothing to emit
@@ -2007,6 +2136,8 @@ class IrToGo(
             }
             // `return null` of an inlined function: the null constant keeps its own type (`nil`, typed by where it goes)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg.type.classFqName?.asString() == "kotlin.Nothing") return expr(arg)
+            // P-244: the smart cast of a map lookup that is `v, ok := m[k]` reads `v`
+            if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) splitLookups[arg.symbol]?.value?.let { return Ident(local(arg, arg.symbol.owner) ?: return null, p) }
             // a smart cast inside the branch of an `if (a is T)`: the narrowed temporary (S3-08)
             if (e.operator == IrTypeOperator.IMPLICIT_CAST && arg is IrGetValue) {
                 narrowed[arg.symbol]?.takeIf { it.type == TypeMapper.map(e.typeOperand) }?.let { n -> n.used = true; return Ident(n.name, p) }
@@ -2356,6 +2487,11 @@ class IrToGo(
             val arg = c.arguments.singleOrNull() ?: run { unsupported(c, "!! without an operand"); return null }
             val x = expr(arg) ?: return null
             val rt = Ident(imports.use(Templates.RT))
+            // P-243: `x!!` of a `val` that a test around it proved non-null (`if (x != null) f(x!!)`, the stdlib's `filterNotNull`): the value, no check
+            if (knownNonNull(arg) && !TypeMapper.isOpt(arg.type)) {
+                if (TypeMapper.isBoxed(arg.type)) return Star(x, pos(c))
+                if (TypeMapper.isNilable(arg.type) || TypeMapper.isTypeParam(arg.type) || TypeMapper.isCollection(arg.type)) return x
+            }
             return when {
                 TypeMapper.isOpt(arg.type) -> Call(Selector(x, "Get", pos(c)), pos = pos(c))
                 TypeMapper.isBoxed(arg.type) -> Call(Selector(rt, "Deref"), listOf(x), pos = pos(c))
@@ -2574,16 +2710,80 @@ class IrToGo(
             val b0 = w.branches.firstOrNull()
             val p = pos(w)
             return when {
-                w.origin == IrStatementOrigin.ANDAND && b0 != null -> bin("&&", b0.condition, b0.result, p)
-                w.origin == IrStatementOrigin.OROR && b0 != null && w.branches.size == 2 -> bin("||", b0.condition, w.branches[1].result, p)
+                w.origin == IrStatementOrigin.ANDAND && b0 != null -> bin("&&", b0.condition, b0.result, p, rightWhen = true)
+                w.origin == IrStatementOrigin.OROR && b0 != null && w.branches.size == 2 -> bin("||", b0.condition, w.branches[1].result, p, rightWhen = false)
                 else -> { unsupported(w, "when/if as an expression (S1-02)"); null }
             }
         }
 
-        private fun bin(op: String, l: IrExpression, r: IrExpression, p: SourcePos?): GoExpr? {
+        /** [rightWhen]: the right operand is evaluated only when the left one is true (`&&`) or false (`||`); null for an operator that evaluates both. */
+        private fun bin(op: String, l: IrExpression, r: IrExpression, p: SourcePos?, rightWhen: Boolean? = null): GoExpr? {
             val gl = expr(l)
-            val gr = expr(r)
+            val gr = if (rightWhen == null) expr(r) else assuming(l, rightWhen) { expr(r) }
             return if (gl != null && gr != null) Binary(op, gl, gr, p) else null
+        }
+
+        // ------------------------------------------------------------ locals known to be non-null (P-243)
+
+        /**
+         * The `val`s and parameters (their symbols) and the final fields read through one of them ([FieldOf]) that a test around the code being generated
+         * proved non-null (how many tests did, for nesting); a lookup only.
+         */
+        private val knownNonNull = HashMap<Any, Int>()
+
+        /** The key of [e] in [knownNonNull]: a stable `val` or parameter, or a final field (that this function does not set) of one; null for anything else. */
+        private fun stableKey(e: IrExpression): Any? {
+            if (e is IrGetField) {
+                val receiver = e.receiver as? IrGetValue ?: return null
+                if (!e.symbol.owner.isFinal || e.symbol in assignedFields) return null
+                val r = receiver.symbol.owner
+                val stableReceiver = (r is IrValueParameter && read(receiver.symbol)) || (r is IrVariable && !r.isVar && !r.isLateinit)
+                return if (stableReceiver) FieldOf(receiver.symbol, e.symbol) else null
+            }
+            val read = e as? IrGetValue ?: return null
+            val owner = read.symbol.owner
+            // a `val` is set once before any read, though the lowering may set it in branches (`val v = if (c) a else null`); a parameter is never set in
+            // Kotlin, but a lowering may set it (tailrec), so only one that nothing assigns
+            val stable = (owner is IrValueParameter && read(read.symbol)) || (owner is IrVariable && !owner.isVar && !owner.isLateinit)
+            return if (stable) read.symbol else null
+        }
+
+        /** A parameter (or receiver) that the function does not assign. */
+        private fun read(p: IrSymbol): Boolean = p !in assignedValues
+
+        /** True when a test around proved [e] non-null (see [knownNonNull]). */
+        private fun knownNonNull(e: IrExpression): Boolean = stableKey(e)?.let { it in knownNonNull } == true
+
+        /** Runs [f] knowing what the condition [c] being [truth] says about null (`x != null` true, `x == null` false: `x` is non-null). */
+        private inline fun <T> assuming(c: IrExpression, truth: Boolean, f: () -> T): T {
+            val facts = ArrayList<Any>().also { nonNullFacts(c, truth, it) }
+            for (x in facts) knownNonNull[x] = (knownNonNull[x] ?: 0) + 1
+            try {
+                return f()
+            } finally {
+                for (x in facts) { val n = knownNonNull.getValue(x) - 1; if (n == 0) knownNonNull.remove(x) else knownNonNull[x] = n }
+            }
+        }
+
+        private fun nonNullFacts(c: IrExpression, truth: Boolean, out: MutableList<Any>) {
+            if (c is IrWhen && c.branches.isNotEmpty()) {
+                val b0 = c.branches[0]
+                if (c.origin == IrStatementOrigin.ANDAND && truth) { nonNullFacts(b0.condition, true, out); nonNullFacts(b0.result, true, out) }
+                if (c.origin == IrStatementOrigin.OROR && !truth && c.branches.size == 2) { nonNullFacts(b0.condition, false, out); nonNullFacts(c.branches[1].result, false, out) }
+                return
+            }
+            val call = c as? IrCall ?: return
+            negatedOperand(call)?.let { nonNullFacts(it, !truth, out); return }
+            val kind = Builtins.classify(call.symbol.owner, call.arguments.size) as? CalleeKind.Operator ?: return
+            if (kind.unary || (kind.op != "==" && kind.op != "!=") || call.arguments.size != 2) return
+            val (a, b) = call.arguments
+            val tested = when {
+                b is IrConst && b.value == null -> a
+                a is IrConst && a.value == null -> b
+                else -> null
+            } ?: return
+            val key = stableKey(tested) ?: return
+            if ((kind.op == "!=") == truth) out += key
         }
 
         private fun const(c: IrConst): GoExpr? {
@@ -4383,7 +4583,10 @@ class IrToGo(
             val operands = c.arguments.mapIndexed { i, a ->
                 val g = a?.let { expr(it) } ?: return null
                 // `hashCode` of a nullable value (the IR calls it on the `String?` of a data class's `if (x == null)` else branch, S3-02): the box is read, and rt.Deref panics on null as Kotlin does
-                val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a.type)) Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p) else g
+                val value = if (i == 0 && kind.name == "hashCode" && TypeMapper.isBoxed(a.type)) {
+                    // P-243: the `else` of that test, where the box is known to be there: `*n.Name`
+                    if (knownNonNull(a)) Star(g, p) else Call(Selector(Ident(imports.use(Templates.RT)), "Deref"), listOf(g), pos = p)
+                } else g
                 Operand(value, TypeMapper.fqName(a.type), a is IrConst, a is IrConst || a is IrGetValue)
             }
             return when (val r = Operators.member(kind.owner, kind.name, TypeMapper.fqName(c.type), operands, p, imports)) {
@@ -4421,6 +4624,8 @@ class IrToGo(
                 val nullIndex = args.indexOfFirst { (it as? IrConst)?.value == null && it is IrConst }
                 val other = args[1 - maxOf(nullIndex, 0)]
                 if (args.all { it is IrConst && it.value == null }) return Ident(if (kind.op == "==") "true" else "false", p) // null == null
+                // P-244: the null test of a map lookup that is `v, ok := m[k]`: `!ok` / `ok`
+                if (nullIndex >= 0 && other is IrGetValue) splitLookups[other.symbol]?.flag?.let { ok -> return if (kind.op == "==") Unary("!", Ident(ok, p), p) else Ident(ok, p) }
                 // `message == null` of an inlined parameter whose argument was a literal (`assertEquals(1, 2, "text")`): a value of a non-null type is never null, and it has no effect to drop
                 if (nullIndex >= 0 && (other is IrConst || other is IrGetValue) && !other.type.isMarkedNullable() && !TypeMapper.isNilable(other.type) && !TypeMapper.isCollection(other.type) && !TypeMapper.isTypeParam(other.type)) return Ident(if (kind.op == "==") "false" else "true", p)
                 // P-76: a Go function field compared with null is `x.F == nil`, no wrapper
@@ -4462,6 +4667,8 @@ class IrToGo(
                 val x = expr(args[0]) ?: return null
                 // `!(a == b)` reads better as `a != b`
                 if (kind.op == "!" && x is Binary && x.op == "==") return Binary("!=", x.l, x.r, p)
+                // `!!ok` (P-244: `v != null` of a comma-ok lookup) is `ok`
+                if (kind.op == "!" && x is Unary && x.op == "!") return x.x
                 // `!(i > 0)` reads better as `i <= 0`; not for floats, where NaN makes the two differ
                 if (kind.op == "!" && x is Binary && x.op in NEGATED_COMPARISON && isNonFloatComparison(args[0])) return Binary(NEGATED_COMPARISON.getValue(x.op), x.l, x.r, p)
                 return Unary(kind.op, x, p)
@@ -4669,3 +4876,9 @@ private data class EscapeKey(val kind: Int, val loop: IrElement?) {
  * carries the value of a `return`.
  */
 private class TryFrame(val base: Int, val keys: List<EscapeKey>, val flag: String?, val boolFlag: Boolean, val result: String?, val nothing: Boolean)
+
+/** P-244: the Go names of a map lookup that is `value, flag := m[k]` (see `FileGen.splitLookups`); null when nothing reads the one or the other. */
+private class SplitLookup(val value: String?, val flag: String?)
+
+/** P-243: the read of the final [field] of the object in [receiver], a key of `FileGen.knownNonNull`. */
+private data class FieldOf(val receiver: IrSymbol, val field: IrSymbol)

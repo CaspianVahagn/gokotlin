@@ -71,17 +71,12 @@ func main() {
 //line comparator_compare_by.kt:11:61
 		c := first.Compare(a, b)
 //line comparator_compare_by.kt:11:61
-		var _t1 int
-//line comparator_compare_by.kt:11:61
 		if c != 0 {
 //line comparator_compare_by.kt:11:61
-			_t1 = c
-		} else {
-//line comparator_compare_by.kt:11:61
-			_t1 = rt.CompareValues(a.Name, b.Name)
+			return c
 		}
 //line comparator_compare_by.kt:11:61
-		return _t1
+		return rt.CompareValues(a.Name, b.Name)
 	})
 //line comparator_compare_by.kt:11:22
 	both := append([]*Item{}, items...)
@@ -106,17 +101,12 @@ func main() {
 //line comparator_compare_by.kt:13:71
 		c := first_1.Compare(a, b)
 //line comparator_compare_by.kt:13:71
-		var _t1 int
-//line comparator_compare_by.kt:13:71
 		if c != 0 {
 //line comparator_compare_by.kt:13:71
-			_t1 = c
-		} else {
-//line comparator_compare_by.kt:13:71
-			_t1 = rt.CompareValues(b.Name, a.Name)
+			return c
 		}
 //line comparator_compare_by.kt:13:71
-		return _t1
+		return rt.CompareValues(b.Name, a.Name)
 	})
 //line comparator_compare_by.kt:13:22
 	desc := append([]*Item{}, items...)

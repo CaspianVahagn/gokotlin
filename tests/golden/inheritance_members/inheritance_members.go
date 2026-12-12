@@ -75,17 +75,12 @@ func (n *NodeBase) SetParent(v Node) {
 //line inheritance_members.kt:5:5
 func (n *NodeBase) Path() string {
 	p := n.parent_
-	var _t1 string
-//line inheritance_members.kt:7:20
 	if p == nil {
 //line inheritance_members.kt:7:31
-		_t1 = n.self.Label()
-	} else {
-//line inheritance_members.kt:7:42
-		_t1 = p.Path() + "/" + n.self.Label()
+		return n.self.Label()
 	}
-//line inheritance_members.kt:7:9
-	return _t1
+//line inheritance_members.kt:7:42
+	return p.Path() + "/" + n.self.Label()
 }
 
 //line inheritance_members.kt:9:5

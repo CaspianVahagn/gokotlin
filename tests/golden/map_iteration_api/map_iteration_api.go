@@ -25,20 +25,17 @@ func main() {
 //line map_iteration_api.kt:4:38
 		y := b.Key
 //line map_iteration_api.kt:4:38
-		var _t1 int
-//line map_iteration_api.kt:4:38
 		if x < y {
 //line map_iteration_api.kt:4:38
-			_t1 = -1
-		} else if x > y {
-//line map_iteration_api.kt:4:38
-			_t1 = 1
-		} else {
-//line map_iteration_api.kt:4:38
-			_t1 = 0
+			return -1
 		}
 //line map_iteration_api.kt:4:38
-		return _t1
+		if x > y {
+//line map_iteration_api.kt:4:38
+			return 1
+		}
+//line map_iteration_api.kt:4:38
+		return 0
 	})
 //line map_iteration_api.kt:4:38
 	_t2 := result
@@ -125,16 +122,16 @@ func main() {
 	counts := map[string]int{}
 	for _, w := range []string{"a", "b", "a"} {
 //line map_iteration_api.kt:25:51
-		_t10 := rt.Lookup(counts, w)
+		_t10, ok := counts[w]
 //line map_iteration_api.kt:25:51
 		var _t11 int
 //line map_iteration_api.kt:25:51
-		if _t10 == nil {
+		if !ok {
 //line map_iteration_api.kt:25:64
 			_t11 = 0
 		} else {
 //line map_iteration_api.kt:25:51
-			_t11 = *_t10
+			_t11 = _t10
 		}
 //line map_iteration_api.kt:25:38
 		counts[w] = _t11 + 1

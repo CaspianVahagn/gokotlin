@@ -42,18 +42,13 @@ func (l *Lines) Say(text string) {
 
 //line src/main/kotlin/tui/Lines.kt:23:13
 func (l *Lines) readLine() *string {
-//line src/main/kotlin/tui/Lines.kt:23:39
-	var _t1 *string
 //line src/main/kotlin/tui/Lines.kt:23:43
 	if l.scanner.Scan() {
 //line src/main/kotlin/tui/Lines.kt:23:74
-		_t1 = rt.Ptr(strutil.Trim(l.scanner.Text()))
-	} else {
-//line src/main/kotlin/tui/Lines.kt:23:86
-		_t1 = nil
+		return rt.Ptr(strutil.Trim(l.scanner.Text()))
 	}
-//line src/main/kotlin/tui/Lines.kt:23:90
-	return _t1
+//line src/main/kotlin/tui/Lines.kt:23:86
+	return nil
 }
 
 // A numbered list; the number or Enter (the default, 1-based in the prompt) answers. Returns the zero-based index.
@@ -71,17 +66,13 @@ func (l *Lines) Choose(title string, labels []string, default_ int) int {
 	for {
 		rt.Must(fmt.Fprint(l.out, "Choose 1-"+strconv.Itoa(len(labels))+" ["+strconv.Itoa(default_+1)+"]: "))
 		_t2 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:31:13
-		var answer string
 //line src/main/kotlin/tui/Lines.kt:31:26
 		if _t2 == nil {
 //line src/main/kotlin/tui/Lines.kt:31:40
 			return default_
-		} else {
-//line src/main/kotlin/tui/Lines.kt:31:26
-			answer = *_t2
 		}
-//line src/main/kotlin/tui/Lines.kt:32:17
+//line src/main/kotlin/tui/Lines.kt:31:13
+		answer := *_t2
 		if len(answer) == 0 {
 //line src/main/kotlin/tui/Lines.kt:32:35
 			return default_
@@ -129,17 +120,13 @@ func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int 
 	for {
 		rt.Must(fmt.Fprint(l.out, "Choose numbers 1-"+strconv.Itoa(len(labels))+" separated by commas ["+shown+"]: "))
 		_t4 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:46:13
-		var answer string
 //line src/main/kotlin/tui/Lines.kt:46:26
 		if _t4 == nil {
 //line src/main/kotlin/tui/Lines.kt:46:40
 			return defaults
-		} else {
-//line src/main/kotlin/tui/Lines.kt:46:26
-			answer = *_t4
 		}
-//line src/main/kotlin/tui/Lines.kt:47:17
+//line src/main/kotlin/tui/Lines.kt:46:13
+		answer := *_t4
 		if len(answer) == 0 {
 //line src/main/kotlin/tui/Lines.kt:47:35
 			return defaults
@@ -186,17 +173,13 @@ func (l *Lines) YesNo(title string, default_ bool) bool {
 //line src/main/kotlin/tui/Lines.kt:62:13
 		rt.Must(fmt.Fprint(_t1, title+" ["+_t2+"]: "))
 		_t3 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:63:13
-		var answer string
 //line src/main/kotlin/tui/Lines.kt:63:26
 		if _t3 == nil {
 //line src/main/kotlin/tui/Lines.kt:63:40
 			return default_
-		} else {
-//line src/main/kotlin/tui/Lines.kt:63:26
-			answer = *_t3
 		}
-//line src/main/kotlin/tui/Lines.kt:64:17
+//line src/main/kotlin/tui/Lines.kt:63:13
+		answer := *_t3
 		if len(answer) == 0 {
 //line src/main/kotlin/tui/Lines.kt:64:35
 			return default_
@@ -236,17 +219,13 @@ func (l *Lines) Line(title string, default_ string, check func(string) *string) 
 //line src/main/kotlin/tui/Lines.kt:75:13
 		rt.Must(fmt.Fprint(_t1, _t2))
 		_t3 := l.readLine()
-//line src/main/kotlin/tui/Lines.kt:76:13
-		var answer string
 //line src/main/kotlin/tui/Lines.kt:76:26
 		if _t3 == nil {
 //line src/main/kotlin/tui/Lines.kt:76:40
 			return default_
-		} else {
-//line src/main/kotlin/tui/Lines.kt:76:26
-			answer = *_t3
 		}
-//line src/main/kotlin/tui/Lines.kt:77:13
+//line src/main/kotlin/tui/Lines.kt:76:13
+		answer := *_t3
 		var text string
 //line src/main/kotlin/tui/Lines.kt:77:28
 		if len(answer) == 0 {
@@ -259,10 +238,7 @@ func (l *Lines) Line(title string, default_ string, check func(string) *string) 
 //line src/main/kotlin/tui/Lines.kt:78:13
 		var message *string
 //line src/main/kotlin/tui/Lines.kt:78:31
-		if check == nil {
-//line src/main/kotlin/tui/Lines.kt:78:46
-			message = nil
-		} else {
+		if check != nil {
 //line src/main/kotlin/tui/Lines.kt:78:56
 			message = check(text)
 		}

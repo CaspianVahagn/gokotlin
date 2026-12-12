@@ -655,21 +655,18 @@ func (b *Both) Hi() string {
 
 //line inheritance.kt:96:1
 func Kind(s Shape) string {
-//line inheritance.kt:96:30
-	var _t1 string
 //line inheritance.kt:96:34
-	if _t2, _t3 := s.(*Circle); _t3 {
+	if _t1, _t2 := s.(*Circle); _t2 {
 //line inheritance.kt:96:47
-		_t1 = "circle r=" + rt.FormatDouble(_t2.R)
-	} else if _, _t5 := s.(Square); _t5 {
-//line inheritance.kt:96:87
-		_t1 = "square"
-	} else {
-//line inheritance.kt:96:101
-		_t1 = "other"
+		return "circle r=" + rt.FormatDouble(_t1.R)
 	}
-//line inheritance.kt:96:108
-	return _t1
+//line inheritance.kt:96:74
+	if _, _t3 := s.(Square); _t3 {
+//line inheritance.kt:96:87
+		return "square"
+	}
+//line inheritance.kt:96:101
+	return "other"
 }
 
 //line inheritance.kt:98:1

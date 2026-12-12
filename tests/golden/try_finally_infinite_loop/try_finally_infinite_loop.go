@@ -400,17 +400,16 @@ func Sign(n int) string {
 			_t1 = "+"
 //line try_finally_infinite_loop.kt:145:22
 			return
-		} else if n < 0 {
+		}
+//line try_finally_infinite_loop.kt:146:13
+		if n < 0 {
 //line try_finally_infinite_loop.kt:146:22
 			_t1 = "-"
 //line try_finally_infinite_loop.kt:146:22
 			return
-		} else {
-//line try_finally_infinite_loop.kt:147:21
-			_t1 = "0"
-//line try_finally_infinite_loop.kt:147:21
-			return
 		}
+//line try_finally_infinite_loop.kt:147:21
+		_t1 = "0"
 //line try_finally_infinite_loop.kt:143:5
 	}()
 //line try_finally_infinite_loop.kt:145:22

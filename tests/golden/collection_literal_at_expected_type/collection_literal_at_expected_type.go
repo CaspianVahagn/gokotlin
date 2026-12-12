@@ -123,29 +123,32 @@ func (k PointKey) HashCode() int {
 
 //line collection_literal_at_expected_type.kt:13:1
 func Describe(v any) string {
-//line collection_literal_at_expected_type.kt:13:33
-	var _t1 string
 	if v == nil {
 //line collection_literal_at_expected_type.kt:14:13
-		_t1 = "null"
-	} else if rt.Is[float64](v) {
-//line collection_literal_at_expected_type.kt:15:18
-		_t1 = "double " + rt.FormatDouble(v.(float64))
-	} else if rt.Is[int](v) {
-//line collection_literal_at_expected_type.kt:16:15
-		_t1 = "int " + strconv.Itoa(v.(int))
-	} else if rt.Is[string](v) {
-//line collection_literal_at_expected_type.kt:17:18
-		_t1 = "string " + v.(string)
-	} else if rt.Is[Shape](v) {
-//line collection_literal_at_expected_type.kt:18:17
-		_t1 = "shape " + strconv.Itoa(v.(Shape).Area())
-	} else {
-//line collection_literal_at_expected_type.kt:19:13
-		_t1 = "other"
+		return "null"
 	}
-//line collection_literal_at_expected_type.kt:20:2
-	return _t1
+//line collection_literal_at_expected_type.kt:15:5
+	if rt.Is[float64](v) {
+//line collection_literal_at_expected_type.kt:15:18
+		return "double " + rt.FormatDouble(v.(float64))
+	}
+//line collection_literal_at_expected_type.kt:16:5
+	if rt.Is[int](v) {
+//line collection_literal_at_expected_type.kt:16:15
+		return "int " + strconv.Itoa(v.(int))
+	}
+//line collection_literal_at_expected_type.kt:17:5
+	if rt.Is[string](v) {
+//line collection_literal_at_expected_type.kt:17:18
+		return "string " + v.(string)
+	}
+//line collection_literal_at_expected_type.kt:18:5
+	if rt.Is[Shape](v) {
+//line collection_literal_at_expected_type.kt:18:17
+		return "shape " + strconv.Itoa(v.(Shape).Area())
+	}
+//line collection_literal_at_expected_type.kt:19:13
+	return "other"
 }
 
 //line collection_literal_at_expected_type.kt:22:1
@@ -183,29 +186,21 @@ func main() {
 //line collection_literal_at_expected_type.kt:41:28
 	var _t2 *int
 //line collection_literal_at_expected_type.kt:41:28
-	if _t1 == nil {
-//line collection_literal_at_expected_type.kt:41:28
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line collection_literal_at_expected_type.kt:41:28
 		_t2 = rt.Ptr(_t1.Area())
 	}
 //line collection_literal_at_expected_type.kt:41:5
 	fmt.Println(rt.Str(_t2))
 	maybe := map[string]*float64{"a": rt.Ptr(3.5)}
-	_t3 := maybe
+	var _t3 *float64
 //line collection_literal_at_expected_type.kt:43:20
-	var _t4 *float64
+	if maybe != nil {
 //line collection_literal_at_expected_type.kt:43:20
-	if _t3 == nil {
-//line collection_literal_at_expected_type.kt:43:20
-		_t4 = nil
-	} else {
-//line collection_literal_at_expected_type.kt:43:20
-		_t4 = _t3["a"]
+		_t3 = maybe["a"]
 	}
 //line collection_literal_at_expected_type.kt:43:5
-	fmt.Println(rt.StrDouble(_t4))
+	fmt.Println(rt.StrDouble(_t3))
 	mm := map[string]*float64{"p": rt.Ptr(4.5)}
 	fmt.Println(rt.StrDouble(mm["p"]))
 	ordered := map[string]*float64{"b": rt.Ptr(Step("b", 1.0)), "a": rt.Ptr(Step("a", 2.0)), "c": rt.Ptr(Step("c", 3.0))}

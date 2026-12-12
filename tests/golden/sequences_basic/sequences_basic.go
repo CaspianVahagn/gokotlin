@@ -138,18 +138,14 @@ func main() {
 			}
 //line sequences_basic.kt:19:13
 			_t1 := rt.Deref(current)
-//line sequences_basic.kt:19:36
-			var _t2 *int
 //line sequences_basic.kt:19:40
 			if _t1 > 7 {
 //line sequences_basic.kt:19:48
-				_t2 = rt.Ptr(_t1 - 3)
+				current = rt.Ptr(_t1 - 3)
 			} else {
 //line sequences_basic.kt:19:60
-				_t2 = nil
+				current = nil
 			}
-//line sequences_basic.kt:19:13
-			current = _t2
 		}
 	})))
 //line sequences_basic.kt:20:5
@@ -176,12 +172,9 @@ func main() {
 				counter = _t1 + 1
 //line sequences_basic.kt:21:49
 				next = rt.Ptr(_t1)
-			} else {
-//line sequences_basic.kt:21:64
-				next = nil
 			}
 //line sequences_basic.kt:21:13
-			if next == nil || !yield(rt.Deref(next)) {
+			if next == nil || !yield(*next) {
 //line sequences_basic.kt:21:13
 				return
 			}
@@ -230,12 +223,9 @@ func main() {
 			if it%3 == 0 {
 //line sequences_basic.kt:33:51
 				mapped = rt.Ptr(it * 100)
-			} else {
-//line sequences_basic.kt:33:65
-				mapped = nil
 			}
 //line sequences_basic.kt:33:21
-			if mapped != nil && !yield(rt.Deref(mapped)) {
+			if mapped != nil && !yield(*mapped) {
 //line sequences_basic.kt:33:21
 				return
 			}
@@ -248,7 +238,7 @@ func main() {
 //line sequences_basic.kt:34:42
 		for element := range _t1 {
 //line sequences_basic.kt:34:42
-			if element != nil && !yield(rt.Deref(element)) {
+			if element != nil && !yield(*element) {
 //line sequences_basic.kt:34:42
 				return
 			}

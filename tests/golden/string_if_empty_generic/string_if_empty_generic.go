@@ -15,10 +15,7 @@ func main() {
 	defer rt.Uncaught()
 	var e *string
 //line string_if_empty_generic.kt:3:25
-	if len("") == 0 {
-//line string_if_empty_generic.kt:3:35
-		e = nil
-	} else {
+	if len("") != 0 {
 //line string_if_empty_generic.kt:3:25
 		e = rt.Ptr("")
 	}
@@ -26,10 +23,7 @@ func main() {
 	fmt.Println(e == nil)
 	var a *string
 //line string_if_empty_generic.kt:5:26
-	if len("a") == 0 {
-//line string_if_empty_generic.kt:5:36
-		a = nil
-	} else {
+	if len("a") != 0 {
 //line string_if_empty_generic.kt:5:26
 		a = rt.Ptr("a")
 	}

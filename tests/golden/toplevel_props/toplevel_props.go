@@ -35,18 +35,13 @@ var Derived = Next()
 var Base = 5
 
 var Bucket = func() string {
-//line toplevel_props.kt:15:22
-	var _t1 string
 //line toplevel_props.kt:15:26
 	if Base > 3 {
 //line toplevel_props.kt:15:36
-		_t1 = "big"
-	} else {
-//line toplevel_props.kt:15:47
-		_t1 = "small"
+		return "big"
 	}
-//line toplevel_props.kt:15:22
-	return _t1
+//line toplevel_props.kt:15:47
+	return "small"
 //line toplevel_props.kt:15:22
 }()
 

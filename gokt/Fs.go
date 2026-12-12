@@ -48,35 +48,24 @@ func IsDirectory(path string) bool {
 //line src/main/kotlin/Fs.kt:26:59
 	var _t2 fs.FileInfo
 //line src/main/kotlin/Fs.kt:26:59
-	if _t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:26:59
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Fs.kt:26:59
 		_t2 = _t1.Value()
 	}
 //line src/main/kotlin/Fs.kt:26:72
-	var _t4 *bool
+	var _t3 *bool
 //line src/main/kotlin/Fs.kt:26:72
-	if _t2 == nil {
+	if _t2 != nil {
 //line src/main/kotlin/Fs.kt:26:72
-		_t4 = nil
-	} else {
-//line src/main/kotlin/Fs.kt:26:72
-		_t4 = rt.Ptr(_t2.IsDir())
+		_t3 = rt.Ptr(_t2.IsDir())
 	}
 //line src/main/kotlin/Fs.kt:26:42
-	var _t6 bool
-//line src/main/kotlin/Fs.kt:26:42
-	if _t4 == nil {
+	if _t3 == nil {
 //line src/main/kotlin/Fs.kt:26:83
-		_t6 = false
-	} else {
-//line src/main/kotlin/Fs.kt:26:42
-		_t6 = *_t4
+		return false
 	}
-//line src/main/kotlin/Fs.kt:26:88
-	return _t6
+//line src/main/kotlin/Fs.kt:26:42
+	return *_t3
 }
 
 //line src/main/kotlin/Fs.kt:28:1
@@ -85,24 +74,17 @@ func IsFile(path string) bool {
 //line src/main/kotlin/Fs.kt:29:33
 	var _t2 fs.FileInfo
 //line src/main/kotlin/Fs.kt:29:33
-	if _t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:29:33
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Fs.kt:29:33
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:29:5
-	var info fs.FileInfo
 //line src/main/kotlin/Fs.kt:29:16
 	if _t2 == nil {
 //line src/main/kotlin/Fs.kt:29:48
 		return false
-	} else {
-//line src/main/kotlin/Fs.kt:29:16
-		info = _t2
 	}
-//line src/main/kotlin/Fs.kt:30:5
+//line src/main/kotlin/Fs.kt:29:5
+	info := _t2
 	return !info.IsDir()
 }
 
@@ -114,24 +96,17 @@ func ListNames(dir string) []string {
 //line src/main/kotlin/Fs.kt:35:44
 	var _t2 []fs.DirEntry
 //line src/main/kotlin/Fs.kt:35:44
-	if _t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:35:44
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Fs.kt:35:44
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Fs.kt:35:5
-	var entries []fs.DirEntry
 //line src/main/kotlin/Fs.kt:35:19
 	if _t2 == nil {
 //line src/main/kotlin/Fs.kt:35:59
 		return []string{}
-	} else {
-//line src/main/kotlin/Fs.kt:35:19
-		entries = _t2
 	}
-//line src/main/kotlin/Fs.kt:36:20
+//line src/main/kotlin/Fs.kt:35:5
+	entries := _t2
 	result := make([]string, 0, len(entries))
 //line src/main/kotlin/Fs.kt:36:20
 	for _, it := range entries {
@@ -173,25 +148,17 @@ func HomeDir() string {
 //line src/main/kotlin/Fs.kt:52:51
 	var _t2 *string
 //line src/main/kotlin/Fs.kt:52:51
-	if _t1.IsFailure() {
-//line src/main/kotlin/Fs.kt:52:51
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Fs.kt:52:51
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line src/main/kotlin/Fs.kt:52:25
-	var _t4 string
-//line src/main/kotlin/Fs.kt:52:25
 	if _t2 == nil {
 //line src/main/kotlin/Fs.kt:52:66
-		_t4 = "."
-	} else {
-//line src/main/kotlin/Fs.kt:52:25
-		_t4 = *_t2
+		return "."
 	}
-//line src/main/kotlin/Fs.kt:52:69
-	return _t4
+//line src/main/kotlin/Fs.kt:52:25
+	return *_t2
 }
 
 //line src/main/kotlin/Fs.kt:54:1

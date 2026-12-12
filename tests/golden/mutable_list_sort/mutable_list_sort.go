@@ -81,20 +81,17 @@ func main() {
 	fmt.Println(rt.ToString(names))
 	slices.SortStableFunc(names, func(a string, b string) int {
 //line mutable_list_sort.kt:8:11
-		var _t1 int
-//line mutable_list_sort.kt:8:11
 		if a < b {
 //line mutable_list_sort.kt:8:11
-			_t1 = 1
-		} else if a > b {
-//line mutable_list_sort.kt:8:11
-			_t1 = -1
-		} else {
-//line mutable_list_sort.kt:8:11
-			_t1 = 0
+			return 1
 		}
 //line mutable_list_sort.kt:8:11
-		return _t1
+		if a > b {
+//line mutable_list_sort.kt:8:11
+			return -1
+		}
+//line mutable_list_sort.kt:8:11
+		return 0
 	})
 //line mutable_list_sort.kt:9:5
 	fmt.Println(rt.ToString(names))
@@ -102,20 +99,17 @@ func main() {
 	nums := []int{3, 1, 2, 3}
 	slices.SortStableFunc(nums, func(a int, b int) int {
 //line mutable_list_sort.kt:12:10
-		var _t1 int
-//line mutable_list_sort.kt:12:10
 		if a < b {
 //line mutable_list_sort.kt:12:10
-			_t1 = 1
-		} else if a > b {
-//line mutable_list_sort.kt:12:10
-			_t1 = -1
-		} else {
-//line mutable_list_sort.kt:12:10
-			_t1 = 0
+			return 1
 		}
 //line mutable_list_sort.kt:12:10
-		return _t1
+		if a > b {
+//line mutable_list_sort.kt:12:10
+			return -1
+		}
+//line mutable_list_sort.kt:12:10
+		return 0
 	})
 //line mutable_list_sort.kt:13:5
 	fmt.Println(rt.ToString(nums))
@@ -129,20 +123,17 @@ func main() {
 //line mutable_list_sort.kt:18:11
 		y := b.Rank
 //line mutable_list_sort.kt:18:11
-		var _t1 int
-//line mutable_list_sort.kt:18:11
 		if x < y {
 //line mutable_list_sort.kt:18:11
-			_t1 = -1
-		} else if x > y {
-//line mutable_list_sort.kt:18:11
-			_t1 = 1
-		} else {
-//line mutable_list_sort.kt:18:11
-			_t1 = 0
+			return -1
 		}
 //line mutable_list_sort.kt:18:11
-		return _t1
+		if x > y {
+//line mutable_list_sort.kt:18:11
+			return 1
+		}
+//line mutable_list_sort.kt:18:11
+		return 0
 	})
 //line mutable_list_sort.kt:19:5
 	fmt.Println(rt.ToString(items))
@@ -152,20 +143,17 @@ func main() {
 //line mutable_list_sort.kt:20:11
 		y := b.Rank
 //line mutable_list_sort.kt:20:11
-		var _t1 int
-//line mutable_list_sort.kt:20:11
 		if x > y {
 //line mutable_list_sort.kt:20:11
-			_t1 = -1
-		} else if x < y {
-//line mutable_list_sort.kt:20:11
-			_t1 = 1
-		} else {
-//line mutable_list_sort.kt:20:11
-			_t1 = 0
+			return -1
 		}
 //line mutable_list_sort.kt:20:11
-		return _t1
+		if x < y {
+//line mutable_list_sort.kt:20:11
+			return 1
+		}
+//line mutable_list_sort.kt:20:11
+		return 0
 	})
 //line mutable_list_sort.kt:21:5
 	fmt.Println(rt.ToString(items))
@@ -175,20 +163,17 @@ func main() {
 //line mutable_list_sort.kt:22:11
 		y := b.Name
 //line mutable_list_sort.kt:22:11
-		var _t1 int
-//line mutable_list_sort.kt:22:11
 		if x < y {
 //line mutable_list_sort.kt:22:11
-			_t1 = -1
-		} else if x > y {
-//line mutable_list_sort.kt:22:11
-			_t1 = 1
-		} else {
-//line mutable_list_sort.kt:22:11
-			_t1 = 0
+			return -1
 		}
 //line mutable_list_sort.kt:22:11
-		return _t1
+		if x > y {
+//line mutable_list_sort.kt:22:11
+			return 1
+		}
+//line mutable_list_sort.kt:22:11
+		return 0
 	})
 //line mutable_list_sort.kt:23:19
 	result := make([]string, 0, len(items))

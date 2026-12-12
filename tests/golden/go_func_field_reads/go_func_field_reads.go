@@ -20,17 +20,12 @@ func main() {
 //line go_func_field_reads.kt:10:12
 		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
 			fmt.Println("policy for " + rt.NonNil(req.URL, "http.Request.URL").Path + " after " + strconv.Itoa(len(via)))
-			var _t1 rt.GoError
-//line go_func_field_reads.kt:12:13
 			if len(via) >= 1 {
 //line go_func_field_reads.kt:12:28
-				_t1 = rt.WrapError(http.ErrUseLastResponse)
-			} else {
-//line go_func_field_reads.kt:12:52
-				_t1 = nil
+				return rt.WrapError(http.ErrUseLastResponse)
 			}
-//line go_func_field_reads.kt:12:56
-			return _t1
+//line go_func_field_reads.kt:12:52
+			return nil
 //line go_func_field_reads.kt:10:28
 		}(p0, p1))
 	}

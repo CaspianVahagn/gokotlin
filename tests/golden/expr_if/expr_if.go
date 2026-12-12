@@ -61,18 +61,13 @@ func Early(c bool) int {
 
 //line expr_if.kt:16:1
 func Pick(c bool, a int, b int) int {
-//line expr_if.kt:16:45
-	var _t1 int
 //line expr_if.kt:16:49
 	if c {
 //line expr_if.kt:16:52
-		_t1 = a
-	} else {
-//line expr_if.kt:16:59
-		_t1 = b
+		return a
 	}
-//line expr_if.kt:16:60
-	return _t1
+//line expr_if.kt:16:59
+	return b
 }
 
 //line expr_if.kt:18:1

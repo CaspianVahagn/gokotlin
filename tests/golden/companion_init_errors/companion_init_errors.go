@@ -233,27 +233,24 @@ func main() {
 //line companion_init_errors.kt:63:5
 		defer func() {
 //line companion_init_errors.kt:63:5
-			if _t8 := recover(); _t8 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line companion_init_errors.kt:63:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.ExceptionInInitializerError:
 //line companion_init_errors.kt:66:31
-					_t1 := e.Cause()
+					_t2 := e.Cause()
 //line companion_init_errors.kt:66:38
-					var _t2 *string
+					var _t3 *string
 //line companion_init_errors.kt:66:38
-					if _t1 == nil {
+					if _t2 != nil {
 //line companion_init_errors.kt:66:38
-						_t2 = nil
-					} else {
-//line companion_init_errors.kt:66:38
-						_t2 = _t1.Message()
+						_t3 = _t2.Message()
 					}
 //line companion_init_errors.kt:66:9
-					fmt.Println("first: " + rt.Str(_t2) + " " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e.Cause())) + " " + rt.Str(e.Message()))
+					fmt.Println("first: " + rt.Str(_t3) + " " + strconv.FormatBool(rt.Is[rt.IllegalStateException](e.Cause())) + " " + rt.Str(e.Message()))
 				default:
 //line companion_init_errors.kt:63:5
-					panic(_t8)
+					panic(_t1)
 				}
 			}
 //line companion_init_errors.kt:63:5
@@ -266,15 +263,15 @@ func main() {
 //line companion_init_errors.kt:68:5
 		defer func() {
 //line companion_init_errors.kt:68:5
-			if _t9 := recover(); _t9 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line companion_init_errors.kt:68:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.NoClassDefFoundError:
 //line companion_init_errors.kt:71:9
 					fmt.Println("second: " + rt.Str(e.Message()))
 				default:
 //line companion_init_errors.kt:68:5
-					panic(_t9)
+					panic(_t4)
 				}
 			}
 //line companion_init_errors.kt:68:5
@@ -287,15 +284,15 @@ func main() {
 //line companion_init_errors.kt:73:5
 		defer func() {
 //line companion_init_errors.kt:73:5
-			if _t10 := recover(); _t10 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line companion_init_errors.kt:73:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.Error:
 //line companion_init_errors.kt:77:9
 					fmt.Println("third: " + strconv.FormatBool(rt.Is[rt.NoClassDefFoundError](e)) + " " + strconv.FormatBool(rt.Is[rt.LinkageError](e)))
 				default:
 //line companion_init_errors.kt:73:5
-					panic(_t10)
+					panic(_t5)
 				}
 			}
 //line companion_init_errors.kt:73:5
@@ -309,26 +306,23 @@ func main() {
 //line companion_init_errors.kt:80:5
 		defer func() {
 //line companion_init_errors.kt:80:5
-			if _t11 := recover(); _t11 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line companion_init_errors.kt:80:5
-				switch e := rt.ToThrowable(_t11).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.Throwable:
 //line companion_init_errors.kt:83:17
-					_t3 := "guarded: " + strconv.FormatBool(rt.Is[rt.ExceptionInInitializerError](e)) + " "
+					_t7 := "guarded: " + strconv.FormatBool(rt.Is[rt.ExceptionInInitializerError](e)) + " "
 //line companion_init_errors.kt:83:87
-					_t4 := e.Cause()
+					_t8 := e.Cause()
 //line companion_init_errors.kt:83:94
-					var _t5 *string
+					var _t9 *string
 //line companion_init_errors.kt:83:94
-					if _t4 == nil {
+					if _t8 != nil {
 //line companion_init_errors.kt:83:94
-						_t5 = nil
-					} else {
-//line companion_init_errors.kt:83:94
-						_t5 = _t4.Message()
+						_t9 = _t8.Message()
 					}
 //line companion_init_errors.kt:83:9
-					fmt.Println(_t3 + rt.Str(_t5))
+					fmt.Println(_t7 + rt.Str(_t9))
 				}
 			}
 //line companion_init_errors.kt:80:5
@@ -341,9 +335,9 @@ func main() {
 //line companion_init_errors.kt:85:5
 		defer func() {
 //line companion_init_errors.kt:85:5
-			if _t12 := recover(); _t12 != nil {
+			if _t10 := recover(); _t10 != nil {
 //line companion_init_errors.kt:85:5
-				switch e := rt.ToThrowable(_t12).(type) {
+				switch e := rt.ToThrowable(_t10).(type) {
 				case rt.Throwable:
 //line companion_init_errors.kt:88:9
 					fmt.Println("again: " + rt.Str(e.Message()))
@@ -359,27 +353,24 @@ func main() {
 //line companion_init_errors.kt:91:5
 		defer func() {
 //line companion_init_errors.kt:91:5
-			if _t13 := recover(); _t13 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line companion_init_errors.kt:91:5
-				switch e := rt.ToThrowable(_t13).(type) {
+				switch e := rt.ToThrowable(_t11).(type) {
 				case rt.ExceptionInInitializerError:
 //line companion_init_errors.kt:94:32
-					_t6 := e.Cause()
+					_t12 := e.Cause()
 //line companion_init_errors.kt:94:39
-					var _t7 *string
+					var _t13 *string
 //line companion_init_errors.kt:94:39
-					if _t6 == nil {
+					if _t12 != nil {
 //line companion_init_errors.kt:94:39
-						_t7 = nil
-					} else {
-//line companion_init_errors.kt:94:39
-						_t7 = _t6.Message()
+						_t13 = _t12.Message()
 					}
 //line companion_init_errors.kt:94:9
-					fmt.Println("object: " + rt.Str(_t7))
+					fmt.Println("object: " + rt.Str(_t13))
 				default:
 //line companion_init_errors.kt:91:5
-					panic(_t13)
+					panic(_t11)
 				}
 			}
 //line companion_init_errors.kt:91:5

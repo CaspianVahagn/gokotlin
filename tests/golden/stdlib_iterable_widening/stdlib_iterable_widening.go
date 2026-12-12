@@ -205,14 +205,9 @@ func main() {
 //line stdlib_iterable_widening.kt:49:28
 	var _t2 *int
 //line stdlib_iterable_widening.kt:49:28
-	if _t1 == nil {
-//line stdlib_iterable_widening.kt:49:28
-		_t2 = nil
-	} else {
-//line stdlib_iterable_widening.kt:49:28
-		_t3 := _t1
+	if _t1 != nil {
 //line stdlib_iterable_widening.kt:49:34
-		_t2 = rt.Ptr(Total(_t3))
+		_t2 = rt.Ptr(Total(_t1))
 	}
 //line stdlib_iterable_widening.kt:49:5
 	fmt.Println(rt.Str(_t2))
@@ -221,24 +216,19 @@ func main() {
 		return nil
 	})() == nil)
 //line stdlib_iterable_widening.kt:51:13
-	_t4 := LaterNullable(func() rt.Iterable[*Sq] {
+	_t3 := LaterNullable(func() rt.Iterable[*Sq] {
 //line stdlib_iterable_widening.kt:51:32
 		return sqs
 	})()
 //line stdlib_iterable_widening.kt:51:38
-	var _t5 *int
+	var _t4 *int
 //line stdlib_iterable_widening.kt:51:38
-	if _t4 == nil {
-//line stdlib_iterable_widening.kt:51:38
-		_t5 = nil
-	} else {
-//line stdlib_iterable_widening.kt:51:38
-		_t6 := _t4
+	if _t3 != nil {
 //line stdlib_iterable_widening.kt:51:44
-		_t5 = rt.Ptr(Total(_t6))
+		_t4 = rt.Ptr(Total(_t3))
 	}
 //line stdlib_iterable_widening.kt:51:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t4))
 	fmt.Println(Consumer(func(it rt.Iterable[Shape]) int {
 //line stdlib_iterable_widening.kt:52:33
 		return Total(it)
@@ -250,29 +240,29 @@ func main() {
 		return rt.SliceIterable[*Sq]([]*Sq{NewSq(4)})
 	})()))
 //line stdlib_iterable_widening.kt:55:15
-	_t7 := Anys[any](rt.SliceIterable[any]([]any{"a", 1})).Iterator()
+	_t5 := Anys[any](rt.SliceIterable[any]([]any{"a", 1})).Iterator()
 //line stdlib_iterable_widening.kt:55:5
-	for _t7.HasNext() {
+	for _t5.HasNext() {
 //line stdlib_iterable_widening.kt:55:10
-		x := _t7.Next()
+		x := _t5.Next()
 //line stdlib_iterable_widening.kt:55:37
 		fmt.Println(rt.ToString(x))
 	}
 //line stdlib_iterable_widening.kt:56:15
-	_t8 := Ints(rt.SliceIterable[int]([]int{5})).Iterator()
+	_t6 := Ints(rt.SliceIterable[int]([]int{5})).Iterator()
 //line stdlib_iterable_widening.kt:56:5
-	for _t8.HasNext() {
+	for _t6.HasNext() {
 //line stdlib_iterable_widening.kt:56:10
-		x := _t8.Next()
+		x := _t6.Next()
 //line stdlib_iterable_widening.kt:56:32
 		fmt.Println(rt.Is[int](x))
 	}
 //line stdlib_iterable_widening.kt:57:15
-	_t9 := Boxes(rt.SliceIterable[int]([]int{6})).Iterator()
+	_t7 := Boxes(rt.SliceIterable[int]([]int{6})).Iterator()
 //line stdlib_iterable_widening.kt:57:5
-	for _t9.HasNext() {
+	for _t7.HasNext() {
 //line stdlib_iterable_widening.kt:57:10
-		x := _t9.Next()
+		x := _t7.Next()
 //line stdlib_iterable_widening.kt:57:33
 		fmt.Println(rt.Str(x))
 	}

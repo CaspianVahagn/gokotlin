@@ -72,18 +72,13 @@ func TuiDemo(tui_ *tui.Tui) int {
 			name := _this1.Input("Project name", "demo", "", func(_this2 *tui.InputBuilder) {
 				_this2.Placeholder = "demo"
 				_this2.Validate(func(it string) *string {
-//line src/main/kotlin/TuiDemo.kt:46:28
-					var _t1 *string
 //line src/main/kotlin/TuiDemo.kt:46:32
 					if len(it) == 0 {
 //line src/main/kotlin/TuiDemo.kt:46:46
-						_t1 = rt.Ptr("a name is required")
-					} else {
-//line src/main/kotlin/TuiDemo.kt:46:72
-						_t1 = nil
+						return rt.Ptr("a name is required")
 					}
-//line src/main/kotlin/TuiDemo.kt:46:76
-					return _t1
+//line src/main/kotlin/TuiDemo.kt:46:72
+					return nil
 				})
 			})
 //line src/main/kotlin/TuiDemo.kt:48:53

@@ -69,7 +69,7 @@ func (o *Order) HashCode() int {
 		_t2 = 0
 	} else {
 //line collection_fusion_inline.kt:5:1
-		_t2 = rt.HashString(rt.Deref(o.Note))
+		_t2 = rt.HashString(*o.Note)
 	}
 //line collection_fusion_inline.kt:5:1
 	result = _t1 + _t2
@@ -621,20 +621,15 @@ var Seen = 0
 
 //line collection_fusion_inline.kt:81:1
 func Again(o *Order, n int) bool {
-//line collection_fusion_inline.kt:81:40
-	var _t1 bool
 //line collection_fusion_inline.kt:81:44
 	if n == 0 {
 //line collection_fusion_inline.kt:81:54
-		_t1 = o.Paid
-	} else {
-//line collection_fusion_inline.kt:81:64
-		_t2 := n - 1
-//line collection_fusion_inline.kt:81:64
-		_t1 = Again(o, _t2)
+		return o.Paid
 	}
-//line collection_fusion_inline.kt:81:77
-	return _t1
+//line collection_fusion_inline.kt:81:64
+	_t1 := n - 1
+//line collection_fusion_inline.kt:81:64
+	return Again(o, _t1)
 }
 
 //line collection_fusion_inline.kt:84:1

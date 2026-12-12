@@ -267,17 +267,12 @@ func Total(xs []int) int {
 
 //line debugger_tour.kt:42:1
 func Nullable(flag bool) *int {
-	var _t1 *int
-//line debugger_tour.kt:43:16
 	if flag {
 //line debugger_tour.kt:43:22
-		_t1 = rt.Ptr(7)
-	} else {
-//line debugger_tour.kt:43:29
-		_t1 = nil
+		return rt.Ptr(7)
 	}
-//line debugger_tour.kt:43:5
-	return _t1
+//line debugger_tour.kt:43:29
+	return nil
 }
 
 //line debugger_tour.kt:46:1
@@ -327,9 +322,9 @@ func main() {
 //line debugger_tour.kt:70:13
 			defer func() {
 //line debugger_tour.kt:70:13
-				if _t3 := recover(); _t3 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line debugger_tour.kt:70:13
-					switch e := rt.ToThrowable(_t3).(type) {
+					switch e := rt.ToThrowable(_t2).(type) {
 					case rt.Throwable:
 //line debugger_tour.kt:70:13
 						_t1 = rt.ResultFailure[int](e)
@@ -346,16 +341,13 @@ func main() {
 	}
 //line debugger_tour.kt:70:5
 	r := _t1
-	var _t2 *int
+	var _t3 *int
 //line debugger_tour.kt:71:15
-	if r.IsFailure() {
+	if !r.IsFailure() {
 //line debugger_tour.kt:71:15
-		_t2 = nil
-	} else {
-//line debugger_tour.kt:71:15
-		_t2 = rt.Ptr(r.Value())
+		_t3 = rt.Ptr(r.Value())
 	}
 //line debugger_tour.kt:71:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t3))
 	fmt.Println(Fail())
 }

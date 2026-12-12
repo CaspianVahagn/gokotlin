@@ -181,39 +181,33 @@ func (t *Tag) Name() string {
 
 //line nullable_value_class_into_iface.kt:26:1
 func TakeNamed(n Named) string {
-//line nullable_value_class_into_iface.kt:26:36
-	var _t1 string
 	if n == nil {
 //line nullable_value_class_into_iface.kt:27:13
-		_t1 = "null"
-	} else if rt.Is[Label](n) {
-//line nullable_value_class_into_iface.kt:28:17
-		_t1 = "Label(" + n.(Label).S() + ")"
-	} else if rt.Is[Ids](n) {
-//line nullable_value_class_into_iface.kt:29:15
-		_t1 = "Ids(" + rt.ToString(n.(Ids).Xs()) + ")"
-	} else {
-//line nullable_value_class_into_iface.kt:30:13
-		_t1 = "other " + n.Name()
+		return "null"
 	}
-//line nullable_value_class_into_iface.kt:31:2
-	return _t1
+//line nullable_value_class_into_iface.kt:28:5
+	if rt.Is[Label](n) {
+//line nullable_value_class_into_iface.kt:28:17
+		return "Label(" + n.(Label).S() + ")"
+	}
+//line nullable_value_class_into_iface.kt:29:5
+	if rt.Is[Ids](n) {
+//line nullable_value_class_into_iface.kt:29:15
+		return "Ids(" + rt.ToString(n.(Ids).Xs()) + ")"
+	}
+//line nullable_value_class_into_iface.kt:30:13
+	return "other " + n.Name()
 }
 
 //line nullable_value_class_into_iface.kt:33:1
 func Cast(n Named) string {
-//line nullable_value_class_into_iface.kt:33:31
-	var _t1 string
 //line nullable_value_class_into_iface.kt:33:35
 	if n == nil {
 //line nullable_value_class_into_iface.kt:33:46
-		_t1 = "null"
-	} else {
-//line nullable_value_class_into_iface.kt:33:58
-		_t1 = rt.As[Label](n, "Label").S() + " " + n.(Label).Name()
+		return "null"
 	}
-//line nullable_value_class_into_iface.kt:33:89
-	return _t1
+//line nullable_value_class_into_iface.kt:33:58
+	return rt.As[Label](n, "Label").S() + " " + n.(Label).Name()
 }
 
 //line nullable_value_class_into_iface.kt:35:1
@@ -224,18 +218,13 @@ func Result(l *Label) Named {
 
 //line nullable_value_class_into_iface.kt:37:1
 func Branch(l *Label, b bool) Named {
-//line nullable_value_class_into_iface.kt:37:45
-	var _t1 Named
 //line nullable_value_class_into_iface.kt:37:49
 	if b {
 //line nullable_value_class_into_iface.kt:37:52
-		_t1 = rt.BoxValue[Named](l)
-	} else {
-//line nullable_value_class_into_iface.kt:37:59
-		_t1 = NewTag("t")
+		return rt.BoxValue[Named](l)
 	}
-//line nullable_value_class_into_iface.kt:37:67
-	return _t1
+//line nullable_value_class_into_iface.kt:37:59
+	return NewTag("t")
 }
 
 //line nullable_value_class_into_iface.kt:39:1
@@ -328,10 +317,7 @@ func Back(l *Label) string {
 //line nullable_value_class_into_iface.kt:85:48
 	var _t3 *string
 //line nullable_value_class_into_iface.kt:85:48
-	if _t2 == nil {
-//line nullable_value_class_into_iface.kt:85:48
-		_t3 = nil
-	} else {
+	if _t2 != nil {
 //line nullable_value_class_into_iface.kt:85:48
 		_t3 = rt.Ptr((*_t2).S())
 	}
@@ -342,43 +328,30 @@ func Back(l *Label) string {
 //line nullable_value_class_into_iface.kt:85:74
 	var _t6 *string
 //line nullable_value_class_into_iface.kt:85:74
-	if _t5 == nil {
-//line nullable_value_class_into_iface.kt:85:74
-		_t6 = nil
-	} else {
+	if _t5 != nil {
 //line nullable_value_class_into_iface.kt:85:74
 		_t6 = rt.Ptr((*_t5).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
 	_t7 := _t4 + rt.Str(_t6) + " "
-//line nullable_value_class_into_iface.kt:85:84
-	_t8 := c
 //line nullable_value_class_into_iface.kt:85:87
-	var _t9 *string
+	var _t8 *string
 //line nullable_value_class_into_iface.kt:85:87
-	if _t8 == nil {
+	if c != nil {
 //line nullable_value_class_into_iface.kt:85:87
-		_t9 = nil
-	} else {
-//line nullable_value_class_into_iface.kt:85:87
-		_t9 = rt.Ptr((*_t8).S())
+		_t8 = rt.Ptr((*c).S())
 	}
 //line nullable_value_class_into_iface.kt:85:12
-	_t10 := _t7 + rt.Str(_t9) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
-//line nullable_value_class_into_iface.kt:85:124
-	_t11 := d
+	_t9 := _t7 + rt.Str(_t8) + " " + strconv.FormatBool(IsNullableLabel(n)) + " "
 //line nullable_value_class_into_iface.kt:85:127
-	var _t12 *string
+	var _t10 *string
 //line nullable_value_class_into_iface.kt:85:127
-	if _t11 == nil {
+	if d != nil {
 //line nullable_value_class_into_iface.kt:85:127
-		_t12 = nil
-	} else {
-//line nullable_value_class_into_iface.kt:85:127
-		_t12 = rt.Ptr((*_t11).S())
+		_t10 = rt.Ptr((*d).S())
 	}
 //line nullable_value_class_into_iface.kt:85:5
-	return _t10 + rt.Str(_t12)
+	return _t9 + rt.Str(_t10)
 }
 
 //line nullable_value_class_into_iface.kt:88:1
@@ -466,20 +439,15 @@ func main() {
 	for _, l := range []*Label{nil, rt.Ptr(NewLabel("a"))} {
 		var n Named = rt.BoxValue[Named](l)
 		_t1 := TakeNamed(n) + " " + strconv.FormatBool(rt.Is[Label](n)) + " " + strconv.FormatBool(n == nil) + " "
-//line nullable_value_class_into_iface.kt:131:79
-		_t2 := n
 //line nullable_value_class_into_iface.kt:131:82
-		var _t3 *string
+		var _t2 *string
 //line nullable_value_class_into_iface.kt:131:82
-		if _t2 == nil {
+		if n != nil {
 //line nullable_value_class_into_iface.kt:131:82
-			_t3 = nil
-		} else {
-//line nullable_value_class_into_iface.kt:131:82
-			_t3 = rt.Ptr(_t2.Name())
+			_t2 = rt.Ptr(n.Name())
 		}
 //line nullable_value_class_into_iface.kt:131:9
-		fmt.Println(_t1 + rt.Str(_t3))
+		fmt.Println(_t1 + rt.Str(_t2))
 		fmt.Println(TakeNamed(rt.BoxValue[Named](l)) + " " + Cast(rt.BoxValue[Named](l)) + " " + TakeNamed(Result(l)) + " " + TakeNamed(Branch(l, true)))
 		fmt.Println(Lam(l) + " " + Adapted(l) + " " + Paired(&rt.Pair[*Label, int]{First: l, Second: 1}) + " " + Prop(l) + " " + Reassigned(l))
 		fmt.Println(ListOps(l) + " " + Back(l))

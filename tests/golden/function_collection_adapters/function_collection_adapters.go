@@ -260,9 +260,6 @@ func main() {
 	if len(*backing) > 10 {
 //line function_collection_adapters.kt:59:58
 		gone = backing
-	} else {
-//line function_collection_adapters.kt:59:71
-		gone = nil
 	}
 //line function_collection_adapters.kt:60:5
 	fmt.Println(NullableMutableIts(func() *[]int {
@@ -301,9 +298,6 @@ func main() {
 	if len(*backing) > 10 {
 //line function_collection_adapters.kt:74:60
 		noList = backing
-	} else {
-//line function_collection_adapters.kt:74:73
-		noList = nil
 	}
 //line function_collection_adapters.kt:75:5
 	noIterable := rt.PtrIterable[int](noList)
@@ -313,9 +307,6 @@ func main() {
 	if len(*backing) > 1 {
 //line function_collection_adapters.kt:77:61
 		someList = backing
-	} else {
-//line function_collection_adapters.kt:77:74
-		someList = nil
 	}
 //line function_collection_adapters.kt:78:5
 	someIterable := rt.PtrIterable[int](someList)

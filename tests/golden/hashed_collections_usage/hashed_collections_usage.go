@@ -145,57 +145,49 @@ func main() {
 	if idx.Rows.Len() > 1 {
 //line hashed_collections_usage.kt:53:62
 		maybe = rt.HashMapOf[[]int, int](rt.Entry[[]int, int]{Key: []int{0}, Value: 1})
-	} else {
-//line hashed_collections_usage.kt:53:89
-		maybe = nil
 	}
-//line hashed_collections_usage.kt:54:13
-	_t1 := maybe
 //line hashed_collections_usage.kt:54:20
-	var _t2 *int
+	var _t1 *int
 //line hashed_collections_usage.kt:54:20
-	if _t1 == nil {
+	if maybe != nil {
 //line hashed_collections_usage.kt:54:20
-		_t2 = nil
-	} else {
-//line hashed_collections_usage.kt:54:20
-		_t2 = rt.Ptr(_t1.Len())
+		_t1 = rt.Ptr(maybe.Len())
 	}
 //line hashed_collections_usage.kt:54:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t1))
 	cache := rt.HashMapOf[[]int, int]()
-	_t3 := cache.Lookup([]int{5})
+	_t2 := cache.Lookup([]int{5})
 //line hashed_collections_usage.kt:56:5
 	var v int
 //line hashed_collections_usage.kt:56:13
-	if _t3 == nil {
+	if _t2 == nil {
 //line hashed_collections_usage.kt:56:33
 		v = -1
 	} else {
 //line hashed_collections_usage.kt:56:13
-		v = *_t3
+		v = *_t2
 	}
 //line hashed_collections_usage.kt:57:5
 	fmt.Println(v)
 	cache.Put([]int{5}, 50)
-	_t4 := cache.Lookup([]int{5})
+	_t3 := cache.Lookup([]int{5})
 //line hashed_collections_usage.kt:59:13
-	var _t5 int
+	var _t4 int
 //line hashed_collections_usage.kt:59:13
-	if _t4 == nil {
+	if _t3 == nil {
 //line hashed_collections_usage.kt:59:33
-		_t5 = -1
+		_t4 = -1
 	} else {
 //line hashed_collections_usage.kt:59:13
-		_t5 = *_t4
+		_t4 = *_t3
 	}
 //line hashed_collections_usage.kt:59:5
-	fmt.Println(_t5)
-	_t6 := []int{5}
+	fmt.Println(_t4)
+	_t5 := []int{5}
 //line hashed_collections_usage.kt:60:5
-	removed := cache.Lookup(_t6)
+	removed := cache.Lookup(_t5)
 //line hashed_collections_usage.kt:60:25
-	cache.Remove(_t6)
+	cache.Remove(_t5)
 	fmt.Println(rt.Str(removed))
 	fmt.Println(cache.Len() == 0)
 	for k := range idx.Rows.All() {

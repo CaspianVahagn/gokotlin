@@ -36,20 +36,17 @@ func main() {
 	if len("kt") > 5 {
 //line scope_fns.kt:17:18
 		_t1 = rt.Ptr("kt")
-	} else {
-//line scope_fns.kt:17:18
-		_t1 = nil
 	}
 //line scope_fns.kt:17:13
-	var _t3 string
+	var _t2 string
 //line scope_fns.kt:17:13
 	if _t1 == nil {
 //line scope_fns.kt:17:46
-		_t3 = "short"
+		_t2 = "short"
 	} else {
 //line scope_fns.kt:17:13
-		_t3 = *_t1
+		_t2 = *_t1
 	}
 //line scope_fns.kt:17:5
-	fmt.Println(_t3)
+	fmt.Println(_t2)
 }

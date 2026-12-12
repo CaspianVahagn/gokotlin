@@ -56,50 +56,43 @@ func OpenUrl(url string) io.ReadCloser {
 //line src/main/kotlin/Http.kt:31:31
 		var _t2 *os.File
 //line src/main/kotlin/Http.kt:31:31
-		if _t1.IsFailure() {
-//line src/main/kotlin/Http.kt:31:31
-			_t2 = nil
-		} else {
+		if !_t1.IsFailure() {
 //line src/main/kotlin/Http.kt:31:31
 			_t2 = _t1.Value()
 		}
-//line src/main/kotlin/Http.kt:31:9
-		var f *os.File
 //line src/main/kotlin/Http.kt:31:17
 		if _t2 == nil {
 //line src/main/kotlin/Http.kt:31:46
 			panic(NewGoktException("cannot read "+p, 1))
-		} else {
-//line src/main/kotlin/Http.kt:31:17
-			f = _t2
 		}
-//line src/main/kotlin/Http.kt:32:9
+//line src/main/kotlin/Http.kt:31:9
+		f := _t2
 		return f
 	}
-	var _t4 *http.Response
+	var _t3 *http.Response
 //line src/main/kotlin/Http.kt:34:16
 	func() {
 //line src/main/kotlin/Http.kt:34:16
 		defer func() {
 //line src/main/kotlin/Http.kt:34:16
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line src/main/kotlin/Http.kt:34:16
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Http.kt:37:9
 					panic(NewGoktException("cannot download "+url+": "+rt.Str(e.Message()), 1))
 				default:
 //line src/main/kotlin/Http.kt:34:16
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line src/main/kotlin/Http.kt:34:16
 		}()
-		_t4 = rt.NonNil(rt.Must(client().Get(url)), "http.Client.Get")
+		_t3 = rt.NonNil(rt.Must(client().Get(url)), "http.Client.Get")
 //line src/main/kotlin/Http.kt:34:16
 	}()
 //line src/main/kotlin/Http.kt:34:5
-	resp := _t4
+	resp := _t3
 //line src/main/kotlin/Http.kt:39:9
 	if resp.StatusCode != 200 {
 		rt.Check(rt.NotNil(resp.Body).Close())
@@ -200,15 +193,15 @@ func FirstRedirect(url string) string {
 //line src/main/kotlin/Http.kt:94:16
 		defer func() {
 //line src/main/kotlin/Http.kt:94:16
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line src/main/kotlin/Http.kt:94:16
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Http.kt:97:9
 					panic(NewGoktException("cannot reach "+url+": "+rt.Str(e.Message()), 1))
 				default:
 //line src/main/kotlin/Http.kt:94:16
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line src/main/kotlin/Http.kt:94:16
@@ -220,9 +213,9 @@ func FirstRedirect(url string) string {
 	resp := _t1
 //line src/main/kotlin/Http.kt:99:17
 	rt.Check(rt.NotNil(resp.Body).Close())
-	_t2 := resp.StatusCode
+	_t3 := resp.StatusCode
 //line src/main/kotlin/Http.kt:100:9
-	if _t2 >= 300 && _t2 <= 399 {
+	if _t3 >= 300 && _t3 <= 399 {
 		loc := resp.Header.Get("Location")
 		if len(loc) != 0 {
 //line src/main/kotlin/Http.kt:102:31
@@ -245,25 +238,25 @@ func Probe(url string, timeout time.Duration) string {
 //line src/main/kotlin/Http.kt:111:12
 		defer func() {
 //line src/main/kotlin/Http.kt:111:12
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line src/main/kotlin/Http.kt:111:12
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Http.kt:116:9
 					_t1 = "unreachable: " + rt.Str(e.Message())
 				default:
 //line src/main/kotlin/Http.kt:111:12
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line src/main/kotlin/Http.kt:111:12
 		}()
 		r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
-		_t2 := r.Body
+		_t3 := r.Body
 //line src/main/kotlin/Http.kt:113:17
-		if _t2 != nil {
+		if _t3 != nil {
 //line src/main/kotlin/Http.kt:113:17
-			rt.Check(_t2.Close())
+			rt.Check(_t3.Close())
 		}
 //line src/main/kotlin/Http.kt:114:11
 		_t1 = r.Status

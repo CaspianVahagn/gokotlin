@@ -32,34 +32,33 @@ func Gk090(t string, cfg map[string]string) string {
 	if t == "a" {
 //line else_if_hoisted_condition.kt:10:21
 		return "A"
-	} else {
+	}
 //line else_if_hoisted_condition.kt:10:43
-		var _t1 bool
+	var _t1 bool
 //line else_if_hoisted_condition.kt:10:43
-		if t == "b" {
+	if t == "b" {
 //line else_if_hoisted_condition.kt:10:56
-			_t2 := rt.Lookup(cfg, "k")
+		_t2, ok := cfg["k"]
 //line else_if_hoisted_condition.kt:10:56
-			var _t3 string
+		var _t3 string
 //line else_if_hoisted_condition.kt:10:56
-			if _t2 == nil {
+		if !ok {
 //line else_if_hoisted_condition.kt:10:68
-				_t3 = "true"
-			} else {
-//line else_if_hoisted_condition.kt:10:56
-				_t3 = *_t2
-			}
-//line else_if_hoisted_condition.kt:10:55
-			_t1 = _t3 != "false"
+			_t3 = "true"
 		} else {
+//line else_if_hoisted_condition.kt:10:56
+			_t3 = _t2
+		}
 //line else_if_hoisted_condition.kt:10:55
-			_t1 = false
-		}
+		_t1 = _t3 != "false"
+	} else {
+//line else_if_hoisted_condition.kt:10:55
+		_t1 = false
+	}
 //line else_if_hoisted_condition.kt:10:43
-		if _t1 {
+	if _t1 {
 //line else_if_hoisted_condition.kt:10:90
-			return "B"
-		}
+		return "B"
 	}
 //line else_if_hoisted_condition.kt:11:5
 	return "-"
@@ -70,62 +69,56 @@ func AndElvis(t string, v *string) string {
 	if t == "a" {
 //line else_if_hoisted_condition.kt:16:19
 		return "A"
-	} else {
+	}
 //line else_if_hoisted_condition.kt:17:14
-		var _t1 bool
+	var _t1 bool
 //line else_if_hoisted_condition.kt:17:14
-		if t == "b" {
+	if t == "b" {
 //line else_if_hoisted_condition.kt:17:27
-			_t2 := v
+		var _t2 string
 //line else_if_hoisted_condition.kt:17:27
-			var _t3 string
-//line else_if_hoisted_condition.kt:17:27
-			if _t2 == nil {
+		if v == nil {
 //line else_if_hoisted_condition.kt:17:32
-				_t3 = Log("dflt")
-			} else {
+			_t2 = Log("dflt")
+		} else {
 //line else_if_hoisted_condition.kt:17:27
-				_t3 = *_t2
-			}
-//line else_if_hoisted_condition.kt:17:26
-			_t1 = _t3 == "dflt"
-		} else {
-//line else_if_hoisted_condition.kt:17:26
-			_t1 = false
+			_t2 = *v
 		}
+//line else_if_hoisted_condition.kt:17:26
+		_t1 = _t2 == "dflt"
+	} else {
+//line else_if_hoisted_condition.kt:17:26
+		_t1 = false
+	}
 //line else_if_hoisted_condition.kt:17:14
-		if _t1 {
+	if _t1 {
 //line else_if_hoisted_condition.kt:17:56
-			return "B"
-		} else {
+		return "B"
+	}
 //line else_if_hoisted_condition.kt:18:14
-			var _t4 bool
+	var _t3 bool
 //line else_if_hoisted_condition.kt:18:14
-			if t == "c" {
+	if t == "c" {
 //line else_if_hoisted_condition.kt:18:14
-				_t4 = true
-			} else {
+		_t3 = true
+	} else {
 //line else_if_hoisted_condition.kt:18:27
-				_t5 := v
+		var _t4 string
 //line else_if_hoisted_condition.kt:18:27
-				var _t6 string
-//line else_if_hoisted_condition.kt:18:27
-				if _t5 == nil {
+		if v == nil {
 //line else_if_hoisted_condition.kt:18:32
-					_t6 = Log("other")
-				} else {
+			_t4 = Log("other")
+		} else {
 //line else_if_hoisted_condition.kt:18:27
-					_t6 = *_t5
-				}
-//line else_if_hoisted_condition.kt:18:26
-				_t4 = _t6 == "x"
-			}
-//line else_if_hoisted_condition.kt:18:14
-			if _t4 {
-//line else_if_hoisted_condition.kt:18:54
-				return "C-or-x"
-			}
+			_t4 = *v
 		}
+//line else_if_hoisted_condition.kt:18:26
+		_t3 = _t4 == "x"
+	}
+//line else_if_hoisted_condition.kt:18:14
+	if _t3 {
+//line else_if_hoisted_condition.kt:18:54
+		return "C-or-x"
 	}
 //line else_if_hoisted_condition.kt:19:5
 	return "-"
@@ -133,85 +126,62 @@ func AndElvis(t string, v *string) string {
 
 //line else_if_hoisted_condition.kt:23:1
 func SafeCall(t string, b *Box) string {
-	var _t1 string
-//line else_if_hoisted_condition.kt:24:16
 	if t == "a" {
 //line else_if_hoisted_condition.kt:24:26
-		_t1 = "A"
-	} else {
-//line else_if_hoisted_condition.kt:25:14
-		_t2 := b
-//line else_if_hoisted_condition.kt:25:17
-		var _t3 *string
-//line else_if_hoisted_condition.kt:25:17
-		if _t2 == nil {
-//line else_if_hoisted_condition.kt:25:17
-			_t3 = nil
-		} else {
-//line else_if_hoisted_condition.kt:25:17
-			_t3 = rt.Ptr(_t2.Name)
-		}
-//line else_if_hoisted_condition.kt:25:23
-		var _t5 *string
-//line else_if_hoisted_condition.kt:25:23
-		if _t3 == nil {
-//line else_if_hoisted_condition.kt:25:23
-			_t5 = nil
-		} else {
-//line else_if_hoisted_condition.kt:25:23
-			_t6 := *_t3
-//line else_if_hoisted_condition.kt:25:29
-			_t5 = rt.Ptr(Log(_t6))
-		}
-//line else_if_hoisted_condition.kt:25:14
-		if rt.EqVal(_t5, "box") {
-//line else_if_hoisted_condition.kt:25:49
-			_t1 = "named box"
-		} else {
-//line else_if_hoisted_condition.kt:26:14
-			var _t7 bool
-//line else_if_hoisted_condition.kt:26:14
-			if t == "c" {
-//line else_if_hoisted_condition.kt:26:26
-				_t8 := b
-//line else_if_hoisted_condition.kt:26:29
-				var _t9 *string
-//line else_if_hoisted_condition.kt:26:29
-				if _t8 == nil {
-//line else_if_hoisted_condition.kt:26:29
-					_t9 = nil
-				} else {
-//line else_if_hoisted_condition.kt:26:29
-					_t9 = rt.Ptr(_t8.Name)
-				}
-//line else_if_hoisted_condition.kt:26:35
-				var _t11 *int
-//line else_if_hoisted_condition.kt:26:35
-				if _t9 == nil {
-//line else_if_hoisted_condition.kt:26:35
-					_t11 = nil
-				} else {
-//line else_if_hoisted_condition.kt:26:35
-					_t11 = rt.Ptr(len(*_t9))
-				}
-//line else_if_hoisted_condition.kt:26:26
-				_t7 = rt.EqVal(_t11, 3)
-			} else {
-//line else_if_hoisted_condition.kt:26:26
-				_t7 = false
-			}
-//line else_if_hoisted_condition.kt:26:14
-			if _t7 {
-//line else_if_hoisted_condition.kt:26:48
-				_t1 = "c with a three-letter box"
-			} else {
-//line else_if_hoisted_condition.kt:27:10
-				_t1 = "-"
-			}
-		}
+		return "A"
 	}
-//line else_if_hoisted_condition.kt:24:5
-	return _t1
+//line else_if_hoisted_condition.kt:25:17
+	var _t1 *string
+//line else_if_hoisted_condition.kt:25:17
+	if b != nil {
+//line else_if_hoisted_condition.kt:25:17
+		_t1 = rt.Ptr(b.Name)
+	}
+//line else_if_hoisted_condition.kt:25:23
+	var _t2 *string
+//line else_if_hoisted_condition.kt:25:23
+	if _t1 != nil {
+//line else_if_hoisted_condition.kt:25:23
+		_t3 := *_t1
+//line else_if_hoisted_condition.kt:25:29
+		_t2 = rt.Ptr(Log(_t3))
+	}
+//line else_if_hoisted_condition.kt:25:14
+	if rt.EqVal(_t2, "box") {
+//line else_if_hoisted_condition.kt:25:49
+		return "named box"
+	}
+//line else_if_hoisted_condition.kt:26:14
+	var _t4 bool
+//line else_if_hoisted_condition.kt:26:14
+	if t == "c" {
+//line else_if_hoisted_condition.kt:26:29
+		var _t5 *string
+//line else_if_hoisted_condition.kt:26:29
+		if b != nil {
+//line else_if_hoisted_condition.kt:26:29
+			_t5 = rt.Ptr(b.Name)
+		}
+//line else_if_hoisted_condition.kt:26:35
+		var _t6 *int
+//line else_if_hoisted_condition.kt:26:35
+		if _t5 != nil {
+//line else_if_hoisted_condition.kt:26:35
+			_t6 = rt.Ptr(len(*_t5))
+		}
+//line else_if_hoisted_condition.kt:26:26
+		_t4 = rt.EqVal(_t6, 3)
+	} else {
+//line else_if_hoisted_condition.kt:26:26
+		_t4 = false
+	}
+//line else_if_hoisted_condition.kt:26:14
+	if _t4 {
+//line else_if_hoisted_condition.kt:26:48
+		return "c with a three-letter box"
+	}
+//line else_if_hoisted_condition.kt:27:10
+	return "-"
 }
 
 //line else_if_hoisted_condition.kt:31:1
@@ -263,73 +233,63 @@ func WhenCond(n int, t string) string {
 
 //line else_if_hoisted_condition.kt:44:1
 func WhenBranches(n int, m map[int]string) string {
-//line else_if_hoisted_condition.kt:44:57
-	var _t1 string
 	if n == 0 {
 //line else_if_hoisted_condition.kt:45:15
-		_t1 = "zero"
+		return "zero"
+	}
+//line else_if_hoisted_condition.kt:46:6
+	_t1, ok := m[n]
+//line else_if_hoisted_condition.kt:46:6
+	var _t2 string
+//line else_if_hoisted_condition.kt:46:6
+	if !ok {
+//line else_if_hoisted_condition.kt:46:14
+		_t2 = Log("none")
 	} else {
 //line else_if_hoisted_condition.kt:46:6
-		_t2 := rt.Lookup(m, n)
-//line else_if_hoisted_condition.kt:46:6
-		var _t3 string
-//line else_if_hoisted_condition.kt:46:6
-		if _t2 == nil {
-//line else_if_hoisted_condition.kt:46:14
-			_t3 = Log("none")
-		} else {
-//line else_if_hoisted_condition.kt:46:6
-			_t3 = *_t2
-		}
-//line else_if_hoisted_condition.kt:46:5
-		if _t3 == "one" {
-//line else_if_hoisted_condition.kt:46:39
-			_t1 = "one"
-		} else {
-//line else_if_hoisted_condition.kt:47:5
-			var _t4 bool
-//line else_if_hoisted_condition.kt:47:5
-			if n > 5 {
-//line else_if_hoisted_condition.kt:47:15
-				_t5 := rt.Lookup(m, n)
-//line else_if_hoisted_condition.kt:47:21
-				var _t6 *int
-//line else_if_hoisted_condition.kt:47:21
-				if _t5 == nil {
-//line else_if_hoisted_condition.kt:47:21
-					_t6 = nil
-				} else {
-//line else_if_hoisted_condition.kt:47:21
-					_t6 = rt.Ptr(len(*_t5))
-				}
-//line else_if_hoisted_condition.kt:47:15
-				var _t8 int
-//line else_if_hoisted_condition.kt:47:15
-				if _t6 == nil {
-//line else_if_hoisted_condition.kt:47:31
-					_t8 = 0
-				} else {
-//line else_if_hoisted_condition.kt:47:15
-					_t8 = *_t6
-				}
-//line else_if_hoisted_condition.kt:47:14
-				_t4 = _t8 > 3
-			} else {
-//line else_if_hoisted_condition.kt:47:14
-				_t4 = false
-			}
-//line else_if_hoisted_condition.kt:47:5
-			if _t4 {
-//line else_if_hoisted_condition.kt:47:41
-				_t1 = "long"
-			} else {
-//line else_if_hoisted_condition.kt:48:13
-				_t1 = "other"
-			}
-		}
+		_t2 = _t1
 	}
-//line else_if_hoisted_condition.kt:49:2
-	return _t1
+//line else_if_hoisted_condition.kt:46:5
+	if _t2 == "one" {
+//line else_if_hoisted_condition.kt:46:39
+		return "one"
+	}
+//line else_if_hoisted_condition.kt:47:5
+	var _t3 bool
+//line else_if_hoisted_condition.kt:47:5
+	if n > 5 {
+//line else_if_hoisted_condition.kt:47:15
+		_t4, ok_1 := m[n]
+//line else_if_hoisted_condition.kt:47:21
+		var _t5 *int
+//line else_if_hoisted_condition.kt:47:21
+		if ok_1 {
+//line else_if_hoisted_condition.kt:47:21
+			_t5 = rt.Ptr(len(_t4))
+		}
+//line else_if_hoisted_condition.kt:47:15
+		var _t6 int
+//line else_if_hoisted_condition.kt:47:15
+		if _t5 == nil {
+//line else_if_hoisted_condition.kt:47:31
+			_t6 = 0
+		} else {
+//line else_if_hoisted_condition.kt:47:15
+			_t6 = *_t5
+		}
+//line else_if_hoisted_condition.kt:47:14
+		_t3 = _t6 > 3
+	} else {
+//line else_if_hoisted_condition.kt:47:14
+		_t3 = false
+	}
+//line else_if_hoisted_condition.kt:47:5
+	if _t3 {
+//line else_if_hoisted_condition.kt:47:41
+		return "long"
+	}
+//line else_if_hoisted_condition.kt:48:13
+	return "other"
 }
 
 //line else_if_hoisted_condition.kt:51:1

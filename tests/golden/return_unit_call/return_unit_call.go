@@ -16,20 +16,14 @@ func Note(s string) {
 
 //line return_unit_call.kt:5:1
 func Check(n *int) {
-	_t1 := n
-//line return_unit_call.kt:6:5
-	var v int
-//line return_unit_call.kt:6:13
-	if _t1 == nil {
+	if n == nil {
 //line return_unit_call.kt:6:25
 		Note("no value")
 //line return_unit_call.kt:6:18
 		return
-	} else {
-//line return_unit_call.kt:6:13
-		v = *_t1
 	}
-//line return_unit_call.kt:7:5
+//line return_unit_call.kt:6:5
+	v := *n
 	fmt.Println("value " + strconv.Itoa(v))
 }
 

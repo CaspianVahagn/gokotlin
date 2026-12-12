@@ -37,21 +37,18 @@ func (p *Person) String() string {
 
 //line string_compare.kt:7:1
 func Sign(n int) int {
-//line string_compare.kt:7:25
-	var _t1 int
 //line string_compare.kt:7:29
 	if n < 0 {
 //line string_compare.kt:7:36
-		_t1 = -1
-	} else if n > 0 {
-//line string_compare.kt:7:55
-		_t1 = 1
-	} else {
-//line string_compare.kt:7:62
-		_t1 = 0
+		return -1
 	}
-//line string_compare.kt:7:63
-	return _t1
+//line string_compare.kt:7:48
+	if n > 0 {
+//line string_compare.kt:7:55
+		return 1
+	}
+//line string_compare.kt:7:62
+	return 0
 }
 
 //line string_compare.kt:9:1
@@ -88,8 +85,6 @@ func main() {
 	for {
 //line string_compare.kt:35:20
 		if len(people) == 0 {
-//line string_compare.kt:35:20
-			_t1 = nil
 //line string_compare.kt:35:20
 			break
 		}

@@ -145,23 +145,18 @@ func Total(shapes rt.Iterable[Shape]) int {
 
 //line template_var_switch_edges.kt:38:1
 func Kind(s Shape) string {
-	if _t3, _t4 := s.(*Sq); _t4 {
-		_t1 := _t3
+	if _t1, _t2 := s.(*Sq); _t2 {
+		_t3 := _t1
 //line template_var_switch_edges.kt:40:16
-		var _t2 string
-//line template_var_switch_edges.kt:40:16
-		switch any(_t1).(type) {
+		switch any(_t3).(type) {
 		case *Circle:
 //line template_var_switch_edges.kt:41:26
-			_t2 = "circle"
+			return "circle"
 		default:
 //line template_var_switch_edges.kt:42:21
-			_t2 = "square " + strconv.Itoa(_t3.Side)
+			return "square " + strconv.Itoa(_t1.Side)
 		}
-//line template_var_switch_edges.kt:40:9
-		return _t2
 	}
-//line template_var_switch_edges.kt:45:5
 	return "other"
 }
 
@@ -187,54 +182,42 @@ func Nullable(s Shape) string {
 //line template_var_switch_edges.kt:58:18
 	_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line template_var_switch_edges.kt:58:12
-	var _t2 string
-//line template_var_switch_edges.kt:58:12
 	switch rt.IfaceOrNil[any](_t1).(type) {
 	case *Circle:
 //line template_var_switch_edges.kt:59:22
-		_t2 = "circle"
+		return "circle"
 	case *Sq:
 //line template_var_switch_edges.kt:60:18
-		_t2 = "sq " + strconv.Itoa(s.(*Sq).Side)
+		return "sq " + strconv.Itoa(s.(*Sq).Side)
 	default:
 //line template_var_switch_edges.kt:61:17
-		_t2 = "null"
+		return "null"
 	}
-//line template_var_switch_edges.kt:58:5
-	return _t2
 }
 
 //line template_var_switch_edges.kt:65:1
 func Maybe(s *Sq) string {
 //line template_var_switch_edges.kt:65:29
-	var _t1 string
-//line template_var_switch_edges.kt:65:29
-	switch _t2 := rt.IfaceOrNil[any](s).(type) {
+	switch _t1 := rt.IfaceOrNil[any](s).(type) {
 	case *Sq:
 //line template_var_switch_edges.kt:66:14
-		_t1 = "sq " + strconv.Itoa(_t2.Side)
+		return "sq " + strconv.Itoa(_t1.Side)
 	default:
 //line template_var_switch_edges.kt:67:13
-		_t1 = "null"
+		return "null"
 	}
-//line template_var_switch_edges.kt:68:2
-	return _t1
 }
 
 //line template_var_switch_edges.kt:70:1
 func Boxed(x *int) string {
-	var _t1 string
-//line template_var_switch_edges.kt:71:12
-	switch _t2 := rt.AnyOrNil(x).(type) {
+	switch _t1 := rt.AnyOrNil(x).(type) {
 	case int:
 //line template_var_switch_edges.kt:72:19
-		_t1 = "int " + strconv.Itoa(_t2+1)
+		return "int " + strconv.Itoa(_t1+1)
 	default:
 //line template_var_switch_edges.kt:73:17
-		_t1 = "null"
+		return "null"
 	}
-//line template_var_switch_edges.kt:71:5
-	return _t1
 }
 
 //line template_var_switch_edges.kt:77:1
@@ -265,28 +248,21 @@ func main() {
 	fmt.Println(Total(it))
 	var ints rt.Iterable[int] = rt.SliceIterable[int]([]int{1})
 	ints = NewCountdown(3)
-	_t4 := rt.Unview(ints).(*Countdown).Iterator()
+	_t1 := rt.Unview(ints).(*Countdown).Iterator()
 //line template_var_switch_edges.kt:100:5
-	for _t4.HasNext() {
+	for _t1.HasNext() {
 //line template_var_switch_edges.kt:100:10
-		i := _t4.Next()
+		i := _t1.Next()
 //line template_var_switch_edges.kt:100:21
 		fmt.Println(i)
 	}
 //line template_var_switch_edges.kt:101:5
 	var maybeIt rt.Iterable[Shape] = rt.SliceIterable[Shape](rt.WidenList[Shape]([]*Sq{NewSq(1)}))
-	_t1 := maybeIt
-//line template_var_switch_edges.kt:102:22
 	var _t2 *int
 //line template_var_switch_edges.kt:102:22
-	if _t1 == nil {
-//line template_var_switch_edges.kt:102:22
-		_t2 = nil
-	} else {
-//line template_var_switch_edges.kt:102:22
-		_t3 := _t1
+	if maybeIt != nil {
 //line template_var_switch_edges.kt:102:28
-		_t2 = rt.Ptr(Total(_t3))
+		_t2 = rt.Ptr(Total(maybeIt))
 	}
 //line template_var_switch_edges.kt:102:5
 	fmt.Println(rt.Str(_t2))

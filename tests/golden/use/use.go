@@ -108,20 +108,20 @@ func BodyFails() {
 //line use.kt:20:5
 		defer func() {
 //line use.kt:20:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line use.kt:20:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line use.kt:25:9
 					fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 				default:
 //line use.kt:20:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line use.kt:20:5
 		}()
-		_t1 := NewRes("b", false)
+		_t2 := NewRes("b", false)
 //line use.kt:21:25
 		for {
 //line use.kt:21:25
@@ -131,11 +131,11 @@ func BodyFails() {
 //line use.kt:21:25
 				defer func() {
 //line use.kt:21:25
-					if _t1 != nil {
+					if _t2 != nil {
 //line use.kt:21:25
 						if primary == nil {
 //line use.kt:21:25
-							_t1.Close()
+							_t2.Close()
 						} else {
 //line use.kt:21:25
 							func() {
@@ -153,7 +153,7 @@ func BodyFails() {
 //line use.kt:21:25
 								}()
 //line use.kt:21:25
-								_t1.Close()
+								_t2.Close()
 //line use.kt:21:25
 							}()
 						}
@@ -175,7 +175,7 @@ func BodyFails() {
 					}
 //line use.kt:21:25
 				}()
-				if _t1.Name == "b" {
+				if _t2.Name == "b" {
 //line use.kt:22:32
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body"), nil))
 				}
@@ -194,21 +194,21 @@ func BothFail() {
 //line use.kt:31:5
 		defer func() {
 //line use.kt:31:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line use.kt:31:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line use.kt:36:9
 					fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 					fmt.Println("suppressed " + rt.Str(e.Suppressed()[0].Message()))
 				default:
 //line use.kt:31:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line use.kt:31:5
 		}()
-		_t1 := NewRes("c", true)
+		_t2 := NewRes("c", true)
 //line use.kt:32:24
 		for {
 //line use.kt:32:24
@@ -218,11 +218,11 @@ func BothFail() {
 //line use.kt:32:24
 				defer func() {
 //line use.kt:32:24
-					if _t1 != nil {
+					if _t2 != nil {
 //line use.kt:32:24
 						if primary == nil {
 //line use.kt:32:24
-							_t1.Close()
+							_t2.Close()
 						} else {
 //line use.kt:32:24
 							func() {
@@ -240,7 +240,7 @@ func BothFail() {
 //line use.kt:32:24
 								}()
 //line use.kt:32:24
-								_t1.Close()
+								_t2.Close()
 //line use.kt:32:24
 							}()
 						}
@@ -262,7 +262,7 @@ func BothFail() {
 					}
 //line use.kt:32:24
 				}()
-				if _t1.Name == "c" {
+				if _t2.Name == "c" {
 //line use.kt:33:32
 					panic(rt.NewIllegalArgumentException(rt.Ptr("body2"), nil))
 				}
@@ -281,20 +281,20 @@ func CloseFails() {
 //line use.kt:43:5
 		defer func() {
 //line use.kt:43:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line use.kt:43:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line use.kt:46:9
 					fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 				default:
 //line use.kt:43:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line use.kt:43:5
 		}()
-		_t1 := NewRes("d", true)
+		_t2 := NewRes("d", true)
 //line use.kt:44:24
 		for {
 //line use.kt:44:24
@@ -304,11 +304,11 @@ func CloseFails() {
 //line use.kt:44:24
 				defer func() {
 //line use.kt:44:24
-					if _t1 != nil {
+					if _t2 != nil {
 //line use.kt:44:24
 						if primary == nil {
 //line use.kt:44:24
-							_t1.Close()
+							_t2.Close()
 						} else {
 //line use.kt:44:24
 							func() {
@@ -326,7 +326,7 @@ func CloseFails() {
 //line use.kt:44:24
 								}()
 //line use.kt:44:24
-								_t1.Close()
+								_t2.Close()
 //line use.kt:44:24
 							}()
 						}

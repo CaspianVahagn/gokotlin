@@ -135,62 +135,55 @@ func NewSq() *Sq {
 
 //line type_param_into_iface.kt:22:1
 func TakeNamed(n Named) string {
-//line type_param_into_iface.kt:22:36
-	var _t1 string
 //line type_param_into_iface.kt:22:40
 	if n == nil {
 //line type_param_into_iface.kt:22:51
-		_t1 = "null"
-	} else if rt.Is[Label](n) {
-//line type_param_into_iface.kt:22:79
-		_t1 = "label"
-	} else {
-//line type_param_into_iface.kt:22:92
-		_t1 = "named"
+		return "null"
 	}
-//line type_param_into_iface.kt:22:99
-	return _t1
+//line type_param_into_iface.kt:22:67
+	if rt.Is[Label](n) {
+//line type_param_into_iface.kt:22:79
+		return "label"
+	}
+//line type_param_into_iface.kt:22:92
+	return "named"
 }
 
 //line type_param_into_iface.kt:24:1
 func TakeShape(s Shape) string {
-//line type_param_into_iface.kt:24:36
-	var _t1 string
 //line type_param_into_iface.kt:24:40
 	if s == nil {
 //line type_param_into_iface.kt:24:51
-		_t1 = "null"
-	} else if rt.Is[*Sq](s) {
-//line type_param_into_iface.kt:24:76
-		_t1 = "sq"
-	} else {
-//line type_param_into_iface.kt:24:86
-		_t1 = "shape"
+		return "null"
 	}
-//line type_param_into_iface.kt:24:93
-	return _t1
+//line type_param_into_iface.kt:24:67
+	if rt.Is[*Sq](s) {
+//line type_param_into_iface.kt:24:76
+		return "sq"
+	}
+//line type_param_into_iface.kt:24:86
+	return "shape"
 }
 
 //line type_param_into_iface.kt:26:1
 func TakeAnyN(a any) string {
-//line type_param_into_iface.kt:26:33
-	var _t1 string
 //line type_param_into_iface.kt:26:37
-	if _, _t3 := a.(int); _t3 {
+	if _, _t1 := a.(int); _t1 {
 //line type_param_into_iface.kt:26:47
-		_t1 = "int"
-	} else if a == nil {
-//line type_param_into_iface.kt:26:73
-		_t1 = "null"
-	} else if rt.Is[Label](a) {
-//line type_param_into_iface.kt:26:101
-		_t1 = "label"
-	} else {
-//line type_param_into_iface.kt:26:114
-		_t1 = "other"
+		return "int"
 	}
-//line type_param_into_iface.kt:26:121
-	return _t1
+//line type_param_into_iface.kt:26:62
+	if a == nil {
+//line type_param_into_iface.kt:26:73
+		return "null"
+	}
+//line type_param_into_iface.kt:26:89
+	if rt.Is[Label](a) {
+//line type_param_into_iface.kt:26:101
+		return "label"
+	}
+//line type_param_into_iface.kt:26:114
+	return "other"
 }
 
 //line type_param_into_iface.kt:28:1
@@ -262,10 +255,8 @@ func Branches[T Named](t T, c bool) string {
 	if c {
 //line type_param_into_iface.kt:63:14
 		w = rt.Widen[Named](t)
-	} else {
-//line type_param_into_iface.kt:64:17
-		w = nil
 	}
+//line type_param_into_iface.kt:66:21
 	var _t1 Named
 //line type_param_into_iface.kt:66:21
 	func() {
@@ -368,18 +359,13 @@ func NonNullNamed[T Named](t T) string {
 
 //line type_param_into_iface.kt:105:1
 func ViaDnnNamed[U Named](u U) string {
-//line type_param_into_iface.kt:105:46
-	var _t1 string
 //line type_param_into_iface.kt:105:50
 	if !rt.IsNil(u) {
 //line type_param_into_iface.kt:105:61
-		_t1 = NonNullNamed(u)
-	} else {
-//line type_param_into_iface.kt:105:82
-		_t1 = "null"
+		return NonNullNamed(u)
 	}
-//line type_param_into_iface.kt:105:88
-	return _t1
+//line type_param_into_iface.kt:105:82
+	return "null"
 }
 
 //line type_param_into_iface.kt:108:1
@@ -443,18 +429,13 @@ func ReassignedAny[T any](t T) string {
 
 //line type_param_into_iface.kt:132:1
 func TakeThrowable(e rt.Throwable) string {
-//line type_param_into_iface.kt:132:44
-	var _t1 string
 //line type_param_into_iface.kt:132:48
 	if e == nil {
 //line type_param_into_iface.kt:132:59
-		_t1 = "null"
-	} else {
-//line type_param_into_iface.kt:132:71
-		_t1 = "throwable"
+		return "null"
 	}
-//line type_param_into_iface.kt:132:82
-	return _t1
+//line type_param_into_iface.kt:132:71
+	return "throwable"
 }
 
 //line type_param_into_iface.kt:134:1
@@ -477,18 +458,13 @@ func Widen[T any](xs []T) []any {
 
 //line type_param_into_iface.kt:142:1
 func ViaDnn[U any](u U) string {
-//line type_param_into_iface.kt:142:32
-	var _t1 string
 //line type_param_into_iface.kt:142:36
 	if !rt.IsNil(u) {
 //line type_param_into_iface.kt:142:47
-		_t1 = TakeAnyN(Widen([]U{u})[0])
-	} else {
-//line type_param_into_iface.kt:142:82
-		_t1 = "null"
+		return TakeAnyN(Widen([]U{u})[0])
 	}
-//line type_param_into_iface.kt:142:88
-	return _t1
+//line type_param_into_iface.kt:142:82
+	return "null"
 }
 
 //line type_param_into_iface.kt:144:1

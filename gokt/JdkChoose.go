@@ -47,17 +47,12 @@ func CanAsk(tui_ *tui.Tui) bool {
 //
 //line src/main/kotlin/JdkChoose.kt:15:1
 func TildePath(path string, userHome string) string {
-	var _t1 string
-//line src/main/kotlin/JdkChoose.kt:16:9
 	if len(userHome) != 0 && userHome != "." && strings.HasPrefix(path, userHome+"/") {
 //line src/main/kotlin/JdkChoose.kt:16:86
-		_t1 = "~" + path[len(userHome):]
-	} else {
-//line src/main/kotlin/JdkChoose.kt:16:129
-		_t1 = path
+		return "~" + path[len(userHome):]
 	}
-//line src/main/kotlin/JdkChoose.kt:16:133
-	return _t1
+//line src/main/kotlin/JdkChoose.kt:16:129
+	return path
 }
 
 //line src/main/kotlin/JdkChoose.kt:18:9
@@ -149,35 +144,27 @@ func askPath(tui_ *tui.Tui) *JdkInfo {
 		this.Placeholder = "/path/to/jdk-25"
 		this.Validate(func(it string) *string {
 			j := ReadJdk(strutil.Trim(it), "entered")
-			var _t1 *string
-//line src/main/kotlin/JdkChoose.kt:41:17
 			if j == nil {
 //line src/main/kotlin/JdkChoose.kt:41:28
-				_t1 = rt.Ptr("no JDK there: expected bin/java and a release file")
-			} else if !Usable(j) {
-//line src/main/kotlin/JdkChoose.kt:42:34
-				_t1 = rt.Ptr("that is JDK " + strconv.Itoa(j.Major) + ": gokotlin needs JDK " + strconv.Itoa(REQUIRED_JAVA) + " or newer")
-			} else {
-//line src/main/kotlin/JdkChoose.kt:43:18
-				_t1 = nil
+				return rt.Ptr("no JDK there: expected bin/java and a release file")
 			}
-//line src/main/kotlin/JdkChoose.kt:43:22
-			return _t1
+//line src/main/kotlin/JdkChoose.kt:42:22
+			if !Usable(j) {
+//line src/main/kotlin/JdkChoose.kt:42:34
+				return rt.Ptr("that is JDK " + strconv.Itoa(j.Major) + ": gokotlin needs JDK " + strconv.Itoa(REQUIRED_JAVA) + " or newer")
+			}
+//line src/main/kotlin/JdkChoose.kt:43:18
+			return nil
 		})
 	})
 	_t1 := ReadJdk(strutil.Trim(text), "entered")
 //line src/main/kotlin/JdkChoose.kt:46:12
-	var _t2 *JdkInfo
-//line src/main/kotlin/JdkChoose.kt:46:12
 	if _t1 == nil {
 //line src/main/kotlin/JdkChoose.kt:46:47
 		panic(NewGoktException(text+" is no JDK "+strconv.Itoa(REQUIRED_JAVA), 1))
-	} else {
-//line src/main/kotlin/JdkChoose.kt:46:12
-		_t2 = _t1
 	}
-//line src/main/kotlin/JdkChoose.kt:46:5
-	return _t2
+//line src/main/kotlin/JdkChoose.kt:46:12
+	return _t1
 }
 
 // The JDK choice (P-102b): the JDKs of [candidates] that are version 25 or newer first, the older ones named in a note with the reason, "Download Temurin 25" (unless
@@ -299,17 +286,13 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 	if _, ok := flags["--set"]; ok {
 		path := rt.Deref(rt.Lookup(flags, "--set"))
 		_t1 := ReadJdk(path, "entered")
-//line src/main/kotlin/JdkChoose.kt:111:9
-		var j *JdkInfo
 //line src/main/kotlin/JdkChoose.kt:111:17
 		if _t1 == nil {
 //line src/main/kotlin/JdkChoose.kt:111:45
 			panic(NewGoktException(path+" is no JDK: expected bin/java and a release file", 1))
-		} else {
-//line src/main/kotlin/JdkChoose.kt:111:17
-			j = _t1
 		}
-//line src/main/kotlin/JdkChoose.kt:112:13
+//line src/main/kotlin/JdkChoose.kt:111:9
+		j := _t1
 		if !Usable(j) {
 //line src/main/kotlin/JdkChoose.kt:112:25
 			panic(NewGoktException(path+" is JDK "+strconv.Itoa(j.Major)+": gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", 1))
@@ -332,17 +315,13 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 		}
 //line src/main/kotlin/JdkChoose.kt:125:22
 		_t2 := ChooseJdk(s, tui_, r.Candidates)
-//line src/main/kotlin/JdkChoose.kt:125:9
-		var picked *JdkChoice
 //line src/main/kotlin/JdkChoose.kt:125:22
 		if _t2 == nil {
 //line src/main/kotlin/JdkChoose.kt:125:57
 			panic(NewGoktException("no JDK was chosen", 1))
-		} else {
-//line src/main/kotlin/JdkChoose.kt:125:22
-			picked = _t2
 		}
-//line src/main/kotlin/JdkChoose.kt:126:9
+//line src/main/kotlin/JdkChoose.kt:125:9
+		picked := _t2
 		fmt.Println("gokt: JDK " + strconv.Itoa(picked.Major) + " at " + picked.Home + " (" + picked.Source + ")")
 		return 0
 	}
@@ -357,22 +336,17 @@ func JdkCommand(s *Settings, tui_ *tui.Tui, env *JdkEnv, flags map[string]string
 //line src/main/kotlin/JdkChoose.kt:132:5
 	userHome := env.UserHome
 	_t3 := r.Candidates
-//line src/main/kotlin/JdkChoose.kt:133:41
-	_t4 := c
 //line src/main/kotlin/JdkChoose.kt:133:44
-	var _t5 *string
+	var _t4 *string
 //line src/main/kotlin/JdkChoose.kt:133:44
-	if _t4 == nil {
+	if c != nil {
 //line src/main/kotlin/JdkChoose.kt:133:44
-		_t5 = nil
-	} else {
-//line src/main/kotlin/JdkChoose.kt:133:44
-		_t5 = rt.Ptr(_t4.Home)
+		_t4 = rt.Ptr(c.Home)
 	}
 //line src/main/kotlin/JdkChoose.kt:133:18
-	_t6 := JdkLines(_t3, _t5, userHome)
+	_t5 := JdkLines(_t3, _t4, userHome)
 //line src/main/kotlin/JdkChoose.kt:133:5
-	for _, line := range _t6 {
+	for _, line := range _t5 {
 //line src/main/kotlin/JdkChoose.kt:133:61
 		fmt.Println("  " + line)
 	}

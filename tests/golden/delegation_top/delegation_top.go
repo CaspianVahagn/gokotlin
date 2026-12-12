@@ -42,17 +42,12 @@ var Quiet = func() *rt.Lazy[int] {
 		return 7
 	}
 //line delegation_top.kt:11:19
-	var _t3 *rt.Lazy[int]
-//line delegation_top.kt:11:19
 	if _t1 == rt.LazyThreadSafetyModeNone {
 //line delegation_top.kt:11:19
-		_t3 = rt.NewLazyUnsynchronized(_t2)
-	} else {
-//line delegation_top.kt:11:19
-		_t3 = rt.NewLazy(_t2)
+		return rt.NewLazyUnsynchronized(_t2)
 	}
 //line delegation_top.kt:11:19
-	return _t3
+	return rt.NewLazy(_t2)
 //line delegation_top.kt:11:19
 }()
 
@@ -72,17 +67,12 @@ var Published = func() *rt.Lazy[string] {
 		return "pub"
 	}
 //line delegation_top.kt:16:26
-	var _t3 *rt.Lazy[string]
-//line delegation_top.kt:16:26
 	if _t1 == rt.LazyThreadSafetyModeNone {
 //line delegation_top.kt:16:26
-		_t3 = rt.NewLazyUnsynchronized(_t2)
-	} else {
-//line delegation_top.kt:16:26
-		_t3 = rt.NewLazy(_t2)
+		return rt.NewLazyUnsynchronized(_t2)
 	}
 //line delegation_top.kt:16:26
-	return _t3
+	return rt.NewLazy(_t2)
 //line delegation_top.kt:16:26
 }()
 

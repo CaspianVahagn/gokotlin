@@ -280,18 +280,13 @@ func Choose(n int, s string) string {
 
 //line More.kt:36:32
 func ChooseDefaultS(n int) string {
-//line More.kt:36:32
-	var _t1 string
 //line More.kt:36:36
 	if n > limit {
 //line More.kt:36:47
-		_t1 = "big"
-	} else {
-//line More.kt:36:58
-		_t1 = "small"
+		return "big"
 	}
-//line More.kt:36:32
-	return _t1
+//line More.kt:36:58
+	return "small"
 }
 
 type Greeter interface {

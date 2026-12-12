@@ -21,24 +21,23 @@ func Show(label string, xs []int) {
 
 //line collections_core.kt:9:1
 func Kind(x int, xs []int, s map[int]struct{}) string {
-	_t1 := x
-//line collections_core.kt:10:12
-	var _t2 string
-	if slices.Contains(xs, _t1) {
+//line collections_core.kt:11:9
+	if slices.Contains(xs, x) {
 //line collections_core.kt:11:18
-		_t2 = "list"
-	} else if _, ok := s[_t1]; !ok {
-//line collections_core.kt:12:18
-		_t2 = "not in set"
-	} else if _t1 == 0 {
-//line collections_core.kt:13:14
-		_t2 = "zero"
-	} else {
-//line collections_core.kt:14:17
-		_t2 = "other"
+		return "list"
 	}
-//line collections_core.kt:10:5
-	return _t2
+//line collections_core.kt:12:9
+	if _, ok := s[x]; !ok {
+//line collections_core.kt:12:18
+		return "not in set"
+	}
+//line collections_core.kt:13:9
+	if x == 0 {
+//line collections_core.kt:13:14
+		return "zero"
+	}
+//line collections_core.kt:14:17
+	return "other"
 }
 
 //line collections_core.kt:18:1

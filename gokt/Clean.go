@@ -67,7 +67,7 @@ func Clean(cwd string, all bool) int {
 //line src/main/kotlin/Clean.kt:29:28
 			for _, it := range entries {
 //line src/main/kotlin/Clean.kt:29:28
-				if !!slices.Contains(kEPT, it) {
+				if slices.Contains(kEPT, it) {
 //line src/main/kotlin/Clean.kt:29:28
 					holds = false
 //line src/main/kotlin/Clean.kt:29:28

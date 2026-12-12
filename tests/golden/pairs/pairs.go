@@ -88,18 +88,13 @@ func MinMax(xs []int) *rt.Pair[int, int] {
 
 //line pairs.kt:15:1
 func Find(k int) *rt.Pair[int, string] {
-//line pairs.kt:15:40
-	var _t1 *rt.Pair[int, string]
 //line pairs.kt:15:44
 	if k > 0 {
 //line pairs.kt:15:51
-		_t1 = &rt.Pair[int, string]{First: k, Second: "found"}
-	} else {
-//line pairs.kt:15:69
-		_t1 = nil
+		return &rt.Pair[int, string]{First: k, Second: "found"}
 	}
-//line pairs.kt:15:73
-	return _t1
+//line pairs.kt:15:69
+	return nil
 }
 
 //line pairs.kt:17:1

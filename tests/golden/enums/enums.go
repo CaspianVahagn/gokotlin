@@ -284,21 +284,17 @@ func DirValueOf(name string) Dir {
 //line enums.kt:33:1
 func Word(c Color) string {
 //line enums.kt:33:30
-	var _t1 string
-//line enums.kt:33:30
 	switch c {
 	case ColorRed:
 //line enums.kt:34:18
-		_t1 = "red"
+		return "red"
 	case ColorGreen:
 //line enums.kt:35:20
-		_t1 = "green"
+		return "green"
 	default:
 //line enums.kt:36:24
-		_t1 = "blue"
+		return "blue"
 	}
-//line enums.kt:37:2
-	return _t1
 }
 
 //line enums.kt:39:1

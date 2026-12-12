@@ -64,59 +64,50 @@ func NewCircle(r int) *Circle {
 
 //line type_param_value_to_any.kt:11:1
 func TakeAny(a any) string {
-//line type_param_value_to_any.kt:11:31
-	var _t1 string
 //line type_param_value_to_any.kt:11:35
-	if _, _t3 := a.(int); _t3 {
+	if _, _t1 := a.(int); _t1 {
 //line type_param_value_to_any.kt:11:45
-		_t1 = "int"
-	} else if _, _t5 := a.(*Circle); _t5 {
-//line type_param_value_to_any.kt:11:73
-		_t1 = "circle"
-	} else {
-//line type_param_value_to_any.kt:11:87
-		_t1 = "other"
+		return "int"
 	}
-//line type_param_value_to_any.kt:11:94
-	return _t1
+//line type_param_value_to_any.kt:11:60
+	if _, _t2 := a.(*Circle); _t2 {
+//line type_param_value_to_any.kt:11:73
+		return "circle"
+	}
+//line type_param_value_to_any.kt:11:87
+	return "other"
 }
 
 //line type_param_value_to_any.kt:13:1
 func TakeAnyN(a any) string {
-//line type_param_value_to_any.kt:13:33
-	var _t1 string
 //line type_param_value_to_any.kt:13:37
-	if _, _t3 := a.(int); _t3 {
+	if _, _t1 := a.(int); _t1 {
 //line type_param_value_to_any.kt:13:47
-		_t1 = "int"
-	} else if a == nil {
-//line type_param_value_to_any.kt:13:73
-		_t1 = "null"
-	} else if rt.Is[*Circle](a) {
-//line type_param_value_to_any.kt:13:102
-		_t1 = "circle"
-	} else {
-//line type_param_value_to_any.kt:13:116
-		_t1 = "other"
+		return "int"
 	}
-//line type_param_value_to_any.kt:13:123
-	return _t1
+//line type_param_value_to_any.kt:13:62
+	if a == nil {
+//line type_param_value_to_any.kt:13:73
+		return "null"
+	}
+//line type_param_value_to_any.kt:13:89
+	if rt.Is[*Circle](a) {
+//line type_param_value_to_any.kt:13:102
+		return "circle"
+	}
+//line type_param_value_to_any.kt:13:116
+	return "other"
 }
 
 //line type_param_value_to_any.kt:15:1
 func AnyArg[T any](t T) string {
-//line type_param_value_to_any.kt:15:32
-	var _t1 string
 //line type_param_value_to_any.kt:15:36
 	if !rt.IsNil(t) {
 //line type_param_value_to_any.kt:15:47
-		_t1 = TakeAny(rt.Erase(t))
-	} else {
-//line type_param_value_to_any.kt:15:63
-		_t1 = "null"
+		return TakeAny(rt.Erase(t))
 	}
-//line type_param_value_to_any.kt:15:69
-	return _t1
+//line type_param_value_to_any.kt:15:63
+	return "null"
 }
 
 //line type_param_value_to_any.kt:17:1
@@ -195,22 +186,20 @@ func Lam[T any](t T) string {
 //line type_param_value_to_any.kt:61:1
 func Varargs[T any](xs ...any) string {
 //line type_param_value_to_any.kt:61:47
-	_t1 := xs
-//line type_param_value_to_any.kt:61:47
 	result := ""
 //line type_param_value_to_any.kt:61:47
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line type_param_value_to_any.kt:61:47
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line type_param_value_to_any.kt:61:47
 		if i > 0 {
 //line type_param_value_to_any.kt:61:47
 			result += " "
 		}
 //line type_param_value_to_any.kt:61:47
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line type_param_value_to_any.kt:61:47
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line type_param_value_to_any.kt:61:81
 	return result
@@ -245,17 +234,15 @@ func Branches[T any](t T, c bool) string {
 //line type_param_value_to_any.kt:74:33
 		a = 1
 	}
-//line type_param_value_to_any.kt:75:18
-	_t1 := t
 //line type_param_value_to_any.kt:75:5
 	var b any
 //line type_param_value_to_any.kt:75:18
-	if rt.IsNil(_t1) {
+	if rt.IsNil(t) {
 //line type_param_value_to_any.kt:75:23
 		b = "dflt"
 	} else {
 //line type_param_value_to_any.kt:75:18
-		b = rt.Erase(_t1)
+		b = rt.Erase(t)
 	}
 //line type_param_value_to_any.kt:76:5
 	var w any
@@ -266,31 +253,31 @@ func Branches[T any](t T, c bool) string {
 //line type_param_value_to_any.kt:78:17
 		w = 0
 	}
-	var _t2 any
+	var _t1 any
 //line type_param_value_to_any.kt:80:19
 	func() {
 //line type_param_value_to_any.kt:80:19
 		defer func() {
 //line type_param_value_to_any.kt:80:19
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line type_param_value_to_any.kt:80:19
-				switch rt.ToThrowable(_t3).(type) {
+				switch rt.ToThrowable(_t2).(type) {
 				case rt.Exception:
 //line type_param_value_to_any.kt:80:52
-					_t2 = 0
+					_t1 = 0
 				default:
 //line type_param_value_to_any.kt:80:19
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line type_param_value_to_any.kt:80:19
 		}()
 //line type_param_value_to_any.kt:80:25
-		_t2 = rt.Erase(t)
+		_t1 = rt.Erase(t)
 //line type_param_value_to_any.kt:80:19
 	}()
 //line type_param_value_to_any.kt:80:5
-	y := _t2
+	y := _t1
 	return TakeAnyN(a) + " " + TakeAnyN(b) + " " + TakeAnyN(w) + " " + TakeAnyN(y)
 }
 
@@ -357,18 +344,13 @@ func NonNull[T any](t T) string {
 
 //line type_param_value_to_any.kt:100:1
 func ViaDnn[U any](u U) string {
-//line type_param_value_to_any.kt:100:32
-	var _t1 string
 //line type_param_value_to_any.kt:100:36
 	if !rt.IsNil(u) {
 //line type_param_value_to_any.kt:100:47
-		_t1 = NonNull(u)
-	} else {
-//line type_param_value_to_any.kt:100:63
-		_t1 = "null"
+		return NonNull(u)
 	}
-//line type_param_value_to_any.kt:100:69
-	return _t1
+//line type_param_value_to_any.kt:100:63
+	return "null"
 }
 
 //line type_param_value_to_any.kt:102:1

@@ -152,17 +152,12 @@ func Areas(xs rt.Iterable[Shape]) int {
 //line iterable_values.kt:45:1
 func FirstOf(xs rt.Iterable[int]) int {
 	it := xs.Iterator()
-	var _t1 int
-//line iterable_values.kt:47:16
 	if it.HasNext() {
 //line iterable_values.kt:47:33
-		_t1 = it.Next()
-	} else {
-//line iterable_values.kt:47:45
-		_t1 = -1
+		return it.Next()
 	}
-//line iterable_values.kt:47:5
-	return _t1
+//line iterable_values.kt:47:45
+	return -1
 }
 
 //line iterable_values.kt:50:1

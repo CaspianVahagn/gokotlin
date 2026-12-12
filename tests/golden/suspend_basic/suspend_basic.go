@@ -279,30 +279,20 @@ func Box_map[T, R any](b *Box[T], ctx context.Context, f func(context.Context, T
 
 //line suspend_basic.kt:113:9
 func Maybe(ctx context.Context, f func(context.Context) int) int {
+//line suspend_basic.kt:113:54
+	var _t1 *int
+//line suspend_basic.kt:113:54
+	if f != nil {
+//line suspend_basic.kt:113:54
+		_t1 = rt.Ptr(f(ctx))
+	}
 //line suspend_basic.kt:113:51
-	_t1 := f
-//line suspend_basic.kt:113:54
-	var _t2 *int
-//line suspend_basic.kt:113:54
 	if _t1 == nil {
-//line suspend_basic.kt:113:54
-		_t2 = nil
-	} else {
-//line suspend_basic.kt:113:54
-		_t2 = rt.Ptr(_t1(ctx))
-	}
-//line suspend_basic.kt:113:51
-	var _t4 int
-//line suspend_basic.kt:113:51
-	if _t2 == nil {
 //line suspend_basic.kt:113:66
-		_t4 = -1
-	} else {
-//line suspend_basic.kt:113:51
-		_t4 = *_t2
+		return -1
 	}
-//line suspend_basic.kt:113:68
-	return _t4
+//line suspend_basic.kt:113:51
+	return *_t1
 }
 
 //line suspend_basic.kt:115:1

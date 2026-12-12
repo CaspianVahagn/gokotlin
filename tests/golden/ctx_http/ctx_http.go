@@ -62,15 +62,15 @@ func main() {
 //line ctx_http.kt:37:9
 				defer func() {
 //line ctx_http.kt:37:9
-					if _t2 := recover(); _t2 != nil {
+					if _t1 := recover(); _t1 != nil {
 //line ctx_http.kt:37:9
-						switch e := rt.ToThrowable(_t2).(type) {
+						switch e := rt.ToThrowable(_t1).(type) {
 						case rt.TimeoutCancellationException:
 //line ctx_http.kt:40:13
 							fmt.Println("timeout: " + rt.Str(e.Message()))
 						default:
 //line ctx_http.kt:37:9
-							panic(_t2)
+							panic(_t1)
 						}
 					}
 //line ctx_http.kt:37:9
@@ -86,7 +86,7 @@ func main() {
 			fmt.Println("server: " + <-ended)
 //line ctx_http.kt:46:22
 			r_1 := rt.WithTimeoutPair(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
-				var _t1 string
+				var _t2 string
 //line ctx_http.kt:47:13
 				func() {
 //line ctx_http.kt:47:13
@@ -106,11 +106,11 @@ func main() {
 						}
 //line ctx_http.kt:47:13
 					}()
-					_t1 = Fetch(ctx, server.URL+"/slow")
+					_t2 = Fetch(ctx, server.URL+"/slow")
 //line ctx_http.kt:47:13
 				}()
 //line ctx_http.kt:52:14
-				return _t1
+				return _t2
 			})
 //line ctx_http.kt:46:9
 			var inside *string
@@ -118,9 +118,6 @@ func main() {
 			if r_1.Second {
 //line ctx_http.kt:46:22
 				inside = rt.Ptr(r_1.First)
-			} else {
-//line ctx_http.kt:46:22
-				inside = nil
 			}
 //line ctx_http.kt:54:9
 			fmt.Println("withTimeoutOrNull: " + rt.Str(inside))

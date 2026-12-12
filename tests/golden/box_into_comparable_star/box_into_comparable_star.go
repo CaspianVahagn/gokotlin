@@ -11,29 +11,29 @@ import (
 
 //line box_into_comparable_star.kt:3:1
 func Describe(v any) string {
-//line box_into_comparable_star.kt:3:33
-	var _t1 string
 	if v == nil {
 //line box_into_comparable_star.kt:4:13
-		_t1 = "null"
-	} else if rt.Is[float64](v) {
-//line box_into_comparable_star.kt:5:18
-		_t1 = "double " + rt.FormatDouble(v.(float64))
-	} else if rt.Is[int](v) {
-//line box_into_comparable_star.kt:6:15
-		_t1 = "int " + strconv.Itoa(v.(int))
-	} else if rt.Is[string](v) {
-//line box_into_comparable_star.kt:7:18
-		_t1 = "string " + v.(string)
-	} else {
-//line box_into_comparable_star.kt:8:13
-		_t1 = "other " + rt.ToString(v)
+		return "null"
 	}
-//line box_into_comparable_star.kt:9:2
-	return _t1
+//line box_into_comparable_star.kt:5:5
+	if rt.Is[float64](v) {
+//line box_into_comparable_star.kt:5:18
+		return "double " + rt.FormatDouble(v.(float64))
+	}
+//line box_into_comparable_star.kt:6:5
+	if rt.Is[int](v) {
+//line box_into_comparable_star.kt:6:15
+		return "int " + strconv.Itoa(v.(int))
+	}
+//line box_into_comparable_star.kt:7:5
+	if rt.Is[string](v) {
+//line box_into_comparable_star.kt:7:18
+		return "string " + v.(string)
+	}
+//line box_into_comparable_star.kt:8:13
+	return "other " + rt.ToString(v)
 }
 
-//line box_into_comparable_star.kt:11:1
 type Version struct {
 	N int
 }
@@ -92,9 +92,6 @@ func main() {
 	if d == nil {
 //line box_into_comparable_star.kt:30:40
 		none = rt.Ptr(2.0)
-	} else {
-//line box_into_comparable_star.kt:30:49
-		none = nil
 	}
 //line box_into_comparable_star.kt:31:5
 	withNull := map[string]any{"n": rt.AnyOrNil(none), "s": "x"}
@@ -140,9 +137,6 @@ func main() {
 	if d == nil {
 //line box_into_comparable_star.kt:59:39
 		nv = NewVersion(1)
-	} else {
-//line box_into_comparable_star.kt:59:55
-		nv = nil
 	}
 //line box_into_comparable_star.kt:60:5
 	versions := map[string]any{"v": rt.IfaceOrNil[any](nv), "s": "x"}
@@ -178,10 +172,7 @@ func main() {
 //line box_into_comparable_star.kt:91:31
 	var _t2 *int
 //line box_into_comparable_star.kt:91:31
-	if _t1 == nil {
-//line box_into_comparable_star.kt:91:31
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line box_into_comparable_star.kt:91:31
 		_t2 = rt.Ptr(*_t1 + 1)
 	}

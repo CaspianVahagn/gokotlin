@@ -158,10 +158,7 @@ func main() {
 //line map_nullable_value_from_tuple.kt:24:27
 	var _t4 *float64
 //line map_nullable_value_from_tuple.kt:24:27
-	if _t3 == nil {
-//line map_nullable_value_from_tuple.kt:24:27
-		_t4 = nil
-	} else {
+	if _t3 != nil {
 //line map_nullable_value_from_tuple.kt:24:27
 		_t4 = rt.Ptr(*_t3 + 1.0)
 	}

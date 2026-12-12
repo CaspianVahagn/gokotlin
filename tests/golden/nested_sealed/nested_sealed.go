@@ -189,38 +189,36 @@ var ShapeUnit = newShapeUnit()
 //line nested_sealed.kt:12:1
 func Describe(l Lookup) string {
 //line nested_sealed.kt:12:35
-	var _t1 string
-//line nested_sealed.kt:12:35
 	switch l := l.(type) {
 	case *LookupFound:
 //line nested_sealed.kt:13:24
-		_t1 = "found " + strconv.Itoa(l.Value)
+		return "found " + strconv.Itoa(l.Value)
 	case *LookupFailed:
 //line nested_sealed.kt:14:25
-		_t1 = "failed " + l.Reason
+		return "failed " + l.Reason
 	case *LookupMissing:
 //line nested_sealed.kt:15:26
-		_t1 = "missing"
+		return "missing"
+	default:
+//line nested_sealed.kt:12:35
+		panic(rt.Unreachable())
 	}
-//line nested_sealed.kt:16:2
-	return _t1
 }
 
 //line nested_sealed.kt:18:1
 func Area(s Shape) int {
 //line nested_sealed.kt:18:27
-	var _t1 int
-//line nested_sealed.kt:18:27
 	switch s := s.(type) {
 	case *ShapeCircle:
 //line nested_sealed.kt:19:24
-		_t1 = s.R * 3
+		return s.R * 3
 	case *shapeUnit:
 //line nested_sealed.kt:20:19
-		_t1 = 1
+		return 1
+	default:
+//line nested_sealed.kt:18:27
+		panic(rt.Unreachable())
 	}
-//line nested_sealed.kt:21:2
-	return _t1
 }
 
 //line nested_sealed.kt:23:1

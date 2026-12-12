@@ -131,16 +131,14 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line src/main/kotlin/Main.kt:59:9
 		i++
 	}
-	_t1 := i
-//line src/main/kotlin/Main.kt:61:21
 	var start int
 //line src/main/kotlin/Main.kt:61:21
-	if _t1 < 0 {
+	if i < 0 {
 //line src/main/kotlin/Main.kt:61:21
 		start = 0
-	} else if _t1 < len(argv) {
+	} else if i < len(argv) {
 //line src/main/kotlin/Main.kt:61:21
-		start = _t1
+		start = i
 	} else {
 //line src/main/kotlin/Main.kt:61:21
 		start = len(argv)
@@ -148,9 +146,9 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line src/main/kotlin/Main.kt:61:21
 	tail := make([]string, 0, len(argv)-start)
 //line src/main/kotlin/Main.kt:61:21
-	_t2 := len(argv)
+	_t1 := len(argv)
 //line src/main/kotlin/Main.kt:61:21
-	for i_1 := start; i_1 < _t2; i_1++ {
+	for i_1 := start; i_1 < _t1; i_1++ {
 //line src/main/kotlin/Main.kt:61:21
 		tail = append(tail, argv[i_1])
 	}
@@ -201,7 +199,7 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 		}
 	}
 //line src/main/kotlin/Main.kt:65:56
-	var _t3 []string
+	var _t2 []string
 //line src/main/kotlin/Main.kt:65:60
 	if dashes >= 0 {
 //line src/main/kotlin/Main.kt:65:78
@@ -220,27 +218,27 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 //line src/main/kotlin/Main.kt:65:78
 		result_3 := make([]string, 0, len(tail)-start_1)
 //line src/main/kotlin/Main.kt:65:78
-		_t4 := len(tail)
+		_t3 := len(tail)
 //line src/main/kotlin/Main.kt:65:78
-		for i_3 := start_1; i_3 < _t4; i_3++ {
+		for i_3 := start_1; i_3 < _t3; i_3++ {
 //line src/main/kotlin/Main.kt:65:78
 			result_3 = append(result_3, tail[i_3])
 		}
 //line src/main/kotlin/Main.kt:65:78
-		_t3 = result_3
+		_t2 = result_3
 	} else {
 //line src/main/kotlin/Main.kt:65:96
-		_t3 = []string{}
+		_t2 = []string{}
 	}
 //line src/main/kotlin/Main.kt:65:16
-	rest := make([]string, 0, len(result_2)+len(_t3))
+	rest := make([]string, 0, len(result_2)+len(_t2))
 //line src/main/kotlin/Main.kt:65:16
 	for _, x := range result_2 {
 //line src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x)
 	}
 //line src/main/kotlin/Main.kt:65:16
-	for _, x_1 := range _t3 {
+	for _, x_1 := range _t2 {
 //line src/main/kotlin/Main.kt:65:16
 		rest = append(rest, x_1)
 	}
@@ -250,50 +248,50 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 
 //line src/main/kotlin/Main.kt:69:1
 func Run(argv []string) int {
-	var _t6 int
+	var _t1 int
 //line src/main/kotlin/Main.kt:70:5
 	func() {
 //line src/main/kotlin/Main.kt:70:5
 		defer func() {
 //line src/main/kotlin/Main.kt:70:5
-			if _t7 := recover(); _t7 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line src/main/kotlin/Main.kt:70:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case *GoktException:
 //line src/main/kotlin/Main.kt:76:14
-					_t2 := e.Message()
+					_t3 := e.Message()
 //line src/main/kotlin/Main.kt:76:14
-					var _t3 string
+					var _t4 string
 //line src/main/kotlin/Main.kt:76:14
-					if _t2 == nil {
+					if _t3 == nil {
 //line src/main/kotlin/Main.kt:76:27
-						_t3 = "failed"
+						_t4 = "failed"
 					} else {
 //line src/main/kotlin/Main.kt:76:14
-						_t3 = *_t2
+						_t4 = *_t3
 					}
 //line src/main/kotlin/Main.kt:76:9
-					Note(_t3)
-					_t6 = e.ExitCode
+					Note(_t4)
+					_t1 = e.ExitCode
 				case *tui.TuiException:
 //line src/main/kotlin/Main.kt:80:14
-					_t4 := e.Message()
+					_t5 := e.Message()
 //line src/main/kotlin/Main.kt:80:14
-					var _t5 string
+					var _t6 string
 //line src/main/kotlin/Main.kt:80:14
-					if _t4 == nil {
+					if _t5 == nil {
 //line src/main/kotlin/Main.kt:80:27
-						_t5 = "cancelled"
+						_t6 = "cancelled"
 					} else {
 //line src/main/kotlin/Main.kt:80:14
-						_t5 = *_t4
+						_t6 = *_t5
 					}
 //line src/main/kotlin/Main.kt:80:9
-					Note(_t5)
-					_t6 = 130
+					Note(_t6)
+					_t1 = 130
 				default:
 //line src/main/kotlin/Main.kt:70:5
-					panic(_t7)
+					panic(_t2)
 				}
 			}
 //line src/main/kotlin/Main.kt:70:5
@@ -303,11 +301,11 @@ func Run(argv []string) int {
 //line src/main/kotlin/Main.kt:72:28
 			rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
 		}
-		_t1 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
+		_t7 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
 //line src/main/kotlin/Main.kt:74:9
-		_t6 = _t1.Execute(flags.Rest)
+		_t1 = _t7.Execute(flags.Rest)
 //line src/main/kotlin/Main.kt:70:5
 	}()
 //line src/main/kotlin/Main.kt:74:9
-	return _t6
+	return _t1
 }

@@ -31,16 +31,16 @@ func (r *Registry[K]) Add(k K) {
 	r.seen[k] = struct{}{}
 	_t1 := r.counts
 //line generic_class_key_comparable.kt:9:22
-	_t2 := rt.Lookup(r.counts, k)
+	_t2, ok := r.counts[k]
 //line generic_class_key_comparable.kt:9:22
 	var _t3 int
 //line generic_class_key_comparable.kt:9:22
-	if _t2 == nil {
+	if !ok {
 //line generic_class_key_comparable.kt:9:35
 		_t3 = 0
 	} else {
 //line generic_class_key_comparable.kt:9:22
-		_t3 = *_t2
+		_t3 = _t2
 	}
 //line generic_class_key_comparable.kt:9:9
 	_t1[k] = _t3 + 1
@@ -52,19 +52,14 @@ func (r *Registry[K]) Add(k K) {
 //line generic_class_key_comparable.kt:13:5
 func (r *Registry[K]) Count(k K) int {
 //line generic_class_key_comparable.kt:13:28
-	_t1 := rt.Lookup(r.counts, k)
+	_t1, ok := r.counts[k]
 //line generic_class_key_comparable.kt:13:28
-	var _t2 int
-//line generic_class_key_comparable.kt:13:28
-	if _t1 == nil {
+	if !ok {
 //line generic_class_key_comparable.kt:13:41
-		_t2 = 0
-	} else {
-//line generic_class_key_comparable.kt:13:28
-		_t2 = *_t1
+		return 0
 	}
-//line generic_class_key_comparable.kt:13:42
-	return _t2
+//line generic_class_key_comparable.kt:13:28
+	return _t1
 }
 
 //line generic_class_key_comparable.kt:14:5

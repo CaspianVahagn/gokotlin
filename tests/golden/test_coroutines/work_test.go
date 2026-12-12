@@ -53,11 +53,9 @@ func (w *WorkTest) ManyChildrenShareACounter() {
 			sum += <-total
 		}
 //line work_test.kt:19:9
-		_t1 := sum
+		if 1275 != sum {
 //line work_test.kt:19:9
-		if 1275 != _t1 {
-//line work_test.kt:19:9
-			panic(rt.NewAssertionError(rt.Ptr("expected:<1275> but was:<"+strconv.Itoa(_t1)+">"), nil))
+			panic(rt.NewAssertionError(rt.Ptr("expected:<1275> but was:<"+strconv.Itoa(sum)+">"), nil))
 		}
 	})
 }
@@ -72,9 +70,9 @@ func (w *WorkTest) AnAssertionInAChildFailsTheTest() {
 //line work_test.kt:24:17
 			defer func() {
 //line work_test.kt:24:17
-				if _t2 := recover(); _t2 != nil {
+				if _t1 := recover(); _t1 != nil {
 //line work_test.kt:24:17
-					switch e_1 := rt.ToThrowable(_t2).(type) {
+					switch e_1 := rt.ToThrowable(_t1).(type) {
 					case rt.Throwable:
 //line work_test.kt:24:17
 						thrown = e_1
@@ -100,9 +98,9 @@ func (w *WorkTest) AnAssertionInAChildFailsTheTest() {
 //line work_test.kt:24:9
 		e := thrown
 //line work_test.kt:31:9
-		_t1 := rt.Is[rt.AssertionError](e)
+		_t2 := rt.Is[rt.AssertionError](e)
 //line work_test.kt:31:9
-		if !_t1 {
+		if !_t2 {
 //line work_test.kt:31:9
 			panic(rt.NewAssertionError(rt.Ptr("expected:<true> but was:<false>"), nil))
 		}

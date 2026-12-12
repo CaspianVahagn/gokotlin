@@ -288,41 +288,41 @@ func main() {
 //line top_level_iface_var.kt:81:18
 	result := []int{}
 //line top_level_iface_var.kt:81:18
-	_t15 := _t1.Iterator()
+	_t2 := _t1.Iterator()
 //line top_level_iface_var.kt:81:18
-	for _t15.HasNext() {
+	for _t2.HasNext() {
 //line top_level_iface_var.kt:81:18
-		element := _t15.Next()
+		element := _t2.Next()
 //line top_level_iface_var.kt:81:18
 		result = append(result, element)
 	}
 //line top_level_iface_var.kt:81:5
 	fmt.Println(rt.ToString(result))
 	Keep(rt.SliceIterable[int]([]int{1, 2, 3}))
-	_t2 := Kept
+	_t3 := Kept
 //line top_level_iface_var.kt:83:18
 	result_1 := []int{}
 //line top_level_iface_var.kt:83:18
-	_t16 := _t2.Iterator()
+	_t4 := _t3.Iterator()
 //line top_level_iface_var.kt:83:18
-	for _t16.HasNext() {
+	for _t4.HasNext() {
 //line top_level_iface_var.kt:83:18
-		element := _t16.Next()
+		element := _t4.Next()
 //line top_level_iface_var.kt:83:18
 		result_1 = append(result_1, element)
 	}
 //line top_level_iface_var.kt:83:5
 	fmt.Println(rt.ToString(result_1))
 	Keep(NewCountdown(3))
-	_t3 := Kept
+	_t5 := Kept
 //line top_level_iface_var.kt:85:18
 	result_2 := []int{}
 //line top_level_iface_var.kt:85:18
-	_t17 := _t3.Iterator()
+	_t6 := _t5.Iterator()
 //line top_level_iface_var.kt:85:18
-	for _t17.HasNext() {
+	for _t6.HasNext() {
 //line top_level_iface_var.kt:85:18
-		element := _t17.Next()
+		element := _t6.Next()
 //line top_level_iface_var.kt:85:18
 		result_2 = append(result_2, element)
 	}
@@ -335,47 +335,38 @@ func main() {
 	Current = NewSquare(3)
 	fmt.Println(Current.Area())
 	fmt.Println(rt.Is[*Square](Current))
-	_t4 := Maybe
+	_t7 := Maybe
 //line top_level_iface_var.kt:93:20
-	var _t5 *int
+	var _t8 *int
 //line top_level_iface_var.kt:93:20
-	if _t4 == nil {
+	if _t7 != nil {
 //line top_level_iface_var.kt:93:20
-		_t5 = nil
-	} else {
-//line top_level_iface_var.kt:93:20
-		_t5 = rt.Ptr(_t4.Area())
+		_t8 = rt.Ptr(_t7.Area())
 	}
 //line top_level_iface_var.kt:93:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t8))
 	Maybe = nil
-	_t6 := Maybe
+	_t9 := Maybe
 //line top_level_iface_var.kt:95:20
-	var _t7 *int
+	var _t10 *int
 //line top_level_iface_var.kt:95:20
-	if _t6 == nil {
+	if _t9 != nil {
 //line top_level_iface_var.kt:95:20
-		_t7 = nil
-	} else {
-//line top_level_iface_var.kt:95:20
-		_t7 = rt.Ptr(_t6.Area())
+		_t10 = rt.Ptr(_t9.Area())
 	}
 //line top_level_iface_var.kt:95:5
-	fmt.Println(rt.Str(_t7))
+	fmt.Println(rt.Str(_t10))
 	Maybe = NewSquare(4)
-	_t8 := Maybe
+	_t11 := Maybe
 //line top_level_iface_var.kt:97:20
-	var _t9 *int
+	var _t12 *int
 //line top_level_iface_var.kt:97:20
-	if _t8 == nil {
+	if _t11 != nil {
 //line top_level_iface_var.kt:97:20
-		_t9 = nil
-	} else {
-//line top_level_iface_var.kt:97:20
-		_t9 = rt.Ptr(_t8.Area())
+		_t12 = rt.Ptr(_t11.Area())
 	}
 //line top_level_iface_var.kt:97:5
-	fmt.Println(rt.Str(_t9))
+	fmt.Println(rt.Str(_t12))
 	fmt.Println(SomeBase.Who())
 	SomeBase = NewBase()
 	fmt.Println(SomeBase.Who())
@@ -390,15 +381,15 @@ func main() {
 	fmt.Println(rt.Must(Reader.Read(rt.Bytes(make([]int8, 2)))))
 	Reader = bytes.NewBufferString("xyz")
 	fmt.Println(rt.Must(Reader.Read(rt.Bytes(make([]int8, 8)))))
-	_t10 := Fixed
+	_t13 := Fixed
 //line top_level_iface_var.kt:112:19
 	result_3 := []int{}
 //line top_level_iface_var.kt:112:19
-	_t18 := _t10.Iterator()
+	_t14 := _t13.Iterator()
 //line top_level_iface_var.kt:112:19
-	for _t18.HasNext() {
+	for _t14.HasNext() {
 //line top_level_iface_var.kt:112:19
-		element := _t18.Next()
+		element := _t14.Next()
 //line top_level_iface_var.kt:112:19
 		result_3 = append(result_3, element)
 	}
@@ -418,15 +409,15 @@ func main() {
 	}
 //line top_level_iface_var.kt:122:14
 	Registry().Items = NewCountdown(1)
-	_t11 := Registry().Items
+	_t15 := Registry().Items
 //line top_level_iface_var.kt:123:28
 	result_4 := []int{}
 //line top_level_iface_var.kt:123:28
-	_t19 := _t11.Iterator()
+	_t16 := _t15.Iterator()
 //line top_level_iface_var.kt:123:28
-	for _t19.HasNext() {
+	for _t16.HasNext() {
 //line top_level_iface_var.kt:123:28
-		element := _t19.Next()
+		element := _t16.Next()
 //line top_level_iface_var.kt:123:28
 		result_4 = append(result_4, element)
 	}
@@ -450,26 +441,23 @@ func main() {
 	fmt.Println(rt.ToString(AnyBox))
 	fmt.Println(FromNullable == nil)
 	FromNullable = NewSquare(6)
-	_t12 := FromNullable
+	_t17 := FromNullable
 //line top_level_iface_var.kt:138:27
-	var _t13 *int
+	var _t18 *int
 //line top_level_iface_var.kt:138:27
-	if _t12 == nil {
+	if _t17 != nil {
 //line top_level_iface_var.kt:138:27
-		_t13 = nil
-	} else {
-//line top_level_iface_var.kt:138:27
-		_t13 = rt.Ptr(_t12.Area())
+		_t18 = rt.Ptr(_t17.Area())
 	}
 //line top_level_iface_var.kt:138:5
-	fmt.Println(rt.Str(_t13))
+	fmt.Println(rt.Str(_t18))
 	h := NewHolder()
 	h.Xs = NewCountdown(2)
-	_t14 := h.Xs
+	_t19 := h.Xs
 //line top_level_iface_var.kt:141:18
 	result_5 := []int{}
 //line top_level_iface_var.kt:141:18
-	_t20 := _t14.Iterator()
+	_t20 := _t19.Iterator()
 //line top_level_iface_var.kt:141:18
 	for _t20.HasNext() {
 //line top_level_iface_var.kt:141:18

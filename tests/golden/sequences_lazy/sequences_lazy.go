@@ -135,8 +135,6 @@ loop4:
 			}
 		}
 //line sequences_lazy.kt:20:44
-		_t6 = nil
-//line sequences_lazy.kt:20:44
 		break
 	}
 //line sequences_lazy.kt:20:5
@@ -266,12 +264,9 @@ loop6:
 				n++
 //line sequences_lazy.kt:53:48
 				next = rt.Ptr(n)
-			} else {
-//line sequences_lazy.kt:53:55
-				next = nil
 			}
 //line sequences_lazy.kt:53:16
-			if next == nil || !yield(rt.Deref(next)) {
+			if next == nil || !yield(*next) {
 //line sequences_lazy.kt:53:16
 				return
 			}

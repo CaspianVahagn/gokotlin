@@ -13,18 +13,13 @@ import (
 
 //line unsigned_basics.kt:4:1
 func Describe(x uint) string {
-//line unsigned_basics.kt:4:33
-	var _t1 string
 //line unsigned_basics.kt:4:37
 	if x > 100 {
 //line unsigned_basics.kt:4:47
-		_t1 = "big " + strconv.FormatUint(uint64(x), 10)
-	} else {
-//line unsigned_basics.kt:4:61
-		_t1 = "small " + strconv.FormatUint(uint64(x), 10)
+		return "big " + strconv.FormatUint(uint64(x), 10)
 	}
-//line unsigned_basics.kt:4:71
-	return _t1
+//line unsigned_basics.kt:4:61
+	return "small " + strconv.FormatUint(uint64(x), 10)
 }
 
 //line unsigned_basics.kt:6:1

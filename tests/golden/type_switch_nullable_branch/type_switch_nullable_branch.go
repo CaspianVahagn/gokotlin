@@ -71,33 +71,26 @@ func (t *Tri) Area() int {
 //line type_switch_nullable_branch.kt:23:1
 func F(s Shape) string {
 //line type_switch_nullable_branch.kt:23:28
-	var _t1 string
-//line type_switch_nullable_branch.kt:23:28
 	switch s.(type) {
 	case *Circle:
 //line type_switch_nullable_branch.kt:24:18
-		_t1 = "circle"
+		return "circle"
 	case *Sq, nil:
 //line type_switch_nullable_branch.kt:25:29
-		_t2 := rt.AsOrNilCast[*Sq](s, "Sq")
+		_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line type_switch_nullable_branch.kt:25:32
-		var _t3 *int
+		var _t2 *int
 //line type_switch_nullable_branch.kt:25:32
-		if _t2 == nil {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:25:32
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:25:32
-			_t3 = rt.Ptr(_t2.Side)
+			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:25:15
-		_t1 = "sq or null " + rt.Str(_t3)
+		return "sq or null " + rt.Str(_t2)
 	default:
 //line type_switch_nullable_branch.kt:26:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_switch_nullable_branch.kt:27:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:30:1
@@ -106,29 +99,24 @@ func Statement(s Shape) string {
 //line type_switch_nullable_branch.kt:33:9
 	if rt.IsOrNil[*Sq](s) {
 		q := rt.AsOrNilCast[*Sq](s, "Sq")
-		_t1 := q
+		var _t1 *int
 //line type_switch_nullable_branch.kt:35:33
-		var _t2 *int
+		if q != nil {
 //line type_switch_nullable_branch.kt:35:33
-		if _t1 == nil {
-//line type_switch_nullable_branch.kt:35:33
-			_t2 = nil
-		} else {
-//line type_switch_nullable_branch.kt:35:33
-			_t2 = rt.Ptr(_t1.Side)
+			_t1 = rt.Ptr(q.Side)
 		}
 //line type_switch_nullable_branch.kt:35:30
-		var _t4 int
+		var _t2 int
 //line type_switch_nullable_branch.kt:35:30
-		if _t2 == nil {
+		if _t1 == nil {
 //line type_switch_nullable_branch.kt:35:41
-			_t4 = -1
+			_t2 = -1
 		} else {
 //line type_switch_nullable_branch.kt:35:30
-			_t4 = *_t2
+			_t2 = *_t1
 		}
 //line type_switch_nullable_branch.kt:35:13
-		r = "statement " + strconv.Itoa(_t4)
+		r = "statement " + strconv.Itoa(_t2)
 	} else if rt.Is[*Circle](s) {
 		r = "statement circle " + strconv.Itoa(s.(*Circle).R)
 	}
@@ -137,147 +125,120 @@ func Statement(s Shape) string {
 
 //line type_switch_nullable_branch.kt:43:1
 func First(a any) string {
-//line type_switch_nullable_branch.kt:43:30
-	var _t1 string
 	if rt.IsOrNil[*Circle](a) {
 //line type_switch_nullable_branch.kt:44:37
-		_t2 := rt.AsOrNilCast[*Circle](a, "Circle")
+		_t1 := rt.AsOrNilCast[*Circle](a, "Circle")
 //line type_switch_nullable_branch.kt:44:40
-		var _t3 *int
+		var _t2 *int
 //line type_switch_nullable_branch.kt:44:40
-		if _t2 == nil {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:44:40
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:44:40
-			_t3 = rt.Ptr(_t2.R)
+			_t2 = rt.Ptr(_t1.R)
 		}
 //line type_switch_nullable_branch.kt:44:19
-		_t1 = "circle or null " + rt.Str(_t3)
-	} else if rt.IsOrNil[*Sq](a) {
-//line type_switch_nullable_branch.kt:45:15
-		_t1 = "sq " + strconv.Itoa(a.(*Sq).Side)
-	} else if rt.Is[*Tri](a) {
-//line type_switch_nullable_branch.kt:46:15
-		_t1 = "tri " + strconv.Itoa(a.(*Tri).B)
-	} else {
-//line type_switch_nullable_branch.kt:47:13
-		_t1 = "other"
+		return "circle or null " + rt.Str(_t2)
 	}
-//line type_switch_nullable_branch.kt:48:2
-	return _t1
+//line type_switch_nullable_branch.kt:45:5
+	if rt.IsOrNil[*Sq](a) {
+//line type_switch_nullable_branch.kt:45:15
+		return "sq " + strconv.Itoa(a.(*Sq).Side)
+	}
+//line type_switch_nullable_branch.kt:46:5
+	if rt.Is[*Tri](a) {
+//line type_switch_nullable_branch.kt:46:15
+		return "tri " + strconv.Itoa(a.(*Tri).B)
+	}
+//line type_switch_nullable_branch.kt:47:13
+	return "other"
 }
 
 //line type_switch_nullable_branch.kt:51:1
 func SqThenNullable(s Shape) string {
 //line type_switch_nullable_branch.kt:51:41
-	var _t1 string
-//line type_switch_nullable_branch.kt:51:41
 	switch s := s.(type) {
 	case *Sq:
 //line type_switch_nullable_branch.kt:52:14
-		_t1 = "sq " + strconv.Itoa(s.Side)
+		return "sq " + strconv.Itoa(s.Side)
 	case nil:
 //line type_switch_nullable_branch.kt:53:23
-		_t2 := rt.AsOrNilCast[*Sq](s, "Sq")
+		_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line type_switch_nullable_branch.kt:53:26
-		var _t3 *int
+		var _t2 *int
 //line type_switch_nullable_branch.kt:53:26
-		if _t2 == nil {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:53:26
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:53:26
-			_t3 = rt.Ptr(_t2.Side)
+			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:53:15
-		_t1 = "null " + rt.Str(_t3)
+		return "null " + rt.Str(_t2)
 	default:
 //line type_switch_nullable_branch.kt:54:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_switch_nullable_branch.kt:55:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:58:1
 func Boxes(a any) string {
 //line type_switch_nullable_branch.kt:58:30
-	var _t1 string
-//line type_switch_nullable_branch.kt:58:30
 	switch a := a.(type) {
 	case string:
 //line type_switch_nullable_branch.kt:59:18
-		_t1 = "string " + strconv.Itoa(len(a))
+		return "string " + strconv.Itoa(len(a))
 	case int, nil:
 //line type_switch_nullable_branch.kt:60:16
-		_t1 = "int or null"
+		return "int or null"
 	default:
 //line type_switch_nullable_branch.kt:61:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_switch_nullable_branch.kt:62:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:64:1
 func Strings(a any) string {
 //line type_switch_nullable_branch.kt:64:32
-	var _t1 string
-//line type_switch_nullable_branch.kt:64:32
 	switch a := a.(type) {
 	case int:
 //line type_switch_nullable_branch.kt:65:15
-		_t1 = "int " + strconv.Itoa(a+1)
+		return "int " + strconv.Itoa(a+1)
 	case string, nil:
 //line type_switch_nullable_branch.kt:66:19
-		_t1 = "string or null"
+		return "string or null"
 	default:
 //line type_switch_nullable_branch.kt:67:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_switch_nullable_branch.kt:68:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:71:1
 func FinalSubject(q *Sq) string {
 //line type_switch_nullable_branch.kt:71:36
-	var _t1 string
-//line type_switch_nullable_branch.kt:71:36
-	switch _t2 := rt.IfaceOrNil[any](q).(type) {
+	switch _t1 := rt.IfaceOrNil[any](q).(type) {
 	case *Sq:
 //line type_switch_nullable_branch.kt:72:14
-		_t1 = "final " + strconv.Itoa(_t2.Side)
+		return "final " + strconv.Itoa(_t1.Side)
 	case nil:
 //line type_switch_nullable_branch.kt:73:20
-		_t1 = "final null"
+		return "final null"
 	default:
 //line type_switch_nullable_branch.kt:74:13
-		_t1 = "final other"
+		return "final other"
 	}
-//line type_switch_nullable_branch.kt:75:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:78:1
 func BoxSubject(n *int) string {
 //line type_switch_nullable_branch.kt:78:35
-	var _t1 string
-//line type_switch_nullable_branch.kt:78:35
-	switch _t2 := rt.AnyOrNil(n).(type) {
+	switch _t1 := rt.AnyOrNil(n).(type) {
 	case int:
 //line type_switch_nullable_branch.kt:79:15
-		_t1 = "box " + strconv.Itoa(_t2+1)
+		return "box " + strconv.Itoa(_t1+1)
 	case nil:
 //line type_switch_nullable_branch.kt:80:20
-		_t1 = "box null"
+		return "box null"
 	default:
 //line type_switch_nullable_branch.kt:81:13
-		_t1 = "box other"
+		return "box other"
 	}
-//line type_switch_nullable_branch.kt:82:2
-	return _t1
 }
 
 type Node interface {
@@ -315,30 +276,26 @@ func (f *Fork) isNode() {}
 //line type_switch_nullable_branch.kt:91:1
 func SealedNullable(n Node) string {
 //line type_switch_nullable_branch.kt:91:40
-	var _t1 string
-//line type_switch_nullable_branch.kt:91:40
 	switch n.(type) {
 	case *Fork:
 //line type_switch_nullable_branch.kt:92:16
-		_t1 = "fork"
+		return "fork"
 	case *Leaf, nil:
 //line type_switch_nullable_branch.kt:93:33
-		_t2 := rt.AsOrNilCast[*Leaf](n, "Leaf")
+		_t1 := rt.AsOrNilCast[*Leaf](n, "Leaf")
 //line type_switch_nullable_branch.kt:93:36
-		var _t3 *int
+		var _t2 *int
 //line type_switch_nullable_branch.kt:93:36
-		if _t2 == nil {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:93:36
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:93:36
-			_t3 = rt.Ptr(_t2.V)
+			_t2 = rt.Ptr(_t1.V)
 		}
 //line type_switch_nullable_branch.kt:93:17
-		_t1 = "leaf or null " + rt.Str(_t3)
+		return "leaf or null " + rt.Str(_t2)
+	default:
+//line type_switch_nullable_branch.kt:91:40
+		panic(rt.Unreachable())
 	}
-//line type_switch_nullable_branch.kt:94:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:97:1
@@ -353,10 +310,7 @@ func Returns(n Node) string {
 //line type_switch_nullable_branch.kt:100:55
 		var _t2 *int
 //line type_switch_nullable_branch.kt:100:55
-		if _t1 == nil {
-//line type_switch_nullable_branch.kt:100:55
-			_t2 = nil
-		} else {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:100:55
 			_t2 = rt.Ptr(_t1.V)
 		}
@@ -371,59 +325,48 @@ func Returns(n Node) string {
 //line type_switch_nullable_branch.kt:105:1
 func Reduced(s Shape) string {
 //line type_switch_nullable_branch.kt:105:34
-	var _t1 string
-//line type_switch_nullable_branch.kt:105:34
-	switch _t4 := s.(type) {
+	switch _t1 := s.(type) {
 	case *Circle:
 //line type_switch_nullable_branch.kt:106:18
-		_t1 = "reduced circle " + strconv.Itoa(_t4.R)
+		return "reduced circle " + strconv.Itoa(_t1.R)
 	case *Sq:
 //line type_switch_nullable_branch.kt:107:25
-		_t1 = "reduced " + strconv.Itoa(s.Area())
+		return "reduced " + strconv.Itoa(s.Area())
 	case *Tri, nil:
 //line type_switch_nullable_branch.kt:108:39
 		_t2 := rt.AsOrNilCast[*Tri](s, "Tri")
 //line type_switch_nullable_branch.kt:108:42
 		var _t3 *int
 //line type_switch_nullable_branch.kt:108:42
-		if _t2 == nil {
-//line type_switch_nullable_branch.kt:108:42
-			_t3 = nil
-		} else {
+		if _t2 != nil {
 //line type_switch_nullable_branch.kt:108:42
 			_t3 = rt.Ptr(_t2.B)
 		}
 //line type_switch_nullable_branch.kt:108:16
-		_t1 = "reduced tri or null " + rt.Str(_t3)
+		return "reduced tri or null " + rt.Str(_t3)
 	default:
 //line type_switch_nullable_branch.kt:109:13
-		_t1 = "reduced other"
+		return "reduced other"
 	}
-//line type_switch_nullable_branch.kt:110:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:112:1
 func Make(k int) Shape {
 //line type_switch_nullable_branch.kt:112:28
-	var _t1 Shape
-//line type_switch_nullable_branch.kt:112:28
 	switch k {
 	case 0:
 //line type_switch_nullable_branch.kt:113:10
-		_t1 = nil
+		return nil
 	case 1:
 //line type_switch_nullable_branch.kt:114:10
-		_t1 = NewSq(5)
+		return NewSq(5)
 	case 2:
 //line type_switch_nullable_branch.kt:115:10
-		_t1 = NewCircle(6)
+		return NewCircle(6)
 	default:
 //line type_switch_nullable_branch.kt:116:13
-		_t1 = NewTri(7)
+		return NewTri(7)
 	}
-//line type_switch_nullable_branch.kt:117:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:120:1
@@ -431,110 +374,83 @@ func SubjectVariable(k int) string {
 //line type_switch_nullable_branch.kt:120:45
 	x := Make(k)
 //line type_switch_nullable_branch.kt:120:39
-	var _t1 string
-//line type_switch_nullable_branch.kt:120:39
 	switch x := x.(type) {
 	case *Circle:
 //line type_switch_nullable_branch.kt:121:18
-		_t1 = "val circle " + strconv.Itoa(x.R)
+		return "val circle " + strconv.Itoa(x.R)
 	case *Sq, nil:
 //line type_switch_nullable_branch.kt:122:33
-		_t2 := rt.AsOrNilCast[*Sq](x, "Sq")
+		_t1 := rt.AsOrNilCast[*Sq](x, "Sq")
 //line type_switch_nullable_branch.kt:122:36
-		var _t3 *int
+		var _t2 *int
 //line type_switch_nullable_branch.kt:122:36
-		if _t2 == nil {
+		if _t1 != nil {
 //line type_switch_nullable_branch.kt:122:36
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:122:36
-			_t3 = rt.Ptr(_t2.Side)
+			_t2 = rt.Ptr(_t1.Side)
 		}
 //line type_switch_nullable_branch.kt:122:15
-		_t1 = "val sq or null " + rt.Str(_t3)
+		return "val sq or null " + rt.Str(_t2)
 	default:
 //line type_switch_nullable_branch.kt:123:13
-		_t1 = "val other"
+		return "val other"
 	}
-//line type_switch_nullable_branch.kt:124:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:127:1
 func Generic[T any](t T) string {
 //line type_switch_nullable_branch.kt:127:33
-	var _t1 string
-//line type_switch_nullable_branch.kt:127:33
 	switch rt.Erase(t).(type) {
 	case *Circle:
 //line type_switch_nullable_branch.kt:128:18
-		_t1 = "generic circle"
+		return "generic circle"
 	case *Sq, nil:
-//line type_switch_nullable_branch.kt:129:37
-		_t2 := t
 //line type_switch_nullable_branch.kt:129:40
-		var _t3 *int
+		var _t1 *int
 //line type_switch_nullable_branch.kt:129:40
-		if rt.IsNil(_t2) {
+		if !rt.IsNil(t) {
 //line type_switch_nullable_branch.kt:129:40
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:129:40
-			_t3 = rt.Ptr(rt.Erase(_t2).(*Sq).Side)
+			_t1 = rt.Ptr(rt.Erase(t).(*Sq).Side)
 		}
 //line type_switch_nullable_branch.kt:129:15
-		_t1 = "generic sq or null " + rt.Str(_t3)
+		return "generic sq or null " + rt.Str(_t1)
 	default:
 //line type_switch_nullable_branch.kt:130:13
-		_t1 = "generic other"
+		return "generic other"
 	}
-//line type_switch_nullable_branch.kt:131:2
-	return _t1
 }
 
 //line type_switch_nullable_branch.kt:134:1
 func NotIs(s Shape) string {
-//line type_switch_nullable_branch.kt:134:32
-	var _t1 string
 	if !rt.IsOrNil[*Sq](s) {
 //line type_switch_nullable_branch.kt:135:16
-		_t1 = "not sq"
-	} else {
-//line type_switch_nullable_branch.kt:136:27
-		_t2 := rt.AsOrNilCast[*Sq](s, "Sq")
-//line type_switch_nullable_branch.kt:136:30
-		var _t3 *int
-//line type_switch_nullable_branch.kt:136:30
-		if _t2 == nil {
-//line type_switch_nullable_branch.kt:136:30
-			_t3 = nil
-		} else {
-//line type_switch_nullable_branch.kt:136:30
-			_t3 = rt.Ptr(_t2.Side)
-		}
-//line type_switch_nullable_branch.kt:136:13
-		_t1 = "sq or null " + rt.Str(_t3)
+		return "not sq"
 	}
-//line type_switch_nullable_branch.kt:137:2
-	return _t1
+//line type_switch_nullable_branch.kt:136:27
+	_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
+//line type_switch_nullable_branch.kt:136:30
+	var _t2 *int
+//line type_switch_nullable_branch.kt:136:30
+	if _t1 != nil {
+//line type_switch_nullable_branch.kt:136:30
+		_t2 = rt.Ptr(_t1.Side)
+	}
+//line type_switch_nullable_branch.kt:136:13
+	return "sq or null " + rt.Str(_t2)
 }
 
 //line type_switch_nullable_branch.kt:139:1
 func NullFirst(s Shape) string {
-//line type_switch_nullable_branch.kt:139:36
-	var _t1 string
 	if s == nil {
 //line type_switch_nullable_branch.kt:140:13
-		_t1 = "null first"
-	} else if rt.IsOrNil[*Sq](s) {
-//line type_switch_nullable_branch.kt:141:15
-		_t1 = "sq " + strconv.Itoa(s.(*Sq).Side)
-	} else {
-//line type_switch_nullable_branch.kt:142:13
-		_t1 = "other"
+		return "null first"
 	}
-//line type_switch_nullable_branch.kt:143:2
-	return _t1
+//line type_switch_nullable_branch.kt:141:5
+	if rt.IsOrNil[*Sq](s) {
+//line type_switch_nullable_branch.kt:141:15
+		return "sq " + strconv.Itoa(s.(*Sq).Side)
+	}
+//line type_switch_nullable_branch.kt:142:13
+	return "other"
 }
 
 //line type_switch_nullable_branch.kt:145:1

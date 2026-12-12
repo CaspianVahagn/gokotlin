@@ -130,7 +130,7 @@ class ExpressionLoweringTest {
         val f = body(go(dir, "private fun f(x: Int): Int {\n    return when (x) {\n        1 -> 10\n        1, 2 -> 20\n        2 -> 30\n        else -> 40\n    }\n}\n"), "f")
         assertEquals(1, Regex("case 1").findAll(f).count(), f)
         assertEquals(1, Regex("case 2").findAll(f).count(), f)
-        assertTrue("_t1 = 10" in f && "_t1 = 20" in f && "30" !in f, f)
+        assertTrue("return 10" in f && "return 20" in f && "30" !in f, f) // P-242: the value of a `when` in return position is returned per case
     }
 
     @Test
@@ -238,7 +238,8 @@ class ExpressionLoweringTest {
     fun `temporaries restart in every func literal and a closure variable is not boxed`(@TempDir dir: Path) {
         val code = go(dir, "private fun f(c: Boolean): Int {\n    var n = 0\n    val g = { x: Int -> n += x; if (c) 1 else 2 }\n    val h = if (c) 3 else 4\n    return g(1) + h\n}\n")
         val f = body(code, "f")
-        assertEquals(1, Regex("var _t1 int").findAll(f).count(), f) // the literal's (a lambda body is no declaration of a val); f declares h itself (P-141)
+        assertFalse("_t1" in f, f) // P-242: the literal returns per branch, f declares h itself (P-141)
+        assertTrue("return 1" in f && "return 2" in f, f)
         assertTrue("var h int" in f, f)
         assertFalse("Ref" in code || "&n" in code || "new(" in code, code)
         assertTrue("n += x" in f, f)

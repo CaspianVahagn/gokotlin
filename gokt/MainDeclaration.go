@@ -187,23 +187,20 @@ func MainDeclaredIn(text string) bool {
 //line src/main/kotlin/MainDeclaration.kt:77:17
 				name = text[start:i]
 			}
-			var _t5 int
-//line src/main/kotlin/MainDeclaration.kt:79:25
 			if !top {
 //line src/main/kotlin/MainDeclaration.kt:79:31
-				_t5 = 0
+				state = 0
 			} else if c != '`' && name == "fun" && !wasAfterEquals {
 //line src/main/kotlin/MainDeclaration.kt:79:88
-				_t5 = 1
+				state = 1
 			} else if state == 1 && name == "main" {
 //line src/main/kotlin/MainDeclaration.kt:79:129
-				_t5 = 2
+				state = 2
 			} else {
 //line src/main/kotlin/MainDeclaration.kt:79:136
-				_t5 = 0
+				state = 0
 			}
-//line src/main/kotlin/MainDeclaration.kt:79:13
-			state = _t5
+//line src/main/kotlin/MainDeclaration.kt:80:13
 			continue
 		}
 		if state == 2 && c == '(' {
@@ -241,17 +238,17 @@ func MainDeclaredIn(text string) bool {
 			i++
 			for i < n && strutil.CharAt(text, i) != '\'' && strutil.CharAt(text, i) != '\n' {
 //line src/main/kotlin/MainDeclaration.kt:92:70
-				var _t6 int
+				var _t5 int
 //line src/main/kotlin/MainDeclaration.kt:92:74
 				if strutil.CharAt(text, i) == '\\' {
 //line src/main/kotlin/MainDeclaration.kt:92:91
-					_t6 = 2
+					_t5 = 2
 				} else {
 //line src/main/kotlin/MainDeclaration.kt:92:98
-					_t6 = 1
+					_t5 = 1
 				}
 //line src/main/kotlin/MainDeclaration.kt:92:65
-				i += _t6
+				i += _t5
 			}
 //line src/main/kotlin/MainDeclaration.kt:93:17
 			if i < n && strutil.CharAt(text, i) == '\'' {
@@ -277,13 +274,13 @@ func MainDeclaredIn(text string) bool {
 				}
 			} else if counts[len(counts)-1] == 0 {
 //line src/main/kotlin/MainDeclaration.kt:101:32
-				_t7 := len(kinds) - 1
+				_t6 := len(kinds) - 1
 //line src/main/kotlin/MainDeclaration.kt:101:23
-				kinds = slices.Delete(kinds, _t7, _t7+1)
+				kinds = slices.Delete(kinds, _t6, _t6+1)
 //line src/main/kotlin/MainDeclaration.kt:101:65
-				_t8 := len(counts) - 1
+				_t7 := len(counts) - 1
 //line src/main/kotlin/MainDeclaration.kt:101:56
-				counts = slices.Delete(counts, _t8, _t8+1)
+				counts = slices.Delete(counts, _t7, _t7+1)
 			} else {
 				counts[len(counts)-1] = counts[len(counts)-1] - 1
 			}

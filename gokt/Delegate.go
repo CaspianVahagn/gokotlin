@@ -45,26 +45,26 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
 	cmd.Stdout = rt.NonNil(os.Stdout, "os.Stdout")
 	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
-	var _t3 bool
+	var _t2 bool
 //line src/main/kotlin/Delegate.kt:25:5
-	var _t4 int
+	var _t3 int
 //line src/main/kotlin/Delegate.kt:25:5
 	func() {
 //line src/main/kotlin/Delegate.kt:25:5
 		defer func() {
 //line src/main/kotlin/Delegate.kt:25:5
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line src/main/kotlin/Delegate.kt:25:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Delegate.kt:28:9
 					Note("cannot start " + name + ": " + rt.Str(e.Message()))
-					_t4 = 127
+					_t3 = 127
 //line src/main/kotlin/Delegate.kt:29:9
-					_t3 = true
+					_t2 = true
 				default:
 //line src/main/kotlin/Delegate.kt:25:5
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line src/main/kotlin/Delegate.kt:25:5
@@ -73,9 +73,9 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:25:5
 	}()
 //line src/main/kotlin/Delegate.kt:29:9
-	if _t3 {
+	if _t2 {
 //line src/main/kotlin/Delegate.kt:29:9
-		return _t4
+		return _t3
 	}
 //line src/main/kotlin/Delegate.kt:32:5
 	signals := make(chan os.Signal, 4)
@@ -90,17 +90,12 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 //line src/main/kotlin/Delegate.kt:37:9
 	rt.ResultErr(cmd.Wait())
 	code := rt.NotNil(cmd.ProcessState).ExitCode()
-	var _t2 int
-//line src/main/kotlin/Delegate.kt:39:16
 	if code < 0 {
 //line src/main/kotlin/Delegate.kt:39:26
-		_t2 = 130
-	} else {
-//line src/main/kotlin/Delegate.kt:39:35
-		_t2 = code
+		return 130
 	}
-//line src/main/kotlin/Delegate.kt:39:5
-	return _t2
+//line src/main/kotlin/Delegate.kt:39:35
+	return code
 }
 
 // `gokt-bind` for [version]: `go install github.com/CaspianVahagn/gokotlin/bind@<version>` into `~/.gokt/bind/<version>/bin`, once, and `gokt-api` (`gokt api-dump`, P-43) next to it. Returns the path of the `gokt-bind` binary.
@@ -214,49 +209,46 @@ func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, stri
 	out := &bytes.Buffer{}
 	cmd.Stdout = out
 	cmd.Stderr = out
-	var _t5 int
+	var _t4 int
 //line src/main/kotlin/Delegate.kt:71:16
 	func() {
 //line src/main/kotlin/Delegate.kt:71:16
 		defer func() {
 //line src/main/kotlin/Delegate.kt:71:16
-			if _t9 := recover(); _t9 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line src/main/kotlin/Delegate.kt:71:16
-				switch rt.ToThrowable(_t9).(type) {
+				switch rt.ToThrowable(_t5).(type) {
 				case rt.GoError:
 //line src/main/kotlin/Delegate.kt:75:13
 					_t6 := cmd.ProcessState
 //line src/main/kotlin/Delegate.kt:75:27
 					var _t7 *int
 //line src/main/kotlin/Delegate.kt:75:27
-					if _t6 == nil {
-//line src/main/kotlin/Delegate.kt:75:27
-						_t7 = nil
-					} else {
+					if _t6 != nil {
 //line src/main/kotlin/Delegate.kt:75:27
 						_t7 = rt.Ptr(_t6.ExitCode())
 					}
 //line src/main/kotlin/Delegate.kt:75:9
 					if _t7 == nil {
 //line src/main/kotlin/Delegate.kt:75:41
-						_t5 = 127
+						_t4 = 127
 					} else {
 //line src/main/kotlin/Delegate.kt:75:9
-						_t5 = *_t7
+						_t4 = *_t7
 					}
 				default:
 //line src/main/kotlin/Delegate.kt:71:16
-					panic(_t9)
+					panic(_t5)
 				}
 			}
 //line src/main/kotlin/Delegate.kt:71:16
 		}()
 		rt.Check(cmd.Run())
-		_t5 = 0
+		_t4 = 0
 //line src/main/kotlin/Delegate.kt:71:16
 	}()
 //line src/main/kotlin/Delegate.kt:71:5
-	code := _t5
+	code := _t4
 //line src/main/kotlin/Delegate.kt:77:5
 	return &rt.Pair[int, string]{First: code, Second: strutil.TrimEnd(out.String())}
 }

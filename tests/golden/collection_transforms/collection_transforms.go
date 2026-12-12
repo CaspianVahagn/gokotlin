@@ -267,20 +267,17 @@ func main() {
 //line collection_transforms.kt:46:23
 		y := b * -1
 //line collection_transforms.kt:46:23
-		var _t1 int
-//line collection_transforms.kt:46:23
 		if x_2 < y {
 //line collection_transforms.kt:46:23
-			_t1 = -1
-		} else if x_2 > y {
-//line collection_transforms.kt:46:23
-			_t1 = 1
-		} else {
-//line collection_transforms.kt:46:23
-			_t1 = 0
+			return -1
 		}
 //line collection_transforms.kt:46:23
-		return _t1
+		if x_2 > y {
+//line collection_transforms.kt:46:23
+			return 1
+		}
+//line collection_transforms.kt:46:23
+		return 0
 	})
 //line collection_transforms.kt:46:5
 	fmt.Println(Render(result_14))
@@ -294,20 +291,17 @@ func main() {
 //line collection_transforms.kt:47:46
 		y := b % 10
 //line collection_transforms.kt:47:46
-		var _t1 int
-//line collection_transforms.kt:47:46
 		if x_3 < y {
 //line collection_transforms.kt:47:46
-			_t1 = -1
-		} else if x_3 > y {
-//line collection_transforms.kt:47:46
-			_t1 = 1
-		} else {
-//line collection_transforms.kt:47:46
-			_t1 = 0
+			return -1
 		}
 //line collection_transforms.kt:47:46
-		return _t1
+		if x_3 > y {
+//line collection_transforms.kt:47:46
+			return 1
+		}
+//line collection_transforms.kt:47:46
+		return 0
 	})
 //line collection_transforms.kt:47:5
 	fmt.Println(Render(result_15))
@@ -321,20 +315,17 @@ func main() {
 //line collection_transforms.kt:48:46
 		y := b % 10
 //line collection_transforms.kt:48:46
-		var _t1 int
-//line collection_transforms.kt:48:46
 		if x_4 > y {
 //line collection_transforms.kt:48:46
-			_t1 = -1
-		} else if x_4 < y {
-//line collection_transforms.kt:48:46
-			_t1 = 1
-		} else {
-//line collection_transforms.kt:48:46
-			_t1 = 0
+			return -1
 		}
 //line collection_transforms.kt:48:46
-		return _t1
+		if x_4 < y {
+//line collection_transforms.kt:48:46
+			return 1
+		}
+//line collection_transforms.kt:48:46
+		return 0
 	})
 //line collection_transforms.kt:48:5
 	fmt.Println(Render(result_16))

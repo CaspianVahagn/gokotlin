@@ -19,17 +19,12 @@ func main() {
 	fmt.Println(rt.Equals(a, b))
 	fmt.Println(rt.Equals(a, rt.WrapError(io.EOF)))
 	fmt.Println(!rt.Equals(a, rt.WrapError(io.ErrUnexpectedEOF)))
-	_t1 := a
+	var _t1 *string
 //line go_error_identity.kt:10:16
-	var _t2 *string
+	if a != nil {
 //line go_error_identity.kt:10:16
-	if _t1 == nil {
-//line go_error_identity.kt:10:16
-		_t2 = nil
-	} else {
-//line go_error_identity.kt:10:16
-		_t2 = _t1.Message()
+		_t1 = a.Message()
 	}
 //line go_error_identity.kt:10:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t1))
 }

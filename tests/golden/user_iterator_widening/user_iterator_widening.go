@@ -273,18 +273,13 @@ func All(it rt.Iterator[Shape]) string {
 
 //line user_iterator_widening.kt:69:1
 func Maybe(n int) *SqIt {
-//line user_iterator_widening.kt:69:28
-	var _t1 *SqIt
 //line user_iterator_widening.kt:69:32
 	if n > 0 {
 //line user_iterator_widening.kt:69:39
-		_t1 = NewSqIt(n)
-	} else {
-//line user_iterator_widening.kt:69:52
-		_t1 = nil
+		return NewSqIt(n)
 	}
-//line user_iterator_widening.kt:69:56
-	return _t1
+//line user_iterator_widening.kt:69:52
+	return nil
 }
 
 //line user_iterator_widening.kt:71:1
@@ -301,18 +296,13 @@ func Wrap[T Shape](xs []T) rt.Iterator[Shape] {
 
 //line user_iterator_widening.kt:78:1
 func Pick(flag bool) rt.Iterator[Shape] {
-//line user_iterator_widening.kt:78:44
-	var _t1 rt.Iterator[Shape]
 //line user_iterator_widening.kt:78:48
 	if flag {
 //line user_iterator_widening.kt:78:54
-		_t1 = rt.WidenIterator[Shape, *Sq](NewSqIt(1))
-	} else {
-//line user_iterator_widening.kt:78:67
-		_t1 = rt.WidenIterator[Shape, *Circle](NewListIt([]*Circle{NewCircle(1)}))
+		return rt.WidenIterator[Shape, *Sq](NewSqIt(1))
 	}
-//line user_iterator_widening.kt:78:92
-	return _t1
+//line user_iterator_widening.kt:78:67
+	return rt.WidenIterator[Shape, *Circle](NewListIt([]*Circle{NewCircle(1)}))
 }
 
 //line user_iterator_widening.kt:80:1
@@ -325,11 +315,11 @@ func WidenPair[A, B any](p *rt.Pair[A, B]) *rt.Pair[A, B] {
 func main() {
 //line user_iterator_widening.kt:82:1
 	defer rt.Uncaught()
-	_t3 := NewTwo().Iterator()
+	_t1 := NewTwo().Iterator()
 //line user_iterator_widening.kt:83:5
-	for _t3.HasNext() {
+	for _t1.HasNext() {
 //line user_iterator_widening.kt:83:10
-		s := _t3.Next()
+		s := _t1.Next()
 //line user_iterator_widening.kt:83:22
 		fmt.Println(rt.ToString(s))
 	}
@@ -381,19 +371,16 @@ func main() {
 	boxes := rt.WidenIterator[*int, int](NewInts(2))
 	for boxes.HasNext() {
 //line user_iterator_widening.kt:125:43
-		_t1 := boxes.Next()
+		_t2 := boxes.Next()
 //line user_iterator_widening.kt:125:51
-		var _t2 *int
+		var _t3 *int
 //line user_iterator_widening.kt:125:51
-		if _t1 == nil {
+		if _t2 != nil {
 //line user_iterator_widening.kt:125:51
-			_t2 = nil
-		} else {
-//line user_iterator_widening.kt:125:51
-			_t2 = rt.Ptr(*_t1 + 10)
+			_t3 = rt.Ptr(*_t2 + 10)
 		}
 //line user_iterator_widening.kt:125:29
-		fmt.Println(rt.Str(_t2))
+		fmt.Println(rt.Str(_t3))
 	}
 	make := func() rt.Iterator[Shape] {
 //line user_iterator_widening.kt:127:48

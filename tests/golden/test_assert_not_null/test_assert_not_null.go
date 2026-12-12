@@ -22,18 +22,13 @@ func NewUser(name string) *User {
 
 //line test_assert_not_null.kt:6:1
 func Find(id int) *User {
-//line test_assert_not_null.kt:6:28
-	var _t1 *User
 //line test_assert_not_null.kt:6:32
 	if id > 0 {
 //line test_assert_not_null.kt:6:40
-		_t1 = NewUser("user" + strconv.Itoa(id))
-	} else {
-//line test_assert_not_null.kt:6:61
-		_t1 = nil
+		return NewUser("user" + strconv.Itoa(id))
 	}
-//line test_assert_not_null.kt:6:65
-	return _t1
+//line test_assert_not_null.kt:6:61
+	return nil
 }
 
 //line test_assert_not_null.kt:8:1

@@ -12,23 +12,22 @@ import (
 
 //line bytearray_any_boundary.kt:9:1
 func Describe(a any) string {
-//line bytearray_any_boundary.kt:9:33
-	var _t1 string
 	if a == nil {
 //line bytearray_any_boundary.kt:10:13
-		_t1 = "null"
-	} else if rt.Is[[]int8](a) {
-//line bytearray_any_boundary.kt:11:21
-		_t1 = "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8))) + " " + strconv.Itoa(int(rt.Unbytes(a).([]int8)[0]))
-	} else if rt.Is[string](a) {
-//line bytearray_any_boundary.kt:12:18
-		_t1 = "string " + a.(string)
-	} else {
-//line bytearray_any_boundary.kt:13:13
-		_t1 = "other"
+		return "null"
 	}
-//line bytearray_any_boundary.kt:14:2
-	return _t1
+//line bytearray_any_boundary.kt:11:5
+	if rt.Is[[]int8](a) {
+//line bytearray_any_boundary.kt:11:21
+		return "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8))) + " " + strconv.Itoa(int(rt.Unbytes(a).([]int8)[0]))
+	}
+//line bytearray_any_boundary.kt:12:5
+	if rt.Is[string](a) {
+//line bytearray_any_boundary.kt:12:18
+		return "string " + a.(string)
+	}
+//line bytearray_any_boundary.kt:13:13
+	return "other"
 }
 
 //line bytearray_any_boundary.kt:16:1
@@ -48,20 +47,17 @@ func PrintKind(a any) {
 
 //line bytearray_any_boundary.kt:24:1
 func DescribeBytes(n []int8) string {
-//line bytearray_any_boundary.kt:24:44
-	var _t1 string
 	if n == nil {
 //line bytearray_any_boundary.kt:25:13
-		_t1 = "no bytes"
-	} else if rt.Const(n, true) {
-//line bytearray_any_boundary.kt:26:21
-		_t1 = "bytes " + strconv.Itoa(len(n))
-	} else {
-//line bytearray_any_boundary.kt:27:13
-		_t1 = "unreachable"
+		return "no bytes"
 	}
-//line bytearray_any_boundary.kt:28:2
-	return _t1
+//line bytearray_any_boundary.kt:26:5
+	if rt.Const(n, true) {
+//line bytearray_any_boundary.kt:26:21
+		return "bytes " + strconv.Itoa(len(n))
+	}
+//line bytearray_any_boundary.kt:27:13
+	return "unreachable"
 }
 
 //line bytearray_any_boundary.kt:31:1
@@ -122,10 +118,7 @@ func main() {
 //line bytearray_any_boundary.kt:72:32
 	var _t2 *int
 //line bytearray_any_boundary.kt:72:32
-	if _t1 == nil {
-//line bytearray_any_boundary.kt:72:32
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line bytearray_any_boundary.kt:72:32
 		_t2 = rt.Ptr(len(_t1))
 	}
@@ -135,10 +128,7 @@ func main() {
 //line bytearray_any_boundary.kt:73:41
 	var _t4 *int
 //line bytearray_any_boundary.kt:73:41
-	if _t3 == nil {
-//line bytearray_any_boundary.kt:73:41
-		_t4 = nil
-	} else {
+	if _t3 != nil {
 //line bytearray_any_boundary.kt:73:41
 		_t4 = rt.Ptr(len(_t3))
 	}

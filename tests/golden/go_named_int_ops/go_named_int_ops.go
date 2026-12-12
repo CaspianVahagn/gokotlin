@@ -31,13 +31,11 @@ func main() {
 	fmt.Println(d == time.Second*3)
 	fmt.Println(d != time.Second)
 	fmt.Println(fs.FileMode(0o755) == fs.FileMode(0o755)&fs.ModePerm)
-	_t1 := d
-//line go_named_int_ops.kt:26:5
 	var label string
-	if _t1 == time.Second {
+	if d == time.Second {
 //line go_named_int_ops.kt:27:19
 		label = "one second"
-	} else if _t1 == time.Second*3 {
+	} else if d == time.Second*3 {
 //line go_named_int_ops.kt:28:23
 		label = "three seconds"
 	} else {

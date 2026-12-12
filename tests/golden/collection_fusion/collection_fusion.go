@@ -1024,7 +1024,7 @@ func Strings(xs []any) int {
 //line collection_fusion.kt:84:39
 	for _, element := range xs {
 //line collection_fusion.kt:84:39
-		if _, _t2 := element.(string); _t2 {
+		if _, _t1 := element.(string); _t1 {
 //line collection_fusion.kt:84:66
 			count++
 		}
@@ -1358,20 +1358,17 @@ func TopTitles(books []*Book) []string {
 //line collection_fusion.kt:131:110
 		y := b.Second
 //line collection_fusion.kt:131:110
-		var _t1 int
-//line collection_fusion.kt:131:110
 		if x > y {
 //line collection_fusion.kt:131:110
-			_t1 = -1
-		} else if x < y {
-//line collection_fusion.kt:131:110
-			_t1 = 1
-		} else {
-//line collection_fusion.kt:131:110
-			_t1 = 0
+			return -1
 		}
 //line collection_fusion.kt:131:110
-		return _t1
+		if x < y {
+//line collection_fusion.kt:131:110
+			return 1
+		}
+//line collection_fusion.kt:131:110
+		return 0
 	})
 //line collection_fusion.kt:131:143
 	result_2 := make([]string, 0, min(2, len(result_1)))
@@ -1517,17 +1514,12 @@ func FirstThick(books []*Book) *string {
 //line collection_fusion.kt:142:52
 	_t1 := first
 //line collection_fusion.kt:142:78
-	var _t2 *string
-//line collection_fusion.kt:142:78
 	if _t1 == nil {
 //line collection_fusion.kt:142:78
-		_t2 = nil
-	} else {
-//line collection_fusion.kt:142:78
-		_t2 = rt.Ptr(_t1.Title)
+		return nil
 	}
-//line collection_fusion.kt:142:83
-	return _t2
+//line collection_fusion.kt:142:78
+	return rt.Ptr(_t1.Title)
 }
 
 //line collection_fusion.kt:143:1
@@ -1583,10 +1575,7 @@ func main() {
 //line collection_fusion.kt:173:27
 	var _t2 *string
 //line collection_fusion.kt:173:27
-	if _t1 == nil {
-//line collection_fusion.kt:173:27
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line collection_fusion.kt:173:27
 		_t2 = rt.Ptr(_t1.Title)
 	}
@@ -1607,26 +1596,26 @@ func main() {
 //line collection_fusion.kt:185:5
 		defer func() {
 //line collection_fusion.kt:185:5
-			if _t9 := recover(); _t9 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line collection_fusion.kt:185:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.NoSuchElementException:
 //line collection_fusion.kt:188:9
 					fmt.Println("first: " + rt.Str(e.Message()))
 				default:
 //line collection_fusion.kt:185:5
-					panic(_t9)
+					panic(_t3)
 				}
 			}
 //line collection_fusion.kt:185:5
 		}()
-		_t3 := []int{1, 2}
+		_t4 := []int{1, 2}
 //line collection_fusion.kt:186:30
 		var first int
 //line collection_fusion.kt:186:30
 		found := false
 //line collection_fusion.kt:186:30
-		for _, it := range _t3 {
+		for _, it := range _t4 {
 //line collection_fusion.kt:186:30
 			if it > 5 {
 //line collection_fusion.kt:186:48
@@ -1651,26 +1640,26 @@ func main() {
 //line collection_fusion.kt:190:5
 		defer func() {
 //line collection_fusion.kt:190:5
-			if _t10 := recover(); _t10 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line collection_fusion.kt:190:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.NoSuchElementException:
 //line collection_fusion.kt:193:9
 					fmt.Println("first { }: " + rt.Str(e.Message()))
 				default:
 //line collection_fusion.kt:190:5
-					panic(_t10)
+					panic(_t5)
 				}
 			}
 //line collection_fusion.kt:190:5
 		}()
-		_t4 := []int{1, 2}
+		_t6 := []int{1, 2}
 //line collection_fusion.kt:191:30
 		var first_1 int
 //line collection_fusion.kt:191:30
 		found_1 := false
 //line collection_fusion.kt:191:30
-		for _, it := range _t4 {
+		for _, it := range _t6 {
 //line collection_fusion.kt:191:45
 			it_1 := it * 2
 //line collection_fusion.kt:191:45
@@ -1697,26 +1686,26 @@ func main() {
 //line collection_fusion.kt:195:5
 		defer func() {
 //line collection_fusion.kt:195:5
-			if _t11 := recover(); _t11 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line collection_fusion.kt:195:5
-				switch e := rt.ToThrowable(_t11).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.UnsupportedOperationException:
 //line collection_fusion.kt:198:9
 					fmt.Println("reduce: " + rt.Str(e.Message()))
 				default:
 //line collection_fusion.kt:195:5
-					panic(_t11)
+					panic(_t7)
 				}
 			}
 //line collection_fusion.kt:195:5
 		}()
-		_t5 := []int{}
+		_t8 := []int{}
 //line collection_fusion.kt:196:34
 		var a int
 //line collection_fusion.kt:196:34
 		empty := true
 //line collection_fusion.kt:196:34
-		for _, it := range _t5 {
+		for _, it := range _t8 {
 //line collection_fusion.kt:196:49
 			c := it * 2
 //line collection_fusion.kt:196:49
@@ -1741,11 +1730,11 @@ func main() {
 	}()
 //line collection_fusion.kt:201:5
 	seen := []int{}
-	_t6 := []int{1, 1, 2}
+	_t9 := []int{1, 1, 2}
 //line collection_fusion.kt:202:21
-	result := make([]int, 0, len(_t6))
+	result := make([]int, 0, len(_t9))
 //line collection_fusion.kt:202:21
-	for _, it := range _t6 {
+	for _, it := range _t9 {
 //line collection_fusion.kt:202:36
 		it_2 := it * 1
 //line collection_fusion.kt:202:36
@@ -1776,11 +1765,11 @@ func main() {
 //line collection_fusion.kt:215:33
 	fmt.Println(rt.ToString(Indexed2(letters)))
 //line collection_fusion.kt:215:87
-	_t7 := Indexed3(letters)
+	_t10 := Indexed3(letters)
 //line collection_fusion.kt:215:87
-	result_1 := make([]string, 0, len(_t7))
+	result_1 := make([]string, 0, len(_t10))
 //line collection_fusion.kt:215:87
-	for _, it := range _t7 {
+	for _, it := range _t10 {
 //line collection_fusion.kt:215:87
 		result_1 = append(result_1, strconv.Itoa(it.Index)+":"+it.Value)
 	}
@@ -1788,9 +1777,9 @@ func main() {
 	fmt.Println(rt.ToString(result_1))
 //line collection_fusion.kt:215:123
 	fmt.Println(Indexed4([]int{1, 2, 3, 4}))
-	_t8 := Indexed5(letters)
+	_t11 := Indexed5(letters)
 //line collection_fusion.kt:216:5
-	fmt.Println(strconv.Itoa(_t8.Index) + ":" + _t8.Value)
+	fmt.Println(strconv.Itoa(_t11.Index) + ":" + _t11.Value)
 //line collection_fusion.kt:216:67
 	fmt.Println(rt.ToString(Indexed6(letters)))
 //line collection_fusion.kt:216:95

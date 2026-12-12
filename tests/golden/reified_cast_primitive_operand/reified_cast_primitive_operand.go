@@ -84,18 +84,13 @@ func Next() string {
 
 //line reified_cast_primitive_operand.kt:41:1
 func Boxed(n int) *int {
-//line reified_cast_primitive_operand.kt:41:27
-	var _t1 *int
 //line reified_cast_primitive_operand.kt:41:31
 	if n > 0 {
 //line reified_cast_primitive_operand.kt:41:38
-		_t1 = rt.Ptr(n)
-	} else {
-//line reified_cast_primitive_operand.kt:41:45
-		_t1 = nil
+		return rt.Ptr(n)
 	}
-//line reified_cast_primitive_operand.kt:41:49
-	return _t1
+//line reified_cast_primitive_operand.kt:41:45
+	return nil
 }
 
 //line reified_cast_primitive_operand.kt:43:1
@@ -104,9 +99,9 @@ func Attempt(what string, f func() any) {
 //line reified_cast_primitive_operand.kt:44:5
 		defer func() {
 //line reified_cast_primitive_operand.kt:44:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line reified_cast_primitive_operand.kt:44:5
-				switch rt.ToThrowable(_t2).(type) {
+				switch rt.ToThrowable(_t1).(type) {
 				case rt.ClassCastException:
 //line reified_cast_primitive_operand.kt:48:9
 					fmt.Println(what + ": ClassCastException")
@@ -114,23 +109,23 @@ func Attempt(what string, f func() any) {
 					fmt.Println(what + ": NullPointerException")
 				default:
 //line reified_cast_primitive_operand.kt:44:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line reified_cast_primitive_operand.kt:44:5
 		}()
 		r := f()
-		var _t1 string
+		var _t2 string
 //line reified_cast_primitive_operand.kt:46:21
 		if r == nil {
 //line reified_cast_primitive_operand.kt:46:32
-			_t1 = what + " = null"
+			_t2 = what + " = null"
 		} else {
 //line reified_cast_primitive_operand.kt:46:52
-			_t1 = what + " = " + rt.ToString(r)
+			_t2 = what + " = " + rt.ToString(r)
 		}
 //line reified_cast_primitive_operand.kt:46:9
-		fmt.Println(_t1)
+		fmt.Println(_t2)
 //line reified_cast_primitive_operand.kt:44:5
 	}()
 }
@@ -233,26 +228,21 @@ func main() {
 //line reified_cast_primitive_operand.kt:85:5
 	fmt.Println(_t4)
 	s := rt.Ptr("abc")
-	_t5 := s
+	var _t5 *int
 //line reified_cast_primitive_operand.kt:87:16
-	var _t6 *int
+	if s != nil {
 //line reified_cast_primitive_operand.kt:87:16
-	if _t5 == nil {
-//line reified_cast_primitive_operand.kt:87:16
-		_t6 = nil
-	} else {
-//line reified_cast_primitive_operand.kt:87:16
-		_t6 = rt.Ptr(len(*_t5))
+		_t5 = rt.Ptr(len(*s))
 	}
 //line reified_cast_primitive_operand.kt:87:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.Str(_t5))
 //line reified_cast_primitive_operand.kt:89:13
-	_t7 := Next()
+	_t6 := Next()
 //line reified_cast_primitive_operand.kt:89:5
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](_t7)))
-	_t8 := Next()
+	fmt.Println(rt.Str(rt.AsPtrOrNil[int](_t6)))
+	_t7 := Next()
 //line reified_cast_primitive_operand.kt:90:5
-	fmt.Println(rt.Str(rt.Ptr(_t8)))
+	fmt.Println(rt.Str(rt.Ptr(_t7)))
 	fmt.Println(Calls)
 //line reified_cast_primitive_operand.kt:93:5
 	n := Boxed(3)

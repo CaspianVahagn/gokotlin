@@ -168,21 +168,17 @@ func NewSubTop(label string) *SubTop {
 //line nested_marker_clash.kt:11:1
 func Kind(x any) string {
 //line nested_marker_clash.kt:11:28
-	var _t1 string
-//line nested_marker_clash.kt:11:28
 	switch x.(type) {
 	case BoxItem_2:
 //line nested_marker_clash.kt:12:20
-		_t1 = "nested"
+		return "nested"
 	case BoxItem:
 //line nested_marker_clash.kt:13:19
-		_t1 = "top"
+		return "top"
 	default:
 //line nested_marker_clash.kt:14:13
-		_t1 = "other"
+		return "other"
 	}
-//line nested_marker_clash.kt:15:2
-	return _t1
 }
 
 //line nested_marker_clash.kt:17:1

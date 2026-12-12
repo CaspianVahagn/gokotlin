@@ -115,18 +115,13 @@ func Describe(xs []any) string {
 
 //line generics_list_widening.kt:34:1
 func FirstOrNone(xs []Shape) string {
-//line generics_list_widening.kt:34:45
-	var _t1 string
 //line generics_list_widening.kt:34:49
 	if xs == nil {
 //line generics_list_widening.kt:34:61
-		_t1 = "none"
-	} else {
-//line generics_list_widening.kt:34:73
-		_t1 = "n=" + strconv.Itoa(len(xs))
+		return "none"
 	}
-//line generics_list_widening.kt:34:87
-	return _t1
+//line generics_list_widening.kt:34:73
+	return "n=" + strconv.Itoa(len(xs))
 }
 
 //line generics_list_widening.kt:36:1

@@ -99,28 +99,19 @@ func (t *TuiException) Kind() string {
 //line src/main/kotlin/tui/Tui.kt:31:1
 func AbortMessage(e rt.Exception) string {
 	_t1 := e.Message()
-//line src/main/kotlin/tui/Tui.kt:32:5
-	var m string
 //line src/main/kotlin/tui/Tui.kt:32:13
 	if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:32:26
 		return "the form was cancelled"
-	} else {
-//line src/main/kotlin/tui/Tui.kt:32:13
-		m = *_t1
 	}
-//line src/main/kotlin/tui/Tui.kt:33:12
-	var _t2 string
-//line src/main/kotlin/tui/Tui.kt:33:16
+//line src/main/kotlin/tui/Tui.kt:32:5
+	m := *_t1
 	if strings.Contains(m, "interrupted") || strings.Contains(m, "killed") {
 //line src/main/kotlin/tui/Tui.kt:33:67
-		_t2 = "user aborted"
-	} else {
-//line src/main/kotlin/tui/Tui.kt:33:87
-		_t2 = m
+		return "user aborted"
 	}
-//line src/main/kotlin/tui/Tui.kt:33:5
-	return _t2
+//line src/main/kotlin/tui/Tui.kt:33:87
+	return m
 }
 
 // The groups of a form; fill it with [group].
@@ -336,63 +327,50 @@ func (t *Tui) writer() io.Writer {
 //line src/main/kotlin/tui/Tui.kt:137:37
 	_t1 := t.output
 //line src/main/kotlin/tui/Tui.kt:137:37
-	var _t2 io.Writer
-//line src/main/kotlin/tui/Tui.kt:137:37
 	if _t1 == nil {
 //line src/main/kotlin/tui/Tui.kt:137:47
-		_t2 = rt.NonNil(os.Stdout, "os.Stdout")
-	} else {
-//line src/main/kotlin/tui/Tui.kt:137:37
-		_t2 = _t1
+		return rt.NonNil(os.Stdout, "os.Stdout")
 	}
-//line src/main/kotlin/tui/Tui.kt:137:53
-	return _t2
+//line src/main/kotlin/tui/Tui.kt:137:37
+	return _t1
 }
 
 //line src/main/kotlin/tui/Tui.kt:139:13
 func (t *Tui) theme() huh.Theme {
-//line src/main/kotlin/tui/Tui.kt:139:34
-	var _t1 huh.Theme
 //line src/main/kotlin/tui/Tui.kt:139:38
 	if !t.Ui.Colors {
 //line src/main/kotlin/tui/Tui.kt:139:50
-		_t1 = NewNoColorTheme()
-	} else {
-//line src/main/kotlin/tui/Tui.kt:139:70
-		_t1 = NewRosePine(t.darkOverride())
+		return NewNoColorTheme()
 	}
-//line src/main/kotlin/tui/Tui.kt:139:94
-	return _t1
+//line src/main/kotlin/tui/Tui.kt:139:70
+	return NewRosePine(t.darkOverride())
 }
 
 //line src/main/kotlin/tui/Tui.kt:141:13
 func (t *Tui) darkOverride() *bool {
-	_t1 := rt.Lookup(t.Env, "GOKT_THEME")
+	_t1, ok := t.Env["GOKT_THEME"]
 //line src/main/kotlin/tui/Tui.kt:142:9
 	var name string
 //line src/main/kotlin/tui/Tui.kt:142:20
-	if _t1 == nil {
+	if !ok {
 //line src/main/kotlin/tui/Tui.kt:142:41
 		name = ""
 	} else {
 //line src/main/kotlin/tui/Tui.kt:142:20
-		name = *_t1
+		name = _t1
 	}
-//line src/main/kotlin/tui/Tui.kt:143:16
-	var _t2 *bool
 //line src/main/kotlin/tui/Tui.kt:143:20
 	if name == "dark" {
 //line src/main/kotlin/tui/Tui.kt:143:36
-		_t2 = rt.Ptr(true)
-	} else if name == "light" {
-//line src/main/kotlin/tui/Tui.kt:143:67
-		_t2 = rt.Ptr(false)
-	} else {
-//line src/main/kotlin/tui/Tui.kt:143:78
-		_t2 = nil
+		return rt.Ptr(true)
 	}
-//line src/main/kotlin/tui/Tui.kt:143:9
-	return _t2
+//line src/main/kotlin/tui/Tui.kt:143:50
+	if name == "light" {
+//line src/main/kotlin/tui/Tui.kt:143:67
+		return rt.Ptr(false)
+	}
+//line src/main/kotlin/tui/Tui.kt:143:78
+	return nil
 }
 
 // [text] in the colour of [role] on a terminal that shows colours (the doctor lines, the palette); the text unchanged in plain and accessible mode and with `NO_COLOR`,
@@ -712,9 +690,8 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 //line src/main/kotlin/tui/Tui.kt:284:13
 		pick := rt.NonNil(lipgloss.LightDark(_t2), "lipgloss.LightDark")
 		bar = rt.Ptr(progress.New(rt.NonNil(progress.WithWidth(30), "progress.WithWidth"), rt.NonNil(progress.WithColors(pick(rt.NonNil(lipgloss.Color("#907aa9"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#c4a7e7"), "lipgloss.Color")), pick(rt.NonNil(lipgloss.Color("#56949f"), "lipgloss.Color"), rt.NonNil(lipgloss.Color("#9ccfd8"), "lipgloss.Color"))), "progress.WithColors")))
-	} else {
-		bar = nil
 	}
+//line src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
 	func() {
 //line src/main/kotlin/tui/Tui.kt:290:9

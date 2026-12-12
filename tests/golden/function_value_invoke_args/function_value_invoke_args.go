@@ -55,32 +55,34 @@ func (h *Holder) Fire(n int64) string {
 
 //line function_value_invoke_args.kt:17:1
 func DescribeAny(a any) string {
-//line function_value_invoke_args.kt:17:36
-	var _t1 string
 	if a == nil {
 //line function_value_invoke_args.kt:18:13
-		_t1 = "null"
-	} else if rt.Is[[]int8](a) {
-//line function_value_invoke_args.kt:19:21
-		_t1 = "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8)))
-	} else if rt.Is[int](a) {
-//line function_value_invoke_args.kt:20:15
-		_t1 = "int " + strconv.Itoa(a.(int))
-	} else if rt.Is[int64](a) {
-//line function_value_invoke_args.kt:21:16
-		_t1 = "long " + strconv.FormatInt(a.(int64), 10)
-	} else if rt.Is[*Circle](a) {
-//line function_value_invoke_args.kt:22:18
-		_t1 = "circle " + strconv.Itoa(a.(*Circle).R)
-	} else {
-//line function_value_invoke_args.kt:23:13
-		_t1 = "other " + rt.ToString(a)
+		return "null"
 	}
-//line function_value_invoke_args.kt:24:2
-	return _t1
+//line function_value_invoke_args.kt:19:5
+	if rt.Is[[]int8](a) {
+//line function_value_invoke_args.kt:19:21
+		return "bytes " + strconv.Itoa(len(rt.Unbytes(a).([]int8)))
+	}
+//line function_value_invoke_args.kt:20:5
+	if rt.Is[int](a) {
+//line function_value_invoke_args.kt:20:15
+		return "int " + strconv.Itoa(a.(int))
+	}
+//line function_value_invoke_args.kt:21:5
+	if rt.Is[int64](a) {
+//line function_value_invoke_args.kt:21:16
+		return "long " + strconv.FormatInt(a.(int64), 10)
+	}
+//line function_value_invoke_args.kt:22:5
+	if rt.Is[*Circle](a) {
+//line function_value_invoke_args.kt:22:18
+		return "circle " + strconv.Itoa(a.(*Circle).R)
+	}
+//line function_value_invoke_args.kt:23:13
+	return "other " + rt.ToString(a)
 }
 
-//line function_value_invoke_args.kt:26:1
 type Event[T any] struct {
 	Handler func(T) string
 }
@@ -210,18 +212,13 @@ func main() {
 //line function_value_invoke_args.kt:85:5
 	fmt.Println(shapeF(NewCircle(2)))
 	maybeShape := func(s Shape) string {
-//line function_value_invoke_args.kt:86:49
-		var _t1 string
 //line function_value_invoke_args.kt:86:53
 		if s == nil {
 //line function_value_invoke_args.kt:86:64
-			_t1 = "no shape"
-		} else {
-//line function_value_invoke_args.kt:86:80
-			_t1 = "shape " + strconv.Itoa(s.Area())
+			return "no shape"
 		}
-//line function_value_invoke_args.kt:86:99
-		return _t1
+//line function_value_invoke_args.kt:86:80
+		return "shape " + strconv.Itoa(s.Area())
 	}
 //line function_value_invoke_args.kt:87:5
 	var noCircle *Circle = nil

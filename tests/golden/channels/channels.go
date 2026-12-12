@@ -54,9 +54,6 @@ func ClosedChannel(ctx context.Context) {
 	if !_t1.IsFailure() {
 //line channels.kt:23:34
 		_t2 = rt.Ptr(_t1.Value())
-	} else {
-//line channels.kt:23:34
-		_t2 = nil
 	}
 //line channels.kt:23:5
 	fmt.Println(rt.Str(_t2))
@@ -64,15 +61,15 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:24:5
 		defer func() {
 //line channels.kt:24:5
-			if _t9 := recover(); _t9 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line channels.kt:24:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.ClosedReceiveChannelException:
 //line channels.kt:27:9
 					fmt.Println("receive: " + rt.Str(e.Message()))
 				default:
 //line channels.kt:24:5
-					panic(_t9)
+					panic(_t3)
 				}
 			}
 //line channels.kt:24:5
@@ -82,34 +79,31 @@ func ClosedChannel(ctx context.Context) {
 	}()
 //line channels.kt:29:5
 	r := rt.ReceiveCatching(ctx, ch)
-	_t3 := r.IsClosed()
+	_t4 := r.IsClosed()
 //line channels.kt:30:47
-	_t4 := !r.IsFailure()
+	_t5 := !r.IsFailure()
 //line channels.kt:30:68
-	var _t5 *string
+	var _t6 *string
 //line channels.kt:30:68
 	if !r.IsFailure() {
 //line channels.kt:30:68
-		_t5 = rt.Ptr(r.Value())
-	} else {
-//line channels.kt:30:68
-		_t5 = nil
+		_t6 = rt.Ptr(r.Value())
 	}
 //line channels.kt:30:5
-	fmt.Println("closed=" + strconv.FormatBool(_t3) + " success=" + strconv.FormatBool(_t4) + " value=" + rt.Str(_t5))
+	fmt.Println("closed=" + strconv.FormatBool(_t4) + " success=" + strconv.FormatBool(_t5) + " value=" + rt.Str(_t6))
 	func() {
 //line channels.kt:31:5
 		defer func() {
 //line channels.kt:31:5
-			if _t10 := recover(); _t10 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line channels.kt:31:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.ClosedSendChannelException:
 //line channels.kt:34:9
 					fmt.Println("send: " + rt.Str(e.Message()))
 				default:
 //line channels.kt:31:5
-					panic(_t10)
+					panic(_t7)
 				}
 			}
 //line channels.kt:31:5
@@ -118,7 +112,7 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:31:5
 	}()
 //line channels.kt:37:19
-	var _t6 *rt.Result[int]
+	var _t8 *rt.Result[int]
 //line channels.kt:37:19
 	for {
 //line channels.kt:37:19
@@ -126,22 +120,22 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:37:19
 			defer func() {
 //line channels.kt:37:19
-				if _t11 := recover(); _t11 != nil {
+				if _t9 := recover(); _t9 != nil {
 //line channels.kt:37:19
-					switch e_1 := rt.ToThrowable(_t11).(type) {
+					switch e_1 := rt.ToThrowable(_t9).(type) {
 					case rt.Throwable:
 //line channels.kt:37:19
-						_t6 = rt.ResultFailure[int](e_1)
+						_t8 = rt.ResultFailure[int](e_1)
 					}
 				}
 //line channels.kt:37:19
 			}()
 //line channels.kt:37:48
-			_t7 := make(chan int)
+			_t10 := make(chan int)
 //line channels.kt:37:58
-			rt.CloseChannel(_t7)
+			rt.CloseChannel(_t10)
 //line channels.kt:37:19
-			_t6 = rt.ResultSuccess[int](rt.Receive(ctx, _t7))
+			_t8 = rt.ResultSuccess[int](rt.Receive(ctx, _t10))
 //line channels.kt:37:19
 		}()
 //line channels.kt:37:19
@@ -150,12 +144,9 @@ func ClosedChannel(ctx context.Context) {
 //line channels.kt:37:5
 	var failure rt.Throwable
 //line channels.kt:37:80
-	if _t6.IsFailure() {
+	if _t8.IsFailure() {
 //line channels.kt:37:80
-		failure = _t6.Exception()
-	} else {
-//line channels.kt:37:80
-		failure = nil
+		failure = _t8.Exception()
 	}
 //line channels.kt:38:5
 	fmt.Println(rt.Is[rt.NoSuchElementException](failure))
@@ -174,9 +165,6 @@ func TryOperations() {
 	if !_t1.IsFailure() {
 //line channels.kt:46:44
 		_t2 = rt.Ptr(_t1.Value())
-	} else {
-//line channels.kt:46:44
-		_t2 = nil
 	}
 //line channels.kt:46:5
 	fmt.Println("tryReceive: " + rt.Str(_t2))

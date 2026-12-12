@@ -35,64 +35,42 @@ func FirstOrNull(xs []int) *int {
 
 //line nullable_collections.kt:9:1
 func SizeOf(xs []int) int {
+//line nullable_collections.kt:9:39
+	var _t1 *int
+//line nullable_collections.kt:9:39
+	if xs != nil {
+//line nullable_collections.kt:9:39
+		_t1 = rt.Ptr(len(xs))
+	}
 //line nullable_collections.kt:9:35
-	_t1 := xs
-//line nullable_collections.kt:9:39
-	var _t2 *int
-//line nullable_collections.kt:9:39
 	if _t1 == nil {
-//line nullable_collections.kt:9:39
-		_t2 = nil
-	} else {
-//line nullable_collections.kt:9:39
-		_t2 = rt.Ptr(len(_t1))
-	}
-//line nullable_collections.kt:9:35
-	var _t4 int
-//line nullable_collections.kt:9:35
-	if _t2 == nil {
 //line nullable_collections.kt:9:47
-		_t4 = 0
-	} else {
-//line nullable_collections.kt:9:35
-		_t4 = *_t2
+		return 0
 	}
-//line nullable_collections.kt:9:48
-	return _t4
+//line nullable_collections.kt:9:35
+	return *_t1
 }
 
 //line nullable_collections.kt:11:1
 func OrEmpty(xs []int) []int {
 //line nullable_collections.kt:11:42
-	_t1 := xs
-//line nullable_collections.kt:11:42
-	var _t2 []int
-//line nullable_collections.kt:11:42
-	if _t1 == nil {
+	if xs == nil {
 //line nullable_collections.kt:11:48
-		_t2 = []int{}
-	} else {
-//line nullable_collections.kt:11:42
-		_t2 = _t1
+		return []int{}
 	}
-//line nullable_collections.kt:11:59
-	return _t2
+//line nullable_collections.kt:11:42
+	return xs
 }
 
 //line nullable_collections.kt:13:1
 func Find(id int) []int {
-//line nullable_collections.kt:13:33
-	var _t1 []int
 //line nullable_collections.kt:13:37
 	if id > 0 {
 //line nullable_collections.kt:13:45
-		_t1 = []int{id, id * 2}
-	} else {
-//line nullable_collections.kt:13:69
-		_t1 = nil
+		return []int{id, id * 2}
 	}
-//line nullable_collections.kt:13:73
-	return _t1
+//line nullable_collections.kt:13:69
+	return nil
 }
 
 //line nullable_collections.kt:15:1
@@ -107,29 +85,22 @@ func Counts(m map[string]int) int {
 
 //line nullable_collections.kt:20:1
 func Labels(s map[string]struct{}) string {
-//line nullable_collections.kt:20:39
-	var _t1 string
 //line nullable_collections.kt:20:43
 	if s == nil {
 //line nullable_collections.kt:20:54
-		_t1 = "none"
-	} else {
-//line nullable_collections.kt:20:66
-		_t1 = "set of " + strconv.Itoa(len(s))
+		return "none"
 	}
-//line nullable_collections.kt:20:84
-	return _t1
+//line nullable_collections.kt:20:66
+	return "set of " + strconv.Itoa(len(s))
 }
 
 //line nullable_collections.kt:22:1
 func AddOne(xs *[]int) {
-	_t1 := xs
-//line nullable_collections.kt:23:9
-	if _t1 != nil {
+	if xs != nil {
 //line nullable_collections.kt:23:5
-		_t2 := _t1
+		_t1 := xs
 //line nullable_collections.kt:23:9
-		*_t2 = append(*_t2, 1)
+		*_t1 = append(*_t1, 1)
 	}
 }
 
@@ -144,19 +115,14 @@ func main() {
 	fmt.Println(rt.ToString(OrEmpty(a)))
 	a = []int{1, 2, 3}
 	fmt.Println(rt.ToString(a))
-	_t1 := a
+	var _t1 *int
 //line nullable_collections.kt:34:16
-	var _t2 *int
+	if a != nil {
 //line nullable_collections.kt:34:16
-	if _t1 == nil {
-//line nullable_collections.kt:34:16
-		_t2 = nil
-	} else {
-//line nullable_collections.kt:34:16
-		_t2 = rt.Ptr(len(_t1))
+		_t1 = rt.Ptr(len(a))
 	}
 //line nullable_collections.kt:34:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t1))
 	fmt.Println(SizeOf(a))
 	fmt.Println(rt.Str(FirstOrNull(a)))
 	fmt.Println(rt.Str(FirstOrNull(nil)))
@@ -174,54 +140,48 @@ func main() {
 //line nullable_collections.kt:46:5
 	fmt.Println(rt.ToStringNull(Find(3)))
 	fmt.Println(rt.ToStringNull(Find(0)))
-	_t3 := Find(0)
+	_t2 := Find(0)
 //line nullable_collections.kt:48:13
-	var _t4 any
+	var _t3 any
 //line nullable_collections.kt:48:13
-	if _t3 == nil {
+	if _t2 == nil {
 //line nullable_collections.kt:48:24
-		_t4 = []int{-1}
+		_t3 = []int{-1}
 	} else {
 //line nullable_collections.kt:48:13
-		_t4 = _t3
+		_t3 = _t2
 	}
 //line nullable_collections.kt:48:5
-	fmt.Println(rt.ToString(_t4))
-	_t5 := Find(0)
+	fmt.Println(rt.ToString(_t3))
+	_t4 := Find(0)
 //line nullable_collections.kt:49:22
-	var _t6 *int
+	var _t5 *int
 //line nullable_collections.kt:49:22
-	if _t5 == nil {
+	if _t4 != nil {
 //line nullable_collections.kt:49:22
-		_t6 = nil
-	} else {
-//line nullable_collections.kt:49:22
-		_t6 = rt.Ptr(len(_t5))
+		_t5 = rt.Ptr(len(_t4))
 	}
 //line nullable_collections.kt:49:5
-	fmt.Println(rt.Str(_t6))
-	_t7 := Find(1)
+	fmt.Println(rt.Str(_t5))
+	_t6 := Find(1)
 //line nullable_collections.kt:50:22
-	var _t8 *int
+	var _t7 *int
 //line nullable_collections.kt:50:22
-	if _t7 == nil {
+	if _t6 != nil {
 //line nullable_collections.kt:50:22
-		_t8 = nil
-	} else {
-//line nullable_collections.kt:50:22
-		_t8 = rt.Ptr(len(_t7))
+		_t7 = rt.Ptr(len(_t6))
 	}
 //line nullable_collections.kt:50:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.Str(_t7))
 //line nullable_collections.kt:53:5
 	empty := []int{}
 	fmt.Println(empty == nil)
 	fmt.Println(rt.ToStringNull(empty))
-	_t9 := []int{1, 2}
+	_t8 := []int{1, 2}
 //line nullable_collections.kt:56:45
 	result := []int{}
 //line nullable_collections.kt:56:45
-	for _, it := range _t9 {
+	for _, it := range _t8 {
 //line nullable_collections.kt:56:45
 		if it > 5 {
 //line nullable_collections.kt:56:45
@@ -243,19 +203,14 @@ func main() {
 	fmt.Println(rt.ToStringNull(m))
 	var noMap map[string]int = nil
 	fmt.Println("map: " + rt.ToStringNull(noMap))
-	_t10 := noMap
+	var _t9 *int
 //line nullable_collections.kt:70:20
-	var _t11 *int
+	if noMap != nil {
 //line nullable_collections.kt:70:20
-	if _t10 == nil {
-//line nullable_collections.kt:70:20
-		_t11 = nil
-	} else {
-//line nullable_collections.kt:70:20
-		_t11 = rt.Ptr(len(_t10))
+		_t9 = rt.Ptr(len(noMap))
 	}
 //line nullable_collections.kt:70:5
-	fmt.Println(rt.Str(_t11))
+	fmt.Println(rt.Str(_t9))
 //line nullable_collections.kt:72:5
 	fmt.Println(Labels(map[string]struct{}{"x": {}, "y": {}}))
 	fmt.Println(Labels(nil))
@@ -270,16 +225,14 @@ func main() {
 	fmt.Println(rt.ToStringNull(noMl))
 	asList := rt.ListOrNil(ml)
 	fmt.Println(rt.ToStringNull(asList))
-	_t12 := noMl
-//line nullable_collections.kt:85:5
 	var orMl []int
 //line nullable_collections.kt:85:27
-	if _t12 == nil {
+	if noMl == nil {
 //line nullable_collections.kt:85:35
 		orMl = []int{0}
 	} else {
 //line nullable_collections.kt:85:27
-		orMl = *_t12
+		orMl = *noMl
 	}
 //line nullable_collections.kt:86:5
 	fmt.Println(rt.ToString(orMl))
@@ -288,56 +241,50 @@ func main() {
 	fmt.Println(rt.ToStringNull(o.Tags))
 	fmt.Println(rt.ToStringNull(o.Notes))
 	o.Notes = &[]string{"n"}
-	_t13 := o.Notes
+	_t10 := o.Notes
 //line nullable_collections.kt:92:14
-	if _t13 != nil {
+	if _t10 != nil {
 //line nullable_collections.kt:92:5
-		_t14 := _t13
+		_t11 := _t10
 //line nullable_collections.kt:92:14
-		*_t14 = append(*_t14, "m")
+		*_t11 = append(*_t11, "m")
 	}
 //line nullable_collections.kt:93:5
 	fmt.Println(rt.ToStringNull(o.Notes))
-	_t15 := NewOrder(2, nil, nil).Tags
+	_t12 := NewOrder(2, nil, nil).Tags
 //line nullable_collections.kt:94:34
-	var _t16 *int
+	var _t13 *int
 //line nullable_collections.kt:94:34
-	if _t15 == nil {
+	if _t12 != nil {
 //line nullable_collections.kt:94:34
-		_t16 = nil
-	} else {
-//line nullable_collections.kt:94:34
-		_t16 = rt.Ptr(len(_t15))
+		_t13 = rt.Ptr(len(_t12))
 	}
 //line nullable_collections.kt:94:5
-	fmt.Println(rt.Str(_t16))
+	fmt.Println(rt.Str(_t13))
 //line nullable_collections.kt:96:5
 	byKey := map[string][]int{"k": []int{1, 2}}
 	fmt.Println(rt.ToStringNull(byKey["k"]))
 	fmt.Println(rt.ToStringNull(byKey["z"]))
-	_t17 := byKey["z"]
+	_t14 := byKey["z"]
 //line nullable_collections.kt:99:25
-	var _t18 *int
+	var _t15 *int
 //line nullable_collections.kt:99:25
-	if _t17 == nil {
+	if _t14 != nil {
 //line nullable_collections.kt:99:25
-		_t18 = nil
-	} else {
-//line nullable_collections.kt:99:25
-		_t18 = rt.Ptr(len(_t17))
+		_t15 = rt.Ptr(len(_t14))
 	}
 //line nullable_collections.kt:99:13
-	var _t20 int
+	var _t16 int
 //line nullable_collections.kt:99:13
-	if _t18 == nil {
+	if _t15 == nil {
 //line nullable_collections.kt:99:33
-		_t20 = 0
+		_t16 = 0
 	} else {
 //line nullable_collections.kt:99:13
-		_t20 = *_t18
+		_t16 = *_t15
 	}
 //line nullable_collections.kt:99:5
-	fmt.Println(_t20)
+	fmt.Println(_t16)
 	lists := [][]int{[]int{1}, nil}
 	fmt.Println(rt.ToString(lists))
 	fmt.Println(len(lists))

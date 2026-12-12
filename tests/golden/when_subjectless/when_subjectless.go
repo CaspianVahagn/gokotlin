@@ -10,36 +10,34 @@ import (
 
 //line when_subjectless.kt:1:1
 func Sign(x int) string {
-	var _t1 string
+//line when_subjectless.kt:3:9
 	if x < 0 {
 //line when_subjectless.kt:3:18
-		_t1 = "negative"
-	} else if x == 0 {
-//line when_subjectless.kt:4:19
-		_t1 = "zero"
-	} else {
-//line when_subjectless.kt:5:17
-		_t1 = "positive"
+		return "negative"
 	}
-//line when_subjectless.kt:2:5
-	return _t1
+//line when_subjectless.kt:4:9
+	if x == 0 {
+//line when_subjectless.kt:4:19
+		return "zero"
+	}
+//line when_subjectless.kt:5:17
+	return "positive"
 }
 
 //line when_subjectless.kt:10:1
 func Equalities(x int) string {
-	var _t1 string
+//line when_subjectless.kt:12:9
 	if x == 1 {
 //line when_subjectless.kt:12:19
-		_t1 = "one"
-	} else if x == 2 {
-//line when_subjectless.kt:13:19
-		_t1 = "two"
-	} else {
-//line when_subjectless.kt:14:17
-		_t1 = "other"
+		return "one"
 	}
-//line when_subjectless.kt:11:5
-	return _t1
+//line when_subjectless.kt:13:9
+	if x == 2 {
+//line when_subjectless.kt:13:19
+		return "two"
+	}
+//line when_subjectless.kt:14:17
+	return "other"
 }
 
 //line when_subjectless.kt:18:1
@@ -48,7 +46,9 @@ func Both(a bool, b bool) string {
 	if a && b {
 //line when_subjectless.kt:20:19
 		return "both"
-	} else if a || b {
+	}
+//line when_subjectless.kt:21:9
+	if a || b {
 //line when_subjectless.kt:21:19
 		return "one"
 	}

@@ -43,18 +43,13 @@ func newBuildFiles() *BuildFilesType {
 
 //line src/main/kotlin/BuildFiles.kt:16:13
 func (b *BuildFilesType) newline(text string) string {
-//line src/main/kotlin/BuildFiles.kt:16:49
-	var _t1 string
 //line src/main/kotlin/BuildFiles.kt:16:53
 	if strings.Contains(text, "\r\n") {
 //line src/main/kotlin/BuildFiles.kt:16:76
-		_t1 = "\r\n"
-	} else {
-//line src/main/kotlin/BuildFiles.kt:16:88
-		_t1 = "\n"
+		return "\r\n"
 	}
-//line src/main/kotlin/BuildFiles.kt:16:92
-	return _t1
+//line src/main/kotlin/BuildFiles.kt:16:88
+	return "\n"
 }
 
 //line src/main/kotlin/BuildFiles.kt:18:13
@@ -271,18 +266,13 @@ func (b *BuildFilesType) NormalizeDir(path string) string {
 	}
 //line src/main/kotlin/BuildFiles.kt:81:13
 	if len(joined) == 0 {
-//line src/main/kotlin/BuildFiles.kt:81:38
-		var _t3 string
 //line src/main/kotlin/BuildFiles.kt:81:42
 		if len(absolute) == 0 {
 //line src/main/kotlin/BuildFiles.kt:81:62
-			_t3 = "."
-		} else {
-//line src/main/kotlin/BuildFiles.kt:81:71
-			_t3 = "/"
+			return "."
 		}
-//line src/main/kotlin/BuildFiles.kt:81:31
-		return _t3
+//line src/main/kotlin/BuildFiles.kt:81:71
+		return "/"
 	}
 //line src/main/kotlin/BuildFiles.kt:82:9
 	return absolute + joined
@@ -382,17 +372,12 @@ func (b *BuildFilesType) GoDirective(text string) *string {
 		line := strutil.Trim(_t1)
 		if strings.HasPrefix(line, "go ") {
 			v := strutil.Trim(line[3:])
-			var _t2 *string
-//line src/main/kotlin/BuildFiles.kt:116:28
 			if len(v) == 0 {
 //line src/main/kotlin/BuildFiles.kt:116:41
-				_t2 = nil
-			} else {
-//line src/main/kotlin/BuildFiles.kt:116:51
-				_t2 = rt.Ptr(v)
+				return nil
 			}
-//line src/main/kotlin/BuildFiles.kt:116:17
-			return _t2
+//line src/main/kotlin/BuildFiles.kt:116:51
+			return rt.Ptr(v)
 		}
 	}
 	return nil
@@ -432,29 +417,27 @@ func (b *BuildFilesType) CompareGoVersions(a string, b_ string) int {
 
 //line src/main/kotlin/BuildFiles.kt:133:13
 func (b *BuildFilesType) compareGoInt(x string, y string) int {
-	var _t1 int
-//line src/main/kotlin/BuildFiles.kt:134:13
 	if x == y {
 //line src/main/kotlin/BuildFiles.kt:134:21
-		_t1 = 0
-	} else if len(x) != len(y) {
+		return 0
+	}
+//line src/main/kotlin/BuildFiles.kt:134:32
+	if len(x) != len(y) {
 //line src/main/kotlin/BuildFiles.kt:134:59
 		if len(x) < len(y) {
 //line src/main/kotlin/BuildFiles.kt:134:80
-			_t1 = -1
-		} else {
-//line src/main/kotlin/BuildFiles.kt:134:88
-			_t1 = 1
+			return -1
 		}
-	} else if x < y {
-//line src/main/kotlin/BuildFiles.kt:134:107
-		_t1 = -1
-	} else {
-//line src/main/kotlin/BuildFiles.kt:134:115
-		_t1 = 1
+//line src/main/kotlin/BuildFiles.kt:134:88
+		return 1
 	}
-//line src/main/kotlin/BuildFiles.kt:134:116
-	return _t1
+//line src/main/kotlin/BuildFiles.kt:134:100
+	if x < y {
+//line src/main/kotlin/BuildFiles.kt:134:107
+		return -1
+	}
+//line src/main/kotlin/BuildFiles.kt:134:115
+	return 1
 }
 
 //line src/main/kotlin/BuildFiles.kt:136:13
@@ -477,17 +460,13 @@ func (b *BuildFilesType) cutGoInt(s string) *rt.Pair[string, string] {
 func (b *BuildFilesType) parseGoVersion(v string) []string {
 	invalid := []string{"", "", "", "", ""}
 	_t1 := b.cutGoInt(v)
-//line src/main/kotlin/BuildFiles.kt:145:9
-	var major *rt.Pair[string, string]
 //line src/main/kotlin/BuildFiles.kt:145:21
 	if _t1 == nil {
 //line src/main/kotlin/BuildFiles.kt:145:36
 		return invalid
-	} else {
-//line src/main/kotlin/BuildFiles.kt:145:21
-		major = _t1
 	}
-//line src/main/kotlin/BuildFiles.kt:146:13
+//line src/main/kotlin/BuildFiles.kt:145:9
+	major := _t1
 	if len(major.Second) == 0 {
 //line src/main/kotlin/BuildFiles.kt:146:37
 		return []string{major.First, "0", "0", "", ""}
@@ -499,17 +478,13 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 	}
 //line src/main/kotlin/BuildFiles.kt:148:21
 	_t2 := b.cutGoInt(major.Second[1:])
-//line src/main/kotlin/BuildFiles.kt:148:9
-	var minor *rt.Pair[string, string]
 //line src/main/kotlin/BuildFiles.kt:148:21
 	if _t2 == nil {
 //line src/main/kotlin/BuildFiles.kt:148:60
 		return invalid
-	} else {
-//line src/main/kotlin/BuildFiles.kt:148:21
-		minor = _t2
 	}
-//line src/main/kotlin/BuildFiles.kt:149:9
+//line src/main/kotlin/BuildFiles.kt:148:9
+	minor := _t2
 	rest := minor.Second
 	if len(rest) == 0 {
 //line src/main/kotlin/BuildFiles.kt:150:49
@@ -532,28 +507,19 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 //line src/main/kotlin/BuildFiles.kt:151:13
 	if strutil.CharAt(rest, 0) == '.' {
 		_t6 := b.cutGoInt(rest[1:])
-//line src/main/kotlin/BuildFiles.kt:152:13
-		var patch *rt.Pair[string, string]
 //line src/main/kotlin/BuildFiles.kt:152:25
 		if _t6 == nil {
 //line src/main/kotlin/BuildFiles.kt:152:56
 			return invalid
-		} else {
-//line src/main/kotlin/BuildFiles.kt:152:25
-			patch = _t6
 		}
-//line src/main/kotlin/BuildFiles.kt:153:20
-		var _t7 []string
-//line src/main/kotlin/BuildFiles.kt:153:24
+//line src/main/kotlin/BuildFiles.kt:152:13
+		patch := _t6
 		if len(patch.Second) == 0 {
 //line src/main/kotlin/BuildFiles.kt:153:48
-			_t7 = []string{major.First, minor.First, patch.First, "", ""}
-		} else {
-//line src/main/kotlin/BuildFiles.kt:153:107
-			_t7 = invalid
+			return []string{major.First, minor.First, patch.First, "", ""}
 		}
-//line src/main/kotlin/BuildFiles.kt:153:13
-		return _t7
+//line src/main/kotlin/BuildFiles.kt:153:107
+		return invalid
 	}
 	i := 0
 	for i < len(rest) && (strutil.CharAt(rest, i) < '0' || strutil.CharAt(rest, i) > '9') {
@@ -576,29 +542,20 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 		return []string{major.First, minor.First, "", kind, ""}
 	}
 //line src/main/kotlin/BuildFiles.kt:164:19
-	_t8 := b.cutGoInt(rest)
-//line src/main/kotlin/BuildFiles.kt:164:9
-	var pre *rt.Pair[string, string]
+	_t7 := b.cutGoInt(rest)
 //line src/main/kotlin/BuildFiles.kt:164:19
-	if _t8 == nil {
+	if _t7 == nil {
 //line src/main/kotlin/BuildFiles.kt:164:37
 		return invalid
-	} else {
-//line src/main/kotlin/BuildFiles.kt:164:19
-		pre = _t8
 	}
-//line src/main/kotlin/BuildFiles.kt:165:16
-	var _t9 []string
-//line src/main/kotlin/BuildFiles.kt:165:20
+//line src/main/kotlin/BuildFiles.kt:164:9
+	pre := _t7
 	if len(pre.Second) == 0 {
 //line src/main/kotlin/BuildFiles.kt:165:42
-		_t9 = []string{major.First, minor.First, "", kind, pre.First}
-	} else {
-//line src/main/kotlin/BuildFiles.kt:165:101
-		_t9 = invalid
+		return []string{major.First, minor.First, "", kind, pre.First}
 	}
-//line src/main/kotlin/BuildFiles.kt:165:9
-	return _t9
+//line src/main/kotlin/BuildFiles.kt:165:101
+	return invalid
 }
 
 // The `go` line of a `go.work` [text] raised to [version] when that is newer (P-186); never lowered, added at the top when missing.

@@ -185,21 +185,20 @@ func ResultPlain() *resultPlain {
 //line data_object_sealed.kt:7:1
 func Show(r Result) string {
 //line data_object_sealed.kt:7:31
-	var _t1 string
-//line data_object_sealed.kt:7:31
 	switch r := r.(type) {
 	case *ResultOk:
 //line data_object_sealed.kt:8:21
-		_t1 = "ok " + strconv.Itoa(r.Value)
+		return "ok " + strconv.Itoa(r.Value)
 	case *resultNone:
 //line data_object_sealed.kt:9:20
-		_t1 = "none"
+		return "none"
 	case *resultPlain:
 //line data_object_sealed.kt:10:21
-		_t1 = "plain"
+		return "plain"
+	default:
+//line data_object_sealed.kt:7:31
+		panic(rt.Unreachable())
 	}
-//line data_object_sealed.kt:11:2
-	return _t1
 }
 
 //line data_object_sealed.kt:13:1

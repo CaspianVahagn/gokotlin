@@ -89,19 +89,35 @@ for (i in 6u downTo 0u step 3) { }      // 6 3 0, the loop stops at 0 instead of
 
 ### `if`, `when` and blocks as expressions (S1-02)
 
-Go has no expression `if`, so a value-producing `if`/`when`/block is lowered to statements before the statement that uses it, with a temporary `_t<n>` (numbered per function, top to bottom):
+Go has no expression `if`, so a value-producing `if`/`when`/block is lowered to statements. Where the value goes decides the shape (P-242): the value of a `return` (also an expression body) is returned in every branch, a local `val` / `var` is declared first and assigned in every branch, and an assignment `x = if ...` assigns `x` in every branch:
 
+```kotlin
+fun sign(x: Int) = if (x < 0) "neg" else if (x == 0) "zero" else "pos"
+val g = when { score >= 90 -> 'A'; else -> 'C' }
+```
 ```go
-var _t1 string
-if x > 0 {
-	_t1 = "pos"
-} else {
-	_t1 = "neg"
+func Sign(x int) string {
+	if x < 0 {
+		return "neg"
+	}
+	if x == 0 {
+		return "zero"
+	}
+	return "pos"
 }
-s := _t1
+
+var g rune
+if score >= 90 {
+	g = 'A'
+} else {
+	g = 'C'
+}
 ```
 
-- Evaluation order is Kotlin's: operands to the left of a hoisted `if` that could change are evaluated into temporaries first (`g(a(), if (c) b() else d())` calls `a` first); `else if` chains share one temporary; a condition that needs statements of its own is evaluated only when the earlier ones failed.
+A `when` on constants is a `switch` with a `return` in each case; an exhaustive `when` over a sealed type that ends a function is a type switch that returns in each case (its `default` panics with `rt.Unreachable()`). Anywhere else (an argument of a call, an operand of an operator) the value goes through a temporary `_t<n>` (numbered per function, top to bottom): `var _t1 string; if x > 0 { _t1 = "pos" } else { _t1 = "neg" }; f(_t1)`.
+
+- Evaluation order is Kotlin's: operands to the left of a hoisted `if` that could change are evaluated into temporaries first (`g(a(), if (c) b() else d())` calls `a` first); `else if` chains share one temporary; a condition that needs statements of its own is evaluated only when the earlier ones failed. A branch assigns or returns as the last thing it does, so a condition or a branch that reads the assigned variable sees its old value, as in Kotlin; a `try` whose `finally` or `catch` could read the variable keeps a temporary.
+- No `else` after a branch that jumps (P-243): once every branch so far ends in `return`, `throw`, `break` or `continue`, the rest of the chain follows it as statements (`if x < 0 { return "neg" }; return "pos"`), and an `if` whose other branches all jump gives its value directly: `val w = s ?: return "empty"` is `if s == nil { return "empty" }; w := *s`. A branch that declares a local whose name another local of the function has keeps its `else` block (Go would see the two in one scope).
 - `return` / `throw` branches assign nothing; an `if`/`when` used as a statement allocates no temporary; `while (cond)` with a condition that needs statements becomes `for { ...; if !cond { break }; body }`.
 - `try` as an expression (S4-02) is not supported yet; `?:` and `?.` work since S3-09 (see [Nullability](#nullability-s3-09)).
 
@@ -307,6 +323,7 @@ function. Guarantees and limits:
 | `xs.containsAll(ys)` (`ys` a list or a set, P-176) | a loop that asks `contains` of every element of `ys` (`false` at the first one missing) |
 | `m[k] = v`, `m.put(k, v)`, `m.remove(k)`, `m.clear()`, `m.size` | `m[k] = v`, `m[k] = v`, `delete(m, k)`, `clear(m)`, `len(m)` |
 | `m.containsKey(k)`, `m.getOrDefault(k, d)`, `s.contains(x)` | `rt.HasKey(m, k)`, `rt.GetOrDefault(m, k, d)`, `rt.HasKey(s, x)`; as the condition of an `if`, or the value of a `val`, no `rt`: `if _, ok := m[k]; ok {`, `_, has := m[k]`, `v, ok := m[k]` + `if !ok { v = d }` (P-18, Q67) |
+| `m[k] ?: d`, `m[k] ?: return`, `m[k]?.let { }`, `val n = m[k]; if (n != null) ...`, `if (m[k] != null)` (a `Map` of values, P-244) | Go's comma-ok, no box: `v, ok := m[k]; if !ok { return d }; return v`; `if _, ok := m[k]; ok {`. A stored `0` is still not null (`ok` is true). Where the `Int?` itself goes on (printed, passed, returned, stored, compared with a value), the lookup is `rt.Lookup(m, k)`, the box |
 | `m.getOrPut(k) { v }`, `m.getValue(k)` | `if !rt.HasKey(m, k) { m[k] = v }` then `m[k]`, `rt.GetValue(m, k)` (a missing key throws `NoSuchElementException`: `Key k is missing in the map.`) |
 | `val x = xs.removeAt(i)`, `xs.set(i, v)`, `if (s.add(x))`, `s.remove(x)`, `m.put(k, v)`, `m.remove(k)`, `xs.add(v)`, `xs.addAll(ys)` as values | the value is read before the statement: `x := xs[i]; xs = slices.Delete(xs, i, i+1)`, `_t1 := !rt.HasKey(s, x); s[x] = struct{}{}; if _t1 {`, `old := rt.Lookup(m, k); m[k] = v`; `add` is `true`, `addAll` is `len(ys) != 0` |
 | printing, `"$xs"`, `xs.toString()`, `xs == ys`, `xs.hashCode()` | `rt.ToString(xs)` (`[a, b]`; a map `{k=v}`), `rt.Equals(xs, ys)` (by elements, `Set` and `Map` by entries), `rt.HashCode(xs)` (Kotlin's hash of a list / set / map); a data class with `List` / `Set` / `Map` fields has the structural `toString`, `equals`, `hashCode` (P-10, Q169) |
@@ -935,12 +952,12 @@ afterwards, so copying the pointer copies the value: `val b: Int? = a` is `b := 
 | `a == b`, both `Int?` | `rt.EqPtr(a, b)` (both `null` is equal) |
 | `n == x` of an `Int?` and an `Any` / `Any?` | `rt.Equals(n, x)`: the box compares by its value, so an `Int?` holding 5 equals an `Any` holding 5 (P-195) |
 | `n == null`, `c == null` | `n == nil`, `c == nil` |
-| `a?.b?.c` | a chain of temporaries and `if _t == nil { _t2 = nil } else { _t2 = _t.B }`; the receiver is evaluated once (`_t1 := top(t)`) |
-| `x ?: y` | `_t := x; if _t == nil { r = y } else { r = *_t }`; `x ?: return v` / `x ?: throw ...` branch ends in `return v` / `panic(...)` |
+| `a?.b?.c` | a chain of temporaries, `var _t2 *C; if _t1 != nil { _t2 = _t1.B }` (no `= nil`: the variable starts as `nil`); a receiver that is a call is evaluated once (`_t1 := top(t)`), a parameter or a `val` is read in place (`if a != nil {`, P-243) |
+| `x ?: y` | `if x == nil { r = y } else { r = *x }`; `return x ?: y` is `if x == nil { return y }; return *x` (P-242); `x ?: return v` / `x ?: throw ...` is `if x == nil { return v }` / `panic(...)` and the code after it reads `*x`. A `var` that the code after the copy may change (an assignment, a lambda that assigns it and a call) is copied first (`_t1 := x`) |
 | `x?.let { ... }`, `a?.f()` as a statement | the safe-call branch above; `let` is inlined (S2-02) |
-| `n!!`, `c!!` | `rt.Deref(n)` (value) / `rt.NotNil(c)` (reference); `nil` panics with `NullPointerException` |
+| `n!!`, `c!!` | `rt.Deref(n)` (value) / `rt.NotNil(c)` (reference); `nil` panics with `NullPointerException`. Of a `val` or parameter that a test around it proved non-null (`if (n != null) n!!`, `a != null && a!!.length > 0`) it is `*n` / `c` (P-243) |
 | `"$n"`, `println(n)` of `Int?` | `rt.Str(n)` (the value, or `null`); `Double?` / `Float?` / `Char?` use `rt.StrDouble` / `rt.StrFloat` / `rt.StrChar` |
-| `map[k]` (`Map.get`) | `rt.Lookup(m, k)` for a value type (the box, `nil` when the key is missing: a stored `0` is not null), `m[k]` for a class value and for a map of nullable values (`Map<String, Double?>` holds the boxes, `map[string]*float64`: a missing key and a stored null are both `nil`, P-196) |
+| `map[k]` (`Map.get`) | `rt.Lookup(m, k)` for a value type (the box, `nil` when the key is missing: a stored `0` is not null; with an elvis or a null test, the comma-ok `v, ok := m[k]` without the box, P-244), `m[k]` for a class value and for a map of nullable values (`Map<String, Double?>` holds the boxes, `map[string]*float64`: a missing key and a stored null are both `nil`, P-196) |
 | `mapOf("a" to 1.5, "b" to null)` of a `Map<String, Double?>` | `map[string]*float64{"a": rt.Ptr(1.5), "b": nil}`: each value is converted to the map's value type as an argument is (an `Int?` into a `Map<String, Any?>` is its value, P-196). Kotlin infers `Map<String, Double>` for a literal without a `null` value; declared as `Map<String, Double?>` (`val m: Map<String, Double?> = mapOf("a" to 1.5)`) the literal is made at the declared type, the same map (P-202). A map that is not a literal stays reported (P-122) |
 | `xs.firstOrNull()`, `find { }`, `minOrNull()`, ... | inline loops that end in `nil`; `takeIf { }` / `takeUnless { }` are `if cond { rt.Ptr(v) } else { nil }` |
 | `s.toIntOrNull()`, `toLongOrNull()`, `toDoubleOrNull()` | `strutil.AtoiOrNil(s)`, `strutil.ParseInt64OrNil(s)`, `strutil.ParseFloatOrNil(s)` |
@@ -1144,14 +1161,14 @@ type Expr interface{ isExpr() }
 func (n *Num) isExpr() {}
 var Nil = newNil()                     // an object is a pointer to its struct
 func Eval(e Expr) int {
-	var _t1 int
 	switch e := e.(type) {
 	case *Num:
-		_t1 = e.V
+		return e.V
 	case *nil_:
-		_t1 = 0
+		return 0
+	default:
+		panic(rt.Unreachable())
 	}
-	return _t1
 }
 ```
 

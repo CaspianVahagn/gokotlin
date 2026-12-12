@@ -19,9 +19,7 @@ func main() {
 //line collection_aggregates.kt:5:16
 	for _, x := range xs {
 //line collection_aggregates.kt:5:16
-		_t1 := accumulator
-//line collection_aggregates.kt:5:16
-		accumulator = _t1 + x
+		accumulator = accumulator + x
 	}
 //line collection_aggregates.kt:5:5
 	fmt.Println(accumulator)
@@ -29,9 +27,7 @@ func main() {
 //line collection_aggregates.kt:6:16
 	for _, x := range xs {
 //line collection_aggregates.kt:6:16
-		_t2 := accumulator_1
-//line collection_aggregates.kt:6:16
-		accumulator_1 = _t2 * x
+		accumulator_1 = accumulator_1 * x
 	}
 //line collection_aggregates.kt:6:5
 	fmt.Println(accumulator_1)
@@ -42,15 +38,13 @@ func main() {
 //line collection_aggregates.kt:7:16
 	accumulator_2 := xs[0]
 //line collection_aggregates.kt:7:16
-	_t3 := len(xs)
+	_t1 := len(xs)
 //line collection_aggregates.kt:7:16
-	for i := 1; i < _t3; i++ {
+	for i := 1; i < _t1; i++ {
 //line collection_aggregates.kt:7:16
-		_t4 := accumulator_2
+		_t2 := xs[i]
 //line collection_aggregates.kt:7:16
-		_t5 := xs[i]
-//line collection_aggregates.kt:7:16
-		accumulator_2 = _t4 + _t5
+		accumulator_2 = accumulator_2 + _t2
 	}
 //line collection_aggregates.kt:7:5
 	fmt.Println(accumulator_2)
@@ -62,21 +56,21 @@ func main() {
 	}
 //line collection_aggregates.kt:8:5
 	fmt.Println(total)
-	_t6 := []int64{10000000000, 5}
+	_t3 := []int64{10000000000, 5}
 //line collection_aggregates.kt:9:38
 	var total_1 int64 = 0
 //line collection_aggregates.kt:9:38
-	for _, element := range _t6 {
+	for _, element := range _t3 {
 //line collection_aggregates.kt:9:38
 		total_1 += element
 	}
 //line collection_aggregates.kt:9:5
 	fmt.Println(total_1)
-	_t7 := []float64{0.5, 0.25}
+	_t4 := []float64{0.5, 0.25}
 //line collection_aggregates.kt:10:31
 	total_2 := 0.0
 //line collection_aggregates.kt:10:31
-	for _, element := range _t7 {
+	for _, element := range _t4 {
 //line collection_aggregates.kt:10:31
 		total_2 += element
 	}
@@ -90,16 +84,16 @@ func main() {
 	}
 //line collection_aggregates.kt:11:5
 	fmt.Println(rt.FormatDouble(total_3 / float64(len(xs))))
-	_t8 := []float64{0.5, 0.25}
+	_t5 := []float64{0.5, 0.25}
 //line collection_aggregates.kt:12:31
 	total_4 := 0.0
 //line collection_aggregates.kt:12:31
-	for _, element := range _t8 {
+	for _, element := range _t5 {
 //line collection_aggregates.kt:12:31
 		total_4 += element
 	}
 //line collection_aggregates.kt:12:5
-	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t8))))
+	fmt.Println(rt.FormatDouble(total_4 / float64(len(_t5))))
 	fmt.Println(len(xs))
 	total_5 := 0
 //line collection_aggregates.kt:14:16
@@ -152,17 +146,15 @@ func main() {
 //line collection_aggregates.kt:19:16
 	best_2 := xs[0]
 //line collection_aggregates.kt:19:16
-	_t9 := best_2
+	bestKey := -best_2
 //line collection_aggregates.kt:19:16
-	bestKey := -_t9
+	_t6 := len(xs)
 //line collection_aggregates.kt:19:16
-	_t10 := len(xs)
+	for i := 1; i < _t6; i++ {
 //line collection_aggregates.kt:19:16
-	for i := 1; i < _t10; i++ {
+		_t7 := xs[i]
 //line collection_aggregates.kt:19:16
-		_t11 := xs[i]
-//line collection_aggregates.kt:19:16
-		key := -_t11
+		key := -_t7
 //line collection_aggregates.kt:19:16
 		if key < bestKey {
 //line collection_aggregates.kt:19:16
@@ -180,17 +172,15 @@ func main() {
 //line collection_aggregates.kt:20:16
 	best_3 := xs[0]
 //line collection_aggregates.kt:20:16
-	_t12 := best_3
+	bestKey_1 := -best_3
 //line collection_aggregates.kt:20:16
-	bestKey_1 := -_t12
+	_t8 := len(xs)
 //line collection_aggregates.kt:20:16
-	_t13 := len(xs)
+	for i := 1; i < _t8; i++ {
 //line collection_aggregates.kt:20:16
-	for i := 1; i < _t13; i++ {
+		_t9 := xs[i]
 //line collection_aggregates.kt:20:16
-		_t14 := xs[i]
-//line collection_aggregates.kt:20:16
-		key := -_t14
+		key := -_t9
 //line collection_aggregates.kt:20:16
 		if key > bestKey_1 {
 //line collection_aggregates.kt:20:16
@@ -201,16 +191,16 @@ func main() {
 	}
 //line collection_aggregates.kt:20:5
 	fmt.Println(best_3)
-	_t15 := []string{"pear", "fig", "apple"}
+	_t10 := []string{"pear", "fig", "apple"}
 //line collection_aggregates.kt:21:44
-	if len(_t15) == 0 {
+	if len(_t10) == 0 {
 //line collection_aggregates.kt:21:44
 		panic(rt.NewNoSuchElementException(rt.Ptr("Collection is empty."), nil))
 	}
 //line collection_aggregates.kt:21:44
-	best_4 := _t15[0]
+	best_4 := _t10[0]
 //line collection_aggregates.kt:21:44
-	for _, element := range _t15 {
+	for _, element := range _t10 {
 //line collection_aggregates.kt:21:44
 		if element > best_4 {
 //line collection_aggregates.kt:21:44
@@ -222,9 +212,9 @@ func main() {
 //line collection_aggregates.kt:24:16
 	result := ""
 //line collection_aggregates.kt:24:16
-	_t16 := len(xs)
+	_t11 := len(xs)
 //line collection_aggregates.kt:24:16
-	for i := 0; i < _t16; i++ {
+	for i := 0; i < _t11; i++ {
 //line collection_aggregates.kt:24:16
 		if i > 0 {
 //line collection_aggregates.kt:24:16
@@ -237,9 +227,9 @@ func main() {
 	fmt.Println(result)
 	result_1 := "<"
 //line collection_aggregates.kt:25:16
-	_t17 := len(xs)
+	_t12 := len(xs)
 //line collection_aggregates.kt:25:16
-	for i := 0; i < _t17; i++ {
+	for i := 0; i < _t12; i++ {
 //line collection_aggregates.kt:25:16
 		if i > 0 {
 //line collection_aggregates.kt:25:16
@@ -252,35 +242,35 @@ func main() {
 	fmt.Println(result_1 + ">")
 	result_2 := ""
 //line collection_aggregates.kt:26:16
-	_t18 := len(xs)
+	_t13 := len(xs)
 //line collection_aggregates.kt:26:16
-	for i := 0; i < _t18; i++ {
+	for i := 0; i < _t13; i++ {
 //line collection_aggregates.kt:26:16
 		if i > 0 {
 //line collection_aggregates.kt:26:16
 			result_2 += ", "
 		}
 //line collection_aggregates.kt:26:16
-		_t19 := xs[i]
+		_t14 := xs[i]
 //line collection_aggregates.kt:26:16
-		result_2 = result_2 + "#" + strconv.Itoa(_t19)
+		result_2 = result_2 + "#" + strconv.Itoa(_t14)
 	}
 //line collection_aggregates.kt:26:5
 	fmt.Println(result_2)
-	_t20 := []string{"a", "b"}
+	_t15 := []string{"a", "b"}
 //line collection_aggregates.kt:27:30
 	result_3 := ""
 //line collection_aggregates.kt:27:30
-	_t21 := len(_t20)
+	_t16 := len(_t15)
 //line collection_aggregates.kt:27:30
-	for i := 0; i < _t21; i++ {
+	for i := 0; i < _t16; i++ {
 //line collection_aggregates.kt:27:30
 		if i > 0 {
 //line collection_aggregates.kt:27:30
 			result_3 += "-"
 		}
 //line collection_aggregates.kt:27:30
-		result_3 += _t20[i]
+		result_3 += _t15[i]
 	}
 //line collection_aggregates.kt:27:5
 	fmt.Println(result_3)

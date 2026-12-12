@@ -233,8 +233,6 @@ func MajorOf(version string) int {
 //line src/main/kotlin/Readiness.kt:53:56
 		if len(_t1) == 0 {
 //line src/main/kotlin/Readiness.kt:53:56
-			_t2 = nil
-//line src/main/kotlin/Readiness.kt:53:56
 			break
 		}
 //line src/main/kotlin/Readiness.kt:53:56
@@ -243,17 +241,12 @@ func MajorOf(version string) int {
 		break
 	}
 //line src/main/kotlin/Readiness.kt:53:37
-	var _t4 int
-//line src/main/kotlin/Readiness.kt:53:37
 	if _t2 == nil {
 //line src/main/kotlin/Readiness.kt:53:73
-		_t4 = 0
-	} else {
-//line src/main/kotlin/Readiness.kt:53:37
-		_t4 = *_t2
+		return 0
 	}
-//line src/main/kotlin/Readiness.kt:53:74
-	return _t4
+//line src/main/kotlin/Readiness.kt:53:37
+	return *_t2
 }
 
 // Compares two release versions (`v0.2.0-alpha.7` < `v0.2.0` < `v0.10.0`): numbers first, then a pre-release is older than the release, then the pre-release text. Negative, 0, positive.
@@ -264,75 +257,62 @@ func CompareVersions(a string, b string) int {
 	y := numbersOf(b)
 	i := 0
 	for i < len(x) || i < len(y) {
-		_t1 := i
-//line src/main/kotlin/Readiness.kt:61:19
-		var _t2 *int
+		var _t1 *int
 //line src/main/kotlin/Readiness.kt:61:19
 		for {
 //line src/main/kotlin/Readiness.kt:61:19
-			if _t1 < 0 || _t1 >= len(x) {
-//line src/main/kotlin/Readiness.kt:61:19
-				_t2 = nil
+			if i < 0 || i >= len(x) {
 //line src/main/kotlin/Readiness.kt:61:19
 				break
 			}
 //line src/main/kotlin/Readiness.kt:61:19
-			_t2 = rt.Ptr(x[_t1])
+			_t1 = rt.Ptr(x[i])
 //line src/main/kotlin/Readiness.kt:61:19
 			break
 		}
 //line src/main/kotlin/Readiness.kt:61:9
 		var p int
 //line src/main/kotlin/Readiness.kt:61:17
-		if _t2 == nil {
+		if _t1 == nil {
 //line src/main/kotlin/Readiness.kt:61:35
 			p = 0
 		} else {
 //line src/main/kotlin/Readiness.kt:61:17
-			p = *_t2
+			p = *_t1
 		}
 //line src/main/kotlin/Readiness.kt:62:19
-		_t4 := i
-//line src/main/kotlin/Readiness.kt:62:19
-		var _t5 *int
+		var _t2 *int
 //line src/main/kotlin/Readiness.kt:62:19
 		for {
 //line src/main/kotlin/Readiness.kt:62:19
-			if _t4 < 0 || _t4 >= len(y) {
-//line src/main/kotlin/Readiness.kt:62:19
-				_t5 = nil
+			if i < 0 || i >= len(y) {
 //line src/main/kotlin/Readiness.kt:62:19
 				break
 			}
 //line src/main/kotlin/Readiness.kt:62:19
-			_t5 = rt.Ptr(y[_t4])
+			_t2 = rt.Ptr(y[i])
 //line src/main/kotlin/Readiness.kt:62:19
 			break
 		}
 //line src/main/kotlin/Readiness.kt:62:9
 		var q int
 //line src/main/kotlin/Readiness.kt:62:17
-		if _t5 == nil {
+		if _t2 == nil {
 //line src/main/kotlin/Readiness.kt:62:35
 			q = 0
 		} else {
 //line src/main/kotlin/Readiness.kt:62:17
-			q = *_t5
+			q = *_t2
 		}
 //line src/main/kotlin/Readiness.kt:63:13
 		if p != q {
-//line src/main/kotlin/Readiness.kt:63:28
-			var _t7 int
 //line src/main/kotlin/Readiness.kt:63:32
 			if p < q {
 //line src/main/kotlin/Readiness.kt:63:39
-				_t7 = -1
-			} else {
-//line src/main/kotlin/Readiness.kt:63:47
-				_t7 = 1
+				return -1
 			}
-//line src/main/kotlin/Readiness.kt:63:21
-			return _t7
+//line src/main/kotlin/Readiness.kt:63:47
+			return 1
 		}
 //line src/main/kotlin/Readiness.kt:64:9
 		i++
@@ -360,17 +340,12 @@ func CompareVersions(a string, b string) int {
 //line src/main/kotlin/Readiness.kt:74:9
 func preRelease(v string) string {
 	dash := strings.IndexRune(v, '-')
-	var _t1 string
-//line src/main/kotlin/Readiness.kt:76:16
 	if dash < 0 {
 //line src/main/kotlin/Readiness.kt:76:26
-		_t1 = ""
-	} else {
-//line src/main/kotlin/Readiness.kt:76:36
-		_t1 = v[dash+1:]
+		return ""
 	}
-//line src/main/kotlin/Readiness.kt:76:5
-	return _t1
+//line src/main/kotlin/Readiness.kt:76:36
+	return v[dash+1:]
 }
 
 // `alpha.7` vs `alpha.10`: dot separated parts, numbers by value.
@@ -385,49 +360,36 @@ func comparePre(a string, b string) int {
 		q := strutil.AtoiOrNil(y[i])
 		if p != nil && q != nil {
 			if !rt.EqPtr(p, q) {
-//line src/main/kotlin/Readiness.kt:88:32
-				var _t1 int
 //line src/main/kotlin/Readiness.kt:88:36
 				if *p < *q {
 //line src/main/kotlin/Readiness.kt:88:43
-					_t1 = -1
-				} else {
-//line src/main/kotlin/Readiness.kt:88:51
-					_t1 = 1
+					return -1
 				}
-//line src/main/kotlin/Readiness.kt:88:25
-				return _t1
+//line src/main/kotlin/Readiness.kt:88:51
+				return 1
 			}
 		} else if x[i] != y[i] {
-//line src/main/kotlin/Readiness.kt:90:20
-			var _t2 int
 //line src/main/kotlin/Readiness.kt:90:24
 			if x[i] < y[i] {
 //line src/main/kotlin/Readiness.kt:90:37
-				_t2 = -1
-			} else {
-//line src/main/kotlin/Readiness.kt:90:45
-				_t2 = 1
+				return -1
 			}
-//line src/main/kotlin/Readiness.kt:90:13
-			return _t2
+//line src/main/kotlin/Readiness.kt:90:45
+			return 1
 		}
 		i++
 	}
-	var _t3 int
-//line src/main/kotlin/Readiness.kt:94:16
 	if len(x) == len(y) {
 //line src/main/kotlin/Readiness.kt:94:34
-		_t3 = 0
-	} else if len(x) < len(y) {
-//line src/main/kotlin/Readiness.kt:94:62
-		_t3 = -1
-	} else {
-//line src/main/kotlin/Readiness.kt:94:70
-		_t3 = 1
+		return 0
 	}
-//line src/main/kotlin/Readiness.kt:94:5
-	return _t3
+//line src/main/kotlin/Readiness.kt:94:45
+	if len(x) < len(y) {
+//line src/main/kotlin/Readiness.kt:94:62
+		return -1
+	}
+//line src/main/kotlin/Readiness.kt:94:70
+	return 1
 }
 
 // The version of `github.com/CaspianVahagn/gokotlin/rt` that `go.mod` requires, or null; [replaced] is true when a `replace` points it at a directory (a checkout, `v0.0.0`).
@@ -636,17 +598,12 @@ func WrapperVersion(root string) *string {
 			}
 //line src/main/kotlin/Readiness.kt:150:13
 			v := VersionNumbers(_t1)
-			var _t2 *string
-//line src/main/kotlin/Readiness.kt:151:24
 			if len(v) == 0 {
 //line src/main/kotlin/Readiness.kt:151:37
-				_t2 = nil
-			} else {
-//line src/main/kotlin/Readiness.kt:151:47
-				_t2 = rt.Ptr(v)
+				return nil
 			}
-//line src/main/kotlin/Readiness.kt:151:13
-			return _t2
+//line src/main/kotlin/Readiness.kt:151:47
+			return rt.Ptr(v)
 		}
 	}
 	return nil
@@ -687,17 +644,17 @@ func collectGoImports(dir string, into map[string]struct{}) {
 //line src/main/kotlin/Readiness.kt:173:61
 					index := strings.Index(text_1, " as ")
 //line src/main/kotlin/Readiness.kt:173:61
-					var _t3 string
+					var _t2 string
 //line src/main/kotlin/Readiness.kt:173:61
 					if index < 0 {
 //line src/main/kotlin/Readiness.kt:173:61
-						_t3 = _t1
+						_t2 = _t1
 					} else {
 //line src/main/kotlin/Readiness.kt:173:61
-						_t3 = text_1[0:index]
+						_t2 = text_1[0:index]
 					}
 //line src/main/kotlin/Readiness.kt:173:21
-					name := strutil.Trim(_t3)
+					name := strutil.Trim(_t2)
 					into[name] = struct{}{}
 				}
 			}
@@ -783,24 +740,17 @@ func isExecutable(file string) bool {
 //line src/main/kotlin/Readiness.kt:211:39
 	var _t2 fs.FileInfo
 //line src/main/kotlin/Readiness.kt:211:39
-	if _t1.IsFailure() {
-//line src/main/kotlin/Readiness.kt:211:39
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Readiness.kt:211:39
 		_t2 = _t1.Value()
 	}
-//line src/main/kotlin/Readiness.kt:211:5
-	var info fs.FileInfo
 //line src/main/kotlin/Readiness.kt:211:16
 	if _t2 == nil {
 //line src/main/kotlin/Readiness.kt:211:54
 		return false
-	} else {
-//line src/main/kotlin/Readiness.kt:211:16
-		info = _t2
 	}
-//line src/main/kotlin/Readiness.kt:212:5
+//line src/main/kotlin/Readiness.kt:211:5
+	info := _t2
 	return int(info.Mode())&73 != 0
 }
 
@@ -864,28 +814,18 @@ func IncludedPluginBuild(buildRoot string) *string {
 //line src/main/kotlin/Readiness.kt:243:49
 	_t2 := SettingsTextOf(buildRoot)
 //line src/main/kotlin/Readiness.kt:243:49
-	var _t3 string
-//line src/main/kotlin/Readiness.kt:243:49
 	if _t2 == nil {
 //line src/main/kotlin/Readiness.kt:243:78
 		return nil
-	} else {
-//line src/main/kotlin/Readiness.kt:243:49
-		_t3 = *_t2
 	}
 //line src/main/kotlin/Readiness.kt:243:5
-	m := _t1.FindStringSubmatch(_t3)
-	var _t4 *string
-//line src/main/kotlin/Readiness.kt:244:16
+	m := _t1.FindStringSubmatch(*_t2)
 	if len(m) >= 2 {
 //line src/main/kotlin/Readiness.kt:244:29
-		_t4 = rt.Ptr(m[1])
-	} else {
-//line src/main/kotlin/Readiness.kt:244:39
-		_t4 = nil
+		return rt.Ptr(m[1])
 	}
-//line src/main/kotlin/Readiness.kt:244:5
-	return _t4
+//line src/main/kotlin/Readiness.kt:244:39
+	return nil
 }
 
 //line src/main/kotlin/Readiness.kt:247:9
@@ -974,44 +914,44 @@ func checkTools(root string, env *ReadinessEnv, out *[]*Finding) {
 		*out = append(*out, NewFinding(LevelInfo, "mise", "no mise.toml / .tool-versions: no tool versions are pinned", "", nil))
 		return
 	}
-	java := rt.Lookup(pins, "java")
-	if java != nil {
-		major := MajorOf(*java)
+	java, ok := pins["java"]
+	if ok {
+		major := MajorOf(java)
 		found := env.JdkMajor
 		if major < REQUIRED_JAVA {
 //line src/main/kotlin/Readiness.kt:313:40
-			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+*java+", gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", "mise use java@temurin-"+strconv.Itoa(REQUIRED_JAVA), nil))
+			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+java+", gokotlin needs JDK "+strconv.Itoa(REQUIRED_JAVA)+" or newer", "mise use java@temurin-"+strconv.Itoa(REQUIRED_JAVA), nil))
 		} else if found != nil && !rt.EqVal(found, major) {
 //line src/main/kotlin/Readiness.kt:314:55
-			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+*java+", gokt uses JDK "+strconv.Itoa(*found), "mise install (activate mise in this shell), or gokt jdk --choose", nil))
+			*out = append(*out, NewFinding(LevelWarn, "mise java", "pins java "+java+", gokt uses JDK "+strconv.Itoa(*found), "mise install (activate mise in this shell), or gokt jdk --choose", nil))
 		} else {
 //line src/main/kotlin/Readiness.kt:315:18
-			*out = append(*out, NewFinding(LevelOk, "mise java", "pins java "+*java, "", nil))
+			*out = append(*out, NewFinding(LevelOk, "mise java", "pins java "+java, "", nil))
 		}
 	}
 //line src/main/kotlin/Readiness.kt:317:5
-	gradle := rt.Lookup(pins, "gradle")
-	if gradle != nil {
+	gradle, ok_1 := pins["gradle"]
+	if ok_1 {
 		wrapper := WrapperVersion(GradleRootFor(root))
-		pinned := VersionNumbers(*gradle)
+		pinned := VersionNumbers(gradle)
 		if wrapper != nil && pinned != "" && !strings.HasPrefix(*wrapper, pinned) && !strings.HasPrefix(pinned, *wrapper) {
-			*out = append(*out, NewFinding(LevelWarn, "mise gradle", "pins gradle "+*gradle+", the wrapper is "+*wrapper, "mise use gradle@"+*wrapper+", or ./gradlew wrapper --gradle-version "+VersionNumbers(*gradle), nil))
+			*out = append(*out, NewFinding(LevelWarn, "mise gradle", "pins gradle "+gradle+", the wrapper is "+*wrapper, "mise use gradle@"+*wrapper+", or ./gradlew wrapper --gradle-version "+VersionNumbers(gradle), nil))
 		} else {
-			*out = append(*out, NewFinding(LevelOk, "mise gradle", "pins gradle "+*gradle, "", nil))
+			*out = append(*out, NewFinding(LevelOk, "mise gradle", "pins gradle "+gradle, "", nil))
 		}
 	}
-	go_ := rt.Lookup(pins, "go")
-	if go_ != nil {
+	go_, ok_2 := pins["go"]
+	if ok_2 {
 		have := env.GoVersion
 		if have == nil {
 //line src/main/kotlin/Readiness.kt:330:31
-			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+*go_+", no Go on PATH", "mise install (activate mise in this shell)", nil))
-		} else if !strings.HasPrefix(VersionNumbers(*have), VersionNumbers(*go_)) {
+			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+go_+", no Go on PATH", "mise install (activate mise in this shell)", nil))
+		} else if !strings.HasPrefix(VersionNumbers(*have), VersionNumbers(go_)) {
 //line src/main/kotlin/Readiness.kt:331:76
-			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+*go_+", PATH has "+*have, "mise install (activate mise in this shell)", nil))
+			*out = append(*out, NewFinding(LevelWarn, "mise go", "pins go "+go_+", PATH has "+*have, "mise install (activate mise in this shell)", nil))
 		} else {
 //line src/main/kotlin/Readiness.kt:332:18
-			*out = append(*out, NewFinding(LevelOk, "mise go", "pins go "+*go_, "", nil))
+			*out = append(*out, NewFinding(LevelOk, "mise go", "pins go "+go_, "", nil))
 		}
 	}
 }
@@ -1307,17 +1247,12 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 	switch fix.Kind {
 	case "rt":
 		code := run("go", []string{"get", RT_MODULE + "@" + fix.Arg}, root)
-		var _t2 *string
-//line src/main/kotlin/Readiness.kt:437:24
 		if code == 0 {
 //line src/main/kotlin/Readiness.kt:437:35
-			_t2 = nil
-		} else {
-//line src/main/kotlin/Readiness.kt:437:45
-			_t2 = rt.Ptr("go get " + RT_MODULE + "@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
+			return nil
 		}
-//line src/main/kotlin/Readiness.kt:437:13
-		return _t2
+//line src/main/kotlin/Readiness.kt:437:45
+		return rt.Ptr("go get " + RT_MODULE + "@" + fix.Arg + " failed (exit " + strconv.Itoa(code) + ")")
 	case "plugin":
 //line src/main/kotlin/Readiness.kt:441:13
 		for _, file := range []string{filepath.Join(root, "build.gradle.kts"), filepath.Join(GradleRootFor(root), "build.gradle.kts")} {
@@ -1326,9 +1261,6 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 			if IsFile(file) {
 //line src/main/kotlin/Readiness.kt:442:49
 				updated = WithPluginVersion(ReadText(file), fix.Arg)
-			} else {
-//line src/main/kotlin/Readiness.kt:442:97
-				updated = nil
 			}
 //line src/main/kotlin/Readiness.kt:443:21
 			if updated != nil {
@@ -1353,9 +1285,9 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 		lines := []string{}
 		replaced := false
 		for _, raw := range strutil.Lines(text) {
-			_t3 := strings.ReplaceAll(strutil.Trim(raw), " ", "")
+			_t1 := strings.ReplaceAll(strutil.Trim(raw), " ", "")
 //line src/main/kotlin/Readiness.kt:456:55
-			text_1 := _t3
+			text_1 := _t1
 //line src/main/kotlin/Readiness.kt:456:55
 			index := strings.Index(text_1, "=")
 //line src/main/kotlin/Readiness.kt:456:17
@@ -1363,7 +1295,7 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line src/main/kotlin/Readiness.kt:456:55
 			if index < 0 {
 //line src/main/kotlin/Readiness.kt:456:55
-				key = _t3
+				key = _t1
 			} else {
 //line src/main/kotlin/Readiness.kt:456:55
 				key = text_1[0:index]
@@ -1378,24 +1310,24 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 		}
 		for {
 //line src/main/kotlin/Readiness.kt:464:20
-			var _t4 bool
+			var _t2 bool
 //line src/main/kotlin/Readiness.kt:464:26
 			if len(lines) > 0 {
 //line src/main/kotlin/Readiness.kt:464:64
-				_t4 = len(lines[len(lines)-1]) == 0
+				_t2 = len(lines[len(lines)-1]) == 0
 			} else {
 //line src/main/kotlin/Readiness.kt:464:64
-				_t4 = false
+				_t2 = false
 			}
 //line src/main/kotlin/Readiness.kt:464:20
-			if !_t4 {
+			if !_t2 {
 //line src/main/kotlin/Readiness.kt:464:20
 				break
 			}
 //line src/main/kotlin/Readiness.kt:464:90
-			_t5 := len(lines) - 1
+			_t3 := len(lines) - 1
 //line src/main/kotlin/Readiness.kt:464:81
-			lines = slices.Delete(lines, _t5, _t5+1)
+			lines = slices.Delete(lines, _t3, _t3+1)
 		}
 //line src/main/kotlin/Readiness.kt:465:17
 		if !replaced {
@@ -1405,9 +1337,9 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line src/main/kotlin/Readiness.kt:466:35
 		result := ""
 //line src/main/kotlin/Readiness.kt:466:35
-		_t6 := len(lines)
+		_t4 := len(lines)
 //line src/main/kotlin/Readiness.kt:466:35
-		for i := 0; i < _t6; i++ {
+		for i := 0; i < _t4; i++ {
 //line src/main/kotlin/Readiness.kt:466:35
 			if i > 0 {
 //line src/main/kotlin/Readiness.kt:466:35
@@ -1434,18 +1366,13 @@ func ApplyFix(root string, fix *Fix, run func(string, []string, string) int) *st
 //line src/main/kotlin/Readiness.kt:474:142
 			code = run("gokt", []string{"bind"}, root)
 		}
-//line src/main/kotlin/Readiness.kt:475:20
-		var _t7 *string
 //line src/main/kotlin/Readiness.kt:475:24
 		if code == 0 {
 //line src/main/kotlin/Readiness.kt:475:35
-			_t7 = nil
-		} else {
-//line src/main/kotlin/Readiness.kt:475:45
-			_t7 = rt.Ptr(fix.Label + " failed (exit " + strconv.Itoa(code) + ")")
+			return nil
 		}
-//line src/main/kotlin/Readiness.kt:475:13
-		return _t7
+//line src/main/kotlin/Readiness.kt:475:45
+		return rt.Ptr(fix.Label + " failed (exit " + strconv.Itoa(code) + ")")
 	default:
 		return rt.Ptr("unknown fix " + fix.Kind)
 	}
@@ -1506,24 +1433,20 @@ func WithPluginVersion(text string, version string) *string {
 //line src/main/kotlin/Readiness.kt:497:1
 func StatusOf(level Level) string {
 //line src/main/kotlin/Readiness.kt:497:38
-	var _t1 string
-//line src/main/kotlin/Readiness.kt:497:38
 	switch level {
 	case LevelOk:
 //line src/main/kotlin/Readiness.kt:498:17
-		_t1 = "ok"
+		return "ok"
 	case LevelInfo:
 //line src/main/kotlin/Readiness.kt:499:19
-		_t1 = "--"
+		return "--"
 	case LevelWarn:
 //line src/main/kotlin/Readiness.kt:500:19
-		_t1 = "warn"
+		return "warn"
 	default:
 //line src/main/kotlin/Readiness.kt:501:20
-		_t1 = "FAIL"
+		return "FAIL"
 	}
-//line src/main/kotlin/Readiness.kt:502:2
-	return _t1
 }
 
 // The short form that is shown before `build` / `run` on a terminal: one line per problem (at most [limit]), then where to go; empty when all is fine.

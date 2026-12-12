@@ -12,21 +12,17 @@ import (
 //line mixed_map_literal.kt:1:1
 func Describe(v any) string {
 //line mixed_map_literal.kt:1:33
-	var _t1 string
-//line mixed_map_literal.kt:1:33
 	switch v := v.(type) {
 	case string:
 //line mixed_map_literal.kt:2:18
-		_t1 = "string " + v
+		return "string " + v
 	case int:
 //line mixed_map_literal.kt:3:15
-		_t1 = "int " + strconv.Itoa(v)
+		return "int " + strconv.Itoa(v)
 	default:
 //line mixed_map_literal.kt:4:13
-		_t1 = "other"
+		return "other"
 	}
-//line mixed_map_literal.kt:5:2
-	return _t1
 }
 
 //line mixed_map_literal.kt:7:1

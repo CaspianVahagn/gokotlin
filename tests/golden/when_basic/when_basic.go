@@ -62,112 +62,100 @@ func Kind(c rune) string {
 
 //line when_basic.kt:32:1
 func First(x int) string {
-	var _t1 string
-//line when_basic.kt:33:12
 	switch x {
 	case 1:
 //line when_basic.kt:34:14
-		_t1 = "first"
+		return "first"
 	case 2:
 //line when_basic.kt:35:17
-		_t1 = "second"
+		return "second"
 	default:
-		_t1 = "else"
+		return "else"
 	}
-//line when_basic.kt:33:5
-	return _t1
 }
 
 //line when_basic.kt:41:1
 func Bucket(x int) string {
-	var _t1 string
+//line when_basic.kt:43:9
 	if x >= 1 && x <= 5 {
 //line when_basic.kt:43:20
-		_t1 = "low"
-	} else if x >= 6 && x < 10 {
-//line when_basic.kt:44:26
-		_t1 = "mid"
-	} else if x < 0 || x > 100 {
-//line when_basic.kt:45:23
-		_t1 = "outside"
-	} else {
-//line when_basic.kt:46:17
-		_t1 = "high"
+		return "low"
 	}
-//line when_basic.kt:42:5
-	return _t1
+//line when_basic.kt:44:9
+	if x >= 6 && x < 10 {
+//line when_basic.kt:44:26
+		return "mid"
+	}
+//line when_basic.kt:45:9
+	if x < 0 || x > 100 {
+//line when_basic.kt:45:23
+		return "outside"
+	}
+//line when_basic.kt:46:17
+	return "high"
 }
 
 //line when_basic.kt:51:1
 func Mixed(x int) string {
-	var _t1 string
+//line when_basic.kt:53:9
 	if x == 0 {
 //line when_basic.kt:53:14
-		_t1 = "zero"
-	} else if x >= 1 && x <= 9 {
-//line when_basic.kt:54:20
-		_t1 = "digit"
-	} else {
-//line when_basic.kt:55:17
-		_t1 = "big"
+		return "zero"
 	}
-//line when_basic.kt:52:5
-	return _t1
+//line when_basic.kt:54:9
+	if x >= 1 && x <= 9 {
+//line when_basic.kt:54:20
+		return "digit"
+	}
+//line when_basic.kt:55:17
+	return "big"
 }
 
 //line when_basic.kt:59:1
 func Doubles(d float64) string {
-	var _t1 string
+//line when_basic.kt:61:9
 	if d == 1.5 {
 //line when_basic.kt:61:16
-		_t1 = "one and a half"
-	} else if d == 2.5 {
-//line when_basic.kt:62:16
-		_t1 = "two and a half"
-	} else {
-//line when_basic.kt:63:17
-		_t1 = "other"
+		return "one and a half"
 	}
-//line when_basic.kt:60:5
-	return _t1
+//line when_basic.kt:62:9
+	if d == 2.5 {
+//line when_basic.kt:62:16
+		return "two and a half"
+	}
+//line when_basic.kt:63:17
+	return "other"
 }
 
 //line when_basic.kt:68:1
 func Once(n int) string {
-	var _t2 string
-//line when_basic.kt:69:12
 	switch Noisy(n) {
 	case 1:
 //line when_basic.kt:70:14
-		_t2 = "one"
+		return "one"
 	case 2:
 //line when_basic.kt:71:14
-		_t2 = "two"
+		return "two"
 	default:
 //line when_basic.kt:72:17
-		_t2 = "more"
+		return "more"
 	}
-//line when_basic.kt:69:5
-	return _t2
 }
 
 //line when_basic.kt:76:1
 func Bound() string {
 	v := Noisy(8) * 2
-//line when_basic.kt:77:12
-	var _t1 string
 	if v >= 0 && v <= 5 {
 //line when_basic.kt:78:20
-		_t1 = "small"
-	} else if v >= 6 && v <= 20 {
-//line when_basic.kt:79:21
-		_t1 = "medium"
-	} else {
-//line when_basic.kt:80:17
-		_t1 = "large"
+		return "small"
 	}
-//line when_basic.kt:77:5
-	return _t1
+//line when_basic.kt:79:9
+	if v >= 6 && v <= 20 {
+//line when_basic.kt:79:21
+		return "medium"
+	}
+//line when_basic.kt:80:17
+	return "large"
 }
 
 //line when_basic.kt:85:1

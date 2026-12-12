@@ -66,48 +66,47 @@ func NewCircle(r int) *Circle {
 
 //line vararg_any_box.kt:11:1
 func TakeAnyN(a any) string {
-//line vararg_any_box.kt:11:33
-	var _t1 string
 //line vararg_any_box.kt:11:37
-	if _, _t3 := a.(int); _t3 {
+	if _, _t1 := a.(int); _t1 {
 //line vararg_any_box.kt:11:47
-		_t1 = "int"
-	} else if _, _t5 := a.(int64); _t5 {
-//line vararg_any_box.kt:11:73
-		_t1 = "long"
-	} else if a == nil {
-//line vararg_any_box.kt:11:100
-		_t1 = "null"
-	} else if rt.Is[*Circle](a) {
-//line vararg_any_box.kt:11:129
-		_t1 = "circle"
-	} else {
-//line vararg_any_box.kt:11:143
-		_t1 = "other"
+		return "int"
 	}
-//line vararg_any_box.kt:11:150
-	return _t1
+//line vararg_any_box.kt:11:62
+	if _, _t2 := a.(int64); _t2 {
+//line vararg_any_box.kt:11:73
+		return "long"
+	}
+//line vararg_any_box.kt:11:89
+	if a == nil {
+//line vararg_any_box.kt:11:100
+		return "null"
+	}
+//line vararg_any_box.kt:11:116
+	if rt.Is[*Circle](a) {
+//line vararg_any_box.kt:11:129
+		return "circle"
+	}
+//line vararg_any_box.kt:11:143
+	return "other"
 }
 
 //line vararg_any_box.kt:13:1
 func VaN(xs ...any) string {
 //line vararg_any_box.kt:13:39
-	_t1 := xs
-//line vararg_any_box.kt:13:39
 	result := ""
 //line vararg_any_box.kt:13:39
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_any_box.kt:13:39
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_any_box.kt:13:39
 		if i > 0 {
 //line vararg_any_box.kt:13:39
 			result += " "
 		}
 //line vararg_any_box.kt:13:39
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_any_box.kt:13:39
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line vararg_any_box.kt:13:73
 	return result
@@ -116,22 +115,20 @@ func VaN(xs ...any) string {
 //line vararg_any_box.kt:15:1
 func Va(xs ...any) string {
 //line vararg_any_box.kt:15:37
-	_t1 := xs
-//line vararg_any_box.kt:15:37
 	result := ""
 //line vararg_any_box.kt:15:37
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_any_box.kt:15:37
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_any_box.kt:15:37
 		if i > 0 {
 //line vararg_any_box.kt:15:37
 			result += " "
 		}
 //line vararg_any_box.kt:15:37
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_any_box.kt:15:37
-		result += TakeAnyN(_t3)
+		result += TakeAnyN(_t2)
 	}
 //line vararg_any_box.kt:15:71
 	return result
@@ -140,32 +137,30 @@ func Va(xs ...any) string {
 //line vararg_any_box.kt:17:1
 func VaInts(xs ...*int) string {
 //line vararg_any_box.kt:17:42
-	_t1 := xs
-//line vararg_any_box.kt:17:42
 	result := ""
 //line vararg_any_box.kt:17:42
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line vararg_any_box.kt:17:42
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line vararg_any_box.kt:17:42
 		if i > 0 {
 //line vararg_any_box.kt:17:42
 			result += " "
 		}
 //line vararg_any_box.kt:17:42
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line vararg_any_box.kt:17:62
-		var _t4 string
+		var _t3 string
 //line vararg_any_box.kt:17:66
-		if _t3 == nil {
+		if _t2 == nil {
 //line vararg_any_box.kt:17:78
-			_t4 = "null"
+			_t3 = "null"
 		} else {
 //line vararg_any_box.kt:17:90
-			_t4 = strconv.Itoa(*_t3)
+			_t3 = strconv.Itoa(*_t2)
 		}
 //line vararg_any_box.kt:17:42
-		result += _t4
+		result += _t3
 	}
 //line vararg_any_box.kt:17:97
 	return result
@@ -237,50 +232,35 @@ func Labelled(label string, xs ...any) string {
 
 //line vararg_any_box.kt:25:1
 func Maybe(x int) *int {
-//line vararg_any_box.kt:25:27
-	var _t1 *int
 //line vararg_any_box.kt:25:31
 	if x > 0 {
 //line vararg_any_box.kt:25:38
-		_t1 = rt.Ptr(x)
-	} else {
-//line vararg_any_box.kt:25:45
-		_t1 = nil
+		return rt.Ptr(x)
 	}
-//line vararg_any_box.kt:25:49
-	return _t1
+//line vararg_any_box.kt:25:45
+	return nil
 }
 
 //line vararg_any_box.kt:27:1
 func MaybeLong(x int64) *int64 {
-//line vararg_any_box.kt:27:33
-	var _t1 *int64
 //line vararg_any_box.kt:27:37
 	if x > int64(0) {
 //line vararg_any_box.kt:27:44
-		_t1 = rt.Ptr(x)
-	} else {
-//line vararg_any_box.kt:27:51
-		_t1 = nil
+		return rt.Ptr(x)
 	}
-//line vararg_any_box.kt:27:55
-	return _t1
+//line vararg_any_box.kt:27:51
+	return nil
 }
 
 //line vararg_any_box.kt:29:1
 func MaybeCircle(r int) *Circle {
-//line vararg_any_box.kt:29:36
-	var _t1 *Circle
 //line vararg_any_box.kt:29:40
 	if r > 0 {
 //line vararg_any_box.kt:29:47
-		_t1 = NewCircle(r)
-	} else {
-//line vararg_any_box.kt:29:62
-		_t1 = nil
+		return NewCircle(r)
 	}
-//line vararg_any_box.kt:29:66
-	return _t1
+//line vararg_any_box.kt:29:62
+	return nil
 }
 
 //line vararg_any_box.kt:31:1

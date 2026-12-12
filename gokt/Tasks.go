@@ -81,20 +81,17 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 //line src/main/kotlin/Tasks.kt:14:50
 			y := b.Name
 //line src/main/kotlin/Tasks.kt:14:50
-			var _t1 int
-//line src/main/kotlin/Tasks.kt:14:50
 			if x < y {
 //line src/main/kotlin/Tasks.kt:14:50
-				_t1 = -1
-			} else if x > y {
-//line src/main/kotlin/Tasks.kt:14:50
-				_t1 = 1
-			} else {
-//line src/main/kotlin/Tasks.kt:14:50
-				_t1 = 0
+				return -1
 			}
 //line src/main/kotlin/Tasks.kt:14:50
-			return _t1
+			if x > y {
+//line src/main/kotlin/Tasks.kt:14:50
+				return 1
+			}
+//line src/main/kotlin/Tasks.kt:14:50
+			return 0
 		})
 //line src/main/kotlin/Tasks.kt:14:50
 		_t1 := result_3
@@ -113,36 +110,28 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 //line src/main/kotlin/Tasks.kt:20:9
 func orderedGroups(groups []string) []string {
 	rank := func(g string) int {
-//line src/main/kotlin/Tasks.kt:21:32
-		var _t1 int
 //line src/main/kotlin/Tasks.kt:21:36
 		if g == "gokotlin" {
 //line src/main/kotlin/Tasks.kt:21:53
-			_t1 = 0
-		} else if g == "other" {
-//line src/main/kotlin/Tasks.kt:21:78
-			_t1 = 2
-		} else {
-//line src/main/kotlin/Tasks.kt:21:85
-			_t1 = 1
+			return 0
 		}
-//line src/main/kotlin/Tasks.kt:21:86
-		return _t1
+//line src/main/kotlin/Tasks.kt:21:64
+		if g == "other" {
+//line src/main/kotlin/Tasks.kt:21:78
+			return 2
+		}
+//line src/main/kotlin/Tasks.kt:21:85
+		return 1
 	}
 //line src/main/kotlin/Tasks.kt:22:19
 	_t1 := rt.ComparatorFunc[string](func(a string, b string) int {
-//line src/main/kotlin/Tasks.kt:22:51
-		var _t1 int
 //line src/main/kotlin/Tasks.kt:22:55
 		if rank(a) != rank(b) {
 //line src/main/kotlin/Tasks.kt:22:75
-			_t1 = rank(a) - rank(b)
-		} else {
-//line src/main/kotlin/Tasks.kt:22:100
-			_t1 = rt.CompareStrings(a, b)
+			return rank(a) - rank(b)
 		}
-//line src/main/kotlin/Tasks.kt:22:112
-		return _t1
+//line src/main/kotlin/Tasks.kt:22:100
+		return rt.CompareStrings(a, b)
 	})
 //line src/main/kotlin/Tasks.kt:22:19
 	result := append([]string{}, groups...)
@@ -159,10 +148,7 @@ func TasksText(entries []*Entry, source string) string {
 	sb := new(strings.Builder)
 	var _t1 *int
 //line src/main/kotlin/Tasks.kt:28:25
-	if len(entries) == 0 {
-//line src/main/kotlin/Tasks.kt:28:25
-		_t1 = nil
-	} else {
+	if len(entries) != 0 {
 //line src/main/kotlin/Tasks.kt:28:25
 		_t2 := entries[0]
 //line src/main/kotlin/Tasks.kt:28:25
@@ -204,42 +190,42 @@ func TasksText(entries []*Entry, source string) string {
 			}
 //line src/main/kotlin/Tasks.kt:33:13
 			group = e.Group
-			var _t6 string
+			var _t5 string
 //line src/main/kotlin/Tasks.kt:34:27
 			if e.Gradle {
 //line src/main/kotlin/Tasks.kt:34:37
-				_t6 = group + " tasks (./gradlew, " + source + "):"
+				_t5 = group + " tasks (./gradlew, " + source + "):"
 			} else {
 //line src/main/kotlin/Tasks.kt:34:79
-				_t6 = group + ":"
+				_t5 = group + ":"
 			}
 //line src/main/kotlin/Tasks.kt:34:16
-			sb.WriteString(_t6)
+			sb.WriteString(_t5)
 //line src/main/kotlin/Tasks.kt:34:90
 			sb.WriteRune('\n')
 		}
 		sb.WriteString("  ")
 //line src/main/kotlin/Tasks.kt:36:32
-		var _t7 string
+		var _t6 string
 //line src/main/kotlin/Tasks.kt:36:36
 		if len(e.Summary) == 0 {
 //line src/main/kotlin/Tasks.kt:36:59
-			_t7 = e.Name
+			_t6 = e.Name
 		} else {
 //line src/main/kotlin/Tasks.kt:36:69
-			_t8 := strutil.PadEnd(e.Name, width, ' ') + "  "
+			_t7 := strutil.PadEnd(e.Name, width, ' ') + "  "
 //line src/main/kotlin/Tasks.kt:36:117
-			_t9 := strutil.Lines(e.Summary)
+			_t8 := strutil.Lines(e.Summary)
 //line src/main/kotlin/Tasks.kt:36:117
-			if len(_t9) == 0 {
+			if len(_t8) == 0 {
 //line src/main/kotlin/Tasks.kt:36:117
 				panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 			}
 //line src/main/kotlin/Tasks.kt:36:69
-			_t7 = _t8 + _t9[0]
+			_t6 = _t7 + _t8[0]
 		}
 //line src/main/kotlin/Tasks.kt:36:25
-		sb.WriteString(_t7)
+		sb.WriteString(_t6)
 //line src/main/kotlin/Tasks.kt:36:126
 		sb.WriteRune('\n')
 	}
@@ -320,8 +306,6 @@ func PaletteLabel(e *Entry, width int) string {
 //line src/main/kotlin/Tasks.kt:63:36
 		if len(_t1) == 0 {
 //line src/main/kotlin/Tasks.kt:63:36
-			_t2 = nil
-//line src/main/kotlin/Tasks.kt:63:36
 			break
 		}
 //line src/main/kotlin/Tasks.kt:63:36
@@ -330,17 +314,17 @@ func PaletteLabel(e *Entry, width int) string {
 		break
 	}
 //line src/main/kotlin/Tasks.kt:63:18
-	var _t4 string
+	var _t3 string
 //line src/main/kotlin/Tasks.kt:63:18
 	if _t2 == nil {
 //line src/main/kotlin/Tasks.kt:63:53
-		_t4 = ""
+		_t3 = ""
 	} else {
 //line src/main/kotlin/Tasks.kt:63:18
-		_t4 = *_t2
+		_t3 = *_t2
 	}
 //line src/main/kotlin/Tasks.kt:63:5
-	first := strutil.Trim(strings.ReplaceAll(_t4, "\t", " "))
+	first := strutil.Trim(strings.ReplaceAll(_t3, "\t", " "))
 	if len(first) > sUMMARY_LENGTH {
 //line src/main/kotlin/Tasks.kt:64:40
 		first = strutil.TrimEnd(first[0:sUMMARY_LENGTH-3]) + "..."
@@ -355,18 +339,13 @@ func PaletteLabel(e *Entry, width int) string {
 //line src/main/kotlin/Tasks.kt:65:60
 		column = width
 	}
-//line src/main/kotlin/Tasks.kt:66:12
-	var _t5 string
 //line src/main/kotlin/Tasks.kt:66:16
 	if len(first) == 0 {
 //line src/main/kotlin/Tasks.kt:66:35
-		_t5 = e.Name
-	} else {
-//line src/main/kotlin/Tasks.kt:66:45
-		_t5 = strutil.PadEnd(e.Name, column, ' ') + "  " + first
+		return e.Name
 	}
-//line src/main/kotlin/Tasks.kt:66:5
-	return _t5
+//line src/main/kotlin/Tasks.kt:66:45
+	return strutil.PadEnd(e.Name, column, ' ') + "  " + first
 }
 
 // True for a command that cannot run without something typed after it (`export --out <dir>`, `init [dir]`, `run -- args`): the palette asks for the arguments.

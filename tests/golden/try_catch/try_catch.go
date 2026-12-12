@@ -690,33 +690,28 @@ func main() {
 	fmt.Println(WithFinally(2))
 	fmt.Println(WithFinally(3))
 	t := Rethrow()
-	_t1 := t
+	var _t1 *string
 //line try_catch.kt:191:16
-	var _t2 *string
+	if t != nil {
 //line try_catch.kt:191:16
-	if _t1 == nil {
-//line try_catch.kt:191:16
-		_t2 = nil
-	} else {
-//line try_catch.kt:191:16
-		_t2 = _t1.Message()
+		_t1 = t.Message()
 	}
 //line try_catch.kt:191:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t1))
 	Replaced()
 	func() {
 //line try_catch.kt:193:5
 		defer func() {
 //line try_catch.kt:193:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line try_catch.kt:193:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalStateException:
 //line try_catch.kt:196:9
 					fmt.Println("alwaysThrows " + rt.Str(e.Message()))
 				default:
 //line try_catch.kt:193:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line try_catch.kt:193:5
@@ -741,15 +736,15 @@ func main() {
 //line try_catch.kt:210:5
 		defer func() {
 //line try_catch.kt:210:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line try_catch.kt:210:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line try_catch.kt:213:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line try_catch.kt:210:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line try_catch.kt:210:5
@@ -762,9 +757,9 @@ func main() {
 //line try_catch.kt:215:5
 		defer func() {
 //line try_catch.kt:215:5
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line try_catch.kt:215:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.Throwable:
 //line try_catch.kt:218:9
 					fmt.Println(e)

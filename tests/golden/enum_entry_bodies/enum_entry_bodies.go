@@ -348,20 +348,17 @@ func statEvensApply(s Stat, xs []int) string {
 
 //line enum_entry_bodies.kt:62:18
 func statKindApply(s Stat, xs []int) string {
-//line enum_entry_bodies.kt:62:53
-	var _t1 string
 	if len(xs) == 0 {
 //line enum_entry_bodies.kt:63:29
-		_t1 = "empty"
-	} else if len(xs) > 2 {
-//line enum_entry_bodies.kt:64:28
-		_t1 = "many " + strconv.Itoa(len(xs))
-	} else {
-//line enum_entry_bodies.kt:65:21
-		_t1 = "few"
+		return "empty"
 	}
-//line enum_entry_bodies.kt:66:10
-	return _t1
+//line enum_entry_bodies.kt:64:13
+	if len(xs) > 2 {
+//line enum_entry_bodies.kt:64:28
+		return "many " + strconv.Itoa(len(xs))
+	}
+//line enum_entry_bodies.kt:65:21
+	return "few"
 }
 
 //line enum_entry_bodies.kt:47:1
@@ -385,21 +382,17 @@ func StatValueOf(name string) Stat {
 //line enum_entry_bodies.kt:72:1
 func Describe(op Op) string {
 //line enum_entry_bodies.kt:72:32
-	var _t1 string
-//line enum_entry_bodies.kt:72:32
 	switch op {
 	case OpAdd:
 //line enum_entry_bodies.kt:73:15
-		_t1 = "adds"
+		return "adds"
 	case OpSub:
 //line enum_entry_bodies.kt:74:15
-		_t1 = "subtracts"
+		return "subtracts"
 	default:
 //line enum_entry_bodies.kt:75:15
-		_t1 = "multiplies"
+		return "multiplies"
 	}
-//line enum_entry_bodies.kt:76:2
-	return _t1
 }
 
 //line enum_entry_bodies.kt:78:1

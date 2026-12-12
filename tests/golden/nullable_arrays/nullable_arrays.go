@@ -12,30 +12,20 @@ import (
 
 //line nullable_arrays.kt:8:1
 func SizeOf(b []int8) int {
+//line nullable_arrays.kt:8:37
+	var _t1 *int
+//line nullable_arrays.kt:8:37
+	if b != nil {
+//line nullable_arrays.kt:8:37
+		_t1 = rt.Ptr(len(b))
+	}
 //line nullable_arrays.kt:8:34
-	_t1 := b
-//line nullable_arrays.kt:8:37
-	var _t2 *int
-//line nullable_arrays.kt:8:37
 	if _t1 == nil {
-//line nullable_arrays.kt:8:37
-		_t2 = nil
-	} else {
-//line nullable_arrays.kt:8:37
-		_t2 = rt.Ptr(len(_t1))
-	}
-//line nullable_arrays.kt:8:34
-	var _t4 int
-//line nullable_arrays.kt:8:34
-	if _t2 == nil {
 //line nullable_arrays.kt:8:45
-		_t4 = -1
-	} else {
-//line nullable_arrays.kt:8:34
-		_t4 = *_t2
+		return -1
 	}
-//line nullable_arrays.kt:8:47
-	return _t4
+//line nullable_arrays.kt:8:34
+	return *_t1
 }
 
 //line nullable_arrays.kt:10:1
@@ -44,24 +34,17 @@ func Read(path string) *string {
 //line nullable_arrays.kt:11:37
 	var _t2 []int8
 //line nullable_arrays.kt:11:37
-	if _t1.IsFailure() {
-//line nullable_arrays.kt:11:37
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line nullable_arrays.kt:11:37
 		_t2 = _t1.Value()
 	}
-//line nullable_arrays.kt:11:5
-	var data []int8
 //line nullable_arrays.kt:11:16
 	if _t2 == nil {
 //line nullable_arrays.kt:11:52
 		return nil
-	} else {
-//line nullable_arrays.kt:11:16
-		data = _t2
 	}
-//line nullable_arrays.kt:12:5
+//line nullable_arrays.kt:11:5
+	data := _t2
 	return rt.Ptr(rt.DecodeToString(data))
 }
 
@@ -92,34 +75,29 @@ func main() {
 //line nullable_arrays.kt:33:5
 	var none []int = nil
 	fmt.Println(none == nil)
-	_t1 := none
+	var _t1 *int
 //line nullable_arrays.kt:35:19
-	var _t2 *int
+	if none != nil {
 //line nullable_arrays.kt:35:19
-	if _t1 == nil {
-//line nullable_arrays.kt:35:19
-		_t2 = nil
-	} else {
-//line nullable_arrays.kt:35:19
-		_t2 = rt.Ptr(len(_t1))
+		_t1 = rt.Ptr(len(none))
 	}
 //line nullable_arrays.kt:35:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t1))
 	fmt.Println(rt.ToStringNull(none))
 	fmt.Println("none=" + rt.ToStringNull(none))
 	func() {
 //line nullable_arrays.kt:38:5
 		defer func() {
 //line nullable_arrays.kt:38:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line nullable_arrays.kt:38:5
-				switch rt.ToThrowable(_t3).(type) {
+				switch rt.ToThrowable(_t2).(type) {
 				case rt.NullPointerException:
 //line nullable_arrays.kt:41:9
 					fmt.Println("npe")
 				default:
 //line nullable_arrays.kt:38:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line nullable_arrays.kt:38:5

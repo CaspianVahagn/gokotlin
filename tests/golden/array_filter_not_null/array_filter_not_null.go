@@ -19,7 +19,7 @@ func main() {
 //line array_filter_not_null.kt:4:19
 		if element != nil {
 //line array_filter_not_null.kt:4:19
-			result = append(result, rt.Deref(element))
+			result = append(result, *element)
 		}
 	}
 //line array_filter_not_null.kt:4:5

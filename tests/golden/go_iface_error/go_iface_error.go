@@ -76,36 +76,30 @@ func main() {
 	if r.IsFailure() {
 //line go_iface_error.kt:28:15
 		_t1 = r.Exception()
-	} else {
-//line go_iface_error.kt:28:15
-		_t1 = nil
 	}
 //line go_iface_error.kt:28:34
-	var _t3 *string
+	var _t2 *string
 //line go_iface_error.kt:28:34
-	if _t1 == nil {
+	if _t1 != nil {
 //line go_iface_error.kt:28:34
-		_t3 = nil
-	} else {
-//line go_iface_error.kt:28:34
-		_t3 = _t1.Message()
+		_t2 = _t1.Message()
 	}
 //line go_iface_error.kt:28:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.Str(_t2))
 //line go_iface_error.kt:31:5
 	func() {
 //line go_iface_error.kt:31:5
 		defer func() {
 //line go_iface_error.kt:31:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line go_iface_error.kt:31:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalStateException:
 //line go_iface_error.kt:34:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 				default:
 //line go_iface_error.kt:31:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line go_iface_error.kt:31:5
@@ -121,15 +115,15 @@ func main() {
 //line go_iface_error.kt:40:5
 		defer func() {
 //line go_iface_error.kt:40:5
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line go_iface_error.kt:40:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.UnsupportedOperationException:
 //line go_iface_error.kt:43:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 				default:
 //line go_iface_error.kt:40:5
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line go_iface_error.kt:40:5

@@ -65,17 +65,13 @@ func main() {
 		fmt.Println(Pick(false))
 //line todo_nothing.kt:17:5
 	}()
-//line todo_nothing.kt:22:5
-	var t int
 //line todo_nothing.kt:22:22
 	if false {
 //line todo_nothing.kt:22:29
 		panic(rt.NewNotImplementedError(rt.Ptr("An operation is not implemented."), nil))
-	} else {
-//line todo_nothing.kt:22:41
-		t = 3
 	}
-//line todo_nothing.kt:23:5
+//line todo_nothing.kt:22:5
+	t := 3
 	fmt.Println(t)
 	func() {
 //line todo_nothing.kt:24:5

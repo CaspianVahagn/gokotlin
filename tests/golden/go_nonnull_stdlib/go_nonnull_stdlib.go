@@ -72,9 +72,6 @@ func main() {
 	if len(aad) > 1 {
 //line go_nonnull_stdlib.kt:57:46
 		_t3 = aad
-	} else {
-//line go_nonnull_stdlib.kt:57:55
-		_t3 = nil
 	}
 //line go_nonnull_stdlib.kt:57:5
 	fmt.Println(hex.EncodeToString(rt.Bytes(_t3)))
@@ -123,20 +120,14 @@ func main() {
 	if body.IsFailure() {
 //line go_nonnull_stdlib.kt:73:18
 		_t6 = body.Exception()
-	} else {
-//line go_nonnull_stdlib.kt:73:18
-		_t6 = nil
 	}
 //line go_nonnull_stdlib.kt:73:37
-	var _t8 *string
+	var _t7 *string
 //line go_nonnull_stdlib.kt:73:37
-	if _t6 == nil {
+	if _t6 != nil {
 //line go_nonnull_stdlib.kt:73:37
-		_t8 = nil
-	} else {
-//line go_nonnull_stdlib.kt:73:37
-		_t8 = _t6.Message()
+		_t7 = _t6.Message()
 	}
 //line go_nonnull_stdlib.kt:73:5
-	fmt.Println(rt.Str(_t8))
+	fmt.Println(rt.Str(_t7))
 }

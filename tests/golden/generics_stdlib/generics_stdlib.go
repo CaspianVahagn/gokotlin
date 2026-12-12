@@ -35,18 +35,13 @@ func NewVersion(major int, minor int) *Version {
 
 //line generics_stdlib.kt:4:14
 func (v *Version) CompareTo(other *Version) int {
-//line generics_stdlib.kt:4:51
-	var _t1 int
 //line generics_stdlib.kt:4:55
 	if v.Major != other.Major {
 //line generics_stdlib.kt:4:77
-		_t1 = v.Major - other.Major
-	} else {
-//line generics_stdlib.kt:4:102
-		_t1 = v.Minor - other.Minor
+		return v.Major - other.Major
 	}
-//line generics_stdlib.kt:4:121
-	return _t1
+//line generics_stdlib.kt:4:102
+	return v.Minor - other.Minor
 }
 
 //line generics_stdlib.kt:5:14
@@ -176,20 +171,17 @@ func SortKey[T, K any](xs []T, f func(T) K) []T {
 //line generics_stdlib.kt:20:76
 		y := f(b)
 //line generics_stdlib.kt:20:76
-		var _t1 int
-//line generics_stdlib.kt:20:76
 		if rt.Compare(x, y) < 0 {
 //line generics_stdlib.kt:20:76
-			_t1 = -1
-		} else if rt.Compare(x, y) > 0 {
-//line generics_stdlib.kt:20:76
-			_t1 = 1
-		} else {
-//line generics_stdlib.kt:20:76
-			_t1 = 0
+			return -1
 		}
 //line generics_stdlib.kt:20:76
-		return _t1
+		if rt.Compare(x, y) > 0 {
+//line generics_stdlib.kt:20:76
+			return 1
+		}
+//line generics_stdlib.kt:20:76
+		return 0
 	})
 //line generics_stdlib.kt:20:87
 	return result
@@ -310,7 +302,7 @@ func NonNull[T any](xs []T) []T {
 //line generics_stdlib.kt:32:51
 		if !rt.IsNil(element) {
 //line generics_stdlib.kt:32:51
-			result = append(result, rt.NotNil(element))
+			result = append(result, element)
 		}
 	}
 //line generics_stdlib.kt:32:66
@@ -452,10 +444,7 @@ func main() {
 //line generics_stdlib.kt:58:55
 	var _t8 *string
 //line generics_stdlib.kt:58:55
-	if _t7 == nil {
-//line generics_stdlib.kt:58:55
-		_t8 = nil
-	} else {
+	if _t7 != nil {
 //line generics_stdlib.kt:58:55
 		_t8 = rt.Ptr(_t7.Name)
 	}
@@ -465,10 +454,7 @@ func main() {
 //line generics_stdlib.kt:59:45
 	var _t10 *string
 //line generics_stdlib.kt:59:45
-	if _t9 == nil {
-//line generics_stdlib.kt:59:45
-		_t10 = nil
-	} else {
+	if _t9 != nil {
 //line generics_stdlib.kt:59:45
 		_t10 = rt.Ptr(_t9.Name)
 	}
@@ -584,10 +570,7 @@ func main() {
 //line generics_stdlib.kt:71:72
 	var _t21 *string
 //line generics_stdlib.kt:71:72
-	if _t20 == nil {
-//line generics_stdlib.kt:71:72
-		_t21 = nil
-	} else {
+	if _t20 != nil {
 //line generics_stdlib.kt:71:72
 		_t21 = rt.Ptr(_t20.Name)
 	}

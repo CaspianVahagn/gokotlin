@@ -48,60 +48,56 @@ func Gk088(c chan int, left int64) string {
 
 //line select_hoisted_args.kt:20:1
 func Order(ready chan int, out chan string, primary bool, fallback chan int, never chan int, label *string) {
-	_t1 := label
-//line select_hoisted_args.kt:21:5
 	var name string
 //line select_hoisted_args.kt:21:16
-	if _t1 == nil {
+	if label == nil {
 //line select_hoisted_args.kt:21:25
 		name = "none"
 	} else {
 //line select_hoisted_args.kt:21:16
-		name = *_t1
+		name = *label
 	}
 //line select_hoisted_args.kt:22:5
 	{
-		_t2 := Pick("first", ready)
-		var _t3 chan string
+		_t1 := Pick("first", ready)
+		var _t2 chan string
 //line select_hoisted_args.kt:24:20
 		if primary {
 //line select_hoisted_args.kt:24:29
-			_t3 = Pick("second", out)
+			_t2 = Pick("second", out)
 		} else {
 //line select_hoisted_args.kt:24:54
-			_t3 = out
+			_t2 = out
 		}
 //line select_hoisted_args.kt:24:59
-		var _t4 string
+		var _t3 string
 //line select_hoisted_args.kt:24:66
 		if primary {
 //line select_hoisted_args.kt:24:77
-			_t4 = Pick("value p", "p")
+			_t3 = Pick("value p", "p")
 		} else {
 //line select_hoisted_args.kt:24:107
-			_t4 = Pick("value q", "q")
+			_t3 = Pick("value q", "q")
 		}
 //line select_hoisted_args.kt:25:19
-		_t5 := fallback
+		var _t4 chan int
 //line select_hoisted_args.kt:25:19
-		var _t6 chan int
-//line select_hoisted_args.kt:25:19
-		if _t5 == nil {
+		if fallback == nil {
 //line select_hoisted_args.kt:25:31
-			_t6 = Pick("third", never)
+			_t4 = Pick("third", never)
 		} else {
 //line select_hoisted_args.kt:25:19
-			_t6 = _t5
+			_t4 = fallback
 		}
 //line select_hoisted_args.kt:22:5
 		select {
-		case v := <-_t2:
+		case v := <-_t1:
 //line select_hoisted_args.kt:23:48
 			fmt.Println(name + " received " + strconv.Itoa(v))
-		case _t3 <- _t4:
+		case _t2 <- _t3:
 //line select_hoisted_args.kt:24:133
 			fmt.Println(name + " sent")
-		case v := <-_t6:
+		case v := <-_t4:
 //line select_hoisted_args.kt:25:60
 			fmt.Println(name + " fallback " + strconv.Itoa(v))
 		}
@@ -117,9 +113,6 @@ func Timed(mode string, slots chan *int, n int) string {
 		if n > 0 {
 //line select_hoisted_args.kt:33:34
 			_t1 = rt.Ptr(n)
-		} else {
-//line select_hoisted_args.kt:33:41
-			_t1 = nil
 		}
 //line select_hoisted_args.kt:34:17
 		var _t2 int
@@ -184,20 +177,13 @@ loop:
 //line select_hoisted_args.kt:53:5
 	for _, c := range inputs {
 		{
-			_t1 := c
-//line select_hoisted_args.kt:55:23
-			var _t2 chan int
-//line select_hoisted_args.kt:55:23
-			if _t1 == nil {
+			if c == nil {
 //line select_hoisted_args.kt:55:28
 				break loop
-			} else {
-//line select_hoisted_args.kt:55:23
-				_t2 = _t1
 			}
 //line select_hoisted_args.kt:54:9
 			select {
-			case v := <-_t2:
+			case v := <-c:
 //line select_hoisted_args.kt:55:42
 				got = "got " + strconv.Itoa(v)
 			default:
@@ -212,20 +198,13 @@ loop:
 func OrReturn(c chan int) string {
 	r := "?"
 	{
-		_t1 := c
-//line select_hoisted_args.kt:65:19
-		var _t2 chan int
-//line select_hoisted_args.kt:65:19
-		if _t1 == nil {
+		if c == nil {
 //line select_hoisted_args.kt:65:24
 			return "no channel"
-		} else {
-//line select_hoisted_args.kt:65:19
-			_t2 = _t1
 		}
 //line select_hoisted_args.kt:64:5
 		select {
-		case v := <-_t2:
+		case v := <-c:
 //line select_hoisted_args.kt:65:52
 			r = "got " + strconv.Itoa(v)
 		}

@@ -53,21 +53,18 @@ func (c *Cat) Label() string {
 
 //line casts.kt:12:1
 func Kind(a any) string {
-//line casts.kt:12:28
-	var _t1 string
 //line casts.kt:12:32
-	if _t2, _t3 := a.(*Circle); _t3 {
+	if _t1, _t2 := a.(*Circle); _t2 {
 //line casts.kt:12:45
-		_t1 = "circle " + rt.FormatDouble(_t2.R)
-	} else if _t4, _t5 := a.(string); _t5 {
-//line casts.kt:12:83
-		_t1 = "string " + _t4
-	} else {
-//line casts.kt:12:102
-		_t1 = "other"
+		return "circle " + rt.FormatDouble(_t1.R)
 	}
-//line casts.kt:12:109
-	return _t1
+//line casts.kt:12:70
+	if _t3, _t4 := a.(string); _t4 {
+//line casts.kt:12:83
+		return "string " + _t3
+	}
+//line casts.kt:12:102
+	return "other"
 }
 
 //line casts.kt:14:1
@@ -91,17 +88,12 @@ func CircleOf(x any) *float64 {
 //line casts.kt:25:34
 	_t1 := rt.AsOrNil[*Circle](x)
 //line casts.kt:25:49
-	var _t2 *float64
-//line casts.kt:25:49
 	if _t1 == nil {
 //line casts.kt:25:49
-		_t2 = nil
-	} else {
-//line casts.kt:25:49
-		_t2 = rt.Ptr(_t1.R)
+		return nil
 	}
-//line casts.kt:25:50
-	return _t2
+//line casts.kt:25:49
+	return rt.Ptr(_t1.R)
 }
 
 //line casts.kt:27:1
@@ -125,7 +117,7 @@ func Narrowed(x any) {
 		}
 	}
 //line casts.kt:32:9
-	if _, _t6 := x.(*Circle); _t6 {
+	if _, _t5 := x.(*Circle); _t5 {
 //line casts.kt:32:22
 		fmt.Println("circle")
 	} else {
@@ -192,18 +184,13 @@ func FinalOperands() {
 func NarrowedInLambda(x any) func() string {
 //line casts.kt:72:109
 	return func() string {
-//line casts.kt:72:48
-		var _t1 string
 //line casts.kt:72:52
-		if _t2, _t3 := x.(*Circle); _t3 {
+		if _t1, _t2 := x.(*Circle); _t2 {
 //line casts.kt:72:65
-			_t1 = "lambda circle " + rt.FormatDouble(_t2.R)
-		} else {
-//line casts.kt:72:93
-			_t1 = "lambda other"
+			return "lambda circle " + rt.FormatDouble(_t1.R)
 		}
-//line casts.kt:72:107
-		return _t1
+//line casts.kt:72:93
+		return "lambda other"
 	}
 }
 

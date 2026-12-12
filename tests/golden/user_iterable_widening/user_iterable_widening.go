@@ -358,10 +358,7 @@ func Inspect(shapes rt.Iterable[Shape]) {
 //line user_iterable_widening.kt:86:31
 	var _t2 *int
 //line user_iterable_widening.kt:86:31
-	if _t1 == nil {
-//line user_iterable_widening.kt:86:31
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line user_iterable_widening.kt:86:31
 		_t2 = rt.Ptr(_t1.Count())
 	}
@@ -447,14 +444,9 @@ func main() {
 //line user_iterable_widening.kt:133:31
 	var _t2 *int
 //line user_iterable_widening.kt:133:31
-	if _t1 == nil {
-//line user_iterable_widening.kt:133:31
-		_t2 = nil
-	} else {
-//line user_iterable_widening.kt:133:31
-		_t3 := _t1
+	if _t1 != nil {
 //line user_iterable_widening.kt:133:37
-		_t2 = rt.Ptr(Total(_t3))
+		_t2 = rt.Ptr(Total(_t1))
 	}
 //line user_iterable_widening.kt:133:5
 	fmt.Println(rt.Str(_t2))
@@ -463,24 +455,19 @@ func main() {
 		return nil
 	})() == nil)
 //line user_iterable_widening.kt:135:13
-	_t4 := NullableShapesOf(func() *Bag {
+	_t3 := NullableShapesOf(func() *Bag {
 //line user_iterable_widening.kt:135:35
 		return bag
 	})()
 //line user_iterable_widening.kt:135:41
-	var _t5 *int
+	var _t4 *int
 //line user_iterable_widening.kt:135:41
-	if _t4 == nil {
-//line user_iterable_widening.kt:135:41
-		_t5 = nil
-	} else {
-//line user_iterable_widening.kt:135:41
-		_t6 := _t4
+	if _t3 != nil {
 //line user_iterable_widening.kt:135:47
-		_t5 = rt.Ptr(Total(_t6))
+		_t4 = rt.Ptr(Total(_t3))
 	}
 //line user_iterable_widening.kt:135:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t4))
 //line user_iterable_widening.kt:137:5
 	fmt.Println(Consumer(func(it rt.Iterable[Shape]) int {
 //line user_iterable_widening.kt:137:33
@@ -495,20 +482,20 @@ func main() {
 	var base Base = NewDerived()
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](base)))
 //line user_iterable_widening.kt:148:15
-	_t9 := AnyOf(NewNumbers([]int{7, 8})).Iterator()
+	_t5 := AnyOf(NewNumbers([]int{7, 8})).Iterator()
 //line user_iterable_widening.kt:148:5
-	for _t9.HasNext() {
+	for _t5.HasNext() {
 //line user_iterable_widening.kt:148:10
-		x := _t9.Next()
+		x := _t5.Next()
 //line user_iterable_widening.kt:148:45
 		fmt.Println(rt.Is[int](x))
 	}
 //line user_iterable_widening.kt:149:15
-	_t10 := BoxesOf(NewNumbers([]int{9})).Iterator()
+	_t6 := BoxesOf(NewNumbers([]int{9})).Iterator()
 //line user_iterable_widening.kt:149:5
-	for _t10.HasNext() {
+	for _t6.HasNext() {
 //line user_iterable_widening.kt:149:10
-		x := _t10.Next()
+		x := _t6.Next()
 //line user_iterable_widening.kt:149:44
 		fmt.Println(rt.Str(x))
 	}
@@ -561,7 +548,7 @@ func main() {
 //line user_iterable_widening.kt:165:32
 	for _, it := range _t8 {
 //line user_iterable_widening.kt:165:41
-		if _, _t12 := it.(int); _t12 {
+		if _, _t9 := it.(int); _t9 {
 //line user_iterable_widening.kt:165:32
 			result = append(result, it)
 		}

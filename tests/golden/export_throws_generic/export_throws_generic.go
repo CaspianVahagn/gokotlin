@@ -52,19 +52,12 @@ func First[T any](xs []T) (T, error) {
 //line export_throws_generic.kt:13:1
 func require[T any](x rt.Opt[T], what string) T {
 //line export_throws_generic.kt:13:49
-	_t1 := x
-//line export_throws_generic.kt:13:49
-	var _t2 T
-//line export_throws_generic.kt:13:49
-	if rt.IsNil(_t1) {
+	if rt.IsNil(x) {
 //line export_throws_generic.kt:13:54
 		panic(NewMissingException("missing " + what))
-	} else {
-//line export_throws_generic.kt:13:49
-		_t2 = _t1.Value()
 	}
-//line export_throws_generic.kt:13:93
-	return _t2
+//line export_throws_generic.kt:13:49
+	return x.Value()
 }
 
 //line export_throws_generic.kt:13:1
@@ -148,17 +141,12 @@ func (b *Box[T]) get() T {
 //line export_throws_generic.kt:35:20
 	_t1 := b.Item
 //line export_throws_generic.kt:35:20
-	var _t2 T
-//line export_throws_generic.kt:35:20
 	if rt.IsNil(_t1) {
 //line export_throws_generic.kt:35:28
 		panic(NewMissingException("empty box"))
-	} else {
-//line export_throws_generic.kt:35:20
-		_t2 = _t1.Value()
 	}
-//line export_throws_generic.kt:35:63
-	return _t2
+//line export_throws_generic.kt:35:20
+	return _t1.Value()
 }
 
 //line export_throws_generic.kt:38:13

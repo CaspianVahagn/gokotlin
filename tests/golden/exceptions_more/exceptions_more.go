@@ -37,18 +37,13 @@ func (m *MsgEx) Kind() string {
 
 //line exceptions_more.kt:5:1
 func Make(flag bool) rt.Exception {
-//line exceptions_more.kt:5:39
-	var _t1 rt.Exception
 //line exceptions_more.kt:5:43
 	if flag {
 //line exceptions_more.kt:5:49
-		_t1 = rt.NewIllegalStateException(rt.Ptr("on"), nil)
-	} else {
-//line exceptions_more.kt:5:82
-		_t1 = nil
+		return rt.NewIllegalStateException(rt.Ptr("on"), nil)
 	}
-//line exceptions_more.kt:5:86
-	return _t1
+//line exceptions_more.kt:5:82
+	return nil
 }
 
 //line exceptions_more.kt:7:1

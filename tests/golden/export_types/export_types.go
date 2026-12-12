@@ -91,18 +91,13 @@ func (b *Box[T]) Get() T {
 
 //line export_types.kt:28:1
 func FirstOr[T any](xs []T, d T) T {
-//line export_types.kt:28:41
-	var _t1 T
 //line export_types.kt:28:45
 	if len(xs) == 0 {
 //line export_types.kt:28:59
-		_t1 = d
-	} else {
-//line export_types.kt:28:66
-		_t1 = xs[0]
+		return d
 	}
-//line export_types.kt:28:71
-	return _t1
+//line export_types.kt:28:66
+	return xs[0]
 }
 
 //line export_types.kt:30:1
@@ -329,18 +324,17 @@ func (a *Add) isExpr() {}
 //line export_types.kt:64:1
 func Eval(e Expr) int {
 //line export_types.kt:64:26
-	var _t1 int
-//line export_types.kt:64:26
 	switch e := e.(type) {
 	case *Lit:
 //line export_types.kt:65:17
-		_t1 = e.N
+		return e.N
 	case *Add:
 //line export_types.kt:66:15
-		_t1 = Eval(e.L) + Eval(e.R)
+		return Eval(e.L) + Eval(e.R)
+	default:
+//line export_types.kt:64:26
+		panic(rt.Unreachable())
 	}
-//line export_types.kt:67:2
-	return _t1
 }
 
 //line export_types.kt:69:1
@@ -476,16 +470,16 @@ func CountWords(words []string) map[string]int {
 	m := map[string]int{}
 	for _, w := range words {
 //line export_types.kt:97:30
-		_t1 := rt.Lookup(m, w)
+		_t1, ok := m[w]
 //line export_types.kt:97:30
 		var _t2 int
 //line export_types.kt:97:30
-		if _t1 == nil {
+		if !ok {
 //line export_types.kt:97:38
 			_t2 = 0
 		} else {
 //line export_types.kt:97:30
-			_t2 = *_t1
+			_t2 = _t1
 		}
 //line export_types.kt:97:22
 		m[w] = _t2 + 1
@@ -509,68 +503,46 @@ func DistinctOf(xs []int) map[int]struct{} {
 
 //line export_types.kt:103:1
 func LengthOrNull(s *string) *int {
-//line export_types.kt:103:38
-	var _t1 *int
 //line export_types.kt:103:42
 	if s == nil {
 //line export_types.kt:103:53
-		_t1 = nil
-	} else {
-//line export_types.kt:103:65
-		_t1 = rt.Ptr(len(*s))
+		return nil
 	}
-//line export_types.kt:103:71
-	return _t1
+//line export_types.kt:103:65
+	return rt.Ptr(len(*s))
 }
 
 //line export_types.kt:105:1
 func OrMinusOne(n *int) int {
 //line export_types.kt:105:32
-	_t1 := n
-//line export_types.kt:105:32
-	var _t2 int
-//line export_types.kt:105:32
-	if _t1 == nil {
+	if n == nil {
 //line export_types.kt:105:37
-		_t2 = -1
-	} else {
-//line export_types.kt:105:32
-		_t2 = *_t1
+		return -1
 	}
-//line export_types.kt:105:39
-	return _t2
+//line export_types.kt:105:32
+	return *n
 }
 
 //line export_types.kt:107:1
 func SizeOrNeg(xs []int) int {
-//line export_types.kt:107:38
-	var _t1 int
 //line export_types.kt:107:42
 	if xs == nil {
 //line export_types.kt:107:54
-		_t1 = -1
-	} else {
-//line export_types.kt:107:65
-		_t1 = len(xs)
+		return -1
 	}
-//line export_types.kt:107:69
-	return _t1
+//line export_types.kt:107:65
+	return len(xs)
 }
 
 //line export_types.kt:109:1
 func MaybeList(n int) []int {
-//line export_types.kt:109:37
-	var _t1 []int
 //line export_types.kt:109:41
 	if n < 0 {
 //line export_types.kt:109:48
-		_t1 = nil
-	} else {
-//line export_types.kt:109:58
-		_t1 = []int{n}
+		return nil
 	}
-//line export_types.kt:109:67
-	return _t1
+//line export_types.kt:109:58
+	return []int{n}
 }
 
 //line export_types.kt:111:1
@@ -587,18 +559,13 @@ func Swap(p *rt.Pair[int, string]) *rt.Pair[string, int] {
 
 //line export_types.kt:115:1
 func Attempt(n int) *rt.Result[int] {
-//line export_types.kt:115:36
-	var _t1 *rt.Result[int]
 //line export_types.kt:115:40
 	if n < 0 {
 //line export_types.kt:115:54
-		_t1 = rt.ResultFailure[int](rt.NewIllegalArgumentException(rt.Ptr("negative"), nil))
-	} else {
-//line export_types.kt:115:112
-		_t1 = rt.ResultSuccess[int](n * 2)
+		return rt.ResultFailure[int](rt.NewIllegalArgumentException(rt.Ptr("negative"), nil))
 	}
-//line export_types.kt:115:126
-	return _t1
+//line export_types.kt:115:112
+	return rt.ResultSuccess[int](n * 2)
 }
 
 type AppError struct {
@@ -698,10 +665,7 @@ func main() {
 //line export_types.kt:152:24
 	var _t3 *int
 //line export_types.kt:152:24
-	if _t2.IsFailure() {
-//line export_types.kt:152:24
-		_t3 = nil
-	} else {
+	if !_t2.IsFailure() {
 //line export_types.kt:152:24
 		_t3 = rt.Ptr(_t2.Value())
 	}

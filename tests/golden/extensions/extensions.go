@@ -119,19 +119,12 @@ func Named_hello(n Named) string {
 //line extensions.kt:33:1
 func StringOrNull_orEmpty2(s *string) string {
 //line extensions.kt:33:34
-	_t1 := s
-//line extensions.kt:33:34
-	var _t2 string
-//line extensions.kt:33:34
-	if _t1 == nil {
+	if s == nil {
 //line extensions.kt:33:42
-		_t2 = "empty"
-	} else {
-//line extensions.kt:33:34
-		_t2 = *_t1
+		return "empty"
 	}
-//line extensions.kt:33:49
-	return _t2
+//line extensions.kt:33:34
+	return *s
 }
 
 //line extensions.kt:36:5

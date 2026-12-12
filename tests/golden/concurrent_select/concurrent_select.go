@@ -145,18 +145,18 @@ func main() {
 	nums <- 2
 	nums <- 3
 	close(nums)
-	_t3 := rt.NonNil(context.Background(), "context.Background")
+	_t2 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_select.kt:95:5
-	open, closeOpen := context.WithCancel(_t3)
+	open, closeOpen := context.WithCancel(_t2)
 	fmt.Println(Drain(open, nums))
 	closeOpen()
 	fmt.Println(PollUntilDone(ctx, make(chan int)))
 //line concurrent_select.kt:100:38
-	_t5 := rt.NonNil(context.Background(), "context.Background")
+	_t3 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_select.kt:100:38
-	_t6 := time.Millisecond * 5
+	_t4 := time.Millisecond * 5
 //line concurrent_select.kt:100:5
-	timed, stop := context.WithTimeout(_t5, _t6)
+	timed, stop := context.WithTimeout(_t3, _t4)
 	defer func() {
 //line concurrent_select.kt:101:13
 		stop()
@@ -166,17 +166,14 @@ func main() {
 	case <-timed.Done():
 		_t1 := rt.WrapError(timed.Err())
 //line concurrent_select.kt:104:47
-		var _t2 *string
+		var _t5 *string
 //line concurrent_select.kt:104:47
-		if _t1 == nil {
+		if _t1 != nil {
 //line concurrent_select.kt:104:47
-			_t2 = nil
-		} else {
-//line concurrent_select.kt:104:47
-			_t2 = _t1.Message()
+			_t5 = _t1.Message()
 		}
 //line concurrent_select.kt:104:13
-		fmt.Println("deadline: " + rt.Str(_t2))
+		fmt.Println("deadline: " + rt.Str(_t5))
 	case <-time.After(time.Second * 2):
 		fmt.Println("too late")
 	}

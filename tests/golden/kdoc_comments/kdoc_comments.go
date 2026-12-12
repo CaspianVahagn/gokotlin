@@ -298,17 +298,12 @@ func parse(s string) int {
 //line kdoc_comments.kt:95:29
 	_t1 := strutil.AtoiOrNil(s)
 //line kdoc_comments.kt:95:29
-	var _t2 int
-//line kdoc_comments.kt:95:29
 	if _t1 == nil {
 //line kdoc_comments.kt:95:48
 		panic(rt.NewIllegalArgumentException(rt.Ptr("not a number: "+s), nil))
-	} else {
-//line kdoc_comments.kt:95:29
-		_t2 = *_t1
 	}
-//line kdoc_comments.kt:95:98
-	return _t2
+//line kdoc_comments.kt:95:29
+	return *_t1
 }
 
 // Parses [s] or throws.

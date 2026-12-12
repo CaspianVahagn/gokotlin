@@ -170,18 +170,13 @@ func NewHolder(item Shape, all []Shape) *Holder {
 
 //line interfaces.kt:37:5
 func (h *Holder) NameOrNone() string {
-//line interfaces.kt:37:32
-	var _t1 string
 //line interfaces.kt:37:36
 	if h.Item == nil {
 //line interfaces.kt:37:50
-		_t1 = "none"
-	} else {
-//line interfaces.kt:37:62
-		_t1 = "some"
+		return "none"
 	}
-//line interfaces.kt:37:68
-	return _t1
+//line interfaces.kt:37:62
+	return "some"
 }
 
 //line interfaces.kt:40:1

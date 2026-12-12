@@ -28,18 +28,13 @@ func ParseUser(s string, strict bool, limit int) int {
 //line export_defaults.kt:14:45
 		n = len(s)
 	}
-//line export_defaults.kt:15:12
-	var _t1 int
 //line export_defaults.kt:15:16
 	if n > limit {
 //line export_defaults.kt:15:27
-		_t1 = limit
-	} else {
-//line export_defaults.kt:15:38
-		_t1 = n
+		return limit
 	}
-//line export_defaults.kt:15:5
-	return _t1
+//line export_defaults.kt:15:38
+	return n
 }
 
 //line export_defaults.kt:13:1

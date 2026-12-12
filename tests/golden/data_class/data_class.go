@@ -105,7 +105,7 @@ func (n *Named) HashCode() int {
 		result = 0
 	} else {
 //line data_class.kt:4:1
-		result = rt.HashString(rt.Deref(n.Name))
+		result = rt.HashString(*n.Name)
 	}
 //line data_class.kt:4:1
 	_t1 := result * 31
@@ -117,7 +117,7 @@ func (n *Named) HashCode() int {
 		_t2 = 0
 	} else {
 //line data_class.kt:4:1
-		_t2 = rt.HashInt(rt.Deref(n.Score))
+		_t2 = rt.HashInt(*n.Score)
 	}
 //line data_class.kt:4:1
 	result = _t1 + _t2

@@ -51,44 +51,32 @@ func OrNull(x any) string {
 //line smart_casts_p13.kt:18:1
 func Cast(x any) int {
 	b := rt.AsOrNilCast[*Box](x, "Box")
-	_t1 := b
+	var _t1 *int
 //line smart_casts_p13.kt:20:15
-	var _t2 *int
+	if b != nil {
 //line smart_casts_p13.kt:20:15
+		_t1 = rt.Ptr(b.N)
+	}
+//line smart_casts_p13.kt:20:12
 	if _t1 == nil {
-//line smart_casts_p13.kt:20:15
-		_t2 = nil
-	} else {
-//line smart_casts_p13.kt:20:15
-		_t2 = rt.Ptr(_t1.N)
-	}
-//line smart_casts_p13.kt:20:12
-	var _t4 int
-//line smart_casts_p13.kt:20:12
-	if _t2 == nil {
 //line smart_casts_p13.kt:20:20
-		_t4 = -1
-	} else {
-//line smart_casts_p13.kt:20:12
-		_t4 = *_t2
+		return -1
 	}
-//line smart_casts_p13.kt:20:5
-	return _t4
+//line smart_casts_p13.kt:20:12
+	return *_t1
 }
 
 //line smart_casts_p13.kt:24:1
 func Boxed(n *int) string {
 	a := rt.AnyOrNil(n)
-	_t1 := n
-//line smart_casts_p13.kt:26:5
 	var b any
 //line smart_casts_p13.kt:26:18
-	if _t1 == nil {
+	if n == nil {
 //line smart_casts_p13.kt:26:23
 		b = "none"
 	} else {
 //line smart_casts_p13.kt:26:18
-		b = rt.AnyOrNil(_t1)
+		b = rt.AnyOrNil(n)
 	}
 //line smart_casts_p13.kt:27:5
 	return strconv.FormatBool(rt.Is[int](a)) + " " + rt.ToString(b)

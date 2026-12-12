@@ -30,11 +30,9 @@ func main() {
 //line mutable_list_plus_assign.kt:6:5
 	fmt.Println(rt.ToString(ms))
 	ro := []string{"a"}
-	_t2 := ro
+	result := make([]string, 0, len(ro)+1)
 //line mutable_list_plus_assign.kt:8:5
-	result := make([]string, 0, len(_t2)+1)
-//line mutable_list_plus_assign.kt:8:5
-	for _, x := range _t2 {
+	for _, x := range ro {
 //line mutable_list_plus_assign.kt:8:5
 		result = append(result, x)
 	}

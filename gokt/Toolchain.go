@@ -28,36 +28,26 @@ const CENTRAL_URL = "https://repo1.maven.org/maven2"
 
 //line src/main/kotlin/Toolchain.kt:23:1
 func JavaExecutable() string {
-//line src/main/kotlin/Toolchain.kt:23:32
-	var _t1 string
 //line src/main/kotlin/Toolchain.kt:23:36
 	if "linux" == "windows" {
 //line src/main/kotlin/Toolchain.kt:23:55
-		_t1 = "java.exe"
-	} else {
-//line src/main/kotlin/Toolchain.kt:23:71
-		_t1 = "java"
+		return "java.exe"
 	}
-//line src/main/kotlin/Toolchain.kt:23:77
-	return _t1
+//line src/main/kotlin/Toolchain.kt:23:71
+	return "java"
 }
 
 // The classpath separator of this OS.
 //
 //line src/main/kotlin/Toolchain.kt:26:1
 func PathListSeparator() string {
-//line src/main/kotlin/Toolchain.kt:26:35
-	var _t1 string
 //line src/main/kotlin/Toolchain.kt:26:39
 	if "linux" == "windows" {
 //line src/main/kotlin/Toolchain.kt:26:58
-		_t1 = ";"
-	} else {
-//line src/main/kotlin/Toolchain.kt:26:67
-		_t1 = ":"
+		return ";"
 	}
-//line src/main/kotlin/Toolchain.kt:26:70
-	return _t1
+//line src/main/kotlin/Toolchain.kt:26:67
+	return ":"
 }
 
 // The major version of the JDK at [home], read from its `release` file (no process is started); 0 when [home] is no JDK.
@@ -91,58 +81,58 @@ func JavaMajor(home string) int {
 //line src/main/kotlin/Toolchain.kt:35:56
 			text_1 := _t1
 //line src/main/kotlin/Toolchain.kt:35:56
-			var _t3 string
+			var _t2 string
 //line src/main/kotlin/Toolchain.kt:35:56
 			if strings.HasPrefix(text_1, "\"") {
 //line src/main/kotlin/Toolchain.kt:35:56
-				_t3 = text_1[len("\""):]
+				_t2 = text_1[len("\""):]
 			} else {
 //line src/main/kotlin/Toolchain.kt:35:56
-				_t3 = text_1
+				_t2 = text_1
 			}
 //line src/main/kotlin/Toolchain.kt:35:75
-			text_2 := _t3
+			text_2 := _t2
 //line src/main/kotlin/Toolchain.kt:35:75
-			var _t5 string
+			var _t3 string
 //line src/main/kotlin/Toolchain.kt:35:75
 			if strings.HasSuffix(text_2, "\"") {
 //line src/main/kotlin/Toolchain.kt:35:75
-				_t5 = text_2[0 : len(text_2)-len("\"")]
+				_t3 = text_2[0 : len(text_2)-len("\"")]
 			} else {
 //line src/main/kotlin/Toolchain.kt:35:75
-				_t5 = text_2
+				_t3 = text_2
 			}
 //line src/main/kotlin/Toolchain.kt:35:13
-			v := strutil.Trim(_t5)
+			v := strutil.Trim(_t3)
 			text_3 := v
 //line src/main/kotlin/Toolchain.kt:36:25
 			index := strings.Index(text_3, ".")
 //line src/main/kotlin/Toolchain.kt:36:25
-			var _t6 string
+			var _t4 string
 //line src/main/kotlin/Toolchain.kt:36:25
 			if index < 0 {
 //line src/main/kotlin/Toolchain.kt:36:25
-				_t6 = v
+				_t4 = v
 			} else {
 //line src/main/kotlin/Toolchain.kt:36:25
-				_t6 = text_3[0:index]
+				_t4 = text_3[0:index]
 			}
 //line src/main/kotlin/Toolchain.kt:36:46
-			text_4 := _t6
+			text_4 := _t4
 //line src/main/kotlin/Toolchain.kt:36:46
 			index_1 := strings.Index(text_4, "-")
 //line src/main/kotlin/Toolchain.kt:36:46
-			var _t8 string
+			var _t5 string
 //line src/main/kotlin/Toolchain.kt:36:46
 			if index_1 < 0 {
 //line src/main/kotlin/Toolchain.kt:36:46
-				_t8 = _t6
+				_t5 = _t4
 			} else {
 //line src/main/kotlin/Toolchain.kt:36:46
-				_t8 = text_4[0:index_1]
+				_t5 = text_4[0:index_1]
 			}
 //line src/main/kotlin/Toolchain.kt:36:67
-			text_5 := _t8
+			text_5 := _t5
 //line src/main/kotlin/Toolchain.kt:36:67
 			index_2 := strings.Index(text_5, "+")
 //line src/main/kotlin/Toolchain.kt:36:13
@@ -150,25 +140,20 @@ func JavaMajor(home string) int {
 //line src/main/kotlin/Toolchain.kt:36:67
 			if index_2 < 0 {
 //line src/main/kotlin/Toolchain.kt:36:67
-				num = _t8
+				num = _t5
 			} else {
 //line src/main/kotlin/Toolchain.kt:36:67
 				num = text_5[0:index_2]
 			}
 //line src/main/kotlin/Toolchain.kt:37:20
-			_t10 := strutil.AtoiOrNil(num)
+			_t6 := strutil.AtoiOrNil(num)
 //line src/main/kotlin/Toolchain.kt:37:20
-			var _t11 int
-//line src/main/kotlin/Toolchain.kt:37:20
-			if _t10 == nil {
+			if _t6 == nil {
 //line src/main/kotlin/Toolchain.kt:37:41
-				_t11 = 0
-			} else {
-//line src/main/kotlin/Toolchain.kt:37:20
-				_t11 = *_t10
+				return 0
 			}
-//line src/main/kotlin/Toolchain.kt:37:13
-			return _t11
+//line src/main/kotlin/Toolchain.kt:37:20
+			return *_t6
 		}
 	}
 	return 0
@@ -179,17 +164,12 @@ func JavaMajor(home string) int {
 //line src/main/kotlin/Toolchain.kt:44:1
 func JdkHomeIn(dir string) string {
 	mac := filepath.Join(dir, "Contents", "Home")
-	var _t1 string
-//line src/main/kotlin/Toolchain.kt:46:16
 	if IsFile(filepath.Join(mac, "bin", JavaExecutable())) {
 //line src/main/kotlin/Toolchain.kt:46:60
-		_t1 = mac
-	} else {
-//line src/main/kotlin/Toolchain.kt:46:69
-		_t1 = dir
+		return mac
 	}
-//line src/main/kotlin/Toolchain.kt:46:5
-	return _t1
+//line src/main/kotlin/Toolchain.kt:46:69
+	return dir
 }
 
 // Where the JDK 25 that this launcher downloaded lives (`~/.gokt/jdk/temurin-25`).
@@ -372,8 +352,6 @@ func DownloadedJdkUrl(s *Settings) *string {
 //line src/main/kotlin/Toolchain.kt:123:37
 		if len(_t1) == 0 {
 //line src/main/kotlin/Toolchain.kt:123:37
-			_t2 = nil
-//line src/main/kotlin/Toolchain.kt:123:37
 			break
 		}
 //line src/main/kotlin/Toolchain.kt:123:37
@@ -382,35 +360,26 @@ func DownloadedJdkUrl(s *Settings) *string {
 		break
 	}
 //line src/main/kotlin/Toolchain.kt:123:52
-	var _t4 *string
+	var _t3 *string
 //line src/main/kotlin/Toolchain.kt:123:52
-	if _t2 == nil {
+	if _t2 != nil {
 //line src/main/kotlin/Toolchain.kt:123:52
-		_t4 = nil
-	} else {
-//line src/main/kotlin/Toolchain.kt:123:52
-		_t4 = rt.Ptr(strutil.Trim(*_t2))
+		_t3 = rt.Ptr(strutil.Trim(*_t2))
 	}
 //line src/main/kotlin/Toolchain.kt:123:60
-	var _t6 *string
+	if _t3 == nil {
 //line src/main/kotlin/Toolchain.kt:123:60
-	if _t4 == nil {
-//line src/main/kotlin/Toolchain.kt:123:60
-		_t6 = nil
-	} else {
-//line src/main/kotlin/Toolchain.kt:123:60
-		_t7 := *_t4
-//line src/main/kotlin/Toolchain.kt:123:60
-		if len(_t7) != 0 {
-//line src/main/kotlin/Toolchain.kt:123:60
-			_t6 = rt.Ptr(_t7)
-		} else {
-//line src/main/kotlin/Toolchain.kt:123:60
-			_t6 = nil
-		}
+		return nil
 	}
-//line src/main/kotlin/Toolchain.kt:123:5
-	return _t6
+//line src/main/kotlin/Toolchain.kt:123:60
+	_t4 := *_t3
+//line src/main/kotlin/Toolchain.kt:123:60
+	if len(_t4) != 0 {
+//line src/main/kotlin/Toolchain.kt:123:60
+		return rt.Ptr(_t4)
+	}
+//line src/main/kotlin/Toolchain.kt:123:60
+	return nil
 }
 
 // True when the downloaded JDK ([recorded] archive URL) is not the current Temurin ([latest]): the build in the file name differs.
@@ -430,17 +399,12 @@ func JdkArchiveName(url string) string {
 //line src/main/kotlin/Toolchain.kt:130:47
 	index := strings.LastIndex(text, "/")
 //line src/main/kotlin/Toolchain.kt:130:47
-	var _t1 string
-//line src/main/kotlin/Toolchain.kt:130:47
 	if index < 0 {
 //line src/main/kotlin/Toolchain.kt:130:47
-		_t1 = url
-	} else {
-//line src/main/kotlin/Toolchain.kt:130:47
-		_t1 = text[index+len("/"):]
+		return url
 	}
-//line src/main/kotlin/Toolchain.kt:130:70
-	return _t1
+//line src/main/kotlin/Toolchain.kt:130:47
+	return text[index+len("/"):]
 }
 
 // P-132 (Q353): the archive URL of a newer Temurin than the downloaded JDK, or null when it is current, there is no downloaded JDK, the URL is fixed by `GOKT_JDK_URL`, or the
@@ -454,32 +418,28 @@ func NewerJdkUrl(s *Settings) *string {
 	}
 //line src/main/kotlin/Toolchain.kt:138:20
 	_t1 := DownloadedJdkUrl(s)
-//line src/main/kotlin/Toolchain.kt:138:5
-	var recorded string
 //line src/main/kotlin/Toolchain.kt:138:20
 	if _t1 == nil {
 //line src/main/kotlin/Toolchain.kt:138:43
 		return nil
-	} else {
-//line src/main/kotlin/Toolchain.kt:138:20
-		recorded = *_t1
 	}
-//line src/main/kotlin/Toolchain.kt:139:18
+//line src/main/kotlin/Toolchain.kt:138:5
+	recorded := *_t1
 	var _t2 *string
 //line src/main/kotlin/Toolchain.kt:139:18
 	func() {
 //line src/main/kotlin/Toolchain.kt:139:18
 		defer func() {
 //line src/main/kotlin/Toolchain.kt:139:18
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line src/main/kotlin/Toolchain.kt:139:18
-				switch rt.ToThrowable(_t4).(type) {
+				switch rt.ToThrowable(_t3).(type) {
 				case *GoktException:
 //line src/main/kotlin/Toolchain.kt:139:68
 					_t2 = nil
 				default:
 //line src/main/kotlin/Toolchain.kt:139:18
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line src/main/kotlin/Toolchain.kt:139:18
@@ -490,17 +450,12 @@ func NewerJdkUrl(s *Settings) *string {
 	}()
 //line src/main/kotlin/Toolchain.kt:139:5
 	latest := _t2
-	var _t3 *string
-//line src/main/kotlin/Toolchain.kt:140:16
 	if JdkOutdated(rt.Ptr(recorded), latest) {
 //line src/main/kotlin/Toolchain.kt:140:47
-		_t3 = latest
-	} else {
-//line src/main/kotlin/Toolchain.kt:140:59
-		_t3 = nil
+		return latest
 	}
-//line src/main/kotlin/Toolchain.kt:140:5
-	return _t3
+//line src/main/kotlin/Toolchain.kt:140:59
+	return nil
 }
 
 // One jar of the compiler's runtime classpath (a line of `classpath.txt` in `cli-<v>-classpath.jar`).
@@ -535,30 +490,20 @@ func MavenBase(s *Settings, repo string) string {
 //line src/main/kotlin/Toolchain.kt:150:39
 		text := _t1
 //line src/main/kotlin/Toolchain.kt:150:39
-		var _t2 string
-//line src/main/kotlin/Toolchain.kt:150:39
 		if strings.HasSuffix(text, "/") {
 //line src/main/kotlin/Toolchain.kt:150:39
-			_t2 = text[0 : len(text)-len("/")]
-		} else {
-//line src/main/kotlin/Toolchain.kt:150:39
-			_t2 = text
+			return text[0 : len(text)-len("/")]
 		}
-//line src/main/kotlin/Toolchain.kt:150:25
-		return _t2
+//line src/main/kotlin/Toolchain.kt:150:39
+		return text
 	}
-//line src/main/kotlin/Toolchain.kt:151:12
-	var _t3 string
 //line src/main/kotlin/Toolchain.kt:151:16
 	if repo == "jitpack" {
 //line src/main/kotlin/Toolchain.kt:151:35
-		_t3 = JITPACK_URL
-	} else {
-//line src/main/kotlin/Toolchain.kt:151:52
-		_t3 = CENTRAL_URL
+		return JITPACK_URL
 	}
-//line src/main/kotlin/Toolchain.kt:151:5
-	return _t3
+//line src/main/kotlin/Toolchain.kt:151:52
+	return CENTRAL_URL
 }
 
 //line src/main/kotlin/Toolchain.kt:154:1

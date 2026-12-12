@@ -27,24 +27,21 @@ func main() {
 	rt.NonNilResults("context.WithCancel", child, cancel)
 	fmt.Println(rt.WrapError(child.Err()) == nil)
 	cancel()
-	_t2 := rt.WrapError(child.Err())
+	_t1 := rt.WrapError(child.Err())
 //line go_nonnull_results.kt:20:26
-	var _t3 *string
+	var _t2 *string
 //line go_nonnull_results.kt:20:26
-	if _t2 == nil {
+	if _t1 != nil {
 //line go_nonnull_results.kt:20:26
-		_t3 = nil
-	} else {
-//line go_nonnull_results.kt:20:26
-		_t3 = _t2.Message()
+		_t2 = _t1.Message()
 	}
 //line go_nonnull_results.kt:20:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.Str(_t2))
 	timed := func() *rt.Pair[context.Context, func()] {
 //line go_nonnull_results.kt:21:17
-		_t1, _t2 := context.WithTimeout(ctx, time.Second)
+		_t3, _t1 := context.WithTimeout(ctx, time.Second)
 //line go_nonnull_results.kt:21:17
-		return &rt.Pair[context.Context, func()]{First: rt.NonNil(_t1, "context.WithTimeout"), Second: rt.NonNil(_t2, "context.WithTimeout")}
+		return &rt.Pair[context.Context, func()]{First: rt.NonNil(_t3, "context.WithTimeout"), Second: rt.NonNil(_t1, "context.WithTimeout")}
 //line go_nonnull_results.kt:21:17
 	}()
 	timed.Second()
@@ -52,10 +49,7 @@ func main() {
 //line go_nonnull_results.kt:23:32
 	var _t5 *string
 //line go_nonnull_results.kt:23:32
-	if _t4 == nil {
-//line go_nonnull_results.kt:23:32
-		_t5 = nil
-	} else {
+	if _t4 != nil {
 //line go_nonnull_results.kt:23:32
 		_t5 = _t4.Message()
 	}
@@ -68,40 +62,34 @@ func main() {
 //line go_nonnull_results.kt:27:31
 	var _t7 *url.URL
 //line go_nonnull_results.kt:27:31
-	if _t6.IsFailure() {
-//line go_nonnull_results.kt:27:31
-		_t7 = nil
-	} else {
+	if !_t6.IsFailure() {
 //line go_nonnull_results.kt:27:31
 		_t7 = _t6.Value()
 	}
 //line go_nonnull_results.kt:27:44
-	var _t9 *string
+	var _t8 *string
 //line go_nonnull_results.kt:27:44
-	if _t7 == nil {
+	if _t7 != nil {
 //line go_nonnull_results.kt:27:44
-		_t9 = nil
-	} else {
-//line go_nonnull_results.kt:27:44
-		_t9 = rt.Ptr(_t7.Path)
+		_t8 = rt.Ptr(_t7.Path)
 	}
 //line go_nonnull_results.kt:27:5
-	fmt.Println(rt.Str(_t9))
+	fmt.Println(rt.Str(_t8))
 //line go_nonnull_results.kt:29:5
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
 	func() {
 //line go_nonnull_results.kt:30:5
 		defer func() {
 //line go_nonnull_results.kt:30:5
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line go_nonnull_results.kt:30:5
-				switch rt.ToThrowable(_t10).(type) {
+				switch rt.ToThrowable(_t9).(type) {
 				case rt.GoError:
 //line go_nonnull_results.kt:33:9
 					fmt.Println("open failed")
 				default:
 //line go_nonnull_results.kt:30:5
-					panic(_t10)
+					panic(_t9)
 				}
 			}
 //line go_nonnull_results.kt:30:5

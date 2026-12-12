@@ -310,10 +310,7 @@ func ShelfTitle(s ShelfAny) string {
 //line star_projection.kt:34:87
 	var _t3 *string
 //line star_projection.kt:34:87
-	if _t2 == nil {
-//line star_projection.kt:34:87
-		_t3 = nil
-	} else {
+	if _t2 != nil {
 //line star_projection.kt:34:87
 		_t3 = rt.Ptr(rt.ToString(_t2))
 	}
@@ -330,10 +327,7 @@ func MarkOf(m MarkAny) string {
 //line star_projection.kt:36:58
 	var _t3 *string
 //line star_projection.kt:36:58
-	if _t2 == nil {
-//line star_projection.kt:36:58
-		_t3 = nil
-	} else {
+	if _t2 != nil {
 //line star_projection.kt:36:58
 		_t3 = rt.Ptr(rt.ToString(_t2))
 	}
@@ -381,45 +375,30 @@ func Count(items []BoxAny) int {
 
 //line star_projection.kt:52:1
 func Test(x any) string {
-	var _t1 string
-//line star_projection.kt:53:9
-	if _t2, _t3 := x.(BoxAny); _t3 {
+	if _t1, _t2 := x.(BoxAny); _t2 {
 //line star_projection.kt:53:22
-		_t1 = "box of " + _t2.DescribeAny()
-	} else {
-//line star_projection.kt:53:52
-		_t1 = "not a box"
+		return "box of " + _t1.DescribeAny()
 	}
-//line star_projection.kt:53:63
-	return _t1
+//line star_projection.kt:53:52
+	return "not a box"
 }
 
 //line star_projection.kt:55:1
 func FirstLabel(b BoxAny) string {
+//line star_projection.kt:55:41
+	var _t1 *string
+//line star_projection.kt:55:41
+	if b != nil {
+//line star_projection.kt:55:41
+		_t1 = rt.Ptr(b.LabelAny())
+	}
 //line star_projection.kt:55:38
-	_t1 := b
-//line star_projection.kt:55:41
-	var _t2 *string
-//line star_projection.kt:55:41
 	if _t1 == nil {
-//line star_projection.kt:55:41
-		_t2 = nil
-	} else {
-//line star_projection.kt:55:41
-		_t2 = rt.Ptr(_t1.LabelAny())
-	}
-//line star_projection.kt:55:38
-	var _t4 string
-//line star_projection.kt:55:38
-	if _t2 == nil {
 //line star_projection.kt:55:50
-		_t4 = "none"
-	} else {
-//line star_projection.kt:55:38
-		_t4 = *_t2
+		return "none"
 	}
-//line star_projection.kt:55:56
-	return _t4
+//line star_projection.kt:55:38
+	return *_t1
 }
 
 //line star_projection.kt:57:1

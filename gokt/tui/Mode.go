@@ -135,19 +135,14 @@ func ProcessEnv() map[string]string {
 //line src/main/kotlin/tui/Mode.kt:65:9
 func map_text(m map[string]string, key string) string {
 //line src/main/kotlin/tui/Mode.kt:65:61
-	_t1 := rt.Lookup(m, key)
+	_t1, ok := m[key]
 //line src/main/kotlin/tui/Mode.kt:65:61
-	var _t2 string
-//line src/main/kotlin/tui/Mode.kt:65:61
-	if _t1 == nil {
+	if !ok {
 //line src/main/kotlin/tui/Mode.kt:65:74
-		_t2 = ""
-	} else {
-//line src/main/kotlin/tui/Mode.kt:65:61
-		_t2 = *_t1
+		return ""
 	}
-//line src/main/kotlin/tui/Mode.kt:65:76
-	return _t2
+//line src/main/kotlin/tui/Mode.kt:65:61
+	return _t1
 }
 
 // The one decision of the package: which user interface to use. Nothing else inspects the terminal or the environment.

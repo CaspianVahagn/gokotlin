@@ -124,78 +124,66 @@ var Marker = newMarker()
 //line type_param_operand_erase.kt:21:1
 func G[T any](t T) string {
 //line type_param_operand_erase.kt:21:27
-	var _t1 string
-//line type_param_operand_erase.kt:21:27
 	switch rt.Erase(t).(type) {
 	case *Circle:
 //line type_param_operand_erase.kt:22:18
-		_t1 = "circle"
+		return "circle"
 	case *Sq, nil:
 //line type_param_operand_erase.kt:23:15
-		_t1 = "sq or null"
+		return "sq or null"
 	default:
 //line type_param_operand_erase.kt:24:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_param_operand_erase.kt:25:2
-	return _t1
 }
 
 //line type_param_operand_erase.kt:27:1
 func C[T any](t T) string {
-//line type_param_operand_erase.kt:27:27
-	var _t1 string
 //line type_param_operand_erase.kt:27:31
-	if _, _t3 := rt.Erase(t).(*Circle); _t3 {
+	if _, _t1 := rt.Erase(t).(*Circle); _t1 {
 //line type_param_operand_erase.kt:27:44
-		_t1 = "circle"
-	} else {
-//line type_param_operand_erase.kt:27:58
-		_t1 = "other"
+		return "circle"
 	}
-//line type_param_operand_erase.kt:27:65
-	return _t1
+//line type_param_operand_erase.kt:27:58
+	return "other"
 }
 
 //line type_param_operand_erase.kt:29:1
 func B[T any](t T) string {
 //line type_param_operand_erase.kt:29:27
-	var _t1 string
-//line type_param_operand_erase.kt:29:27
 	switch rt.Erase(t).(type) {
 	case int:
 //line type_param_operand_erase.kt:30:15
-		_t1 = "int"
+		return "int"
 	default:
 //line type_param_operand_erase.kt:31:13
-		_t1 = "other"
+		return "other"
 	}
-//line type_param_operand_erase.kt:32:2
-	return _t1
 }
 
 //line type_param_operand_erase.kt:35:1
 func Reads[T any](t T) string {
-//line type_param_operand_erase.kt:35:31
-	var _t1 string
-	if _t2, _t3 := rt.Erase(t).(int); _t3 {
+	if _t1, _t2 := rt.Erase(t).(int); _t2 {
 //line type_param_operand_erase.kt:36:15
-		_t1 = "int " + strconv.Itoa(_t2+1)
-	} else if _t4, _t5 := rt.Erase(t).(*Circle); _t5 {
-//line type_param_operand_erase.kt:37:18
-		_t1 = "circle " + strconv.Itoa(_t4.R)
-	} else if _t6, _t7 := rt.Erase(t).(string); _t7 {
-//line type_param_operand_erase.kt:38:18
-		_t1 = "string " + strconv.Itoa(len(_t6))
-	} else if rt.IsNil(t) {
-//line type_param_operand_erase.kt:39:13
-		_t1 = "null"
-	} else {
-//line type_param_operand_erase.kt:40:13
-		_t1 = "other"
+		return "int " + strconv.Itoa(_t1+1)
 	}
-//line type_param_operand_erase.kt:41:2
-	return _t1
+//line type_param_operand_erase.kt:37:5
+	if _t3, _t4 := rt.Erase(t).(*Circle); _t4 {
+//line type_param_operand_erase.kt:37:18
+		return "circle " + strconv.Itoa(_t3.R)
+	}
+//line type_param_operand_erase.kt:38:5
+	if _t5, _t6 := rt.Erase(t).(string); _t6 {
+//line type_param_operand_erase.kt:38:18
+		return "string " + strconv.Itoa(len(_t5))
+	}
+//line type_param_operand_erase.kt:39:5
+	if rt.IsNil(t) {
+//line type_param_operand_erase.kt:39:13
+		return "null"
+	}
+//line type_param_operand_erase.kt:40:13
+	return "other"
 }
 
 //line type_param_operand_erase.kt:44:1
@@ -220,9 +208,9 @@ func Statement[T any](t T) string {
 //line type_param_operand_erase.kt:55:1
 func Tests[T any](t T) string {
 	parts := []string{}
-	if _t2, _t3 := rt.Erase(t).(int); _t3 {
+	if _t1, _t2 := rt.Erase(t).(int); _t2 {
 //line type_param_operand_erase.kt:57:25
-		parts = append(parts, "int "+strconv.Itoa(_t2+10))
+		parts = append(parts, "int "+strconv.Itoa(_t1+10))
 	}
 //line type_param_operand_erase.kt:58:9
 	if !rt.Is[*Circle](rt.Erase(t)) {
@@ -230,7 +218,7 @@ func Tests[T any](t T) string {
 		parts = append(parts, "not circle")
 	}
 //line type_param_operand_erase.kt:59:9
-	if _, _t5 := rt.Erase(t).(any); _t5 {
+	if _, _t3 := rt.Erase(t).(any); _t3 {
 //line type_param_operand_erase.kt:59:25
 		parts = append(parts, "any")
 	}
@@ -240,9 +228,9 @@ func Tests[T any](t T) string {
 		parts = append(parts, "circle or null")
 	}
 //line type_param_operand_erase.kt:61:9
-	if _t6, _t7 := rt.Erase(t).(int); _t7 {
+	if _t4, _t5 := rt.Erase(t).(int); _t5 {
 //line type_param_operand_erase.kt:61:21
-		if _t6 > 2 {
+		if _t4 > 2 {
 //line type_param_operand_erase.kt:61:34
 			parts = append(parts, "big")
 		}
@@ -250,9 +238,9 @@ func Tests[T any](t T) string {
 //line type_param_operand_erase.kt:62:18
 	result := ""
 //line type_param_operand_erase.kt:62:18
-	_t1 := len(parts)
+	_t6 := len(parts)
 //line type_param_operand_erase.kt:62:18
-	for i := 0; i < _t1; i++ {
+	for i := 0; i < _t6; i++ {
 //line type_param_operand_erase.kt:62:18
 		if i > 0 {
 //line type_param_operand_erase.kt:62:18
@@ -362,31 +350,21 @@ func SafeCasts[T any](t T) string {
 	sc := rt.AsOrNil[*Circle](rt.Erase(t))
 	si := rt.AsPtrOrNil[int](rt.Erase(t))
 	a := rt.AsOrNilCast[any](rt.Erase(t), "kotlin.Any")
-	_t1 := sc
+	var _t1 *int
 //line type_param_operand_erase.kt:93:19
-	var _t2 *int
+	if sc != nil {
 //line type_param_operand_erase.kt:93:19
-	if _t1 == nil {
-//line type_param_operand_erase.kt:93:19
-		_t2 = nil
-	} else {
-//line type_param_operand_erase.kt:93:19
-		_t2 = rt.Ptr(_t1.R)
+		_t1 = rt.Ptr(sc.R)
 	}
-//line type_param_operand_erase.kt:93:24
-	_t3 := si
 //line type_param_operand_erase.kt:93:28
-	var _t4 *int
+	var _t2 *int
 //line type_param_operand_erase.kt:93:28
-	if _t3 == nil {
+	if si != nil {
 //line type_param_operand_erase.kt:93:28
-		_t4 = nil
-	} else {
-//line type_param_operand_erase.kt:93:28
-		_t4 = rt.Ptr(*_t3 + 1)
+		_t2 = rt.Ptr(*si + 1)
 	}
 //line type_param_operand_erase.kt:93:5
-	return rt.Str(_t2) + " " + rt.Str(_t4) + " " + strconv.FormatBool(a == nil) + " " + strconv.FormatBool(rt.Is[int](a))
+	return rt.Str(_t1) + " " + rt.Str(_t2) + " " + strconv.FormatBool(a == nil) + " " + strconv.FormatBool(rt.Is[int](a))
 }
 
 //line type_param_operand_erase.kt:96:1
@@ -398,32 +376,29 @@ func AsNullableInt[T any](t T) string {
 //line type_param_operand_erase.kt:96:39
 		defer func() {
 //line type_param_operand_erase.kt:96:39
-			if _t4 := recover(); _t4 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line type_param_operand_erase.kt:96:39
-				switch rt.ToThrowable(_t4).(type) {
+				switch rt.ToThrowable(_t2).(type) {
 				case rt.ClassCastException:
 //line type_param_operand_erase.kt:99:5
 					_t1 = "cce"
 				default:
 //line type_param_operand_erase.kt:96:39
-					panic(_t4)
+					panic(_t2)
 				}
 			}
 //line type_param_operand_erase.kt:96:39
 		}()
-		_t2 := rt.AsPtrOrNilCast[int](rt.Erase(t), "kotlin.Int")
+		_t3 := rt.AsPtrOrNilCast[int](rt.Erase(t), "kotlin.Int")
 //line type_param_operand_erase.kt:97:21
-		var _t3 *int
+		var _t4 *int
 //line type_param_operand_erase.kt:97:21
-		if _t2 == nil {
+		if _t3 != nil {
 //line type_param_operand_erase.kt:97:21
-			_t3 = nil
-		} else {
-//line type_param_operand_erase.kt:97:21
-			_t3 = rt.Ptr(*_t2 + 2)
+			_t4 = rt.Ptr(*_t3 + 2)
 		}
 //line type_param_operand_erase.kt:97:5
-		_t1 = rt.Str(_t3)
+		_t1 = rt.Str(_t4)
 //line type_param_operand_erase.kt:96:39
 	}()
 //line type_param_operand_erase.kt:100:2
@@ -432,34 +407,24 @@ func AsNullableInt[T any](t T) string {
 
 //line type_param_operand_erase.kt:103:1
 func NonNull[T any](t T) string {
-//line type_param_operand_erase.kt:103:39
-	var _t1 string
 //line type_param_operand_erase.kt:103:43
-	if _, _t3 := rt.Erase(t).(int); _t3 {
+	if _, _t1 := rt.Erase(t).(int); _t1 {
 //line type_param_operand_erase.kt:103:53
-		_t1 = "int"
-	} else {
-//line type_param_operand_erase.kt:103:64
-		_t1 = "other"
+		return "int"
 	}
-//line type_param_operand_erase.kt:103:71
-	return _t1
+//line type_param_operand_erase.kt:103:64
+	return "other"
 }
 
 //line type_param_operand_erase.kt:105:1
 func Outer[U any](u U) string {
-//line type_param_operand_erase.kt:105:31
-	var _t1 string
 //line type_param_operand_erase.kt:105:35
 	if !rt.IsNil(u) {
 //line type_param_operand_erase.kt:105:46
-		_t1 = NonNull(u)
-	} else {
-//line type_param_operand_erase.kt:105:62
-		_t1 = "null"
+		return NonNull(u)
 	}
-//line type_param_operand_erase.kt:105:68
-	return _t1
+//line type_param_operand_erase.kt:105:62
+	return "null"
 }
 
 //line type_param_operand_erase.kt:108:1
@@ -471,67 +436,49 @@ func Checked[T any](t T) string {
 //line type_param_operand_erase.kt:110:18
 	_t1 := t
 //line type_param_operand_erase.kt:110:12
-	var _t2 string
-//line type_param_operand_erase.kt:110:12
 	switch rt.Erase(_t1).(type) {
 	case int:
 //line type_param_operand_erase.kt:111:19
-		_t2 = "int " + strconv.Itoa(rt.Erase(t).(int)*3)
+		return "int " + strconv.Itoa(rt.Erase(t).(int)*3)
 	default:
 //line type_param_operand_erase.kt:112:17
-		_t2 = "other"
+		return "other"
 	}
-//line type_param_operand_erase.kt:110:5
-	return _t2
 }
 
 //line type_param_operand_erase.kt:117:1
 func Bounded[T, U any](u U) string {
-//line type_param_operand_erase.kt:117:40
-	var _t1 string
 //line type_param_operand_erase.kt:117:44
-	if _, _t3 := rt.Erase(u).(*Circle); _t3 {
+	if _, _t1 := rt.Erase(u).(*Circle); _t1 {
 //line type_param_operand_erase.kt:117:57
-		_t1 = "circle"
-	} else {
-//line type_param_operand_erase.kt:117:71
-		_t1 = "other"
+		return "circle"
 	}
-//line type_param_operand_erase.kt:117:78
-	return _t1
+//line type_param_operand_erase.kt:117:71
+	return "other"
 }
 
 //line type_param_operand_erase.kt:120:1
 func OfNamed[T Named](t T) string {
-//line type_param_operand_erase.kt:120:41
-	var _t1 string
 //line type_param_operand_erase.kt:120:45
-	if _t2, _t3 := rt.Erase(t).(*Tag); _t3 {
+	if _t1, _t2 := rt.Erase(t).(*Tag); _t2 {
 //line type_param_operand_erase.kt:120:55
-		_t1 = "tag " + _t2.N
-	} else {
-//line type_param_operand_erase.kt:120:73
-		_t1 = "named"
+		return "tag " + _t1.N
 	}
-//line type_param_operand_erase.kt:120:80
-	return _t1
+//line type_param_operand_erase.kt:120:73
+	return "named"
 }
 
 //line type_param_operand_erase.kt:123:1
 func OfShape[T Shape](t T) string {
 //line type_param_operand_erase.kt:123:41
-	var _t1 string
-//line type_param_operand_erase.kt:123:41
-	switch _t2 := any(t).(type) {
+	switch _t1 := any(t).(type) {
 	case *Circle:
 //line type_param_operand_erase.kt:124:18
-		_t1 = "circle " + strconv.Itoa(_t2.R)
+		return "circle " + strconv.Itoa(_t1.R)
 	default:
 //line type_param_operand_erase.kt:125:13
-		_t1 = "shape"
+		return "shape"
 	}
-//line type_param_operand_erase.kt:126:2
-	return _t1
 }
 
 //line type_param_operand_erase.kt:129:1
@@ -552,7 +499,7 @@ func Legacy[T Shape](xs []T) string {
 //line type_param_operand_erase.kt:129:62
 		var _t1 string
 //line type_param_operand_erase.kt:129:66
-		if _, _t3 := rt.Erase(x).(*Circle); _t3 {
+		if _, _t2 := rt.Erase(x).(*Circle); _t2 {
 //line type_param_operand_erase.kt:129:79
 			_t1 = "circle"
 		} else {
@@ -600,21 +547,17 @@ func (h *Holder[T]) Kind() string {
 //line type_param_operand_erase.kt:145:32
 	_t1 := h.V
 //line type_param_operand_erase.kt:145:26
-	var _t2 string
-//line type_param_operand_erase.kt:145:26
 	switch rt.Erase(_t1).(type) {
 	case int:
 //line type_param_operand_erase.kt:146:19
-		_t2 = "int"
+		return "int"
 	case *Circle:
 //line type_param_operand_erase.kt:147:22
-		_t2 = "circle"
+		return "circle"
 	default:
 //line type_param_operand_erase.kt:148:17
-		_t2 = "other"
+		return "other"
 	}
-//line type_param_operand_erase.kt:149:6
-	return _t2
 }
 
 //line type_param_operand_erase.kt:152:1

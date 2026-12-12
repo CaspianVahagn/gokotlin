@@ -11,37 +11,37 @@ import (
 
 //line try_stdlib.kt:2:1
 func FirstOfEmpty() int {
-	var _t2 int
+	var _t1 int
 //line try_stdlib.kt:3:5
 	func() {
 //line try_stdlib.kt:3:5
 		defer func() {
 //line try_stdlib.kt:3:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line try_stdlib.kt:3:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.NoSuchElementException:
 //line try_stdlib.kt:6:9
 					fmt.Println("caught " + rt.Str(e.Message()))
-					_t2 = -1
+					_t1 = -1
 				default:
 //line try_stdlib.kt:3:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line try_stdlib.kt:3:5
 		}()
-		_t1 := []int{}
+		_t3 := []int{}
 //line try_stdlib.kt:4:30
-		if len(_t1) == 0 {
+		if len(_t3) == 0 {
 //line try_stdlib.kt:4:30
 			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
 //line try_stdlib.kt:4:9
-		_t2 = _t1[0]
+		_t1 = _t3[0]
 //line try_stdlib.kt:3:5
 	}()
-	return _t2
+	return _t1
 }
 
 //line try_stdlib.kt:11:1
@@ -102,37 +102,35 @@ func ReduceEmpty() {
 //line try_stdlib.kt:31:5
 		defer func() {
 //line try_stdlib.kt:31:5
-			if _t5 := recover(); _t5 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line try_stdlib.kt:31:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.UnsupportedOperationException:
 //line try_stdlib.kt:34:9
 					fmt.Println("unsupported " + rt.Str(e.Message()))
 				default:
 //line try_stdlib.kt:31:5
-					panic(_t5)
+					panic(_t1)
 				}
 			}
 //line try_stdlib.kt:31:5
 		}()
-		_t1 := []int{}
+		_t2 := []int{}
 //line try_stdlib.kt:32:31
-		if len(_t1) == 0 {
+		if len(_t2) == 0 {
 //line try_stdlib.kt:32:31
 			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
 		}
 //line try_stdlib.kt:32:31
-		accumulator := _t1[0]
+		accumulator := _t2[0]
 //line try_stdlib.kt:32:31
-		_t2 := len(_t1)
+		_t3 := len(_t2)
 //line try_stdlib.kt:32:31
-		for i := 1; i < _t2; i++ {
+		for i := 1; i < _t3; i++ {
 //line try_stdlib.kt:32:31
-			_t3 := accumulator
+			_t4 := _t2[i]
 //line try_stdlib.kt:32:31
-			_t4 := _t1[i]
-//line try_stdlib.kt:32:31
-			accumulator = _t3 + _t4
+			accumulator = accumulator + _t4
 		}
 //line try_stdlib.kt:32:9
 		fmt.Println(accumulator)

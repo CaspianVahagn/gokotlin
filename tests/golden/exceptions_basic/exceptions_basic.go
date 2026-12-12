@@ -135,23 +135,22 @@ func (d *DerivedEx) Kind() string {
 
 //line exceptions_basic.kt:13:1
 func Kind(e rt.Throwable) string {
-	var _t1 string
-//line exceptions_basic.kt:14:9
-	if _, _t3 := e.(rt.IllegalStateException); _t3 {
+	if _, _t1 := e.(rt.IllegalStateException); _t1 {
 //line exceptions_basic.kt:14:37
-		_t1 = "ISE"
-	} else if _, _t5 := e.(rt.RuntimeException); _t5 {
-//line exceptions_basic.kt:14:75
-		_t1 = "RTE"
-	} else if _, _t7 := e.(rt.Exception); _t7 {
-//line exceptions_basic.kt:14:106
-		_t1 = "EX"
-	} else {
-//line exceptions_basic.kt:14:116
-		_t1 = "T"
+		return "ISE"
 	}
-//line exceptions_basic.kt:14:119
-	return _t1
+//line exceptions_basic.kt:14:52
+	if _, _t2 := e.(rt.RuntimeException); _t2 {
+//line exceptions_basic.kt:14:75
+		return "RTE"
+	}
+//line exceptions_basic.kt:14:90
+	if _, _t3 := e.(rt.Exception); _t3 {
+//line exceptions_basic.kt:14:106
+		return "EX"
+	}
+//line exceptions_basic.kt:14:116
+	return "T"
 }
 
 //line exceptions_basic.kt:16:1
@@ -164,10 +163,7 @@ func main() {
 //line exceptions_basic.kt:19:22
 	var _t2 *string
 //line exceptions_basic.kt:19:22
-	if _t1 == nil {
-//line exceptions_basic.kt:19:22
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line exceptions_basic.kt:19:22
 		_t2 = _t1.Message()
 	}
@@ -205,19 +201,14 @@ func main() {
 	fmt.Println(rt.Is[rt.IllegalArgumentException](dt))
 	fmt.Println(d.String())
 	var maybe rt.Throwable = nil
-	_t3 := maybe
+	var _t3 *string
 //line exceptions_basic.kt:52:20
-	var _t4 *string
+	if maybe != nil {
 //line exceptions_basic.kt:52:20
-	if _t3 == nil {
-//line exceptions_basic.kt:52:20
-		_t4 = nil
-	} else {
-//line exceptions_basic.kt:52:20
-		_t4 = _t3.Message()
+		_t3 = maybe.Message()
 	}
 //line exceptions_basic.kt:52:5
-	fmt.Println(rt.Str(_t4))
+	fmt.Println(rt.Str(_t3))
 	fmt.Println(strings.HasPrefix(rt.StackTraceToString(a), "AppEx: boom"))
 	var any_ any = a
 	fmt.Println(rt.Is[rt.Exception](any_))

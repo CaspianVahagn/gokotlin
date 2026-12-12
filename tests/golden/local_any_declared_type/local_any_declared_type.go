@@ -90,26 +90,27 @@ func init() {
 
 //line local_any_declared_type.kt:9:1
 func Describe(x any) string {
-//line local_any_declared_type.kt:9:33
-	var _t1 string
 	if x == nil {
 //line local_any_declared_type.kt:10:13
-		_t1 = "null"
-	} else if rt.Is[string](x) {
-//line local_any_declared_type.kt:11:18
-		_t1 = "string " + strconv.Itoa(len(x.(string)))
-	} else if rt.Is[int](x) {
-//line local_any_declared_type.kt:12:15
-		_t1 = "int " + strconv.Itoa(x.(int))
-	} else if rt.Is[Shape](x) {
-//line local_any_declared_type.kt:13:17
-		_t1 = "shape " + strconv.Itoa(x.(Shape).Area())
-	} else {
-//line local_any_declared_type.kt:14:13
-		_t1 = "other"
+		return "null"
 	}
-//line local_any_declared_type.kt:15:2
-	return _t1
+//line local_any_declared_type.kt:11:5
+	if rt.Is[string](x) {
+//line local_any_declared_type.kt:11:18
+		return "string " + strconv.Itoa(len(x.(string)))
+	}
+//line local_any_declared_type.kt:12:5
+	if rt.Is[int](x) {
+//line local_any_declared_type.kt:12:15
+		return "int " + strconv.Itoa(x.(int))
+	}
+//line local_any_declared_type.kt:13:5
+	if rt.Is[Shape](x) {
+//line local_any_declared_type.kt:13:17
+		return "shape " + strconv.Itoa(x.(Shape).Area())
+	}
+//line local_any_declared_type.kt:14:13
+	return "other"
 }
 
 //line local_any_declared_type.kt:17:1
@@ -126,18 +127,13 @@ func Label() string {
 
 //line local_any_declared_type.kt:21:1
 func Maybe(b bool) *int {
-//line local_any_declared_type.kt:21:31
-	var _t1 *int
 //line local_any_declared_type.kt:21:35
 	if b {
 //line local_any_declared_type.kt:21:38
-		_t1 = rt.Ptr(7)
-	} else {
-//line local_any_declared_type.kt:21:45
-		_t1 = nil
+		return rt.Ptr(7)
 	}
-//line local_any_declared_type.kt:21:49
-	return _t1
+//line local_any_declared_type.kt:21:45
+	return nil
 }
 
 //line local_any_declared_type.kt:23:1
@@ -148,18 +144,13 @@ func MakeShape() Shape {
 
 //line local_any_declared_type.kt:25:1
 func MaybeTag(b bool) *Tag {
-//line local_any_declared_type.kt:25:34
-	var _t1 *Tag
 //line local_any_declared_type.kt:25:38
 	if b {
 //line local_any_declared_type.kt:25:41
-		_t1 = NewTag("m")
-	} else {
-//line local_any_declared_type.kt:25:55
-		_t1 = nil
+		return NewTag("m")
 	}
-//line local_any_declared_type.kt:25:59
-	return _t1
+//line local_any_declared_type.kt:25:55
+	return nil
 }
 
 //line local_any_declared_type.kt:28:1
@@ -197,7 +188,7 @@ func main() {
 		fmt.Println(len(_t1))
 	}
 //line local_any_declared_type.kt:53:9
-	if _, _t4 := v.(int); _t4 {
+	if _, _t3 := v.(int); _t3 {
 //line local_any_declared_type.kt:53:19
 		fmt.Println("no")
 	} else {
@@ -211,9 +202,9 @@ func main() {
 	fmt.Println(Describe(n))
 //line local_any_declared_type.kt:62:5
 	boxed := rt.AnyOrNil(Maybe(true))
-	if _t5, _t6 := boxed.(int); _t6 {
+	if _t4, _t5 := boxed.(int); _t5 {
 //line local_any_declared_type.kt:63:23
-		fmt.Println(_t5 + 1)
+		fmt.Println(_t4 + 1)
 	}
 //line local_any_declared_type.kt:64:5
 	noBox := rt.AnyOrNil(Maybe(false))
@@ -230,9 +221,9 @@ func main() {
 //line local_any_declared_type.kt:74:5
 	var s any = MakeShape()
 	fmt.Println(rt.Is[string](s))
-	if _t7, _t8 := s.(*Sq); _t8 {
+	if _t6, _t7 := s.(*Sq); _t7 {
 //line local_any_declared_type.kt:76:18
-		fmt.Println(_t7.S)
+		fmt.Println(_t6.S)
 	}
 //line local_any_declared_type.kt:79:5
 	same := v
@@ -243,9 +234,9 @@ func main() {
 	fmt.Println(Describe(untyped))
 //line local_any_declared_type.kt:87:5
 	var r any = rt.IfaceOrNil[any](MaybeTag(true))
-	if _t9, _t10 := r.(*Tag); _t10 {
+	if _t8, _t9 := r.(*Tag); _t9 {
 //line local_any_declared_type.kt:88:19
-		fmt.Println(_t9.Name)
+		fmt.Println(_t8.Name)
 	}
 //line local_any_declared_type.kt:89:5
 	var r2 any = rt.IfaceOrNil[any](MaybeTag(false))

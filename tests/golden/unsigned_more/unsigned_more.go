@@ -82,36 +82,28 @@ func (p *Pixel) Equals(other any) bool {
 
 //line unsigned_more.kt:4:1
 func Kind(x uint) string {
-//line unsigned_more.kt:4:29
-	var _t1 string
 	if x == 0 {
 //line unsigned_more.kt:5:11
-		_t1 = "zero"
-	} else if x == 1 || x == 2 {
-//line unsigned_more.kt:6:15
-		_t1 = "small"
-	} else {
-//line unsigned_more.kt:7:13
-		_t1 = "other"
+		return "zero"
 	}
-//line unsigned_more.kt:8:2
-	return _t1
+//line unsigned_more.kt:6:5
+	if x == 1 || x == 2 {
+//line unsigned_more.kt:6:15
+		return "small"
+	}
+//line unsigned_more.kt:7:13
+	return "other"
 }
 
 //line unsigned_more.kt:10:1
 func Nullable(x *uint) string {
-//line unsigned_more.kt:10:34
-	var _t1 string
 //line unsigned_more.kt:10:38
 	if x == nil {
 //line unsigned_more.kt:10:49
-		_t1 = "none"
-	} else {
-//line unsigned_more.kt:10:61
-		_t1 = "some " + strconv.FormatUint(uint64(*x), 10)
+		return "none"
 	}
-//line unsigned_more.kt:10:70
-	return _t1
+//line unsigned_more.kt:10:61
+	return "some " + strconv.FormatUint(uint64(*x), 10)
 }
 
 //line unsigned_more.kt:12:1

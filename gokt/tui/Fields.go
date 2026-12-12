@@ -500,17 +500,12 @@ func (i *InputItem) Field() huh.Field {
 //line src/main/kotlin/tui/Fields.kt:216:27
 			return rt.ErrorOf(func(s string) rt.GoError {
 				message := check(s)
-				var _t1 rt.GoError
-//line src/main/kotlin/tui/Fields.kt:218:21
 				if message != nil {
 //line src/main/kotlin/tui/Fields.kt:218:38
-					_t1 = goError(*message)
-				} else {
-//line src/main/kotlin/tui/Fields.kt:218:60
-					_t1 = nil
+					return goError(*message)
 				}
-//line src/main/kotlin/tui/Fields.kt:218:64
-				return _t1
+//line src/main/kotlin/tui/Fields.kt:218:60
+				return nil
 //line src/main/kotlin/tui/Fields.kt:216:36
 			}(p0))
 		})

@@ -179,10 +179,7 @@ func main() {
 //line go_struct_embedding.kt:36:20
 	var _t2 *int
 //line go_struct_embedding.kt:36:20
-	if _t1 == nil {
-//line go_struct_embedding.kt:36:20
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line go_struct_embedding.kt:36:20
 		_t2 = rt.Ptr(_t1.V)
 	}

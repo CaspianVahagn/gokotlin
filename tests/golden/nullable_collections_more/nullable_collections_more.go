@@ -111,19 +111,17 @@ func OrNull[T any](x rt.Opt[T]) rt.Opt[T] {
 //line nullable_collections_more.kt:7:1
 func Total(xs []int) int {
 	sum := 0
-	_t1 := xs
+	var _t1 []int
 //line nullable_collections_more.kt:9:15
-	var _t2 []int
-//line nullable_collections_more.kt:9:15
-	if _t1 == nil {
+	if xs == nil {
 //line nullable_collections_more.kt:9:21
-		_t2 = []int{}
+		_t1 = []int{}
 	} else {
 //line nullable_collections_more.kt:9:15
-		_t2 = _t1
+		_t1 = xs
 	}
 //line nullable_collections_more.kt:9:5
-	for _, x := range _t2 {
+	for _, x := range _t1 {
 //line nullable_collections_more.kt:9:34
 		sum += x
 	}
@@ -133,17 +131,12 @@ func Total(xs []int) int {
 
 //line nullable_collections_more.kt:13:1
 func Describe(xs []int) string {
-//line nullable_collections_more.kt:13:40
-	var _t1 string
 	if xs == nil {
 //line nullable_collections_more.kt:14:13
-		_t1 = "null"
-	} else {
-//line nullable_collections_more.kt:15:13
-		_t1 = "size " + strconv.Itoa(len(xs))
+		return "null"
 	}
-//line nullable_collections_more.kt:16:2
-	return _t1
+//line nullable_collections_more.kt:15:13
+	return "size " + strconv.Itoa(len(xs))
 }
 
 //line nullable_collections_more.kt:18:1
@@ -151,26 +144,19 @@ func Mapped(xs []int) []int {
 //line nullable_collections_more.kt:18:42
 	_t1 := xs
 //line nullable_collections_more.kt:18:46
-	var _t2 []int
-//line nullable_collections_more.kt:18:46
 	if _t1 == nil {
 //line nullable_collections_more.kt:18:46
-		_t2 = nil
-	} else {
-//line nullable_collections_more.kt:18:46
-		_t3 := _t1
-//line nullable_collections_more.kt:18:46
-		result := make([]int, 0, len(_t3))
-//line nullable_collections_more.kt:18:46
-		for _, it := range _t3 {
-//line nullable_collections_more.kt:18:46
-			result = append(result, it*2)
-		}
-//line nullable_collections_more.kt:18:46
-		_t2 = result
+		return nil
 	}
-//line nullable_collections_more.kt:18:60
-	return _t2
+//line nullable_collections_more.kt:18:46
+	result := make([]int, 0, len(_t1))
+//line nullable_collections_more.kt:18:46
+	for _, it := range _t1 {
+//line nullable_collections_more.kt:18:46
+		result = append(result, it*2)
+	}
+//line nullable_collections_more.kt:18:46
+	return result
 }
 
 //line nullable_collections_more.kt:20:1
@@ -202,10 +188,8 @@ func main() {
 	_t1 := Xs
 //line nullable_collections_more.kt:43:9
 	if _t1 != nil {
-//line nullable_collections_more.kt:43:9
-		_t2 := _t1
 //line nullable_collections_more.kt:43:15
-		fmt.Println(rt.ToString(_t2))
+		fmt.Println(rt.ToString(_t1))
 	}
 }
 
@@ -217,36 +201,27 @@ func Xs_2() {
 	_t1 := Xs
 //line nullable_collections_more.kt:47:9
 	if _t1 != nil {
-//line nullable_collections_more.kt:47:9
-		_t2 := _t1
 //line nullable_collections_more.kt:47:15
-		fmt.Println(rt.ToString(_t2))
+		fmt.Println(rt.ToString(_t1))
 	}
 //line nullable_collections_more.kt:48:5
 	y := Xs
-	_t3 := Xs
+	_t2 := Xs
 //line nullable_collections_more.kt:49:9
-	if _t3 != nil {
+	if _t2 != nil {
 //line nullable_collections_more.kt:49:9
-		_t4 := _t3
-//line nullable_collections_more.kt:49:9
-		for _, it := range _t4 {
+		for _, it := range _t2 {
 //line nullable_collections_more.kt:49:19
 			fmt.Println(it)
 		}
 	}
-//line nullable_collections_more.kt:50:13
-	_t5 := y
 //line nullable_collections_more.kt:50:16
-	var _t6 *bool
+	var _t3 *bool
 //line nullable_collections_more.kt:50:16
-	if _t5 == nil {
+	if y != nil {
 //line nullable_collections_more.kt:50:16
-		_t6 = nil
-	} else {
-//line nullable_collections_more.kt:50:16
-		_t6 = rt.Ptr(len(_t5) == 0)
+		_t3 = rt.Ptr(len(y) == 0)
 	}
 //line nullable_collections_more.kt:50:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.Str(_t3))
 }

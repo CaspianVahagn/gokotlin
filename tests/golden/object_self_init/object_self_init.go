@@ -122,18 +122,13 @@ func newSelf() *self {
 
 //line object_self_init.kt:15:5
 func (s *self) Probe() string {
-//line object_self_init.kt:15:19
-	var _t1 string
 //line object_self_init.kt:15:23
 	if s.Copy == Self() {
 //line object_self_init.kt:15:38
-		_t1 = "same"
-	} else {
-//line object_self_init.kt:15:50
-		_t1 = "other"
+		return "same"
 	}
-//line object_self_init.kt:15:57
-	return _t1
+//line object_self_init.kt:15:50
+	return "other"
 }
 
 //line object_self_init.kt:11:1

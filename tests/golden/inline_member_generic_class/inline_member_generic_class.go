@@ -29,18 +29,13 @@ func B_on[S, T any](b *B[S], f func(S, T) *rt.Pair[S, int]) {
 	_t1 := b.Fns
 //line inline_member_generic_class.kt:3:77
 	_t2 := func(s S, m any) *rt.Pair[S, int] {
-//line inline_member_generic_class.kt:3:87
-		var _t1 *rt.Pair[S, int]
 //line inline_member_generic_class.kt:3:91
 		if _t3, _t4 := m.(T); _t4 {
 //line inline_member_generic_class.kt:3:99
-			_t1 = f(s, _t3)
-		} else {
-//line inline_member_generic_class.kt:3:112
-			_t1 = nil
+			return f(s, _t3)
 		}
-//line inline_member_generic_class.kt:3:116
-		return _t1
+//line inline_member_generic_class.kt:3:112
+		return nil
 	}
 //line inline_member_generic_class.kt:3:73
 	*_t1 = append(*_t1, _t2)
@@ -121,17 +116,12 @@ func main() {
 //line inline_member_generic_class.kt:12:7
 	_t2 := func(s *Tally, m any) *rt.Pair[*Tally, int] {
 //line inline_member_generic_class.kt:12:7
-		var _t1 *rt.Pair[*Tally, int]
-//line inline_member_generic_class.kt:12:7
-		if _, _t5 := m.(*PingA); _t5 {
+		if _, _t3 := m.(*PingA); _t3 {
 //line inline_member_generic_class.kt:12:27
-			_t1 = &rt.Pair[*Tally, int]{First: s.Copy(s.A + 1), Second: 1}
-		} else {
-//line inline_member_generic_class.kt:12:7
-			_t1 = nil
+			return &rt.Pair[*Tally, int]{First: s.Copy(s.A + 1), Second: 1}
 		}
 //line inline_member_generic_class.kt:12:7
-		return _t1
+		return nil
 	}
 //line inline_member_generic_class.kt:12:7
 	*_t1 = append(*_t1, _t2)
@@ -140,7 +130,7 @@ func main() {
 		fmt.Println(rt.ToString(r))
 		fmt.Println(rt.ToString(f(NewTally(1), "other")))
 	}
-	_t3 := NewTally(5)
+	_t4 := NewTally(5)
 //line inline_member_generic_class.kt:18:5
-	fmt.Println(_t3.Copy(_t3.A * 2).String())
+	fmt.Println(_t4.Copy(_t4.A * 2).String())
 }

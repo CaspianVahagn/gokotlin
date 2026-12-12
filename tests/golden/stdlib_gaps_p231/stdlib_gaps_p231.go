@@ -78,15 +78,15 @@ func main() {
 //line stdlib_gaps_p231.kt:45:5
 		defer func() {
 //line stdlib_gaps_p231.kt:45:5
-			if _t22 := recover(); _t22 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line stdlib_gaps_p231.kt:45:5
-				switch rt.ToThrowable(_t22).(type) {
+				switch rt.ToThrowable(_t5).(type) {
 				case rt.IndexOutOfBoundsException:
 //line stdlib_gaps_p231.kt:48:9
 					fmt.Println("out of bounds")
 				default:
 //line stdlib_gaps_p231.kt:45:5
-					panic(_t22)
+					panic(_t5)
 				}
 			}
 //line stdlib_gaps_p231.kt:45:5
@@ -99,24 +99,24 @@ func main() {
 //line stdlib_gaps_p231.kt:51:5
 		defer func() {
 //line stdlib_gaps_p231.kt:51:5
-			if _t23 := recover(); _t23 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line stdlib_gaps_p231.kt:51:5
-				switch rt.ToThrowable(_t23).(type) {
+				switch rt.ToThrowable(_t6).(type) {
 				case rt.RuntimeException:
 //line stdlib_gaps_p231.kt:54:9
 					fmt.Println("from > to")
 				default:
 //line stdlib_gaps_p231.kt:51:5
-					panic(_t23)
+					panic(_t6)
 				}
 			}
 //line stdlib_gaps_p231.kt:51:5
 		}()
-		_t5 := 3
+		_t7 := 3
 //line stdlib_gaps_p231.kt:52:31
-		_t6 := 1
+		_t8 := 1
 //line stdlib_gaps_p231.kt:52:9
-		fmt.Println(rt.ToString(ro[_t5:_t6:_t6]))
+		fmt.Println(rt.ToString(ro[_t7:_t8:_t8]))
 //line stdlib_gaps_p231.kt:51:5
 	}()
 //line stdlib_gaps_p231.kt:56:5
@@ -124,24 +124,24 @@ func main() {
 //line stdlib_gaps_p231.kt:56:5
 		defer func() {
 //line stdlib_gaps_p231.kt:56:5
-			if _t24 := recover(); _t24 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line stdlib_gaps_p231.kt:56:5
-				switch rt.ToThrowable(_t24).(type) {
+				switch rt.ToThrowable(_t9).(type) {
 				case rt.IndexOutOfBoundsException:
 //line stdlib_gaps_p231.kt:59:9
 					fmt.Println("negative from")
 				default:
 //line stdlib_gaps_p231.kt:56:5
-					panic(_t24)
+					panic(_t9)
 				}
 			}
 //line stdlib_gaps_p231.kt:56:5
 		}()
-		_t7 := -1
+		_t10 := -1
 //line stdlib_gaps_p231.kt:57:32
-		_t8 := 2
+		_t11 := 2
 //line stdlib_gaps_p231.kt:57:9
-		fmt.Println(rt.ToString(ro[_t7:_t8:_t8]))
+		fmt.Println(rt.ToString(ro[_t10:_t11:_t11]))
 //line stdlib_gaps_p231.kt:56:5
 	}()
 //line stdlib_gaps_p231.kt:63:5
@@ -158,9 +158,9 @@ func main() {
 //line stdlib_gaps_p231.kt:64:18
 	result := make([]int, 0, len(nums)-start)
 //line stdlib_gaps_p231.kt:64:18
-	_t9 := len(nums)
+	_t12 := len(nums)
 //line stdlib_gaps_p231.kt:64:18
-	for i := start; i < _t9; i++ {
+	for i := start; i < _t12; i++ {
 //line stdlib_gaps_p231.kt:64:18
 		result = append(result, nums[i])
 	}
@@ -170,9 +170,9 @@ func main() {
 //line stdlib_gaps_p231.kt:65:18
 	result_1 := make([]int, 0, len(nums)-start_1)
 //line stdlib_gaps_p231.kt:65:18
-	_t10 := len(nums)
+	_t13 := len(nums)
 //line stdlib_gaps_p231.kt:65:18
-	for i := start_1; i < _t10; i++ {
+	for i := start_1; i < _t13; i++ {
 //line stdlib_gaps_p231.kt:65:18
 		result_1 = append(result_1, nums[i])
 	}
@@ -190,9 +190,9 @@ func main() {
 //line stdlib_gaps_p231.kt:66:18
 	result_2 := make([]int, 0, len(nums)-start_2)
 //line stdlib_gaps_p231.kt:66:18
-	_t11 := len(nums)
+	_t14 := len(nums)
 //line stdlib_gaps_p231.kt:66:18
-	for i := start_2; i < _t11; i++ {
+	for i := start_2; i < _t14; i++ {
 //line stdlib_gaps_p231.kt:66:18
 		result_2 = append(result_2, nums[i])
 	}
@@ -202,9 +202,9 @@ func main() {
 //line stdlib_gaps_p231.kt:67:18
 	result_3 := make([]int, 0, len(nums)-start_3)
 //line stdlib_gaps_p231.kt:67:18
-	_t12 := len(nums)
+	_t15 := len(nums)
 //line stdlib_gaps_p231.kt:67:18
-	for i := start_3; i < _t12; i++ {
+	for i := start_3; i < _t15; i++ {
 //line stdlib_gaps_p231.kt:67:18
 		result_3 = append(result_3, nums[i])
 	}
@@ -266,35 +266,35 @@ func main() {
 	}
 //line stdlib_gaps_p231.kt:71:5
 	fmt.Println(rt.ToString(result_7))
-	_t13 := []int{}
+	_t16 := []int{}
 //line stdlib_gaps_p231.kt:72:30
 	var start_4 int
 //line stdlib_gaps_p231.kt:72:30
-	if 2 < len(_t13) {
+	if 2 < len(_t16) {
 //line stdlib_gaps_p231.kt:72:30
-		start_4 = len(_t13) - 2
+		start_4 = len(_t16) - 2
 	} else {
 //line stdlib_gaps_p231.kt:72:30
 		start_4 = 0
 	}
 //line stdlib_gaps_p231.kt:72:30
-	result_8 := make([]int, 0, len(_t13)-start_4)
+	result_8 := make([]int, 0, len(_t16)-start_4)
 //line stdlib_gaps_p231.kt:72:30
-	_t14 := len(_t13)
+	_t17 := len(_t16)
 //line stdlib_gaps_p231.kt:72:30
-	for i := start_4; i < _t14; i++ {
+	for i := start_4; i < _t17; i++ {
 //line stdlib_gaps_p231.kt:72:30
-		result_8 = append(result_8, _t13[i])
+		result_8 = append(result_8, _t16[i])
 	}
 //line stdlib_gaps_p231.kt:72:5
 	fmt.Println(rt.ToString(result_8))
-	_t15 := []int{}
+	_t18 := []int{}
 //line stdlib_gaps_p231.kt:73:30
 	var end_4 int
 //line stdlib_gaps_p231.kt:73:30
-	if 2 < len(_t15) {
+	if 2 < len(_t18) {
 //line stdlib_gaps_p231.kt:73:30
-		end_4 = len(_t15) - 2
+		end_4 = len(_t18) - 2
 	} else {
 //line stdlib_gaps_p231.kt:73:30
 		end_4 = 0
@@ -304,7 +304,7 @@ func main() {
 //line stdlib_gaps_p231.kt:73:30
 	for i := 0; i < end_4; i++ {
 //line stdlib_gaps_p231.kt:73:30
-		result_9 = append(result_9, _t15[i])
+		result_9 = append(result_9, _t18[i])
 	}
 //line stdlib_gaps_p231.kt:73:5
 	fmt.Println(rt.ToString(result_9))
@@ -320,9 +320,9 @@ func main() {
 //line stdlib_gaps_p231.kt:74:19
 	result_10 := make([]int, 0, len(xs)-start_5)
 //line stdlib_gaps_p231.kt:74:19
-	_t16 := len(xs)
+	_t19 := len(xs)
 //line stdlib_gaps_p231.kt:74:19
-	for i := start_5; i < _t16; i++ {
+	for i := start_5; i < _t19; i++ {
 //line stdlib_gaps_p231.kt:74:19
 		result_10 = append(result_10, xs[i])
 	}
@@ -353,25 +353,25 @@ func main() {
 	b := []int8{3}
 	c := append(append(make([]int8, 0, len(a)+len(b)), a...), b...)
 	fmt.Println(rt.ToString(c))
-	_t17 := make([]int8, 0)
+	_t20 := make([]int8, 0)
 //line stdlib_gaps_p231.kt:84:5
-	d := append(append(make([]int8, 0, len(a)+len(_t17)), a...), _t17...)
+	d := append(append(make([]int8, 0, len(a)+len(_t20)), a...), _t20...)
 	d[0] = 9
 	fmt.Println(rt.ToString(a))
 	fmt.Println(rt.ToString(d))
-	_t18 := make([]int8, 0)
+	_t21 := make([]int8, 0)
 //line stdlib_gaps_p231.kt:88:29
-	_t19 := make([]int8, 0)
+	_t22 := make([]int8, 0)
 //line stdlib_gaps_p231.kt:88:5
-	fmt.Println(len(append(append(make([]int8, 0, len(_t18)+len(_t19)), _t18...), _t19...)))
+	fmt.Println(len(append(append(make([]int8, 0, len(_t21)+len(_t22)), _t21...), _t22...)))
 	acc := make([]int8, 0)
 	acc = append(append(make([]int8, 0, len(acc)+len(b)), acc...), b...)
 	acc = append(append(make([]int8, 0, len(acc)+1), acc...), int8(4))
 	acc = append(append(make([]int8, 0, len(acc)+1), acc...), 5)
 	fmt.Println(rt.ToString(acc))
-	_t20 := Bytes("left", 1)
+	_t23 := Bytes("left", 1)
 //line stdlib_gaps_p231.kt:94:33
-	_t21 := Bytes("right", 2, 3)
+	_t24 := Bytes("right", 2, 3)
 //line stdlib_gaps_p231.kt:94:5
-	fmt.Println(rt.ToString(append(append(make([]int8, 0, len(_t20)+len(_t21)), _t20...), _t21...)))
+	fmt.Println(rt.ToString(append(append(make([]int8, 0, len(_t23)+len(_t24)), _t23...), _t24...)))
 }

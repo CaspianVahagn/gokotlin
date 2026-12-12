@@ -135,17 +135,12 @@ func (h *Holder[T]) OrElse(other T) T {
 //line generics.kt:25:31
 	_t1 := h.Item
 //line generics.kt:25:31
-	var _t2 T
-//line generics.kt:25:31
 	if rt.IsNil(_t1) {
 //line generics.kt:25:39
-		_t2 = other
-	} else {
-//line generics.kt:25:31
-		_t2 = _t1.Value()
+		return other
 	}
-//line generics.kt:25:44
-	return _t2
+//line generics.kt:25:31
+	return _t1.Value()
 }
 
 type Pair2[A, B any] struct {
@@ -270,18 +265,13 @@ func NewVersion(major int, minor int) *Version {
 
 //line generics.kt:62:14
 func (v *Version) CompareTo(other *Version) int {
-//line generics.kt:62:51
-	var _t1 int
 //line generics.kt:62:55
 	if v.Major != other.Major {
 //line generics.kt:62:77
-		_t1 = v.Major - other.Major
-	} else {
-//line generics.kt:62:102
-		_t1 = v.Minor - other.Minor
+		return v.Major - other.Major
 	}
-//line generics.kt:62:121
-	return _t1
+//line generics.kt:62:102
+	return v.Minor - other.Minor
 }
 
 //line generics.kt:63:14
@@ -316,18 +306,13 @@ func EmptyBox[T any]() *Box[T] {
 
 //line generics.kt:74:1
 func Max[T any](a T, b T) T {
-//line generics.kt:74:46
-	var _t1 T
 //line generics.kt:74:50
 	if rt.Compare(a, b) > 0 {
 //line generics.kt:74:57
-		_t1 = a
-	} else {
-//line generics.kt:74:64
-		_t1 = b
+		return a
 	}
-//line generics.kt:74:65
-	return _t1
+//line generics.kt:74:64
+	return b
 }
 
 //line generics.kt:76:1

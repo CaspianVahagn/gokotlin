@@ -157,21 +157,20 @@ func NewTagged(t_ string) *Tagged {
 //line sealed_open.kt:8:1
 func Count(n Node) int {
 //line sealed_open.kt:8:27
-	var _t1 int
-//line sealed_open.kt:8:27
 	switch n := n.(type) {
 	case Leaf:
 //line sealed_open.kt:9:18
-		_t1 = n.N()
+		return n.N()
 	case *Tree:
 //line sealed_open.kt:10:16
-		_t1 = Count(n.L) + Count(n.R)
+		return Count(n.L) + Count(n.R)
 	case Box:
 //line sealed_open.kt:11:15
-		_t1 = 1
+		return 1
+	default:
+//line sealed_open.kt:8:27
+		panic(rt.Unreachable())
 	}
-//line sealed_open.kt:12:2
-	return _t1
 }
 
 //line sealed_open.kt:14:1

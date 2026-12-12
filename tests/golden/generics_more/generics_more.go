@@ -191,34 +191,24 @@ func Cast[T any](x any) T {
 
 //line generics_more.kt:53:1
 func AsInt[T any](x T) *int {
-//line generics_more.kt:53:29
-	var _t1 *int
 //line generics_more.kt:53:33
-	if _t2, _t3 := rt.Erase(x).(int); _t3 {
+	if _t1, _t2 := rt.Erase(x).(int); _t2 {
 //line generics_more.kt:53:43
-		_t1 = rt.Ptr(_t2)
-	} else {
-//line generics_more.kt:53:50
-		_t1 = nil
+		return rt.Ptr(_t1)
 	}
-//line generics_more.kt:53:54
-	return _t1
+//line generics_more.kt:53:50
+	return nil
 }
 
 //line generics_more.kt:55:1
 func FirstNonNull[T any](a rt.Opt[T], b rt.Opt[T]) rt.Opt[T] {
-//line generics_more.kt:55:42
-	var _t1 rt.Opt[T]
 //line generics_more.kt:55:46
 	if !rt.IsNil(a) {
 //line generics_more.kt:55:57
-		_t1 = rt.Some(a.Value())
-	} else {
-//line generics_more.kt:55:64
-		_t1 = b
+		return rt.Some(a.Value())
 	}
-//line generics_more.kt:55:65
-	return _t1
+//line generics_more.kt:55:64
+	return b
 }
 
 //line generics_more.kt:57:1

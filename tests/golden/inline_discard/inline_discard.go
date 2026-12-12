@@ -97,20 +97,20 @@ func DiscardedInTry() {
 //line inline_discard.kt:19:5
 		defer func() {
 //line inline_discard.kt:19:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line inline_discard.kt:19:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line inline_discard.kt:25:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 				default:
 //line inline_discard.kt:19:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line inline_discard.kt:19:5
 		}()
-		_t1 := NewRes("e")
+		_t2 := NewRes("e")
 //line inline_discard.kt:20:18
 		for {
 //line inline_discard.kt:20:18
@@ -120,11 +120,11 @@ func DiscardedInTry() {
 //line inline_discard.kt:20:18
 				defer func() {
 //line inline_discard.kt:20:18
-					if _t1 != nil {
+					if _t2 != nil {
 //line inline_discard.kt:20:18
 						if primary == nil {
 //line inline_discard.kt:20:18
-							_t1.Close()
+							_t2.Close()
 						} else {
 //line inline_discard.kt:20:18
 							func() {
@@ -142,7 +142,7 @@ func DiscardedInTry() {
 //line inline_discard.kt:20:18
 								}()
 //line inline_discard.kt:20:18
-								_t1.Close()
+								_t2.Close()
 //line inline_discard.kt:20:18
 							}()
 						}
@@ -164,7 +164,7 @@ func DiscardedInTry() {
 					}
 //line inline_discard.kt:20:18
 				}()
-				fmt.Println("using " + _t1.Name)
+				fmt.Println("using " + _t2.Name)
 //line inline_discard.kt:20:18
 			}()
 //line inline_discard.kt:20:18
@@ -180,20 +180,20 @@ func NeverCompletes() int {
 //line inline_discard.kt:31:5
 		defer func() {
 //line inline_discard.kt:31:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line inline_discard.kt:31:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
 //line inline_discard.kt:34:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 				default:
 //line inline_discard.kt:31:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line inline_discard.kt:31:5
 		}()
-		_t1 := NewRes("c")
+		_t2 := NewRes("c")
 //line inline_discard.kt:32:18
 		var primary rt.Throwable = nil
 //line inline_discard.kt:32:18
@@ -201,11 +201,11 @@ func NeverCompletes() int {
 //line inline_discard.kt:32:18
 			defer func() {
 //line inline_discard.kt:32:18
-				if _t1 != nil {
+				if _t2 != nil {
 //line inline_discard.kt:32:18
 					if primary == nil {
 //line inline_discard.kt:32:18
-						_t1.Close()
+						_t2.Close()
 					} else {
 //line inline_discard.kt:32:18
 						func() {
@@ -223,7 +223,7 @@ func NeverCompletes() int {
 //line inline_discard.kt:32:18
 							}()
 //line inline_discard.kt:32:18
-							_t1.Close()
+							_t2.Close()
 //line inline_discard.kt:32:18
 						}()
 					}
@@ -246,7 +246,7 @@ func NeverCompletes() int {
 //line inline_discard.kt:32:18
 			}()
 //line inline_discard.kt:32:29
-			panic(rt.NewIllegalStateException(rt.Ptr("never "+_t1.Name), nil))
+			panic(rt.NewIllegalStateException(rt.Ptr("never "+_t2.Name), nil))
 //line inline_discard.kt:32:18
 		}()
 //line inline_discard.kt:32:18

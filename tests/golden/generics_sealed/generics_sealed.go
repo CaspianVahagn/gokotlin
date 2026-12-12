@@ -41,34 +41,32 @@ func (n *Nothing2[T]) isMaybe() {}
 //line generics_sealed.kt:7:1
 func OrElse[T any](m Maybe[T], d T) T {
 //line generics_sealed.kt:7:40
-	var _t1 T
-//line generics_sealed.kt:7:40
 	switch m := m.(type) {
 	case *Some[T]:
 //line generics_sealed.kt:8:18
-		_t1 = m.V
+		return m.V
 	case *Nothing2[T]:
 //line generics_sealed.kt:9:20
-		_t1 = d
+		return d
+	default:
+//line generics_sealed.kt:7:40
+		panic(rt.Unreachable())
 	}
-//line generics_sealed.kt:10:2
-	return _t1
 }
 
 //line generics_sealed.kt:12:1
 func Show[T any](m Maybe[T]) string {
-	var _t1 string
-//line generics_sealed.kt:13:12
 	switch m := m.(type) {
 	case *Some[T]:
 //line generics_sealed.kt:14:23
-		_t1 = "some " + rt.ToString(m.V)
+		return "some " + rt.ToString(m.V)
 	case *Nothing2[T]:
 //line generics_sealed.kt:15:27
-		_t1 = "none"
+		return "none"
+	default:
+//line generics_sealed.kt:13:12
+		panic(rt.Unreachable())
 	}
-//line generics_sealed.kt:13:5
-	return _t1
 }
 
 //line generics_sealed.kt:19:1

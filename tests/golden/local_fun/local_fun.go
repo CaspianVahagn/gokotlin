@@ -18,18 +18,13 @@ func Outer(n int) int {
 	var fact func(k int) int
 //line local_fun.kt:3:5
 	fact = func(k int) int {
-//line local_fun.kt:3:29
-		var _t1 int
 //line local_fun.kt:3:33
 		if k <= 1 {
 //line local_fun.kt:3:41
-			_t1 = 1
-		} else {
-//line local_fun.kt:3:48
-			_t1 = k * fact(k-1)
+			return 1
 		}
-//line local_fun.kt:3:63
-		return _t1
+//line local_fun.kt:3:48
+		return k * fact(k-1)
 	}
 //line local_fun.kt:4:5
 	offset := 10

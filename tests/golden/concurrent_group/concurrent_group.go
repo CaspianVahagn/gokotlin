@@ -102,15 +102,15 @@ func main() {
 //line concurrent_group.kt:55:5
 		defer func() {
 //line concurrent_group.kt:55:5
-			if _t6 := recover(); _t6 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line concurrent_group.kt:55:5
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalStateException:
 //line concurrent_group.kt:71:9
 					fmt.Println("group failed: " + rt.Str(e.Message()))
 				default:
 //line concurrent_group.kt:55:5
-					panic(_t6)
+					panic(_t3)
 				}
 			}
 //line concurrent_group.kt:55:5
@@ -123,16 +123,16 @@ func main() {
 //line concurrent_group.kt:58:17
 				defer func() {
 //line concurrent_group.kt:58:17
-					if _t7 := recover(); _t7 != nil {
+					if _t4 := recover(); _t4 != nil {
 //line concurrent_group.kt:58:17
-						switch e := rt.ToThrowable(_t7).(type) {
+						switch e := rt.ToThrowable(_t4).(type) {
 						case rt.GoError:
 //line concurrent_group.kt:61:21
 							fmt.Println("sibling stopped early")
 							panic(e)
 						default:
 //line concurrent_group.kt:58:17
-							panic(_t7)
+							panic(_t4)
 						}
 					}
 //line concurrent_group.kt:58:17
@@ -157,15 +157,15 @@ func main() {
 //line concurrent_group.kt:76:5
 		defer func() {
 //line concurrent_group.kt:76:5
-			if _t7 := recover(); _t7 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line concurrent_group.kt:76:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.GoError:
 //line concurrent_group.kt:79:9
 					fmt.Println("go error: " + rt.Str(e.Message()))
 				default:
 //line concurrent_group.kt:76:5
-					panic(_t7)
+					panic(_t4)
 				}
 			}
 //line concurrent_group.kt:76:5
@@ -181,9 +181,9 @@ func main() {
 //line concurrent_group.kt:76:5
 	}()
 //line concurrent_group.kt:83:39
-	_t4 := rt.NonNil(context.Background(), "context.Background")
+	_t5 := rt.NonNil(context.Background(), "context.Background")
 //line concurrent_group.kt:83:5
-	parent, stop := context.WithCancel(_t4)
+	parent, stop := context.WithCancel(_t5)
 	{
 //line concurrent_group.kt:84:5
 		g_3 := rt.NewGroup(parent)

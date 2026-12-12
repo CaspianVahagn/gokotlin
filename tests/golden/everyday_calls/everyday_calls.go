@@ -219,8 +219,6 @@ loop2:
 //line everyday_calls.kt:20:16
 		if 9 >= len(xs) {
 //line everyday_calls.kt:20:16
-			_t16 = nil
-//line everyday_calls.kt:20:16
 			break
 		}
 //line everyday_calls.kt:20:16
@@ -235,8 +233,6 @@ loop2:
 	for {
 //line everyday_calls.kt:21:16
 		if 1 >= len(xs) {
-//line everyday_calls.kt:21:16
-			_t17 = nil
 //line everyday_calls.kt:21:16
 			break
 		}

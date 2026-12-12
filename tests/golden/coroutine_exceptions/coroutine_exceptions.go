@@ -70,15 +70,15 @@ func main() {
 //line coroutine_exceptions.kt:16:5
 			defer func() {
 //line coroutine_exceptions.kt:16:5
-				if _t4 := recover(); _t4 != nil {
+				if _t1 := recover(); _t1 != nil {
 //line coroutine_exceptions.kt:16:5
-					switch e := rt.ToThrowable(_t4).(type) {
+					switch e := rt.ToThrowable(_t1).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:23:9
 						fmt.Println("caught " + rt.Str(e.Message()) + ", same object: " + strconv.FormatBool(e == boom))
 					default:
 //line coroutine_exceptions.kt:16:5
-						panic(_t4)
+						panic(_t1)
 					}
 				}
 //line coroutine_exceptions.kt:16:5
@@ -103,15 +103,15 @@ func main() {
 //line coroutine_exceptions.kt:27:5
 			defer func() {
 //line coroutine_exceptions.kt:27:5
-				if _t5 := recover(); _t5 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line coroutine_exceptions.kt:27:5
-					switch e := rt.ToThrowable(_t5).(type) {
+					switch e := rt.ToThrowable(_t2).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:32:9
 						fmt.Println("trace names the child: " + strconv.FormatBool(strings.Contains(rt.StackTraceToString(e), "ailingChild")))
 					default:
 //line coroutine_exceptions.kt:27:5
-						panic(_t5)
+						panic(_t2)
 					}
 				}
 //line coroutine_exceptions.kt:27:5
@@ -129,15 +129,15 @@ func main() {
 //line coroutine_exceptions.kt:36:5
 			defer func() {
 //line coroutine_exceptions.kt:36:5
-				if _t6 := recover(); _t6 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line coroutine_exceptions.kt:36:5
-					switch e := rt.ToThrowable(_t6).(type) {
+					switch e := rt.ToThrowable(_t3).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:42:9
 						fmt.Println("caught " + rt.Str(e.Message()))
 					default:
 //line coroutine_exceptions.kt:36:5
-						panic(_t6)
+						panic(_t3)
 					}
 				}
 //line coroutine_exceptions.kt:36:5
@@ -157,15 +157,15 @@ func main() {
 //line coroutine_exceptions.kt:46:5
 			defer func() {
 //line coroutine_exceptions.kt:46:5
-				if _t7 := recover(); _t7 != nil {
+				if _t4 := recover(); _t4 != nil {
 //line coroutine_exceptions.kt:46:5
-					switch e := rt.ToThrowable(_t7).(type) {
+					switch e := rt.ToThrowable(_t4).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:55:9
 						fmt.Println("caught " + rt.Str(e.Message()))
 					default:
 //line coroutine_exceptions.kt:46:5
-						panic(_t7)
+						panic(_t4)
 					}
 				}
 //line coroutine_exceptions.kt:46:5
@@ -195,15 +195,15 @@ func main() {
 //line coroutine_exceptions.kt:61:5
 			defer func() {
 //line coroutine_exceptions.kt:61:5
-				if _t8 := recover(); _t8 != nil {
+				if _t5 := recover(); _t5 != nil {
 //line coroutine_exceptions.kt:61:5
-					switch e := rt.ToThrowable(_t8).(type) {
+					switch e := rt.ToThrowable(_t5).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:77:9
 						fmt.Println("caught " + rt.Str(e.Message()) + " suppressing " + strconv.Itoa(len(e.Suppressed())) + " (" + rt.Str(e.Suppressed()[0].Message()) + ")")
 					default:
 //line coroutine_exceptions.kt:61:5
-						panic(_t8)
+						panic(_t5)
 					}
 				}
 //line coroutine_exceptions.kt:61:5
@@ -214,15 +214,15 @@ func main() {
 //line coroutine_exceptions.kt:64:17
 						defer func() {
 //line coroutine_exceptions.kt:64:17
-							if _t9 := recover(); _t9 != nil {
+							if _t6 := recover(); _t6 != nil {
 //line coroutine_exceptions.kt:64:17
-								switch rt.ToThrowable(_t9).(type) {
+								switch rt.ToThrowable(_t6).(type) {
 								case rt.CancellationException:
 //line coroutine_exceptions.kt:68:21
 									panic(NewLate("two"))
 								default:
 //line coroutine_exceptions.kt:64:17
-									panic(_t9)
+									panic(_t6)
 								}
 							}
 //line coroutine_exceptions.kt:64:17
@@ -248,15 +248,15 @@ func main() {
 //line coroutine_exceptions.kt:81:5
 			defer func() {
 //line coroutine_exceptions.kt:81:5
-				if _t9 := recover(); _t9 != nil {
+				if _t6 := recover(); _t6 != nil {
 //line coroutine_exceptions.kt:81:5
-					switch rt.ToThrowable(_t9).(type) {
+					switch rt.ToThrowable(_t6).(type) {
 					case rt.IndexOutOfBoundsException:
 //line coroutine_exceptions.kt:89:9
 						fmt.Println("caught index error")
 					default:
 //line coroutine_exceptions.kt:81:5
-						panic(_t9)
+						panic(_t6)
 					}
 				}
 //line coroutine_exceptions.kt:81:5
@@ -276,15 +276,15 @@ func main() {
 //line coroutine_exceptions.kt:93:5
 			defer func() {
 //line coroutine_exceptions.kt:93:5
-				if _t10 := recover(); _t10 != nil {
+				if _t7 := recover(); _t7 != nil {
 //line coroutine_exceptions.kt:93:5
-					switch e := rt.ToThrowable(_t10).(type) {
+					switch e := rt.ToThrowable(_t7).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:104:9
 						fmt.Println("scope threw " + rt.Str(e.Message()) + " too")
 					default:
 //line coroutine_exceptions.kt:93:5
-						panic(_t10)
+						panic(_t7)
 					}
 				}
 //line coroutine_exceptions.kt:93:5
@@ -299,15 +299,15 @@ func main() {
 //line coroutine_exceptions.kt:96:13
 					defer func() {
 //line coroutine_exceptions.kt:96:13
-						if _t11 := recover(); _t11 != nil {
+						if _t8 := recover(); _t8 != nil {
 //line coroutine_exceptions.kt:96:13
-							switch e := rt.ToThrowable(_t11).(type) {
+							switch e := rt.ToThrowable(_t8).(type) {
 							case *Boom:
 //line coroutine_exceptions.kt:99:17
 								fmt.Println("await threw " + rt.Str(e.Message()))
 							default:
 //line coroutine_exceptions.kt:96:13
-								panic(_t11)
+								panic(_t8)
 							}
 						}
 //line coroutine_exceptions.kt:96:13
@@ -338,44 +338,44 @@ func main() {
 			})
 //line coroutine_exceptions.kt:112:15
 			noisy.Join(ctx)
-			var _t1 int
+			var _t9 int
 //line coroutine_exceptions.kt:113:22
 			func() {
 //line coroutine_exceptions.kt:113:22
 				defer func() {
 //line coroutine_exceptions.kt:113:22
-					if _t11 := recover(); _t11 != nil {
+					if _t8 := recover(); _t8 != nil {
 //line coroutine_exceptions.kt:113:22
-						switch rt.ToThrowable(_t11).(type) {
+						switch rt.ToThrowable(_t8).(type) {
 						case *Boom:
 //line coroutine_exceptions.kt:116:13
-							_t1 = -1
+							_t9 = -1
 						default:
 //line coroutine_exceptions.kt:113:22
-							panic(_t11)
+							panic(_t8)
 						}
 					}
 //line coroutine_exceptions.kt:113:22
 				}()
-				_t1 = bad.Await(ctx)
+				_t9 = bad.Await(ctx)
 //line coroutine_exceptions.kt:113:22
 			}()
 //line coroutine_exceptions.kt:113:9
-			caught := _t1
+			caught := _t9
 //line coroutine_exceptions.kt:118:24
-			_t2 := good.Await(ctx) + 22
+			_t10 := good.Await(ctx) + 22
 //line coroutine_exceptions.kt:118:43
-			var _t3 int
+			var _t11 int
 //line coroutine_exceptions.kt:118:47
 			if noisy.IsCancelled() {
 //line coroutine_exceptions.kt:118:66
-				_t3 = 1
+				_t11 = 1
 			} else {
 //line coroutine_exceptions.kt:118:73
-				_t3 = 0
+				_t11 = 0
 			}
 //line coroutine_exceptions.kt:118:75
-			return []int{caught, _t2, _t3}
+			return []int{caught, _t10, _t11}
 		})
 		fmt.Println(rt.ToString(survivors))
 //line coroutine_exceptions.kt:123:5
@@ -383,15 +383,15 @@ func main() {
 //line coroutine_exceptions.kt:123:5
 			defer func() {
 //line coroutine_exceptions.kt:123:5
-				if _t11 := recover(); _t11 != nil {
+				if _t8 := recover(); _t8 != nil {
 //line coroutine_exceptions.kt:123:5
-					switch e := rt.ToThrowable(_t11).(type) {
+					switch e := rt.ToThrowable(_t8).(type) {
 					case *Boom:
 //line coroutine_exceptions.kt:129:9
 						fmt.Println("caught " + rt.Str(e.Message()))
 					default:
 //line coroutine_exceptions.kt:123:5
-						panic(_t11)
+						panic(_t8)
 					}
 				}
 //line coroutine_exceptions.kt:123:5

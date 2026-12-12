@@ -44,72 +44,62 @@ func main() {
 	defer rt.Uncaught()
 	*Hs = append(*Hs, func(m any) string {
 //line reified_casts.kt:19:5
-		var _t1 string
+		if _t1, _t2 := m.(*PingA); _t2 {
 //line reified_casts.kt:19:5
-		if _t4, _t5 := m.(*PingA); _t5 {
-//line reified_casts.kt:19:5
-			p_1 := _t4
+			p_1 := _t1
 //line reified_casts.kt:19:22
-			_t1 = "a" + strconv.Itoa(p_1.N)
-		} else {
-//line reified_casts.kt:19:5
-			_t1 = ""
+			return "a" + strconv.Itoa(p_1.N)
 		}
 //line reified_casts.kt:19:5
-		return _t1
+		return ""
 	})
 //line reified_casts.kt:20:5
 	*Hs = append(*Hs, func(m any) string {
 //line reified_casts.kt:20:5
 		p_2 := rt.AsOrNil[*PingA](m)
-//line reified_casts.kt:20:29
-		_t1 := p_2
 //line reified_casts.kt:20:32
-		var _t2 *int
+		var _t3 *int
 //line reified_casts.kt:20:32
-		if _t1 == nil {
+		if p_2 != nil {
 //line reified_casts.kt:20:32
-			_t2 = nil
-		} else {
-//line reified_casts.kt:20:32
-			_t2 = rt.Ptr(_t1.N)
+			_t3 = rt.Ptr(p_2.N)
 		}
 //line reified_casts.kt:20:5
-		return "b" + rt.Str(_t2)
+		return "b" + rt.Str(_t3)
 	})
 //line reified_casts.kt:21:8
-	_t1 := *Hs
+	_t3 := *Hs
 //line reified_casts.kt:21:8
-	for _, it := range _t1 {
+	for _, it := range _t3 {
 //line reified_casts.kt:21:18
 		fmt.Println(it(NewPingA(1)))
 	}
 //line reified_casts.kt:22:5
 	fmt.Println((*Hs)[1](NewPingB()))
 	fmt.Println(Identity(NewPingA(7)).N)
-	_t2 := NewPingA(3)
+	_t4 := NewPingA(3)
 //line reified_casts.kt:24:5
-	fmt.Println(_t2.N)
+	fmt.Println(_t4.N)
 	func() {
 //line reified_casts.kt:25:5
 		defer func() {
 //line reified_casts.kt:25:5
-			if _t4 := recover(); _t4 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line reified_casts.kt:25:5
-				switch rt.ToThrowable(_t4).(type) {
+				switch rt.ToThrowable(_t1).(type) {
 				case rt.ClassCastException:
 //line reified_casts.kt:28:9
 					fmt.Println("cce")
 				default:
 //line reified_casts.kt:25:5
-					panic(_t4)
+					panic(_t1)
 				}
 			}
 //line reified_casts.kt:25:5
 		}()
-		_t3 := NewPingB()
+		_t5 := NewPingB()
 //line reified_casts.kt:26:9
-		_ = rt.As[*PingA](_t3, "PingA")
+		_ = rt.As[*PingA](_t5, "PingA")
 //line reified_casts.kt:25:5
 	}()
 }

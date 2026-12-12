@@ -12,29 +12,29 @@ import (
 
 //line type_test_of_comparable_star.kt:3:1
 func Kind(v any) string {
-//line type_test_of_comparable_star.kt:3:39
-	var _t1 string
 	if v == nil {
 //line type_test_of_comparable_star.kt:4:13
-		_t1 = "null"
-	} else if rt.Is[int](v) {
-//line type_test_of_comparable_star.kt:5:15
-		_t1 = "int " + strconv.Itoa(v.(int)+1)
-	} else if rt.Is[string](v) {
-//line type_test_of_comparable_star.kt:6:18
-		_t1 = "string " + strconv.Itoa(len(v.(string)))
-	} else if rt.Is[float64](v) {
-//line type_test_of_comparable_star.kt:7:18
-		_t1 = "double " + rt.FormatDouble(v.(float64))
-	} else {
-//line type_test_of_comparable_star.kt:8:13
-		_t1 = "other"
+		return "null"
 	}
-//line type_test_of_comparable_star.kt:9:2
-	return _t1
+//line type_test_of_comparable_star.kt:5:5
+	if rt.Is[int](v) {
+//line type_test_of_comparable_star.kt:5:15
+		return "int " + strconv.Itoa(v.(int)+1)
+	}
+//line type_test_of_comparable_star.kt:6:5
+	if rt.Is[string](v) {
+//line type_test_of_comparable_star.kt:6:18
+		return "string " + strconv.Itoa(len(v.(string)))
+	}
+//line type_test_of_comparable_star.kt:7:5
+	if rt.Is[float64](v) {
+//line type_test_of_comparable_star.kt:7:18
+		return "double " + rt.FormatDouble(v.(float64))
+	}
+//line type_test_of_comparable_star.kt:8:13
+	return "other"
 }
 
-//line type_test_of_comparable_star.kt:11:1
 type Version struct {
 	N int
 }
@@ -102,15 +102,15 @@ func main() {
 //line type_test_of_comparable_star.kt:39:5
 		defer func() {
 //line type_test_of_comparable_star.kt:39:5
-			if _t6 := recover(); _t6 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line type_test_of_comparable_star.kt:39:5
-				switch rt.ToThrowable(_t6).(type) {
+				switch rt.ToThrowable(_t2).(type) {
 				case rt.NullPointerException:
 //line type_test_of_comparable_star.kt:42:9
 					fmt.Println("NullPointerException")
 				default:
 //line type_test_of_comparable_star.kt:39:5
-					panic(_t6)
+					panic(_t2)
 				}
 			}
 //line type_test_of_comparable_star.kt:39:5
@@ -123,15 +123,15 @@ func main() {
 //line type_test_of_comparable_star.kt:45:5
 		defer func() {
 //line type_test_of_comparable_star.kt:45:5
-			if _t7 := recover(); _t7 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line type_test_of_comparable_star.kt:45:5
-				switch rt.ToThrowable(_t7).(type) {
+				switch rt.ToThrowable(_t3).(type) {
 				case rt.ClassCastException:
 //line type_test_of_comparable_star.kt:48:9
 					fmt.Println("ClassCastException")
 				default:
 //line type_test_of_comparable_star.kt:45:5
-					panic(_t7)
+					panic(_t3)
 				}
 			}
 //line type_test_of_comparable_star.kt:45:5
@@ -151,23 +151,23 @@ func main() {
 	fmt.Println(Kind(boxed["d"]))
 //line type_test_of_comparable_star.kt:62:5
 	v := mixed["n"]
-	if _t8, _t9 := v.(int); _t9 {
+	if _t4, _t5 := v.(int); _t5 {
 //line type_test_of_comparable_star.kt:63:19
-		fmt.Println(_t8 + 41)
+		fmt.Println(_t4 + 41)
 	}
 //line type_test_of_comparable_star.kt:64:9
-	if _t10, _t11 := v.(int); _t11 {
+	if _t6, _t7 := v.(int); _t7 {
 //line type_test_of_comparable_star.kt:64:21
-		if _t10 > 0 {
+		if _t6 > 0 {
 //line type_test_of_comparable_star.kt:64:28
 			fmt.Println("positive")
 		}
 	}
 //line type_test_of_comparable_star.kt:65:5
 	var s any = "hello"
-	if _t12, _t13 := s.(string); _t13 {
+	if _t8, _t9 := s.(string); _t9 {
 //line type_test_of_comparable_star.kt:66:22
-		fmt.Println(strings.ToUpper(_t12))
+		fmt.Println(strings.ToUpper(_t8))
 	}
 //line type_test_of_comparable_star.kt:67:5
 	fmt.Println(Kind(mixed["s"]))
@@ -177,26 +177,23 @@ func main() {
 	versions := map[string]any{"v": NewVersion(4), "s": "z"}
 	fmt.Println(rt.Is[*Version](versions["v"]))
 	fmt.Println(rt.As[*Version](versions["v"], "Version").N)
-	_t2 := rt.AsOrNil[*Version](versions["s"])
+	_t10 := rt.AsOrNil[*Version](versions["s"])
 //line type_test_of_comparable_star.kt:75:42
-	var _t3 *int
+	var _t11 *int
 //line type_test_of_comparable_star.kt:75:42
-	if _t2 == nil {
+	if _t10 != nil {
 //line type_test_of_comparable_star.kt:75:42
-		_t3 = nil
-	} else {
-//line type_test_of_comparable_star.kt:75:42
-		_t3 = rt.Ptr(_t2.N)
+		_t11 = rt.Ptr(_t10.N)
 	}
 //line type_test_of_comparable_star.kt:75:5
-	fmt.Println(rt.Str(_t3))
+	fmt.Println(rt.Str(_t11))
 //line type_test_of_comparable_star.kt:78:5
 	items := []any{1, "a", 2.0}
 	result := []any{}
 //line type_test_of_comparable_star.kt:79:19
 	for _, it := range items {
 //line type_test_of_comparable_star.kt:79:28
-		if _, _t15 := it.(int); _t15 {
+		if _, _t12 := it.(int); _t12 {
 //line type_test_of_comparable_star.kt:79:19
 			result = append(result, it)
 		}
@@ -207,19 +204,19 @@ func main() {
 //line type_test_of_comparable_star.kt:80:19
 	for _, it := range items {
 //line type_test_of_comparable_star.kt:80:25
-		_t4 := rt.AsPtrOrNil[string](it)
+		_t13 := rt.AsPtrOrNil[string](it)
 //line type_test_of_comparable_star.kt:80:25
-		var _t5 string
+		var _t14 string
 //line type_test_of_comparable_star.kt:80:25
-		if _t4 == nil {
+		if _t13 == nil {
 //line type_test_of_comparable_star.kt:80:44
-			_t5 = "-"
+			_t14 = "-"
 		} else {
 //line type_test_of_comparable_star.kt:80:25
-			_t5 = *_t4
+			_t14 = *_t13
 		}
 //line type_test_of_comparable_star.kt:80:19
-		result_1 = append(result_1, _t5)
+		result_1 = append(result_1, _t14)
 	}
 //line type_test_of_comparable_star.kt:80:5
 	fmt.Println(rt.ToString(result_1))

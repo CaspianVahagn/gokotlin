@@ -104,20 +104,17 @@ func main() {
 //line nil_slice_copies.kt:75:34
 		y := len(b)
 //line nil_slice_copies.kt:75:34
-		var _t1 int
-//line nil_slice_copies.kt:75:34
 		if x < y {
 //line nil_slice_copies.kt:75:34
-			_t1 = -1
-		} else if x > y {
-//line nil_slice_copies.kt:75:34
-			_t1 = 1
-		} else {
-//line nil_slice_copies.kt:75:34
-			_t1 = 0
+			return -1
 		}
 //line nil_slice_copies.kt:75:34
-		return _t1
+		if x > y {
+//line nil_slice_copies.kt:75:34
+			return 1
+		}
+//line nil_slice_copies.kt:75:34
+		return 0
 	})
 //line nil_slice_copies.kt:75:5
 	Report("List.sortedBy", result_1)
@@ -129,20 +126,17 @@ func main() {
 //line nil_slice_copies.kt:76:44
 		y := len(b)
 //line nil_slice_copies.kt:76:44
-		var _t1 int
-//line nil_slice_copies.kt:76:44
 		if x > y {
 //line nil_slice_copies.kt:76:44
-			_t1 = -1
-		} else if x < y {
-//line nil_slice_copies.kt:76:44
-			_t1 = 1
-		} else {
-//line nil_slice_copies.kt:76:44
-			_t1 = 0
+			return -1
 		}
 //line nil_slice_copies.kt:76:44
-		return _t1
+		if x < y {
+//line nil_slice_copies.kt:76:44
+			return 1
+		}
+//line nil_slice_copies.kt:76:44
+		return 0
 	})
 //line nil_slice_copies.kt:76:5
 	Report("List.sortedByDescending", result_2)
@@ -168,20 +162,17 @@ func main() {
 //line nil_slice_copies.kt:86:22
 		y := len(b)
 //line nil_slice_copies.kt:86:22
-		var _t1 int
-//line nil_slice_copies.kt:86:22
 		if x < y {
 //line nil_slice_copies.kt:86:22
-			_t1 = -1
-		} else if x > y {
-//line nil_slice_copies.kt:86:22
-			_t1 = 1
-		} else {
-//line nil_slice_copies.kt:86:22
-			_t1 = 0
+			return -1
 		}
 //line nil_slice_copies.kt:86:22
-		return _t1
+		if x > y {
+//line nil_slice_copies.kt:86:22
+			return 1
+		}
+//line nil_slice_copies.kt:86:22
+		return 0
 	})
 //line nil_slice_copies.kt:86:54
 	result_5 := append([]string{}, words...)
@@ -192,20 +183,17 @@ func main() {
 //line nil_slice_copies.kt:86:54
 		y := len(b)
 //line nil_slice_copies.kt:86:54
-		var _t1 int
-//line nil_slice_copies.kt:86:54
 		if x > y {
 //line nil_slice_copies.kt:86:54
-			_t1 = -1
-		} else if x < y {
-//line nil_slice_copies.kt:86:54
-			_t1 = 1
-		} else {
-//line nil_slice_copies.kt:86:54
-			_t1 = 0
+			return -1
 		}
 //line nil_slice_copies.kt:86:54
-		return _t1
+		if x < y {
+//line nil_slice_copies.kt:86:54
+			return 1
+		}
+//line nil_slice_copies.kt:86:54
+		return 0
 	})
 //line nil_slice_copies.kt:86:5
 	fmt.Println(rt.ToString(result_4) + " " + rt.ToString(result_5) + " " + rt.ToString(append([]string{}, append([]string{}, words...)...)) + " " + rt.ToString(words))

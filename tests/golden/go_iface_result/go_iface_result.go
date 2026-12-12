@@ -23,15 +23,15 @@ func main() {
 //line go_iface_result.kt:11:24
 		defer func() {
 //line go_iface_result.kt:11:24
-			if _t5 := recover(); _t5 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line go_iface_result.kt:11:24
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.GoError:
 //line go_iface_result.kt:11:24
 					_t1 = rt.ResultFailure[int](e)
 				default:
 //line go_iface_result.kt:11:24
-					panic(_t5)
+					panic(_t2)
 				}
 			}
 //line go_iface_result.kt:11:24
@@ -42,52 +42,46 @@ func main() {
 	}()
 //line go_iface_result.kt:11:5
 	first := _t1
-	var _t2 *int
+	var _t3 *int
 //line go_iface_result.kt:12:19
-	if first.IsFailure() {
+	if !first.IsFailure() {
 //line go_iface_result.kt:12:19
-		_t2 = nil
-	} else {
-//line go_iface_result.kt:12:19
-		_t2 = rt.Ptr(first.Value())
+		_t3 = rt.Ptr(first.Value())
 	}
 //line go_iface_result.kt:12:5
-	fmt.Println(rt.Str(_t2))
-	var _t3 *rt.Result[int]
+	fmt.Println(rt.Str(_t3))
+	var _t4 *rt.Result[int]
 //line go_iface_result.kt:13:25
 	func() {
 //line go_iface_result.kt:13:25
 		defer func() {
 //line go_iface_result.kt:13:25
-			if _t6 := recover(); _t6 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line go_iface_result.kt:13:25
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.GoError:
 //line go_iface_result.kt:13:25
-					_t3 = rt.ResultFailure[int](e)
+					_t4 = rt.ResultFailure[int](e)
 				default:
 //line go_iface_result.kt:13:25
-					panic(_t6)
+					panic(_t5)
 				}
 			}
 //line go_iface_result.kt:13:25
 		}()
 //line go_iface_result.kt:13:25
-		_t3 = rt.ResultSuccess[int](rt.Must(reader.Read(rt.Bytes(buf))))
+		_t4 = rt.ResultSuccess[int](rt.Must(reader.Read(rt.Bytes(buf))))
 //line go_iface_result.kt:13:25
 	}()
 //line go_iface_result.kt:13:5
-	second := _t3
+	second := _t4
 	fmt.Println(second.IsFailure())
-	var _t4 rt.Throwable
+	var _t6 rt.Throwable
 //line go_iface_result.kt:15:20
 	if second.IsFailure() {
 //line go_iface_result.kt:15:20
-		_t4 = second.Exception()
-	} else {
-//line go_iface_result.kt:15:20
-		_t4 = nil
+		_t6 = second.Exception()
 	}
 //line go_iface_result.kt:15:5
-	fmt.Println(rt.Equals(_t4, rt.WrapError(io.EOF)))
+	fmt.Println(rt.Equals(_t6, rt.WrapError(io.EOF)))
 }

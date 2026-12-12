@@ -12,37 +12,36 @@ import (
 
 //line test_assertions.kt:4:1
 func Message(block func()) string {
-	var _t3 bool
+	var _t1 bool
 //line test_assertions.kt:5:5
-	var _t4 string
+	var _t2 string
 //line test_assertions.kt:5:5
 	func() {
 //line test_assertions.kt:5:5
 		defer func() {
 //line test_assertions.kt:5:5
-			if _t5 := recover(); _t5 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line test_assertions.kt:5:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.AssertionError:
 //line test_assertions.kt:8:16
-					_t1 := e.Message()
+					_t4 := e.Message()
 //line test_assertions.kt:8:16
-					var _t2 string
-//line test_assertions.kt:8:16
-					if _t1 == nil {
+					if _t4 == nil {
 //line test_assertions.kt:8:29
 						_t2 = "-"
-					} else {
-//line test_assertions.kt:8:16
-						_t2 = *_t1
+//line test_assertions.kt:8:29
+						_t1 = true
+//line test_assertions.kt:8:29
+						return
 					}
-//line test_assertions.kt:8:9
-					_t4 = _t2
-//line test_assertions.kt:8:9
-					_t3 = true
+//line test_assertions.kt:8:16
+					_t2 = *_t4
+//line test_assertions.kt:8:16
+					_t1 = true
 				default:
 //line test_assertions.kt:5:5
-					panic(_t5)
+					panic(_t3)
 				}
 			}
 //line test_assertions.kt:5:5
@@ -50,10 +49,10 @@ func Message(block func()) string {
 		block()
 //line test_assertions.kt:5:5
 	}()
-//line test_assertions.kt:8:9
-	if _t3 {
-//line test_assertions.kt:8:9
-		return _t4
+//line test_assertions.kt:8:29
+	if _t1 {
+//line test_assertions.kt:8:29
+		return _t2
 	}
 	return "passed"
 }
@@ -191,10 +190,7 @@ func main() {
 	fmt.Println(len(*s))
 	var none *string
 //line test_assertions.kt:35:29
-	if rt.EqVal(s, "text") {
-//line test_assertions.kt:35:42
-		none = nil
-	} else {
+	if !rt.EqVal(s, "text") {
 //line test_assertions.kt:35:52
 		none = rt.Ptr("x")
 	}

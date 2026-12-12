@@ -382,21 +382,21 @@ func main() {
 	defer rt.Uncaught()
 	var squares Squares = NewSqBag([]*Sq{NewSq(1), NewSq(2)})
 //line user_iterable_interfaces.kt:108:15
-	_t8 := squares.Iterator()
+	_t1 := squares.Iterator()
 //line user_iterable_interfaces.kt:108:5
-	for _t8.HasNext() {
+	for _t1.HasNext() {
 //line user_iterable_interfaces.kt:108:10
-		s := _t8.Next()
+		s := _t1.Next()
 //line user_iterable_interfaces.kt:108:24
 		fmt.Println(s.String())
 	}
 //line user_iterable_interfaces.kt:109:5
 	var i rt.Iterable[*Sq] = squares
-	_t9 := i.Iterator()
+	_t2 := i.Iterator()
 //line user_iterable_interfaces.kt:110:5
-	for _t9.HasNext() {
+	for _t2.HasNext() {
 //line user_iterable_interfaces.kt:110:10
-		s := _t9.Next()
+		s := _t2.Next()
 //line user_iterable_interfaces.kt:110:18
 		fmt.Println(s.Area())
 	}
@@ -406,21 +406,16 @@ func main() {
 	fmt.Println(squares.Iterator().HasNext())
 //line user_iterable_interfaces.kt:115:5
 	fmt.Println(MaybeSquares(nil) == nil)
-	_t1 := MaybeSquares(squares)
+	_t3 := MaybeSquares(squares)
 //line user_iterable_interfaces.kt:116:36
-	var _t2 *int
+	var _t4 *int
 //line user_iterable_interfaces.kt:116:36
-	if _t1 == nil {
-//line user_iterable_interfaces.kt:116:36
-		_t2 = nil
-	} else {
-//line user_iterable_interfaces.kt:116:36
-		_t3 := _t1
+	if _t3 != nil {
 //line user_iterable_interfaces.kt:116:42
-		_t2 = rt.Ptr(Total(_t3))
+		_t4 = rt.Ptr(Total(_t3))
 	}
 //line user_iterable_interfaces.kt:116:5
-	fmt.Println(rt.Str(_t2))
+	fmt.Println(rt.Str(_t4))
 	fmt.Println(Total(Later(func() Squares {
 //line user_iterable_interfaces.kt:117:34
 		return squares
@@ -431,11 +426,11 @@ func main() {
 	var more MoreSquares = NewMore([]*Sq{NewSq(8)})
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](more)))
 	fmt.Println(more.Count())
-	_t10 := more.Iterator()
+	_t5 := more.Iterator()
 //line user_iterable_interfaces.kt:123:5
-	for _t10.HasNext() {
+	for _t5.HasNext() {
 //line user_iterable_interfaces.kt:123:10
-		x := _t10.Next()
+		x := _t5.Next()
 //line user_iterable_interfaces.kt:123:21
 		fmt.Println(x.String())
 	}
@@ -444,22 +439,22 @@ func main() {
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](declared)))
 	var counted Counted = NewThree()
 	fmt.Println(Sum(counted))
-	_t11 := counted.Iterator()
+	_t6 := counted.Iterator()
 //line user_iterable_interfaces.kt:128:5
-	for _t11.HasNext() {
+	for _t6.HasNext() {
 //line user_iterable_interfaces.kt:128:10
-		x := _t11.Next()
+		x := _t6.Next()
 //line user_iterable_interfaces.kt:128:24
 		fmt.Println(x)
 	}
 //line user_iterable_interfaces.kt:129:5
 	var g Generic[*Sq] = NewGenBag([]*Sq{NewSq(7)})
 	fmt.Println(Total(rt.WidenIterable[Shape, *Sq](g)))
-	_t12 := g.Iterator()
+	_t7 := g.Iterator()
 //line user_iterable_interfaces.kt:131:5
-	for _t12.HasNext() {
+	for _t7.HasNext() {
 //line user_iterable_interfaces.kt:131:10
-		x := _t12.Next()
+		x := _t7.Next()
 //line user_iterable_interfaces.kt:131:18
 		fmt.Println(x.String())
 	}
@@ -481,11 +476,11 @@ func main() {
 	var sh Shapes = NewTwo()
 	fmt.Println(rt.ToString(sh.First()))
 	fmt.Println(Total(sh))
-	_t13 := sh.Iterator()
+	_t8 := sh.Iterator()
 //line user_iterable_interfaces.kt:145:5
-	for _t13.HasNext() {
+	for _t8.HasNext() {
 //line user_iterable_interfaces.kt:145:10
-		x := _t13.Next()
+		x := _t8.Next()
 //line user_iterable_interfaces.kt:145:19
 		fmt.Println(rt.ToString(x))
 	}
@@ -494,27 +489,21 @@ func main() {
 	back := FromSquares(squares)
 	fmt.Println(rt.Is[Squares](rt.Unview(back)))
 	fmt.Println(rt.Is[MoreSquares](rt.Unview(back)))
-	_t4 := rt.AsOrNil[Squares](rt.Unview(back))
+	_t9 := rt.AsOrNil[Squares](rt.Unview(back))
 //line user_iterable_interfaces.kt:152:33
-	var _t5 rt.Iterator[*Sq]
+	var _t10 rt.Iterator[*Sq]
 //line user_iterable_interfaces.kt:152:33
-	if _t4 == nil {
+	if _t9 != nil {
 //line user_iterable_interfaces.kt:152:33
-		_t5 = nil
-	} else {
-//line user_iterable_interfaces.kt:152:33
-		_t5 = _t4.Iterator()
+		_t10 = _t9.Iterator()
 	}
 //line user_iterable_interfaces.kt:152:45
-	var _t7 *Sq
+	var _t11 *Sq
 //line user_iterable_interfaces.kt:152:45
-	if _t5 == nil {
+	if _t10 != nil {
 //line user_iterable_interfaces.kt:152:45
-		_t7 = nil
-	} else {
-//line user_iterable_interfaces.kt:152:45
-		_t7 = _t5.Next()
+		_t11 = _t10.Next()
 	}
 //line user_iterable_interfaces.kt:152:5
-	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t7)))
+	fmt.Println(rt.ToString(rt.IfaceOrNil[any](_t11)))
 }

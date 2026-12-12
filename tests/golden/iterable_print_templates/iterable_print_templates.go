@@ -121,18 +121,13 @@ func Widened(xs rt.Iterable[*Sq]) rt.Iterable[Shape] {
 
 //line iterable_print_templates.kt:28:1
 func MaybeBag(present bool) *Bag {
-//line iterable_print_templates.kt:28:40
-	var _t1 *Bag
 //line iterable_print_templates.kt:28:44
 	if present {
 //line iterable_print_templates.kt:28:53
-		_t1 = NewBag(&[]*Sq{NewSq(3)})
-	} else {
-//line iterable_print_templates.kt:28:84
-		_t1 = nil
+		return NewBag(&[]*Sq{NewSq(3)})
 	}
-//line iterable_print_templates.kt:28:88
-	return _t1
+//line iterable_print_templates.kt:28:84
+	return nil
 }
 
 //line iterable_print_templates.kt:29:1

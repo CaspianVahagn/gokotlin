@@ -62,34 +62,24 @@ func FromVar() *rt.Pair[*int, *string] {
 
 //line pair_widen_nullable_component.kt:23:1
 func Maybe(none bool) *rt.Pair[int, string] {
-//line pair_widen_nullable_component.kt:23:48
-	var _t1 *rt.Pair[int, string]
 //line pair_widen_nullable_component.kt:23:52
 	if none {
 //line pair_widen_nullable_component.kt:23:58
-		_t1 = nil
-	} else {
-//line pair_widen_nullable_component.kt:23:68
-		_t1 = &rt.Pair[int, string]{First: 7, Second: "seven"}
+		return nil
 	}
-//line pair_widen_nullable_component.kt:23:84
-	return _t1
+//line pair_widen_nullable_component.kt:23:68
+	return &rt.Pair[int, string]{First: 7, Second: "seven"}
 }
 
 //line pair_widen_nullable_component.kt:25:1
 func Show(p *rt.Pair[*int, *string]) string {
-//line pair_widen_nullable_component.kt:25:45
-	var _t1 string
 //line pair_widen_nullable_component.kt:25:49
 	if p == nil {
 //line pair_widen_nullable_component.kt:25:60
-		_t1 = "none"
-	} else {
-//line pair_widen_nullable_component.kt:25:72
-		_t1 = rt.Str(p.First) + " " + rt.Str(p.Second) + " " + strconv.FormatBool(p.First == nil)
+		return "none"
 	}
-//line pair_widen_nullable_component.kt:25:115
-	return _t1
+//line pair_widen_nullable_component.kt:25:72
+	return rt.Str(p.First) + " " + rt.Str(p.Second) + " " + strconv.FormatBool(p.First == nil)
 }
 
 //line pair_widen_nullable_component.kt:27:1
@@ -107,25 +97,20 @@ func main() {
 	q := _t2.First
 //line pair_widen_nullable_component.kt:30:13
 	none := _t2.Second
-	_t3 := q
+	var _t3 *int
 //line pair_widen_nullable_component.kt:31:19
-	var _t4 *int
+	if q != nil {
 //line pair_widen_nullable_component.kt:31:19
-	if _t3 == nil {
-//line pair_widen_nullable_component.kt:31:19
-		_t4 = nil
-	} else {
-//line pair_widen_nullable_component.kt:31:19
-		_t4 = rt.Ptr(_t3.N)
+		_t3 = rt.Ptr(q.N)
 	}
 //line pair_widen_nullable_component.kt:31:5
-	fmt.Println(rt.Str(_t4) + " " + rt.Str(none))
+	fmt.Println(rt.Str(_t3) + " " + rt.Str(none))
 	fmt.Println(rt.ToString(Counts()))
-	_t5 := Zeros()
+	_t4 := Zeros()
 //line pair_widen_nullable_component.kt:33:10
-	z := _t5.First
+	z := _t4.First
 //line pair_widen_nullable_component.kt:33:13
-	e := _t5.Second
+	e := _t4.Second
 	fmt.Println(strconv.FormatBool(z == nil) + " " + strconv.Itoa(rt.Deref(z)+1) + " [" + rt.Str(e) + "] " + strconv.FormatBool(e == nil))
 	shared := NewPlan(3)
 	t := Tri(shared)

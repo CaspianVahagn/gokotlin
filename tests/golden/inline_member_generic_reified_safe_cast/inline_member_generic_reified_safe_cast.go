@@ -31,18 +31,13 @@ func B_onCheck[S, T any](b *B[S], f func(S, T) string) {
 	_t2 := func(s S, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:7:27
 		t := rt.AsOpt[T](m)
-//line inline_member_generic_reified_safe_cast.kt:7:44
-		var _t1 *string
 //line inline_member_generic_reified_safe_cast.kt:7:48
 		if !rt.IsNil(t) {
 //line inline_member_generic_reified_safe_cast.kt:7:59
-			_t1 = rt.Ptr(f(s, t.Value()))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:7:72
-			_t1 = nil
+			return rt.Ptr(f(s, t.Value()))
 		}
-//line inline_member_generic_reified_safe_cast.kt:7:76
-		return _t1
+//line inline_member_generic_reified_safe_cast.kt:7:72
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:7:13
 	*_t1 = append(*_t1, _t2)
@@ -56,19 +51,14 @@ func B_onLet[S, T any](b *B[S], f func(S, T) string) {
 //line inline_member_generic_reified_safe_cast.kt:11:28
 		_t1 := rt.AsOpt[T](m)
 //line inline_member_generic_reified_safe_cast.kt:11:38
-		var _t2 *string
-//line inline_member_generic_reified_safe_cast.kt:11:38
 		if rt.IsNil(_t1) {
 //line inline_member_generic_reified_safe_cast.kt:11:38
-			_t2 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:11:38
-			_t3 := _t1.Value()
-//line inline_member_generic_reified_safe_cast.kt:11:44
-			_t2 = rt.Ptr(f(s, _t3))
+			return nil
 		}
-//line inline_member_generic_reified_safe_cast.kt:11:54
-		return _t2
+//line inline_member_generic_reified_safe_cast.kt:11:38
+		_t2 := _t1.Value()
+//line inline_member_generic_reified_safe_cast.kt:11:44
+		return rt.Ptr(f(s, _t2))
 	}
 //line inline_member_generic_reified_safe_cast.kt:11:13
 	*_t1 = append(*_t1, _t2)
@@ -80,17 +70,13 @@ func B_onElvis[S, T any](b *B[S], f func(S, T) string) {
 //line inline_member_generic_reified_safe_cast.kt:15:17
 	_t2 := func(s S, m any) *string {
 		_t1 := rt.AsOpt[T](m)
-//line inline_member_generic_reified_safe_cast.kt:16:13
-		var t T
 //line inline_member_generic_reified_safe_cast.kt:16:21
 		if rt.IsNil(_t1) {
 //line inline_member_generic_reified_safe_cast.kt:16:32
 			return nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:16:21
-			t = _t1.Value()
 		}
-//line inline_member_generic_reified_safe_cast.kt:17:20
+//line inline_member_generic_reified_safe_cast.kt:16:13
+		t := _t1.Value()
 		return rt.Ptr(f(s, t))
 	}
 //line inline_member_generic_reified_safe_cast.kt:15:13
@@ -104,18 +90,13 @@ func B_onEqNull[S, T any](b *B[S], f func(S, T) string) {
 	_t2 := func(s S, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:22:27
 		t := rt.AsOpt[T](m)
-//line inline_member_generic_reified_safe_cast.kt:22:44
-		var _t1 *string
 //line inline_member_generic_reified_safe_cast.kt:22:48
 		if rt.IsNil(t) {
 //line inline_member_generic_reified_safe_cast.kt:22:59
-			_t1 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:22:69
-			_t1 = rt.Ptr(f(s, t.Value()))
+			return nil
 		}
-//line inline_member_generic_reified_safe_cast.kt:22:76
-		return _t1
+//line inline_member_generic_reified_safe_cast.kt:22:69
+		return rt.Ptr(f(s, t.Value()))
 	}
 //line inline_member_generic_reified_safe_cast.kt:22:13
 	*_t1 = append(*_t1, _t2)
@@ -126,18 +107,13 @@ func B_onIs[S, T any](b *B[S], f func(S, T) string) {
 	_t1 := b.Fns
 //line inline_member_generic_reified_safe_cast.kt:26:17
 	_t2 := func(s S, m any) *string {
-//line inline_member_generic_reified_safe_cast.kt:26:27
-		var _t1 *string
 //line inline_member_generic_reified_safe_cast.kt:26:31
 		if _t3, _t4 := m.(T); _t4 {
 //line inline_member_generic_reified_safe_cast.kt:26:39
-			_t1 = rt.Ptr(f(s, _t3))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:26:52
-			_t1 = nil
+			return rt.Ptr(f(s, _t3))
 		}
-//line inline_member_generic_reified_safe_cast.kt:26:56
-		return _t1
+//line inline_member_generic_reified_safe_cast.kt:26:52
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:26:13
 	*_t1 = append(*_t1, _t2)
@@ -161,10 +137,7 @@ func B_onNested[S, T any](b *B[S], f func(S, T) string) {
 //line inline_member_generic_reified_safe_cast.kt:30:59
 			var _t3 *string
 //line inline_member_generic_reified_safe_cast.kt:30:59
-			if rt.IsNil(_t2) {
-//line inline_member_generic_reified_safe_cast.kt:30:59
-				_t3 = nil
-			} else {
+			if !rt.IsNil(_t2) {
 //line inline_member_generic_reified_safe_cast.kt:30:59
 				_t4 := _t2.Value()
 //line inline_member_generic_reified_safe_cast.kt:30:70
@@ -191,43 +164,28 @@ func B_onPair[S, T, U any](b *B[S], f func(S, T, U) string) {
 //line inline_member_generic_reified_safe_cast.kt:34:17
 	_t2 := func(s S, m any) *string {
 		p := rt.AsOrNil[*Two](m)
-		_t1 := p
+		var _t1 any
 //line inline_member_generic_reified_safe_cast.kt:36:24
-		var _t2 any
+		if p != nil {
 //line inline_member_generic_reified_safe_cast.kt:36:24
-		if _t1 == nil {
-//line inline_member_generic_reified_safe_cast.kt:36:24
-			_t2 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:36:24
-			_t2 = _t1.A
+			_t1 = p.A
 		}
 //line inline_member_generic_reified_safe_cast.kt:36:13
-		a := rt.AsOpt[T](_t2)
-		_t3 := p
+		a := rt.AsOpt[T](_t1)
+		var _t2 any
 //line inline_member_generic_reified_safe_cast.kt:37:24
-		var _t4 any
+		if p != nil {
 //line inline_member_generic_reified_safe_cast.kt:37:24
-		if _t3 == nil {
-//line inline_member_generic_reified_safe_cast.kt:37:24
-			_t4 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:37:24
-			_t4 = _t3.B
+			_t2 = p.B
 		}
 //line inline_member_generic_reified_safe_cast.kt:37:13
-		b_ := rt.AsOpt[U](_t4)
-		var _t5 *string
-//line inline_member_generic_reified_safe_cast.kt:38:17
+		b_ := rt.AsOpt[U](_t2)
 		if !rt.IsNil(a) && !rt.IsNil(b_) {
 //line inline_member_generic_reified_safe_cast.kt:38:41
-			_t5 = rt.Ptr(f(s, a.Value(), b_.Value()))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:38:57
-			_t5 = nil
+			return rt.Ptr(f(s, a.Value(), b_.Value()))
 		}
-//line inline_member_generic_reified_safe_cast.kt:38:61
-		return _t5
+//line inline_member_generic_reified_safe_cast.kt:38:57
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:34:13
 	*_t1 = append(*_t1, _t2)
@@ -270,27 +228,19 @@ func B_describe[S, T any](b *B[S], m any, f func(S, T) string) string {
 //line inline_member_generic_reified_safe_cast.kt:53:87
 	var _t2 *string
 //line inline_member_generic_reified_safe_cast.kt:53:87
-	if rt.IsNil(_t1) {
-//line inline_member_generic_reified_safe_cast.kt:53:87
-		_t2 = nil
-	} else {
+	if !rt.IsNil(_t1) {
 //line inline_member_generic_reified_safe_cast.kt:53:87
 		_t3 := _t1.Value()
 //line inline_member_generic_reified_safe_cast.kt:53:93
 		_t2 = rt.Ptr(f(b.Tag, _t3))
 	}
 //line inline_member_generic_reified_safe_cast.kt:53:76
-	var _t5 string
-//line inline_member_generic_reified_safe_cast.kt:53:76
 	if _t2 == nil {
 //line inline_member_generic_reified_safe_cast.kt:53:109
-		_t5 = rt.ToString(b.Tag) + ": not a match"
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:53:76
-		_t5 = *_t2
+		return rt.ToString(b.Tag) + ": not a match"
 	}
-//line inline_member_generic_reified_safe_cast.kt:53:128
-	return _t5
+//line inline_member_generic_reified_safe_cast.kt:53:76
+	return *_t2
 }
 
 //line inline_member_generic_reified_safe_cast.kt:56:5
@@ -314,19 +264,14 @@ func Router_route[K, V, T any](r *Router[K, V], m any, f func(K, T) V) rt.Opt[V]
 //line inline_member_generic_reified_safe_cast.kt:60:65
 	_t1 := rt.AsOpt[T](m)
 //line inline_member_generic_reified_safe_cast.kt:60:75
-	var _t2 rt.Opt[V]
-//line inline_member_generic_reified_safe_cast.kt:60:75
 	if rt.IsNil(_t1) {
 //line inline_member_generic_reified_safe_cast.kt:60:75
-		_t2 = rt.None[V]()
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:60:75
-		_t3 := _t1.Value()
-//line inline_member_generic_reified_safe_cast.kt:60:81
-		_t2 = rt.Some(f(r.Key, _t3))
+		return rt.None[V]()
 	}
-//line inline_member_generic_reified_safe_cast.kt:60:93
-	return _t2
+//line inline_member_generic_reified_safe_cast.kt:60:75
+	_t2 := _t1.Value()
+//line inline_member_generic_reified_safe_cast.kt:60:81
+	return rt.Some(f(r.Key, _t2))
 }
 
 type PingA struct {
@@ -377,19 +322,14 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:77:7
 		t := rt.AsOrNil[*PingA](m)
 //line inline_member_generic_reified_safe_cast.kt:77:7
-		var _t1 *string
-//line inline_member_generic_reified_safe_cast.kt:77:7
 		if t != nil {
 //line inline_member_generic_reified_safe_cast.kt:77:7
 			p_2 := t
 //line inline_member_generic_reified_safe_cast.kt:77:32
-			_t1 = rt.Ptr("check " + s + " " + strconv.Itoa(p_2.N))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:77:7
-			_t1 = nil
+			return rt.Ptr("check " + s + " " + strconv.Itoa(p_2.N))
 		}
 //line inline_member_generic_reified_safe_cast.kt:77:7
-		return _t1
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:77:7
 	*_t1 = append(*_t1, _t2)
@@ -399,19 +339,14 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:78:7
 		_t1 := rt.AsOrNil[*PingA](m)
 //line inline_member_generic_reified_safe_cast.kt:78:7
-		var _t2 *string
-//line inline_member_generic_reified_safe_cast.kt:78:7
 		if _t1 == nil {
 //line inline_member_generic_reified_safe_cast.kt:78:7
-			_t2 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:78:7
-			_t3 := _t1
-//line inline_member_generic_reified_safe_cast.kt:78:30
-			_t2 = rt.Ptr("let " + s + " " + strconv.Itoa(_t3.N))
+			return nil
 		}
 //line inline_member_generic_reified_safe_cast.kt:78:7
-		return _t2
+		_t2 := _t1
+//line inline_member_generic_reified_safe_cast.kt:78:30
+		return rt.Ptr("let " + s + " " + strconv.Itoa(_t2.N))
 	}
 //line inline_member_generic_reified_safe_cast.kt:78:7
 	*_t3 = append(*_t3, _t4)
@@ -421,15 +356,12 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:79:7
 		_t1 := rt.AsOrNil[*PingA](m)
 //line inline_member_generic_reified_safe_cast.kt:79:7
-		var t *PingA
-//line inline_member_generic_reified_safe_cast.kt:79:7
 		if _t1 == nil {
 //line inline_member_generic_reified_safe_cast.kt:79:7
 			return nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:79:7
-			t = _t1
 		}
+//line inline_member_generic_reified_safe_cast.kt:79:7
+		t := _t1
 //line inline_member_generic_reified_safe_cast.kt:79:7
 		return rt.Ptr("elvis " + s + " " + strconv.Itoa(t.N))
 	}
@@ -441,19 +373,14 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:80:7
 		t := rt.AsOrNil[*PingA](m)
 //line inline_member_generic_reified_safe_cast.kt:80:7
-		var _t1 *string
-//line inline_member_generic_reified_safe_cast.kt:80:7
 		if t == nil {
 //line inline_member_generic_reified_safe_cast.kt:80:7
-			_t1 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:80:7
-			p_3 := t
-//line inline_member_generic_reified_safe_cast.kt:80:33
-			_t1 = rt.Ptr("eq " + s + " " + strconv.Itoa(p_3.N))
+			return nil
 		}
 //line inline_member_generic_reified_safe_cast.kt:80:7
-		return _t1
+		p_3 := t
+//line inline_member_generic_reified_safe_cast.kt:80:33
+		return rt.Ptr("eq " + s + " " + strconv.Itoa(p_3.N))
 	}
 //line inline_member_generic_reified_safe_cast.kt:80:7
 	*_t7 = append(*_t7, _t8)
@@ -461,25 +388,20 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:81:7
 	_t10 := func(s string, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:81:7
-		var _t1 *string
+		if _t11, _t12 := m.(*PingA); _t12 {
 //line inline_member_generic_reified_safe_cast.kt:81:7
-		if _t53, _t54 := m.(*PingA); _t54 {
-//line inline_member_generic_reified_safe_cast.kt:81:7
-			p_4 := _t53
+			p_4 := _t11
 //line inline_member_generic_reified_safe_cast.kt:81:29
-			_t1 = rt.Ptr("is " + s + " " + strconv.Itoa(p_4.N))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:81:7
-			_t1 = nil
+			return rt.Ptr("is " + s + " " + strconv.Itoa(p_4.N))
 		}
 //line inline_member_generic_reified_safe_cast.kt:81:7
-		return _t1
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:81:7
 	*_t9 = append(*_t9, _t10)
-	_t11 := b.Fns
+	_t13 := b.Fns
 //line inline_member_generic_reified_safe_cast.kt:82:7
-	_t12 := func(s string, m any) *string {
+	_t14 := func(s string, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:82:7
 		_t1 := []any{m}
 //line inline_member_generic_reified_safe_cast.kt:82:7
@@ -491,10 +413,7 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:82:7
 			var _t3 *string
 //line inline_member_generic_reified_safe_cast.kt:82:7
-			if _t2 == nil {
-//line inline_member_generic_reified_safe_cast.kt:82:7
-				_t3 = nil
-			} else {
+			if _t2 != nil {
 //line inline_member_generic_reified_safe_cast.kt:82:7
 				_t4 := _t2
 //line inline_member_generic_reified_safe_cast.kt:82:33
@@ -512,42 +431,30 @@ func main() {
 		return result[0]
 	}
 //line inline_member_generic_reified_safe_cast.kt:82:7
-	*_t11 = append(*_t11, _t12)
-	_t13 := b.Fns
+	*_t13 = append(*_t13, _t14)
+	_t15 := b.Fns
 //line inline_member_generic_reified_safe_cast.kt:83:7
-	_t14 := func(s string, m any) *string {
+	_t16 := func(s string, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:83:7
 		p_1 := rt.AsOrNil[*Two](m)
 //line inline_member_generic_reified_safe_cast.kt:83:7
-		_t1 := p_1
+		var _t1 any
+//line inline_member_generic_reified_safe_cast.kt:83:7
+		if p_1 != nil {
+//line inline_member_generic_reified_safe_cast.kt:83:7
+			_t1 = p_1.A
+		}
+//line inline_member_generic_reified_safe_cast.kt:83:7
+		a := rt.AsOrNil[*PingA](_t1)
 //line inline_member_generic_reified_safe_cast.kt:83:7
 		var _t2 any
 //line inline_member_generic_reified_safe_cast.kt:83:7
-		if _t1 == nil {
+		if p_1 != nil {
 //line inline_member_generic_reified_safe_cast.kt:83:7
-			_t2 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:83:7
-			_t2 = _t1.A
+			_t2 = p_1.B
 		}
 //line inline_member_generic_reified_safe_cast.kt:83:7
-		a := rt.AsOrNil[*PingA](_t2)
-//line inline_member_generic_reified_safe_cast.kt:83:7
-		_t3 := p_1
-//line inline_member_generic_reified_safe_cast.kt:83:7
-		var _t4 any
-//line inline_member_generic_reified_safe_cast.kt:83:7
-		if _t3 == nil {
-//line inline_member_generic_reified_safe_cast.kt:83:7
-			_t4 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:83:7
-			_t4 = _t3.B
-		}
-//line inline_member_generic_reified_safe_cast.kt:83:7
-		b_1 := rt.AsPtrOrNil[int](_t4)
-//line inline_member_generic_reified_safe_cast.kt:83:7
-		var _t5 *string
+		b_1 := rt.AsPtrOrNil[int](_t2)
 //line inline_member_generic_reified_safe_cast.kt:83:7
 		if a != nil && b_1 != nil {
 //line inline_member_generic_reified_safe_cast.kt:83:7
@@ -555,72 +462,59 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:83:7
 			i_1 := *b_1
 //line inline_member_generic_reified_safe_cast.kt:83:39
-			_t5 = rt.Ptr("pair " + s + " " + strconv.Itoa(p_5.N) + " " + strconv.Itoa(i_1))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:83:7
-			_t5 = nil
+			return rt.Ptr("pair " + s + " " + strconv.Itoa(p_5.N) + " " + strconv.Itoa(i_1))
 		}
 //line inline_member_generic_reified_safe_cast.kt:83:7
-		return _t5
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:83:7
-	*_t13 = append(*_t13, _t14)
-	_t15 := b.Fns
-//line inline_member_generic_reified_safe_cast.kt:84:7
-	_t16 := func(s string, m any) *string {
-//line inline_member_generic_reified_safe_cast.kt:84:7
-		p_6 := rt.AsOrNil[*PingA](m)
-//line inline_member_generic_reified_safe_cast.kt:84:50
-		_t1 := p_6
-//line inline_member_generic_reified_safe_cast.kt:84:53
-		var _t2 *int
-//line inline_member_generic_reified_safe_cast.kt:84:53
-		if _t1 == nil {
-//line inline_member_generic_reified_safe_cast.kt:84:53
-			_t2 = nil
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:84:53
-			_t2 = rt.Ptr(_t1.N)
-		}
-//line inline_member_generic_reified_safe_cast.kt:84:7
-		return rt.Ptr("nullable " + s + " " + rt.Str(_t2))
-	}
-//line inline_member_generic_reified_safe_cast.kt:84:7
 	*_t15 = append(*_t15, _t16)
 	_t17 := b.Fns
-//line inline_member_generic_reified_safe_cast.kt:85:7
+//line inline_member_generic_reified_safe_cast.kt:84:7
 	_t18 := func(s string, m any) *string {
+//line inline_member_generic_reified_safe_cast.kt:84:7
+		p_6 := rt.AsOrNil[*PingA](m)
+//line inline_member_generic_reified_safe_cast.kt:84:53
+		var _t1 *int
+//line inline_member_generic_reified_safe_cast.kt:84:53
+		if p_6 != nil {
+//line inline_member_generic_reified_safe_cast.kt:84:53
+			_t1 = rt.Ptr(p_6.N)
+		}
+//line inline_member_generic_reified_safe_cast.kt:84:7
+		return rt.Ptr("nullable " + s + " " + rt.Str(_t1))
+	}
+//line inline_member_generic_reified_safe_cast.kt:84:7
+	*_t17 = append(*_t17, _t18)
+	_t19 := b.Fns
+//line inline_member_generic_reified_safe_cast.kt:85:7
+	_t20 := func(s string, m any) *string {
 //line inline_member_generic_reified_safe_cast.kt:85:7
 		t := rt.AsPtrOrNil[int](m)
-//line inline_member_generic_reified_safe_cast.kt:85:7
-		var _t1 *string
 //line inline_member_generic_reified_safe_cast.kt:85:7
 		if t != nil {
 //line inline_member_generic_reified_safe_cast.kt:85:7
 			i_2 := *t
 //line inline_member_generic_reified_safe_cast.kt:85:30
-			_t1 = rt.Ptr("int " + s + " " + strconv.Itoa(i_2))
-		} else {
-//line inline_member_generic_reified_safe_cast.kt:85:7
-			_t1 = nil
+			return rt.Ptr("int " + s + " " + strconv.Itoa(i_2))
 		}
 //line inline_member_generic_reified_safe_cast.kt:85:7
-		return _t1
+		return nil
 	}
 //line inline_member_generic_reified_safe_cast.kt:85:7
-	*_t17 = append(*_t17, _t18)
+	*_t19 = append(*_t19, _t20)
 	for _, m := range []any{NewPingA(1), "no", 0, NewTwo(NewPingA(2), 3)} {
-		_t19 := *b.Fns
+		_t21 := *b.Fns
 //line inline_member_generic_reified_safe_cast.kt:87:23
 		result_1 := []string{}
 //line inline_member_generic_reified_safe_cast.kt:87:23
-		for _, it := range _t19 {
+		for _, it := range _t21 {
 //line inline_member_generic_reified_safe_cast.kt:87:23
 			value := it("s", m)
 //line inline_member_generic_reified_safe_cast.kt:87:23
 			if value != nil {
 //line inline_member_generic_reified_safe_cast.kt:87:23
-				result_1 = append(result_1, rt.Deref(value))
+				result_1 = append(result_1, *value)
 			}
 		}
 //line inline_member_generic_reified_safe_cast.kt:87:9
@@ -632,74 +526,62 @@ func main() {
 	var x any = "x"
 	var zero any = 0
 	var none any = nil
-	_t20 := rt.AsOrNil[*PingA](a4)
+	_t22 := rt.AsOrNil[*PingA](a4)
 //line inline_member_generic_reified_safe_cast.kt:96:32
-	var _t21 *int
-//line inline_member_generic_reified_safe_cast.kt:96:32
-	if _t20 == nil {
-//line inline_member_generic_reified_safe_cast.kt:96:32
-		_t21 = nil
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:96:32
-		_t21 = rt.Ptr(_t20.N)
-	}
-//line inline_member_generic_reified_safe_cast.kt:96:5
-	fmt.Println(rt.Str(_t21))
-	_t22 := rt.AsOrNil[*PingA](pb)
-//line inline_member_generic_reified_safe_cast.kt:97:32
 	var _t23 *int
-//line inline_member_generic_reified_safe_cast.kt:97:32
-	if _t22 == nil {
-//line inline_member_generic_reified_safe_cast.kt:97:32
-		_t23 = nil
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:97:32
+//line inline_member_generic_reified_safe_cast.kt:96:32
+	if _t22 != nil {
+//line inline_member_generic_reified_safe_cast.kt:96:32
 		_t23 = rt.Ptr(_t22.N)
 	}
-//line inline_member_generic_reified_safe_cast.kt:97:5
+//line inline_member_generic_reified_safe_cast.kt:96:5
 	fmt.Println(rt.Str(_t23))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](x)))
-	fmt.Println(rt.Str(rt.AsPtrOrNil[int](zero)))
-	_t24 := rt.AsOrNilCast[*PingA](none, "PingA")
-//line inline_member_generic_reified_safe_cast.kt:100:42
+	_t24 := rt.AsOrNil[*PingA](pb)
+//line inline_member_generic_reified_safe_cast.kt:97:32
 	var _t25 *int
-//line inline_member_generic_reified_safe_cast.kt:100:42
-	if _t24 == nil {
-//line inline_member_generic_reified_safe_cast.kt:100:42
-		_t25 = nil
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:100:42
+//line inline_member_generic_reified_safe_cast.kt:97:32
+	if _t24 != nil {
+//line inline_member_generic_reified_safe_cast.kt:97:32
 		_t25 = rt.Ptr(_t24.N)
 	}
-//line inline_member_generic_reified_safe_cast.kt:100:5
+//line inline_member_generic_reified_safe_cast.kt:97:5
 	fmt.Println(rt.Str(_t25))
-	_t26 := rt.AsOrNilCast[*PingA](a4, "PingA")
-//line inline_member_generic_reified_safe_cast.kt:101:40
+	fmt.Println(rt.Str(rt.AsPtrOrNil[int](x)))
+	fmt.Println(rt.Str(rt.AsPtrOrNil[int](zero)))
+	_t26 := rt.AsOrNilCast[*PingA](none, "PingA")
+//line inline_member_generic_reified_safe_cast.kt:100:42
 	var _t27 *int
-//line inline_member_generic_reified_safe_cast.kt:101:40
-	if _t26 == nil {
-//line inline_member_generic_reified_safe_cast.kt:101:40
-		_t27 = nil
-	} else {
-//line inline_member_generic_reified_safe_cast.kt:101:40
+//line inline_member_generic_reified_safe_cast.kt:100:42
+	if _t26 != nil {
+//line inline_member_generic_reified_safe_cast.kt:100:42
 		_t27 = rt.Ptr(_t26.N)
 	}
-//line inline_member_generic_reified_safe_cast.kt:101:5
+//line inline_member_generic_reified_safe_cast.kt:100:5
 	fmt.Println(rt.Str(_t27))
+	_t28 := rt.AsOrNilCast[*PingA](a4, "PingA")
+//line inline_member_generic_reified_safe_cast.kt:101:40
+	var _t29 *int
+//line inline_member_generic_reified_safe_cast.kt:101:40
+	if _t28 != nil {
+//line inline_member_generic_reified_safe_cast.kt:101:40
+		_t29 = rt.Ptr(_t28.N)
+	}
+//line inline_member_generic_reified_safe_cast.kt:101:5
+	fmt.Println(rt.Str(_t29))
 	fmt.Println(rt.As[*PingA](a4, "PingA").N)
 	func() {
 //line inline_member_generic_reified_safe_cast.kt:103:5
 		defer func() {
 //line inline_member_generic_reified_safe_cast.kt:103:5
-			if _t53 := recover(); _t53 != nil {
+			if _t11 := recover(); _t11 != nil {
 //line inline_member_generic_reified_safe_cast.kt:103:5
-				switch rt.ToThrowable(_t53).(type) {
+				switch rt.ToThrowable(_t11).(type) {
 				case rt.ClassCastException:
 //line inline_member_generic_reified_safe_cast.kt:106:9
 					fmt.Println("cce")
 				default:
 //line inline_member_generic_reified_safe_cast.kt:103:5
-					panic(_t53)
+					panic(_t11)
 				}
 			}
 //line inline_member_generic_reified_safe_cast.kt:103:5
@@ -712,15 +594,15 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:108:5
 		defer func() {
 //line inline_member_generic_reified_safe_cast.kt:108:5
-			if _t54 := recover(); _t54 != nil {
+			if _t12 := recover(); _t12 != nil {
 //line inline_member_generic_reified_safe_cast.kt:108:5
-				switch rt.ToThrowable(_t54).(type) {
+				switch rt.ToThrowable(_t12).(type) {
 				case rt.ClassCastException:
 //line inline_member_generic_reified_safe_cast.kt:111:9
 					fmt.Println("cce nullable")
 				default:
 //line inline_member_generic_reified_safe_cast.kt:108:5
-					panic(_t54)
+					panic(_t12)
 				}
 			}
 //line inline_member_generic_reified_safe_cast.kt:108:5
@@ -729,61 +611,55 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:108:5
 	}()
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	_t28 := NewPingA(7)
+	_t30 := NewPingA(7)
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	_t29 := _t28
+	_t31 := _t30
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	var _t30 *string
+	var _t32 *string
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	if _t29 == nil {
+	if _t31 != nil {
 //line inline_member_generic_reified_safe_cast.kt:113:15
-		_t30 = nil
-	} else {
+		_t33 := _t31
 //line inline_member_generic_reified_safe_cast.kt:113:15
-		_t31 := _t29
-//line inline_member_generic_reified_safe_cast.kt:113:15
-		_t32 := b.Tag
+		_t34 := b.Tag
 //line inline_member_generic_reified_safe_cast.kt:113:51
-		_t30 = rt.Ptr(_t32 + ": " + strconv.Itoa(_t31.N))
+		_t32 = rt.Ptr(_t34 + ": " + strconv.Itoa(_t33.N))
 	}
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	var _t34 string
+	var _t35 string
 //line inline_member_generic_reified_safe_cast.kt:113:15
-	if _t30 == nil {
+	if _t32 == nil {
 //line inline_member_generic_reified_safe_cast.kt:113:15
-		_t34 = b.Tag + ": not a match"
+		_t35 = b.Tag + ": not a match"
 	} else {
 //line inline_member_generic_reified_safe_cast.kt:113:15
-		_t34 = *_t30
+		_t35 = *_t32
 	}
 //line inline_member_generic_reified_safe_cast.kt:113:5
-	fmt.Println(_t34)
-	_t35 := NewPingB()
+	fmt.Println(_t35)
+	_t36 := NewPingB()
 //line inline_member_generic_reified_safe_cast.kt:114:15
-	_t36 := rt.AsOrNil[*PingA](_t35)
+	_t37 := rt.AsOrNil[*PingA](_t36)
 //line inline_member_generic_reified_safe_cast.kt:114:15
-	var _t37 *string
+	var _t38 *string
 //line inline_member_generic_reified_safe_cast.kt:114:15
-	if _t36 == nil {
+	if _t37 != nil {
 //line inline_member_generic_reified_safe_cast.kt:114:15
-		_t37 = nil
-	} else {
+		_t39 := _t37
 //line inline_member_generic_reified_safe_cast.kt:114:15
-		_t38 := _t36
-//line inline_member_generic_reified_safe_cast.kt:114:15
-		_t39 := b.Tag
+		_t40 := b.Tag
 //line inline_member_generic_reified_safe_cast.kt:114:50
-		_t37 = rt.Ptr(_t39 + ": " + strconv.Itoa(_t38.N))
+		_t38 = rt.Ptr(_t40 + ": " + strconv.Itoa(_t39.N))
 	}
 //line inline_member_generic_reified_safe_cast.kt:114:15
 	var _t41 string
 //line inline_member_generic_reified_safe_cast.kt:114:15
-	if _t37 == nil {
+	if _t38 == nil {
 //line inline_member_generic_reified_safe_cast.kt:114:15
 		_t41 = b.Tag + ": not a match"
 	} else {
 //line inline_member_generic_reified_safe_cast.kt:114:15
-		_t41 = *_t37
+		_t41 = *_t38
 	}
 //line inline_member_generic_reified_safe_cast.kt:114:5
 	fmt.Println(_t41)
@@ -795,10 +671,7 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:117:15
 	var _t44 *int
 //line inline_member_generic_reified_safe_cast.kt:117:15
-	if _t43 == nil {
-//line inline_member_generic_reified_safe_cast.kt:117:15
-		_t44 = nil
-	} else {
+	if _t43 != nil {
 //line inline_member_generic_reified_safe_cast.kt:117:15
 		_t45 := _t43
 //line inline_member_generic_reified_safe_cast.kt:117:15
@@ -812,10 +685,7 @@ func main() {
 //line inline_member_generic_reified_safe_cast.kt:118:15
 	var _t48 *int
 //line inline_member_generic_reified_safe_cast.kt:118:15
-	if _t47 == nil {
-//line inline_member_generic_reified_safe_cast.kt:118:15
-		_t48 = nil
-	} else {
+	if _t47 != nil {
 //line inline_member_generic_reified_safe_cast.kt:118:15
 		_t49 := _t47
 //line inline_member_generic_reified_safe_cast.kt:118:15

@@ -73,20 +73,14 @@ func main() {
 	if eof.IsFailure() {
 //line go_result_tuple.kt:12:17
 		_t3 = eof.Exception()
-	} else {
-//line go_result_tuple.kt:12:17
-		_t3 = nil
 	}
 //line go_result_tuple.kt:12:36
-	var _t5 *string
+	var _t4 *string
 //line go_result_tuple.kt:12:36
-	if _t3 == nil {
+	if _t3 != nil {
 //line go_result_tuple.kt:12:36
-		_t5 = nil
-	} else {
-//line go_result_tuple.kt:12:36
-		_t5 = _t3.Message()
+		_t4 = _t3.Message()
 	}
 //line go_result_tuple.kt:12:5
-	fmt.Println(rt.Str(_t5))
+	fmt.Println(rt.Str(_t4))
 }

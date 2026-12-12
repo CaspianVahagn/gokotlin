@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.symbols.IrValueSymbol
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNothing
@@ -82,8 +83,8 @@ class ExpressionToStatementLowering : GoktLowering {
 
     private fun declaration(d: IrDeclaration, ctx: GoktContext, file: IrFile) {
         when (d) {
-            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
-            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d)).run()
+            is IrSimpleFunction -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
+            is org.jetbrains.kotlin.ir.declarations.IrConstructor -> if (d.body is IrBlockBody) FunctionLowering(d, ctx, ClosureWrites.of(d), DeclaredNames.of(d)).run()
             is IrClass -> d.declarations.forEach { declaration(it, ctx, file) }
             // the body of an enum entry (`ADD { override fun apply... }`) is a class of its own (P-09, Q13)
             is org.jetbrains.kotlin.ir.declarations.IrEnumEntry -> d.correspondingClass?.let { declaration(it, ctx, file) }
@@ -116,7 +117,7 @@ class ExpressionToStatementLowering : GoktLowering {
         block.statements += IrReturnImpl(init.startOffset, init.endOffset, ctx.irBuiltIns.nothingType, fn.symbol, init)
         fn.body = block
         ReturnableBlocks().lowerBuilt(fn, ctx, file)
-        FunctionLowering(fn, ctx, ClosureWrites.of(fn)).run()
+        FunctionLowering(fn, ctx, ClosureWrites.of(fn), DeclaredNames.of(fn)).run()
         val single = block.statements.singleOrNull() as? IrReturn
         if (single != null) { body.expression = single.value; return }
         val wrapper = IrBlockImpl(init.startOffset, init.endOffset, field.type, GoktOrigins.INIT_FUNC)
@@ -164,16 +165,49 @@ private class ClosureWrites(private val symbols: Set<IrValueSymbol>) {
     }
 }
 
+/**
+ * P-243: how many locals, parameters and local functions of a top-level function (literals included) have each name. GoNames gives every local of one Kotlin
+ * name the same Go name, so only a name declared once may move into the scope around its block ([FunctionLowering.flattenable]).
+ */
+private class DeclaredNames(private val counts: Map<Name, Int>) {
+    fun unique(n: Name): Boolean = counts[n] == 1
+
+    companion object {
+        fun of(root: IrFunction): DeclaredNames {
+            val counts = HashMap<Name, Int>() // lookups only
+            fun add(n: Name) { counts[n] = (counts[n] ?: 0) + 1 }
+            root.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { add(declaration.name); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: org.jetbrains.kotlin.ir.declarations.IrValueParameter) { add(declaration.name); super.visitValueParameter(declaration) }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction) { add(declaration.name); super.visitSimpleFunction(declaration) }
+            }, null)
+            return DeclaredNames(counts)
+        }
+    }
+}
+
+/** P-242: where the value of a branching expression goes: each branch hands its own value there. */
+private sealed interface Sink
+
+/** Stored into [v]; [fresh]: declared right before the branches, so nothing else (a `finally`, a `catch`) can read it before they assign it. */
+private class Store(val v: IrVariable, val fresh: Boolean) : Sink
+
+/** Returned by a copy of [r] in every branch. */
+private class Ret(val r: IrReturn) : Sink
+
 /** [selectBlock]: [fn] is the lambda of a `select { }` (P-232), whose statements are the cases of the Go `select`. */
-private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val selectBlock: Boolean = false) {
+private class FunctionLowering(private val fn: IrFunction, private val ctx: GoktContext, private val closureWrites: ClosureWrites, private val declaredNames: DeclaredNames, private val selectBlock: Boolean = false) {
     private val temps = TempNames()
     private val builtIns = ctx.irBuiltIns
 
     fun run() {
         val body = fn.body as IrBlockBody
         lowerNested(body)
+        inlineCopies(body)
         if (!hasWork(body)) return
         val out = ArrayList<IrStatement>()
+        topLevel = body.statements.toList()
         if (selectBlock) selectCases(body.statements, out)
         else for (s in body.statements) { statement(s, out); if (terminates(s)) break }
         body.statements.clear()
@@ -218,6 +252,106 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         st.remove(v)
     }
 
+    /**
+     * P-243: `val tmp = x` of a compiler temporary (the receiver of a safe call, the left side of an elvis, a `when` subject) is no copy when its source cannot change
+     * while the temporary is read: the reads of `tmp` read `x`. The source is a parameter or a `val` of the same Go type (not a `MutableList`, whose local may be a
+     * bare slice, ADR-0004), or a `var` that nothing after the copy in the same block assigns (a lambda that assigns it counts as soon as anything is called, Q41) and
+     * that no lambda reads in its place. Every read of the temporary must be in the statements after it in that block. Literals are lowered on their own (they ran
+     * before), so they are not entered here.
+     */
+    private fun inlineCopies(body: IrBlockBody) {
+        val reads = HashMap<IrValueSymbol, Int>() // lookups only
+        val assigned = HashSet<IrValueSymbol>()
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetValue(expression: IrGetValue) { reads[expression.symbol] = (reads[expression.symbol] ?: 0) + 1 }
+            override fun visitSetValue(expression: IrSetValue) { assigned += expression.symbol; super.visitSetValue(expression) }
+        }, null)
+        fun inList(st: MutableList<IrStatement>) {
+            var i = 0
+            while (i < st.size) {
+                val v = st[i] as? IrVariable
+                val source = v?.let { copySource(it) }
+                if (v == null || source == null || !copyIsAlias(v, source, st, i, reads, assigned)) { i++; continue }
+                val cast = v.initializer as? IrTypeOperatorCall
+                val view = v.initializer as? IrCall
+                val t = object : org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid() {
+                    override fun visitGetValue(expression: IrGetValue): IrExpression {
+                        if (expression.symbol != v.symbol) return expression
+                        // the view call again at each read (nothing in Go: see copySource)
+                        if (view != null) return view.deepCopyWithSymbols(fn)
+                        val read = IrGetValueImpl(expression.startOffset, expression.endOffset, cast?.argument?.type ?: expression.type, source.symbol, expression.origin)
+                        // the smart cast of the copy, at each read (it is nothing in Go: see copySource)
+                        return if (cast == null) read else IrTypeOperatorCallImpl(expression.startOffset, expression.endOffset, cast.type, cast.operator, cast.typeOperand, read)
+                    }
+                }
+                for (j in i + 1 until st.size) st[j] = st[j].transform(t, null) as IrStatement
+                st.removeAt(i)
+            }
+        }
+        body.acceptChildren(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitContainerExpression(expression: IrContainerExpression) { super.visitContainerExpression(expression); inList(expression.statements) }
+            override fun visitFunction(declaration: IrFunction) {}
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitClass(declaration: IrClass) {}
+        }, null)
+        inList(body.statements)
+    }
+
+    /** The parameter or local that the compiler temporary [v] copies (see [inlineCopies]), when it has the temporary's Go type; null otherwise. */
+    private fun copySource(v: IrVariable): org.jetbrains.kotlin.ir.declarations.IrValueDeclaration? {
+        if (v.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE || v.isVar || v.isLateinit) return null
+        val init = v.initializer
+        // `val tmp = x as T` where `x: T?` is smart cast (the safe call of a local known to be non-null): the same Go value when `null` is Go's `nil` of
+        // that type (a class, an interface, a collection, a function), not for a box (`*int` -> `int`) or a type parameter
+        val cast = (init as? IrTypeOperatorCall)?.takeIf { c ->
+            val from = c.argument.type
+            c.operator == IrTypeOperator.IMPLICIT_CAST && c.argument is IrGetValue && from.isMarkedNullable() && c.typeOperand == from.makeNotNull() && c.type == c.typeOperand &&
+                !TypeMapper.isBoxed(from) && !TypeMapper.isOpt(from) && !TypeMapper.isTypeParam(from) && (TypeMapper.isNullableCollection(from) || TypeMapper.isNilable(from))
+        }
+        // `val tmp = xs.asList()`: a call whose Go form is its one argument (`@GoIntrinsic("$0")`, the array viewed as a list), of the same Go type
+        val view = (init as? IrCall)?.takeIf { c ->
+            c.arguments.size == 1 && c.arguments[0] is IrGetValue && Builtins.intrinsic(c.symbol.owner)?.let { it.target == "\$0" && it.into == null && !it.statement } == true
+        }
+        val read = (cast?.argument ?: view?.arguments?.get(0) ?: init) as? IrGetValue ?: return null
+        val source = read.symbol.owner
+        if (source !is org.jetbrains.kotlin.ir.declarations.IrValueParameter && (source !is IrVariable || source.isLateinit)) return null
+        if (TypeMapper.isMutableList(v.type) || TypeMapper.isMutableList(source.type)) return null
+        if (cast != null) return source.takeIf { read.type == source.type && cast.type == v.type }
+        if (view != null) return source.takeIf { read.type == source.type && TypeMapper.map(v.type)?.let { it == TypeMapper.map(source.type) } == true }
+        if (v.type.isMarkedNullable() != source.type.isMarkedNullable()) return null
+        if (read.type != v.type) return null
+        // the same Go type; a class of the user's code has none in TypeMapper (IrToGo names it), so the same IR type then
+        val goType = TypeMapper.map(v.type)
+        return source.takeIf { if (goType != null) goType == TypeMapper.map(source.type) else source.type == v.type }
+    }
+
+    private fun copyIsAlias(
+        v: IrVariable, source: org.jetbrains.kotlin.ir.declarations.IrValueDeclaration, st: List<IrStatement>, at: Int,
+        reads: Map<IrValueSymbol, Int>, assigned: Set<IrValueSymbol>,
+    ): Boolean {
+        val later = st.subList(at + 1, st.size)
+        var count = 0
+        var inLiteral = false
+        var written = false
+        val visitor = object : IrVisitorVoid() {
+            var depth = 0
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol == v.symbol) { count++; if (depth > 0) inLiteral = true } }
+            override fun visitSetValue(expression: IrSetValue) { if (expression.symbol == source.symbol) written = true; super.visitSetValue(expression) }
+            override fun visitFunction(declaration: IrFunction) { depth++; super.visitFunction(declaration); depth-- }
+        }
+        later.forEach { it.accept(visitor, null) }
+        if (count != (reads[v.symbol] ?: 0)) return false
+        val stable = (source is IrVariable && !source.isVar) || (source !is IrVariable && source.symbol !in assigned)
+        if (stable) return true
+        return !written && !inLiteral && (source.symbol !in closureWrites || later.none { containsCall(it) })
+    }
+
+    /** The statements of the body of [fn] before lowering: a `return` among them ends the function (see [into], `lacksElse`). */
+    private var topLevel: List<IrStatement> = emptyList()
+
     /** The lambdas of the `select { }`s of this function (not of the literals in it): their statements are statements of this function in Go. */
     private val selectBlocks: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
 
@@ -231,7 +365,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 super.visitCall(expression)
             }
             override fun visitSimpleFunction(declaration: IrSimpleFunction) {
-                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaration in selectBlocks).run()
+                if (declaration.body is IrBlockBody) FunctionLowering(declaration, ctx, closureWrites, declaredNames, declaration in selectBlocks).run()
             }
         }, null)
     }
@@ -436,7 +570,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                     return
                 }
                 // P-141: `val x: T? = if (c) a else b` / `when` (also as the value of an inlined block, `withTimeoutOrNull`): the variable is declared first and the branches assign it, no result temporary that is copied to it
-                if (s.origin == IrDeclarationOrigin.DEFINED && init != null && assignableWhen(init, s.type) != null) {
+                if (s.origin == IrDeclarationOrigin.DEFINED && init != null && assignableWhen(init, s.type)?.let { jumpingElse(it) == null } == true) {
                     declareThenAssign(s, init, out)
                     return
                 }
@@ -445,10 +579,16 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 nameHoistedAfter(s, out, before)
                 out += s
             }
-            is IrSetValue -> { s.value = value(s.value, out); out += s }
+            // P-242: `x = if (c) a else b` assigns `x` in the branches (the assignment is the last thing each path does, as in Kotlin)
+            is IrSetValue -> if (s.symbol.owner is IrVariable && pushable(s.value, forReturn = false) && tailWhen(s.value)?.let { jumpingElse(it) } == null) {
+                into(s.value, Store(s.symbol.owner as IrVariable, fresh = false), out)
+            } else { s.value = value(s.value, out); out += s }
             is IrSetField -> { s.value = value(s.value, out); out += s }
             // a return of a `Nothing` value (`fun f(): Int = TODO()`) is unreachable: the value is a statement, the return is dropped
-            is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out) else {
+            is IrReturn -> if (neverCompletes(s.value)) statement(s.value, out)
+            // P-242: `return if (c) a else b` is `if c { return a }; return b`, no result temporary
+            else if (pushesReturn(s)) into(s.value, Ret(s), out, lacksElse = topLevel.any { it === s })
+            else {
                 s.value = value(s.value, out)
                 // P-143 (B1): `fun f(xs: List<Int>) = xs.forEach { println(it) }`: what is left of the inlined call is a block (the inliner's argument container) or the
                 // loop of type Unit; it is a statement of the function, as in the block body `{ xs.forEach { } }`, and the return keeps no value
@@ -485,6 +625,19 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         else -> null
     }
 
+    /** The `when` that [e] is or that ends the plain block [e]. */
+    private fun tailWhen(e: IrExpression): IrWhen? = when (e) {
+        is IrWhen -> e
+        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::tailWhen)
+        else -> null
+    }
+
+    /** P-242: a `return` whose value is a `when` (not of a function without result) returns in its branches. */
+    private fun pushesReturn(r: IrReturn): Boolean {
+        val target = r.returnTargetSymbol.owner as? IrFunction ?: return false
+        return !target.returnType.isUnit() && !target.returnType.isNothing() && pushable(r.value, forReturn = true)
+    }
+
     private fun declareThenAssign(v: IrVariable, e: IrExpression, out: MutableList<IrStatement>) {
         if (e is IrContainerExpression) {
             for (st in e.statements.dropLast(1)) statement(st, out)
@@ -493,7 +646,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         }
         v.initializer = null
         out += v
-        whenStmt(e as IrWhen, v, out)
+        whenStmt(e as IrWhen, Store(v, fresh = true), out)
     }
 
     /**
@@ -738,10 +891,20 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             is IrWhen -> {
                 if (isLogical(e)) e
                 else if (e.type.isNothing() || e.type == builtIns.unitType) { whenStmt(e, null, pre); unitValue(e) }
+                // P-242/P-243: `f(s ?: return)`: the branches that jump are a statement, the value is the `else`'s, no temporary
+                else if (jumpingElse(e) != null) {
+                    val last = e.branches.last()
+                    whenStmt(withoutElse(e), null, pre)
+                    // the value is the `when`'s: the `else` of an elvis is the nullable temporary itself (`tmp`, not `tmp as T`); the old temporary of the
+                    // `when`'s type narrowed it, here the cast does
+                    val v = value(last.result, pre)
+                    if (v.type == e.type) v
+                    else IrTypeOperatorCallImpl(v.startOffset, v.endOffset, e.type, IrTypeOperator.IMPLICIT_CAST, e.type, v)
+                }
                 else {
                     val t = temp(e.type, e)
                     pre += t
-                    whenStmt(e, t, pre)
+                    whenStmt(e, Store(t, fresh = true), pre)
                     read(t, e)
                 }
             }
@@ -750,7 +913,7 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
                 else {
                     val t = temp(e.type, e)
                     pre += t
-                    tryStmt(e, t, pre)
+                    tryStmt(e, Store(t, fresh = true), pre)
                     read(t, e)
                 }
             }
@@ -885,22 +1048,30 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         return found
     }
 
-    /** `when` lowered to an if chain; each branch assigns [target] (null: value unused or Unit). */
-    private fun whenStmt(w: IrWhen, target: IrVariable?, out: MutableList<IrStatement>) = branches(w, 0, target, out)
+    /** `when` lowered to an if chain; each branch hands its value to [target] (null: value unused or Unit). */
+    private fun whenStmt(w: IrWhen, target: Sink?, out: MutableList<IrStatement>) = branches(w, 0, target, out)
 
     /**
      * The branches of [w] from index [from] on as an if chain appended to [out]. [lowered] is the condition of branch [from] when it was already lowered (its
      * statements are in [out]): lowering rewrites the condition's nodes in place, so a second [value] of it would find nothing to hoist and lose the statements (P-232).
+     *
+     * P-243: in an if chain (not a `switch`), once every branch so far ends in a jump (`return`, `throw`, `break`, `continue`), the rest of the chain is not its `else`
+     * but the statements after it: `if a { return }; if b { ... }`, and an `else` is `if a { return }; B`. Only when what moves out of the `else` declares no name
+     * that another local of the function also has ([flattenable]): Go would see the two in one scope.
      */
-    private fun branches(w: IrWhen, from: Int, target: IrVariable?, out: MutableList<IrStatement>, lowered: IrExpression? = null) {
+    private fun branches(w: IrWhen, from: Int, target: Sink?, out: MutableList<IrStatement>, lowered: IrExpression? = null) {
+        val chain = w.origin != GoktOrigins.SWITCH && w.origin != GoktOrigins.TYPE_SWITCH
         val kept = ArrayList<IrBranch>()
         var i = from
         while (i < w.branches.size) {
             val b = w.branches[i]
-            if (b is IrElseBranch || isTrueConst(b.condition)) {
+            val allJump = chain && kept.isNotEmpty() && kept.all { jumps(it.result) }
+            if (isElse(b)) {
+                if (allJump && flattenable(b.result)) { chainOf(w, kept, out, target); into(b.result, target, out); return }
                 kept += IrElseBranchImpl(b.startOffset, b.endOffset, trueConst(b), branchBody(b.result, target))
                 break
             }
+            if (allJump && (i != from || lowered == null) && flattenable(b.condition)) { chainOf(w, kept, out, target); kept.clear() }
             val condPre = ArrayList<IrStatement>()
             val cond = if (i == from && lowered != null) lowered else value(b.condition, condPre)
             if (condPre.isNotEmpty() && kept.isNotEmpty()) {
@@ -914,8 +1085,19 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
             kept += IrBranchImpl(b.startOffset, b.endOffset, cond, branchBody(b.result, target))
             i++
         }
-        if (kept.size == 1 && kept[0] is IrElseBranch) { out += kept[0].result; return }
+        chainOf(w, kept, out, target)
+    }
+
+    /** The branches [kept] of [w] as one `when` statement appended to [out] (a lone `else` is its block); [target] is where the branches put their values. */
+    private fun chainOf(w: IrWhen, kept: List<IrBranch>, out: MutableList<IrStatement>, target: Sink?) {
         if (kept.isEmpty()) return
+        if (kept.size == 1 && kept[0] is IrElseBranch) { out += kept[0].result; return }
+        // an `else` left with nothing to do because its value was the variable's own (`best = if (x > best) x else best`) is no `else`. Only for a store: the
+        // `else` of a `when` whose value nobody uses may be empty while IrToGo drops the other branches too (a read), and the `if` it keeps then reads a variable
+        fun empty(b: IrBranch) = (b.result as? IrContainerExpression)?.statements?.isEmpty() == true
+        val last = kept.last()
+        val stores = kept.dropLast(1).any { (it.result as? IrContainerExpression)?.statements?.lastOrNull() is IrSetValue }
+        if (target is Store && kept.size > 1 && last is IrElseBranch && empty(last) && stores) { chainOf(w, kept.dropLast(1), out, target); return }
         val origin = when (w.origin) {
             IrStatementOrigin.WHEN, GoktOrigins.SWITCH, GoktOrigins.TYPE_SWITCH -> w.origin // the strategy chosen by WhenLowering survives the rebuild
             else -> IrStatementOrigin.IF
@@ -925,52 +1107,136 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         out += nw
     }
 
+    private fun isElse(b: IrBranch): Boolean = b is IrElseBranch || isTrueConst(b.condition)
+
+    /**
+     * True when control never leaves [e] at its end: it cannot complete ([cannotComplete]), or it is a block that ends so, or a `when` with an `else` whose every
+     * branch does (what [branches] made of a `return when { }`).
+     */
+    private fun jumps(e: IrExpression): Boolean = cannotComplete(e) || when (e) {
+        is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::jumps) == true
+        is IrWhen -> !isLogical(e) && e.branches.any(::isElse) && e.branches.all { jumps(it.result) }
+        else -> false
+    }
+
+    /**
+     * P-243: true when the statements that lowering [e] makes may go into the scope around it instead of a block of their own: every variable and local function
+     * declared in it is a compiler temporary (numbered apart) or the only declaration of its name in the function (Go names the locals of a function by their
+     * Kotlin names, so two locals called `y` in sibling blocks are one Go name). A local class is never moved. The literals in [e] are scopes of their own.
+     */
+    private fun flattenable(e: IrElement): Boolean {
+        var ok = true
+        e.accept(object : IrVisitorVoid() {
+            override fun visitElement(element: IrElement) { if (ok) element.acceptChildren(this, null) }
+            override fun visitVariable(declaration: IrVariable) {
+                if (declaration.origin != IrDeclarationOrigin.IR_TEMPORARY_VARIABLE && !declaredNames.unique(declaration.name)) ok = false
+                super.visitVariable(declaration)
+            }
+            override fun visitSimpleFunction(declaration: IrSimpleFunction) { if (!declaredNames.unique(declaration.name)) ok = false }
+            override fun visitFunctionExpression(expression: IrFunctionExpression) {}
+            override fun visitClass(declaration: IrClass) { ok = false }
+        }, null)
+        return ok
+    }
+
+    /**
+     * P-242/P-243: the `else` of [w] when every branch before it ends in a jump (`val w = s ?: return "empty"`, `x ?: throw ...`): the chain without it is a
+     * statement, the value is the `else`'s own. Null for a `switch`, a `when` without `else` or a branch that may complete.
+     */
+    private fun jumpingElse(w: IrWhen): IrBranch? {
+        if (w.origin == GoktOrigins.SWITCH || w.origin == GoktOrigins.TYPE_SWITCH || w.branches.size < 2 || isLogical(w)) return null
+        val last = w.branches.last().takeIf(::isElse) ?: return null
+        if (w.branches.dropLast(1).any { isElse(it) || !jumps(it.result) } || !flattenable(last.result)) return null
+        return last
+    }
+
+    /** The statement of [w] without its last branch (see [jumpingElse]). */
+    private fun withoutElse(w: IrWhen): IrWhen =
+        IrWhenImpl(w.startOffset, w.endOffset, builtIns.unitType, w.origin).also { it.branches += w.branches.dropLast(1) }
+
     /**
      * `try` lowered in place: the body and every `catch` store their value into [target] (null: the value is dropped), the `finally` block is
      * a plain statement block. The node stays an [IrTry]; IrToGo makes the Go closure (S4-02).
      */
-    private fun tryStmt(t: IrTry, target: IrVariable?, out: MutableList<IrStatement>) {
+    private fun tryStmt(t: IrTry, target: Store?, out: MutableList<IrStatement>) {
         t.tryResult = branchBody(t.tryResult, target)
         for (c in t.catches) c.result = branchBody(c.result, target)
         t.finallyExpression = t.finallyExpression?.let { branchBody(it, null) }
         out += t
     }
 
-    private fun branchBody(result: IrExpression, target: IrVariable?): IrExpression {
+    private fun branchBody(result: IrExpression, target: Sink?): IrExpression {
         val stmts = ArrayList<IrStatement>()
         into(result, target, stmts)
         return IrBlockImpl(result.startOffset, result.endOffset, builtIns.unitType, null, stmts)
     }
 
     /**
-     * Evaluates [e] in a scope of its own (a branch or loop body) and stores it into [target]; `Nothing`-typed
+     * Evaluates [e] in a scope of its own (a branch or loop body) and hands it to [target]; `Nothing`-typed
      * expressions (`return`, `throw`, ...) store nothing, and with a null [target] the value is dropped.
      * User blocks are flattened into the scope instead of becoming a nested Go block.
+     * P-242: a nested `when` hands its branches' values to [target] itself; [lacksElse] allows one without an `else` (exhaustive over a sealed type) for a [Ret]
+     * at the end of the function, where IrToGo gives the type switch its unreachable `default`.
      */
-    private fun into(e: IrExpression, target: IrVariable?, out: MutableList<IrStatement>) {
+    private fun into(e: IrExpression, target: Sink?, out: MutableList<IrStatement>, lacksElse: Boolean = false) {
         when {
             e is IrContainerExpression && e.statements.isNotEmpty() -> {
                 if (target == null) incrementOf(e)?.let { out += it; return }
                 // the statements after a `Nothing` statement of a branch body are unreachable (S4-11): dropped, as in `container`
                 for (s in e.statements.dropLast(1)) { statement(s, out); if (terminates(s)) return }
                 when (val last = e.statements.last()) {
-                    is IrExpression -> into(last, target, out)
+                    is IrExpression -> into(last, target, out, lacksElse)
                     else -> statement(last, out)
                 }
             }
             target == null || e.type.isNothing() || e is IrReturn || e is IrThrow || e is IrBreak || e is IrContinue -> statement(e, out)
-            e is IrWhen && !isLogical(e) -> whenStmt(e, target, out)
-            e is IrTry -> tryStmt(e, target, out)
+            e is IrWhen && !isLogical(e) && (target !is Ret || lacksElse || e.branches.any(::isElse)) -> whenStmt(e, target, out)
+            // a value that a `finally` or a `catch` could see half made stays in a temporary: only a fresh variable takes it in the branches of the `try`
+            e is IrTry && target is Store && target.fresh -> tryStmt(e, target, out)
             // a Unit-valued branch (`println(..)`) is a statement, then the value is `Unit`: Go has no value to store (Q258, ADR-0003)
             e.type.isUnit() && e !is IrGetObjectValue -> {
                 statement(e, out)
-                out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, unitValue(e), null)
+                target.take(unitValue(e), e)?.let { out += it }
             }
             else -> {
                 val v = value(e, out)
-                out += IrSetValueImpl(e.startOffset, e.endOffset, builtIns.unitType, target.symbol, v, null)
+                target.take(v, e)?.let { out += it }
             }
         }
+    }
+
+    /** The statement that hands [v] (made from [origin]) to the sink: `x = v` or `return v`; none for `x = x` (`best = if (x > best) x else best`). */
+    private fun Sink.take(v: IrExpression, origin: IrElement): IrStatement? = when (this) {
+        is Store -> if ((v as? IrGetValue)?.symbol == this.v.symbol) null else IrSetValueImpl(origin.startOffset, origin.endOffset, builtIns.unitType, this.v.symbol, unboxed(v, this.v.type), null)
+        is Ret -> IrReturnImpl(origin.startOffset, origin.endOffset, builtIns.nothingType, r.returnTargetSymbol, unboxed(v, (r.returnTargetSymbol.owner as? IrFunction)?.returnType))
+    }
+
+    /**
+     * P-244: [v] as a value of [target] when it is the box of a `T?` local that the branch knows is there (the `else` of an elvis is the temporary itself, not
+     * `tmp as T`): the same cast a smart cast makes, so IrToGo sees the read of the value (a comma-ok map lookup reads its value variable there).
+     */
+    private fun unboxed(v: IrExpression, target: IrType?): IrExpression {
+        if (target == null || v !is IrGetValue || !v.type.isMarkedNullable() || target.isMarkedNullable() || !TypeMapper.isBoxed(v.type) || target != v.type.makeNotNull()) return v
+        return IrTypeOperatorCallImpl(v.startOffset, v.endOffset, target, IrTypeOperator.IMPLICIT_CAST, target, v)
+    }
+
+    /**
+     * P-242: true when [e] is a branching value whose branches may hand their values to their consumer themselves: a `when` (not `&&` / `||`) that is no `Unit`
+     * or `Nothing`, also as the last statement of a block. [forReturn]: no branch value is `Unit` (a `return` of `Unit` has no Go value).
+     */
+    private fun pushable(e: IrExpression, forReturn: Boolean): Boolean = when {
+        e is IrWhen -> !isLogical(e) && !e.type.isNothing() && !e.type.isUnit() && hasHoist(e) && (!forReturn || e.branches.none { unitTail(it.result) })
+        e is IrContainerExpression && e.origin != IrStatementOrigin.ADAPTED_FUNCTION_REFERENCE && e.statements.isNotEmpty() ->
+            (e.statements.last() as? IrExpression)?.let { pushable(it, forReturn) } == true
+        else -> false
+    }
+
+    /** True when the value of [e] at its end may be `Unit` (a branch of an `Any` `when` that calls `println`). */
+    private fun unitTail(e: IrExpression): Boolean = when {
+        e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::unitTail) ?: true
+        e is IrWhen && !isLogical(e) -> e.branches.any { unitTail(it.result) }
+        e is IrTry -> unitTail(e.tryResult) || e.catches.any { unitTail(it.result) }
+        else -> e.type.isUnit()
     }
 
     // ------------------------------------------------------------ values of statement-template intrinsics (P-10)

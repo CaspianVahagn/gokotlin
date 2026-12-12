@@ -140,34 +140,25 @@ func Subject(s Shape) string {
 //line nullable_smart_cast_final_class.kt:31:18
 	_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line nullable_smart_cast_final_class.kt:31:12
-	var _t2 string
-//line nullable_smart_cast_final_class.kt:31:12
 	switch rt.IfaceOrNil[any](_t1).(type) {
 	case *Sq:
 //line nullable_smart_cast_final_class.kt:32:18
-		_t2 = "sq"
+		return "sq"
 	default:
 //line nullable_smart_cast_final_class.kt:33:17
-		_t2 = "null"
+		return "null"
 	}
-//line nullable_smart_cast_final_class.kt:31:5
-	return _t2
 }
 
 //line nullable_smart_cast_final_class.kt:37:1
 func Describe(q *Sq) string {
-//line nullable_smart_cast_final_class.kt:37:32
-	var _t1 string
 //line nullable_smart_cast_final_class.kt:37:36
 	if q == nil {
 //line nullable_smart_cast_final_class.kt:37:47
-		_t1 = "none"
-	} else {
-//line nullable_smart_cast_final_class.kt:37:59
-		_t1 = "side " + strconv.Itoa(q.Side)
+		return "none"
 	}
-//line nullable_smart_cast_final_class.kt:37:75
-	return _t1
+//line nullable_smart_cast_final_class.kt:37:59
+	return "side " + strconv.Itoa(q.Side)
 }
 
 //line nullable_smart_cast_final_class.kt:39:1
@@ -188,19 +179,14 @@ func Local(s Shape) string {
 	}
 //line nullable_smart_cast_final_class.kt:46:5
 	q := rt.AsOrNilCast[*Sq](s, "Sq")
-	_t1 := q
+	var _t1 *int
 //line nullable_smart_cast_final_class.kt:47:24
-	var _t2 *int
+	if q != nil {
 //line nullable_smart_cast_final_class.kt:47:24
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:47:24
-		_t2 = nil
-	} else {
-//line nullable_smart_cast_final_class.kt:47:24
-		_t2 = rt.Ptr(_t1.Side)
+		_t1 = rt.Ptr(q.Side)
 	}
 //line nullable_smart_cast_final_class.kt:47:5
-	return "local " + rt.Str(_t2)
+	return "local " + rt.Str(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:50:1
@@ -214,10 +200,7 @@ func SafeCall(s Shape) string {
 //line nullable_smart_cast_final_class.kt:52:23
 	var _t2 *int
 //line nullable_smart_cast_final_class.kt:52:23
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:52:23
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:52:23
 		_t2 = rt.Ptr(_t1.Side)
 	}
@@ -236,25 +219,17 @@ func Elvis(s Shape) int {
 //line nullable_smart_cast_final_class.kt:57:15
 	var _t2 *int
 //line nullable_smart_cast_final_class.kt:57:15
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:57:15
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:57:15
 		_t2 = rt.Ptr(_t1.Side)
 	}
 //line nullable_smart_cast_final_class.kt:57:12
-	var _t4 int
-//line nullable_smart_cast_final_class.kt:57:12
 	if _t2 == nil {
 //line nullable_smart_cast_final_class.kt:57:23
-		_t4 = 0
-	} else {
-//line nullable_smart_cast_final_class.kt:57:12
-		_t4 = *_t2
+		return 0
 	}
-//line nullable_smart_cast_final_class.kt:57:5
-	return _t4
+//line nullable_smart_cast_final_class.kt:57:12
+	return *_t2
 }
 
 //line nullable_smart_cast_final_class.kt:60:1
@@ -285,19 +260,14 @@ func ToInterface(s Shape) string {
 	}
 //line nullable_smart_cast_final_class.kt:72:5
 	n := rt.AsOrNilCast[Named](s, "Named")
-	_t1 := n
+	var _t1 *string
 //line nullable_smart_cast_final_class.kt:73:24
-	var _t2 *string
+	if n != nil {
 //line nullable_smart_cast_final_class.kt:73:24
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:73:24
-		_t2 = nil
-	} else {
-//line nullable_smart_cast_final_class.kt:73:24
-		_t2 = rt.Ptr(_t1.Name())
+		_t1 = rt.Ptr(n.Name())
 	}
 //line nullable_smart_cast_final_class.kt:73:5
-	return "named " + rt.Str(_t2)
+	return "named " + rt.Str(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:76:1
@@ -311,10 +281,7 @@ func OpenClass(b Base) string {
 //line nullable_smart_cast_final_class.kt:78:26
 	var _t2 *int
 //line nullable_smart_cast_final_class.kt:78:26
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:78:26
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:78:26
 		_t2 = rt.Ptr(_t1.Id())
 	}
@@ -333,10 +300,7 @@ func FromAny(x any) string {
 //line nullable_smart_cast_final_class.kt:83:22
 	var _t2 *int
 //line nullable_smart_cast_final_class.kt:83:22
-	if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:83:22
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:83:22
 		_t2 = rt.Ptr(_t1.Side)
 	}
@@ -350,37 +314,27 @@ func Generic[T any](x T) string {
 //line nullable_smart_cast_final_class.kt:87:20
 		return "other"
 	}
-//line nullable_smart_cast_final_class.kt:88:23
-	_t1 := x
 //line nullable_smart_cast_final_class.kt:88:26
-	var _t2 *int
+	var _t1 *int
 //line nullable_smart_cast_final_class.kt:88:26
-	if rt.IsNil(_t1) {
+	if !rt.IsNil(x) {
 //line nullable_smart_cast_final_class.kt:88:26
-		_t2 = nil
-	} else {
-//line nullable_smart_cast_final_class.kt:88:26
-		_t2 = rt.Ptr(rt.Erase(_t1).(*Sq).Side)
+		_t1 = rt.Ptr(rt.Erase(x).(*Sq).Side)
 	}
 //line nullable_smart_cast_final_class.kt:88:5
-	return "generic " + rt.Str(_t2)
+	return "generic " + rt.Str(_t1)
 }
 
 //line nullable_smart_cast_final_class.kt:91:1
 func SubjectInIf(s Shape) string {
 	if rt.IsOrNil[*Sq](s) {
 		_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
-//line nullable_smart_cast_final_class.kt:93:16
-		var _t2 string
 		if _t1 == nil {
 //line nullable_smart_cast_final_class.kt:94:21
-			_t2 = "null in if"
-		} else {
-//line nullable_smart_cast_final_class.kt:95:21
-			_t2 = "sq in if " + strconv.Itoa(s.(*Sq).Side)
+			return "null in if"
 		}
-//line nullable_smart_cast_final_class.kt:93:9
-		return _t2
+//line nullable_smart_cast_final_class.kt:95:21
+		return "sq in if " + strconv.Itoa(s.(*Sq).Side)
 	}
 //line nullable_smart_cast_final_class.kt:98:5
 	return "other in if"
@@ -394,10 +348,7 @@ func Either(s Shape) string {
 //line nullable_smart_cast_final_class.kt:102:55
 		var _t2 *int
 //line nullable_smart_cast_final_class.kt:102:55
-		if _t1 == nil {
-//line nullable_smart_cast_final_class.kt:102:55
-			_t2 = nil
-		} else {
+		if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:102:55
 			_t2 = rt.Ptr(_t1.Side)
 		}
@@ -410,29 +361,21 @@ func Either(s Shape) string {
 
 //line nullable_smart_cast_final_class.kt:106:1
 func Branch(s Shape) string {
-//line nullable_smart_cast_final_class.kt:106:33
-	var _t1 string
 	if s == nil || rt.Is[*Sq](s) {
 //line nullable_smart_cast_final_class.kt:107:28
-		_t2 := rt.AsOrNilCast[*Sq](s, "Sq")
+		_t1 := rt.AsOrNilCast[*Sq](s, "Sq")
 //line nullable_smart_cast_final_class.kt:107:31
-		var _t3 *int
+		var _t2 *int
 //line nullable_smart_cast_final_class.kt:107:31
-		if _t2 == nil {
+		if _t1 != nil {
 //line nullable_smart_cast_final_class.kt:107:31
-			_t3 = nil
-		} else {
-//line nullable_smart_cast_final_class.kt:107:31
-			_t3 = rt.Ptr(_t2.Side)
+			_t2 = rt.Ptr(_t1.Side)
 		}
 //line nullable_smart_cast_final_class.kt:107:20
-		_t1 = "when " + rt.Str(_t3)
-	} else {
-//line nullable_smart_cast_final_class.kt:108:13
-		_t1 = "else"
+		return "when " + rt.Str(_t2)
 	}
-//line nullable_smart_cast_final_class.kt:109:2
-	return _t1
+//line nullable_smart_cast_final_class.kt:108:13
+	return "else"
 }
 
 //line nullable_smart_cast_final_class.kt:111:1

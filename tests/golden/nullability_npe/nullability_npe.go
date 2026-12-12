@@ -22,18 +22,13 @@ func NewBox(label *string) *Box {
 
 //line nullability_npe.kt:3:1
 func Maybe(flag bool) *int {
-//line nullability_npe.kt:3:34
-	var _t1 *int
 //line nullability_npe.kt:3:38
 	if flag {
 //line nullability_npe.kt:3:44
-		_t1 = rt.Ptr(1)
-	} else {
-//line nullability_npe.kt:3:51
-		_t1 = nil
+		return rt.Ptr(1)
 	}
-//line nullability_npe.kt:3:55
-	return _t1
+//line nullability_npe.kt:3:51
+	return nil
 }
 
 //line nullability_npe.kt:5:1

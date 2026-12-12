@@ -108,64 +108,61 @@ var Nil = newNil()
 //line sealed.kt:9:1
 func Eval(e Expr) int {
 //line sealed.kt:9:26
-	var _t1 int
-//line sealed.kt:9:26
 	switch e := e.(type) {
 	case *Num:
 //line sealed.kt:10:17
-		_t1 = e.V
+		return e.V
 	case *Add:
 //line sealed.kt:11:15
-		_t1 = Eval(e.L) + Eval(e.R)
+		return Eval(e.L) + Eval(e.R)
 	case *Mul:
 //line sealed.kt:12:15
-		_t1 = Eval(e.L) * Eval(e.R)
+		return Eval(e.L) * Eval(e.R)
 	case *Neg:
 //line sealed.kt:13:15
-		_t1 = -Eval(e.E)
+		return -Eval(e.E)
 	case *nil_:
 //line sealed.kt:14:12
-		_t1 = 0
+		return 0
+	default:
+//line sealed.kt:9:26
+		panic(rt.Unreachable())
 	}
-//line sealed.kt:15:2
-	return _t1
 }
 
 //line sealed.kt:17:1
 func IsBinary(e Expr) bool {
 //line sealed.kt:17:34
-	var _t1 bool
-//line sealed.kt:17:34
 	switch e.(type) {
 	case Bin:
 //line sealed.kt:18:15
-		_t1 = true
+		return true
 	case *Num, *Neg:
 //line sealed.kt:19:23
-		_t1 = false
+		return false
 	case *nil_:
 //line sealed.kt:20:12
-		_t1 = false
+		return false
+	default:
+//line sealed.kt:17:34
+		panic(rt.Unreachable())
 	}
-//line sealed.kt:21:2
-	return _t1
 }
 
 //line sealed.kt:23:1
 func OpName(b Bin) string {
 //line sealed.kt:23:30
-	var _t1 string
-//line sealed.kt:23:30
 	switch b.(type) {
 	case *Add:
 //line sealed.kt:24:15
-		_t1 = "add"
+		return "add"
 	case *Mul:
 //line sealed.kt:25:15
-		_t1 = "mul"
+		return "mul"
+	default:
+//line sealed.kt:23:30
+		panic(rt.Unreachable())
 	}
-//line sealed.kt:26:2
-	return _t1
 }
 
 //line sealed.kt:28:1
@@ -268,18 +265,17 @@ func NewPunct(p_ int, ch rune) *Punct {
 //line sealed.kt:44:1
 func Describe(t Token) string {
 //line sealed.kt:44:34
-	var _t1 string
-//line sealed.kt:44:34
 	switch t := t.(type) {
 	case *Word:
 //line sealed.kt:45:16
-		_t1 = "word " + t.Text + " " + t.Where()
+		return "word " + t.Text + " " + t.Where()
 	case *Punct:
 //line sealed.kt:46:17
-		_t1 = "punct " + string(t.Ch) + " " + t.Where()
+		return "punct " + string(t.Ch) + " " + t.Where()
+	default:
+//line sealed.kt:44:34
+		panic(rt.Unreachable())
 	}
-//line sealed.kt:47:2
-	return _t1
 }
 
 //line sealed.kt:49:1

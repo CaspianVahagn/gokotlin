@@ -121,18 +121,13 @@ func Total(parts ...int) (int, error) {
 
 //line export_errors.kt:29:1
 func Plain(n int) int {
-//line export_errors.kt:29:26
-	var _t1 int
 //line export_errors.kt:29:30
 	if n < 0 {
 //line export_errors.kt:29:37
 		panic(rt.NewIllegalStateException(rt.Ptr("negative"), nil))
-	} else {
-//line export_errors.kt:29:82
-		_t1 = n
 	}
-//line export_errors.kt:29:83
-	return _t1
+//line export_errors.kt:29:82
+	return n
 }
 
 //line export_errors.kt:31:1

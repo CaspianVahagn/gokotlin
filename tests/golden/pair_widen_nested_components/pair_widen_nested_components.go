@@ -179,10 +179,7 @@ func main() {
 //line pair_widen_nested_components.kt:45:38
 	var _t2 any
 //line pair_widen_nested_components.kt:45:38
-	if _t1 == nil {
-//line pair_widen_nested_components.kt:45:38
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line pair_widen_nested_components.kt:45:38
 		_t2 = _t1.First
 	}
@@ -196,25 +193,19 @@ func main() {
 //line pair_widen_nested_components.kt:47:48
 	var _t4 Shape
 //line pair_widen_nested_components.kt:47:48
-	if _t3 == nil {
-//line pair_widen_nested_components.kt:47:48
-		_t4 = nil
-	} else {
+	if _t3 != nil {
 //line pair_widen_nested_components.kt:47:48
 		_t4 = _t3()
 	}
 //line pair_widen_nested_components.kt:47:58
-	var _t6 *int
+	var _t5 *int
 //line pair_widen_nested_components.kt:47:58
-	if _t4 == nil {
+	if _t4 != nil {
 //line pair_widen_nested_components.kt:47:58
-		_t6 = nil
-	} else {
-//line pair_widen_nested_components.kt:47:58
-		_t6 = rt.Ptr(_t4.Area())
+		_t5 = rt.Ptr(_t4.Area())
 	}
 //line pair_widen_nested_components.kt:47:5
-	fmt.Println(rt.Str(_t6))
+	fmt.Println(rt.Str(_t5))
 	t := Tri(&rt.Triple[*float64, func(int) *Sq, *rt.Pair[*Sq, *rune]]{First: rt.Ptr(1.5), Second: func(i int) *Sq {
 //line pair_widen_nested_components.kt:48:46
 		return NewSq(i)
@@ -230,19 +221,16 @@ func main() {
 	nl := Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: nil, Second: nil}, Second: 0}).First
 	fmt.Println(strconv.FormatBool(nl.First == nil) + " " + strconv.FormatBool(nl.Second == nil))
 	nv := Nullables(&rt.Pair[*rt.Pair[*Sq, *int64], int]{First: &rt.Pair[*Sq, *int64]{First: NewSq(3), Second: rt.Ptr[int64](4)}, Second: 0}).First
-	_t7 := nv.First
+	_t6 := nv.First
 //line pair_widen_nested_components.kt:55:26
-	var _t8 *int
+	var _t7 *int
 //line pair_widen_nested_components.kt:55:26
-	if _t7 == nil {
+	if _t6 != nil {
 //line pair_widen_nested_components.kt:55:26
-		_t8 = nil
-	} else {
-//line pair_widen_nested_components.kt:55:26
-		_t8 = rt.Ptr(_t7.Area())
+		_t7 = rt.Ptr(_t6.Area())
 	}
 //line pair_widen_nested_components.kt:55:5
-	fmt.Println(rt.Str(_t8) + " " + strconv.FormatBool(rt.Is[int64](nv.Second)))
+	fmt.Println(rt.Str(_t7) + " " + strconv.FormatBool(rt.Is[int64](nv.Second)))
 	g1 := Generic[*Sq](&rt.Pair[*Sq, *int]{First: nil, Second: rt.Ptr(1)})
 	fmt.Println(strconv.FormatBool(g1.First == nil) + " " + strconv.FormatBool(rt.Is[int](g1.Second)))
 	g2 := Generic[string](&rt.Pair[string, *int]{First: "s", Second: nil})

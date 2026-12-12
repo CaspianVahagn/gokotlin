@@ -378,9 +378,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-239 | `gokt test -- ./pkg/` narrows the packages; a hint when a parent `go.work` does not list the project (GK-084, GK-093) | — | major |
 | [x] | P-240 | Diagnostic papercuts: embedded-field hint, same-named private classes, local-class cascade, `toString()` of a Go `Stringer`, `onTimeout`, the `_2` hint (GK-060, 061, 062, 069, 071, 091) | — | major |
 | [x] | P-241 | Docs: goroutine exceptions, all `select` cases, `doctor` vs `setup`, test-binary child process, caches under `HOME`, limitations; won't-fix GK-054 rest, GK-082, GK-094 | P-231..P-240 | major |
-| [ ] | P-242 | An `if` / `when` used as a value is built where the value is used: `return` per branch, the real variable per branch (readable Go) | — | major |
-| [ ] | P-243 | Fewer temporaries around nullable values: no `else` after a jump, no copy of a plain local, no `= nil`, `*v` after a nil check, dense numbering | P-242 | major |
-| [ ] | P-244 | `m[k] ?: d` and friends as `v, ok := m[k]` instead of a heap-allocated `rt.Lookup` box | P-243 | major |
+| [x] | P-242 | An `if` / `when` used as a value is built where the value is used: `return` per branch, the real variable per branch (readable Go) | — | major |
+| [x] | P-243 | Fewer temporaries around nullable values: no `else` after a jump, no copy of a plain local, no `= nil`, `*v` after a nil check, dense numbering | P-242 | major |
+| [x] | P-244 | `m[k] ?: d` and friends as `v, ok := m[k]` instead of a heap-allocated `rt.Lookup` box | P-243 | major |
 | [x] | P-245 | Rename a Kotlin name only on a real Go clash (`bytes_`, local named like its package) | — | major |
 | [ ] | P-246 | `try` without closures: Go errors as `if err != nil`, whole-body `try` with the function's `defer`, `finally`/`use` as `defer` (ADR-0006 amendment) | P-242, P-243 | major |
 | [x] | P-247 | KDoc as Go doc comments; constants as written (`1 << 10`, `1_000_000`) | — | major |

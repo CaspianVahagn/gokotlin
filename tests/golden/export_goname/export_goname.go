@@ -24,18 +24,13 @@ func Show(s string) string {
 
 //line export_goname.kt:11:1
 func ParseUser(s string, strict bool) int {
-//line export_goname.kt:11:46
-	var _t1 int
 //line export_goname.kt:11:50
 	if strict {
 //line export_goname.kt:11:58
-		_t1 = len(s) * 2
-	} else {
-//line export_goname.kt:11:78
-		_t1 = len(s)
+		return len(s) * 2
 	}
-//line export_goname.kt:11:84
-	return _t1
+//line export_goname.kt:11:78
+	return len(s)
 }
 
 var Total = 0

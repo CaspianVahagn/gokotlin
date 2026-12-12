@@ -13,17 +13,12 @@ func Need[K comparable, V any](m map[K]V, k K) V {
 //line generic_map_lookup_elvis.kt:2:42
 	_t1 := rt.LookupOpt(m, k)
 //line generic_map_lookup_elvis.kt:2:42
-	var _t2 V
-//line generic_map_lookup_elvis.kt:2:42
 	if rt.IsNil(_t1) {
 //line generic_map_lookup_elvis.kt:2:50
 		panic(rt.NewIllegalStateException(rt.Ptr("missing"), nil))
-	} else {
-//line generic_map_lookup_elvis.kt:2:42
-		_t2 = _t1.Value()
 	}
-//line generic_map_lookup_elvis.kt:2:88
-	return _t2
+//line generic_map_lookup_elvis.kt:2:42
+	return _t1.Value()
 }
 
 //line generic_map_lookup_elvis.kt:4:1
@@ -31,17 +26,12 @@ func OrDefault[K comparable, V any](m map[K]V, k K, d V) V {
 //line generic_map_lookup_elvis.kt:4:53
 	_t1 := rt.LookupOpt(m, k)
 //line generic_map_lookup_elvis.kt:4:53
-	var _t2 V
-//line generic_map_lookup_elvis.kt:4:53
 	if rt.IsNil(_t1) {
 //line generic_map_lookup_elvis.kt:4:61
-		_t2 = d
-	} else {
-//line generic_map_lookup_elvis.kt:4:53
-		_t2 = _t1.Value()
+		return d
 	}
-//line generic_map_lookup_elvis.kt:4:62
-	return _t2
+//line generic_map_lookup_elvis.kt:4:53
+	return _t1.Value()
 }
 
 //line generic_map_lookup_elvis.kt:6:1

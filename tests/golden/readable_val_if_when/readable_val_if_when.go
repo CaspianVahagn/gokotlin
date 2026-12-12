@@ -10,18 +10,13 @@ import (
 
 //line readable_val_if_when.kt:2:1
 func Pick(n int) *string {
-//line readable_val_if_when.kt:2:29
-	var _t1 *string
 //line readable_val_if_when.kt:2:33
 	if n > 0 {
 //line readable_val_if_when.kt:2:40
-		_t1 = rt.Ptr("positive")
-	} else {
-//line readable_val_if_when.kt:2:56
-		_t1 = nil
+		return rt.Ptr("positive")
 	}
-//line readable_val_if_when.kt:2:60
-	return _t1
+//line readable_val_if_when.kt:2:56
+	return nil
 }
 
 //line readable_val_if_when.kt:4:1
@@ -34,9 +29,6 @@ func main() {
 	if n > 2 {
 //line readable_val_if_when.kt:6:33
 		a = rt.Ptr("big")
-	} else {
-//line readable_val_if_when.kt:6:44
-		a = nil
 	}
 //line readable_val_if_when.kt:7:5
 	var b *string
@@ -46,18 +38,13 @@ func main() {
 	} else if n == 3 {
 //line readable_val_if_when.kt:9:19
 		b = rt.Ptr("three")
-	} else {
-//line readable_val_if_when.kt:10:17
-		b = nil
 	}
+//line readable_val_if_when.kt:12:5
 	var c *int
 //line readable_val_if_when.kt:12:23
 	if n < 0 {
 //line readable_val_if_when.kt:12:30
 		c = rt.Ptr(1)
-	} else {
-//line readable_val_if_when.kt:12:37
-		c = nil
 	}
 //line readable_val_if_when.kt:13:5
 	var d *string
@@ -70,19 +57,17 @@ func main() {
 		d = rt.Ptr("none")
 	}
 //line readable_val_if_when.kt:14:10
-	_t1 := d
+	var _t1 string
 //line readable_val_if_when.kt:14:10
-	var _t2 string
-//line readable_val_if_when.kt:14:10
-	if _t1 == nil {
+	if d == nil {
 //line readable_val_if_when.kt:14:15
-		_t2 = ""
+		_t1 = ""
 	} else {
 //line readable_val_if_when.kt:14:10
-		_t2 = *_t1
+		_t1 = *d
 	}
 //line readable_val_if_when.kt:14:5
-	d = rt.Ptr(_t2 + "!")
+	d = rt.Ptr(_t1 + "!")
 	var e string
 //line readable_val_if_when.kt:15:17
 	if n > 1 {
@@ -100,8 +85,6 @@ func main() {
 //line readable_val_if_when.kt:17:14
 		f = rt.Ptr("x")
 	default:
-//line readable_val_if_when.kt:18:17
-		f = nil
 	}
 	fn := func() *string {
 //line readable_val_if_when.kt:20:17

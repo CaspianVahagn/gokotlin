@@ -85,19 +85,14 @@ func AddTemplate(name string, vars []*rt.Pair[string, string]) string {
 //line src/main/kotlin/Init.kt:49:9
 func isControl(c rune) bool {
 //line src/main/kotlin/Init.kt:49:43
-	var _t1 bool
-//line src/main/kotlin/Init.kt:49:43
 	if int(c) < 32 {
 //line src/main/kotlin/Init.kt:49:43
-		_t1 = true
-	} else {
-//line src/main/kotlin/Init.kt:49:61
-		_t2 := int(c)
-//line src/main/kotlin/Init.kt:49:59
-		_t1 = _t2 >= 127 && _t2 <= 159
+		return true
 	}
-//line src/main/kotlin/Init.kt:49:78
-	return _t1
+//line src/main/kotlin/Init.kt:49:61
+	_t1 := int(c)
+//line src/main/kotlin/Init.kt:49:59
+	return _t1 >= 127 && _t1 <= 159
 }
 
 // `init [dir] [--module p] [--name n] [--force] [--local-rt d] [--gokt-version v] [--maven-local] [--workspace]`; null with a message on stderr for a bad command line.
@@ -117,25 +112,21 @@ func ParseInit(args []string) *InitOptions {
 		a := args[i]
 		if a == "--module" || a == "--name" || a == "--local-rt" || a == "--gokt-version" {
 			i++
-			_t1 := i
-//line src/main/kotlin/Init.kt:66:26
-			var _t2 *string
+			var _t1 *string
 //line src/main/kotlin/Init.kt:66:26
 			for {
 //line src/main/kotlin/Init.kt:66:26
-				if _t1 < 0 || _t1 >= len(args) {
-//line src/main/kotlin/Init.kt:66:26
-					_t2 = nil
+				if i < 0 || i >= len(args) {
 //line src/main/kotlin/Init.kt:66:26
 					break
 				}
 //line src/main/kotlin/Init.kt:66:26
-				_t2 = rt.Ptr(args[_t1])
+				_t1 = rt.Ptr(args[i])
 //line src/main/kotlin/Init.kt:66:26
 				break
 			}
 //line src/main/kotlin/Init.kt:66:13
-			v := _t2
+			v := _t1
 			if v == nil || strings.HasPrefix(*v, "--") {
 				Note(a + " needs a value")
 				return nil
@@ -177,19 +168,17 @@ func ParseInit(args []string) *InitOptions {
 		}
 		i++
 	}
-	_t3 := dir
+	var _t2 string
 //line src/main/kotlin/Init.kt:92:24
-	var _t4 string
-//line src/main/kotlin/Init.kt:92:24
-	if _t3 == nil {
+	if dir == nil {
 //line src/main/kotlin/Init.kt:92:31
-		_t4 = ""
+		_t2 = ""
 	} else {
 //line src/main/kotlin/Init.kt:92:24
-		_t4 = *_t3
+		_t2 = *dir
 	}
 //line src/main/kotlin/Init.kt:92:5
-	return NewInitOptions(_t4, module, name, force, localRt, version, mavenLocal, workspace)
+	return NewInitOptions(_t2, module, name, force, localRt, version, mavenLocal, workspace)
 }
 
 // The last part of a derived module path, the way the JVM CLI makes it: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`.
@@ -243,17 +232,12 @@ func DeriveModulePart(dirName string) string {
 	}
 //line src/main/kotlin/Init.kt:99:5
 	s := strings.Trim(sb.String(), string([]rune{'-', '.'}))
-	var _t5 string
-//line src/main/kotlin/Init.kt:100:16
 	if len(s) == 0 {
 //line src/main/kotlin/Init.kt:100:29
-		_t5 = "app"
-	} else {
-//line src/main/kotlin/Init.kt:100:40
-		_t5 = s
+		return "app"
 	}
-//line src/main/kotlin/Init.kt:100:5
-	return _t5
+//line src/main/kotlin/Init.kt:100:40
+	return s
 }
 
 // `gokt init`: writes a minimal project that builds, runs and opens in IntelliJ (S8-07). Returns the exit code.
@@ -265,10 +249,7 @@ func RunInit(o *InitOptions) int {
 //line src/main/kotlin/Init.kt:106:5
 	var existing []fs.DirEntry
 //line src/main/kotlin/Init.kt:106:42
-	if _t1.IsFailure() {
-//line src/main/kotlin/Init.kt:106:42
-		existing = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/Init.kt:106:42
 		existing = _t1.Value()
 	}

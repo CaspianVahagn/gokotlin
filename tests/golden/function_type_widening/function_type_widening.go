@@ -76,18 +76,13 @@ func UseShape(f func() Shape) int {
 
 //line function_type_widening.kt:23:1
 func UseAny(f func() any) string {
-//line function_type_widening.kt:23:36
-	var _t1 string
 //line function_type_widening.kt:23:40
 	if rt.Is[*Circle](f()) {
 //line function_type_widening.kt:23:55
-		_t1 = "circle"
-	} else {
-//line function_type_widening.kt:23:69
-		_t1 = "other"
+		return "circle"
 	}
-//line function_type_widening.kt:23:76
-	return _t1
+//line function_type_widening.kt:23:69
+	return "other"
 }
 
 //line function_type_widening.kt:25:1
@@ -98,27 +93,20 @@ func UseCircleSink(f func(*Circle) int) int {
 
 //line function_type_widening.kt:27:1
 func Orphan(f func() Shape) string {
-//line function_type_widening.kt:27:41
-	var _t1 string
 //line function_type_widening.kt:27:45
 	if f == nil {
 //line function_type_widening.kt:27:56
-		_t1 = "no shape"
-	} else {
-//line function_type_widening.kt:27:72
-		_t1 = "area " + strconv.Itoa(f().Area())
+		return "no shape"
 	}
-//line function_type_widening.kt:27:92
-	return _t1
+//line function_type_widening.kt:27:72
+	return "area " + strconv.Itoa(f().Area())
 }
 
 //line function_type_widening.kt:29:1
 func Call(f func()) {
-	_t1 := f
+	if f != nil {
 //line function_type_widening.kt:30:8
-	if _t1 != nil {
-//line function_type_widening.kt:30:8
-		_t1()
+		f()
 	}
 //line function_type_widening.kt:31:9
 	if f == nil {
@@ -129,11 +117,9 @@ func Call(f func()) {
 
 //line function_type_widening.kt:34:1
 func Fallback(f func() string) string {
-	_t1 := f
-//line function_type_widening.kt:35:5
 	var g func() string
 //line function_type_widening.kt:35:13
-	if _t1 == nil {
+	if f == nil {
 //line function_type_widening.kt:35:18
 		g = func() string {
 //line function_type_widening.kt:35:29
@@ -141,7 +127,7 @@ func Fallback(f func() string) string {
 		}
 	} else {
 //line function_type_widening.kt:35:13
-		g = _t1
+		g = f
 	}
 //line function_type_widening.kt:36:5
 	return g()

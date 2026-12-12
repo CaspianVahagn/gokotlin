@@ -120,18 +120,13 @@ func (c *CommandTableType) Find(name string) *Command {
 
 //line src/main/kotlin/CommandTable.kt:165:13
 func (c *CommandTableType) flagText(f *Flag) string {
-//line src/main/kotlin/CommandTable.kt:165:37
-	var _t1 string
 //line src/main/kotlin/CommandTable.kt:165:41
 	if f.Value == nil {
 //line src/main/kotlin/CommandTable.kt:165:60
-		_t1 = f.Name
-	} else {
-//line src/main/kotlin/CommandTable.kt:165:70
-		_t1 = f.Name + " " + *f.Value
+		return f.Name
 	}
-//line src/main/kotlin/CommandTable.kt:165:92
-	return _t1
+//line src/main/kotlin/CommandTable.kt:165:70
+	return f.Name + " " + *f.Value
 }
 
 //line src/main/kotlin/CommandTable.kt:167:13

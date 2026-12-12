@@ -51,10 +51,7 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 //line src/main/kotlin/Settings.kt:28:42
 	var _t3 *string
 //line src/main/kotlin/Settings.kt:28:42
-	if len(_t2) == 0 {
-//line src/main/kotlin/Settings.kt:28:52
-		_t3 = nil
-	} else {
+	if len(_t2) != 0 {
 //line src/main/kotlin/Settings.kt:28:42
 		_t3 = rt.Ptr(_t2)
 	}
@@ -63,10 +60,7 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 //line src/main/kotlin/Settings.kt:29:40
 	var _t5 *string
 //line src/main/kotlin/Settings.kt:29:40
-	if len(_t4) == 0 {
-//line src/main/kotlin/Settings.kt:29:50
-		_t5 = nil
-	} else {
+	if len(_t4) != 0 {
 //line src/main/kotlin/Settings.kt:29:40
 		_t5 = rt.Ptr(_t4)
 	}
@@ -75,10 +69,7 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 //line src/main/kotlin/Settings.kt:30:42
 	var _t7 *string
 //line src/main/kotlin/Settings.kt:30:42
-	if len(_t6) == 0 {
-//line src/main/kotlin/Settings.kt:30:52
-		_t7 = nil
-	} else {
+	if len(_t6) != 0 {
 //line src/main/kotlin/Settings.kt:30:42
 		_t7 = rt.Ptr(_t6)
 	}
@@ -87,10 +78,7 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 //line src/main/kotlin/Settings.kt:31:41
 	var _t9 *string
 //line src/main/kotlin/Settings.kt:31:41
-	if len(_t8) == 0 {
-//line src/main/kotlin/Settings.kt:31:51
-		_t9 = nil
-	} else {
+	if len(_t8) != 0 {
 //line src/main/kotlin/Settings.kt:31:41
 		_t9 = rt.Ptr(_t8)
 	}
@@ -105,24 +93,20 @@ func AdoptiumOs() string {
 //line src/main/kotlin/Settings.kt:38:34
 	_t1 := "linux"
 //line src/main/kotlin/Settings.kt:38:28
-	var _t2 string
-//line src/main/kotlin/Settings.kt:38:28
 	switch _t1 {
 	case "linux":
 //line src/main/kotlin/Settings.kt:39:16
-		_t2 = "linux"
+		return "linux"
 	case "darwin":
 //line src/main/kotlin/Settings.kt:40:17
-		_t2 = "mac"
+		return "mac"
 	case "windows":
 //line src/main/kotlin/Settings.kt:41:18
-		_t2 = "windows"
+		return "windows"
 	default:
 //line src/main/kotlin/Settings.kt:42:13
 		panic(NewGoktException("no Temurin JDK is published for linux: set JAVA_HOME to a JDK 25", 1))
 	}
-//line src/main/kotlin/Settings.kt:43:2
-	return _t2
 }
 
 //line src/main/kotlin/Settings.kt:45:1
@@ -130,19 +114,15 @@ func AdoptiumArch() string {
 //line src/main/kotlin/Settings.kt:45:36
 	_t1 := "amd64"
 //line src/main/kotlin/Settings.kt:45:30
-	var _t2 string
-//line src/main/kotlin/Settings.kt:45:30
 	switch _t1 {
 	case "amd64":
 //line src/main/kotlin/Settings.kt:46:16
-		_t2 = "x64"
+		return "x64"
 	case "arm64":
 //line src/main/kotlin/Settings.kt:47:16
-		_t2 = "aarch64"
+		return "aarch64"
 	default:
 //line src/main/kotlin/Settings.kt:48:13
 		panic(NewGoktException("no Temurin JDK is published for amd64: set JAVA_HOME to a JDK 25", 1))
 	}
-//line src/main/kotlin/Settings.kt:49:2
-	return _t2
 }

@@ -21,10 +21,7 @@ func main() {
 //line go_errors.kt:8:30
 	var _t2 *int
 //line go_errors.kt:8:30
-	if _t1.IsFailure() {
-//line go_errors.kt:8:30
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line go_errors.kt:8:30
 		_t2 = rt.Ptr(_t1.Value())
 	}

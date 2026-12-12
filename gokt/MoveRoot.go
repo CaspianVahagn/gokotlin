@@ -53,18 +53,13 @@ func newMoveRoot() *MoveRootType {
 
 //line src/main/kotlin/MoveRoot.kt:18:13
 func (m *MoveRootType) read(p string) string {
-//line src/main/kotlin/MoveRoot.kt:18:43
-	var _t1 string
 //line src/main/kotlin/MoveRoot.kt:18:47
 	if IsFile(p) {
 //line src/main/kotlin/MoveRoot.kt:18:58
-		_t1 = ReadText(p)
-	} else {
-//line src/main/kotlin/MoveRoot.kt:18:75
-		_t1 = ""
+		return ReadText(p)
 	}
-//line src/main/kotlin/MoveRoot.kt:18:77
-	return _t1
+//line src/main/kotlin/MoveRoot.kt:18:75
+	return ""
 }
 
 // The plan of moving the root project of the build at [root] into [dir]; the plan, or null and the problem that refuses it. [module] is the module path of the root's `go.mod`.
@@ -193,17 +188,13 @@ func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*Mo
 		}
 //line src/main/kotlin/MoveRoot.kt:40:26
 		_t5 := m.firstGoFile(root, e)
-//line src/main/kotlin/MoveRoot.kt:40:13
-		var goFile string
 //line src/main/kotlin/MoveRoot.kt:40:26
 		if _t5 == nil {
 //line src/main/kotlin/MoveRoot.kt:40:50
 			continue
-		} else {
-//line src/main/kotlin/MoveRoot.kt:40:26
-			goFile = *_t5
 		}
-//line src/main/kotlin/MoveRoot.kt:41:124
+//line src/main/kotlin/MoveRoot.kt:40:13
+		goFile := *_t5
 		result_4 := ""
 //line src/main/kotlin/MoveRoot.kt:41:124
 		_t6 := len(moved)
@@ -231,17 +222,13 @@ func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*Mo
 	}
 //line src/main/kotlin/MoveRoot.kt:50:21
 	_t7 := m.SplitBuild(build, m.read(filepath.Join(root, "gradle", "libs.versions.toml")))
-//line src/main/kotlin/MoveRoot.kt:50:9
-	var split *rt.Pair[string, string]
 //line src/main/kotlin/MoveRoot.kt:50:21
 	if _t7 == nil {
 //line src/main/kotlin/MoveRoot.kt:50:92
 		return m.refused(m.problemOfBuild(build))
-	} else {
-//line src/main/kotlin/MoveRoot.kt:50:21
-		split = _t7
 	}
-//line src/main/kotlin/MoveRoot.kt:51:16
+//line src/main/kotlin/MoveRoot.kt:50:9
+	split := _t7
 	*writes = append(*writes, &rt.Pair[string, string]{First: "build.gradle.kts", Second: split.First})
 	*rewritten = append(*rewritten, "build.gradle.kts")
 	*writes = append(*writes, &rt.Pair[string, string]{First: dir + "/build.gradle.kts", Second: m.RewriteFileCalls(split.Second, func(it string) *string {
@@ -438,18 +425,13 @@ func (m *MoveRootType) firstGoFile(root string, rel string) *string {
 	}
 //line src/main/kotlin/MoveRoot.kt:116:13
 	if !IsDirectory(p) {
-//line src/main/kotlin/MoveRoot.kt:116:37
-		var _t1 *string
 //line src/main/kotlin/MoveRoot.kt:116:41
 		if strings.HasSuffix(rel, ".go") {
 //line src/main/kotlin/MoveRoot.kt:116:62
-			_t1 = rt.Ptr(rel)
-		} else {
-//line src/main/kotlin/MoveRoot.kt:116:71
-			_t1 = nil
+			return rt.Ptr(rel)
 		}
-//line src/main/kotlin/MoveRoot.kt:116:30
-		return _t1
+//line src/main/kotlin/MoveRoot.kt:116:71
+		return nil
 	}
 //line src/main/kotlin/MoveRoot.kt:117:13
 	if IsFile(filepath.Join(p, "go.mod")) {
@@ -614,17 +596,12 @@ func (m *MoveRootType) yamlScalar(text string, key string) *string {
 		}
 //line src/main/kotlin/MoveRoot.kt:183:13
 		v := strings.Trim(strutil.Trim(BuildFiles.SplitComment(line[len(key)+1:]).First), string([]rune{'"', '\''}))
-		var _t1 *string
-//line src/main/kotlin/MoveRoot.kt:184:24
 		if len(v) == 0 {
 //line src/main/kotlin/MoveRoot.kt:184:37
-			_t1 = nil
-		} else {
-//line src/main/kotlin/MoveRoot.kt:184:47
-			_t1 = rt.Ptr(v)
+			return nil
 		}
-//line src/main/kotlin/MoveRoot.kt:184:13
-		return _t1
+//line src/main/kotlin/MoveRoot.kt:184:47
+		return rt.Ptr(v)
 	}
 	return nil
 }
@@ -709,17 +686,13 @@ func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string)
 		}
 //line src/main/kotlin/MoveRoot.kt:213:26
 		_t3 := map_(bare)
-//line src/main/kotlin/MoveRoot.kt:213:13
-		var mapped string
 //line src/main/kotlin/MoveRoot.kt:213:26
 		if _t3 == nil {
 //line src/main/kotlin/MoveRoot.kt:213:39
 			continue
-		} else {
-//line src/main/kotlin/MoveRoot.kt:213:26
-			mapped = *_t3
 		}
-//line src/main/kotlin/MoveRoot.kt:214:13
+//line src/main/kotlin/MoveRoot.kt:213:13
+		mapped := *_t3
 		var q string
 //line src/main/kotlin/MoveRoot.kt:214:25
 		if quoted {
@@ -831,17 +804,13 @@ func (m *MoveRootType) RewriteGoModReplaces(text string, map_ func(string) *stri
 		}
 //line src/main/kotlin/MoveRoot.kt:244:26
 		_t6 := map_(t)
-//line src/main/kotlin/MoveRoot.kt:244:13
-		var mapped string
 //line src/main/kotlin/MoveRoot.kt:244:26
 		if _t6 == nil {
 //line src/main/kotlin/MoveRoot.kt:244:36
 			continue
-		} else {
-//line src/main/kotlin/MoveRoot.kt:244:26
-			mapped = *_t6
 		}
-//line src/main/kotlin/MoveRoot.kt:245:13
+//line src/main/kotlin/MoveRoot.kt:244:13
+		mapped := *_t6
 		arrow := strings.Index(lines[i], "=>")
 		at := strutil.IndexFrom(lines[i], t, arrow)
 		lines[i] = lines[i][0:at] + mapped + lines[i][at+len(t):]
@@ -901,8 +870,6 @@ func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) 
 		var mapped *string
 //line src/main/kotlin/MoveRoot.kt:275:30
 		if len(v) == 0 || strings.Contains(v, "$") {
-//line src/main/kotlin/MoveRoot.kt:275:62
-			mapped = nil
 		} else {
 //line src/main/kotlin/MoveRoot.kt:275:72
 			mapped = map_(v)
@@ -912,19 +879,17 @@ func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) 
 //line src/main/kotlin/MoveRoot.kt:276:16
 		sb.WriteString(_t1)
 //line src/main/kotlin/MoveRoot.kt:276:56
-		_t2 := mapped
+		var _t2 string
 //line src/main/kotlin/MoveRoot.kt:276:56
-		var _t3 string
-//line src/main/kotlin/MoveRoot.kt:276:56
-		if _t2 == nil {
+		if mapped == nil {
 //line src/main/kotlin/MoveRoot.kt:276:66
-			_t3 = v
+			_t2 = v
 		} else {
 //line src/main/kotlin/MoveRoot.kt:276:56
-			_t3 = *_t2
+			_t2 = *mapped
 		}
 //line src/main/kotlin/MoveRoot.kt:276:49
-		sb.WriteString(_t3)
+		sb.WriteString(_t2)
 		i = end
 	}
 	sb.WriteString(text[i:])
@@ -1022,43 +987,30 @@ func (m *MoveRootType) Remap(root string, dir string, owned []string, base strin
 	}
 //line src/main/kotlin/MoveRoot.kt:326:13
 	if absolute {
-//line src/main/kotlin/MoveRoot.kt:326:30
-		var _t1 *string
 //line src/main/kotlin/MoveRoot.kt:326:34
 		if newTarget == target {
 //line src/main/kotlin/MoveRoot.kt:326:55
-			_t1 = nil
-		} else {
-//line src/main/kotlin/MoveRoot.kt:326:65
-			_t1 = rt.Ptr(newTarget)
+			return nil
 		}
-//line src/main/kotlin/MoveRoot.kt:326:23
-		return _t1
+//line src/main/kotlin/MoveRoot.kt:326:65
+		return rt.Ptr(newTarget)
 	}
 //line src/main/kotlin/MoveRoot.kt:327:50
-	_t2 := rt.ResultOf(filepath.Rel(newBase, newTarget))
+	_t1 := rt.ResultOf(filepath.Rel(newBase, newTarget))
 //line src/main/kotlin/MoveRoot.kt:327:50
-	var _t3 *string
+	var _t2 *string
 //line src/main/kotlin/MoveRoot.kt:327:50
-	if _t2.IsFailure() {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/MoveRoot.kt:327:50
-		_t3 = nil
-	} else {
-//line src/main/kotlin/MoveRoot.kt:327:50
-		_t3 = rt.Ptr(_t2.Value())
+		_t2 = rt.Ptr(_t1.Value())
 	}
 //line src/main/kotlin/MoveRoot.kt:327:20
-	var _t5 string
-//line src/main/kotlin/MoveRoot.kt:327:20
-	if _t3 == nil {
+	if _t2 == nil {
 //line src/main/kotlin/MoveRoot.kt:327:65
 		return nil
-	} else {
-//line src/main/kotlin/MoveRoot.kt:327:20
-		_t5 = *_t3
 	}
 //line src/main/kotlin/MoveRoot.kt:327:9
-	rel := strings.ReplaceAll(_t5, "\\", "/")
+	rel := strings.ReplaceAll(*_t2, "\\", "/")
 	if len(rel) == 0 {
 //line src/main/kotlin/MoveRoot.kt:328:28
 		rel = "."
@@ -1080,17 +1032,12 @@ func (m *MoveRootType) Remap(root string, dir string, owned []string, base strin
 	} else {
 		out = rel
 	}
-	var _t6 *string
-//line src/main/kotlin/MoveRoot.kt:336:20
 	if out == p {
 //line src/main/kotlin/MoveRoot.kt:336:30
-		_t6 = nil
-	} else {
-//line src/main/kotlin/MoveRoot.kt:336:40
-		_t6 = rt.Ptr(out)
+		return nil
 	}
-//line src/main/kotlin/MoveRoot.kt:336:9
-	return _t6
+//line src/main/kotlin/MoveRoot.kt:336:40
+	return rt.Ptr(out)
 }
 
 //line src/main/kotlin/MoveRoot.kt:339:13
@@ -1104,55 +1051,42 @@ func (m *MoveRootType) movedTo(root string, dir string, owned []string, t string
 //line src/main/kotlin/MoveRoot.kt:341:39
 	var _t2 *string
 //line src/main/kotlin/MoveRoot.kt:341:39
-	if _t1.IsFailure() {
-//line src/main/kotlin/MoveRoot.kt:341:39
-		_t2 = nil
-	} else {
+	if !_t1.IsFailure() {
 //line src/main/kotlin/MoveRoot.kt:341:39
 		_t2 = rt.Ptr(_t1.Value())
 	}
 //line src/main/kotlin/MoveRoot.kt:341:20
-	var _t4 string
-//line src/main/kotlin/MoveRoot.kt:341:20
 	if _t2 == nil {
 //line src/main/kotlin/MoveRoot.kt:341:54
 		return t
-	} else {
-//line src/main/kotlin/MoveRoot.kt:341:20
-		_t4 = *_t2
 	}
 //line src/main/kotlin/MoveRoot.kt:341:9
-	rel := strings.ReplaceAll(_t4, "\\", "/")
+	rel := strings.ReplaceAll(*_t2, "\\", "/")
 	if rel == ".." || strings.HasPrefix(rel, "../") {
 //line src/main/kotlin/MoveRoot.kt:342:51
 		return t
 	}
-//line src/main/kotlin/MoveRoot.kt:343:16
-	var _t5 string
 //line src/main/kotlin/MoveRoot.kt:343:24
 	text := rel
 //line src/main/kotlin/MoveRoot.kt:343:24
 	index := strings.Index(text, "/")
 //line src/main/kotlin/MoveRoot.kt:343:24
-	var _t6 string
+	var _t3 string
 //line src/main/kotlin/MoveRoot.kt:343:24
 	if index < 0 {
 //line src/main/kotlin/MoveRoot.kt:343:24
-		_t6 = rel
+		_t3 = rel
 	} else {
 //line src/main/kotlin/MoveRoot.kt:343:24
-		_t6 = text[0:index]
+		_t3 = text[0:index]
 	}
 //line src/main/kotlin/MoveRoot.kt:343:20
-	if slices.Contains(owned, _t6) {
+	if slices.Contains(owned, _t3) {
 //line src/main/kotlin/MoveRoot.kt:343:55
-		_t5 = filepath.Join(root, dir, rel)
-	} else {
-//line src/main/kotlin/MoveRoot.kt:343:81
-		_t5 = t
+		return filepath.Join(root, dir, rel)
 	}
-//line src/main/kotlin/MoveRoot.kt:343:9
-	return _t5
+//line src/main/kotlin/MoveRoot.kt:343:81
+	return t
 }
 
 // [text] of a `.gitignore` with a copy below `/<dir>/` after each anchored pattern of a moved entry (`/gen/`, `src/x.txt`); unanchored ones (`gen/`) match there already.

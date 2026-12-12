@@ -204,45 +204,31 @@ func main() {
 	if len(xs) > 5 {
 //line list_copy_slices_clone.kt:118:47
 		absent = xs
-	} else {
-//line list_copy_slices_clone.kt:118:55
-		absent = nil
 	}
-//line list_copy_slices_clone.kt:119:13
-	_t1 := absent
 //line list_copy_slices_clone.kt:119:21
-	var _t2 []int
+	var _t1 []int
 //line list_copy_slices_clone.kt:119:21
-	if _t1 == nil {
+	if absent != nil {
 //line list_copy_slices_clone.kt:119:21
-		_t2 = nil
-	} else {
-//line list_copy_slices_clone.kt:119:21
-		_t2 = append([]int{}, _t1...)
+		_t1 = append([]int{}, absent...)
 	}
 //line list_copy_slices_clone.kt:119:5
-	fmt.Println(rt.ToStringNull(_t2))
-	var _t3 []int
+	fmt.Println(rt.ToStringNull(_t1))
+	var _t2 []int
 //line list_copy_slices_clone.kt:120:16
 	if len(xs) > 0 {
 //line list_copy_slices_clone.kt:120:16
-		_t3 = xs
-	} else {
-//line list_copy_slices_clone.kt:120:16
-		_t3 = nil
+		_t2 = xs
 	}
 //line list_copy_slices_clone.kt:120:44
-	var _t5 *[]int
+	var _t3 *[]int
 //line list_copy_slices_clone.kt:120:44
-	if _t3 == nil {
+	if _t2 != nil {
 //line list_copy_slices_clone.kt:120:44
-		_t5 = nil
-	} else {
-//line list_copy_slices_clone.kt:120:44
-		_t5 = rt.Ptr(append([]int{}, _t3...))
+		_t3 = rt.Ptr(append([]int{}, _t2...))
 	}
 //line list_copy_slices_clone.kt:120:5
-	fmt.Println(rt.ToStringNull(_t5))
+	fmt.Println(rt.ToStringNull(_t3))
 //line list_copy_slices_clone.kt:123:5
 	squares := []*Square{NewSquare(2), NewSquare(3)}
 	shapes := rt.WidenList[Shape](append([]*Square{}, squares...))
@@ -282,16 +268,16 @@ func main() {
 	fmt.Println(rt.ToString(held))
 	bag := NewBag()
 	snap := bag.Snapshot()
-	_t6 := bag.Stuff
+	_t4 := bag.Stuff
 //line list_copy_slices_clone.kt:141:15
-	*_t6 = append(*_t6, 2)
+	*_t4 = append(*_t4, 2)
 	fmt.Println(rt.ToString(snap))
 	fmt.Println(rt.ToString(bag.Stuff))
 	nested := []*[]int{&[]int{1}, &[]int{2}}
 	nestedCopy := append([]*[]int{}, nested...)
-	_t7 := nestedCopy[0]
+	_t5 := nestedCopy[0]
 //line list_copy_slices_clone.kt:146:19
-	*_t7 = append(*_t7, 10)
+	*_t5 = append(*_t5, 10)
 	fmt.Println(rt.ToString(nested))
 	fmt.Println(rt.ToString(rt.Ptr(append([]int{}, rt.Values(ages)...))))
 }

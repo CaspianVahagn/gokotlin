@@ -384,18 +384,17 @@ func NewFail[T any](reason string) *Fail[T] {
 //line generics_open.kt:45:1
 func Render[T any](r Result[T]) string {
 //line generics_open.kt:45:40
-	var _t1 string
-//line generics_open.kt:45:40
 	switch r := r.(type) {
 	case *Ok[T]:
 //line generics_open.kt:46:14
-		_t1 = "ok " + rt.ToString(r.Value)
+		return "ok " + rt.ToString(r.Value)
 	case *Fail[T]:
 //line generics_open.kt:47:16
-		_t1 = "fail " + r.Reason
+		return "fail " + r.Reason
+	default:
+//line generics_open.kt:45:40
+		panic(rt.Unreachable())
 	}
-//line generics_open.kt:48:2
-	return _t1
 }
 
 //line generics_open.kt:50:1

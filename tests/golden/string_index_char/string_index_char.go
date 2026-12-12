@@ -18,21 +18,17 @@ func String_getFirstChar(s string) rune {
 //line string_index_char.kt:4:1
 func Kind(s string) string {
 //line string_index_char.kt:4:31
-	var _t2 string
-//line string_index_char.kt:4:31
 	switch strutil.CharAt(s, 0) {
 	case 'a':
 //line string_index_char.kt:5:12
-		_t2 = "a"
+		return "a"
 	case '\u00e9':
 //line string_index_char.kt:6:12
-		_t2 = "e-acute"
+		return "e-acute"
 	default:
 //line string_index_char.kt:7:13
-		_t2 = "other"
+		return "other"
 	}
-//line string_index_char.kt:8:2
-	return _t2
 }
 
 //line string_index_char.kt:10:1

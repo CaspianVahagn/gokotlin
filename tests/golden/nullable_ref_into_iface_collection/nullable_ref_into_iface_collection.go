@@ -83,37 +83,29 @@ func NewSq() *Sq {
 
 //line nullable_ref_into_iface_collection.kt:16:1
 func TakeNamed(n Named) string {
-//line nullable_ref_into_iface_collection.kt:16:36
-	var _t1 string
 //line nullable_ref_into_iface_collection.kt:16:40
 	if n == nil {
 //line nullable_ref_into_iface_collection.kt:16:51
-		_t1 = "null"
-	} else {
-//line nullable_ref_into_iface_collection.kt:16:63
-		_t1 = "named"
+		return "null"
 	}
-//line nullable_ref_into_iface_collection.kt:16:70
-	return _t1
+//line nullable_ref_into_iface_collection.kt:16:63
+	return "named"
 }
 
 //line nullable_ref_into_iface_collection.kt:18:1
 func TakeShape(s Shape) string {
-//line nullable_ref_into_iface_collection.kt:18:36
-	var _t1 string
 //line nullable_ref_into_iface_collection.kt:18:40
 	if s == nil {
 //line nullable_ref_into_iface_collection.kt:18:51
-		_t1 = "null"
-	} else if rt.Is[*Sq](s) {
-//line nullable_ref_into_iface_collection.kt:18:76
-		_t1 = "sq"
-	} else {
-//line nullable_ref_into_iface_collection.kt:18:86
-		_t1 = "shape"
+		return "null"
 	}
-//line nullable_ref_into_iface_collection.kt:18:93
-	return _t1
+//line nullable_ref_into_iface_collection.kt:18:67
+	if rt.Is[*Sq](s) {
+//line nullable_ref_into_iface_collection.kt:18:76
+		return "sq"
+	}
+//line nullable_ref_into_iface_collection.kt:18:86
+	return "shape"
 }
 
 //line nullable_ref_into_iface_collection.kt:20:1

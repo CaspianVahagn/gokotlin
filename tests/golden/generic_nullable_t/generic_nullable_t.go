@@ -55,17 +55,12 @@ func (c *Cache[T]) LastOr(d T) T {
 //line generic_nullable_t.kt:17:27
 	_t1 := c.Last
 //line generic_nullable_t.kt:17:27
-	var _t2 T
-//line generic_nullable_t.kt:17:27
 	if rt.IsNil(_t1) {
 //line generic_nullable_t.kt:17:35
-		_t2 = d
-	} else {
-//line generic_nullable_t.kt:17:27
-		_t2 = _t1.Value()
+		return d
 	}
-//line generic_nullable_t.kt:17:36
-	return _t2
+//line generic_nullable_t.kt:17:27
+	return _t1.Value()
 }
 
 //line generic_nullable_t.kt:19:5
@@ -86,18 +81,13 @@ func NewOpt[T any](v rt.Opt[T]) *Opt[T] {
 
 //line generic_nullable_t.kt:25:5
 func (o *Opt[T]) OrElse(d T) T {
-//line generic_nullable_t.kt:25:27
-	var _t1 T
 //line generic_nullable_t.kt:25:31
 	if !rt.IsNil(o.V) {
 //line generic_nullable_t.kt:25:42
-		_t1 = o.V.Value()
-	} else {
-//line generic_nullable_t.kt:25:49
-		_t1 = d
+		return o.V.Value()
 	}
-//line generic_nullable_t.kt:25:50
-	return _t1
+//line generic_nullable_t.kt:25:49
+	return d
 }
 
 //line generic_nullable_t.kt:27:5
@@ -114,34 +104,24 @@ func (o *Opt[T]) Force() T {
 
 //line generic_nullable_t.kt:32:1
 func FirstOr[T any](xs []T, d rt.Opt[T]) rt.Opt[T] {
-//line generic_nullable_t.kt:32:43
-	var _t1 rt.Opt[T]
 //line generic_nullable_t.kt:32:47
 	if len(xs) == 0 {
 //line generic_nullable_t.kt:32:61
-		_t1 = d
-	} else {
-//line generic_nullable_t.kt:32:68
-		_t1 = rt.Some(xs[0])
+		return d
 	}
-//line generic_nullable_t.kt:32:73
-	return _t1
+//line generic_nullable_t.kt:32:68
+	return rt.Some(xs[0])
 }
 
 //line generic_nullable_t.kt:34:1
 func Show[T any](x rt.Opt[T]) string {
-//line generic_nullable_t.kt:34:31
-	var _t1 string
 //line generic_nullable_t.kt:34:35
 	if rt.IsNil(x) {
 //line generic_nullable_t.kt:34:46
-		_t1 = "none"
-	} else {
-//line generic_nullable_t.kt:34:58
-		_t1 = "some " + rt.ToString(x.Value())
+		return "none"
 	}
-//line generic_nullable_t.kt:34:69
-	return _t1
+//line generic_nullable_t.kt:34:58
+	return "some " + rt.ToString(x.Value())
 }
 
 //line generic_nullable_t.kt:36:1
@@ -152,30 +132,20 @@ func Same[T any](a rt.Opt[T], b rt.Opt[T]) bool {
 
 //line generic_nullable_t.kt:38:1
 func Label[T any](x rt.Opt[T]) string {
-//line generic_nullable_t.kt:38:32
-	_t1 := x
 //line generic_nullable_t.kt:38:35
-	var _t2 *string
+	var _t1 *string
 //line generic_nullable_t.kt:38:35
-	if rt.IsNil(_t1) {
+	if !rt.IsNil(x) {
 //line generic_nullable_t.kt:38:35
-		_t2 = nil
-	} else {
-//line generic_nullable_t.kt:38:35
-		_t2 = rt.Ptr(rt.ToString(_t1.Value()))
+		_t1 = rt.Ptr(rt.ToString(x.Value()))
 	}
 //line generic_nullable_t.kt:38:32
-	var _t4 string
-//line generic_nullable_t.kt:38:32
-	if _t2 == nil {
+	if _t1 == nil {
 //line generic_nullable_t.kt:38:49
-		_t4 = "-"
-	} else {
-//line generic_nullable_t.kt:38:32
-		_t4 = *_t2
+		return "-"
 	}
-//line generic_nullable_t.kt:38:52
-	return _t4
+//line generic_nullable_t.kt:38:32
+	return *_t1
 }
 
 //line generic_nullable_t.kt:40:1
@@ -189,19 +159,12 @@ func IfPresent[T any](x rt.Opt[T], f func(T)) {
 //line generic_nullable_t.kt:44:1
 func Pick[T any](a rt.Opt[T], b rt.Opt[T]) rt.Opt[T] {
 //line generic_nullable_t.kt:44:34
-	_t1 := a
-//line generic_nullable_t.kt:44:34
-	var _t2 rt.Opt[T]
-//line generic_nullable_t.kt:44:34
-	if rt.IsNil(_t1) {
+	if rt.IsNil(a) {
 //line generic_nullable_t.kt:44:39
-		_t2 = b
-	} else {
-//line generic_nullable_t.kt:44:34
-		_t2 = _t1
+		return b
 	}
-//line generic_nullable_t.kt:44:40
-	return _t2
+//line generic_nullable_t.kt:44:34
+	return a
 }
 
 //line generic_nullable_t.kt:46:1

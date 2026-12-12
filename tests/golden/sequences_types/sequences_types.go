@@ -49,18 +49,13 @@ func (h *Holder) Shout() []string {
 
 //line sequences_types.kt:14:1
 func Maybe(flag bool) iter.Seq[int] {
-//line sequences_types.kt:14:44
-	var _t1 iter.Seq[int]
 //line sequences_types.kt:14:48
 	if flag {
 //line sequences_types.kt:14:54
-		_t1 = slices.Values([]int{1})
-	} else {
-//line sequences_types.kt:14:73
-		_t1 = nil
+		return slices.Values([]int{1})
 	}
-//line sequences_types.kt:14:77
-	return _t1
+//line sequences_types.kt:14:73
+	return nil
 }
 
 //line sequences_types.kt:16:1
@@ -81,10 +76,7 @@ func main() {
 //line sequences_types.kt:20:26
 	var _t2 []int
 //line sequences_types.kt:20:26
-	if _t1 == nil {
-//line sequences_types.kt:20:26
-		_t2 = nil
-	} else {
+	if _t1 != nil {
 //line sequences_types.kt:20:26
 		_t2 = rt.SeqToList(_t1)
 	}
@@ -94,10 +86,7 @@ func main() {
 //line sequences_types.kt:21:27
 	var _t4 []int
 //line sequences_types.kt:21:27
-	if _t3 == nil {
-//line sequences_types.kt:21:27
-		_t4 = nil
-	} else {
+	if _t3 != nil {
 //line sequences_types.kt:21:27
 		_t4 = rt.SeqToList(_t3)
 	}

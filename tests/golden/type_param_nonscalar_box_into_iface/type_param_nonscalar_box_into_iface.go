@@ -191,48 +191,48 @@ func (t *Tag) Name() string {
 
 //line type_param_nonscalar_box_into_iface.kt:26:1
 func TakeNamed(n Named) string {
-//line type_param_nonscalar_box_into_iface.kt:26:36
-	var _t1 string
 	if n == nil {
 //line type_param_nonscalar_box_into_iface.kt:27:13
-		_t1 = "null"
-	} else if rt.Is[Ids](n) {
-//line type_param_nonscalar_box_into_iface.kt:28:15
-		_t1 = "Ids(" + rt.ToString(n.(Ids).Xs()) + ")"
-	} else if rt.Is[Lookup](n) {
-//line type_param_nonscalar_box_into_iface.kt:29:18
-		_t1 = "Lookup(" + rt.ToString(n.(Lookup).M()) + ")"
-	} else if rt.Is[Tags](n) {
-//line type_param_nonscalar_box_into_iface.kt:30:16
-		_t1 = "Tags(" + rt.ToString(n.(Tags).S()) + ")"
-	} else {
-//line type_param_nonscalar_box_into_iface.kt:31:13
-		_t1 = "other " + n.Name()
+		return "null"
 	}
-//line type_param_nonscalar_box_into_iface.kt:32:2
-	return _t1
+//line type_param_nonscalar_box_into_iface.kt:28:5
+	if rt.Is[Ids](n) {
+//line type_param_nonscalar_box_into_iface.kt:28:15
+		return "Ids(" + rt.ToString(n.(Ids).Xs()) + ")"
+	}
+//line type_param_nonscalar_box_into_iface.kt:29:5
+	if rt.Is[Lookup](n) {
+//line type_param_nonscalar_box_into_iface.kt:29:18
+		return "Lookup(" + rt.ToString(n.(Lookup).M()) + ")"
+	}
+//line type_param_nonscalar_box_into_iface.kt:30:5
+	if rt.Is[Tags](n) {
+//line type_param_nonscalar_box_into_iface.kt:30:16
+		return "Tags(" + rt.ToString(n.(Tags).S()) + ")"
+	}
+//line type_param_nonscalar_box_into_iface.kt:31:13
+	return "other " + n.Name()
 }
 
 //line type_param_nonscalar_box_into_iface.kt:34:1
 func TakeAny(a any) string {
-//line type_param_nonscalar_box_into_iface.kt:34:32
-	var _t1 string
 //line type_param_nonscalar_box_into_iface.kt:34:36
 	if a == nil {
 //line type_param_nonscalar_box_into_iface.kt:34:47
-		_t1 = "null"
-	} else if rt.Is[Ids](a) {
-//line type_param_nonscalar_box_into_iface.kt:34:73
-		_t1 = "Ids " + strconv.FormatBool(rt.Equals(a, NewIds([]int{1})))
-	} else if rt.Is[Tags](a) {
-//line type_param_nonscalar_box_into_iface.kt:34:124
-		_t1 = "Tags"
-	} else {
-//line type_param_nonscalar_box_into_iface.kt:34:136
-		_t1 = "other"
+		return "null"
 	}
-//line type_param_nonscalar_box_into_iface.kt:34:143
-	return _t1
+//line type_param_nonscalar_box_into_iface.kt:34:63
+	if rt.Is[Ids](a) {
+//line type_param_nonscalar_box_into_iface.kt:34:73
+		return "Ids " + strconv.FormatBool(rt.Equals(a, NewIds([]int{1})))
+	}
+//line type_param_nonscalar_box_into_iface.kt:34:113
+	if rt.Is[Tags](a) {
+//line type_param_nonscalar_box_into_iface.kt:34:124
+		return "Tags"
+	}
+//line type_param_nonscalar_box_into_iface.kt:34:136
+	return "other"
 }
 
 //line type_param_nonscalar_box_into_iface.kt:36:1
@@ -314,18 +314,13 @@ func Widen[T any](xs []T) []any {
 
 //line type_param_nonscalar_box_into_iface.kt:75:1
 func ViaDnn[U any](u U) string {
-//line type_param_nonscalar_box_into_iface.kt:75:32
-	var _t1 string
 //line type_param_nonscalar_box_into_iface.kt:75:36
 	if !rt.IsNil(u) {
 //line type_param_nonscalar_box_into_iface.kt:75:47
-		_t1 = TakeAny(Widen([]U{u})[0])
-	} else {
-//line type_param_nonscalar_box_into_iface.kt:75:81
-		_t1 = "null"
+		return TakeAny(Widen([]U{u})[0])
 	}
-//line type_param_nonscalar_box_into_iface.kt:75:87
-	return _t1
+//line type_param_nonscalar_box_into_iface.kt:75:81
+	return "null"
 }
 
 //line type_param_nonscalar_box_into_iface.kt:77:1
@@ -355,22 +350,20 @@ func Names(ns ...Named) string {
 //line type_param_nonscalar_box_into_iface.kt:79:1
 func Anys(xs ...any) string {
 //line type_param_nonscalar_box_into_iface.kt:79:40
-	_t1 := xs
-//line type_param_nonscalar_box_into_iface.kt:79:40
 	result := ""
 //line type_param_nonscalar_box_into_iface.kt:79:40
-	_t2 := len(_t1)
+	_t1 := len(xs)
 //line type_param_nonscalar_box_into_iface.kt:79:40
-	for i := 0; i < _t2; i++ {
+	for i := 0; i < _t1; i++ {
 //line type_param_nonscalar_box_into_iface.kt:79:40
 		if i > 0 {
 //line type_param_nonscalar_box_into_iface.kt:79:40
 			result += " "
 		}
 //line type_param_nonscalar_box_into_iface.kt:79:40
-		_t3 := _t1[i]
+		_t2 := xs[i]
 //line type_param_nonscalar_box_into_iface.kt:79:40
-		result += TakeAny(_t3)
+		result += TakeAny(_t2)
 	}
 //line type_param_nonscalar_box_into_iface.kt:79:73
 	return result

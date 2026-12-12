@@ -36,15 +36,15 @@ func main() {
 //line preconditions.kt:13:5
 		defer func() {
 //line preconditions.kt:13:5
-			if _t2 := recover(); _t2 != nil {
+			if _t1 := recover(); _t1 != nil {
 //line preconditions.kt:13:5
-				switch e := rt.ToThrowable(_t2).(type) {
+				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:16:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:13:5
-					panic(_t2)
+					panic(_t1)
 				}
 			}
 //line preconditions.kt:13:5
@@ -57,15 +57,15 @@ func main() {
 //line preconditions.kt:19:5
 		defer func() {
 //line preconditions.kt:19:5
-			if _t3 := recover(); _t3 != nil {
+			if _t2 := recover(); _t2 != nil {
 //line preconditions.kt:19:5
-				switch e := rt.ToThrowable(_t3).(type) {
+				switch e := rt.ToThrowable(_t2).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:22:9
 					fmt.Println("caught " + rt.Str(e.Message()))
 				default:
 //line preconditions.kt:19:5
-					panic(_t3)
+					panic(_t2)
 				}
 			}
 //line preconditions.kt:19:5
@@ -78,15 +78,15 @@ func main() {
 //line preconditions.kt:24:5
 		defer func() {
 //line preconditions.kt:24:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line preconditions.kt:24:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:27:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:24:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line preconditions.kt:24:5
@@ -104,15 +104,15 @@ func main() {
 //line preconditions.kt:32:5
 		defer func() {
 //line preconditions.kt:32:5
-			if _t5 := recover(); _t5 != nil {
+			if _t4 := recover(); _t4 != nil {
 //line preconditions.kt:32:5
-				switch e := rt.ToThrowable(_t5).(type) {
+				switch e := rt.ToThrowable(_t4).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:35:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:32:5
-					panic(_t5)
+					panic(_t4)
 				}
 			}
 //line preconditions.kt:32:5
@@ -125,15 +125,15 @@ func main() {
 //line preconditions.kt:37:5
 		defer func() {
 //line preconditions.kt:37:5
-			if _t6 := recover(); _t6 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line preconditions.kt:37:5
-				switch e := rt.ToThrowable(_t6).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.IllegalArgumentException:
 //line preconditions.kt:40:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:37:5
-					panic(_t6)
+					panic(_t5)
 				}
 			}
 //line preconditions.kt:37:5
@@ -146,15 +146,15 @@ func main() {
 //line preconditions.kt:43:5
 		defer func() {
 //line preconditions.kt:43:5
-			if _t7 := recover(); _t7 != nil {
+			if _t6 := recover(); _t6 != nil {
 //line preconditions.kt:43:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t6).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:46:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:43:5
-					panic(_t7)
+					panic(_t6)
 				}
 			}
 //line preconditions.kt:43:5
@@ -167,15 +167,15 @@ func main() {
 //line preconditions.kt:48:5
 		defer func() {
 //line preconditions.kt:48:5
-			if _t8 := recover(); _t8 != nil {
+			if _t7 := recover(); _t7 != nil {
 //line preconditions.kt:48:5
-				switch e := rt.ToThrowable(_t8).(type) {
+				switch e := rt.ToThrowable(_t7).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:51:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:48:5
-					panic(_t8)
+					panic(_t7)
 				}
 			}
 //line preconditions.kt:48:5
@@ -189,15 +189,15 @@ func main() {
 //line preconditions.kt:54:5
 		defer func() {
 //line preconditions.kt:54:5
-			if _t9 := recover(); _t9 != nil {
+			if _t8 := recover(); _t8 != nil {
 //line preconditions.kt:54:5
-				switch e := rt.ToThrowable(_t9).(type) {
+				switch e := rt.ToThrowable(_t8).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:57:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:54:5
-					panic(_t9)
+					panic(_t8)
 				}
 			}
 //line preconditions.kt:54:5
@@ -210,22 +210,22 @@ func main() {
 //line preconditions.kt:59:5
 		defer func() {
 //line preconditions.kt:59:5
-			if _t10 := recover(); _t10 != nil {
+			if _t9 := recover(); _t9 != nil {
 //line preconditions.kt:59:5
-				switch e := rt.ToThrowable(_t10).(type) {
+				switch e := rt.ToThrowable(_t9).(type) {
 				case rt.IllegalStateException:
 //line preconditions.kt:62:9
 					fmt.Println(rt.Str(e.Message()))
 				default:
 //line preconditions.kt:59:5
-					panic(_t10)
+					panic(_t9)
 				}
 			}
 //line preconditions.kt:59:5
 		}()
-		_t1 := "boom 1"
+		_t10 := "boom 1"
 //line preconditions.kt:60:9
-		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(_t1)), nil))
+		panic(rt.NewIllegalStateException(rt.Ptr(rt.ToString(_t10)), nil))
 //line preconditions.kt:59:5
 	}()
 //line preconditions.kt:64:5
