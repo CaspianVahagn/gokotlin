@@ -38,7 +38,7 @@ In the repository settings on GitHub: Settings > Pages > Build and deployment > 
 
 ## Code examples
 
-Kotlin examples on the guide and interop pages are compiled files, not hand-written blocks: `../gokotlinDocs/examples/<section>/<page>/<name>.kt` holds the source and `<name>.go` next to it the Go this compiler generates for it (`<name>.out` the program output, when there is one). A page shows them with `<Example src="<section>/<page>/<name>" />` as the tabs `gokotlin.kt | result.go`. The details are in `../gokotlinDocs/README.md`.
+Kotlin examples on the guide and interop pages are compiled files, not hand-written blocks: `../gokotlinDocs/examples/<section>/<page>/<name>.kt` holds the source and `<name>.go` next to it the Go this compiler generates for it (`<name>.out` the program output, when there is one; a `<name>.resources/` directory is copied to `src/main/resources` for `@GoEmbed`). A page shows them with `<Example src="<section>/<page>/<name>" />` as the tabs `gokotlin.kt | result.go`. The details are in `../gokotlinDocs/README.md`.
 
 ```bash
 mise exec -- ./gradlew :cli:installDist          # in this repository: the CLI the examples are compiled with

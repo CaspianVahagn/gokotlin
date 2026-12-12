@@ -622,7 +622,7 @@ func (p *Point) Len() int          { return p.X + p.Y }
 | constructor | a function `NewX(...) *X` that allocates `&X{}`, then runs the property initialisers and `init` blocks **in declaration order**, then the constructor body |
 | `private` / `internal` constructor, or a class that is not public | `newX` (unexported) |
 | secondary constructor `constructor(...) : this(...)` | its own function; it calls the other constructor function, then runs its body |
-| several constructors | every one mangled by its parameter types like overloads (`NewRect_Int_Int`, `NewRect_Int`), no matter which is primary |
+| several constructors | every one is numbered, no matter which is primary: by its parameter count when no other constructor has as many (`NewRect_2` for `(w, h)`, `NewRect_3`), by its parameter types when several have the same count (`NewRect_Int`, `NewRect_String`) (golden `classes_ctor`) |
 | `val x` / `var x` | field `X` (exported by D22), `private` / `internal` `x`; a default accessor is no method: `p.x` is `p.X`, `p.x = v` is `p.X = v`, `p.x++` is `p.X++` |
 | property with a custom getter / setter | methods `X()` and `SetX(v)`; the backing field (`field`) is the unexported `x_`; a property without `field` has no Go field |
 | member function | method with a pointer receiver named like the first letter of the class (`p`); a local or parameter of that name is renamed (`p_`) |

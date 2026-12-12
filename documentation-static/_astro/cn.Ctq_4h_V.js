@@ -1,0 +1,1 @@
+import{k as e}from"./client.CSkCnNrA.js";e(),typeof window<`u`&&((globalThis.__svelte??={}).v??=new Set).add(`5`);function t(...e){let n=[];for(let r of e)if(r){if(typeof r==`string`||typeof r==`number`)n.push(String(r));else if(Array.isArray(r)){let e=t(...r);e&&n.push(e)}else if(typeof r==`object`)for(let[e,t]of Object.entries(r))t&&n.push(e)}return n.join(` `)}export{t};

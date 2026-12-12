@@ -393,4 +393,4 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | DOC-02 | Docs content: getting started, language guide with verified examples (trailing lambdas, scope functions, ...), Go interop, agent reference | DOC-01 | scout |
 | [x] | DOC-03 | Docs content: design decisions, the "why" behind the dialect from open questions, ADRs and D1-D22 | DOC-01 | scout |
 | [x] | DOC-04 | Docs: gokotlin library dependencies guide page, multi-program setups (several `fun main`, GK-002) + `reference/agents.md` refresh for P-146..P-168 | P-158..P-170 | scout |
-| [ ] | DOC-05 | Docs examples: small, varied snippets shown as `gokotlin.kt \| result.go` tabs, generated and checked from example sources (owner request; pilot done, rest after P-242..P-247) | DOC-02, P-241, P-242..P-247 | major |
+| [x] | DOC-05 | Docs examples: small, varied snippets shown as `gokotlin.kt \| result.go` tabs, generated and checked from example sources (owner request; pilot done, rest after P-242..P-247) | DOC-02, P-241, P-242..P-247 | major |
