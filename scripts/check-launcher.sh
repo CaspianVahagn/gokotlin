@@ -6,7 +6,7 @@
 #     the unstripped size is printed; GOKT_SIZE_BUDGET_MB=<n> lowers or raises the limit for a scratch run that proves the gate fails: it is not a way to lift the limit, change SIZE_BUDGET_MB below with a note in the ADR)
 #  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) of the launcher write the same files and print the same text as the
 #     JVM CLI, refusals included; the native gokt at the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
-#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a signal reaches the JVM
+#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a build with nothing to do starts no JVM (P-251); a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
 #
@@ -160,6 +160,12 @@ run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit
 run_both build build --no-cache
 diff -r "$work/p/jvm/gen" "$work/p/native/gen" || die "gen/ differs"
 run_both again build
+# P-251: the launcher decides a build with nothing to do itself, against the record the JVM wrote: no java starts (a failing one is first on PATH, JAVA_HOME and GOKT_JAVA_HOME)
+nojava=$work/nojava; mkdir -p "$nojava/bin"; printf 'JAVA_VERSION="25.0.0"\n' > "$nojava/release"
+printf '#!/bin/sh\necho "java started" >&2\nexit 99\n' > "$nojava/bin/java"; chmod +x "$nojava/bin/java"
+(cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" JAVA_HOME="$nojava" GOKT_JAVA_HOME="$nojava" PATH="$nojava/bin:$PATH" "$gokt" build >"$work/nojava.out" 2>"$work/nojava.err") \
+  && [ "$(cat "$work/nojava.err")" = "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)" ] || die "a build with nothing to do must not start java: $(cat "$work/nojava.err")"
+echo "   gokt build with nothing to do: decided by the launcher, no JVM"
 run_both run run -- a b
 # P-167 (GK-032): `gokt run` exits with the program's status 3 and prints no "exit status" line (the program is started directly, not by go run)
 [ "$(cat "$work/run.nat.rc")" = 3 ] && grep -qx 'args=a,b' "$work/run.nat.out" && ! grep -q 'exit status' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
@@ -298,6 +304,9 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   nojdk "$gokt" build --no-cache >"$work/dl2.out" 2>"$work/dl2.err" || { cat "$work/dl2.err" >&2; die "the second build failed"; }
   [ "$(wc -l < "$work/requests.log")" = "$first" ] || die "the second run downloaded again: $(tail -3 "$work/requests.log")"
   ! grep -q 'downloading' "$work/dl2.err" || die "the second run says it downloads"
+  # P-251: with the downloaded jars too, the launcher decides a build with nothing to do itself: the JDK's java would fail (REAL_JAVA_HOME points nowhere)
+  nojdk env REAL_JAVA_HOME=/nonexistent "$gokt" build >"$work/dl3.out" 2>"$work/dl3.err" \
+    && [ "$(cat "$work/dl3.err")" = "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)" ] || die "a build with nothing to do started the JVM of the downloaded jars: $(cat "$work/dl3.err")"
   nojdk "$gokt" doctor >"$work/doctor2.out" 2>&1 || true
   grep -q "gokotlin $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
   echo "   downloaded $first files from the mirror once; the second run: 0 downloads"

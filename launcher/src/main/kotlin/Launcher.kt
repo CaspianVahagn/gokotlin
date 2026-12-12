@@ -203,6 +203,8 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         }
         // hidden: the manual check of the interface (docs/dev-setup.md), not in the command table, so the usage is unchanged
         if (first == "tui-demo") return tuiDemo(tui)
+        // hidden: the digest of a build as this front end computes it (P-251, NativeDigestTest compares it with the JVM's)
+        if (first == "build-digest") return buildDigestCommand(s, versionFor(cwd()), argv.drop(1))
         val command = CommandTable.find(first)
         if (command == null) {
             // a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper
@@ -262,6 +264,11 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
         }
         if (tui.ui.kind != UiKind.PLAIN && !tui.ui.yes && (command.name == "build" || command.name == "run" || command.name == "test" || command.name == "debug")) readinessNote()
+        // P-251: a build with no changed input ends here, without a JVM (NoopBuild.kt); anything else, and any doubt, goes to the JVM compiler
+        if (command.name == "build") {
+            val skipped = noopBuild(s, versionFor(cwd()), rest)
+            if (skipped != null) return skipped
+        }
         return delegate(s, versionFor(cwd()), argv, tui)
     }
 }

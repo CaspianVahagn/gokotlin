@@ -387,7 +387,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
 | [x] | P-249 | Warm compiler worker: no heap growth across builds (Q612, ~235 MB per genki build, OOM at `-Xmx2g`) | — | major |
 | [ ] | P-250 | JVM runtime tuning: JDK 25 AOT cache per toolchain, measured heap/GC/JIT per process, `org.gradle.jvmargs` in repo and scaffold | — | major |
-| [ ] | P-251 | No JVM for a no-op build: the build digest in the native `gokt` | — | major |
+| [x] | P-251 | No JVM for a no-op build: the build digest in the native `gokt` | — | major |
 | [ ] | P-252 | Project resolution (layout, `gokt.yaml`, dependencies, go.mod, test args, export) in the native `gokt`; the JVM gets a resolved compile request | P-251 | major |
 | [ ] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252 | major |
 | [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252 | major |

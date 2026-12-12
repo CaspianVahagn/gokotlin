@@ -21,4 +21,6 @@ tasks.withType<Test>().configureEach {
     systemProperty("gokt.repoRoot", rootProject.projectDir.absolutePath)
     systemProperty("gokt.bindDir", rootProject.file("bind").absolutePath) // `Cli.execute` takes the bind module from here, like the installed gokt
     workingDir = rootProject.projectDir
+    // NativeDigestTest (P-251) builds the native gokt from gokt/ and compares its build digest with the JVM's
+    inputs.dir(rootProject.file("gokt")).withPropertyName("nativeLauncher")
 }
