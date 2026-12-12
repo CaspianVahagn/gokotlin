@@ -258,7 +258,7 @@
 <p>Only the case calls may be statements of the block: <code dir="auto">if (first) println("x")</code> beside the cases is reported (<code dir="auto">unsupported: When (origin IF) in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)</code>).</p>
 </li>
 <li>
-<p><strong>A <code dir="auto">select</code> whose cases all <code dir="auto">return</code> is a terminating statement in Go</strong>, so <code dir="auto">go vet</code> reports the <code dir="auto">return</code> you need after it in Kotlin as unreachable. Assign to a variable in the cases and return after the <code dir="auto">select</code>.</p>
+<p><strong>A <code dir="auto">select</code> whose cases all leave cannot complete.</strong> When every case returns, throws, calls a <code dir="auto">Nothing</code> function or <code dir="auto">break</code>s / <code dir="auto">continue</code>s a loop around it (and none ends with <code dir="auto">return@onReceive</code>), the statement Kotlin asks for after the <code dir="auto">select</code> (<code dir="auto">return null</code>) is not generated. Go’s <code dir="auto">select</code> of such cases is a terminating statement, so <code dir="auto">go vet</code> stays quiet.</p>
 </li>
 <li>
 <p><strong><code dir="auto">ctx.err()</code> is a value.</strong> It is a <code dir="auto">GoError?</code>: <code dir="auto">null</code> while the context runs, <code dir="auto">context canceled</code> or <code dir="auto">context deadline exceeded</code> once it is done (<code dir="auto">if (ctx.err() != null) return</code>). Every parameterless <code dir="auto">Err() error</code> method of a Go type is read this way; other <code dir="auto">error</code> results throw.</p>
