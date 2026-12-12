@@ -71,27 +71,23 @@ func (p Port) Equals(other any) bool {
 
 //line value_class_require.kt:11:1
 func TryPort(n int) {
-	func() {
+	defer func() {
 //line value_class_require.kt:12:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line value_class_require.kt:12:5
-			if _t1 := recover(); _t1 != nil {
-//line value_class_require.kt:12:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalArgumentException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalArgumentException:
 //line value_class_require.kt:16:9
-					fmt.Println("rejected: " + rt.Str(e.Message()))
-				default:
+				fmt.Println("rejected: " + rt.Str(e.Message()))
+			default:
 //line value_class_require.kt:12:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line value_class_require.kt:12:5
-		}()
-		p := NewPort(n)
-		fmt.Println("port " + strconv.Itoa(p.N()) + " next " + strconv.Itoa(p.Next()))
+		}
 //line value_class_require.kt:12:5
 	}()
+	p := NewPort(n)
+	fmt.Println("port " + strconv.Itoa(p.N()) + " next " + strconv.Itoa(p.Next()))
 }
 
 //line value_class_require.kt:20:1

@@ -1376,8 +1376,70 @@ func() {
   The `NullPointerException` of `!!`, the `ClassCastException` of a failed `as` and the `IllegalArgumentException` of `valueOf` are ordinary exceptions and are handled the same way (Q90, Q97, Q100).
 - A `return`, `break` or `continue` that leaves a `finally` block cancels the exception in flight (Q134): that deferred func starts with `recover()` and, unless the block jumped, panics again with the recovered value (`_t2 := recover() ... if _t2 != nil { panic(_t2) }`; a block that always jumps just calls `recover()`). The jump is made like any other way out of the closure. A `return` inside a `try` of a (secondary) constructor leaves the closure the same way and the code after it returns the new object.
 - `defer { }` in a `try` block (Q151): the function declares `var _t1 []func()` and `defer rt.RunDeferred(&_t1)` and every `defer { }` of that function (in or out of a `try`) is `_t1 = append(_t1, func() { ... })`, so they all run at the end of the function in reverse order, and one that panics does not stop the others. Functions without a `defer` in a `try` keep the plain Go `defer`.
-- Each `try` allocates a closure. `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
+- Each `try` in that form allocates a closure (the forms below do not). `panic(nil)` arrives as a Go `PanicNilError`; `runtime.Goexit` and a panic in another goroutine are not seen by `catch`.
 - A Go panic that is not an exception (`panic("text")` of the standard library, an index out of range) is caught by `catch (e: Exception)` as a `RuntimeException` / `GoError` today; the proper classes come with S4-03; the stdlib's empty-collection and number failures are the Kotlin exceptions since S4-08.
+
+#### `try` without the closure (P-246, [ADR-0006 amendment](adr/0006-exception-hierarchy.md#amendment-p-246-2026-12-12-try-without-a-closure-where-go-needs-none))
+
+Three common shapes need no closure; everything else keeps the form above. What a program does is the same either way.
+
+**Error checks.** A `try` whose body can throw only through the `error` of one Go call, with one `catch` of `Exception`, `GoError` or `Throwable` and no
+`finally`, is the check Go code writes. The other statements of the body must not be able to throw: no call of a Kotlin or Go function, no `!!`, cast,
+index or integer division; reading locals, parameters, fields of `this`, string templates of strings and numbers and number arithmetic are fine.
+
+```kotlin
+fun describe(s: String): String {
+    try {
+        val n = atoi(s)
+        println("parsed " + n)       // a Kotlin call: this body is NOT an error check (println may throw)
+    } catch (e: GoError) { ... }
+
+    val n = try { atoi(s) } catch (e: Exception) { -1 }
+    try { chdir(dir) } catch (e: Exception) { return false }
+}
+```
+
+```go
+_t1, err := strconv.Atoi(s)
+if err != nil {
+	rt.Catch[rt.Exception](err)          // throws on what `catch (e: Exception)` would not catch
+	_t1 = -1
+}
+n := _t1
+if err := os.Chdir(dir); err != nil {
+	rt.Catch[rt.Exception](err)
+	return false
+}
+```
+
+- `e` is `rt.Catch[T](err)`: the same exception `rt.Must` threw before (a `GoError`, or the Kotlin exception that Go code returned), with the line of the
+  call in its stack; one that is no `T` is thrown on. `catch (e: Throwable)` with an unused `e` needs nothing.
+- The rest of the body follows the `if`, or is its `else` when the catch can complete (or a name of the body is used elsewhere in the function).
+  `return`, `break` and `continue` are plain Go jumps. The error variable is `err` (`err_1` when the function has a local `err`).
+- A Go function that returns an `error` is taken at its word: a panic inside it (a bug of the Go code) is not caught by such a check. A call that gets a
+  lambda, a function value or a Kotlin object that implements a Go interface (Go could call back into Kotlin) keeps the closure.
+
+**A `try` that ends a function** (also `return try { ... } catch ...`, and an expression-bodied `fun f() = try { ... }`): the function defers the
+`finally` block and the catch handler itself; a catch that returns a value sets the named result.
+
+```go
+func Safe(n int) (result int) {
+	defer func() {
+		if _t1 := recover(); _t1 != nil {
+			switch rt.ToThrowable(_t1).(type) {
+			case *Failure:
+				result = -1
+			default:
+				panic(_t1)
+			}
+		}
+	}()
+	return Risky(n)
+}
+```
+
+**`try` / `finally` that ends a function** is a plain `defer`: `mu.withLock { balance }` at the end of a function is `_t1.Lock()`, `defer _t1.Unlock()`,
+`return b.balance`. A `return` in the `finally` block keeps the closure (Q134); `use { }` keeps its form (P-248).
 
 ### `use` and `Closeable` (S4-04)
 

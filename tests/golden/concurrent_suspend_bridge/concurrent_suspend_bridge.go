@@ -134,24 +134,20 @@ func main() {
 //line concurrent_suspend_bridge.kt:56:9
 		gctx := g_1.Context()
 		g_1.Go(func() {
-			func() {
+			defer func() {
 //line concurrent_suspend_bridge.kt:58:17
-				defer func() {
+				if _t4 := recover(); _t4 != nil {
 //line concurrent_suspend_bridge.kt:58:17
-					if _t4 := recover(); _t4 != nil {
-//line concurrent_suspend_bridge.kt:58:17
-						switch e := rt.ToThrowable(_t4).(type) {
-						case rt.Throwable:
+					switch e := rt.ToThrowable(_t4).(type) {
+					case rt.Throwable:
 //line concurrent_suspend_bridge.kt:61:21
-							fmt.Println("sibling stopped early")
-							panic(e)
-						}
+						fmt.Println("sibling stopped early")
+						panic(e)
 					}
-//line concurrent_suspend_bridge.kt:58:17
-				}()
-				SlowFetch(gctx, server.URL+"/slow")
+				}
 //line concurrent_suspend_bridge.kt:58:17
 			}()
+			SlowFetch(gctx, server.URL+"/slow")
 		})
 //line concurrent_suspend_bridge.kt:65:13
 		g_1.Go(func() {
@@ -204,21 +200,17 @@ func main() {
 		cancel()
 //line concurrent_suspend_bridge.kt:85:11
 	}()
-	func() {
+	defer func() {
 //line concurrent_suspend_bridge.kt:86:5
-		defer func() {
+		if _t8 := recover(); _t8 != nil {
 //line concurrent_suspend_bridge.kt:86:5
-			if _t8 := recover(); _t8 != nil {
-//line concurrent_suspend_bridge.kt:86:5
-				switch rt.ToThrowable(_t8).(type) {
-				case rt.Throwable:
+			switch rt.ToThrowable(_t8).(type) {
+			case rt.Throwable:
 //line concurrent_suspend_bridge.kt:89:9
-					fmt.Println("deadline reached the suspend code")
-				}
+				fmt.Println("deadline reached the suspend code")
 			}
-//line concurrent_suspend_bridge.kt:86:5
-		}()
-		Sleepy(ctx)
+		}
 //line concurrent_suspend_bridge.kt:86:5
 	}()
+	Sleepy(ctx)
 }

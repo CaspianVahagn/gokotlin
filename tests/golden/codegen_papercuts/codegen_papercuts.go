@@ -213,26 +213,22 @@ func main() {
 			}
 //line codegen_papercuts.kt:65:19
 		}(func() {
-			func() {
+			defer func() {
 //line codegen_papercuts.kt:66:9
-				defer func() {
+				if _t5 := recover(); _t5 != nil {
 //line codegen_papercuts.kt:66:9
-					if _t5 := recover(); _t5 != nil {
-//line codegen_papercuts.kt:66:9
-						switch rt.ToThrowable(_t5).(type) {
-						case *Boom:
+					switch rt.ToThrowable(_t5).(type) {
+					case *Boom:
 //line codegen_papercuts.kt:69:13
-							fmt.Println("never")
-						default:
+						fmt.Println("never")
+					default:
 //line codegen_papercuts.kt:66:9
-							panic(_t5)
-						}
+						panic(_t5)
 					}
-//line codegen_papercuts.kt:66:9
-				}()
-				fmt.Println("in try")
+				}
 //line codegen_papercuts.kt:66:9
 			}()
+			fmt.Println("in try")
 		}))
 //line codegen_papercuts.kt:72:5
 		fmt.Println(rt.ToString(r))

@@ -68,34 +68,30 @@ func main() {
 	})
 //line go_field_writes.kt:28:5
 	server := rt.NotNil(httptest.NewServer(mux))
-	func() {
-//line go_field_writes.kt:29:5
-		defer func() {
+	defer func() {
 //line go_field_writes.kt:45:16
-			server.Close()
-//line go_field_writes.kt:29:5
-		}()
-		seen := 0
-		client := &http.Client{}
-		client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
-//line go_field_writes.kt:32:16
-			return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
-				_t1 := seen
-//line go_field_writes.kt:33:13
-				seen = _t1 + len(via)
-				fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
-				return rt.WrapError(http.ErrUseLastResponse)
-//line go_field_writes.kt:32:32
-			}(p0, p1))
-		}
-//line go_field_writes.kt:37:9
-		response := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
-		fmt.Println(response.Status + " " + strconv.Itoa(seen))
-		rt.Check(rt.NotNil(response.Body).Close())
-		client.CheckRedirect = nil
-		followed := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
-		fmt.Println(followed.Status)
-		rt.Check(rt.NotNil(followed.Body).Close())
+		server.Close()
 //line go_field_writes.kt:29:5
 	}()
+	seen := 0
+	client := &http.Client{}
+	client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error {
+//line go_field_writes.kt:32:16
+		return rt.ErrorOf(func(req *http.Request, via []*http.Request) rt.GoError {
+			_t1 := seen
+//line go_field_writes.kt:33:13
+			seen = _t1 + len(via)
+			fmt.Println("redirect to " + rt.NonNil(req.URL, "http.Request.URL").Path)
+			return rt.WrapError(http.ErrUseLastResponse)
+//line go_field_writes.kt:32:32
+		}(p0, p1))
+	}
+//line go_field_writes.kt:37:9
+	response := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
+	fmt.Println(response.Status + " " + strconv.Itoa(seen))
+	rt.Check(rt.NotNil(response.Body).Close())
+	client.CheckRedirect = nil
+	followed := rt.NonNil(rt.Must(client.Get(server.URL+"/a")), "http.Client.Get")
+	fmt.Println(followed.Status)
+	rt.Check(rt.NotNil(followed.Body).Close())
 }

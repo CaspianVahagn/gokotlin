@@ -19,29 +19,25 @@ func main() {
 		ready := make(chan int)
 //line cancellation.kt:10:5
 		sleeper := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
+			defer func() {
 //line cancellation.kt:11:9
-				defer func() {
+				if _t1 := recover(); _t1 != nil {
 //line cancellation.kt:11:9
-					if _t1 := recover(); _t1 != nil {
-//line cancellation.kt:11:9
-						switch e := rt.ToThrowable(_t1).(type) {
-						case rt.CancellationException:
+					switch e := rt.ToThrowable(_t1).(type) {
+					case rt.CancellationException:
 //line cancellation.kt:16:13
-							fmt.Println("sleeper cancelled: " + rt.Str(e.Message()))
-							panic(e)
-						default:
+						fmt.Println("sleeper cancelled: " + rt.Str(e.Message()))
+						panic(e)
+					default:
 //line cancellation.kt:11:9
-							panic(_t1)
-						}
+						panic(_t1)
 					}
-//line cancellation.kt:11:9
-				}()
-				ready <- 1
-				rt.Delay(ctx, 60000)
-				fmt.Println("not reached")
+				}
 //line cancellation.kt:11:9
 			}()
+			ready <- 1
+			rt.Delay(ctx, 60000)
+			fmt.Println("not reached")
 		})
 //line cancellation.kt:20:11
 		<-ready
@@ -63,29 +59,25 @@ func main() {
 //line cancellation.kt:39:5
 		worker := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
 			ready <- 3
-			func() {
+			defer func() {
 //line cancellation.kt:41:9
-				defer func() {
+				if _t1 := recover(); _t1 != nil {
 //line cancellation.kt:41:9
-					if _t1 := recover(); _t1 != nil {
-//line cancellation.kt:41:9
-						switch rt.ToThrowable(_t1).(type) {
-						case rt.CancellationException:
+					switch rt.ToThrowable(_t1).(type) {
+					case rt.CancellationException:
 //line cancellation.kt:47:13
-							fmt.Println("worker stopped by ensureActive")
-						default:
+						fmt.Println("worker stopped by ensureActive")
+					default:
 //line cancellation.kt:41:9
-							panic(_t1)
-						}
+						panic(_t1)
 					}
-//line cancellation.kt:41:9
-				}()
-				for {
-					_this1.EnsureActive()
-					rt.Yield(ctx)
 				}
 //line cancellation.kt:41:9
 			}()
+			for {
+				_this1.EnsureActive()
+				rt.Yield(ctx)
+			}
 		})
 //line cancellation.kt:50:11
 		<-ready
@@ -149,56 +141,48 @@ func main() {
 		fmt.Println("late=" + rt.Str(late) + " early=" + rt.Str(early))
 //line cancellation.kt:69:5
 		plain := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
-//line cancellation.kt:70:9
-				defer func() {
+			defer func() {
 //line cancellation.kt:74:13
-					func() {
+				func() {
 //line cancellation.kt:74:13
-						defer func() {
+					defer func() {
 //line cancellation.kt:74:13
-							if _t2 := recover(); _t2 != nil {
+						if _t2 := recover(); _t2 != nil {
 //line cancellation.kt:74:13
-								switch rt.ToThrowable(_t2).(type) {
-								case rt.CancellationException:
+							switch rt.ToThrowable(_t2).(type) {
+							case rt.CancellationException:
 //line cancellation.kt:78:17
-									fmt.Println("plain cleanup was cancelled")
-								default:
+								fmt.Println("plain cleanup was cancelled")
+							default:
 //line cancellation.kt:74:13
-									panic(_t2)
-								}
+								panic(_t2)
 							}
-//line cancellation.kt:74:13
-						}()
-						rt.Delay(ctx, 1)
-						fmt.Println("plain cleanup finished")
+						}
 //line cancellation.kt:74:13
 					}()
-//line cancellation.kt:70:9
+					rt.Delay(ctx, 1)
+					fmt.Println("plain cleanup finished")
+//line cancellation.kt:74:13
 				}()
-				ready <- 4
-				rt.Delay(ctx, 60000)
 //line cancellation.kt:70:9
 			}()
+			ready <- 4
+			rt.Delay(ctx, 60000)
 		})
 //line cancellation.kt:82:11
 		<-ready
 		plain.CancelAndJoin(ctx)
 		careful := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
-//line cancellation.kt:85:9
-				defer func() {
+			defer func() {
 //line cancellation.kt:89:13
-					rt.WithContextUnit(ctx, rt.NonCancellable, func(ctx context.Context, _this2 *rt.Scope) {
-						rt.Delay(ctx, 1)
-						fmt.Println("careful cleanup finished")
-					})
-//line cancellation.kt:85:9
-				}()
-				ready <- 5
-				rt.Delay(ctx, 60000)
+				rt.WithContextUnit(ctx, rt.NonCancellable, func(ctx context.Context, _this2 *rt.Scope) {
+					rt.Delay(ctx, 1)
+					fmt.Println("careful cleanup finished")
+				})
 //line cancellation.kt:85:9
 			}()
+			ready <- 5
+			rt.Delay(ctx, 60000)
 		})
 //line cancellation.kt:95:11
 		<-ready

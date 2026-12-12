@@ -254,95 +254,71 @@ func Tests[T any](t T) string {
 }
 
 //line type_param_operand_erase.kt:66:1
-func AsCircle[T any](t T) string {
+func AsCircle[T any](t T) (result string) {
 //line type_param_operand_erase.kt:66:34
-	var _t1 string
+	defer func() {
 //line type_param_operand_erase.kt:66:34
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line type_param_operand_erase.kt:66:34
-		defer func() {
-//line type_param_operand_erase.kt:66:34
-			if _t2 := recover(); _t2 != nil {
-//line type_param_operand_erase.kt:66:34
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NullPointerException:
 //line type_param_operand_erase.kt:69:5
-					_t1 = "npe"
-				case rt.ClassCastException:
-					_t1 = "cce"
-				default:
+				result = "npe"
+			case rt.ClassCastException:
+				result = "cce"
+			default:
 //line type_param_operand_erase.kt:66:34
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line type_param_operand_erase.kt:66:34
-		}()
-		_t1 = "as " + strconv.Itoa(rt.As[*Circle](rt.Erase(t), "Circle").R)
+		}
 //line type_param_operand_erase.kt:66:34
 	}()
-//line type_param_operand_erase.kt:72:2
-	return _t1
+	return "as " + strconv.Itoa(rt.As[*Circle](rt.Erase(t), "Circle").R)
 }
 
 //line type_param_operand_erase.kt:74:1
-func AsInt[T any](t T) string {
+func AsInt[T any](t T) (result string) {
 //line type_param_operand_erase.kt:74:31
-	var _t1 string
+	defer func() {
 //line type_param_operand_erase.kt:74:31
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line type_param_operand_erase.kt:74:31
-		defer func() {
-//line type_param_operand_erase.kt:74:31
-			if _t2 := recover(); _t2 != nil {
-//line type_param_operand_erase.kt:74:31
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NullPointerException:
 //line type_param_operand_erase.kt:77:5
-					_t1 = "npe"
-				case rt.ClassCastException:
-					_t1 = "cce"
-				default:
+				result = "npe"
+			case rt.ClassCastException:
+				result = "cce"
+			default:
 //line type_param_operand_erase.kt:74:31
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line type_param_operand_erase.kt:74:31
-		}()
-		_t1 = "as " + strconv.Itoa(rt.As[int](rt.Erase(t), "kotlin.Int")+1)
+		}
 //line type_param_operand_erase.kt:74:31
 	}()
-//line type_param_operand_erase.kt:80:2
-	return _t1
+	return "as " + strconv.Itoa(rt.As[int](rt.Erase(t), "kotlin.Int")+1)
 }
 
 //line type_param_operand_erase.kt:82:1
-func AsAny[T any](t T) string {
+func AsAny[T any](t T) (result string) {
 //line type_param_operand_erase.kt:82:31
-	var _t1 string
+	defer func() {
 //line type_param_operand_erase.kt:82:31
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line type_param_operand_erase.kt:82:31
-		defer func() {
-//line type_param_operand_erase.kt:82:31
-			if _t2 := recover(); _t2 != nil {
-//line type_param_operand_erase.kt:82:31
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NullPointerException:
 //line type_param_operand_erase.kt:86:5
-					_t1 = "npe"
-				default:
+				result = "npe"
+			default:
 //line type_param_operand_erase.kt:82:31
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line type_param_operand_erase.kt:82:31
-		}()
-		a := rt.As[any](rt.Erase(t), "kotlin.Any")
-		_t1 = "any " + strconv.FormatBool(rt.Is[int](a))
+		}
 //line type_param_operand_erase.kt:82:31
 	}()
-//line type_param_operand_erase.kt:87:2
-	return _t1
+	a := rt.As[any](rt.Erase(t), "kotlin.Any")
+	return "any " + strconv.FormatBool(rt.Is[int](a))
 }
 
 //line type_param_operand_erase.kt:89:1
@@ -368,41 +344,33 @@ func SafeCasts[T any](t T) string {
 }
 
 //line type_param_operand_erase.kt:96:1
-func AsNullableInt[T any](t T) string {
+func AsNullableInt[T any](t T) (result string) {
 //line type_param_operand_erase.kt:96:39
-	var _t1 string
+	defer func() {
 //line type_param_operand_erase.kt:96:39
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line type_param_operand_erase.kt:96:39
-		defer func() {
-//line type_param_operand_erase.kt:96:39
-			if _t2 := recover(); _t2 != nil {
-//line type_param_operand_erase.kt:96:39
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.ClassCastException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.ClassCastException:
 //line type_param_operand_erase.kt:99:5
-					_t1 = "cce"
-				default:
+				result = "cce"
+			default:
 //line type_param_operand_erase.kt:96:39
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line type_param_operand_erase.kt:96:39
-		}()
-		_t3 := rt.AsPtrOrNilCast[int](rt.Erase(t), "kotlin.Int")
-//line type_param_operand_erase.kt:97:21
-		var _t4 *int
-//line type_param_operand_erase.kt:97:21
-		if _t3 != nil {
-//line type_param_operand_erase.kt:97:21
-			_t4 = rt.Ptr(*_t3 + 2)
 		}
-//line type_param_operand_erase.kt:97:5
-		_t1 = rt.Str(_t4)
 //line type_param_operand_erase.kt:96:39
 	}()
-//line type_param_operand_erase.kt:100:2
-	return _t1
+	_t2 := rt.AsPtrOrNilCast[int](rt.Erase(t), "kotlin.Int")
+//line type_param_operand_erase.kt:97:21
+	var _t3 *int
+//line type_param_operand_erase.kt:97:21
+	if _t2 != nil {
+//line type_param_operand_erase.kt:97:21
+		_t3 = rt.Ptr(*_t2 + 2)
+	}
+//line type_param_operand_erase.kt:97:5
+	return rt.Str(_t3)
 }
 
 //line type_param_operand_erase.kt:103:1

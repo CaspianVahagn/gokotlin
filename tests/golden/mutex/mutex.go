@@ -13,40 +13,36 @@ import (
 
 //line mutex.kt:6:9
 func Failing(ctx context.Context, m *sync.Mutex) {
-	func() {
+	defer func() {
 //line mutex.kt:7:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line mutex.kt:7:5
-			if _t1 := recover(); _t1 != nil {
-//line mutex.kt:7:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line mutex.kt:10:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+			default:
 //line mutex.kt:7:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line mutex.kt:7:5
-		}()
-		m.Lock()
-//line mutex.kt:8:11
-		func() {
-//line mutex.kt:8:11
-			defer func() {
-//line mutex.kt:8:11
-				m.Unlock()
-//line mutex.kt:8:11
-			}()
-//line mutex.kt:8:22
-			panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
-//line mutex.kt:8:11
-		}()
-//line mutex.kt:8:11
-		panic(rt.Unreachable())
+		}
 //line mutex.kt:7:5
 	}()
+	m.Lock()
+//line mutex.kt:8:11
+	func() {
+//line mutex.kt:8:11
+		defer func() {
+//line mutex.kt:8:11
+			m.Unlock()
+//line mutex.kt:8:11
+		}()
+//line mutex.kt:8:22
+		panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
+//line mutex.kt:8:11
+	}()
+//line mutex.kt:8:11
+	panic(rt.Unreachable())
 }
 
 //line mutex.kt:15:9

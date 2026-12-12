@@ -180,18 +180,14 @@ func BlockedReceiver(ctx context.Context) {
 		empty := make(chan int)
 		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
-//line channels.kt:57:9
-				defer func() {
+			defer func() {
 //line channels.kt:62:13
-					fmt.Println("receiver unwound")
-//line channels.kt:57:9
-				}()
-				rt.Send(ctx, started, struct{}{})
-				rt.Receive(ctx, empty)
-				fmt.Println("unreachable")
+				fmt.Println("receiver unwound")
 //line channels.kt:57:9
 			}()
+			rt.Send(ctx, started, struct{}{})
+			rt.Receive(ctx, empty)
+			fmt.Println("unreachable")
 		})
 //line channels.kt:65:13
 		rt.Receive(ctx, started)
@@ -207,18 +203,14 @@ func BlockedSender(ctx context.Context) {
 		nobody := make(chan int)
 		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
-//line channels.kt:75:9
-				defer func() {
+			defer func() {
 //line channels.kt:80:13
-					fmt.Println("sender unwound")
-//line channels.kt:75:9
-				}()
-				rt.Send(ctx, started, struct{}{})
-				rt.Send(ctx, nobody, 1)
-				fmt.Println("unreachable")
+				fmt.Println("sender unwound")
 //line channels.kt:75:9
 			}()
+			rt.Send(ctx, started, struct{}{})
+			rt.Send(ctx, nobody, 1)
+			fmt.Println("unreachable")
 		})
 //line channels.kt:83:13
 		rt.Receive(ctx, started)
@@ -229,39 +221,35 @@ func BlockedSender(ctx context.Context) {
 
 //line channels.kt:89:9
 func FailingProducer(ctx context.Context) {
-	func() {
+	defer func() {
 //line channels.kt:90:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line channels.kt:90:5
-			if _t1 := recover(); _t1 != nil {
-//line channels.kt:90:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line channels.kt:99:9
-					fmt.Println("scope threw: " + rt.Str(e.Message()))
-				default:
+				fmt.Println("scope threw: " + rt.Str(e.Message()))
+			default:
 //line channels.kt:90:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line channels.kt:90:5
-		}()
-		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
-			ch := rt.Produce(this, 0, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
-				_this1.Send(ctx, 1)
-				panic(rt.NewIllegalStateException(rt.Ptr("producer failed"), nil))
-			})
-			_t2 := rt.NewChannelIterator(ch)
-//line channels.kt:96:13
-			for _t2.HasNext(ctx) {
-//line channels.kt:96:18
-				x := _t2.Next()
-//line channels.kt:96:27
-				fmt.Println("got " + strconv.Itoa(x))
-			}
-		})
+		}
 //line channels.kt:90:5
 	}()
+	rt.CoroutineScopeUnit(ctx, func(ctx context.Context, this *rt.Scope) {
+		ch := rt.Produce(this, 0, func(ctx context.Context, _this1 *rt.ProducerScope[int]) {
+			_this1.Send(ctx, 1)
+			panic(rt.NewIllegalStateException(rt.Ptr("producer failed"), nil))
+		})
+		_t2 := rt.NewChannelIterator(ch)
+//line channels.kt:96:13
+		for _t2.HasNext(ctx) {
+//line channels.kt:96:18
+			x := _t2.Next()
+//line channels.kt:96:27
+			fmt.Println("got " + strconv.Itoa(x))
+		}
+	})
 }
 
 //line channels.kt:104:9

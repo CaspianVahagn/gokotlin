@@ -95,39 +95,35 @@ func Boxed(n int) *int {
 
 //line reified_cast_primitive_operand.kt:43:1
 func Attempt(what string, f func() any) {
-	func() {
+	defer func() {
 //line reified_cast_primitive_operand.kt:44:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line reified_cast_primitive_operand.kt:44:5
-			if _t1 := recover(); _t1 != nil {
-//line reified_cast_primitive_operand.kt:44:5
-				switch rt.ToThrowable(_t1).(type) {
-				case rt.ClassCastException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.ClassCastException:
 //line reified_cast_primitive_operand.kt:48:9
-					fmt.Println(what + ": ClassCastException")
-				case rt.NullPointerException:
-					fmt.Println(what + ": NullPointerException")
-				default:
+				fmt.Println(what + ": ClassCastException")
+			case rt.NullPointerException:
+				fmt.Println(what + ": NullPointerException")
+			default:
 //line reified_cast_primitive_operand.kt:44:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line reified_cast_primitive_operand.kt:44:5
-		}()
-		r := f()
-		var _t2 string
-//line reified_cast_primitive_operand.kt:46:21
-		if r == nil {
-//line reified_cast_primitive_operand.kt:46:32
-			_t2 = what + " = null"
-		} else {
-//line reified_cast_primitive_operand.kt:46:52
-			_t2 = what + " = " + rt.ToString(r)
 		}
-//line reified_cast_primitive_operand.kt:46:9
-		fmt.Println(_t2)
 //line reified_cast_primitive_operand.kt:44:5
 	}()
+	r := f()
+	var _t2 string
+//line reified_cast_primitive_operand.kt:46:21
+	if r == nil {
+//line reified_cast_primitive_operand.kt:46:32
+		_t2 = what + " = null"
+	} else {
+//line reified_cast_primitive_operand.kt:46:52
+		_t2 = what + " = " + rt.ToString(r)
+	}
+//line reified_cast_primitive_operand.kt:46:9
+	fmt.Println(_t2)
 }
 
 //line reified_cast_primitive_operand.kt:54:1

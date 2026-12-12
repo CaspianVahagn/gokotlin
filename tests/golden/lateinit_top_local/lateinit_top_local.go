@@ -112,25 +112,21 @@ func main() {
 	show()
 	counter.Set("later")
 	show()
-	func() {
+	defer func() {
 //line lateinit_top_local.kt:45:5
-		defer func() {
+		if _t4 := recover(); _t4 != nil {
 //line lateinit_top_local.kt:45:5
-			if _t4 := recover(); _t4 != nil {
-//line lateinit_top_local.kt:45:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.Exception:
+			switch e := rt.ToThrowable(_t4).(type) {
+			case rt.Exception:
 //line lateinit_top_local.kt:49:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line lateinit_top_local.kt:45:5
-					panic(_t4)
-				}
+				panic(_t4)
 			}
-//line lateinit_top_local.kt:45:5
-		}()
-		var never rt.Lateinit[string]
-		fmt.Println(len(never.Get("never")))
+		}
 //line lateinit_top_local.kt:45:5
 	}()
+	var never rt.Lateinit[string]
+	fmt.Println(len(never.Get("never")))
 }

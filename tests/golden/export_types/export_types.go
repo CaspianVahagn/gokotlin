@@ -672,24 +672,20 @@ func main() {
 //line export_types.kt:152:5
 	fmt.Println(rt.Str(_t3))
 	fmt.Println(Attempt(-1).IsFailure())
-	func() {
+	defer func() {
 //line export_types.kt:154:5
-		defer func() {
+		if _t4 := recover(); _t4 != nil {
 //line export_types.kt:154:5
-			if _t4 := recover(); _t4 != nil {
-//line export_types.kt:154:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case *AppError:
+			switch e := rt.ToThrowable(_t4).(type) {
+			case *AppError:
 //line export_types.kt:157:9
-					fmt.Println(rt.Str(e.Message()) + " " + strconv.Itoa(e.Code))
-				default:
+				fmt.Println(rt.Str(e.Message()) + " " + strconv.Itoa(e.Code))
+			default:
 //line export_types.kt:154:5
-					panic(_t4)
-				}
+				panic(_t4)
 			}
-//line export_types.kt:154:5
-		}()
-		Fail(7)
+		}
 //line export_types.kt:154:5
 	}()
+	Fail(7)
 }

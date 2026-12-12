@@ -111,24 +111,20 @@ func main() {
 	fmt.Println(w.Written)
 //line go_iface_error.kt:39:5
 	var closer io.Closer = w
-	func() {
+	defer func() {
 //line go_iface_error.kt:40:5
-		defer func() {
+		if _t4 := recover(); _t4 != nil {
 //line go_iface_error.kt:40:5
-			if _t4 := recover(); _t4 != nil {
-//line go_iface_error.kt:40:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.UnsupportedOperationException:
+			switch e := rt.ToThrowable(_t4).(type) {
+			case rt.UnsupportedOperationException:
 //line go_iface_error.kt:43:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+			default:
 //line go_iface_error.kt:40:5
-					panic(_t4)
-				}
+				panic(_t4)
 			}
-//line go_iface_error.kt:40:5
-		}()
-		rt.Check(closer.Close())
+		}
 //line go_iface_error.kt:40:5
 	}()
+	rt.Check(closer.Close())
 }

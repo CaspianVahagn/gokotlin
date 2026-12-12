@@ -4,6 +4,7 @@ import gokotlin.backend.lower.simpleRange
 import gokotlin.backend.codegen.ErasedClasses
 import gokotlin.backend.codegen.GoThrows
 import gokotlin.backend.codegen.GoTidy
+import gokotlin.backend.codegen.TryShapes
 import gokotlin.backend.codegen.FuncTypes
 import gokotlin.backend.codegen.ClassCodegen
 import gokotlin.backend.codegen.ClassHost
@@ -37,6 +38,7 @@ import gokotlin.backend.codegen.LocalClassUses
 import gokotlin.goast.*
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.expressions.IrCatch
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
@@ -317,6 +319,16 @@ class IrToGo(
         private var inductionVar: IrVariable? = null
         /** True when this file has a `@GoEmbed` String or ByteArray: it imports `embed` for its side effect. */
         private var embedBlank = false
+        /** P-246: which `try` needs no closure called at once (ADR-0006 amendment). */
+        private val shapes = TryShapes(classes::isMember, names::hasAccessorMethods)
+        /** P-246: the Go value of an IR expression made before the expression is generated (the value `_t1` of the Go call of an error check); a lookup only. */
+        private val presets = java.util.IdentityHashMap<IrExpression, GoExpr>()
+        /** P-246: the tail `try` of each function asked about ([TryShapes.tail]); a lookup only, never iterated. */
+        private val tails = java.util.IdentityHashMap<IrFunction, java.util.Optional<TryShapes.Tail>>()
+        /** P-246: the name of the result of a function whose declaration names it ([bodySignature]); a lookup only. */
+        private val namedResults = java.util.IdentityHashMap<IrFunction, String>()
+        /** P-246: the result temporary of the tail `try` being generated: a store into it in the body is the function's `return` of the value. */
+        private var storeReturns: IrSymbol? = null
 
         fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { names.inFile(file, { imports.use(it.importPath, it.name) }) { generateFile() } }
 
@@ -579,6 +591,7 @@ class IrToGo(
             val f = b.statements.singleOrNull() as? IrSimpleFunction ?: run { unsupported(b, "malformed property initializer"); return null }
             reads = readsOf(f.body ?: return null)
             localNames = localNamesOf(f, f.body!!)
+            sharedLocalNames = sharedNamesOf(f, f.body!!)
             madeNames.clear()
             splitLookups = splitLookupsOf(f.body!!)
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
@@ -600,10 +613,11 @@ class IrToGo(
                 unsupported(f, "main with parameters other than `args: Array<String>` (Go's main has none; read the arguments with `args: Array<String>` or `go.os.args`, P-61)"); return null
             }
             // P-61: `fun main(args: Array<String>)` is `func main()` whose first statement is `args := os.Args[1:]`
-            val sig = if (name != null && isProgramEntry(f, name)) Signature() else signature(f)
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
+            val sig = if (name != null && isProgramEntry(f, name)) Signature() else bodySignature(f, signature(f))
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
+            sharedLocalNames = sharedNamesOf(f, body)
             madeNames.clear()
             splitLookups = splitLookupsOf(body)
             if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
@@ -708,7 +722,13 @@ class IrToGo(
                 stmts += VarStmt(list, GoType.Slice(GoType.Func(Signature())), null, p)
                 stmts += Defer(Call(Selector(Ident(imports.use(Templates.RT)), "RunDeferred"), listOf(Unary("&", Ident(list, p), p)), pos = p), p)
             }
-            body.statements.forEach { statement(it, stmts) }
+            // P-246: a `try` that ends the body is deferred by the function itself; the statements around it that it replaces are not generated
+            val tail = tailOf(f, body)?.takeIf { !it.named || namedResults.containsKey(f) }
+            for ((i, s) in body.statements.withIndex()) {
+                if (tail != null && (i == tail.index || (tail.result != null && (i == tail.index - 1 || i == tail.index + 1)))) continue
+                statement(s, stmts)
+            }
+            tail?.let { tailTry(f, it, stmts) }
             if (!TypeMapper.isNoResult(f.returnType)) {
                 // the body ends in a call of a function that returns `Nothing`: Go does not know that it never comes back
                 val endsInNothingCall = (body.statements.lastOrNull() as? IrCall)?.type?.let { TypeMapper.isNothing(it) } == true && stmts.lastOrNull() is ExprStmt
@@ -717,8 +737,87 @@ class IrToGo(
                     stmts += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at), at)
                 }
                 terminate(stmts)
+                // the body of the tail `try` cannot complete (Kotlin checked that), but Go has to see it as well
+                if (tail != null && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(tail.t))
             } else dropTrailingReturn(stmts) // falling off the end is the bare `return` (Q255)
             Block(stmts, pos(f))
+        }
+
+        /** `panic(rt.Unreachable())`: the end of code that Kotlin knows cannot complete and Go does not. */
+        private fun unreachable(at: SourcePos?): GoStmt =
+            ExprStmt(Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at), at)
+
+        /** P-246: the tail `try` of [f] ([TryShapes.tail]), asked once per function. */
+        private fun tailOf(f: IrFunction, body: IrBlockBody): TryShapes.Tail? =
+            tails.getOrPut(f) { java.util.Optional.ofNullable(shapes.tail(f, body)) }.orElse(null)
+
+        /**
+         * P-246: the signature of the Go function of [f]'s body: the result is named when the tail `try` of the body has a catch handler that sets it
+         * (`func Parse(s string) (result int)`). The name is `result`, or `result_1` ... when the function (lambdas included) or the package has one.
+         */
+        override fun bodySignature(f: IrFunction, sig: Signature): Signature {
+            val body = f.body as? IrBlockBody ?: return sig
+            val tail = tailOf(f, body) ?: return sig
+            if (!tail.named || sig.results.size != 1 || sig.results[0].name != null) return sig
+            val name = namedResults.getOrPut(f) { resultName(f) }
+            return sig.copy(results = listOf(sig.results[0].copy(name = name)))
+        }
+
+        /** `result` unless a local of the outermost function around [f] or a package-level declaration has that name (then `result_1`, ...). */
+        private fun resultName(f: IrFunction): String {
+            val top = generateSequence(f.parent) { (it as? IrDeclaration)?.parent }.filterIsInstance<IrFunction>().lastOrNull() ?: f
+            val taken = (top.body?.let { localNamesOf(top, it) } ?: emptySet()) + (f.body?.let { localNamesOf(f, it) } ?: emptySet())
+            var n = "result"
+            var i = 0
+            while (n in taken || n in names.packageLevelNames || GoNameRules.needsEscape(n) || n in GoNameRules.IMPORT_QUALIFIERS) n = "result_" + ++i
+            return n
+        }
+
+        /**
+         * P-246 (ADR-0006 amendment): the `try` [tail] that ends [f]'s body, without a closure. The `finally` block and the catch handler are deferred by
+         * the function itself, in the order the closure deferred them (S4-02: the handler runs first); the body follows them directly, so its `return` is the
+         * function's. A `return` in a catch sets the named result and leaves the handler ([TryFrame] without a flag); a store of the `try`'s value into its
+         * temporary is the `return` of the value in the body ([storeReturns]) and an assignment of the named result in a catch.
+         */
+        private fun tailTry(f: IrFunction, tail: TryShapes.Tail, out: MutableList<GoStmt>) {
+            val t = tail.t
+            val p = pos(t)
+            val rt = Ident(imports.use(Templates.RT))
+            val name = namedResults[f]
+            t.finallyExpression?.let { out += deferFinally(it, p) }
+            if (t.catches.isNotEmpty()) {
+                if (name != null) tail.result?.let { loopIterators[it.symbol] = name }
+                tryFrames += TryFrame(breakables.size, listOf(EscapeKey.RETURN), null, true, name, true)
+                val handler = try { catchHandler(t, rt) } finally { tryFrames.removeAt(tryFrames.size - 1) }
+                out += Defer(Call(FuncLit(Signature(), Block(listOf(handler ?: return), p), p), pos = p), p)
+            }
+            val saved = storeReturns
+            storeReturns = tail.result?.symbol
+            val body = try { block(t.tryResult) } finally { storeReturns = saved }
+            // Kotlin's scope of the body ends at the `try`, Go's block is the function's: a name that another local of the function has keeps a block of its own
+            val declared = (t.tryResult as? IrContainerExpression)?.statements.orEmpty().filter { it is IrVariable || it is IrSimpleFunction }
+            if (declared.all { d -> (local(d, d as IrDeclaration) ?: return) !in sharedLocalNames }) out += body.stmts else out += body
+            if (tail.result != null) dropElseAfterReturn(out)
+        }
+
+        /**
+         * After [tailTry]: the stores of the `try` value per branch became `return`s, so a last `if a { return x } else if b { return y } else { return z }`
+         * has an `else` after a jump (P-243 drops those where the IR has the `return`). The final `else` block follows the chain when every `then` ends in a
+         * jump, no `if` of the chain has an init statement and the block declares nothing (its statements then mean the same in the block around).
+         */
+        private fun dropElseAfterReturn(out: MutableList<GoStmt>) {
+            val ifs = ArrayList<If>()
+            var s: GoStmt? = out.lastOrNull()
+            while (s is If) {
+                if (s.init != null || !TryShapes.terminating(s.then.stmts.lastOrNull())) return
+                ifs += s
+                s = s.els
+            }
+            val rest = s as? Block ?: return
+            if (ifs.isEmpty() || rest.stmts.any { it is VarStmt || it is Labeled || (it is Assign && it.op == ":=") }) return
+            out.removeAt(out.size - 1)
+            for (i in ifs) out += i.copy(els = null)
+            out += rest.stmts
         }
 
         /** True when [body] has a `defer { }` inside a `try` (not inside a lambda or local class, which are functions of their own). */
@@ -804,6 +903,7 @@ class IrToGo(
         override fun <T> inFunction(f: IrFunction, body: IrBlockBody, block: () -> T): T {
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
+            sharedLocalNames = sharedNamesOf(f, body)
             madeNames.clear()
             splitLookups = splitLookupsOf(body)
             return enter(f, block)
@@ -822,6 +922,29 @@ class IrToGo(
             }, null)
             return found
         }
+
+        /**
+         * P-246: the Go names that more than one local of the current top-level function has (lambdas included; Go keeps them apart by their blocks). A
+         * declaration whose name is not one of them may move into the block around its own without meeting another declaration of its name.
+         */
+        private var sharedLocalNames: Set<String> = emptySet()
+
+        private fun sharedNamesOf(f: IrFunction, body: IrElement): Set<String> {
+            val seen = HashSet<String>()
+            val shared = HashSet<String>()
+            fun add(n: String) { if (!seen.add(n)) shared += n }
+            f.parameters.forEach { add(names.local(it)) }
+            body.acceptChildren(object : IrVisitorVoid() {
+                override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+                override fun visitVariable(declaration: IrVariable) { add(names.local(declaration)); super.visitVariable(declaration) }
+                override fun visitValueParameter(declaration: IrValueParameter) { add(names.local(declaration)); super.visitValueParameter(declaration) }
+                override fun visitSimpleFunction(declaration: IrSimpleFunction) { add(names.local(declaration)); super.visitSimpleFunction(declaration) }
+            }, null)
+            return shared
+        }
+
+        /** P-246: true when no other local of the current top-level function has the Go name of [v] (see [sharedLocalNames]). */
+        private fun uniqueLocal(v: IrVariable): Boolean = (local(v, v) ?: return false) !in sharedLocalNames
 
         /** [base] unless the function has a local of that name or the package a declaration of it (`ok`, then `ok_1`): for the presence flag of `v, ok := m[k]`. */
         private fun freeName(base: String): String {
@@ -1018,7 +1141,7 @@ class IrToGo(
             // a receiver is the first parameter of the Go function (`func(this *Html)`, S3-15); a context parameter has no Go form yet
             if (f.parameters.any { it.kind != IrParameterKind.Regular && it.kind != IrParameterKind.ExtensionReceiver }) { unsupported(f, "lambda with a context parameter (S3-15 follow-up: context receivers)"); return null }
             val body = f.body as? IrBlockBody ?: run { unsupported(f, "local function ${f.name} without a block body"); return null }
-            return FuncLit(signature(f), functionBody0(f, body), pos(f))
+            return FuncLit(bodySignature(f, signature(f)), functionBody0(f, body), pos(f))
         }
 
         /** `name := func(...) {...}`; a function that calls itself is declared first (`var name func(...)`), then assigned. */
@@ -1138,7 +1261,7 @@ class IrToGo(
             when (e) {
                 is IrVariable -> variable(e, out)
                 is IrSimpleFunction -> localFunction(e, out)
-                is IrSetValue -> setValue(e)?.let { out += it }
+                is IrSetValue -> if (e.symbol == storeReturns) returnOf(currentFn!!, e.value, e, out) else setValue(e)?.let { out += it }
                 is IrReturn -> ret(e, out)
                 is IrThrow -> throwStatement(e)?.let { out += it }
                 is IrTry -> tryStatement(e, out)
@@ -1467,12 +1590,17 @@ class IrToGo(
             }
             // P-113: the member that is the Go method with several results returns them as they are
             if (target is IrSimpleFunction && GoImplements.stubMethod(target)?.let { GoImplements.directMulti(target, it) } == true) { multiReturn(r, target, out); return }
+            returnOf(target, v, r, out)
+        }
+
+        /** The `return` of [v] from [target] (the function being generated) at the place of [at]. */
+        private fun returnOf(target: IrFunction, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
             if (TypeMapper.isNoResult(target.returnType) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
             val value = if (TypeMapper.isNoResult(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
-            returnValue(r, value, out)
+            returnValue(at, value, out)
         }
 
         /**
@@ -2095,7 +2223,7 @@ class IrToGo(
                 } else classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
                 } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { Ident(it, p) }
-                is IrCall -> call(e)?.let { optResult(e, it) }
+                is IrCall -> (presets[e] ?: call(e))?.let { optResult(e, it) }
                 is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)
                 is IrFunctionReference -> functionReference(e)
@@ -2539,6 +2667,7 @@ class IrToGo(
          * A `return` of a constructor leaves the closure the same way; the code around returns the new object.
          */
         private fun tryStatement(t: IrTry, out: MutableList<GoStmt>) {
+            if (errorCheckTry(t, out)) return
             val p = pos(t)
             val rt = Ident(imports.use(Templates.RT))
             val fn = currentFn
@@ -2583,6 +2712,105 @@ class IrToGo(
             }
             // a try that always throws ends no function for Go: nothing follows it
             if (nothing && keys.isEmpty()) out += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(rt, "Unreachable"), emptyList(), pos = p)), pos = p), p)
+        }
+
+        /**
+         * P-246 (ADR-0006 amendment): the `try` [t] whose body can throw only through the `error` of one Go call ([TryShapes.errorCheck]) as Go checks that
+         * error, without a closure:
+         *
+         *     n, err := strconv.Atoi(s)              // val n = atoi(s), the statement of the body that holds the call
+         *     if err != nil {
+         *         e := rt.Catch[rt.Exception](err)   // the exception that rt.Must would have thrown; one that is no Exception is thrown on
+         *         <catch>
+         *     }
+         *     <rest of the body>                     // after the `if` when the catch cannot complete, else in its `else`
+         *
+         * The statements of the body before the call run first; they and the rest cannot throw. The value of a `try` expression (`var _t1 int` right before) is
+         * declared by the call itself (`_t1, err := f()`). A declaration of the body moves into the block around only when no other local of the function has its
+         * Go name; otherwise the `if` scopes the call's variables (`if x, err := f(); err != nil { ... } else { ... }`). False when [t] is no error check.
+         */
+        private fun errorCheckTry(t: IrTry, out: MutableList<GoStmt>): Boolean {
+            val plan = shapes.errorCheck(t, currentFn) ?: return false
+            val st = plan.statements
+            val prefix = st.subList(0, plan.site)
+            val rest = st.subList(plan.site + 1, st.size)
+            // the statements before the call are generated into the block around: their declarations must not meet another of their name there
+            if (prefix.any { it is IrVariable && !uniqueLocal(it) }) return false
+            val c = plan.catch
+            val catchType = goType(c, c.catchParameter.type) ?: return true
+            val catchCompletes = !cannotComplete(c.result)
+            val sp = pos(plan.call)
+            val rt = Ident(imports.use(Templates.RT))
+            for (s in prefix) statement(s, out)
+            val site = goCalls.errorSite(plan.call) ?: return true
+            val err = freeName("err")
+            // the site with the Go value in a variable: `x := _t1` (DECLARE), `x = _t1` (STORE)
+            val siteStmt = st[plan.site]
+            val siteOut = ArrayList<GoStmt>()
+            var value: String? = null
+            var mergeInto: String? = null
+            if (plan.kind != TryShapes.SiteKind.CALL) {
+                val tmp = freshTemp()
+                presets[plan.call] = site.value(Ident(tmp, sp)) ?: return true
+                try { statement(siteStmt, siteOut) } finally { presets.remove(plan.call) }
+                value = tmp
+                val only = siteOut.singleOrNull() as? Assign
+                val target = (only?.lhs?.singleOrNull() as? Ident)?.name
+                val copies = only != null && target != null && (only.rhs.singleOrNull() as? Ident)?.name == tmp
+                val callee = plan.call.symbol.owner
+                val plainType = callee.typeParameters.isEmpty() && (callee.parent as? IrClass)?.typeParameters.isNullOrEmpty()
+                if (copies && plan.kind == TryShapes.SiteKind.DECLARE && only.op == ":=" && uniqueLocal(siteStmt as IrVariable)) {
+                    value = target; siteOut.clear() // `x, err := f()`: x has the Go type of the value, as `x := rt.Must(f())` gave it
+                } else if (copies && plan.kind == TryShapes.SiteKind.STORE && only.op == "=" && prefix.isEmpty() && plainType &&
+                    (out.lastOrNull() as? VarStmt)?.let { it.name == target && it.init == null && it.type == goType(plan.call, plan.call.type) } == true) {
+                    mergeInto = target // `_t1, err := f()` instead of `var _t1 T` and `_t1 = ...`, where `_t1` stays declared in the block around
+                }
+            }
+            val restOnly = ArrayList<GoStmt>()
+            for (s in rest) statement(s, restOnly)
+            val restDecls = rest.filterIsInstance<IrVariable>()
+            // the rest of the body follows the `if` when it does not run after the catch and its declarations meet no other of their names there
+            fun flat(restOut: List<GoStmt>, declares: List<IrVariable>) = restOut.isEmpty() || (!catchCompletes && declares.all { uniqueLocal(it) })
+            if (mergeInto != null && flat(restOnly, restDecls)) {
+                out.removeAt(out.size - 1)
+                value = mergeInto
+                siteOut.clear()
+            }
+            val restOut = siteOut + restOnly
+            val isFlat = flat(restOut, restDecls + listOfNotNull((siteStmt as? IrVariable)?.takeIf { siteOut.isNotEmpty() }))
+            val catchOut = errorCatch(c, plan.catchKind, catchType, rt, err, sp) ?: return true
+            val lhs = when {
+                value != null -> listOf(Ident(value, sp), Ident(err, sp))
+                site.values == 1 -> listOf(Ident("_", sp), Ident(err, sp))
+                else -> listOf(Ident(err, sp))
+            }
+            val call = Assign(lhs, ":=", listOf(site.call), sp)
+            val failed = Binary("!=", Ident(err, sp), Ident("nil", sp), sp)
+            if (isFlat && value != null) {
+                // `x, err := f()` as a statement of its own declares a new variable (`err` may be one already of this block)
+                out += call
+                out += If(cond = failed, then = Block(catchOut, sp), pos = sp)
+                out += restOut
+            } else if (catchOut.isEmpty() && !isFlat) {
+                // `catch (e: Throwable) { }`: only the success has something to do
+                out += If(init = call, cond = Binary("==", Ident(err, sp), Ident("nil", sp), sp), then = Block(restOut, sp), pos = sp)
+            } else {
+                out += If(init = call, cond = failed, then = Block(catchOut, sp), els = if (isFlat || restOut.isEmpty()) null else Block(restOut, sp), pos = sp)
+                if (isFlat) out += restOut
+            }
+            // a `try` that cannot complete: Go must see that as well where it ends a function
+            if (cannotComplete(t) && !TryShapes.terminating(out.lastOrNull())) out += unreachable(pos(t))
+            return true
+        }
+
+        /** The catch of an error check: `e := rt.Catch[rt.Exception](err)` when `e` is read, `rt.Catch[...](err)` alone (it still throws what the clause does not catch), then the catch body. */
+        private fun errorCatch(c: IrCatch, kind: String, type: GoType, rt: Ident, err: String, sp: SourcePos?): List<GoStmt>? {
+            val out = ArrayList<GoStmt>()
+            val caught = Call(Selector(rt, "Catch", sp), listOf(Ident(err, sp)), targs = listOf(type), pos = sp)
+            if (c.catchParameter.symbol in reads) out += Assign(listOf(Ident(local(c.catchParameter, c.catchParameter) ?: return null, sp)), ":=", listOf(caught), sp)
+            else if (kind != "Throwable") out += ExprStmt(caught, sp)
+            out += block(c.result).stmts
+            return out
         }
 
         /**

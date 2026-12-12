@@ -224,36 +224,28 @@ func (p *Point) Equals(other any) bool {
 }
 
 //line debugger_tour.kt:25:1
-func Guarded(n int) int {
-	var _t1 int
+func Guarded(n int) (result int) {
+	defer func() {
 //line debugger_tour.kt:26:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line debugger_tour.kt:26:5
-		defer func() {
-//line debugger_tour.kt:26:5
-			if _t2 := recover(); _t2 != nil {
-//line debugger_tour.kt:26:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.IllegalStateException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line debugger_tour.kt:30:9
-					_t1 = -1
-				default:
+				result = -1
+			default:
 //line debugger_tour.kt:26:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line debugger_tour.kt:26:5
-		}()
-		if n > 2 {
-//line debugger_tour.kt:27:20
-			panic(rt.NewIllegalStateException(rt.Ptr("too big"), nil))
 		}
-//line debugger_tour.kt:28:9
-		_t1 = n * 2
 //line debugger_tour.kt:26:5
 	}()
+	if n > 2 {
+//line debugger_tour.kt:27:20
+		panic(rt.NewIllegalStateException(rt.Ptr("too big"), nil))
+	}
 //line debugger_tour.kt:28:9
-	return _t1
+	return n * 2
 }
 
 //line debugger_tour.kt:34:1

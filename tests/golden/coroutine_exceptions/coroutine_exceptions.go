@@ -210,29 +210,23 @@ func main() {
 			}()
 			rt.CoroutineScope(ctx, func(ctx context.Context, _this1 *rt.Scope) rt.Job {
 				_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
-					func() {
+					defer func() {
 //line coroutine_exceptions.kt:64:17
-						defer func() {
+						if _t6 := recover(); _t6 != nil {
 //line coroutine_exceptions.kt:64:17
-							if _t6 := recover(); _t6 != nil {
-//line coroutine_exceptions.kt:64:17
-								switch rt.ToThrowable(_t6).(type) {
-								case rt.CancellationException:
+							switch rt.ToThrowable(_t6).(type) {
+							case rt.CancellationException:
 //line coroutine_exceptions.kt:68:21
-									panic(NewLate("two"))
-								default:
+								panic(NewLate("two"))
+							default:
 //line coroutine_exceptions.kt:64:17
-									panic(_t6)
-								}
+								panic(_t6)
 							}
-//line coroutine_exceptions.kt:64:17
-						}()
-						ready <- 1
-						rt.AwaitCancellation(ctx)
+						}
 //line coroutine_exceptions.kt:64:17
 					}()
-//line coroutine_exceptions.kt:64:17
-					panic(rt.Unreachable())
+					ready <- 1
+					rt.AwaitCancellation(ctx)
 				})
 //line coroutine_exceptions.kt:74:14
 				return _this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {

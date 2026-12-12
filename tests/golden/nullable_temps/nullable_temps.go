@@ -320,24 +320,20 @@ func main() {
 	fmt.Println(rt.Equals(NewTagged(rt.Ptr("a"), rt.Ptr(1)), NewTagged(rt.Ptr("a"), rt.Ptr(1))))
 	fmt.Println(rt.Str(Pick(true)))
 	fmt.Println(rt.Str(Pick(false)))
-	func() {
+	defer func() {
 //line nullable_temps.kt:91:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line nullable_temps.kt:91:5
-			if _t1 := recover(); _t1 != nil {
-//line nullable_temps.kt:91:5
-				switch rt.ToThrowable(_t1).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NullPointerException:
 //line nullable_temps.kt:94:9
-					fmt.Println("npe")
-				default:
+				fmt.Println("npe")
+			default:
 //line nullable_temps.kt:91:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line nullable_temps.kt:91:5
-		}()
-		MustName(NewNode(nil, nil))
+		}
 //line nullable_temps.kt:91:5
 	}()
+	MustName(NewNode(nil, nil))
 }

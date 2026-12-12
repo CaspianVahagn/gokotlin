@@ -161,28 +161,24 @@ func main() {
 		}, 1))
 		started := make(chan struct{})
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
+			defer func() {
 //line export_suspend.kt:64:9
-				defer func() {
+				if _t2 := recover(); _t2 != nil {
 //line export_suspend.kt:64:9
-					if _t2 := recover(); _t2 != nil {
-//line export_suspend.kt:64:9
-						switch e := rt.ToThrowable(_t2).(type) {
-						case rt.CancellationException:
+					switch e := rt.ToThrowable(_t2).(type) {
+					case rt.CancellationException:
 //line export_suspend.kt:68:13
-							fmt.Println("cancelled")
-							panic(e)
-						default:
+						fmt.Println("cancelled")
+						panic(e)
+					default:
 //line export_suspend.kt:64:9
-							panic(_t2)
-						}
+						panic(_t2)
 					}
-//line export_suspend.kt:64:9
-				}()
-				rt.Send(ctx, started, struct{}{})
-				pause(ctx, 60000)
+				}
 //line export_suspend.kt:64:9
 			}()
+			rt.Send(ctx, started, struct{}{})
+			pause(ctx, 60000)
 		})
 //line export_suspend.kt:72:13
 		rt.Receive(ctx, started)

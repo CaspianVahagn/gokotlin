@@ -16,33 +16,25 @@ import (
 var PRIVATE = fs.FileMode(0o600)
 
 //line file_mode_octal.kt:8:1
-func Parse(s string, radix int) string {
-	var _t1 string
+func Parse(s string, radix int) (result string) {
+	defer func() {
 //line file_mode_octal.kt:9:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line file_mode_octal.kt:9:5
-		defer func() {
-//line file_mode_octal.kt:9:5
-			if _t2 := recover(); _t2 != nil {
-//line file_mode_octal.kt:9:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NumberFormatException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NumberFormatException:
 //line file_mode_octal.kt:12:9
-					_t1 = "NumberFormatException"
-				case rt.IllegalArgumentException:
-					_t1 = "IllegalArgumentException"
-				default:
+				result = "NumberFormatException"
+			case rt.IllegalArgumentException:
+				result = "IllegalArgumentException"
+			default:
 //line file_mode_octal.kt:9:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line file_mode_octal.kt:9:5
-		}()
-		_t1 = strconv.Itoa(strutil.AtoiRadix(s, radix))
+		}
 //line file_mode_octal.kt:9:5
 	}()
-//line file_mode_octal.kt:15:6
-	return _t1
+	return strconv.Itoa(strutil.AtoiRadix(s, radix))
 }
 
 //line file_mode_octal.kt:17:1

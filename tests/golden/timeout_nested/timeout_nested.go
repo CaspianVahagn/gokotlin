@@ -113,16 +113,12 @@ func main() {
 			}()
 			rt.WithTimeout(ctx, 50, func(ctx context.Context, _this1 *rt.Scope) string {
 				_this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
-					func() {
-//line timeout_nested.kt:39:17
-						defer func() {
+					defer func() {
 //line timeout_nested.kt:42:21
-							fmt.Println("child cancelled")
-//line timeout_nested.kt:39:17
-						}()
-						Slow(ctx)
+						fmt.Println("child cancelled")
 //line timeout_nested.kt:39:17
 					}()
+					Slow(ctx)
 				})
 //line timeout_nested.kt:45:19
 				return Slow(ctx)

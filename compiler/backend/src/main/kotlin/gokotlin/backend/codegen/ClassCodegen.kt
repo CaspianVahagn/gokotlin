@@ -70,6 +70,13 @@ interface ClassHost {
     fun warn(e: IrElement, what: String)
     fun goType(e: IrElement, t: IrType): GoType?
     fun signature(f: IrFunction, results: List<Param>? = null): Signature
+
+    /**
+     * P-246: [sig] (the [signature] of [f]) as the Go function that has [f]'s body declares it: with a named result when the body ends in a `try` whose
+     * catch handler, deferred by the function itself, sets the result. Only the declaration of the body may use it ([functionBody] relies on it); an
+     * interface method, a wrapper or a function type keep [sig].
+     */
+    fun bodySignature(f: IrFunction, sig: Signature): Signature = sig
     fun functionBody(f: IrFunction, body: IrBlockBody): Block
 
     /** A property of a companion object as a package-level variable or constant (`const val` is a Go `const`), S3-03. */
@@ -682,8 +689,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return
         val name = names.top(f) ?: run { host.unsupported(f, "companion function ${f.name} has no Go name"); return }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "companion function ${f.name} without a block body"); return }
+        val sig = host.bodySignature(f, host.signature(f))
         val block = host.functionBody(f, body)
-        decls += FuncDecl(null, name, tparams = tps, sig = host.signature(f), body = if (trigger == null) block else block.copy(stmts = listOf(trigger) + block.stmts), pos = host.pos(f), doc = host.doc(f))
+        decls += FuncDecl(null, name, tparams = tps, sig = sig, body = if (trigger == null) block else block.copy(stmts = listOf(trigger) + block.stmts), pos = host.pos(f), doc = host.doc(f))
     }
 
     private fun companionProperty(p: IrProperty, decls: MutableList<GoDecl>) {
@@ -778,8 +786,9 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             if (f.visibility != DescriptorVisibilities.PRIVATE) methods += Method(name, sig, host.doc(f))
             val body = f.body ?: return
             val fn = names.defaultFunction(f) ?: run { host.unsupported(f, "default member ${f.name} has no Go name"); failed = true; return }
+            val own = host.bodySignature(f, sig)
             val block = (body as? IrBlockBody)?.let { host.functionBody(f, it) } ?: run { host.unsupported(f, "default member ${f.name} without a block body"); failed = true; return }
-            funcs += FuncDecl(null, fn, tparams = tps, sig = Signature(listOf(Param(self, selfType)) + sig.params, sig.results, sig.variadic), body = block, pos = host.pos(f))
+            funcs += FuncDecl(null, fn, tparams = tps, sig = Signature(listOf(Param(self, selfType)) + own.params, own.results, own.variadic), body = block, pos = host.pos(f))
         }
         for (d in c.declarations) when (d) {
             is IrSimpleFunction -> if (!d.isFakeOverride) member(d)
@@ -1125,7 +1134,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
      */
     private fun dispatch(c: IrClass, f: IrSimpleFunction, entries: List<IrEnumEntry>, entryNames: List<String>, recv: String, self: GoType): FuncDecl? {
         val name = names.method(f) ?: run { host.unsupported(f, "member ${f.name} has no Go name"); return null }
-        val sig = host.signature(f)
+        val sig = host.bodySignature(f, host.signature(f))
         val at = host.pos(f)
         val own = (f.body as? IrBlockBody)
         val overrides = entries.mapIndexedNotNull { i, e -> overrideOf(e, f)?.let { Triple(entryNames[i], e, it) } }
@@ -1175,7 +1184,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
     private fun entryFunction(f: IrSimpleFunction, recv: String, self: GoType): FuncDecl? {
         val name = names.top(f) ?: run { host.unsupported(f, "member ${f.name} of an enum entry has no Go name"); return null }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member ${f.name} of an enum entry without a block body"); return null }
-        val sig = host.signature(f)
+        val sig = host.bodySignature(f, host.signature(f))
         return FuncDecl(null, name, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f))
     }
 
@@ -1557,14 +1566,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)
             wrappers += FuncDecl(Receiver(recv, self), name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(host.importPkg(Templates.RT), Selector(Ident(recv, at), bodyName, at), sig, at, f.isSuspend), pos = at, doc = host.doc(f))
-            return FuncDecl(Receiver(recv, self), bodyName, sig = sig, body = host.functionBody(f, body), pos = at)
+            return FuncDecl(Receiver(recv, self), bodyName, sig = host.bodySignature(f, sig), body = host.functionBody(f, body), pos = at)
         }
         // P-113: the member is the Go method with several results
         if (goMethod != null && GoImplements.directMulti(f, goMethod)) {
             val direct = interfaces.directSignature(f, goMethod) ?: return null
             return FuncDecl(Receiver(recv, self), name, sig = direct, body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
         }
-        return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
+        return FuncDecl(Receiver(recv, self), name, sig = host.bodySignature(f, sig), body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
     }
 
     /** True when a member [f] overrides one of an open class that implements the same Go method: that class has the wrapper and its `self` dispatch reaches [f] (P-46). */
@@ -1602,7 +1611,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val name = names.lifted(f) ?: run { host.unsupported(f, "generic member ${f.name} has no Go function name"); return null }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
         val own = generics.typeParams(f, f) ?: return null
-        val sig = host.signature(f)
+        val sig = host.bodySignature(f, host.signature(f))
         return FuncDecl(null, name, tparams = classTps + own, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
     }
 

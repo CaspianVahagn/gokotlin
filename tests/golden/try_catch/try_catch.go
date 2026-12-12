@@ -114,30 +114,26 @@ func Risky(n int) int {
 
 //line try_catch.kt:14:1
 func Order(n int) {
-	func() {
+	defer func() {
 //line try_catch.kt:15:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:15:5
-			if _t1 := recover(); _t1 != nil {
-//line try_catch.kt:15:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line try_catch.kt:18:9
-					fmt.Println("ISE " + rt.Str(e.Message()))
-				case rt.RuntimeException:
-					fmt.Println("RTE " + rt.Str(e.Message()))
-				case rt.Exception:
-					fmt.Println("EX " + rt.Str(e.Message()))
-				default:
+				fmt.Println("ISE " + rt.Str(e.Message()))
+			case rt.RuntimeException:
+				fmt.Println("RTE " + rt.Str(e.Message()))
+			case rt.Exception:
+				fmt.Println("EX " + rt.Str(e.Message()))
+			default:
 //line try_catch.kt:15:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:15:5
-		}()
-		fmt.Println("risky " + strconv.Itoa(Risky(n)))
+		}
 //line try_catch.kt:15:5
 	}()
+	fmt.Println("risky " + strconv.Itoa(Risky(n)))
 }
 
 //line try_catch.kt:27:1
@@ -326,67 +322,57 @@ func Replaced() {
 //line try_catch.kt:72:5
 	}()
 //line try_catch.kt:82:5
-	func() {
+	defer func() {
 //line try_catch.kt:82:5
-		defer func() {
+		if _t3 := recover(); _t3 != nil {
 //line try_catch.kt:82:5
-			if _t3 := recover(); _t3 != nil {
-//line try_catch.kt:82:5
-				switch e := rt.ToThrowable(_t3).(type) {
-				case rt.Exception:
+			switch e := rt.ToThrowable(_t3).(type) {
+			case rt.Exception:
 //line try_catch.kt:90:9
-					fmt.Println("got " + rt.Str(e.Message()))
-				default:
+				fmt.Println("got " + rt.Str(e.Message()))
+			default:
 //line try_catch.kt:82:5
-					panic(_t3)
-				}
+				panic(_t3)
 			}
-//line try_catch.kt:82:5
-		}()
-		func() {
-//line try_catch.kt:83:9
-			defer func() {
-//line try_catch.kt:86:13
-				fmt.Println("cleanup")
-				{
-//line try_catch.kt:87:23
-					panic(rt.NewIllegalArgumentException(rt.Ptr("third"), nil))
-				}
-//line try_catch.kt:83:9
-			}()
-			panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
-//line try_catch.kt:83:9
-		}()
-//line try_catch.kt:83:9
-		panic(rt.Unreachable())
+		}
 //line try_catch.kt:82:5
 	}()
+	func() {
+//line try_catch.kt:83:9
+		defer func() {
+//line try_catch.kt:86:13
+			fmt.Println("cleanup")
+			{
+//line try_catch.kt:87:23
+				panic(rt.NewIllegalArgumentException(rt.Ptr("third"), nil))
+			}
+//line try_catch.kt:83:9
+		}()
+		panic(rt.NewIllegalStateException(rt.Ptr("first"), nil))
+//line try_catch.kt:83:9
+	}()
+//line try_catch.kt:83:9
+	panic(rt.Unreachable())
 }
 
 //line try_catch.kt:95:1
 func AlwaysThrows() int {
-	func() {
+	defer func() {
 //line try_catch.kt:96:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:96:5
-			if _t1 := recover(); _t1 != nil {
-//line try_catch.kt:96:5
-				switch rt.ToThrowable(_t1).(type) {
-				case *AppEx:
+			switch rt.ToThrowable(_t1).(type) {
+			case *AppEx:
 //line try_catch.kt:99:9
-					panic(rt.NewIllegalStateException(rt.Ptr("two"), nil))
-				default:
+				panic(rt.NewIllegalStateException(rt.Ptr("two"), nil))
+			default:
 //line try_catch.kt:96:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:96:5
-		}()
-		panic(NewAppEx("one"))
+		}
 //line try_catch.kt:96:5
 	}()
-//line try_catch.kt:96:5
-	panic(rt.Unreachable())
+	panic(NewAppEx("one"))
 }
 
 //line try_catch.kt:104:1
@@ -531,148 +517,115 @@ func Leaving(n int) string {
 }
 
 //line try_catch.kt:143:1
-func AlwaysReturns(n int) int {
-	var _t1 int
+func AlwaysReturns(n int) (result int) {
+	defer func() {
 //line try_catch.kt:144:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:144:5
-		defer func() {
-//line try_catch.kt:144:5
-			if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:144:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.Exception:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
 //line try_catch.kt:147:9
-					_t1 = -1
-				default:
+				result = -1
+			default:
 //line try_catch.kt:144:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:144:5
-		}()
-		_t1 = Risky(n)
+		}
 //line try_catch.kt:144:5
 	}()
-	return _t1
+	return Risky(n)
 }
 
 //line try_catch.kt:151:1
-func Nested(n int) string {
-	var _t1 string
+func Nested(n int) (result string) {
+	defer func() {
 //line try_catch.kt:152:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:152:5
-		defer func() {
-//line try_catch.kt:152:5
-			if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:152:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case *AppEx:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case *AppEx:
 //line try_catch.kt:161:9
-					_t1 = "caught " + rt.Str(e.Message())
-				default:
+				result = "caught " + rt.Str(e.Message())
+			default:
 //line try_catch.kt:152:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
+		}
 //line try_catch.kt:152:5
-		}()
-		var _t3 bool
+	}()
+	var _t2 bool
 //line try_catch.kt:153:9
-		var _t4 string
+	var _t3 string
 //line try_catch.kt:153:9
-		func() {
+	func() {
 //line try_catch.kt:153:9
-			defer func() {
+		defer func() {
 //line try_catch.kt:157:13
-				fmt.Println("nested finally")
-//line try_catch.kt:153:9
-			}()
-			if n == 1 {
-//line try_catch.kt:154:25
-				panic(NewAppEx("a"))
-			}
-//line try_catch.kt:155:17
-			if n == 2 {
-//line try_catch.kt:155:25
-				_t4 = "inner return"
-//line try_catch.kt:155:25
-				_t3 = true
-//line try_catch.kt:155:25
-				return
-			}
+			fmt.Println("nested finally")
 //line try_catch.kt:153:9
 		}()
+		if n == 1 {
+//line try_catch.kt:154:25
+			panic(NewAppEx("a"))
+		}
+//line try_catch.kt:155:17
+		if n == 2 {
 //line try_catch.kt:155:25
-		if _t3 {
+			_t3 = "inner return"
 //line try_catch.kt:155:25
-			_t1 = _t4
+			_t2 = true
 //line try_catch.kt:155:25
 			return
 		}
-//line try_catch.kt:159:9
-		_t1 = "end of outer"
-//line try_catch.kt:152:5
+//line try_catch.kt:153:9
 	}()
 //line try_catch.kt:155:25
-	return _t1
+	if _t2 {
+//line try_catch.kt:155:25
+		return _t3
+	}
+//line try_catch.kt:159:9
+	return "end of outer"
 }
 
 //line try_catch.kt:165:1
-func NullPointer(s *string) string {
-	var _t1 string
+func NullPointer(s *string) (result string) {
+	defer func() {
 //line try_catch.kt:166:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:166:5
-		defer func() {
-//line try_catch.kt:166:5
-			if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:166:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.NullPointerException:
 //line try_catch.kt:169:9
-					_t1 = "npe"
-				default:
+				result = "npe"
+			default:
 //line try_catch.kt:166:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:166:5
-		}()
-		_t1 = "len " + strconv.Itoa(len(rt.Deref(s)))
+		}
 //line try_catch.kt:166:5
 	}()
-//line try_catch.kt:170:6
-	return _t1
+	return "len " + strconv.Itoa(len(rt.Deref(s)))
 }
 
 //line try_catch.kt:172:1
-func Cast(a any) string {
-	var _t1 string
+func Cast(a any) (result string) {
+	defer func() {
 //line try_catch.kt:173:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch.kt:173:5
-		defer func() {
-//line try_catch.kt:173:5
-			if _t2 := recover(); _t2 != nil {
-//line try_catch.kt:173:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.ClassCastException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.ClassCastException:
 //line try_catch.kt:176:9
-					_t1 = "cce"
-				default:
+				result = "cce"
+			default:
 //line try_catch.kt:173:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch.kt:173:5
-		}()
-		_t1 = rt.As[string](a, "kotlin.String")
+		}
 //line try_catch.kt:173:5
 	}()
-//line try_catch.kt:177:6
-	return _t1
+	return rt.As[string](a, "kotlin.String")
 }
 
 //line try_catch.kt:179:1
@@ -753,23 +706,19 @@ func main() {
 //line try_catch.kt:210:5
 	}()
 //line try_catch.kt:215:5
-	func() {
+	defer func() {
 //line try_catch.kt:215:5
-		defer func() {
+		if _t4 := recover(); _t4 != nil {
 //line try_catch.kt:215:5
-			if _t4 := recover(); _t4 != nil {
-//line try_catch.kt:215:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.Throwable:
+			switch e := rt.ToThrowable(_t4).(type) {
+			case rt.Throwable:
 //line try_catch.kt:218:9
-					fmt.Println(e)
-				}
+				fmt.Println(e)
 			}
-//line try_catch.kt:215:5
-		}()
-		panic(rt.NewThrowable(rt.Ptr("plain"), nil))
+		}
 //line try_catch.kt:215:5
 	}()
+	panic(rt.NewThrowable(rt.Ptr("plain"), nil))
 }
 
 //line try_catch.kt:222:1

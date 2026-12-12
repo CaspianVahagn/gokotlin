@@ -31,6 +31,17 @@ func Rethrow(err error) {
 // Check is the call of a Go function whose only result is an `error`: a non-nil error is thrown.
 func Check(err error) { Rethrow(err) }
 
+// Catch is the exception that `catch (e: T)` sees for the non-nil error err of a Go call whose `try` is compiled as an error check (P-246, ADR-0006
+// amendment): the same exception that Must / Check would have thrown (err itself when it is a Throwable that Kotlin code returned through Go, a
+// GoError around it otherwise). An exception that is no T is not caught: it is thrown on, as the catch clause would have let it pass.
+func Catch[T Throwable](err error) T {
+	t := goThrowable(err)
+	if c, ok := t.(T); ok {
+		return c
+	}
+	panic(t)
+}
+
 // Must is the value of a Go call `(T, error)`: a non-nil error is thrown.
 func Must[T any](v T, err error) T {
 	if err != nil {

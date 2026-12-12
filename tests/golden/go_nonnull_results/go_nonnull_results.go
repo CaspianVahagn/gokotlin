@@ -77,24 +77,20 @@ func main() {
 	fmt.Println(rt.Str(_t8))
 //line go_nonnull_results.kt:29:5
 	fmt.Println(rt.Must(http.ProxyFromEnvironment(req)) == nil)
-	func() {
+	defer func() {
 //line go_nonnull_results.kt:30:5
-		defer func() {
+		if _t9 := recover(); _t9 != nil {
 //line go_nonnull_results.kt:30:5
-			if _t9 := recover(); _t9 != nil {
-//line go_nonnull_results.kt:30:5
-				switch rt.ToThrowable(_t9).(type) {
-				case rt.GoError:
+			switch rt.ToThrowable(_t9).(type) {
+			case rt.GoError:
 //line go_nonnull_results.kt:33:9
-					fmt.Println("open failed")
-				default:
+				fmt.Println("open failed")
+			default:
 //line go_nonnull_results.kt:30:5
-					panic(_t9)
-				}
+				panic(_t9)
 			}
-//line go_nonnull_results.kt:30:5
-		}()
-		rt.Must(os.Open("/nonexistent/gokotlin"))
+		}
 //line go_nonnull_results.kt:30:5
 	}()
+	rt.Must(os.Open("/nonexistent/gokotlin"))
 }

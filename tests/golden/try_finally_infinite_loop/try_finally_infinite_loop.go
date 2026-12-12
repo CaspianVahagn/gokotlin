@@ -12,102 +12,72 @@ import (
 //line try_finally_infinite_loop.kt:5:1
 func F(n int) int {
 	i := 0
-	var _t1 int
-//line try_finally_infinite_loop.kt:7:5
-	func() {
-//line try_finally_infinite_loop.kt:7:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:13:9
-			fmt.Println("fin")
-//line try_finally_infinite_loop.kt:7:5
-		}()
-		for {
-			if i >= n {
-//line try_finally_infinite_loop.kt:9:25
-				_t1 = i
-//line try_finally_infinite_loop.kt:9:25
-				return
-			}
-//line try_finally_infinite_loop.kt:10:13
-			i++
-		}
+		fmt.Println("fin")
 //line try_finally_infinite_loop.kt:7:5
 	}()
+	for {
+		if i >= n {
 //line try_finally_infinite_loop.kt:9:25
-	return _t1
+			return i
+		}
+//line try_finally_infinite_loop.kt:10:13
+		i++
+	}
 }
 
 //line try_finally_infinite_loop.kt:18:1
 func Countdown(from int) string {
 	n := from
-	var _t1 string
-//line try_finally_infinite_loop.kt:20:5
-	func() {
-//line try_finally_infinite_loop.kt:20:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:27:9
-			fmt.Println("countdown done")
-//line try_finally_infinite_loop.kt:20:5
-		}()
-		fmt.Println("start " + strconv.Itoa(from))
-		for {
-			if n == 0 {
-//line try_finally_infinite_loop.kt:23:25
-				_t1 = "liftoff"
-//line try_finally_infinite_loop.kt:23:25
-				return
-			}
-//line try_finally_infinite_loop.kt:24:13
-			n--
-		}
+		fmt.Println("countdown done")
 //line try_finally_infinite_loop.kt:20:5
 	}()
+	fmt.Println("start " + strconv.Itoa(from))
+	for {
+		if n == 0 {
 //line try_finally_infinite_loop.kt:23:25
-	return _t1
+			return "liftoff"
+		}
+//line try_finally_infinite_loop.kt:24:13
+		n--
+	}
 }
 
 //line try_finally_infinite_loop.kt:32:1
-func FirstNegative(xs []int) int {
+func FirstNegative(xs []int) (result int) {
 	i := 0
-	var _t1 int
+	defer func() {
 //line try_finally_infinite_loop.kt:34:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_finally_infinite_loop.kt:34:5
-		defer func() {
-//line try_finally_infinite_loop.kt:34:5
-			if _t2 := recover(); _t2 != nil {
-//line try_finally_infinite_loop.kt:34:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line try_finally_infinite_loop.kt:41:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-					_t1 = 0
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+				result = 0
+			default:
 //line try_finally_infinite_loop.kt:34:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_finally_infinite_loop.kt:34:5
-		}()
-		for {
-			if i >= len(xs) {
-//line try_finally_infinite_loop.kt:36:31
-				panic(rt.NewIllegalStateException(rt.Ptr("no negative"), nil))
-			}
-//line try_finally_infinite_loop.kt:37:17
-			if xs[i] < 0 {
-//line try_finally_infinite_loop.kt:37:28
-				_t1 = xs[i]
-//line try_finally_infinite_loop.kt:37:28
-				return
-			}
-//line try_finally_infinite_loop.kt:38:13
-			i++
 		}
 //line try_finally_infinite_loop.kt:34:5
 	}()
+	for {
+		if i >= len(xs) {
+//line try_finally_infinite_loop.kt:36:31
+			panic(rt.NewIllegalStateException(rt.Ptr("no negative"), nil))
+		}
+//line try_finally_infinite_loop.kt:37:17
+		if xs[i] < 0 {
 //line try_finally_infinite_loop.kt:37:28
-	return _t1
+			return xs[i]
+		}
+//line try_finally_infinite_loop.kt:38:13
+		i++
+	}
 }
 
 //line try_finally_infinite_loop.kt:47:1
@@ -188,24 +158,18 @@ func UntilBreak(limit int) int {
 //line try_finally_infinite_loop.kt:76:1
 func Spin(limit int) int {
 	i := 0
-	func() {
-//line try_finally_infinite_loop.kt:78:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:84:9
-			fmt.Println("spin done")
-//line try_finally_infinite_loop.kt:78:5
-		}()
-		for {
-			i++
-			if i > limit {
-//line try_finally_infinite_loop.kt:81:28
-				panic(rt.NewIllegalStateException(rt.Ptr("spun "+strconv.Itoa(i)+" times"), nil))
-			}
-		}
+		fmt.Println("spin done")
 //line try_finally_infinite_loop.kt:78:5
 	}()
-//line try_finally_infinite_loop.kt:78:5
-	panic(rt.Unreachable())
+	for {
+		i++
+		if i > limit {
+//line try_finally_infinite_loop.kt:81:28
+			panic(rt.NewIllegalStateException(rt.Ptr("spun "+strconv.Itoa(i)+" times"), nil))
+		}
+	}
 }
 
 //line try_finally_infinite_loop.kt:89:1
@@ -255,39 +219,31 @@ func OuterBreak(rows [][]int) int {
 //line try_finally_infinite_loop.kt:108:1
 func Nested(n int) int {
 	i := 0
-	var _t1 int
-//line try_finally_infinite_loop.kt:110:5
-	func() {
-//line try_finally_infinite_loop.kt:110:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:120:9
-			fmt.Println("outer")
+		fmt.Println("outer")
 //line try_finally_infinite_loop.kt:110:5
-		}()
-		var _t2 int
+	}()
+	var _t1 int
 //line try_finally_infinite_loop.kt:111:9
-		func() {
+	func() {
 //line try_finally_infinite_loop.kt:111:9
-			defer func() {
+		defer func() {
 //line try_finally_infinite_loop.kt:117:13
-				fmt.Println("inner")
-//line try_finally_infinite_loop.kt:111:9
-			}()
-			for {
-				if i == n {
-//line try_finally_infinite_loop.kt:113:29
-					_t2 = i
-//line try_finally_infinite_loop.kt:113:29
-					return
-				}
-//line try_finally_infinite_loop.kt:114:17
-				i++
-			}
+			fmt.Println("inner")
 //line try_finally_infinite_loop.kt:111:9
 		}()
+		for {
+			if i == n {
 //line try_finally_infinite_loop.kt:113:29
-		_t1 = _t2
-//line try_finally_infinite_loop.kt:110:5
+				_t1 = i
+//line try_finally_infinite_loop.kt:113:29
+				return
+			}
+//line try_finally_infinite_loop.kt:114:17
+			i++
+		}
+//line try_finally_infinite_loop.kt:111:9
 	}()
 //line try_finally_infinite_loop.kt:113:29
 	return _t1
@@ -385,35 +341,23 @@ func UseUntil(r *Res, limit int) int {
 
 //line try_finally_infinite_loop.kt:142:1
 func Sign(n int) string {
-	var _t1 string
-//line try_finally_infinite_loop.kt:143:5
-	func() {
-//line try_finally_infinite_loop.kt:143:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:150:9
-			fmt.Println("sign done")
-//line try_finally_infinite_loop.kt:143:5
-		}()
-//line try_finally_infinite_loop.kt:145:13
-		if n > 0 {
-//line try_finally_infinite_loop.kt:145:22
-			_t1 = "+"
-//line try_finally_infinite_loop.kt:145:22
-			return
-		}
-//line try_finally_infinite_loop.kt:146:13
-		if n < 0 {
-//line try_finally_infinite_loop.kt:146:22
-			_t1 = "-"
-//line try_finally_infinite_loop.kt:146:22
-			return
-		}
-//line try_finally_infinite_loop.kt:147:21
-		_t1 = "0"
+		fmt.Println("sign done")
 //line try_finally_infinite_loop.kt:143:5
 	}()
+//line try_finally_infinite_loop.kt:145:13
+	if n > 0 {
 //line try_finally_infinite_loop.kt:145:22
-	return _t1
+		return "+"
+	}
+//line try_finally_infinite_loop.kt:146:13
+	if n < 0 {
+//line try_finally_infinite_loop.kt:146:22
+		return "-"
+	}
+//line try_finally_infinite_loop.kt:147:21
+	return "0"
 }
 
 //line try_finally_infinite_loop.kt:155:1
@@ -487,60 +431,39 @@ func (s *Square) isShape() {}
 
 //line try_finally_infinite_loop.kt:161:1
 func ByEnum(c Color) int {
-	var _t1 int
-//line try_finally_infinite_loop.kt:162:5
-	func() {
-//line try_finally_infinite_loop.kt:162:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:168:9
-			fmt.Println("enum done")
-//line try_finally_infinite_loop.kt:162:5
-		}()
-		switch c {
-		case ColorRed:
-//line try_finally_infinite_loop.kt:164:26
-			_t1 = 1
-//line try_finally_infinite_loop.kt:164:26
-			return
-		default:
-//line try_finally_infinite_loop.kt:165:28
-			_t1 = 2
-//line try_finally_infinite_loop.kt:165:28
-			return
-		}
+		fmt.Println("enum done")
 //line try_finally_infinite_loop.kt:162:5
 	}()
+	switch c {
+	case ColorRed:
 //line try_finally_infinite_loop.kt:164:26
-	return _t1
+		return 1
+	default:
+//line try_finally_infinite_loop.kt:165:28
+		return 2
+	}
 }
 
 //line try_finally_infinite_loop.kt:172:1
 func BySealed(s Shape) int {
-	var _t1 int
-//line try_finally_infinite_loop.kt:173:5
-	func() {
-//line try_finally_infinite_loop.kt:173:5
-		defer func() {
+	defer func() {
 //line try_finally_infinite_loop.kt:179:9
-			fmt.Println("sealed done")
-//line try_finally_infinite_loop.kt:173:5
-		}()
-		switch s := s.(type) {
-		case *Circle:
-//line try_finally_infinite_loop.kt:175:26
-			_t1 = s.R
-//line try_finally_infinite_loop.kt:175:26
-			return
-		case *Square:
-//line try_finally_infinite_loop.kt:176:26
-			_t1 = s.S
-//line try_finally_infinite_loop.kt:176:26
-			return
-		}
+		fmt.Println("sealed done")
 //line try_finally_infinite_loop.kt:173:5
 	}()
+	switch s := s.(type) {
+	case *Circle:
 //line try_finally_infinite_loop.kt:175:26
-	return _t1
+		return s.R
+	case *Square:
+//line try_finally_infinite_loop.kt:176:26
+		return s.S
+	default:
+//line try_finally_infinite_loop.kt:174:9
+		panic(rt.Unreachable())
+	}
 }
 
 //line try_finally_infinite_loop.kt:184:1

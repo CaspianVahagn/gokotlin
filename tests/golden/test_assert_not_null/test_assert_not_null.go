@@ -67,27 +67,23 @@ func main() {
 //line test_assert_not_null.kt:18:5
 	fmt.Println(_t2.Name)
 	missing := Find(0)
-	func() {
+	defer func() {
 //line test_assert_not_null.kt:20:5
-		defer func() {
+		if _t3 := recover(); _t3 != nil {
 //line test_assert_not_null.kt:20:5
-			if _t3 := recover(); _t3 != nil {
-//line test_assert_not_null.kt:20:5
-				switch e := rt.ToThrowable(_t3).(type) {
-				case rt.AssertionError:
+			switch e := rt.ToThrowable(_t3).(type) {
+			case rt.AssertionError:
 //line test_assert_not_null.kt:23:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line test_assert_not_null.kt:20:5
-					panic(_t3)
-				}
+				panic(_t3)
 			}
-//line test_assert_not_null.kt:20:5
-		}()
-		if missing == nil {
-//line test_assert_not_null.kt:21:9
-			panic(rt.NewAssertionError(rt.Ptr("expected a non-null value, but was null"), nil))
 		}
 //line test_assert_not_null.kt:20:5
 	}()
+	if missing == nil {
+//line test_assert_not_null.kt:21:9
+		panic(rt.NewAssertionError(rt.Ptr("expected a non-null value, but was null"), nil))
+	}
 }

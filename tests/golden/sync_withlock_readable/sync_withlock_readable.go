@@ -34,17 +34,9 @@ func (b *Bank) Current() int {
 //line sync_withlock_readable.kt:12:29
 	_t1.Lock()
 //line sync_withlock_readable.kt:12:29
-	var _t2 int
-//line sync_withlock_readable.kt:12:29
-	func() {
-//line sync_withlock_readable.kt:12:29
-		defer _t1.Unlock()
+	defer _t1.Unlock()
 //line sync_withlock_readable.kt:12:40
-		_t2 = b.balance
-//line sync_withlock_readable.kt:12:29
-	}()
-//line sync_withlock_readable.kt:12:49
-	return _t2
+	return b.balance
 }
 
 //line sync_withlock_readable.kt:15:5

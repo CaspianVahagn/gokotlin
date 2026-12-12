@@ -106,19 +106,12 @@ func OpenUrl(url string) io.ReadCloser {
 //line src/main/kotlin/Http.kt:47:1
 func FetchText(url string) string {
 	body := OpenUrl(url)
-	var _t1 string
-//line src/main/kotlin/Http.kt:49:5
-	func() {
-//line src/main/kotlin/Http.kt:49:5
-		defer func() {
+	defer func() {
 //line src/main/kotlin/Http.kt:52:14
-			rt.Check(body.Close())
-//line src/main/kotlin/Http.kt:49:5
-		}()
-		_t1 = rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(body))))
+		rt.Check(body.Close())
 //line src/main/kotlin/Http.kt:49:5
 	}()
-	return _t1
+	return rt.DecodeToString(rt.Int8s(rt.Must(io.ReadAll(body))))
 }
 
 // Downloads [url] to [dest] through [dest].part, which is renamed when the download is complete and, with [expectedSha256], has the expected SHA-256: a file in place
@@ -229,39 +222,31 @@ func FirstRedirect(url string) string {
 // True when [url] answers a HEAD request with a status below 400 within [timeout]. Returns the status line or the error text.
 //
 //line src/main/kotlin/Http.kt:108:1
-func Probe(url string, timeout time.Duration) string {
+func Probe(url string, timeout time.Duration) (result string) {
 	c := &http.Client{}
 	c.Timeout = timeout
-	var _t1 string
+	defer func() {
 //line src/main/kotlin/Http.kt:111:12
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line src/main/kotlin/Http.kt:111:12
-		defer func() {
-//line src/main/kotlin/Http.kt:111:12
-			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Http.kt:111:12
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.GoError:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.GoError:
 //line src/main/kotlin/Http.kt:116:9
-					_t1 = "unreachable: " + rt.Str(e.Message())
-				default:
+				result = "unreachable: " + rt.Str(e.Message())
+			default:
 //line src/main/kotlin/Http.kt:111:12
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line src/main/kotlin/Http.kt:111:12
-		}()
-		r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
-		_t3 := r.Body
-//line src/main/kotlin/Http.kt:113:17
-		if _t3 != nil {
-//line src/main/kotlin/Http.kt:113:17
-			rt.Check(_t3.Close())
 		}
-//line src/main/kotlin/Http.kt:114:11
-		_t1 = r.Status
 //line src/main/kotlin/Http.kt:111:12
 	}()
-//line src/main/kotlin/Http.kt:111:5
-	return _t1
+	r := rt.NonNil(rt.Must(c.Head(url)), "http.Client.Head")
+	_t2 := r.Body
+//line src/main/kotlin/Http.kt:113:17
+	if _t2 != nil {
+//line src/main/kotlin/Http.kt:113:17
+		rt.Check(_t2.Close())
+	}
+//line src/main/kotlin/Http.kt:114:11
+	return r.Status
 }

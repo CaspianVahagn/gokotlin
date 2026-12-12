@@ -379,24 +379,20 @@ func main() {
 //line companion_init_errors.kt:91:5
 	}()
 //line companion_init_errors.kt:96:5
-	func() {
+	defer func() {
 //line companion_init_errors.kt:96:5
-		defer func() {
+		if _t14 := recover(); _t14 != nil {
 //line companion_init_errors.kt:96:5
-			if _t14 := recover(); _t14 != nil {
-//line companion_init_errors.kt:96:5
-				switch e := rt.ToThrowable(_t14).(type) {
-				case rt.NoClassDefFoundError:
+			switch e := rt.ToThrowable(_t14).(type) {
+			case rt.NoClassDefFoundError:
 //line companion_init_errors.kt:99:9
-					fmt.Println("object again: " + rt.Str(e.Message()))
-				default:
+				fmt.Println("object again: " + rt.Str(e.Message()))
+			default:
 //line companion_init_errors.kt:96:5
-					panic(_t14)
-				}
+				panic(_t14)
 			}
-//line companion_init_errors.kt:96:5
-		}()
-		fmt.Println(Cfg().V)
+		}
 //line companion_init_errors.kt:96:5
 	}()
+	fmt.Println(Cfg().V)
 }

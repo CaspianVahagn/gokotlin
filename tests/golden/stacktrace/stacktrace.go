@@ -54,31 +54,24 @@ func Level1(n int) int {
 }
 
 //line stacktrace.kt:14:1
-func Guarded() int {
-	var _t1 int
+func Guarded() (result int) {
+	defer func() {
 //line stacktrace.kt:15:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line stacktrace.kt:15:5
-		defer func() {
-//line stacktrace.kt:15:5
-			if _t2 := recover(); _t2 != nil {
-//line stacktrace.kt:15:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.Exception:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
 //line stacktrace.kt:18:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-					_t1 = -1
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+				result = -1
+			default:
 //line stacktrace.kt:15:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line stacktrace.kt:15:5
-		}()
-		_t1 = Level1(4)
+		}
 //line stacktrace.kt:15:5
 	}()
-	return _t1
+	return Level1(4)
 }
 
 //line stacktrace.kt:24:1
@@ -94,29 +87,22 @@ func Wrapped() {
 
 //line stacktrace.kt:35:1
 func Rethrowing() int {
-	var _t1 int
+	defer func() {
 //line stacktrace.kt:36:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line stacktrace.kt:36:5
-		defer func() {
-//line stacktrace.kt:36:5
-			if _t2 := recover(); _t2 != nil {
-//line stacktrace.kt:36:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case *Boom:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case *Boom:
 //line stacktrace.kt:39:9
-					panic(e)
-				default:
+				panic(e)
+			default:
 //line stacktrace.kt:36:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line stacktrace.kt:36:5
-		}()
-		_t1 = Level1(1)
+		}
 //line stacktrace.kt:36:5
 	}()
-	return _t1
+	return Level1(1)
 }
 
 //line stacktrace.kt:43:1

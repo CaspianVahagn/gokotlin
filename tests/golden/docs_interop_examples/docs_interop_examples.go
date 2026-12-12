@@ -91,28 +91,14 @@ func main() {
 	task := NewTask(0, "", false)
 	rt.Check(json.Unmarshal([]byte("{\"id\": 7, \"title\": \"read\", \"done\": true}"), task))
 	fmt.Println(strconv.Itoa(task.Id) + " " + task.Title + " " + strconv.FormatBool(task.Done))
-//line docs_interop_examples.kt:19:5
-	func() {
-//line docs_interop_examples.kt:19:5
-		defer func() {
-//line docs_interop_examples.kt:19:5
-			if _t1 := recover(); _t1 != nil {
-//line docs_interop_examples.kt:19:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.GoError:
+//line docs_interop_examples.kt:20:9
+	if _, err := strconv.Atoi("x"); err != nil {
+//line docs_interop_examples.kt:20:9
+		e := rt.Catch[rt.GoError](err)
 //line docs_interop_examples.kt:22:9
-					fmt.Println(rt.Str(e.Message()))
-					fmt.Println(e.Err() != nil)
-				default:
-//line docs_interop_examples.kt:19:5
-					panic(_t1)
-				}
-			}
-//line docs_interop_examples.kt:19:5
-		}()
-		rt.Must(strconv.Atoi("x"))
-//line docs_interop_examples.kt:19:5
-	}()
+		fmt.Println(rt.Str(e.Message()))
+		fmt.Println(e.Err() != nil)
+	}
 //line docs_interop_examples.kt:26:5
 	done := make(chan int, 1)
 	go func() {

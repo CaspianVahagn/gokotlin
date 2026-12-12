@@ -34,20 +34,12 @@ func (c *Counter) Inc() int {
 //line concurrent_sync.kt:13:20
 	_t1.Lock()
 //line concurrent_sync.kt:13:20
-	var _t2 int
-//line concurrent_sync.kt:13:20
-	func() {
-//line concurrent_sync.kt:13:20
-		defer _t1.Unlock()
+	defer _t1.Unlock()
 //line concurrent_sync.kt:13:31
-		_t3 := c.n
+	_t2 := c.n
 //line concurrent_sync.kt:13:31
-		c.n = _t3 + 1
+	c.n = _t2 + 1
 //line concurrent_sync.kt:13:31
-		_t2 = _t3
-//line concurrent_sync.kt:13:20
-	}()
-//line concurrent_sync.kt:13:36
 	return _t2
 }
 
@@ -58,17 +50,9 @@ func (c *Counter) Get() int {
 //line concurrent_sync.kt:15:25
 	_t1.Lock()
 //line concurrent_sync.kt:15:25
-	var _t2 int
-//line concurrent_sync.kt:15:25
-	func() {
-//line concurrent_sync.kt:15:25
-		defer _t1.Unlock()
+	defer _t1.Unlock()
 //line concurrent_sync.kt:15:36
-		_t2 = c.n
-//line concurrent_sync.kt:15:25
-	}()
-//line concurrent_sync.kt:15:39
-	return _t2
+	return c.n
 }
 
 type Registry struct {
@@ -109,17 +93,9 @@ func (r *Registry) Find(name string) *int {
 //line concurrent_sync.kt:24:39
 	_t1.RLock()
 //line concurrent_sync.kt:24:39
-	var _t2 *int
-//line concurrent_sync.kt:24:39
-	func() {
-//line concurrent_sync.kt:24:39
-		defer _t1.RUnlock()
+	defer _t1.RUnlock()
 //line concurrent_sync.kt:24:51
-		_t2 = rt.Lookup(r.names, name)
-//line concurrent_sync.kt:24:39
-	}()
-//line concurrent_sync.kt:24:64
-	return _t2
+	return rt.Lookup(r.names, name)
 }
 
 //line concurrent_sync.kt:27:1
@@ -154,38 +130,34 @@ func main() {
 	fmt.Println("keys=" + strconv.FormatBool(registry.Find("k0") != nil) + " missing=" + rt.Str(registry.Find("zz")))
 //line concurrent_sync.kt:52:5
 	mu := &sync.Mutex{}
-	func() {
+	defer func() {
 //line concurrent_sync.kt:53:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line concurrent_sync.kt:53:5
-			if _t1 := recover(); _t1 != nil {
-//line concurrent_sync.kt:53:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line concurrent_sync.kt:56:9
-					fmt.Println("caught " + rt.Str(e.Message()) + ", locked again: " + strconv.FormatBool(mu.TryLock()))
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()) + ", locked again: " + strconv.FormatBool(mu.TryLock()))
+			default:
 //line concurrent_sync.kt:53:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line concurrent_sync.kt:53:5
-		}()
-		mu.Lock()
-//line concurrent_sync.kt:54:12
-		func() {
-//line concurrent_sync.kt:54:12
-			defer func() {
-//line concurrent_sync.kt:54:12
-				mu.Unlock()
-//line concurrent_sync.kt:54:12
-			}()
-//line concurrent_sync.kt:54:23
-			panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
-//line concurrent_sync.kt:54:12
-		}()
-//line concurrent_sync.kt:54:12
-		panic(rt.Unreachable())
+		}
 //line concurrent_sync.kt:53:5
 	}()
+	mu.Lock()
+//line concurrent_sync.kt:54:12
+	func() {
+//line concurrent_sync.kt:54:12
+		defer func() {
+//line concurrent_sync.kt:54:12
+			mu.Unlock()
+//line concurrent_sync.kt:54:12
+		}()
+//line concurrent_sync.kt:54:23
+		panic(rt.NewIllegalStateException(rt.Ptr("inside"), nil))
+//line concurrent_sync.kt:54:12
+	}()
+//line concurrent_sync.kt:54:12
+	panic(rt.Unreachable())
 }

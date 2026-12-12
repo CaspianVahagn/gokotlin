@@ -507,43 +507,39 @@ func main() {
 		}
 	}))
 //line test_assertions.kt:52:5
-	func() {
+	defer func() {
 //line test_assertions.kt:52:5
-		defer func() {
+		if _t6 := recover(); _t6 != nil {
 //line test_assertions.kt:52:5
-			if _t6 := recover(); _t6 != nil {
-//line test_assertions.kt:52:5
-				switch e := rt.ToThrowable(_t6).(type) {
-				case rt.Error:
+			switch e := rt.ToThrowable(_t6).(type) {
+			case rt.Error:
 //line test_assertions.kt:59:9
-					fmt.Println("error: " + rt.ToString(e))
-				default:
+				fmt.Println("error: " + rt.ToString(e))
+			default:
 //line test_assertions.kt:52:5
-					panic(_t6)
+				panic(_t6)
+			}
+		}
+//line test_assertions.kt:52:5
+	}()
+	func() {
+//line test_assertions.kt:53:9
+		defer func() {
+//line test_assertions.kt:53:9
+			if _t7 := recover(); _t7 != nil {
+//line test_assertions.kt:53:9
+				switch rt.ToThrowable(_t7).(type) {
+				case rt.Exception:
+//line test_assertions.kt:56:13
+					fmt.Println("swallowed")
+				default:
+//line test_assertions.kt:53:9
+					panic(_t7)
 				}
 			}
-//line test_assertions.kt:52:5
-		}()
-		func() {
-//line test_assertions.kt:53:9
-			defer func() {
-//line test_assertions.kt:53:9
-				if _t7 := recover(); _t7 != nil {
-//line test_assertions.kt:53:9
-					switch rt.ToThrowable(_t7).(type) {
-					case rt.Exception:
-//line test_assertions.kt:56:13
-						fmt.Println("swallowed")
-					default:
-//line test_assertions.kt:53:9
-						panic(_t7)
-					}
-				}
-//line test_assertions.kt:53:9
-			}()
-			panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
 //line test_assertions.kt:53:9
 		}()
-//line test_assertions.kt:52:5
+		panic(rt.NewAssertionError(rt.Ptr("expected:<1> but was:<2>"), nil))
+//line test_assertions.kt:53:9
 	}()
 }

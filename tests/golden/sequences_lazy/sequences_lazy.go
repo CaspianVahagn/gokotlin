@@ -274,24 +274,20 @@ loop6:
 	}
 //line sequences_lazy.kt:54:5
 	fmt.Println(rt.ToString(rt.SeqToList(once)))
-	func() {
+	defer func() {
 //line sequences_lazy.kt:55:5
-		defer func() {
+		if _t11 := recover(); _t11 != nil {
 //line sequences_lazy.kt:55:5
-			if _t11 := recover(); _t11 != nil {
-//line sequences_lazy.kt:55:5
-				switch e := rt.ToThrowable(_t11).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t11).(type) {
+			case rt.IllegalStateException:
 //line sequences_lazy.kt:58:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line sequences_lazy.kt:55:5
-					panic(_t11)
-				}
+				panic(_t11)
 			}
-//line sequences_lazy.kt:55:5
-		}()
-		fmt.Println(rt.ToString(rt.SeqToList(once)))
+		}
 //line sequences_lazy.kt:55:5
 	}()
+	fmt.Println(rt.ToString(rt.SeqToList(once)))
 }

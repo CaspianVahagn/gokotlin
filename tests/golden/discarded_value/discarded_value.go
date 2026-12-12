@@ -39,24 +39,20 @@ func main() {
 	_ = NewHolder("b").Name
 //line discarded_value.kt:21:5
 	fmt.Println("done")
-	func() {
+	defer func() {
 //line discarded_value.kt:22:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line discarded_value.kt:22:5
-			if _t1 := recover(); _t1 != nil {
-//line discarded_value.kt:22:5
-				switch rt.ToThrowable(_t1).(type) {
-				case rt.IndexOutOfBoundsException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.IndexOutOfBoundsException:
 //line discarded_value.kt:25:9
-					fmt.Println("caught")
-				default:
+				fmt.Println("caught")
+			default:
 //line discarded_value.kt:22:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line discarded_value.kt:22:5
-		}()
-		First([]int{})
+		}
 //line discarded_value.kt:22:5
 	}()
+	First([]int{})
 }

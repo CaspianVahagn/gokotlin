@@ -80,26 +80,22 @@ func main() {
 	_t4 := NewPingA(3)
 //line reified_casts.kt:24:5
 	fmt.Println(_t4.N)
-	func() {
+	defer func() {
 //line reified_casts.kt:25:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line reified_casts.kt:25:5
-			if _t1 := recover(); _t1 != nil {
-//line reified_casts.kt:25:5
-				switch rt.ToThrowable(_t1).(type) {
-				case rt.ClassCastException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.ClassCastException:
 //line reified_casts.kt:28:9
-					fmt.Println("cce")
-				default:
+				fmt.Println("cce")
+			default:
 //line reified_casts.kt:25:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line reified_casts.kt:25:5
-		}()
-		_t5 := NewPingB()
-//line reified_casts.kt:26:9
-		_ = rt.As[*PingA](_t5, "PingA")
+		}
 //line reified_casts.kt:25:5
 	}()
+	_t5 := NewPingB()
+//line reified_casts.kt:26:9
+	_ = rt.As[*PingA](_t5, "PingA")
 }

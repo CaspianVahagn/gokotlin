@@ -380,26 +380,22 @@ func Inspect(shapes rt.Iterable[Shape]) {
 //line user_iterable_widening.kt:91:17
 		fmt.Println("other")
 	}
-	func() {
+	defer func() {
 //line user_iterable_widening.kt:93:5
-		defer func() {
+		if _t6 := recover(); _t6 != nil {
 //line user_iterable_widening.kt:93:5
-			if _t6 := recover(); _t6 != nil {
-//line user_iterable_widening.kt:93:5
-				switch rt.ToThrowable(_t6).(type) {
-				case rt.ClassCastException:
+			switch rt.ToThrowable(_t6).(type) {
+			case rt.ClassCastException:
 //line user_iterable_widening.kt:96:9
-					fmt.Println("ClassCastException")
-				default:
+				fmt.Println("ClassCastException")
+			default:
 //line user_iterable_widening.kt:93:5
-					panic(_t6)
-				}
+				panic(_t6)
 			}
-//line user_iterable_widening.kt:93:5
-		}()
-		fmt.Println(rt.As[*Bag](rt.Unview(shapes), "Bag").Count())
+		}
 //line user_iterable_widening.kt:93:5
 	}()
+	fmt.Println(rt.As[*Bag](rt.Unview(shapes), "Bag").Count())
 }
 
 //line user_iterable_widening.kt:100:1

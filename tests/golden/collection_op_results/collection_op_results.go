@@ -125,24 +125,20 @@ func main() {
 	fmt.Println(strconv.FormatBool(grew) + " " + strconv.FormatBool(none2) + " " + rt.ToString(xs))
 //line collection_op_results.kt:53:5
 	fmt.Println(rt.GetValue(m, "b"))
-	func() {
+	defer func() {
 //line collection_op_results.kt:54:5
-		defer func() {
+		if _t11 := recover(); _t11 != nil {
 //line collection_op_results.kt:54:5
-			if _t11 := recover(); _t11 != nil {
-//line collection_op_results.kt:54:5
-				switch e := rt.ToThrowable(_t11).(type) {
-				case rt.NoSuchElementException:
+			switch e := rt.ToThrowable(_t11).(type) {
+			case rt.NoSuchElementException:
 //line collection_op_results.kt:57:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line collection_op_results.kt:54:5
-					panic(_t11)
-				}
+				panic(_t11)
 			}
-//line collection_op_results.kt:54:5
-		}()
-		fmt.Println(rt.GetValue(m, "missing"))
+		}
 //line collection_op_results.kt:54:5
 	}()
+	fmt.Println(rt.GetValue(m, "missing"))
 }

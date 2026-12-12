@@ -101,19 +101,15 @@ func TestTopLevelTest(t *testing.T) {
 //line hooks_test.kt:15:1
 	defer rt.TestRecover(t)
 //line hooks_test.kt:15:1
-	func() {
+	defer func() {
 //line hooks_test.kt:15:1
-		defer func() {
-//line hooks_test.kt:15:1
-			FileTearDown()
-//line hooks_test.kt:15:1
-		}()
-//line hooks_test.kt:15:1
-		FileSetUp()
-//line hooks_test.kt:15:1
-		TopLevelTest()
+		FileTearDown()
 //line hooks_test.kt:15:1
 	}()
+//line hooks_test.kt:15:1
+	FileSetUp()
+//line hooks_test.kt:15:1
+	TopLevelTest()
 }
 
 //line hooks_test.kt:32:5
@@ -123,19 +119,15 @@ func TestGreetTest_passes(t *testing.T) {
 //line hooks_test.kt:32:5
 	subject := NewGreetTest()
 //line hooks_test.kt:32:5
-	func() {
+	defer func() {
 //line hooks_test.kt:32:5
-		defer func() {
-//line hooks_test.kt:32:5
-			subject.TearDown()
-//line hooks_test.kt:32:5
-		}()
-//line hooks_test.kt:32:5
-		subject.SetUp()
-//line hooks_test.kt:32:5
-		subject.Passes()
+		subject.TearDown()
 //line hooks_test.kt:32:5
 	}()
+//line hooks_test.kt:32:5
+	subject.SetUp()
+//line hooks_test.kt:32:5
+	subject.Passes()
 }
 
 //line hooks_test.kt:38:5
@@ -145,19 +137,15 @@ func TestGreetTest_fails(t *testing.T) {
 //line hooks_test.kt:38:5
 	subject := NewGreetTest()
 //line hooks_test.kt:38:5
-	func() {
+	defer func() {
 //line hooks_test.kt:38:5
-		defer func() {
-//line hooks_test.kt:38:5
-			subject.TearDown()
-//line hooks_test.kt:38:5
-		}()
-//line hooks_test.kt:38:5
-		subject.SetUp()
-//line hooks_test.kt:38:5
-		subject.Fails()
+		subject.TearDown()
 //line hooks_test.kt:38:5
 	}()
+//line hooks_test.kt:38:5
+	subject.SetUp()
+//line hooks_test.kt:38:5
+	subject.Fails()
 }
 
 //line hooks_test.kt:45:5

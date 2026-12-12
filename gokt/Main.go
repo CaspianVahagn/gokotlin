@@ -247,65 +247,57 @@ func ParseGlobalFlags(argv []string) *GlobalFlags {
 }
 
 //line src/main/kotlin/Main.kt:69:1
-func Run(argv []string) int {
-	var _t1 int
+func Run(argv []string) (result int) {
+	defer func() {
 //line src/main/kotlin/Main.kt:70:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line src/main/kotlin/Main.kt:70:5
-		defer func() {
-//line src/main/kotlin/Main.kt:70:5
-			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Main.kt:70:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case *GoktException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case *GoktException:
 //line src/main/kotlin/Main.kt:76:14
-					_t3 := e.Message()
+				_t2 := e.Message()
 //line src/main/kotlin/Main.kt:76:14
-					var _t4 string
+				var _t3 string
 //line src/main/kotlin/Main.kt:76:14
-					if _t3 == nil {
+				if _t2 == nil {
 //line src/main/kotlin/Main.kt:76:27
-						_t4 = "failed"
-					} else {
+					_t3 = "failed"
+				} else {
 //line src/main/kotlin/Main.kt:76:14
-						_t4 = *_t3
-					}
-//line src/main/kotlin/Main.kt:76:9
-					Note(_t4)
-					_t1 = e.ExitCode
-				case *tui.TuiException:
-//line src/main/kotlin/Main.kt:80:14
-					_t5 := e.Message()
-//line src/main/kotlin/Main.kt:80:14
-					var _t6 string
-//line src/main/kotlin/Main.kt:80:14
-					if _t5 == nil {
-//line src/main/kotlin/Main.kt:80:27
-						_t6 = "cancelled"
-					} else {
-//line src/main/kotlin/Main.kt:80:14
-						_t6 = *_t5
-					}
-//line src/main/kotlin/Main.kt:80:9
-					Note(_t6)
-					_t1 = 130
-				default:
-//line src/main/kotlin/Main.kt:70:5
-					panic(_t2)
+					_t3 = *_t2
 				}
-			}
+//line src/main/kotlin/Main.kt:76:9
+				Note(_t3)
+				result = e.ExitCode
+			case *tui.TuiException:
+//line src/main/kotlin/Main.kt:80:14
+				_t4 := e.Message()
+//line src/main/kotlin/Main.kt:80:14
+				var _t5 string
+//line src/main/kotlin/Main.kt:80:14
+				if _t4 == nil {
+//line src/main/kotlin/Main.kt:80:27
+					_t5 = "cancelled"
+				} else {
+//line src/main/kotlin/Main.kt:80:14
+					_t5 = *_t4
+				}
+//line src/main/kotlin/Main.kt:80:9
+				Note(_t5)
+				result = 130
+			default:
 //line src/main/kotlin/Main.kt:70:5
-		}()
-		flags := ParseGlobalFlags(argv)
-		if flags.Verbose {
-//line src/main/kotlin/Main.kt:72:28
-			rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
+				panic(_t1)
+			}
 		}
-		_t7 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
-//line src/main/kotlin/Main.kt:74:9
-		_t1 = _t7.Execute(flags.Rest)
 //line src/main/kotlin/Main.kt:70:5
 	}()
+	flags := ParseGlobalFlags(argv)
+	if flags.Verbose {
+//line src/main/kotlin/Main.kt:72:28
+		rt.Check(os.Setenv("GOKT_VERBOSE", "1"))
+	}
+	_t6 := NewLauncher(SettingsFromEnvironment(flags.NoDownload), tui.TuiProcess(flags.Ui, rt.NonNil(os.Stderr, "os.Stderr")))
 //line src/main/kotlin/Main.kt:74:9
-	return _t1
+	return _t6.Execute(flags.Rest)
 }

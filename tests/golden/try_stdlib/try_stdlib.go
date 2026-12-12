@@ -10,132 +10,110 @@ import (
 )
 
 //line try_stdlib.kt:2:1
-func FirstOfEmpty() int {
-	var _t1 int
+func FirstOfEmpty() (result int) {
+	defer func() {
 //line try_stdlib.kt:3:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_stdlib.kt:3:5
-		defer func() {
-//line try_stdlib.kt:3:5
-			if _t2 := recover(); _t2 != nil {
-//line try_stdlib.kt:3:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.NoSuchElementException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.NoSuchElementException:
 //line try_stdlib.kt:6:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-					_t1 = -1
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+				result = -1
+			default:
 //line try_stdlib.kt:3:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_stdlib.kt:3:5
-		}()
-		_t3 := []int{}
-//line try_stdlib.kt:4:30
-		if len(_t3) == 0 {
-//line try_stdlib.kt:4:30
-			panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
 		}
-//line try_stdlib.kt:4:9
-		_t1 = _t3[0]
 //line try_stdlib.kt:3:5
 	}()
-	return _t1
+	_t2 := []int{}
+//line try_stdlib.kt:4:30
+	if len(_t2) == 0 {
+//line try_stdlib.kt:4:30
+		panic(rt.NewNoSuchElementException(rt.Ptr("List is empty."), nil))
+	}
+//line try_stdlib.kt:4:9
+	return _t2[0]
 }
 
 //line try_stdlib.kt:11:1
-func BadNumber(s string) int {
-	var _t1 int
+func BadNumber(s string) (result int) {
+	defer func() {
 //line try_stdlib.kt:12:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_stdlib.kt:12:5
-		defer func() {
-//line try_stdlib.kt:12:5
-			if _t2 := recover(); _t2 != nil {
-//line try_stdlib.kt:12:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.NumberFormatException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.NumberFormatException:
 //line try_stdlib.kt:15:9
-					fmt.Println("number " + rt.Str(e.Message()))
-					_t1 = 0
-				default:
+				fmt.Println("number " + rt.Str(e.Message()))
+				result = 0
+			default:
 //line try_stdlib.kt:12:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_stdlib.kt:12:5
-		}()
-		_t1 = strutil.Atoi(s)
+		}
 //line try_stdlib.kt:12:5
 	}()
-	return _t1
+	return strutil.Atoi(s)
 }
 
 //line try_stdlib.kt:21:1
 func AsIllegalArgument(s string) {
-	func() {
+	defer func() {
 //line try_stdlib.kt:22:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_stdlib.kt:22:5
-			if _t1 := recover(); _t1 != nil {
-//line try_stdlib.kt:22:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalArgumentException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalArgumentException:
 //line try_stdlib.kt:25:9
-					fmt.Println("as argument: " + rt.Str(e.Message()))
-				default:
+				fmt.Println("as argument: " + rt.Str(e.Message()))
+			default:
 //line try_stdlib.kt:22:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line try_stdlib.kt:22:5
-		}()
-		fmt.Println(strutil.Atoi(s))
+		}
 //line try_stdlib.kt:22:5
 	}()
+	fmt.Println(strutil.Atoi(s))
 }
 
 //line try_stdlib.kt:30:1
 func ReduceEmpty() {
-	func() {
+	defer func() {
 //line try_stdlib.kt:31:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_stdlib.kt:31:5
-			if _t1 := recover(); _t1 != nil {
-//line try_stdlib.kt:31:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.UnsupportedOperationException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.UnsupportedOperationException:
 //line try_stdlib.kt:34:9
-					fmt.Println("unsupported " + rt.Str(e.Message()))
-				default:
+				fmt.Println("unsupported " + rt.Str(e.Message()))
+			default:
 //line try_stdlib.kt:31:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line try_stdlib.kt:31:5
-		}()
-		_t2 := []int{}
-//line try_stdlib.kt:32:31
-		if len(_t2) == 0 {
-//line try_stdlib.kt:32:31
-			panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
 		}
-//line try_stdlib.kt:32:31
-		accumulator := _t2[0]
-//line try_stdlib.kt:32:31
-		_t3 := len(_t2)
-//line try_stdlib.kt:32:31
-		for i := 1; i < _t3; i++ {
-//line try_stdlib.kt:32:31
-			_t4 := _t2[i]
-//line try_stdlib.kt:32:31
-			accumulator = accumulator + _t4
-		}
-//line try_stdlib.kt:32:9
-		fmt.Println(accumulator)
 //line try_stdlib.kt:31:5
 	}()
+	_t2 := []int{}
+//line try_stdlib.kt:32:31
+	if len(_t2) == 0 {
+//line try_stdlib.kt:32:31
+		panic(rt.NewUnsupportedOperationException(rt.Ptr("Empty collection can't be reduced."), nil))
+	}
+//line try_stdlib.kt:32:31
+	accumulator := _t2[0]
+//line try_stdlib.kt:32:31
+	_t3 := len(_t2)
+//line try_stdlib.kt:32:31
+	for i := 1; i < _t3; i++ {
+//line try_stdlib.kt:32:31
+		_t4 := _t2[i]
+//line try_stdlib.kt:32:31
+		accumulator = accumulator + _t4
+	}
+//line try_stdlib.kt:32:9
+	fmt.Println(accumulator)
 }
 
 //line try_stdlib.kt:38:1

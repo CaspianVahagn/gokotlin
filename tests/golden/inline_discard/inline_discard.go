@@ -93,85 +93,81 @@ func Discarded() {
 
 //line inline_discard.kt:18:1
 func DiscardedInTry() {
-	func() {
+	defer func() {
 //line inline_discard.kt:19:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line inline_discard.kt:19:5
-			if _t1 := recover(); _t1 != nil {
-//line inline_discard.kt:19:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line inline_discard.kt:25:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+			default:
 //line inline_discard.kt:19:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line inline_discard.kt:19:5
-		}()
-		_t2 := NewRes("e")
-//line inline_discard.kt:20:18
-		for {
-//line inline_discard.kt:20:18
-			var primary rt.Throwable = nil
-//line inline_discard.kt:20:18
-			func() {
-//line inline_discard.kt:20:18
-				defer func() {
-//line inline_discard.kt:20:18
-					if _t2 != nil {
-//line inline_discard.kt:20:18
-						if primary == nil {
-//line inline_discard.kt:20:18
-							_t2.Close()
-						} else {
-//line inline_discard.kt:20:18
-							func() {
-//line inline_discard.kt:20:18
-								defer func() {
-//line inline_discard.kt:20:18
-									if _t3 := recover(); _t3 != nil {
-//line inline_discard.kt:20:18
-										switch closeException := rt.ToThrowable(_t3).(type) {
-										case rt.Throwable:
-//line inline_discard.kt:20:18
-											primary.AddSuppressed(closeException)
-										}
-									}
-//line inline_discard.kt:20:18
-								}()
-//line inline_discard.kt:20:18
-								_t2.Close()
-//line inline_discard.kt:20:18
-							}()
-						}
-					}
-//line inline_discard.kt:20:18
-				}()
-//line inline_discard.kt:20:18
-				defer func() {
-//line inline_discard.kt:20:18
-					if _t4 := recover(); _t4 != nil {
-//line inline_discard.kt:20:18
-						switch e_1 := rt.ToThrowable(_t4).(type) {
-						case rt.Throwable:
-//line inline_discard.kt:20:18
-							primary = e_1
-//line inline_discard.kt:20:18
-							panic(e_1)
-						}
-					}
-//line inline_discard.kt:20:18
-				}()
-				fmt.Println("using " + _t2.Name)
-//line inline_discard.kt:20:18
-			}()
-//line inline_discard.kt:20:18
-			break
 		}
 //line inline_discard.kt:19:5
 	}()
+	_t2 := NewRes("e")
+//line inline_discard.kt:20:18
+	for {
+//line inline_discard.kt:20:18
+		var primary rt.Throwable = nil
+//line inline_discard.kt:20:18
+		func() {
+//line inline_discard.kt:20:18
+			defer func() {
+//line inline_discard.kt:20:18
+				if _t2 != nil {
+//line inline_discard.kt:20:18
+					if primary == nil {
+//line inline_discard.kt:20:18
+						_t2.Close()
+					} else {
+//line inline_discard.kt:20:18
+						func() {
+//line inline_discard.kt:20:18
+							defer func() {
+//line inline_discard.kt:20:18
+								if _t3 := recover(); _t3 != nil {
+//line inline_discard.kt:20:18
+									switch closeException := rt.ToThrowable(_t3).(type) {
+									case rt.Throwable:
+//line inline_discard.kt:20:18
+										primary.AddSuppressed(closeException)
+									}
+								}
+//line inline_discard.kt:20:18
+							}()
+//line inline_discard.kt:20:18
+							_t2.Close()
+//line inline_discard.kt:20:18
+						}()
+					}
+				}
+//line inline_discard.kt:20:18
+			}()
+//line inline_discard.kt:20:18
+			defer func() {
+//line inline_discard.kt:20:18
+				if _t4 := recover(); _t4 != nil {
+//line inline_discard.kt:20:18
+					switch e_1 := rt.ToThrowable(_t4).(type) {
+					case rt.Throwable:
+//line inline_discard.kt:20:18
+						primary = e_1
+//line inline_discard.kt:20:18
+						panic(e_1)
+					}
+				}
+//line inline_discard.kt:20:18
+			}()
+			fmt.Println("using " + _t2.Name)
+//line inline_discard.kt:20:18
+		}()
+//line inline_discard.kt:20:18
+		break
+	}
 }
 
 //line inline_discard.kt:30:1

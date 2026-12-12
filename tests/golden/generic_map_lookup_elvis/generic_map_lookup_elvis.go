@@ -41,24 +41,20 @@ func main() {
 	m := map[string]int{"a": 1, "b": 2}
 	fmt.Println(Need(m, "a"))
 	fmt.Println(OrDefault(m, "z", 9))
-	func() {
+	defer func() {
 //line generic_map_lookup_elvis.kt:10:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line generic_map_lookup_elvis.kt:10:5
-			if _t1 := recover(); _t1 != nil {
-//line generic_map_lookup_elvis.kt:10:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line generic_map_lookup_elvis.kt:13:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line generic_map_lookup_elvis.kt:10:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line generic_map_lookup_elvis.kt:10:5
-		}()
-		Need(m, "q")
+		}
 //line generic_map_lookup_elvis.kt:10:5
 	}()
+	Need(m, "q")
 }

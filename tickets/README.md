@@ -382,8 +382,9 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-243 | Fewer temporaries around nullable values: no `else` after a jump, no copy of a plain local, no `= nil`, `*v` after a nil check, dense numbering | P-242 | major |
 | [x] | P-244 | `m[k] ?: d` and friends as `v, ok := m[k]` instead of a heap-allocated `rt.Lookup` box | P-243 | major |
 | [x] | P-245 | Rename a Kotlin name only on a real Go clash (`bytes_`, local named like its package) | — | major |
-| [ ] | P-246 | `try` without closures: Go errors as `if err != nil`, whole-body `try` with the function's `defer`, `finally`/`use` as `defer` (ADR-0006 amendment) | P-242, P-243 | major |
+| [x] | P-246 | `try` without closures: Go errors as `if err != nil`, whole-body `try` with the function's `defer`, `finally`/`use` as `defer` (ADR-0006 amendment) | P-242, P-243 | major |
 | [x] | P-247 | KDoc as Go doc comments; constants as written (`1 << 10`, `1_000_000`) | — | major |
+| [ ] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

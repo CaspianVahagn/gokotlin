@@ -10,7 +10,7 @@ fun level2(n: Int): Int = level3(n + 1)
 
 fun level1(n: Int): Int = level2(n + 1)
 
-// the body of a try is a closure in Go: its frame is shown as the enclosing function
+// a try that ends a function has no closure (P-246); one that does not shows its closure frame as the enclosing function
 fun guarded(): Int {
     try {
         return level1(4)

@@ -429,36 +429,12 @@ func (i *InputBuilder) Validate(check func(string) *string) {
 //
 //line src/main/kotlin/tui/Fields.kt:195:9
 func goError(message string) rt.GoError {
-	var _t1 bool
-//line src/main/kotlin/tui/Fields.kt:196:5
-	var _t2 rt.GoError
-//line src/main/kotlin/tui/Fields.kt:196:5
-	func() {
-//line src/main/kotlin/tui/Fields.kt:196:5
-		defer func() {
-//line src/main/kotlin/tui/Fields.kt:196:5
-			if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/tui/Fields.kt:196:5
-				switch e := rt.ToThrowable(_t3).(type) {
-				case rt.GoError:
+//line src/main/kotlin/tui/Fields.kt:197:9
+	if err := errors.New(message); err != nil {
+//line src/main/kotlin/tui/Fields.kt:197:9
+		e := rt.Catch[rt.GoError](err)
 //line src/main/kotlin/tui/Fields.kt:199:9
-					_t2 = e
-//line src/main/kotlin/tui/Fields.kt:199:9
-					_t1 = true
-				default:
-//line src/main/kotlin/tui/Fields.kt:196:5
-					panic(_t3)
-				}
-			}
-//line src/main/kotlin/tui/Fields.kt:196:5
-		}()
-		rt.Check(errors.New(message))
-//line src/main/kotlin/tui/Fields.kt:196:5
-	}()
-//line src/main/kotlin/tui/Fields.kt:199:9
-	if _t1 {
-//line src/main/kotlin/tui/Fields.kt:199:9
-		return _t2
+		return e
 	}
 	return nil
 }

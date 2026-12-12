@@ -1,0 +1,51 @@
+25
+-1
+big 100
+small 20
+minus one
+failure: negative -7
+state: zero
+log 10
+got 10
+log 0
+caught zero
+body 2
+finally 2
+50
+body -2
+catch -2
+finally -2
+-1
+5
+caller: wrapped zero
+unlocked at 1
+1
+unlocked at 2
+2
+reset, locked true
+unlocked at 0
+cleanup 50
+2
+cleanup -50
+caller: negative -50
+3
+0
+parsed 4
+lambda caught negative -25
+inner 100
+inner caught
+outer caught from inner catch
+outer caught zero
+big 10
+small 50
+none
+x 5
+25
+x 1
+-1
+after 20
+20
+after -9
+-9
+0
+10

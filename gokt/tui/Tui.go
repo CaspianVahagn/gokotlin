@@ -489,33 +489,29 @@ func (t *Tui) runForm(builder *FormBuilder) {
 		form = form.WithOutput(t.output)
 	}
 //line src/main/kotlin/tui/Tui.kt:202:9
-	func() {
+	defer func() {
 //line src/main/kotlin/tui/Tui.kt:202:9
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line src/main/kotlin/tui/Tui.kt:202:9
-			if _t1 := recover(); _t1 != nil {
-//line src/main/kotlin/tui/Tui.kt:202:9
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.Exception:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.Exception:
 //line src/main/kotlin/tui/Tui.kt:206:13
-					panic(NewTuiException(AbortMessage(e)))
-				default:
+				panic(NewTuiException(AbortMessage(e)))
+			default:
 //line src/main/kotlin/tui/Tui.kt:202:9
-					panic(_t1)
-				}
-			}
-//line src/main/kotlin/tui/Tui.kt:202:9
-		}()
-		rt.Check(form.Run())
-		for _, g := range *builder.Groups {
-//line src/main/kotlin/tui/Tui.kt:204:39
-			for _, item := range *g.Items {
-//line src/main/kotlin/tui/Tui.kt:204:66
-				item.Finish()
+				panic(_t1)
 			}
 		}
 //line src/main/kotlin/tui/Tui.kt:202:9
 	}()
+	rt.Check(form.Run())
+	for _, g := range *builder.Groups {
+//line src/main/kotlin/tui/Tui.kt:204:39
+		for _, item := range *g.Items {
+//line src/main/kotlin/tui/Tui.kt:204:66
+			item.Finish()
+		}
+	}
 }
 
 // One question: the chosen value. [onDefault] is printed when the default was taken because nobody could answer.
@@ -599,46 +595,27 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	}
 //line src/main/kotlin/tui/Tui.kt:250:9
 	spinner_ = spinner_.Action(func() {
-		func() {
-//line src/main/kotlin/tui/Tui.kt:251:13
-			defer func() {
-//line src/main/kotlin/tui/Tui.kt:251:13
-				if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/tui/Tui.kt:251:13
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.Throwable:
-//line src/main/kotlin/tui/Tui.kt:254:17
-						failure = e
-					}
-				}
-//line src/main/kotlin/tui/Tui.kt:251:13
-			}()
-			work()
-//line src/main/kotlin/tui/Tui.kt:251:13
-		}()
-	})
-//line src/main/kotlin/tui/Tui.kt:257:9
-	func() {
-//line src/main/kotlin/tui/Tui.kt:257:9
 		defer func() {
-//line src/main/kotlin/tui/Tui.kt:257:9
+//line src/main/kotlin/tui/Tui.kt:251:13
 			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/tui/Tui.kt:257:9
+//line src/main/kotlin/tui/Tui.kt:251:13
 				switch e := rt.ToThrowable(_t2).(type) {
-				case rt.Exception:
-//line src/main/kotlin/tui/Tui.kt:260:13
-					panic(NewTuiException(AbortMessage(e)))
-				default:
-//line src/main/kotlin/tui/Tui.kt:257:9
-					panic(_t2)
+				case rt.Throwable:
+//line src/main/kotlin/tui/Tui.kt:254:17
+					failure = e
 				}
 			}
-//line src/main/kotlin/tui/Tui.kt:257:9
+//line src/main/kotlin/tui/Tui.kt:251:13
 		}()
-		rt.Check(spinner_.Run())
-//line src/main/kotlin/tui/Tui.kt:257:9
-	}()
-//line src/main/kotlin/tui/Tui.kt:262:9
+		work()
+	})
+//line src/main/kotlin/tui/Tui.kt:258:21
+	if err := spinner_.Run(); err != nil {
+//line src/main/kotlin/tui/Tui.kt:258:21
+		e := rt.Catch[rt.Exception](err)
+//line src/main/kotlin/tui/Tui.kt:260:13
+		panic(NewTuiException(AbortMessage(e)))
+	}
 	failed := failure
 	if failed != nil {
 //line src/main/kotlin/tui/Tui.kt:263:29
@@ -693,16 +670,12 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 	}
 //line src/main/kotlin/tui/Tui.kt:289:9
 	p := NewProgress(true, bar, total, label, t.writer())
-	func() {
-//line src/main/kotlin/tui/Tui.kt:290:9
-		defer func() {
+	defer func() {
 //line src/main/kotlin/tui/Tui.kt:293:15
-			p.Finish()
-//line src/main/kotlin/tui/Tui.kt:290:9
-		}()
-		work(p)
+		p.Finish()
 //line src/main/kotlin/tui/Tui.kt:290:9
 	}()
+	work(p)
 }
 
 // [progress] for a [work] that returns a value (Q466).

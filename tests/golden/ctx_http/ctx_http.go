@@ -48,96 +48,84 @@ func main() {
 			}
 		})
 		server := rt.NotNil(httptest.NewServer(mux))
-		func() {
-//line ctx_http.kt:33:5
-			defer func() {
+		defer func() {
 //line ctx_http.kt:70:17
-				close(release)
-				server.Close()
-//line ctx_http.kt:33:5
-			}()
-			fmt.Println("fast: " + Fetch(ctx, server.URL+"/fast"))
-//line ctx_http.kt:37:9
-			func() {
-//line ctx_http.kt:37:9
-				defer func() {
-//line ctx_http.kt:37:9
-					if _t1 := recover(); _t1 != nil {
-//line ctx_http.kt:37:9
-						switch e := rt.ToThrowable(_t1).(type) {
-						case rt.TimeoutCancellationException:
-//line ctx_http.kt:40:13
-							fmt.Println("timeout: " + rt.Str(e.Message()))
-						default:
-//line ctx_http.kt:37:9
-							panic(_t1)
-						}
-					}
-//line ctx_http.kt:37:9
-				}()
-				rt.WithTimeout(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
-//line ctx_http.kt:38:59
-					return Fetch(ctx, server.URL+"/slow")
-				})
-//line ctx_http.kt:37:9
-			}()
-//line ctx_http.kt:42:17
-			<-entered
-			fmt.Println("server: " + <-ended)
-//line ctx_http.kt:46:22
-			r_1 := rt.WithTimeoutPair(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
-				var _t2 string
-//line ctx_http.kt:47:13
-				func() {
-//line ctx_http.kt:47:13
-					defer func() {
-//line ctx_http.kt:47:13
-						if _t3 := recover(); _t3 != nil {
-//line ctx_http.kt:47:13
-							switch e := rt.ToThrowable(_t3).(type) {
-							case rt.GoError:
-//line ctx_http.kt:50:17
-								fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(rt.Deref(e.Message()), "Timed out waiting for 300 ms")))
-								panic(e)
-							default:
-//line ctx_http.kt:47:13
-								panic(_t3)
-							}
-						}
-//line ctx_http.kt:47:13
-					}()
-					_t2 = Fetch(ctx, server.URL+"/slow")
-//line ctx_http.kt:47:13
-				}()
-//line ctx_http.kt:52:14
-				return _t2
-			})
-//line ctx_http.kt:46:9
-			var inside *string
-//line ctx_http.kt:46:22
-			if r_1.Second {
-//line ctx_http.kt:46:22
-				inside = rt.Ptr(r_1.First)
-			}
-//line ctx_http.kt:54:9
-			fmt.Println("withTimeoutOrNull: " + rt.Str(inside))
-			<-entered
-			fmt.Println("server: " + <-ended)
-//line ctx_http.kt:59:9
-			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
-				job := _this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
-//line ctx_http.kt:60:32
-					Fetch(ctx, server.URL+"/slow")
-				})
-//line ctx_http.kt:61:21
-				<-entered
-				job.CancelAndJoin(ctx)
-				fmt.Println("job cancelled: " + strconv.FormatBool(job.IsCancelled()))
-			})
-			fmt.Println("server: " + <-ended)
-//line ctx_http.kt:68:9
-			fmt.Println("again: " + Fetch(ctx, server.URL+"/fast"))
+			close(release)
+			server.Close()
 //line ctx_http.kt:33:5
 		}()
+		fmt.Println("fast: " + Fetch(ctx, server.URL+"/fast"))
+//line ctx_http.kt:37:9
+		func() {
+//line ctx_http.kt:37:9
+			defer func() {
+//line ctx_http.kt:37:9
+				if _t1 := recover(); _t1 != nil {
+//line ctx_http.kt:37:9
+					switch e := rt.ToThrowable(_t1).(type) {
+					case rt.TimeoutCancellationException:
+//line ctx_http.kt:40:13
+						fmt.Println("timeout: " + rt.Str(e.Message()))
+					default:
+//line ctx_http.kt:37:9
+						panic(_t1)
+					}
+				}
+//line ctx_http.kt:37:9
+			}()
+			rt.WithTimeout(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
+//line ctx_http.kt:38:59
+				return Fetch(ctx, server.URL+"/slow")
+			})
+//line ctx_http.kt:37:9
+		}()
+//line ctx_http.kt:42:17
+		<-entered
+		fmt.Println("server: " + <-ended)
+//line ctx_http.kt:46:22
+		r_1 := rt.WithTimeoutPair(ctx, 300, func(ctx context.Context, _this1 *rt.Scope) string {
+			defer func() {
+//line ctx_http.kt:47:13
+				if _t2 := recover(); _t2 != nil {
+//line ctx_http.kt:47:13
+					switch e := rt.ToThrowable(_t2).(type) {
+					case rt.GoError:
+//line ctx_http.kt:50:17
+						fmt.Println("caught inside: a GoError, caused by the timeout=" + strconv.FormatBool(strings.HasSuffix(rt.Deref(e.Message()), "Timed out waiting for 300 ms")))
+						panic(e)
+					default:
+//line ctx_http.kt:47:13
+						panic(_t2)
+					}
+				}
+//line ctx_http.kt:47:13
+			}()
+			return Fetch(ctx, server.URL+"/slow")
+		})
+//line ctx_http.kt:46:9
+		var inside *string
+//line ctx_http.kt:46:22
+		if r_1.Second {
+//line ctx_http.kt:46:22
+			inside = rt.Ptr(r_1.First)
+		}
+//line ctx_http.kt:54:9
+		fmt.Println("withTimeoutOrNull: " + rt.Str(inside))
+		<-entered
+		fmt.Println("server: " + <-ended)
+//line ctx_http.kt:59:9
+		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
+			job := _this1.Launch(func(ctx context.Context, _this2 *rt.Scope) {
+//line ctx_http.kt:60:32
+				Fetch(ctx, server.URL+"/slow")
+			})
+//line ctx_http.kt:61:21
+			<-entered
+			job.CancelAndJoin(ctx)
+			fmt.Println("job cancelled: " + strconv.FormatBool(job.IsCancelled()))
+		})
+		fmt.Println("server: " + <-ended)
+//line ctx_http.kt:68:9
+		fmt.Println("again: " + Fetch(ctx, server.URL+"/fast"))
 	})
 }

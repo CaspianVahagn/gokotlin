@@ -119,27 +119,23 @@ func main() {
 //line concurrent_group.kt:56:9
 		gctx := g_1.Context()
 		g_1.Go(func() {
-			func() {
+			defer func() {
 //line concurrent_group.kt:58:17
-				defer func() {
+				if _t4 := recover(); _t4 != nil {
 //line concurrent_group.kt:58:17
-					if _t4 := recover(); _t4 != nil {
-//line concurrent_group.kt:58:17
-						switch e := rt.ToThrowable(_t4).(type) {
-						case rt.GoError:
+					switch e := rt.ToThrowable(_t4).(type) {
+					case rt.GoError:
 //line concurrent_group.kt:61:21
-							fmt.Println("sibling stopped early")
-							panic(e)
-						default:
+						fmt.Println("sibling stopped early")
+						panic(e)
+					default:
 //line concurrent_group.kt:58:17
-							panic(_t4)
-						}
+						panic(_t4)
 					}
-//line concurrent_group.kt:58:17
-				}()
-				Fetch(gctx, server.URL+"/slow")
+				}
 //line concurrent_group.kt:58:17
 			}()
+			Fetch(gctx, server.URL+"/slow")
 		})
 //line concurrent_group.kt:65:13
 		g_1.Go(func() {

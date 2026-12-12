@@ -45,37 +45,13 @@ func RunInherited(name string, args []string, extraEnv []string, workDir *string
 	cmd.Stdin = rt.NonNil(os.Stdin, "os.Stdin")
 	cmd.Stdout = rt.NonNil(os.Stdout, "os.Stdout")
 	cmd.Stderr = rt.NonNil(os.Stderr, "os.Stderr")
-	var _t2 bool
-//line src/main/kotlin/Delegate.kt:25:5
-	var _t3 int
-//line src/main/kotlin/Delegate.kt:25:5
-	func() {
-//line src/main/kotlin/Delegate.kt:25:5
-		defer func() {
-//line src/main/kotlin/Delegate.kt:25:5
-			if _t4 := recover(); _t4 != nil {
-//line src/main/kotlin/Delegate.kt:25:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.GoError:
+//line src/main/kotlin/Delegate.kt:26:13
+	if err := cmd.Start(); err != nil {
+//line src/main/kotlin/Delegate.kt:26:13
+		e := rt.Catch[rt.GoError](err)
 //line src/main/kotlin/Delegate.kt:28:9
-					Note("cannot start " + name + ": " + rt.Str(e.Message()))
-					_t3 = 127
-//line src/main/kotlin/Delegate.kt:29:9
-					_t2 = true
-				default:
-//line src/main/kotlin/Delegate.kt:25:5
-					panic(_t4)
-				}
-			}
-//line src/main/kotlin/Delegate.kt:25:5
-		}()
-		rt.Check(cmd.Start())
-//line src/main/kotlin/Delegate.kt:25:5
-	}()
-//line src/main/kotlin/Delegate.kt:29:9
-	if _t2 {
-//line src/main/kotlin/Delegate.kt:29:9
-		return _t3
+		Note("cannot start " + name + ": " + rt.Str(e.Message()))
+		return 127
 	}
 //line src/main/kotlin/Delegate.kt:32:5
 	signals := make(chan os.Signal, 4)
@@ -210,43 +186,30 @@ func GoInstallBind(bin string, version string, proxy *string) *rt.Pair[int, stri
 	cmd.Stdout = out
 	cmd.Stderr = out
 	var _t4 int
-//line src/main/kotlin/Delegate.kt:71:16
-	func() {
-//line src/main/kotlin/Delegate.kt:71:16
-		defer func() {
-//line src/main/kotlin/Delegate.kt:71:16
-			if _t5 := recover(); _t5 != nil {
-//line src/main/kotlin/Delegate.kt:71:16
-				switch rt.ToThrowable(_t5).(type) {
-				case rt.GoError:
+	if err := cmd.Run(); err != nil {
+//line src/main/kotlin/Delegate.kt:72:13
+		rt.Catch[rt.GoError](err)
 //line src/main/kotlin/Delegate.kt:75:13
-					_t6 := cmd.ProcessState
+		_t5 := cmd.ProcessState
 //line src/main/kotlin/Delegate.kt:75:27
-					var _t7 *int
+		var _t6 *int
 //line src/main/kotlin/Delegate.kt:75:27
-					if _t6 != nil {
+		if _t5 != nil {
 //line src/main/kotlin/Delegate.kt:75:27
-						_t7 = rt.Ptr(_t6.ExitCode())
-					}
+			_t6 = rt.Ptr(_t5.ExitCode())
+		}
 //line src/main/kotlin/Delegate.kt:75:9
-					if _t7 == nil {
+		if _t6 == nil {
 //line src/main/kotlin/Delegate.kt:75:41
-						_t4 = 127
-					} else {
+			_t4 = 127
+		} else {
 //line src/main/kotlin/Delegate.kt:75:9
-						_t4 = *_t7
-					}
-				default:
-//line src/main/kotlin/Delegate.kt:71:16
-					panic(_t5)
-				}
-			}
-//line src/main/kotlin/Delegate.kt:71:16
-		}()
-		rt.Check(cmd.Run())
+			_t4 = *_t6
+		}
+	} else {
+//line src/main/kotlin/Delegate.kt:73:9
 		_t4 = 0
-//line src/main/kotlin/Delegate.kt:71:16
-	}()
+	}
 //line src/main/kotlin/Delegate.kt:71:5
 	code := _t4
 //line src/main/kotlin/Delegate.kt:77:5

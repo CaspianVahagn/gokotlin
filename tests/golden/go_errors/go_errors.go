@@ -27,51 +27,23 @@ func main() {
 	}
 //line go_errors.kt:8:5
 	fmt.Println(rt.Str(_t2))
-	func() {
-//line go_errors.kt:9:5
-		defer func() {
-//line go_errors.kt:9:5
-			if _t3 := recover(); _t3 != nil {
-//line go_errors.kt:9:5
-				switch e := rt.ToThrowable(_t3).(type) {
-				case rt.GoError:
+//line go_errors.kt:10:9
+	if _, err := strconv.Atoi("x"); err != nil {
+//line go_errors.kt:10:9
+		e := rt.Catch[rt.GoError](err)
 //line go_errors.kt:12:9
-					fmt.Println("caught: " + rt.Str(e.Message()))
-					fmt.Println("err: " + strconv.FormatBool(e.Err() != nil))
-					fmt.Println("cause: " + rt.ToString(e.Cause()))
-				default:
-//line go_errors.kt:9:5
-					panic(_t3)
-				}
-			}
-//line go_errors.kt:9:5
-		}()
-		rt.Must(strconv.Atoi("x"))
-//line go_errors.kt:9:5
-	}()
-//line go_errors.kt:16:5
-	func() {
-//line go_errors.kt:16:5
-		defer func() {
-//line go_errors.kt:16:5
-			if _t4 := recover(); _t4 != nil {
-//line go_errors.kt:16:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.GoError:
+		fmt.Println("caught: " + rt.Str(e.Message()))
+		fmt.Println("err: " + strconv.FormatBool(e.Err() != nil))
+		fmt.Println("cause: " + rt.ToString(e.Cause()))
+	}
+//line go_errors.kt:17:9
+	if _, err := os.ReadFile("/nonexistent/file.txt"); err != nil {
+//line go_errors.kt:17:9
+		e := rt.Catch[rt.GoError](err)
 //line go_errors.kt:19:9
-					fmt.Println(errors.Is(rt.ErrorOf(e), os.ErrNotExist))
-					fmt.Println(errors.Is(rt.ErrorOf(e), os.ErrExist))
-				default:
-//line go_errors.kt:16:5
-					panic(_t4)
-				}
-			}
-//line go_errors.kt:16:5
-		}()
-		rt.Int8s(rt.Must(os.ReadFile("/nonexistent/file.txt")))
-//line go_errors.kt:16:5
-	}()
-//line go_errors.kt:22:5
+		fmt.Println(errors.Is(rt.ErrorOf(e), os.ErrNotExist))
+		fmt.Println(errors.Is(rt.ErrorOf(e), os.ErrExist))
+	}
 	fmt.Println(rt.ResultErr(os.Chdir("/nonexistent/dir")).IsFailure())
 	rt.Check(os.Chdir("."))
 	fmt.Println(rt.Must(strconv.ParseInt("7f", 16, 64)))

@@ -1,0 +1,37 @@
+12
+7
+parsed 21, twice 42
+not a number: strconv.Atoi: parsing "abc": invalid syntax
+reported 5: number 5
+no number in 'five'
+reported five: ?
+true
+false
+9
+-1
+true
+false
+3
+steps 3
+failed after 1
+104
+-1
+n 1
+printed 1
+no n
+printed one
+mine 8
+mine 0
+try_error_checks.kt:134)
+3
+-1
+12
+-2
+3
+passed through: strconv.Atoi: parsing "three": invalid syntax
+finally 6
+6
+finally six
+-4
+5
+-5

@@ -293,24 +293,20 @@ func main() {
 //line lateinit_check.kt:56:7
 	d.SetId("7")
 	fmt.Println(d.Show())
-	func() {
+	defer func() {
 //line lateinit_check.kt:58:5
-		defer func() {
+		if _t4 := recover(); _t4 != nil {
 //line lateinit_check.kt:58:5
-			if _t4 := recover(); _t4 != nil {
-//line lateinit_check.kt:58:5
-				switch e := rt.ToThrowable(_t4).(type) {
-				case rt.Exception:
+			switch e := rt.ToThrowable(_t4).(type) {
+			case rt.Exception:
 //line lateinit_check.kt:61:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line lateinit_check.kt:58:5
-					panic(_t4)
-				}
+				panic(_t4)
 			}
-//line lateinit_check.kt:58:5
-		}()
-		fmt.Println(len(NewHolder().Name()))
+		}
 //line lateinit_check.kt:58:5
 	}()
+	fmt.Println(len(NewHolder().Name()))
 }

@@ -127,16 +127,12 @@ func ReadText(path string) string {
 func WriteText(path string, text string) {
 	EnsureDir(ParentOf(path))
 	f := rt.NonNil(rt.Must(os.Create(path)), "os.Create")
-	func() {
-//line src/main/kotlin/Fs.kt:44:5
-		defer func() {
+	defer func() {
 //line src/main/kotlin/Fs.kt:47:11
-			rt.Check(f.Close())
-//line src/main/kotlin/Fs.kt:44:5
-		}()
-		rt.Must(f.Write([]byte(text)))
+		rt.Check(f.Close())
 //line src/main/kotlin/Fs.kt:44:5
 	}()
+	rt.Must(f.Write([]byte(text)))
 }
 
 // The home directory of the user, or the current directory when it cannot be found.

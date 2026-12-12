@@ -143,24 +143,20 @@ func main() {
 //line exception_subclass_trace.kt:23:5
 	}()
 //line exception_subclass_trace.kt:28:5
-	func() {
+	defer func() {
 //line exception_subclass_trace.kt:28:5
-		defer func() {
+		if _t2 := recover(); _t2 != nil {
 //line exception_subclass_trace.kt:28:5
-			if _t2 := recover(); _t2 != nil {
-//line exception_subclass_trace.kt:28:5
-				switch e := rt.ToThrowable(_t2).(type) {
-				case AppError:
+			switch e := rt.ToThrowable(_t2).(type) {
+			case AppError:
 //line exception_subclass_trace.kt:31:9
-					Check(e)
-				default:
+				Check(e)
+			default:
 //line exception_subclass_trace.kt:28:5
-					panic(_t2)
-				}
+				panic(_t2)
 			}
-//line exception_subclass_trace.kt:28:5
-		}()
-		Fail(5)
+		}
 //line exception_subclass_trace.kt:28:5
 	}()
+	Fail(5)
 }

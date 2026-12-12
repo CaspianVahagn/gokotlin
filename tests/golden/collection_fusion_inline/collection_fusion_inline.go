@@ -876,42 +876,38 @@ func main() {
 		fmt.Println(rt.ToString(Dividing(o, 0)))
 //line collection_fusion_inline.kt:98:5
 	}()
-	func() {
+	defer func() {
 //line collection_fusion_inline.kt:99:5
-		defer func() {
+		if _t2 := recover(); _t2 != nil {
 //line collection_fusion_inline.kt:99:5
-			if _t2 := recover(); _t2 != nil {
-//line collection_fusion_inline.kt:99:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t2).(type) {
+			case rt.NullPointerException:
 //line collection_fusion_inline.kt:99:102
-					fmt.Println("npe")
-				default:
+				fmt.Println("npe")
+			default:
 //line collection_fusion_inline.kt:99:5
-					panic(_t2)
-				}
-			}
-//line collection_fusion_inline.kt:99:5
-		}()
-//line collection_fusion_inline.kt:99:21
-		result_1 := []*Order{}
-//line collection_fusion_inline.kt:99:21
-		for _, it := range o {
-//line collection_fusion_inline.kt:99:21
-			if it.Id > 1 {
-//line collection_fusion_inline.kt:99:21
-				result_1 = append(result_1, it)
+				panic(_t2)
 			}
 		}
-//line collection_fusion_inline.kt:99:42
-		result_2 := make([]int, 0, len(result_1))
-//line collection_fusion_inline.kt:99:42
-		for _, it := range result_1 {
-//line collection_fusion_inline.kt:99:42
-			result_2 = append(result_2, len(rt.Deref(it.Note)))
-		}
-//line collection_fusion_inline.kt:99:11
-		fmt.Println(rt.ToString(result_2))
 //line collection_fusion_inline.kt:99:5
 	}()
+//line collection_fusion_inline.kt:99:21
+	result_1 := []*Order{}
+//line collection_fusion_inline.kt:99:21
+	for _, it := range o {
+//line collection_fusion_inline.kt:99:21
+		if it.Id > 1 {
+//line collection_fusion_inline.kt:99:21
+			result_1 = append(result_1, it)
+		}
+	}
+//line collection_fusion_inline.kt:99:42
+	result_2 := make([]int, 0, len(result_1))
+//line collection_fusion_inline.kt:99:42
+	for _, it := range result_1 {
+//line collection_fusion_inline.kt:99:42
+		result_2 = append(result_2, len(rt.Deref(it.Note)))
+	}
+//line collection_fusion_inline.kt:99:11
+	fmt.Println(rt.ToString(result_2))
 }

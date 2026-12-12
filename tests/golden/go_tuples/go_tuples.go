@@ -44,24 +44,20 @@ func main() {
 	}
 //line go_tuples.kt:24:5
 	fmt.Println(rt.ToString(both))
-	func() {
+	defer func() {
 //line go_tuples.kt:25:5
-		defer func() {
+		if _t3 := recover(); _t3 != nil {
 //line go_tuples.kt:25:5
-			if _t3 := recover(); _t3 != nil {
-//line go_tuples.kt:25:5
-				switch e := rt.ToThrowable(_t3).(type) {
-				case rt.GoError:
+			switch e := rt.ToThrowable(_t3).(type) {
+			case rt.GoError:
 //line go_tuples.kt:28:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line go_tuples.kt:25:5
-					panic(_t3)
-				}
+				panic(_t3)
 			}
-//line go_tuples.kt:25:5
-		}()
-		rt.Must2(net.SplitHostPort("no port"))
+		}
 //line go_tuples.kt:25:5
 	}()
+	rt.Must2(net.SplitHostPort("no port"))
 }

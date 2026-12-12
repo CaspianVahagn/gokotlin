@@ -83,6 +83,27 @@ class GoCalls(private val host: ClassHost) {
     }
 
     /**
+     * P-246: the call [call] of a Go function `(T, error)` / `error` as the site of an error check (see [TryShapes.errorCheck]): the Go call itself, whose
+     * results the caller assigns (`x, err := f()`), the number of its value results (0 or 1), and [ErrorSite.value], which makes the Kotlin value of the Go
+     * value (the conversion of the stub's result, `rt.Int8s(b)`). Null after a diagnostic.
+     */
+    class ErrorSite(val call: Call, val values: Int, val value: (GoExpr) -> GoExpr?)
+
+    fun errorSite(c: IrCall): ErrorSite? {
+        val callee = c.symbol.owner
+        val stub = GoStub.ofFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a declaration of a Go binding without its @GoName"); return null }
+        val targs = goTypeArguments(c, callee, stub) ?: return null
+        val p = host.pos(c)
+        val receiver = receiver(c, callee) ?: if (callee.dispatchReceiverParameter != null) return null else null
+        val fn: GoExpr = if (receiver != null) Selector(if (stub.recv == "value") unboxed(receiver) else receiver, stub.name, p)
+            else Selector(Ident(host.importPkg(stub.pkg, stub.pkgName.ifEmpty { null }), p), stub.name, p)
+        if (mixedUse(c, callee, stub)) return null
+        val args = arguments(c, callee, stub) ?: return null
+        val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
+        return ErrorSite(goCall, stub.results) { v -> convertResult(v, stub.returns.firstOrNull().orEmpty(), c.type, c, stub) }
+    }
+
+    /**
      * P-240 (GK-091): the method `String() string` of the Go type [c] (a stub class: struct, named non-struct type or interface), declared by the stub or inherited from a
      * stub interface (a promoted method is declared, with its `via`); null when the Go type has none. Only the plain Go form counts: no parameter, one `string` result, no `error`.
      */

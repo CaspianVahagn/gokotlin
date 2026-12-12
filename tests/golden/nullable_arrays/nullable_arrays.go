@@ -85,24 +85,20 @@ func main() {
 	fmt.Println(rt.Str(_t1))
 	fmt.Println(rt.ToStringNull(none))
 	fmt.Println("none=" + rt.ToStringNull(none))
-	func() {
+	defer func() {
 //line nullable_arrays.kt:38:5
-		defer func() {
+		if _t2 := recover(); _t2 != nil {
 //line nullable_arrays.kt:38:5
-			if _t2 := recover(); _t2 != nil {
-//line nullable_arrays.kt:38:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.NullPointerException:
+			switch rt.ToThrowable(_t2).(type) {
+			case rt.NullPointerException:
 //line nullable_arrays.kt:41:9
-					fmt.Println("npe")
-				default:
+				fmt.Println("npe")
+			default:
 //line nullable_arrays.kt:38:5
-					panic(_t2)
-				}
+				panic(_t2)
 			}
-//line nullable_arrays.kt:38:5
-		}()
-		fmt.Println(len(rt.NotNil(none)))
+		}
 //line nullable_arrays.kt:38:5
 	}()
+	fmt.Println(len(rt.NotNil(none)))
 }

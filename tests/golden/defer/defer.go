@@ -65,24 +65,20 @@ func main() {
 	Lifo()
 	Capture()
 	InLoop()
-	func() {
+	defer func() {
 //line defer.kt:34:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line defer.kt:34:5
-			if _t1 := recover(); _t1 != nil {
-//line defer.kt:34:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.IllegalStateException:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
 //line defer.kt:37:9
-					fmt.Println("caught " + rt.Str(e.Message()))
-				default:
+				fmt.Println("caught " + rt.Str(e.Message()))
+			default:
 //line defer.kt:34:5
-					panic(_t1)
-				}
+				panic(_t1)
 			}
-//line defer.kt:34:5
-		}()
-		Risky()
+		}
 //line defer.kt:34:5
 	}()
+	Risky()
 }

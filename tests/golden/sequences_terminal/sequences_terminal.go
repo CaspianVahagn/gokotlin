@@ -931,24 +931,20 @@ loop17:
 //line sequences_terminal.kt:73:5
 	}()
 //line sequences_terminal.kt:78:5
-	func() {
+	defer func() {
 //line sequences_terminal.kt:78:5
-		defer func() {
+		if _t45 := recover(); _t45 != nil {
 //line sequences_terminal.kt:78:5
-			if _t45 := recover(); _t45 != nil {
-//line sequences_terminal.kt:78:5
-				switch e := rt.ToThrowable(_t45).(type) {
-				case rt.IllegalArgumentException:
+			switch e := rt.ToThrowable(_t45).(type) {
+			case rt.IllegalArgumentException:
 //line sequences_terminal.kt:81:9
-					fmt.Println(rt.Str(e.Message()))
-				default:
+				fmt.Println(rt.Str(e.Message()))
+			default:
 //line sequences_terminal.kt:78:5
-					panic(_t45)
-				}
+				panic(_t45)
 			}
-//line sequences_terminal.kt:78:5
-		}()
-		rt.SeqTake(numbers, -1)
+		}
 //line sequences_terminal.kt:78:5
 	}()
+	rt.SeqTake(numbers, -1)
 }

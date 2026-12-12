@@ -51,24 +51,20 @@ func main() {
 //line go_runtime_error_recover.kt:16:5
 	fmt.Println(rt.Is[rt.IndexOutOfBoundsException](_t1))
 //line go_runtime_error_recover.kt:18:5
-	func() {
+	defer func() {
 //line go_runtime_error_recover.kt:18:5
-		defer func() {
+		if _t2 := recover(); _t2 != nil {
 //line go_runtime_error_recover.kt:18:5
-			if _t2 := recover(); _t2 != nil {
-//line go_runtime_error_recover.kt:18:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.IndexOutOfBoundsException:
+			switch rt.ToThrowable(_t2).(type) {
+			case rt.IndexOutOfBoundsException:
 //line go_runtime_error_recover.kt:21:9
-					fmt.Println("caught index")
-				default:
+				fmt.Println("caught index")
+			default:
 //line go_runtime_error_recover.kt:18:5
-					panic(_t2)
-				}
+				panic(_t2)
 			}
-//line go_runtime_error_recover.kt:18:5
-		}()
-		rt.Must(io.WriteString(w, "xyz"))
+		}
 //line go_runtime_error_recover.kt:18:5
 	}()
+	rt.Must(io.WriteString(w, "xyz"))
 }

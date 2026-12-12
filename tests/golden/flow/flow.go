@@ -96,22 +96,16 @@ func Cold(ctx context.Context) {
 //line flow.kt:35:9
 func TakeStops(ctx context.Context) {
 	producer := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
-		func() {
-//line flow.kt:37:9
-			defer func() {
+		defer func() {
 //line flow.kt:44:13
-				fmt.Println("producer finally")
-//line flow.kt:37:9
-			}()
-			i := 0
-			for {
-				i++
-				this(ctx, i)
-			}
+			fmt.Println("producer finally")
 //line flow.kt:37:9
 		}()
-//line flow.kt:37:9
-		panic(rt.Unreachable())
+		i := 0
+		for {
+			i++
+			this(ctx, i)
+		}
 	})
 //line flow.kt:48:30
 	_t1 := rt.FlowTake(producer, 3)
@@ -181,56 +175,48 @@ func Transforms(ctx context.Context) {
 //line flow.kt:62:9
 func CollectorThrows(ctx context.Context) {
 	f := rt.NewFlow(func(ctx context.Context, this func(context.Context, int)) {
-		func() {
-//line flow.kt:64:9
-			defer func() {
-//line flow.kt:64:9
-				if _t1 := recover(); _t1 != nil {
-//line flow.kt:64:9
-					switch e := rt.ToThrowable(_t1).(type) {
-					case rt.IllegalStateException:
-//line flow.kt:68:13
-						fmt.Println("body saw: " + rt.Str(e.Message()))
-						panic(e)
-					default:
-//line flow.kt:64:9
-						panic(_t1)
-					}
-				}
-//line flow.kt:64:9
-			}()
-			this(ctx, 1)
-			this(ctx, 2)
-//line flow.kt:64:9
-		}()
-	})
-//line flow.kt:72:5
-	func() {
-//line flow.kt:72:5
 		defer func() {
-//line flow.kt:72:5
+//line flow.kt:64:9
 			if _t1 := recover(); _t1 != nil {
-//line flow.kt:72:5
+//line flow.kt:64:9
 				switch e := rt.ToThrowable(_t1).(type) {
 				case rt.IllegalStateException:
-//line flow.kt:78:9
-					fmt.Println("caller saw: " + rt.Str(e.Message()))
+//line flow.kt:68:13
+					fmt.Println("body saw: " + rt.Str(e.Message()))
+					panic(e)
 				default:
-//line flow.kt:72:5
+//line flow.kt:64:9
 					panic(_t1)
 				}
 			}
-//line flow.kt:72:5
+//line flow.kt:64:9
 		}()
-		f(ctx, func(ctx context.Context, value int) {
-			fmt.Println("collected " + strconv.Itoa(value))
-			if value == 1 {
-//line flow.kt:75:29
-				panic(rt.NewIllegalStateException(rt.Ptr("collector failed"), nil))
+		this(ctx, 1)
+		this(ctx, 2)
+	})
+//line flow.kt:72:5
+	defer func() {
+//line flow.kt:72:5
+		if _t1 := recover(); _t1 != nil {
+//line flow.kt:72:5
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.IllegalStateException:
+//line flow.kt:78:9
+				fmt.Println("caller saw: " + rt.Str(e.Message()))
+			default:
+//line flow.kt:72:5
+				panic(_t1)
 			}
-		})
+		}
 //line flow.kt:72:5
 	}()
+	f(ctx, func(ctx context.Context, value int) {
+		fmt.Println("collected " + strconv.Itoa(value))
+		if value == 1 {
+//line flow.kt:75:29
+			panic(rt.NewIllegalStateException(rt.Ptr("collector failed"), nil))
+		}
+	})
 }
 
 //line flow.kt:83:9
@@ -240,25 +226,19 @@ func Cancelled(ctx context.Context) {
 		started := make(chan struct{})
 		endless := rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {
 			i := 0
-			func() {
-//line flow.kt:87:9
-				defer func() {
+			defer func() {
 //line flow.kt:90:13
-					fmt.Println("endless flow unwound")
-//line flow.kt:87:9
-				}()
-				for {
-//line flow.kt:88:31
-					_t1 := i
-//line flow.kt:88:31
-					i = _t1 + 1
-//line flow.kt:88:26
-					_this1(ctx, _t1)
-				}
+				fmt.Println("endless flow unwound")
 //line flow.kt:87:9
 			}()
-//line flow.kt:87:9
-			panic(rt.Unreachable())
+			for {
+//line flow.kt:88:31
+				_t1 := i
+//line flow.kt:88:31
+				i = _t1 + 1
+//line flow.kt:88:26
+				_this1(ctx, _t1)
+			}
 		})
 //line flow.kt:93:5
 		job := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
@@ -353,25 +333,21 @@ func main() {
 //line flow.kt:120:5
 		}()
 //line flow.kt:125:5
-		func() {
+		defer func() {
 //line flow.kt:125:5
-			defer func() {
+			if _t2 := recover(); _t2 != nil {
 //line flow.kt:125:5
-				if _t2 := recover(); _t2 != nil {
-//line flow.kt:125:5
-					switch e := rt.ToThrowable(_t2).(type) {
-					case rt.NoSuchElementException:
+				switch e := rt.ToThrowable(_t2).(type) {
+				case rt.NoSuchElementException:
 //line flow.kt:128:9
-						fmt.Println(rt.Str(e.Message()))
-					default:
+					fmt.Println(rt.Str(e.Message()))
+				default:
 //line flow.kt:125:5
-						panic(_t2)
-					}
+					panic(_t2)
 				}
-//line flow.kt:125:5
-			}()
-			rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {}))
+			}
 //line flow.kt:125:5
 		}()
+		rt.FlowFirst(ctx, rt.NewFlow(func(ctx context.Context, _this1 func(context.Context, int)) {}))
 	})
 }

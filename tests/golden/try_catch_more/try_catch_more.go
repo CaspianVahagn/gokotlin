@@ -41,32 +41,24 @@ func Fail(n int) int {
 }
 
 //line try_catch_more.kt:9:1
-func Parse(n int) string {
+func Parse(n int) (result string) {
 //line try_catch_more.kt:9:29
-	var _t1 string
+	defer func() {
 //line try_catch_more.kt:9:29
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch_more.kt:9:29
-		defer func() {
-//line try_catch_more.kt:9:29
-			if _t2 := recover(); _t2 != nil {
-//line try_catch_more.kt:9:29
-				switch e := rt.ToThrowable(_t2).(type) {
-				case *Boom:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case *Boom:
 //line try_catch_more.kt:12:5
-					_t1 = "bad " + rt.Str(e.Message())
-				default:
+				result = "bad " + rt.Str(e.Message())
+			default:
 //line try_catch_more.kt:9:29
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch_more.kt:9:29
-		}()
-		_t1 = "ok " + strconv.Itoa(Fail(n))
+		}
 //line try_catch_more.kt:9:29
 	}()
-//line try_catch_more.kt:13:2
-	return _t1
+	return "ok " + strconv.Itoa(Fail(n))
 }
 
 //line try_catch_more.kt:15:1
@@ -129,59 +121,52 @@ func Early(n int) {
 
 //line try_catch_more.kt:31:1
 func InLambdas() int {
-	f := func(n int) int {
-		var _t1 int
+	f := func(n int) (result int) {
+		defer func() {
 //line try_catch_more.kt:33:9
-		func() {
+			if _t1 := recover(); _t1 != nil {
 //line try_catch_more.kt:33:9
-			defer func() {
-//line try_catch_more.kt:33:9
-				if _t2 := recover(); _t2 != nil {
-//line try_catch_more.kt:33:9
-					switch rt.ToThrowable(_t2).(type) {
-					case *Boom:
+				switch rt.ToThrowable(_t1).(type) {
+				case *Boom:
 //line try_catch_more.kt:36:13
-						_t1 = 0
-					default:
+					result = 0
+				default:
 //line try_catch_more.kt:33:9
-						panic(_t2)
-					}
+					panic(_t1)
 				}
-//line try_catch_more.kt:33:9
-			}()
-			_t1 = Fail(n)
+			}
 //line try_catch_more.kt:33:9
 		}()
-//line try_catch_more.kt:37:10
-		return _t1
+		return Fail(n)
 	}
+//line try_catch_more.kt:39:5
 	sum := f(2) + f(3)
 	for i := 0; i < 3; i++ {
-		var _t1 int
+		var _t2 int
 //line try_catch_more.kt:41:16
 		func() {
 //line try_catch_more.kt:41:16
 			defer func() {
 //line try_catch_more.kt:41:16
-				if _t2 := recover(); _t2 != nil {
+				if _t1 := recover(); _t1 != nil {
 //line try_catch_more.kt:41:16
-					switch rt.ToThrowable(_t2).(type) {
+					switch rt.ToThrowable(_t1).(type) {
 					case *Boom:
 //line try_catch_more.kt:41:50
-						_t1 = 100
+						_t2 = 100
 					default:
 //line try_catch_more.kt:41:16
-						panic(_t2)
+						panic(_t1)
 					}
 				}
 //line try_catch_more.kt:41:16
 			}()
 //line try_catch_more.kt:41:22
-			_t1 = Fail(i)
+			_t2 = Fail(i)
 //line try_catch_more.kt:41:16
 		}()
 //line try_catch_more.kt:41:9
-		sum += _t1
+		sum += _t2
 	}
 	return sum
 }
@@ -371,32 +356,24 @@ func Duplicates(n int) string {
 }
 
 //line try_catch_more.kt:107:1
-func Attempt[T any](value T, n int) T {
-	var _t1 T
+func Attempt[T any](value T, n int) (result T) {
+	defer func() {
 //line try_catch_more.kt:108:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line try_catch_more.kt:108:5
-		defer func() {
-//line try_catch_more.kt:108:5
-			if _t2 := recover(); _t2 != nil {
-//line try_catch_more.kt:108:5
-				switch rt.ToThrowable(_t2).(type) {
-				case *Boom:
+			switch rt.ToThrowable(_t1).(type) {
+			case *Boom:
 //line try_catch_more.kt:112:9
-					_t1 = value
-				default:
+				result = value
+			default:
 //line try_catch_more.kt:108:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line try_catch_more.kt:108:5
-		}()
-		Fail(n)
-		_t1 = value
+		}
 //line try_catch_more.kt:108:5
 	}()
-//line try_catch_more.kt:110:9
-	return _t1
+	Fail(n)
+	return value
 }
 
 //line try_catch_more.kt:116:1

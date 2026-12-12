@@ -58,24 +58,20 @@ func main() {
 	}
 //line string_index_char.kt:27:5
 	fmt.Println(vowels)
-	func() {
+	defer func() {
 //line string_index_char.kt:28:5
-		defer func() {
+		if _t2 := recover(); _t2 != nil {
 //line string_index_char.kt:28:5
-			if _t2 := recover(); _t2 != nil {
-//line string_index_char.kt:28:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.IndexOutOfBoundsException:
+			switch rt.ToThrowable(_t2).(type) {
+			case rt.IndexOutOfBoundsException:
 //line string_index_char.kt:31:9
-					fmt.Println("caught")
-				default:
+				fmt.Println("caught")
+			default:
 //line string_index_char.kt:28:5
-					panic(_t2)
-				}
+				panic(_t2)
 			}
-//line string_index_char.kt:28:5
-		}()
-		fmt.Println(string(strutil.CharAt(s, 10)))
+		}
 //line string_index_char.kt:28:5
 	}()
+	fmt.Println(string(strutil.CharAt(s, 10)))
 }

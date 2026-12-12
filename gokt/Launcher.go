@@ -177,40 +177,31 @@ func (l *Launcher) hasGradlew(root string) bool {
 // The JDK 25 that gokt found (never downloads), for `JAVA_HOME` of `./gradlew`; null when there is none or it cannot be told.
 //
 //line src/main/kotlin/Launcher.kt:68:13
-func (l *Launcher) javaHome(root string) *string {
+func (l *Launcher) javaHome(root string) (result *string) {
 //line src/main/kotlin/Launcher.kt:68:51
-	var _t1 *string
+	defer func() {
 //line src/main/kotlin/Launcher.kt:68:51
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line src/main/kotlin/Launcher.kt:68:51
-		defer func() {
-//line src/main/kotlin/Launcher.kt:68:51
-			if _t2 := recover(); _t2 != nil {
-//line src/main/kotlin/Launcher.kt:68:51
-				switch rt.ToThrowable(_t2).(type) {
-				case *GoktException:
+			switch rt.ToThrowable(_t1).(type) {
+			case *GoktException:
 //line src/main/kotlin/Launcher.kt:71:9
-					_t1 = nil
-				default:
+				result = nil
+			default:
 //line src/main/kotlin/Launcher.kt:68:51
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line src/main/kotlin/Launcher.kt:68:51
-		}()
-		_t3 := ResolveJdk(l.s, JdkEnvProcess(root)).Choice
-//line src/main/kotlin/Launcher.kt:69:53
-		if _t3 == nil {
-//line src/main/kotlin/Launcher.kt:69:53
-			_t1 = nil
-		} else {
-//line src/main/kotlin/Launcher.kt:69:53
-			_t1 = rt.Ptr(_t3.Home)
 		}
 //line src/main/kotlin/Launcher.kt:68:51
 	}()
-//line src/main/kotlin/Launcher.kt:72:6
-	return _t1
+	_t2 := ResolveJdk(l.s, JdkEnvProcess(root)).Choice
+//line src/main/kotlin/Launcher.kt:69:53
+	if _t2 == nil {
+//line src/main/kotlin/Launcher.kt:69:53
+		return nil
+	}
+//line src/main/kotlin/Launcher.kt:69:53
+	return rt.Ptr(_t2.Home)
 }
 
 // The Gradle tasks of the project at [root]: the cache while the build files are unchanged and not [refresh], else Gradle's answer behind a spinner.

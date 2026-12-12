@@ -137,62 +137,54 @@ func InLoop() int {
 }
 
 //line finally_jump.kt:45:1
-func WithCatch() string {
-	var _t1 string
+func WithCatch() (result string) {
+	defer func() {
 //line finally_jump.kt:46:5
-	func() {
+		if _t1 := recover(); _t1 != nil {
 //line finally_jump.kt:46:5
-		defer func() {
-//line finally_jump.kt:46:5
-			if _t2 := recover(); _t2 != nil {
-//line finally_jump.kt:46:5
-				switch rt.ToThrowable(_t2).(type) {
-				case rt.RuntimeException:
+			switch rt.ToThrowable(_t1).(type) {
+			case rt.RuntimeException:
 //line finally_jump.kt:55:9
-					_t1 = "outer caught"
-				default:
+				result = "outer caught"
+			default:
 //line finally_jump.kt:46:5
-					panic(_t2)
-				}
+				panic(_t1)
 			}
-//line finally_jump.kt:46:5
-		}()
-		var _t3 string
-//line finally_jump.kt:47:9
-		func() {
-//line finally_jump.kt:47:9
-			defer func() {
-//line finally_jump.kt:47:9
-				recover()
-//line finally_jump.kt:52:13
-				_t3 = "finally wins"
-//line finally_jump.kt:47:9
-			}()
-//line finally_jump.kt:47:9
-			defer func() {
-//line finally_jump.kt:47:9
-				if _t4 := recover(); _t4 != nil {
-//line finally_jump.kt:47:9
-					switch rt.ToThrowable(_t4).(type) {
-					case rt.IllegalStateException:
-//line finally_jump.kt:50:13
-						panic(rt.NewRuntimeException(rt.Ptr("from catch"), nil))
-					default:
-//line finally_jump.kt:47:9
-						panic(_t4)
-					}
-				}
-//line finally_jump.kt:47:9
-			}()
-			panic(rt.NewIllegalStateException(rt.Ptr("inner"), nil))
-//line finally_jump.kt:47:9
-		}()
-//line finally_jump.kt:52:13
-		_t1 = _t3
+		}
 //line finally_jump.kt:46:5
 	}()
+	var _t2 string
+//line finally_jump.kt:47:9
+	func() {
+//line finally_jump.kt:47:9
+		defer func() {
+//line finally_jump.kt:47:9
+			recover()
 //line finally_jump.kt:52:13
-	return _t1
+			_t2 = "finally wins"
+//line finally_jump.kt:47:9
+		}()
+//line finally_jump.kt:47:9
+		defer func() {
+//line finally_jump.kt:47:9
+			if _t3 := recover(); _t3 != nil {
+//line finally_jump.kt:47:9
+				switch rt.ToThrowable(_t3).(type) {
+				case rt.IllegalStateException:
+//line finally_jump.kt:50:13
+					panic(rt.NewRuntimeException(rt.Ptr("from catch"), nil))
+				default:
+//line finally_jump.kt:47:9
+					panic(_t3)
+				}
+			}
+//line finally_jump.kt:47:9
+		}()
+		panic(rt.NewIllegalStateException(rt.Ptr("inner"), nil))
+//line finally_jump.kt:47:9
+	}()
+//line finally_jump.kt:52:13
+	return _t2
 }
 
 //line finally_jump.kt:60:1

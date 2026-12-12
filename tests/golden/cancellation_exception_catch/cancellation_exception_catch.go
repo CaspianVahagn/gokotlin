@@ -69,36 +69,30 @@ func main() {
 		fmt.Println("swallower cancelled=" + strconv.FormatBool(swallower.IsCancelled()))
 //line cancellation_exception_catch.kt:25:5
 		polite := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
-//line cancellation_exception_catch.kt:26:9
-				defer func() {
+			defer func() {
 //line cancellation_exception_catch.kt:33:13
-					fmt.Println("polite: finally")
-//line cancellation_exception_catch.kt:26:9
-				}()
-//line cancellation_exception_catch.kt:26:9
-				defer func() {
-//line cancellation_exception_catch.kt:26:9
-					if _t1 := recover(); _t1 != nil {
-//line cancellation_exception_catch.kt:26:9
-						switch e := rt.ToThrowable(_t1).(type) {
-						case rt.CancellationException:
-//line cancellation_exception_catch.kt:30:13
-							fmt.Println("polite: cleaning up")
-							panic(e)
-						default:
-//line cancellation_exception_catch.kt:26:9
-							panic(_t1)
-						}
-					}
-//line cancellation_exception_catch.kt:26:9
-				}()
-				ready <- 2
-				rt.AwaitCancellation(ctx)
+				fmt.Println("polite: finally")
 //line cancellation_exception_catch.kt:26:9
 			}()
 //line cancellation_exception_catch.kt:26:9
-			panic(rt.Unreachable())
+			defer func() {
+//line cancellation_exception_catch.kt:26:9
+				if _t1 := recover(); _t1 != nil {
+//line cancellation_exception_catch.kt:26:9
+					switch e := rt.ToThrowable(_t1).(type) {
+					case rt.CancellationException:
+//line cancellation_exception_catch.kt:30:13
+						fmt.Println("polite: cleaning up")
+						panic(e)
+					default:
+//line cancellation_exception_catch.kt:26:9
+						panic(_t1)
+					}
+				}
+//line cancellation_exception_catch.kt:26:9
+			}()
+			ready <- 2
+			rt.AwaitCancellation(ctx)
 		})
 //line cancellation_exception_catch.kt:36:11
 		<-ready
@@ -107,29 +101,25 @@ func main() {
 //line cancellation_exception_catch.kt:41:5
 		seen := make(chan bool, 3)
 		probe := this.Launch(func(ctx context.Context, _this1 *rt.Scope) {
-			func() {
+			defer func() {
 //line cancellation_exception_catch.kt:43:9
-				defer func() {
+				if _t1 := recover(); _t1 != nil {
 //line cancellation_exception_catch.kt:43:9
-					if _t1 := recover(); _t1 != nil {
-//line cancellation_exception_catch.kt:43:9
-						switch e := rt.ToThrowable(_t1).(type) {
-						case rt.CancellationException:
+					switch e := rt.ToThrowable(_t1).(type) {
+					case rt.CancellationException:
 //line cancellation_exception_catch.kt:47:18
-							seen <- rt.Is[rt.IllegalStateException](e)
-							seen <- rt.Is[rt.RuntimeException](e)
-							seen <- rt.Is[rt.TimeoutCancellationException](e)
-						default:
+						seen <- rt.Is[rt.IllegalStateException](e)
+						seen <- rt.Is[rt.RuntimeException](e)
+						seen <- rt.Is[rt.TimeoutCancellationException](e)
+					default:
 //line cancellation_exception_catch.kt:43:9
-							panic(_t1)
-						}
+						panic(_t1)
 					}
-//line cancellation_exception_catch.kt:43:9
-				}()
-				ready <- 3
-				rt.AwaitCancellation(ctx)
+				}
 //line cancellation_exception_catch.kt:43:9
 			}()
+			ready <- 3
+			rt.AwaitCancellation(ctx)
 		})
 //line cancellation_exception_catch.kt:52:11
 		<-ready
@@ -150,28 +140,24 @@ func main() {
 //line cancellation_exception_catch.kt:61:5
 		fmt.Println("scope completed")
 //line cancellation_exception_catch.kt:64:5
-		func() {
+		defer func() {
 //line cancellation_exception_catch.kt:64:5
-			defer func() {
+			if _t1 := recover(); _t1 != nil {
 //line cancellation_exception_catch.kt:64:5
-				if _t1 := recover(); _t1 != nil {
-//line cancellation_exception_catch.kt:64:5
-					switch e := rt.ToThrowable(_t1).(type) {
-					case rt.CancellationException:
+				switch e := rt.ToThrowable(_t1).(type) {
+				case rt.CancellationException:
 //line cancellation_exception_catch.kt:67:9
-						fmt.Println("caught " + rt.Str(e.Message()))
-					default:
+					fmt.Println("caught " + rt.Str(e.Message()))
+				default:
 //line cancellation_exception_catch.kt:64:5
-						panic(_t1)
-					}
+					panic(_t1)
 				}
-//line cancellation_exception_catch.kt:64:5
-			}()
-			rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
-//line cancellation_exception_catch.kt:65:26
-				panic(NewStopWork("block stopped"))
-			})
+			}
 //line cancellation_exception_catch.kt:64:5
 		}()
+		rt.CoroutineScopeUnit(ctx, func(ctx context.Context, _this1 *rt.Scope) {
+//line cancellation_exception_catch.kt:65:26
+			panic(NewStopWork("block stopped"))
+		})
 	})
 }

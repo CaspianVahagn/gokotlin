@@ -33,22 +33,18 @@ func main() {
 	tw := rt.NotNil(tar.NewWriter(tarBuf))
 	rt.Check(tw.Close())
 	tr := rt.NotNil(tar.NewReader(tarBuf))
-	func() {
+	defer func() {
 //line import_alias_go.kt:26:5
-		defer func() {
+		if _t1 := recover(); _t1 != nil {
 //line import_alias_go.kt:26:5
-			if _t1 := recover(); _t1 != nil {
-//line import_alias_go.kt:26:5
-				switch e := rt.ToThrowable(_t1).(type) {
-				case rt.Throwable:
+			switch e := rt.ToThrowable(_t1).(type) {
+			case rt.Throwable:
 //line import_alias_go.kt:26:46
-					fmt.Println("empty archive: " + rt.Str(e.Message()))
-				}
+				fmt.Println("empty archive: " + rt.Str(e.Message()))
 			}
-//line import_alias_go.kt:26:5
-		}()
-//line import_alias_go.kt:26:14
-		rt.Must(tr.Next())
+		}
 //line import_alias_go.kt:26:5
 	}()
+//line import_alias_go.kt:26:14
+	rt.Must(tr.Next())
 }

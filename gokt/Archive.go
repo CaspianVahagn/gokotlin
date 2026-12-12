@@ -53,75 +53,71 @@ func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 //line src/main/kotlin/Archive.kt:42:1
 func ExtractTarGz(archive string, root string) {
 	f := rt.NonNil(rt.Must(os.Open(archive)), "os.Open")
-	func() {
-//line src/main/kotlin/Archive.kt:44:5
-		defer func() {
+	defer func() {
 //line src/main/kotlin/Archive.kt:69:11
-			rt.Check(f.Close())
-//line src/main/kotlin/Archive.kt:44:5
-		}()
-		gz := rt.NonNil(rt.Must(gzip.NewReader(f)), "gzip.NewReader")
-		tr := tar.NewReader(gz)
-		for {
-			var _t1 *tar.Header
-//line src/main/kotlin/Archive.kt:48:21
-			var _t2 bool
-//line src/main/kotlin/Archive.kt:48:21
-			func() {
-//line src/main/kotlin/Archive.kt:48:21
-				defer func() {
-//line src/main/kotlin/Archive.kt:48:21
-					if _t3 := recover(); _t3 != nil {
-//line src/main/kotlin/Archive.kt:48:21
-						switch e := rt.ToThrowable(_t3).(type) {
-						case rt.GoError:
-//line src/main/kotlin/Archive.kt:51:21
-							if errors.Is(rt.ErrorOf(e), io.EOF) {
-//line src/main/kotlin/Archive.kt:51:35
-								_t2 = true
-//line src/main/kotlin/Archive.kt:51:35
-								return
-							}
-//line src/main/kotlin/Archive.kt:52:17
-							panic(NewGoktException("the archive "+archive+" is damaged: "+rt.Str(e.Message()), 1))
-						default:
-//line src/main/kotlin/Archive.kt:48:21
-							panic(_t3)
-						}
-					}
-//line src/main/kotlin/Archive.kt:48:21
-				}()
-				_t1 = rt.NonNil(rt.Must(tr.Next()), "tar.Reader.Next")
-//line src/main/kotlin/Archive.kt:48:21
-			}()
-//line src/main/kotlin/Archive.kt:51:35
-			if _t2 {
-//line src/main/kotlin/Archive.kt:51:35
-				break
-			}
-//line src/main/kotlin/Archive.kt:48:13
-			h := _t1
-//line src/main/kotlin/Archive.kt:54:13
-			target := entryPath(root, h.Name)
-			kind := int(h.Typeflag)
-			if kind == 53 {
-				EnsureDir(target)
-			} else if kind == 48 {
-				writeEntry(target, tr, rt.NotNil(h.FileInfo()).Mode())
-			} else if kind == 50 {
-				resolved := filepath.Join(ParentOf(target), filepath.FromSlash(h.Linkname))
-				r := rt.Must(filepath.Rel(root, resolved))
-				if r == ".." || strings.HasPrefix(r, "../") || strings.HasPrefix(r, "..\\") || strings.HasPrefix(h.Linkname, "/") {
-//line src/main/kotlin/Archive.kt:63:119
-					panic(NewGoktException("the archive has a symlink that leaves the target directory: "+h.Name+" -> "+h.Linkname, 1))
-				}
-//line src/main/kotlin/Archive.kt:64:17
-				EnsureDir(ParentOf(target))
-				rt.Check(os.Symlink(h.Linkname, target))
-			}
-		}
+		rt.Check(f.Close())
 //line src/main/kotlin/Archive.kt:44:5
 	}()
+	gz := rt.NonNil(rt.Must(gzip.NewReader(f)), "gzip.NewReader")
+	tr := tar.NewReader(gz)
+	for {
+		var _t1 *tar.Header
+//line src/main/kotlin/Archive.kt:48:21
+		var _t2 bool
+//line src/main/kotlin/Archive.kt:48:21
+		func() {
+//line src/main/kotlin/Archive.kt:48:21
+			defer func() {
+//line src/main/kotlin/Archive.kt:48:21
+				if _t3 := recover(); _t3 != nil {
+//line src/main/kotlin/Archive.kt:48:21
+					switch e := rt.ToThrowable(_t3).(type) {
+					case rt.GoError:
+//line src/main/kotlin/Archive.kt:51:21
+						if errors.Is(rt.ErrorOf(e), io.EOF) {
+//line src/main/kotlin/Archive.kt:51:35
+							_t2 = true
+//line src/main/kotlin/Archive.kt:51:35
+							return
+						}
+//line src/main/kotlin/Archive.kt:52:17
+						panic(NewGoktException("the archive "+archive+" is damaged: "+rt.Str(e.Message()), 1))
+					default:
+//line src/main/kotlin/Archive.kt:48:21
+						panic(_t3)
+					}
+				}
+//line src/main/kotlin/Archive.kt:48:21
+			}()
+			_t1 = rt.NonNil(rt.Must(tr.Next()), "tar.Reader.Next")
+//line src/main/kotlin/Archive.kt:48:21
+		}()
+//line src/main/kotlin/Archive.kt:51:35
+		if _t2 {
+//line src/main/kotlin/Archive.kt:51:35
+			break
+		}
+//line src/main/kotlin/Archive.kt:48:13
+		h := _t1
+//line src/main/kotlin/Archive.kt:54:13
+		target := entryPath(root, h.Name)
+		kind := int(h.Typeflag)
+		if kind == 53 {
+			EnsureDir(target)
+		} else if kind == 48 {
+			writeEntry(target, tr, rt.NotNil(h.FileInfo()).Mode())
+		} else if kind == 50 {
+			resolved := filepath.Join(ParentOf(target), filepath.FromSlash(h.Linkname))
+			r := rt.Must(filepath.Rel(root, resolved))
+			if r == ".." || strings.HasPrefix(r, "../") || strings.HasPrefix(r, "..\\") || strings.HasPrefix(h.Linkname, "/") {
+//line src/main/kotlin/Archive.kt:63:119
+				panic(NewGoktException("the archive has a symlink that leaves the target directory: "+h.Name+" -> "+h.Linkname, 1))
+			}
+//line src/main/kotlin/Archive.kt:64:17
+			EnsureDir(ParentOf(target))
+			rt.Check(os.Symlink(h.Linkname, target))
+		}
+	}
 }
 
 // Extracts the `.zip` [archive] into [root] (the JDK of Windows).
@@ -129,32 +125,28 @@ func ExtractTarGz(archive string, root string) {
 //line src/main/kotlin/Archive.kt:74:1
 func ExtractZip(archive string, root string) {
 	z := rt.NonNil(rt.Must(zip.OpenReader(archive)), "zip.OpenReader")
-	func() {
-//line src/main/kotlin/Archive.kt:76:5
-		defer func() {
+	defer func() {
 //line src/main/kotlin/Archive.kt:92:11
-			rt.Check(z.Close())
-//line src/main/kotlin/Archive.kt:76:5
-		}()
-		for _, entry := range *&z.Reader.File {
-			zf := entry
-			target := entryPath(root, zf.FileHeader.Name)
-			if rt.NotNil(zf.FileHeader.FileInfo()).IsDir() {
-				EnsureDir(target)
-			} else {
-				rc := rt.NonNil(rt.Must(zf.Open()), "zip.File.Open")
-				func() {
-//line src/main/kotlin/Archive.kt:84:17
-					defer func() {
-//line src/main/kotlin/Archive.kt:87:24
-						rt.Check(rc.Close())
-//line src/main/kotlin/Archive.kt:84:17
-					}()
-					writeEntry(target, rc, zf.FileHeader.Mode())
-//line src/main/kotlin/Archive.kt:84:17
-				}()
-			}
-		}
+		rt.Check(z.Close())
 //line src/main/kotlin/Archive.kt:76:5
 	}()
+	for _, entry := range *&z.Reader.File {
+		zf := entry
+		target := entryPath(root, zf.FileHeader.Name)
+		if rt.NotNil(zf.FileHeader.FileInfo()).IsDir() {
+			EnsureDir(target)
+		} else {
+			rc := rt.NonNil(rt.Must(zf.Open()), "zip.File.Open")
+			func() {
+//line src/main/kotlin/Archive.kt:84:17
+				defer func() {
+//line src/main/kotlin/Archive.kt:87:24
+					rt.Check(rc.Close())
+//line src/main/kotlin/Archive.kt:84:17
+				}()
+				writeEntry(target, rc, zf.FileHeader.Mode())
+//line src/main/kotlin/Archive.kt:84:17
+			}()
+		}
+	}
 }

@@ -35,24 +35,12 @@ func main() {
 						rt.Check(f.Close())
 					} else {
 //line use_go_closer.kt:10:15
-						func() {
+						if err := f.Close(); err != nil {
 //line use_go_closer.kt:10:15
-							defer func() {
+							closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:10:15
-								if _t2 := recover(); _t2 != nil {
-//line use_go_closer.kt:10:15
-									switch closeException := rt.ToThrowable(_t2).(type) {
-									case rt.Throwable:
-//line use_go_closer.kt:10:15
-										primary.AddSuppressed(closeException)
-									}
-								}
-//line use_go_closer.kt:10:15
-							}()
-//line use_go_closer.kt:10:15
-							rt.Check(f.Close())
-//line use_go_closer.kt:10:15
-						}()
+							primary.AddSuppressed(closeException)
+						}
 					}
 				}
 //line use_go_closer.kt:10:15
@@ -60,9 +48,9 @@ func main() {
 //line use_go_closer.kt:10:15
 			defer func() {
 //line use_go_closer.kt:10:15
-				if _t3 := recover(); _t3 != nil {
+				if _t2 := recover(); _t2 != nil {
 //line use_go_closer.kt:10:15
-					switch e_1 := rt.ToThrowable(_t3).(type) {
+					switch e_1 := rt.ToThrowable(_t2).(type) {
 					case rt.Throwable:
 //line use_go_closer.kt:10:15
 						primary = e_1
@@ -89,15 +77,15 @@ func main() {
 //line use_go_closer.kt:17:5
 		defer func() {
 //line use_go_closer.kt:17:5
-			if _t4 := recover(); _t4 != nil {
+			if _t3 := recover(); _t3 != nil {
 //line use_go_closer.kt:17:5
-				switch e := rt.ToThrowable(_t4).(type) {
+				switch e := rt.ToThrowable(_t3).(type) {
 				case rt.GoError:
 //line use_go_closer.kt:20:9
 					fmt.Println("close failed: " + strconv.FormatBool(e.Message() != nil))
 				default:
 //line use_go_closer.kt:17:5
-					panic(_t4)
+					panic(_t3)
 				}
 			}
 //line use_go_closer.kt:17:5
@@ -117,24 +105,12 @@ func main() {
 							rt.Check(f.Close())
 						} else {
 //line use_go_closer.kt:18:11
-							func() {
+							if err := f.Close(); err != nil {
 //line use_go_closer.kt:18:11
-								defer func() {
+								closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:18:11
-									if _t5 := recover(); _t5 != nil {
-//line use_go_closer.kt:18:11
-										switch closeException := rt.ToThrowable(_t5).(type) {
-										case rt.Throwable:
-//line use_go_closer.kt:18:11
-											primary.AddSuppressed(closeException)
-										}
-									}
-//line use_go_closer.kt:18:11
-								}()
-//line use_go_closer.kt:18:11
-								rt.Check(f.Close())
-//line use_go_closer.kt:18:11
-							}()
+								primary.AddSuppressed(closeException)
+							}
 						}
 					}
 //line use_go_closer.kt:18:11
@@ -142,9 +118,9 @@ func main() {
 //line use_go_closer.kt:18:11
 				defer func() {
 //line use_go_closer.kt:18:11
-					if _t6 := recover(); _t6 != nil {
+					if _t4 := recover(); _t4 != nil {
 //line use_go_closer.kt:18:11
-						switch e_2 := rt.ToThrowable(_t6).(type) {
+						switch e_2 := rt.ToThrowable(_t4).(type) {
 						case rt.Throwable:
 //line use_go_closer.kt:18:11
 							primary = e_2
@@ -168,15 +144,15 @@ func main() {
 //line use_go_closer.kt:24:5
 		defer func() {
 //line use_go_closer.kt:24:5
-			if _t7 := recover(); _t7 != nil {
+			if _t5 := recover(); _t5 != nil {
 //line use_go_closer.kt:24:5
-				switch e := rt.ToThrowable(_t7).(type) {
+				switch e := rt.ToThrowable(_t5).(type) {
 				case rt.IllegalStateException:
 //line use_go_closer.kt:27:9
 					fmt.Println("caught " + rt.Str(e.Message()) + " suppressed " + strconv.Itoa(len(e.Suppressed())))
 				default:
 //line use_go_closer.kt:24:5
-					panic(_t7)
+					panic(_t5)
 				}
 			}
 //line use_go_closer.kt:24:5
@@ -194,24 +170,12 @@ func main() {
 						rt.Check(f.Close())
 					} else {
 //line use_go_closer.kt:25:11
-						func() {
+						if err := f.Close(); err != nil {
 //line use_go_closer.kt:25:11
-							defer func() {
+							closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:25:11
-								if _t8 := recover(); _t8 != nil {
-//line use_go_closer.kt:25:11
-									switch closeException := rt.ToThrowable(_t8).(type) {
-									case rt.Throwable:
-//line use_go_closer.kt:25:11
-										primary.AddSuppressed(closeException)
-									}
-								}
-//line use_go_closer.kt:25:11
-							}()
-//line use_go_closer.kt:25:11
-							rt.Check(f.Close())
-//line use_go_closer.kt:25:11
-						}()
+							primary.AddSuppressed(closeException)
+						}
 					}
 				}
 //line use_go_closer.kt:25:11
@@ -219,9 +183,9 @@ func main() {
 //line use_go_closer.kt:25:11
 			defer func() {
 //line use_go_closer.kt:25:11
-				if _t9 := recover(); _t9 != nil {
+				if _t6 := recover(); _t6 != nil {
 //line use_go_closer.kt:25:11
-					switch e_3 := rt.ToThrowable(_t9).(type) {
+					switch e_3 := rt.ToThrowable(_t6).(type) {
 					case rt.Throwable:
 //line use_go_closer.kt:25:11
 						primary = e_3
@@ -241,7 +205,7 @@ func main() {
 	}()
 //line use_go_closer.kt:30:5
 	rc := rt.NotNil(io.NopCloser(strings.NewReader("abc")))
-	var _t10 int
+	var _t7 int
 //line use_go_closer.kt:31:16
 	for {
 //line use_go_closer.kt:31:16
@@ -258,24 +222,12 @@ func main() {
 						rt.Check(rc.Close())
 					} else {
 //line use_go_closer.kt:31:16
-						func() {
+						if err := rc.Close(); err != nil {
 //line use_go_closer.kt:31:16
-							defer func() {
+							closeException := rt.Catch[rt.Throwable](err)
 //line use_go_closer.kt:31:16
-								if _t11 := recover(); _t11 != nil {
-//line use_go_closer.kt:31:16
-									switch closeException := rt.ToThrowable(_t11).(type) {
-									case rt.Throwable:
-//line use_go_closer.kt:31:16
-										primary.AddSuppressed(closeException)
-									}
-								}
-//line use_go_closer.kt:31:16
-							}()
-//line use_go_closer.kt:31:16
-							rt.Check(rc.Close())
-//line use_go_closer.kt:31:16
-						}()
+							primary.AddSuppressed(closeException)
+						}
 					}
 				}
 //line use_go_closer.kt:31:16
@@ -283,9 +235,9 @@ func main() {
 //line use_go_closer.kt:31:16
 			defer func() {
 //line use_go_closer.kt:31:16
-				if _t12 := recover(); _t12 != nil {
+				if _t8 := recover(); _t8 != nil {
 //line use_go_closer.kt:31:16
-					switch e_4 := rt.ToThrowable(_t12).(type) {
+					switch e_4 := rt.ToThrowable(_t8).(type) {
 					case rt.Throwable:
 //line use_go_closer.kt:31:16
 						primary = e_4
@@ -296,14 +248,14 @@ func main() {
 //line use_go_closer.kt:31:16
 			}()
 //line use_go_closer.kt:31:16
-			_t10 = rt.Must(rc.Read(rt.Bytes(make([]int8, 0))))
+			_t7 = rt.Must(rc.Read(rt.Bytes(make([]int8, 0))))
 //line use_go_closer.kt:31:16
 		}()
 //line use_go_closer.kt:31:16
 		break
 	}
 //line use_go_closer.kt:31:5
-	s := _t10
+	s := _t7
 	fmt.Println(s)
 	rt.Check(os.Remove(name))
 }
