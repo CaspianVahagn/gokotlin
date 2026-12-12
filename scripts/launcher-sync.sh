@@ -40,7 +40,23 @@ cp -R "$repo/launcher/src" "$repo/launcher/go.mod" "$work/launcher/"
 resolved=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$work/launcher/src/main/kotlin/Build.kt")
 # the build resolves rt from the checkout, whatever version the committed go.mod will require
 sed -i.bak "s#=> \.\./rt#=> $repo/rt#" "$work/launcher/go.mod" && rm -f "$work/launcher/go.mod.bak"
-(cd "$work/launcher" && env GOWORK=off GOKT_JVM_HOME="$jvm" GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" build --no-cache >/dev/null 2>"$work/build.log") \
+# Bootstrap after a version bump: `gokt-jvm` compiles through the native gokt of this checkout (built from the committed gokt/, P-252c), and since P-260 a native gokt
+# refuses a compiler of another version. After a bump the committed gokt/ still carries the old version, so it could never regenerate itself. Then the same Go code is
+# built once more with only its version constant set to the toolchain's (go build -overlay, gokt/ untouched); it compiles this run, and the next sync (launcherCheck)
+# uses the regenerated gokt/ itself.
+native=${GOKT_NATIVE:-}
+if [ -z "$native" ]; then
+  toolchain=$("$jvm/bin/gokt-jvm" --version 2>/dev/null | awk '{print $2; exit}')
+  committed=$(sed -n 's/^const GOKT_VERSION = "\(.*\)"$/\1/p' "$repo/gokt/Build.go")
+  if [ -n "$toolchain" ] && [ -n "$committed" ] && [ "$toolchain" != "$committed" ]; then
+    sed "s/^const GOKT_VERSION = \".*\"$/const GOKT_VERSION = \"$toolchain\"/" "$repo/gokt/Build.go" > "$work/Build.go"
+    printf '{"Replace":{"%s":"%s"}}\n' "$repo/gokt/Build.go" "$work/Build.go" > "$work/overlay.json"
+    (cd "$repo" && go build -overlay "$work/overlay.json" -o "$work/gokt-bootstrap" ./gokt) || { echo "launcher-sync: cannot build the bootstrap gokt ($committed relabelled $toolchain)" >&2; exit 1; }
+    echo "launcher-sync: gokt/ is $committed, the toolchain $toolchain: compiling with a bootstrap gokt of gokt/ relabelled $toolchain" >&2
+    native=$work/gokt-bootstrap
+  fi
+fi
+(cd "$work/launcher" && env GOWORK=off GOKT_JVM_HOME="$jvm" GOKT_BIND_DIR="$repo/bind" ${native:+GOKT_NATIVE="$native"} "$jvm/bin/gokt-jvm" build --no-cache >/dev/null 2>"$work/build.log") \
   || { cat "$work/build.log" >&2; echo "launcher-sync: the launcher does not compile" >&2; exit 1; }
 cat "$work/build.log" >&2
 
