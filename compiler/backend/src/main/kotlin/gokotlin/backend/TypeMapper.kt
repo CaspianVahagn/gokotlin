@@ -685,9 +685,12 @@ object TypeMapper {
     /** True for a read-only view that is a Go slice: `List`, `Collection`, `Iterable`. */
     fun isSliceView(type: IrType): Boolean = fqName(type)?.let { (it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS) in SLICE_TYPES) || it == ENUM_ENTRIES } == true
 
-    /** True for a non-null `List` / `MutableList` / `Collection` / `Iterable` / `Set` / `MutableSet` / `Map` / `MutableMap`: the types whose text, equality and hash are structural (P-10, Q169; `rt.ToString`, `rt.Equals`, `rt.HashCode`). */
+    /**
+     * True for a non-null `List` / `MutableList` / `Collection` / `Iterable` / `Set` / `MutableSet` / `Map` / `MutableMap`: the types whose text, equality and hash are structural (P-10, Q169; `rt.ToString`, `rt.Equals`, `rt.HashCode`).
+     * P-256 (Q608): `EnumEntries<E>` (`Color.entries`) is a `List<E>`, the slice of the entries: it prints `[RED, GREEN]` as a list does, not as Go's `fmt` prints a slice.
+     */
     fun isCollection(type: IrType): Boolean =
-        !type.isMarkedNullable() && fqName(type)?.let { it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS).let { n -> n in SLICE_TYPES || n in MAP_TYPES || n in SET_TYPES || n == "MutableList" } } == true
+        !type.isMarkedNullable() && fqName(type)?.let { (it.startsWith(COLLECTIONS) && it.removePrefix(COLLECTIONS).let { n -> n in SLICE_TYPES || n in MAP_TYPES || n in SET_TYPES || n == "MutableList" }) || it == ENUM_ENTRIES } == true
 
     /** The names (below `kotlin.collections.`) of the collection types whose nullable form is the Go slice, map or `*[]T` itself, `nil` being `null` (ADR-0019). */
     private fun isCollectionName(name: String): Boolean = name in SLICE_TYPES || name in MAP_TYPES || name in SET_TYPES || name == "MutableList"

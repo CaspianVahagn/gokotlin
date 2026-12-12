@@ -119,3 +119,20 @@ A `gokt serve` per-user daemon (owner decision 2, option a) would give the shell
 
 - File-level incremental compilation: FIR and Fir2Ir are whole-module, inlining crosses files and Go packages are per Kotlin package; the deterministic-output rule (DoD 6) makes partial output unattractive.
 - Kotlin's Build Tools API incremental compilation: serves the JVM backend, not a custom FIR-to-Go pipeline.
+
+## Amended in P-250 (2026-12-12): JVM options and the start-up cache of the warm process and of the JVM of its own
+
+**What changed.** The warm process starts as `java -Xmx<gokotlin.worker.maxHeap> -XX:MaxMetaspaceSize=512m [cache options] -cp <toolchain> gokotlin.cli.WorkerMain ...` (`CompilerJvm.forWorker`), the `javaexec` of a task as `java -XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m [cache options] [GOKT_JVM_OPTS]` (`CompilerJvm.forOneShot`; a command that the warm process would have run takes the worker's heap there, as P-188 decided). `CompilerJvm` is a source file shared by the driver and the plugin, like `WorkerProtocol`. The cache options name the toolchain's JDK 25 AOT cache in `~/.gokt/aot` (`$GOKT_HOME/aot`; one file per Java executable and class path, the same file for the warm process and the `javaexec` of one daemon) and pass it when it exists; the worker creates a missing one in the background after its first request, a `javaexec` compiler after its command (`gokotlin.cli.AotCache`, `docs/dialect.md` "JVM settings and the start-up cache"). The worker's key is unchanged: a cache that appears later is used by the next process, not by a running one.
+
+**Measured** (P-250 completion note; the P-249 leak fix applied for these runs; genki app, 6 builds in one worker, under the load of a second agent on the machine):
+
+| Worker | 1st build | builds 4 to 6 | peak RSS |
+|---|---|---|---|
+| `-Xmx2g`, no cache | 21.2 s | 7.8 to 9.0 s | 1.84 GB |
+| `-Xmx2g`, cache | 17.6 s | 7.9 to 8.8 s | 1.61 GB |
+| `-Xmx1536m`, cache | 18.1 s | 6.9 to 9.0 s | 1.70 GB |
+| `-Xmx1g`, cache | 17.9 s | 8.8 to 8.9 s | 1.21 GB |
+
+A hello world's first build in a fresh worker: 8.1 s without the cache, 4.7 s with it.
+
+**Decision.** The worker keeps G1 (it gives memory back while the process idles, which the parallel collector does not) and `gokotlin.worker.maxHeap` stays `2g`: with the leak fixed (P-249) genki works in 1 GB at about 0.5 s more per build and 0.4 GB less RSS, but 1536m saved nothing measurable, and a heap that is too small for a larger project fails the build in the fallback JVM too (it takes the worker's heap). On a small machine `gokotlin.worker.maxHeap=1g` is the measured lower setting. The metaspace limit (512 MB against 62 to 71 MB used) only bounds a runaway. G1's periodic collection for the idle worker was not added: ADR-0032 (P-188) found that it returns no memory that matters, and the steady heap after the P-249 fix is 14 MB live after a collection; to be measured again with `gokt serve` (P-254), where one process idles for long.

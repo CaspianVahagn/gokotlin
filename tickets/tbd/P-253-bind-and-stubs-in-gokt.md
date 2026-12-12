@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Stage / WP | compiler runtime and memory: move into gokt (owner 2026-12-12) |
-| Depends on | P-252 |
+| Depends on | P-252a |
 | Route | major |
 | Spec | docs/research/2026-12-compiler-cost-and-bootstrap.md (bind = 14 % of a genki build on a cache hit); ADR-0036 (bind cache key); P-173, P-183, P-188 (stub writing rules); `driver/` `BindRunner`, `BindingCache`, `GoBindings`, `stubgen/` (1.7 k lines), `frontend/SourceNames` |
 

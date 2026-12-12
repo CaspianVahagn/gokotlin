@@ -25,6 +25,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.options.Option
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.process.ExecOperations
+import gokotlin.driver.CompilerJvm
 import gokotlin.driver.OutputFiles
 import java.io.File
 import javax.inject.Inject
@@ -208,8 +209,11 @@ abstract class GoktCommandTask : DefaultTask() {
         if (warm && runWarm(args, bind)) return
         val result = exec.javaexec { spec ->
             spec.workingDir = projectRoot.get().asFile
+            // P-250: the JVM options of a one-shot compile and the toolchain's start-up cache (CompilerJvm); the compiler creates a missing cache after the command
             // P-188: a command that the warm process would have run gets its heap here too, so a build without a free slot stays within the same bound
-            if (warm) spec.maxHeapSize = workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP)
+            val heap = if (warm) workerMaxHeap.getOrElse(DEFAULT_WORKER_HEAP) else null
+            val java = File(System.getProperty("java.home"), "bin/java").path
+            spec.jvmArgs(CompilerJvm.forOneShot(java, toolchain.files.joinToString(File.pathSeparator) { it.path }, System.getenv(), System.getProperty("user.home"), heap))
             spec.classpath = toolchain
             spec.mainClass.set("gokotlin.cli.MainKt")
             spec.args = args

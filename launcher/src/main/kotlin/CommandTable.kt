@@ -140,7 +140,7 @@ object CommandTable {
             native = true,
         ),
         Command(
-            "setup", emptyList(), "[--version <vX.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version now (what the first build does anyway)",
+            "setup", emptyList(), "[--version <vX.Y.Z>]", "download the JDK and the compiler jars of the project's gokotlin version and create the compiler's start-up cache now (what the first builds do anyway)",
             listOf(Flag("--version", "<vX.Y.Z>", "the gokotlin release (default: the plugin version in build.gradle.kts, outside a project the version of this gokt)")),
             native = true,
         ),

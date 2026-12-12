@@ -87,6 +87,32 @@ pie title genki app, main thread (cold build, 19.6 s)
 - **The AOT cache cuts a cold build by 33 to 44 %** with no change to the compiler (it stores loaded and linked classes and method profiles, so the JIT starts with the right methods). It has to be built for the exact JDK and classpath: the natural place is `gokt setup` / the toolchain download (one training build of a bundled sample, about 20 s once).
 - C1 only cuts CPU by 3x and memory by about a third. For small projects it is as fast; for genki it is 30 % slower. Choosing it by project size is possible but not needed once there is a warm process.
 
+### P-250: the settings that were shipped (measured 2026-12-12 under load)
+
+Measured with `java <options> -cp <install lib> gokotlin.cli.MainKt build --no-cache` while a second agent built on the same machine (load average 6 to 21), so medians of 5 interleaved runs (variants alternate within a round), raw runs in the P-250 completion note. The cache is the shipped one: trained on the sample bundled in the compiler (`cli/src/main/resources/gokotlin/cli/aot-sample`, 104 MB, 15 to 17 s), not on the project. "par" = `-XX:+UseParallelGC`, all with `-XX:MaxMetaspaceSize=512m`.
+
+| Variant (round) | hello wall / CPU / peak RSS | gin_sqlite wall / CPU / peak RSS | genki app wall / CPU / peak RSS |
+|---|---|---|---|
+| no options, no cache (2) | 6.93 s / 34.2 s / 543 MB | 10.11 s / 60.0 s / 752 MB | 22.57 s / 129 s / 1593 MB |
+| cache, G1 (2) | 3.91 s / 29.8 s / 608 MB | 7.35 s / 51.2 s / 780 MB | 16.18 s / 104 s / 1545 MB |
+| cache, par `-Xmx2g` (2) | **3.75 s** / 28.4 s / 504 MB | 7.80 s / 55.2 s / 853 MB | 15.73 s / 106 s / 1524 MB |
+| cache, par `-Xmx3g` (2) | 3.80 s / 28.9 s / 541 MB | 8.42 s / 54.4 s / 804 MB | 16.58 s / 104 s / 1702 MB |
+| no options, no cache (3) | | 9.33 s / 58.9 s / 835 MB | 18.97 s / 123 s / 1537 MB |
+| cache, par `-Xmx1g` (3) | | 5.71 s / 46.4 s / 779 MB | 14.43 s / 102 s / 1190 MB |
+| **cache, par `-Xmx1536m` (3), shipped** | | 5.79 s / 47.0 s / 796 MB | **14.18 s** / 99.6 s / **1355 MB** |
+| cache, par `-Xmx2g` (3) | | 5.70 s / 46.0 s / 796 MB | 14.28 s / 101 s / 1510 MB |
+| cache, G1 `-Xmx1500m` (3) | | 5.80 s / 46.1 s / 817 MB | 14.46 s / 100 s / 1170 MB |
+| cache, Serial `-Xmx2g` (3) | | 6.05 s / 46.2 s / 636 MB | 16.16 s / 97.5 s / 1071 MB |
+| no options, no cache (4) | 6.32 s / 34.5 s / 598 MB | 10.01 s / 59.8 s / 777 MB | 19.72 s / 125 s / 1529 MB |
+| cache, par `-Xmx1536m` (4) | 4.91 s / 37.1 s / 579 MB | 5.75 s / 46.5 s / 799 MB | 15.27 s / 101 s / 1352 MB |
+| cache, G1 `-Xmx2g` (4) | 5.04 s / 36.4 s / 676 MB | 5.84 s / 46.7 s / 820 MB | 15.07 s / 103 s / 1263 MB |
+
+Round 4 ran at load 9 to 13 (hello's fastest runs: 3.43 to 3.51 s for every cached variant). Earlier rounds (3 runs each, hello-trained cache): C1 only (`-XX:TieredStopAtLevel=1`) 3.79 s / 10.7 s CPU / 336 MB on hello but 24.5 s on genki; `-XX:CICompilerCount=4` 4.73 s on hello. A cache trained on genki itself instead of the bundled sample: genki 16.20 vs 16.68 s, hello 3.61 vs 3.71 s (same round), so the small sample is enough.
+
+- **One-shot compile: `-XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m` + the cache.** The cache gives 40 to 45 % on hello and 25 to 30 % on genki. The parallel collector is the fastest for a process that ends after one build; the explicit heap limit is what keeps peak RSS at or below the run without options (without it a 31 GB machine gives the JVM 7.75 GB and the parallel collector grows into it: genki 2.0 GB). 1536m is the smallest limit that cost nothing on genki (1g: +0.25 s; the P-249 working set of genki is 0.35 to 0.74 GB). G1 at the same limit is as fast with ~180 MB less RSS on genki but ~70 MB more on small builds; Serial saves memory and costs 2 s on genki. C1 only is not used (genki +30 %).
+- **Warm process: G1 `-Xmx2g -XX:MaxMetaspaceSize=512m` + the cache** (ADR-0032 amendment): the first build of a fresh worker 21.2 → 17.6 s on genki, 8.1 → 4.7 s on hello.
+- **Where the cache lives and how it is kept valid:** `docs/dialect.md`, "JVM settings and the start-up cache"; ADR-0033 amendment.
+
 ## 3. What can move into the native `gokt`
 
 The native `gokt` is gokotlin compiled to Go (ADR-0033, `launcher/`, 7.6 k lines of Kotlin, `gokt/` 16 k lines of Go). It already does `init`, `clean`, `doctor`, `setup`, `add`, `move-root`, JDK and toolchain provisioning, and hands `build` / `run` / `test` / `bind` / `debug` to `java -cp … gokotlin.cli.MainKt`.
@@ -143,4 +169,5 @@ flowchart TB
 ## 6. Findings recorded
 
 - Q612: warm worker leak (≈ 235 MB per genki build; OOM at `-Xmx2g` on the second genki-app build).
+- Q617: re-measure the P-250 settings on a quiet machine (hello ≤ 3.8 s and genki ≤ 13.5 s with the cache trained on the bundled sample).
 - ADR-0033's statement that a native image of the compiler is not practical was never measured (step 5).

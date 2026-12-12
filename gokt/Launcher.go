@@ -799,7 +799,7 @@ func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 		}
 	}
 	fmt.Println("gokt: JDK " + strconv.Itoa(jdk.Major) + " at " + jdk.Home + " (" + jdk.Source + ")")
-	EnsureCompiler(s, version)
+	classpath := EnsureCompiler(s, version)
 	_t1 := "gokt: compiler " + version + " ready"
 //line src/main/kotlin/Launcher.kt:289:47
 	var _t2 string
@@ -817,6 +817,24 @@ func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 //line src/main/kotlin/Launcher.kt:290:110
 		fmt.Println("gokt: gokt-bind " + version + " ready at " + EnsureBind(s, version))
 	}
-//line src/main/kotlin/Launcher.kt:291:5
+	_t3 := filepath.Join(jdk.Home, "bin", JavaExecutable())
+//line src/main/kotlin/Launcher.kt:292:71
+	_t4 := []string{"JAVA_HOME=" + jdk.Home}
+//line src/main/kotlin/Launcher.kt:292:71
+	_t5 := BindEnvironment(s, version)
+//line src/main/kotlin/Launcher.kt:292:71
+	result := make([]string, 0, len(_t4)+len(_t5))
+//line src/main/kotlin/Launcher.kt:292:71
+	for _, x := range _t4 {
+//line src/main/kotlin/Launcher.kt:292:71
+		result = append(result, x)
+	}
+//line src/main/kotlin/Launcher.kt:292:71
+	for _, x_1 := range _t5 {
+//line src/main/kotlin/Launcher.kt:292:71
+		result = append(result, x_1)
+	}
+//line src/main/kotlin/Launcher.kt:292:5
+	PrepareAot(s, _t3, classpath, result)
 	return 0
 }

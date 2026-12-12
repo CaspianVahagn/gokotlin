@@ -272,33 +272,51 @@ func Delegate(s *Settings, version string, argv []string, tui_ *tui.Tui, workDir
 	classpath := EnsureCompiler(s, version)
 	env := BindEnvironment(s, version)
 	java := filepath.Join(jdk.Home, "bin", JavaExecutable())
-	_t1 := []string{"-cp", classpath, "gokotlin.cli.MainKt"}
-//line src/main/kotlin/Delegate.kt:108:31
-	result := make([]string, 0, len(_t1)+len(argv))
-//line src/main/kotlin/Delegate.kt:108:31
+//line src/main/kotlin/Delegate.kt:109:31
+	_t1 := CompilerOptions(s, java, classpath, func(it string) string {
+//line src/main/kotlin/Delegate.kt:109:31
+		return os.Getenv(it)
+	})
+//line src/main/kotlin/Delegate.kt:109:31
+	_t2 := []string{"-cp", classpath, "gokotlin.cli.MainKt"}
+//line src/main/kotlin/Delegate.kt:109:31
+	result := make([]string, 0, len(_t1)+len(_t2))
+//line src/main/kotlin/Delegate.kt:109:31
 	for _, x := range _t1 {
-//line src/main/kotlin/Delegate.kt:108:31
+//line src/main/kotlin/Delegate.kt:109:31
 		result = append(result, x)
 	}
-//line src/main/kotlin/Delegate.kt:108:31
-	for _, x_1 := range argv {
-//line src/main/kotlin/Delegate.kt:108:31
+//line src/main/kotlin/Delegate.kt:109:31
+	for _, x_1 := range _t2 {
+//line src/main/kotlin/Delegate.kt:109:31
 		result = append(result, x_1)
 	}
-//line src/main/kotlin/Delegate.kt:108:87
-	_t2 := []string{"JAVA_HOME=" + jdk.Home}
-//line src/main/kotlin/Delegate.kt:108:87
-	result_1 := make([]string, 0, len(_t2)+len(env))
-//line src/main/kotlin/Delegate.kt:108:87
-	for _, x := range _t2 {
-//line src/main/kotlin/Delegate.kt:108:87
+//line src/main/kotlin/Delegate.kt:109:31
+	result_1 := make([]string, 0, len(result)+len(argv))
+//line src/main/kotlin/Delegate.kt:109:31
+	for _, x := range result {
+//line src/main/kotlin/Delegate.kt:109:31
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/Delegate.kt:108:87
-	for _, x_2 := range env {
-//line src/main/kotlin/Delegate.kt:108:87
+//line src/main/kotlin/Delegate.kt:109:31
+	for _, x_2 := range argv {
+//line src/main/kotlin/Delegate.kt:109:31
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/Delegate.kt:108:5
-	return RunInherited(java, result, result_1, workDir)
+//line src/main/kotlin/Delegate.kt:109:125
+	_t3 := []string{"JAVA_HOME=" + jdk.Home}
+//line src/main/kotlin/Delegate.kt:109:125
+	result_2 := make([]string, 0, len(_t3)+len(env))
+//line src/main/kotlin/Delegate.kt:109:125
+	for _, x := range _t3 {
+//line src/main/kotlin/Delegate.kt:109:125
+		result_2 = append(result_2, x)
+	}
+//line src/main/kotlin/Delegate.kt:109:125
+	for _, x_3 := range env {
+//line src/main/kotlin/Delegate.kt:109:125
+		result_2 = append(result_2, x_3)
+	}
+//line src/main/kotlin/Delegate.kt:109:5
+	return RunInherited(java, result_1, result_2, workDir)
 }

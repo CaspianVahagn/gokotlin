@@ -10,8 +10,8 @@
 #                                                gokt/vX.Y.Z give; the gokt module is generated for <version> by scripts/launcher-sync.sh, as the release step "Versions" does)
 # 3. go install .../gokt@<version>, .../bind@<version>   -> proves both modules install through the proxy
 # 4. gokt --version, gokt init <tmp>/app --maven-local   with the installed native launcher, no JDK on its PATH (the published setup, plus mavenLocal())
-# 5. gokt run in <tmp>/app with the native launcher: the JDK is the machine's, the compiler jars come from a mirror of <tmp>/m2 (launcher-mirror.go, GOKT_MAVEN_URL),
-#    gokt-bind is `go install`ed from the proxy: prints the hello output
+# 5. gokt setup, then gokt run in <tmp>/app with the native launcher: the JDK is the machine's, the compiler jars come from a mirror of <tmp>/m2 (launcher-mirror.go, GOKT_MAVEN_URL),
+#    gokt-bind is `go install`ed from the proxy, setup creates the start-up cache (P-250) and run starts from it: prints the hello output
 # (steps 1 and 6 run without a daemon: a reused daemon keeps the PATH / Go proxy of the build that started it)
 # 6. <tmp>/app: ./gradlew goktRun with -Dmaven.repo.local=<tmp>/m2 and the Go proxy: prints the hello output
 set -euo pipefail
@@ -71,13 +71,19 @@ echo "== 5/6 gokt run with the native launcher: compiler jars from a mirror of m
 rm -f "$work/requests.log"; "$gobin/launcher-mirror" serve "$work/mirror" "$work/requests.log" "$work/addr" & mirror_pid=$!
 for _ in $(seq 50); do [ -s "$work/addr" ] && break; sleep 0.1; done
 [ -s "$work/addr" ] || { echo "release-dry-run: the jar mirror did not start" >&2; exit 1; }
-out=$(cd "$work/app" && goenv env -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_JVM_HOME GOKT_HOME="$work/gokthome" GOKT_MAVEN_URL="http://$(cat "$work/addr")" GOFLAGS=-mod=mod "$gokt" run) || { echo "$out" >&2; exit 1; }
+# P-250: gokt setup creates the start-up cache of the released toolchain (a training build of the sample bundled in the cli jar), so the run below starts from it
+out=$(cd "$work/app" && goenv env -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_JVM_HOME -u GOKT_AOT GOKT_HOME="$work/gokthome" GOKT_MAVEN_URL="http://$(cat "$work/addr")" GOFLAGS=-mod=mod "$gokt" setup) || { echo "$out" >&2; exit 1; }
+echo "$out"
+case $out in *"start-up cache ready at $work/gokthome/aot/gokt-"*) ;; *) echo "release-dry-run: gokt setup did not create the start-up cache: $(cat "$work/gokthome/aot/"*.log 2>/dev/null)" >&2; exit 1;; esac
+out=$(cd "$work/app" && goenv env -u GOKT_BIND -u GOKT_BIND_DIR -u GOKT_JVM_HOME -u GOKT_AOT GOKT_HOME="$work/gokthome" GOKT_MAVEN_URL="http://$(cat "$work/addr")" GOFLAGS=-mod=mod GOKT_VERBOSE=1 "$gokt" run 2>&1) || { echo "$out" >&2; exit 1; }
+case $out in *"gokt: start-up cache used: $work/gokthome/aot/gokt-"*) ;; *) echo "$out" >&2; echo "release-dry-run: gokt run did not start from the start-up cache" >&2; exit 1;; esac
+out=$(printf '%s\n' "$out" | grep -v '^gokt: ')
 echo "$out"
 case $out in *"HELLO, GOKOTLIN") ;; *) echo "release-dry-run: unexpected output of gokt run" >&2; exit 1;; esac
 [ -x "$work/gokthome/bind/$version/bin/bind" ] && [ -f "$work/gokthome/jars/$version/.gokt-complete" ] || { echo "release-dry-run: the toolchain cache of the launcher is incomplete" >&2; exit 1; }
 kill "$mirror_pid" 2>/dev/null || true; mirror_pid=
 
 echo "== 6/6 ./gradlew goktRun in the scaffold, from mavenLocal and the Go proxy only"
-out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
+out=$(cd "$work/app" && goenv env -u GOKT_HOME -u GOKT_BIND -u GOKT_BIND_DIR GOKT_AOT=off ./gradlew goktRun -q --console=plain --no-daemon -Dmaven.repo.local="$m2") || { echo "$out" >&2; exit 1; }
 echo "$out"
 case $out in *"HELLO, GOKOTLIN") echo "release-dry-run: OK ($version)";; *) echo "release-dry-run: unexpected program output" >&2; exit 1;; esac

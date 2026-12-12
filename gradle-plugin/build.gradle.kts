@@ -67,6 +67,8 @@ tasks.test {
     // TestKit starts nested builds: they need the installed gokt (`./gradlew :cli:installDist` at the repository root) and the Go toolchain
     systemProperty("gokt.repoRoot", rootDir.parentFile.absolutePath)
     systemProperty("gokt.pluginDir", rootDir.absolutePath)
+    // P-250: the nested builds create no start-up cache in ~/.gokt/aot (the one test of the cache sets its own GOKT_HOME and turns it on)
+    environment("GOKT_AOT", "off")
     inputs.dir(file("src/main"))
     inputs.dir(file("../tests/main-detection")) // the corpus of ProgramFileTest (P-206)
     testLogging { events("passed", "skipped", "failed"); showStandardStreams = false }

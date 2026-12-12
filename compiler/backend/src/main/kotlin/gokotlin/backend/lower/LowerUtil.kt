@@ -3,11 +3,13 @@ package gokotlin.backend.lower
 import gokotlin.backend.Builtins
 import gokotlin.backend.CalleeKind
 import gokotlin.backend.GoktContext
+import gokotlin.backend.GoktOrigins
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.builders.declarations.buildVariable
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrPackageFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.expressions.impl.*
@@ -162,13 +164,56 @@ internal fun IrType.fq(): String? = (this as? IrSimpleType)?.classFqName?.asStri
  * (`return`, `break`) is `Nothing`-typed too. Go sees the same: a statement after it is unreachable, and a loop that ends with it needs no `break`.
  * P-234: a `while (true)` / `do { } while (true)` that no `break` leaves only ends by a jump out of it or an exception (Go's bare `for {}` without a
  * `break` is a terminating statement too), so a `try` whose body is such a loop cannot complete either.
+ * P-256 (Q605): a `select { }` whose every case cannot complete ([selectCannotComplete]) is the same.
  */
 internal fun cannotComplete(e: IrExpression): Boolean = when {
     e.type.isNothing() || e is IrThrow -> true
     e is IrTry -> cannotComplete(e.tryResult) && e.catches.all { cannotComplete(it.result) }
     e is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::cannotComplete) == true
     e is IrLoop -> (e.condition as? IrConst)?.value == true && !breaksOut(e)
+    e is IrCall && SelectCalls.isSelect(e) -> selectCannotComplete(e)
     else -> false
+}
+
+/**
+ * P-256 (Q605): true when no case of the `select { }` [c] completes, so the code after it never runs: each case block ends in something that cannot complete
+ * (`return` from the function, `throw`, `break` / `continue` of a loop around the `select`, a call of a `Nothing` function) and has no `return@onReceive`, which
+ * ends the case and goes on after the `select`. Kotlin types the `select` `Unit` and asks for a statement after it (`return null`), which Go's vet reports as
+ * unreachable: the Go `select` of such cases is a terminating statement. A `select` without cases waits for ever, in Go too. A block that is not the plain
+ * form IrToGo reads (a lambda literal of case calls) is taken as completing.
+ */
+private fun selectCannotComplete(c: IrCall): Boolean {
+    val block = (c.arguments.singleOrNull() as? IrFunctionExpression)?.function ?: return false
+    val scope = block.parameters.firstOrNull { it.kind == IrParameterKind.ExtensionReceiver }?.symbol
+    val statements = (block.body as? IrBlockBody)?.statements ?: return false
+    for (s in statements) {
+        // the temporaries of the cases' arguments and their statements (P-99, P-232): evaluated before the Go `select`
+        if (s is IrVariable || (s is IrBlock && s.origin == GoktOrigins.SELECT_ARGS)) continue
+        val case = (SelectCalls.caseCall(s, scope)?.arguments?.lastOrNull() as? IrFunctionExpression)?.function ?: return false
+        val last = (case.body as? IrBlockBody)?.statements?.lastOrNull() as? IrExpression ?: return false
+        if (!jumps(last) || returnsTo(case)) return false
+    }
+    return true
+}
+
+/**
+ * [cannotComplete], or an `if` / `when` with `else` whose every branch jumps (`if (done) break else continue`, typed `Unit` as a statement): Go's `if` / `else`
+ * or `switch` with `default` of such branches ends no path either, which vet knows.
+ */
+private fun jumps(e: IrExpression): Boolean = cannotComplete(e) || when (e) {
+    is IrWhen -> e.branches.any { it is IrElseBranch } && e.branches.all { jumps(it.result) }
+    is IrContainerExpression -> (e.statements.lastOrNull() as? IrExpression)?.let(::jumps) == true
+    else -> false
+}
+
+/** True when [f]'s body has a `return` of [f] itself (`return@onReceive`), also one inlined into it. */
+private fun returnsTo(f: IrFunction): Boolean {
+    var found = false
+    f.body?.accept(object : IrVisitorVoid() {
+        override fun visitElement(element: IrElement) { if (!found) element.acceptChildren(this, null) }
+        override fun visitReturn(expression: IrReturn) { if (expression.returnTargetSymbol == f.symbol) found = true else super.visitReturn(expression) }
+    }, null)
+    return found
 }
 
 /** True when a `break` of [loop] is in its body (a `break` cannot leave a lambda or a local function, so they need no special case). */

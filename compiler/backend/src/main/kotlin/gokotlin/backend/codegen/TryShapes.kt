@@ -264,8 +264,8 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
      */
     class Tail(val index: Int, val t: IrTry, val result: IrVariable?, val named: Boolean)
 
-    /** The tail `try` of [f]'s body [body], or null (see [Tail]). */
-    fun tail(f: IrFunction, body: IrBlockBody): Tail? {
+    /** The tail `try` of [f]'s body [body], or null (see [Tail]); [hasResult]: the Go function of [f] has a result (not so for a `main` whose value is dropped, P-256). */
+    fun tail(f: IrFunction, body: IrBlockBody, hasResult: Boolean = !TypeMapper.isNoResult(f.returnType)): Tail? {
         if (f is IrConstructor) return null
         if (TypeMapper.isNothing(f.returnType)) return null
         if (f is IrSimpleFunction && GoImplements.stubMethod(f)?.let { GoImplements.directMulti(f, it) } == true) return null
@@ -294,7 +294,6 @@ class TryShapes(private val isMember: (IrFunction) -> Boolean, private val hasAc
         // a `return` in the `finally` block cancels the exception in flight (Q134): that keeps the closure
         if (t.finallyExpression?.let { returnsFrom(it, f) } == true) return null
         if (listOf(t.tryResult).plus(t.catches.map { it.result }).plus(listOfNotNull(t.finallyExpression)).any { jumpsOut(it) }) return null
-        val hasResult = !TypeMapper.isNoResult(f.returnType)
         val named = hasResult && t.catches.any { c -> returnsFrom(c.result, f) || (result != null && stores(c.result, result) > 0) }
         return Tail(index, t, result, named)
     }

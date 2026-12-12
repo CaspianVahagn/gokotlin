@@ -386,13 +386,16 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-247 | KDoc as Go doc comments; constants as written (`1 << 10`, `1_000_000`) | — | major |
 | [ ] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
 | [x] | P-249 | Warm compiler worker: no heap growth across builds (Q612, ~235 MB per genki build, OOM at `-Xmx2g`) | — | major |
-| [ ] | P-250 | JVM runtime tuning: JDK 25 AOT cache per toolchain, measured heap/GC/JIT per process, `org.gradle.jvmargs` in repo and scaffold | — | major |
+| [x] | P-250 | JVM runtime tuning: JDK 25 AOT cache per toolchain, measured heap/GC/JIT per process, `org.gradle.jvmargs` in repo and scaffold | — | major |
 | [x] | P-251 | No JVM for a no-op build: the build digest in the native `gokt` | — | major |
-| [ ] | P-252 | Project resolution (layout, `gokt.yaml`, dependencies, go.mod, test args, export) in the native `gokt`; the JVM gets a resolved compile request | P-251 | major |
-| [ ] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252 | major |
-| [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252 | major |
+| [ ] | P-252a | Compile request: the native `gokt` resolves (layout, `gokt.yaml`, dependencies, go.mod), the JVM compiles; native build/run/test (ADR-0033 amendment P-252, option A) | P-251 | major |
+| [ ] | P-252b | `export`, `api-dump`, `api-check`, `debug` orchestrated by the native `gokt` | P-252a | major |
+| [ ] | P-252c | Gradle plugin (provisions native `gokt`), `gokt-jvm`, e2e runner, cli tests on compile requests; the JVM stops resolving | P-252a, P-252b | major |
+| [ ] | P-252d | The JVM's `init`/`add`/`move-root`/`clean` forward to the native `gokt` (or are removed) | — | major |
+| [ ] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252a | major |
+| [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252a, P-252c | major |
 | [ ] | P-255 | **On hold (owner discussion: IDE completion must keep every Go declaration).** Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
-| [ ] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
+| [x] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605); `println(Enum.entries)` in Go slice format (Q608) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

@@ -3003,7 +3003,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “Warm compiler, native launcher, Gradle plugin”](#warm-compiler-native-launcher-gradle-plugin)
 
-* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. So the Gradle plugin keeps a persistent compiler process. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 10 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build. Amended in P-188, after parallel builds in several worktrees exhausted a 31 GB machine: all Gradle daemons of a user share at most `gokotlin.worker.maxProcesses` warm processes (default 2, about 5.5 GB at worst). Each process holds an OS file lock in `~/.gokt/workers` itself, so the slot is freed however it ends, also after a `kill -9` of its daemon. A task that finds no free slot compiles in a JVM of its own at once instead of waiting, because a slot is held for a process’s whole idle time, not for one build. The generated directories that the IDE indexes (`gen/`, `build/gokt/bindings`, `build/gokt/stdlib`) are written file by file, and only where the bytes changed.
+* **Warm compiler** ([ADR-0032](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0032-warm-compiler-and-preanalysed-stdlib.md)). A cold `gokt build` of hello world took 4.5 s to 5 s, about 80 percent of it in the Kotlin frontend over the stdlib; a warm JVM compiles it in about 0.37 s. The cold cost is the JVM, not the algorithm. So the Gradle plugin keeps a persistent compiler process. The Gradle Worker API cannot keep a worker between builds (its process isolation is session scoped), so the plugin owns the process: a child of the Gradle daemon, requests over a pipe, replaced after 200 builds or 10 idle minutes. Measured: 5.88 s per build with a JVM per task against 1.63 s warm. A warm process that fails is dropped and the build falls back to a JVM of its own, so it cannot fail a build. Amended in P-188, after parallel builds in several worktrees exhausted a 31 GB machine: all Gradle daemons of a user share at most `gokotlin.worker.maxProcesses` warm processes (default 2, about 5.5 GB at worst). Each process holds an OS file lock in `~/.gokt/workers` itself, so the slot is freed however it ends, also after a `kill -9` of its daemon. A task that finds no free slot compiles in a JVM of its own at once instead of waiting, because a slot is held for a process’s whole idle time, not for one build. The generated directories that the IDE indexes (`gen/`, `build/gokt/bindings`, `build/gokt/stdlib`) are written file by file, and only where the bytes changed. Amended in P-249: the warm process kept every build alive through a static map of the backend (about 235 MB per genki build, out of memory at 2 GB on the second genki-app build); it now keeps 14 MB after a full collection, build after build. Amended in P-250: every compiler JVM (the native launcher’s, `gokt-jvm`, the plugin’s `javaexec` and warm process) starts from a JDK 25 AOT cache of its toolchain in `~/.gokt/aot`, made by a training build of a bundled project, and runs with measured options (one-shot compiles: the parallel collector and a 1.5 GB heap limit instead of a quarter of the RAM; the warm process: G1 and 2 GB). A cold hello world build went from 6 to 7 s to about 3.8 s, genki from 19 s to about 14 s. A stale or foreign cache never fails a build: the JVM runs without it and the compiler makes a new one in the background.
 * **Gradle plugin** ([ADR-0026](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0026-gradle-plugin.md)). A standalone build, included with `pluginManagement`. It applies the Kotlin Gradle plugin itself at the pinned version and fails with a clear message when another version is loaded, because the embedded compiler and the plugin must match. Tasks are `goktBuild`, `goktRun`, `goktDebug`, `goktStubs`.
 * **Native `gokt` launcher** ([ADR-0033](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0033-native-gokt-launcher.md)). The compiler can never run as Go: it is the embedded Kotlin compiler, and a GraalVM native image is not practical (reflection, service loading, IntelliJ core). Commands that compile nothing (`init`, `doctor`, `clean`, `--version`) need no JVM. The launcher is a Go binary **written in gokotlin itself** (sources in `launcher/`, generated Go committed in `gokt/`), which downloads and verifies JDK 25 and the compiler jars. That makes installation `go install` or a release binary, and it is a dogfooding proof on `os`, `net/http`, `archive/zip`, `crypto/sha256`. The compiler jars come from a published classpath manifest with sha256 hashes rather than a hand-written Maven resolver. The JVM script is named `gokt-jvm` to avoid the name clash.
 * **`kotlin.test` and `gokt test`** ([ADR-0031](https://github.com/CaspianVahagn/gokotlin/blob/master/docs/adr/0031-kotlin-test-and-gokt-test.md)). `@Test` functions become `func TestX(t *testing.T)` wrappers in a `*_test.go` file; assertions throw `AssertionError`. A hidden `*testing.T` parameter was rejected because it infects every signature.
@@ -3035,7 +3035,7 @@ Every generated statement with a Kotlin origin carries a `//line` directive poin
 
 [Section titled “What it costs you”](#what-it-costs-you)
 
-* A cold CLI start is slow (seconds) unless the Gradle plugin keeps the compiler warm. The shell CLI starts a JVM per build.
+* A cold CLI start is slow (seconds) unless the Gradle plugin keeps the compiler warm. The shell CLI starts a JVM per build; the start-up cache (P-250) takes about 40 % off it and costs about 100 MB of disk per JDK and compiler version in `~/.gokt/aot`. A build with nothing to do starts no JVM (P-251).
 * JDK 25 is required by the compiler. The native launcher downloads it to `~/.gokt/jdk` when none is found (`--no-download` turns this off).
 * Stepping into inlined stdlib code in the debugger is not possible.
 * Exception breakpoints in the IDE rest on Go runtime internals that a Go release may change (Q240).
@@ -6987,7 +6987,7 @@ There is no `onTimeout`: written in a `select`, it is `Unresolved reference 'onT
 
   Only the case calls may be statements of the block: `if (first) println("x")` beside the cases is reported (``unsupported: When (origin IF) in a `select` block (only onReceive, onReceiveOk, onSend, default and the cases of gokotlin.concurrent are allowed, S5-06, P-99)``).
 
-* **A `select` whose cases all `return` is a terminating statement in Go**, so `go vet` reports the `return` you need after it in Kotlin as unreachable. Assign to a variable in the cases and return after the `select`.
+* **A `select` whose cases all leave cannot complete.** When every case returns, throws, calls a `Nothing` function or `break`s / `continue`s a loop around it (and none ends with `return@onReceive`), the statement Kotlin asks for after the `select` (`return null`) is not generated. Go’s `select` of such cases is a terminating statement, so `go vet` stays quiet.
 
 * **`ctx.err()` is a value.** It is a `GoError?`: `null` while the context runs, `context canceled` or `context deadline exceeded` once it is done (`if (ctx.err() != null) return`). Every parameterless `Err() error` method of a Go type is read this way; other `error` results throw.
 
@@ -7071,7 +7071,7 @@ func ShippingCost(weightGrams int, express bool) int {
 | `when (x)` mixing constants, `in 1..9` and others                                        | `if ... else if ... else`     |
 | `when (x) { is A -> ...; is B -> ... }`                                                  | `switch x.(type)`             |
 
-Branches are tried in order and the first match wins. Nothing falls through. A subject that is only constants is a Go `switch`; its subject expression is evaluated once.
+Branches are tried in order and the first match wins. Nothing falls through. A subject that is only constants is a Go `switch`; its subject expression is evaluated once. A branch that calls your own `Nothing` function (`else -> fail("bad")`, `fun fail(m: String): Nothing = throw ...`) ends the path. Where it ends a function with a result, the Go call is followed by `panic(rt.Unreachable())`, because Go does not know that the call never returns.
 
 gokotlin.kt
 
@@ -7559,7 +7559,7 @@ func ProductPage(ctx context.Context, id int) string {
 
 [Section titled “runBlocking, awaitAll and timeouts”](#runblocking-awaitall-and-timeouts)
 
-`runBlocking` is the bridge from `main` (`rt.RunBlockingUnit`). `map { async { } }.awaitAll()` starts one goroutine per URL and waits for all of them; `withTimeoutOrNull` gives `null` when the block does not finish in time.
+`runBlocking` is the bridge from `main` (`rt.RunBlockingUnit`). `fun main() = runBlocking { ... }` whose block ends in a value that is not `Unit` (a `Job`, or `Any` from a `try` / `catch`): Go’s `main` has no result, so the value is evaluated and dropped. Kotlin/JVM would not accept such a `main` as the entry point; gokotlin does. `map { async { } }.awaitAll()` starts one goroutine per URL and waits for all of them; `withTimeoutOrNull` gives `null` when the block does not finish in time.
 
 gokotlin.kt
 
@@ -12998,16 +12998,16 @@ func StatusLine(state LoadState) string {
 
 An enum class is an `int` type: a value is its ordinal. It compares with `==`, never is `nil`, and works as a map key.
 
-| Kotlin                                   | Go                                                                     |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
-| `enum class Color { RED, DARK_BLUE }`    | `type Color int` with constants `ColorRed`, `ColorDarkBlue`            |
-| `c.name`, `println(c)`, `"$c"`           | `c.String()`                                                           |
-| `c.ordinal`                              | `int(c)`                                                               |
-| `Color.entries`                          | the variable `ColorEntries` (`[]Color`)                                |
-| `Color.valueOf("X")`                     | `ColorValueOf("X")`; an unknown name throws `IllegalArgumentException` |
-| constructor property `val rgb`           | a table indexed by the entry and a method `Rgb()`                      |
-| entries with bodies and abstract members | methods that switch on the entry                                       |
-| `when (c) { RED -> ... }`                | `switch c { case ColorRed: ... }`                                      |
+| Kotlin                                   | Go                                                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enum class Color { RED, DARK_BLUE }`    | `type Color int` with constants `ColorRed`, `ColorDarkBlue`                                                                                         |
+| `c.name`, `println(c)`, `"$c"`           | `c.String()`                                                                                                                                        |
+| `c.ordinal`                              | `int(c)`                                                                                                                                            |
+| `Color.entries`                          | the variable `ColorEntries` (`[]Color`); `println(Color.entries)`, `"${Color.entries}"`, `toString()` and `==` are those of a list (`[RED, GREEN]`) |
+| `Color.valueOf("X")`                     | `ColorValueOf("X")`; an unknown name throws `IllegalArgumentException`                                                                              |
+| constructor property `val rgb`           | a table indexed by the entry and a method `Rgb()`                                                                                                   |
+| entries with bodies and abstract members | methods that switch on the entry                                                                                                                    |
+| `when (c) { RED -> ... }`                | `switch c { case ColorRed: ... }`                                                                                                                   |
 
 A constructor property is a table indexed by the entry (`planMonthlyCents`), read by the method `MonthlyCents()`. `valueOf` and `entries` are generated per enum.
 
@@ -15544,6 +15544,7 @@ func Heartbeat(beats int, ping func()) int64 {
 
 [Section titled “Rules”](#rules)
 
+* A `select` whose every case leaves (`return`, `throw`, `break`, `continue`) cannot complete: the `return` Kotlin needs after it is not generated (`go vet` would call it unreachable).
 * Go’s channel rules apply unchanged: a send on a closed channel panics, `receive()` on a closed and drained channel returns the zero value (`receiveOk()` tells the cases apart), a nil channel blocks forever, and `select` picks a random ready case.
 * `defer` runs at the end of the function that contains it, in LIFO order. A variable that the body reads is read when the deferred block runs.
 * `go`, `defer`, `send` and `select` are statements: `println(ch.send(1))` is a diagnostic. They take a lambda literal written in place.
@@ -17294,7 +17295,7 @@ gokt export --out ../lib-go ; gokt api-dump ; gokt api-check
 
 Global switches of the native `gokt`, given **before** the command (`gokt --yes setup`): `--plain` (no UI library, no colours, plain lines), `--yes` / `-y` (take every default, ask nothing), `--accessible` (numbered line prompts, no cursor movement), `--no-download` (never fetch a JDK), `--verbose` (the same as `GOKT_VERBOSE=1`: the `bind cache hit|miss` lines and the download URLs; also accepted after the command, not after `--`). The JDK is chosen without a prompt in every non-interactive case: `--yes`, no terminal and `CI` take the first JDK 25 found (`GOKT_JAVA_HOME`, project pin, stored choice, `JAVA_HOME`, `java` on `PATH`, the downloaded one, SDKMAN, mise, asdf, jenv, `~/.jdks`, Gradle, system; it prints `gokt: using JDK 25 at <path> (non-interactive)` on stderr) and download Temurin only when no JDK 25 exists and `--no-download` is not given; pin one with `gokt jdk --set <path>` or `GOKT_JAVA_HOME`. The same through `GOKT_PLAIN=1`, `GOKT_YES=1`, `GOKT_ACCESSIBLE=1`. Plain output is chosen automatically when stdin or stdout is not a terminal, when `CI` is set (not `false` / `0`) and for `TERM=dumb`; `NO_COLOR` keeps the UI and drops the colours, `GOKT_THEME=dark|light` forces the Rose Pine variant. A script or an agent never needs them: without a terminal `gokt` is plain and never waits for an answer, and a command with arguments (`gokt build`, `gokt run`) passes the output of the compiler through unchanged in every mode. The commands, their output and exit codes do not depend on the switches.
 
-Agents: `gokt tasks --json` lists the commands and the Gradle tasks of the project (custom ones too) as one JSON line, `gokt help <command|task>` prints the full text of one, `gokt doctor` reports the readiness of the project line by line (no colours without a terminal; exit 1 when Go is missing or the project has an error), and `gokt --yes doctor --fix` applies its safe fixes without asking. `gokt doctor` never downloads (a missing JDK or compiler is a `--` line, exit 0); `gokt setup` downloads the JDK, the compiler jars and `gokt-bind` now, otherwise the first build does. They are cached in `~/.gokt` (`GOKT_HOME`: `jdk/`, `jars/<version>/`, `bind/<version>/`), the Go modules in Go’s module cache (`~/go/pkg/mod`); a build under another `HOME` downloads all of it again, so set `GOKT_HOME` and `GOMODCACHE` to the old places or build before switching `HOME`. `gokt` alone prints the usage and exits 2 without a terminal (the palette only opens on one).
+Agents: `gokt tasks --json` lists the commands and the Gradle tasks of the project (custom ones too) as one JSON line, `gokt help <command|task>` prints the full text of one, `gokt doctor` reports the readiness of the project line by line (no colours without a terminal; exit 1 when Go is missing or the project has an error), and `gokt --yes doctor --fix` applies its safe fixes without asking. `gokt doctor` never downloads (a missing JDK or compiler is a `--` line, exit 0); `gokt setup` downloads the JDK, the compiler jars and `gokt-bind` now, otherwise the first build does. `gokt setup` also creates the compiler’s start-up cache in `~/.gokt/aot` (the first build otherwise makes it in the background); `GOKT_AOT=off` turns it off, `GOKT_JVM_OPTS=-Xmx4g` raises the compiler’s heap. They are cached in `~/.gokt` (`GOKT_HOME`: `jdk/`, `jars/<version>/`, `bind/<version>/`), the Go modules in Go’s module cache (`~/go/pkg/mod`); a build under another `HOME` downloads all of it again, so set `GOKT_HOME` and `GOMODCACHE` to the old places or build before switching `HOME`. `gokt` alone prints the usage and exits 2 without a terminal (the palette only opens on one).
 
 Needs Go 1.26+ on `PATH`. The JDK 25 for the compiler is found or downloaded. Run `gokt build` after every edit; fix the first diagnostic, they come with positions. Read `gen/**/*.go` to see what a construct compiles to. In a Gradle project `./gradlew goktSync` brings stdlib, `go.*` stubs and `gen/` up to date (run it after a version bump or a changed `import go.*`).
 
@@ -17715,7 +17716,7 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 | `gokt sync`                                                            | bring the project (at a workspace root: every project) up to date: `./gradlew goktSync`, or `gokt bind` and `gokt build` without a wrapper                                                                                                                                                                                     |
 | `gokt doctor [--fix]`                                                  | check Go, JDK (and whether the downloaded Temurin is the current one), compiler cache, Delve, network and, in a project, its readiness; `--fix` applies the safe fixes and refreshes an outdated downloaded JDK. It never downloads a missing JDK or compiler: it says that the first build will, and `gokt setup` does it now |
 | `gokt jdk [--choose \| --set <path> \| --unset]`                       | show the JDK 25 in use and every JDK found; pick another or store a path                                                                                                                                                                                                                                                       |
-| `gokt setup`                                                           | fetch the JDK, compiler and `gokt-bind` without building; refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                                                                                                                                      |
+| `gokt setup`                                                           | fetch the JDK, compiler and `gokt-bind` without building and create the compiler’s start-up cache (`~/.gokt/aot`); refreshes a JDK that gokt downloaded earlier when Temurin 25 has a newer build. Run it once while online to build offline later                                                                             |
 
 `gokt <command> --help` lists the options. `--verbose` works on every command (before it or after it, but not after `--`) and is the same as `GOKT_VERBOSE=1`.
 
@@ -17791,7 +17792,7 @@ Exit codes: 0 ok, 1 project or compile error, 2 usage error or internal compiler
 
 [Section titled “gokt doctor and gokt setup”](#gokt-doctor-and-gokt-setup)
 
-`gokt doctor` only looks: a missing JDK 25 or compiler of the project’s version is a `--` line (`no JDK 25 found: the first build downloads Temurin 25 into ~/.gokt/jdk`, `gokotlin v0.6.1-alpha is not cached: the first build downloads its jars`) and exit 0. `gokt doctor --fix` applies project fixes and replaces an outdated JDK that gokt downloaded earlier, nothing else. To fetch everything before the first build, for example in a container image or before going offline, run `gokt setup`: it downloads the JDK (when none is found), the compiler jars and `gokt-bind` of the project’s version (`--version vX.Y.Z` for another one), and builds nothing.
+`gokt doctor` only looks: a missing JDK 25 or compiler of the project’s version is a `--` line (`no JDK 25 found: the first build downloads Temurin 25 into ~/.gokt/jdk`, `gokotlin v0.6.1-alpha is not cached: the first build downloads its jars`) and exit 0. `gokt doctor --fix` applies project fixes and replaces an outdated JDK that gokt downloaded earlier, nothing else. To fetch everything before the first build, for example in a container image or before going offline, run `gokt setup`: it downloads the JDK (when none is found), the compiler jars and `gokt-bind` of the project’s version (`--version vX.Y.Z` for another one), and builds nothing. Then it creates the compiler’s start-up cache (a training build of a small bundled project, about 15 s, no network), so the first build of the project starts fast; without `gokt setup` the first build creates it in the background.
 
 ## `gokt test`
 
@@ -17807,13 +17808,16 @@ Everything after `--` goes to `go test`. A package there replaces `./...`: `gokt
 
 [Section titled “Environment”](#environment)
 
-| Variable                      | Effect                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| `GOKT_VERBOSE=1`, `--verbose` | show the `bind cache hit` and `bind cache miss` lines and download URLs                        |
-| `GOKT_JAVA_HOME`, `JAVA_HOME` | which JDK 25 to use                                                                            |
-| `GOKT_NO_DOWNLOAD=1`          | never download a JDK                                                                           |
-| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the stored JDK choice) |
-| `GOKT_BIND_TRANSITIVE=0`      | do not bind packages that imported packages mention                                            |
+| Variable                      | Effect                                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GOKT_VERBOSE=1`, `--verbose` | show the `bind cache hit` and `bind cache miss` lines, download URLs, and whether the compiler started from its start-up cache (`gokt: start-up cache used`, `missing` or `refused`) |
+| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the start-up cache, the stored JDK choice)                                                                   |
+| `GOKT_AOT=off`                | no start-up cache, neither used nor created (to clear it, delete `~/.gokt/aot`)                                                                                                      |
+| `GOKT_JVM_OPTS`               | JVM options for the compiler, after gokotlin’s own (`-XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m`), e.g. `GOKT_JVM_OPTS=-Xmx4g` for a project that needs a bigger heap    |
+| `GOKT_JAVA_HOME`, `JAVA_HOME` | which JDK 25 to use                                                                                                                                                                  |
+| `GOKT_NO_DOWNLOAD=1`          | never download a JDK                                                                                                                                                                 |
+| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the stored JDK choice)                                                                                       |
+| `GOKT_BIND_TRANSITIVE=0`      | do not bind packages that imported packages mention                                                                                                                                  |
 
 ## Gradle
 
@@ -18109,22 +18113,27 @@ The first build downloads, into `~/.gokt`:
 * the compiler jars of the version your project pins, verified against the checksum of the release,
 * `gokt-bind`, installed with `go install`.
 
-`gokt setup` downloads the same without building (`gokt doctor` does not download).
+`gokt setup` downloads the same without building (`gokt doctor` does not download), and then creates the compiler’s start-up cache (below).
+
+After the first build `gokt` also creates a **start-up cache** of the compiler: a JDK 25 AOT cache of about 100 MB per JDK and compiler version, made by a short training build of a small bundled project (no network, about 15 s, in the background). Later builds start from it: a cold `gokt build` of the hello world takes about 3.8 s instead of 6 to 7 s. `gokt setup` creates it right away. A JDK update or a new compiler version never breaks a build: the JVM then runs without the old cache and `gokt` makes a new one.
 
 ## Where the caches live
 
 [Section titled “Where the caches live”](#where-the-caches-live)
 
-| What                                                            | Where                                                                |
-| --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| the downloaded JDK                                              | `~/.gokt/jdk/temurin-25`                                             |
-| the compiler jars of each version                               | `~/.gokt/jars/<version>`                                             |
-| `gokt-bind` of each version                                     | `~/.gokt/bind/<version>/bin`                                         |
-| the JDK you chose (`gokt jdk --choose`)                         | `~/.gokt/config`                                                     |
-| the warm compiler slots of the Gradle plugin                    | `~/.gokt/workers`                                                    |
-| the Go modules (`rt`, `gokt-bind`’s sources, your dependencies) | Go’s module cache, `$(go env GOMODCACHE)`, by default `~/go/pkg/mod` |
+| What                                                             | Where                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| the downloaded JDK                                               | `~/.gokt/jdk/temurin-25`                                             |
+| the compiler jars of each version                                | `~/.gokt/jars/<version>`                                             |
+| `gokt-bind` of each version                                      | `~/.gokt/bind/<version>/bin`                                         |
+| the compiler’s start-up cache (one per JDK and compiler version) | `~/.gokt/aot`                                                        |
+| the JDK you chose (`gokt jdk --choose`)                          | `~/.gokt/config`                                                     |
+| the warm compiler slots of the Gradle plugin                     | `~/.gokt/workers`                                                    |
+| the Go modules (`rt`, `gokt-bind`’s sources, your dependencies)  | Go’s module cache, `$(go env GOMODCACHE)`, by default `~/go/pkg/mod` |
 
 `~` is `HOME`. A build under another `HOME` (a test that keeps credentials out of the real home, a container user) finds none of it and downloads the JDK, the jars and `gokt-bind` again and fills a new module cache. To keep the caches, point `GOKT_HOME` at the old `.gokt` and `GOMODCACHE` at the old module cache, or build before you switch `HOME`. The module cache is read-only on disk: remove it with `go clean -modcache` (or `chmod -R u+w` first), not a plain `rm -rf`.
+
+To clear the start-up cache, delete `~/.gokt/aot` (the next build makes it again). `GOKT_AOT=off` turns it off. `--verbose` shows `gokt: start-up cache used`, `missing` or `refused` after a build.
 
 ## How `gokt` finds a JDK
 

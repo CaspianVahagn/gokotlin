@@ -105,5 +105,6 @@ fun delegate(s: Settings, version: String, argv: List<String>, tui: Tui? = null,
     val classpath = ensureCompiler(s, version)
     val env = bindEnvironment(s, version)
     val java = join(jdk.home, "bin", javaExecutable())
-    return runInherited(java, listOf("-cp", classpath, "gokotlin.cli.MainKt") + argv, listOf("JAVA_HOME=${jdk.home}") + env, workDir)
+    // P-250: the JVM options of a compile and the start-up cache of this JDK and toolchain (Aot.kt); the compiler creates a missing cache in the background after the command
+    return runInherited(java, compilerOptions(s, java, classpath) + listOf("-cp", classpath, "gokotlin.cli.MainKt") + argv, listOf("JAVA_HOME=${jdk.home}") + env, workDir)
 }

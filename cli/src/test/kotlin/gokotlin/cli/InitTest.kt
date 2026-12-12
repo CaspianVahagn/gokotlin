@@ -34,6 +34,8 @@ class InitTest {
         for (f in listOf("go.mod", "settings.gradle.kts", "build.gradle.kts", "src/main/kotlin/Main.kt", "gokt.yaml", ".gitignore", "README.md", ".run/goktRun.run.xml", ".run/goktDebug.run.xml",
             "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "gradlew", "gradlew.bat")) assertTrue(Files.isRegularFile(a.resolve(f)), "missing $f")
         assertTrue(Files.isExecutable(a.resolve("gradlew")))
+        // P-250: the scaffold's Gradle daemon has room for the Kotlin Gradle plugin (the default 384 MB metaspace is not enough) and writes no heap dump into the project
+        assertTrue(Files.readAllLines(a.resolve("gradle.properties")).contains("org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:-HeapDumpOnOutOfMemoryError"))
         assertTrue(log.toString().contains("LOCAL SETUP") && log.toString().contains("installDist"), "the local dependency is said out loud: $log")
         val goMod = Files.readString(a.resolve("go.mod"))
         assertEquals("module example.com/hello\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n", goMod)

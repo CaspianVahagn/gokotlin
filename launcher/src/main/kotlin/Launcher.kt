@@ -285,8 +285,10 @@ fun setup(s: Settings, version: String, tui: Tui? = null): Int {
         }
     }
     println("gokt: JDK ${jdk.major} at ${jdk.home} (${jdk.source})")
-    ensureCompiler(s, version)
+    val classpath = ensureCompiler(s, version)
     println("gokt: compiler $version ready" + if (s.jvmHome != null) " (GOKT_JVM_HOME)" else " in ${jarsDir(s, version)}")
     if (go.os.getenv("GOKT_BIND").isEmpty() && go.os.getenv("GOKT_BIND_DIR").isEmpty() && s.jvmHome == null) println("gokt: gokt-bind ${version} ready at ${ensureBind(s, version)}")
+    // P-250: the start-up cache now, so that the first build starts from it
+    prepareAot(s, join(jdk.home, "bin", javaExecutable()), classpath, listOf("JAVA_HOME=${jdk.home}") + bindEnvironment(s, version))
     return 0
 }

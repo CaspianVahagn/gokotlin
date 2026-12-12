@@ -1,5 +1,6 @@
 package gokotlin.gradle
 
+import gokotlin.driver.CompilerJvm
 import gokotlin.driver.WorkerProtocol
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -131,7 +132,10 @@ internal class WarmProcess private constructor(val key: String, private val proc
 
     companion object {
         fun start(key: String, java: String, heap: String, idleMinutes: Int, toolchain: List<File>, slotDir: File, maxProcesses: Int): WarmProcess {
-            val command = listOf(java, "-Xmx$heap", "-cp", toolchain.joinToString(File.pathSeparator) { it.path }, "gokotlin.cli.WorkerMain", idleMinutes.toString(), slotDir.path, maxProcesses.toString())
+            val classpath = toolchain.joinToString(File.pathSeparator) { it.path }
+            // P-250: the worker's JVM options and the toolchain's start-up cache (CompilerJvm); the worker creates a missing cache after its first build
+            val options = CompilerJvm.forWorker(heap, java, classpath, System.getenv(), System.getProperty("user.home"))
+            val command = listOf(java) + options + listOf("-cp", classpath, "gokotlin.cli.WorkerMain", idleMinutes.toString(), slotDir.path, maxProcesses.toString())
             val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start()
             val input = DataInputStream(BufferedInputStream(process.inputStream, 1 shl 16))
             val output = DataOutputStream(BufferedOutputStream(process.outputStream, 1 shl 16))

@@ -383,5 +383,9 @@ object Gokt {
 
 fun main(args: Array<String>) {
     val (argv, env) = Cli.withVerbose(args.toList(), System.getenv())
-    exitProcess(Cli.execute(argv, env = BindSetup.environment(argv, env, System.err)))
+    val commandEnv = BindSetup.environment(argv, env, System.err)
+    val code = Cli.execute(argv, env = commandEnv)
+    // P-250: a missing or refused start-up cache is created in the background for the next command
+    AotCache.afterCommand(argv, commandEnv)
+    exitProcess(code)
 }

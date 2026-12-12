@@ -75,7 +75,8 @@
 <li>the compiler jars of the version your project pins, verified against the checksum of the release,</li>
 <li><code dir="auto">gokt-bind</code>, installed with <code dir="auto">go install</code>.</li>
 </ul>
-<p><code dir="auto">gokt setup</code> downloads the same without building (<code dir="auto">gokt doctor</code> does not download).</p>
+<p><code dir="auto">gokt setup</code> downloads the same without building (<code dir="auto">gokt doctor</code> does not download), and then creates the compiler’s start-up cache (below).</p>
+<p>After the first build <code dir="auto">gokt</code> also creates a <strong>start-up cache</strong> of the compiler: a JDK 25 AOT cache of about 100 MB per JDK and compiler version, made by a short training build of a small bundled project (no network, about 15 s, in the background). Later builds start from it: a cold <code dir="auto">gokt build</code> of the hello world takes about 3.8 s instead of 6 to 7 s. <code dir="auto">gokt setup</code> creates it right away. A JDK update or a new compiler version never breaks a build: the JVM then runs without the old cache and <code dir="auto">gokt</code> makes a new one.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="where-the-caches-live">Where the caches live</h2><a class="sl-anchor-link" href="#where-the-caches-live"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Where the caches live”</span></a></div>
 <table>
 <thead>
@@ -98,6 +99,10 @@
 <td><code dir="auto">~/.gokt/bind/&lt;version&gt;/bin</code></td>
 </tr>
 <tr>
+<td>the compiler’s start-up cache (one per JDK and compiler version)</td>
+<td><code dir="auto">~/.gokt/aot</code></td>
+</tr>
+<tr>
 <td>the JDK you chose (<code dir="auto">gokt jdk --choose</code>)</td>
 <td><code dir="auto">~/.gokt/config</code></td>
 </tr>
@@ -112,6 +117,7 @@
 </tbody>
 </table>
 <p><code dir="auto">~</code> is <code dir="auto">HOME</code>. A build under another <code dir="auto">HOME</code> (a test that keeps credentials out of the real home, a container user) finds none of it and downloads the JDK, the jars and <code dir="auto">gokt-bind</code> again and fills a new module cache. To keep the caches, point <code dir="auto">GOKT_HOME</code> at the old <code dir="auto">.gokt</code> and <code dir="auto">GOMODCACHE</code> at the old module cache, or build before you switch <code dir="auto">HOME</code>. The module cache is read-only on disk: remove it with <code dir="auto">go clean -modcache</code> (or <code dir="auto">chmod -R u+w</code> first), not a plain <code dir="auto">rm -rf</code>.</p>
+<p>To clear the start-up cache, delete <code dir="auto">~/.gokt/aot</code> (the next build makes it again). <code dir="auto">GOKT_AOT=off</code> turns it off. <code dir="auto">--verbose</code> shows <code dir="auto">gokt: start-up cache used</code>, <code dir="auto">missing</code> or <code dir="auto">refused</code> after a build.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-gokt-finds-a-jdk">How <code dir="auto">gokt</code> finds a JDK</h2><a class="sl-anchor-link" href="#how-gokt-finds-a-jdk"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How gokt finds a JDK”</span></a></div>
 <p>The compiler needs a JDK 25 (or newer). <code dir="auto">gokt</code> reads the <code dir="auto">release</code> file of every JDK it can find, it does not start them: <code dir="auto">GOKT_JAVA_HOME</code>, <code dir="auto">JAVA_HOME</code>, <code dir="auto">java</code> on <code dir="auto">PATH</code>, the JDK it downloaded earlier, then SDKMAN, mise, asdf, jenv, IntelliJ (<code dir="auto">~/.jdks</code>), Gradle toolchains and the system locations (<code dir="auto">/usr/lib/jvm</code>, <code dir="auto">/Library/Java/JavaVirtualMachines</code>, Homebrew, <code dir="auto">Program Files</code>).</p>
 <p>The one that is used, first match wins:</p>

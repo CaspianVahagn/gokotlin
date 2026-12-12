@@ -205,7 +205,8 @@ private class FunctionLowering(private val fn: IrFunction, private val ctx: Gokt
         val body = fn.body as IrBlockBody
         lowerNested(body)
         inlineCopies(body)
-        if (!hasWork(body)) return
+        // P-256 (Q605): a statement after one that cannot complete (`return null` after a `select` whose every case returns) is dropped below, even when nothing else is to do
+        if (!hasWork(body) && (selectBlock || body.statements.dropLast(1).none(::terminates))) return
         val out = ArrayList<IrStatement>()
         topLevel = body.statements.toList()
         if (selectBlock) selectCases(body.statements, out)

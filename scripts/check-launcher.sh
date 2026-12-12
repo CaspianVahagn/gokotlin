@@ -15,6 +15,8 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 jvm=$repo/cli/build/install/gokt
+# P-250: no start-up cache (and no training build in the background) for the comparisons of steps 3 and 4, which use the real ~/.gokt; step 5 (its own GOKT_HOME) checks the cache
+export GOKT_AOT=off
 # the manifest of the version that launcher/ is generated for (a dry run leaves manifests of other versions in the build directory)
 mfver=$(sed -n 's/^const val GOKT_VERSION = "\(.*\)"$/\1/p' "$repo/launcher/src/main/kotlin/Build.kt")
 manifest=$repo/cli/build/generated/classpath/cli-$mfver-classpath.jar
@@ -257,7 +259,7 @@ for sig in $sigs; do
   wait "$pid" || true
   [ "$(cat "$work/sig.rc")" = 42 ] && grep -q '^got-signal$' "$work/sig.out" || die "SIG$sig did not reach the JVM (exit $(cat "$work/sig.rc"))"
 done
-grep -qx "java -cp $work/jvmhome/lib/a.jar:$work/jvmhome/lib/b.jar gokotlin.cli.MainKt debug --listen 127.0.0.1:0 --break Main.kt:1 -- x y" "$work/sig.out" || { cat "$work/sig.out" >&2; die "the JVM was started with other arguments"; }
+grep -qx "java -XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m -cp $work/jvmhome/lib/a.jar:$work/jvmhome/lib/b.jar gokotlin.cli.MainKt debug --listen 127.0.0.1:0 --break Main.kt:1 -- x y" "$work/sig.out" || { cat "$work/sig.out" >&2; die "the JVM was started with other arguments"; }
 grep -qx "JAVA_HOME=$fake GOKT_BIND=/x/bind" "$work/sig.out" || die "JAVA_HOME or GOKT_BIND did not reach the JVM"
 echo "   SIGINT and SIGTERM are forwarded; classpath, arguments and environment as expected"
 
@@ -300,15 +302,19 @@ if [ -x "$gobin/java" ]; then echo "   (java is next to go in $gobin: the no-JDK
   [ -f "$work/q/gen/cmd/q/Main.go" ] || [ -n "$(find "$work/q/gen" -name '*.go' | head -1)" ] || die "the build produced no gen/"
   [ -f "$work/ghome/jdk/temurin-25/.gokt-complete" ] && [ -f "$work/ghome/jars/$mfver/.gokt-complete" ] || die "the toolchain cache is incomplete"
   first=$(wc -l < "$work/requests.log"); [ "$first" -gt 5 ] || die "expected downloads, the mirror saw $first requests"
-  # a second run downloads nothing
-  nojdk "$gokt" build --no-cache >"$work/dl2.out" 2>"$work/dl2.err" || { cat "$work/dl2.err" >&2; die "the second build failed"; }
+  # P-250: the first build created the start-up cache of this JDK and toolchain in the background (GOKT_AOT is unset in this environment)
+  for _ in $(seq 600); do [ -n "$(ls "$work/ghome/aot/"gokt-*.aot 2>/dev/null)" ] && break; sleep 0.5; done
+  [ -n "$(ls "$work/ghome/aot/"gokt-*.aot 2>/dev/null)" ] || die "no start-up cache after the first build: $(cat "$work/ghome/aot/"*.log 2>/dev/null)"
+  # a second run downloads nothing, and starts from the cache
+  nojdk env GOKT_VERBOSE=1 "$gokt" build --no-cache >"$work/dl2.out" 2>"$work/dl2.err" || { cat "$work/dl2.err" >&2; die "the second build failed"; }
   [ "$(wc -l < "$work/requests.log")" = "$first" ] || die "the second run downloaded again: $(tail -3 "$work/requests.log")"
   ! grep -q 'downloading' "$work/dl2.err" || die "the second run says it downloads"
+  grep -q "^gokt: start-up cache used: $work/ghome/aot/gokt-" "$work/dl2.err" || die "the second run did not start from the cache: $(cat "$work/dl2.err")"
   # P-251: with the downloaded jars too, the launcher decides a build with nothing to do itself: the JDK's java would fail (REAL_JAVA_HOME points nowhere)
   nojdk env REAL_JAVA_HOME=/nonexistent "$gokt" build >"$work/dl3.out" 2>"$work/dl3.err" \
     && [ "$(cat "$work/dl3.err")" = "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)" ] || die "a build with nothing to do started the JVM of the downloaded jars: $(cat "$work/dl3.err")"
   nojdk "$gokt" doctor >"$work/doctor2.out" 2>&1 || true
   grep -q "gokotlin $mfver is cached" "$work/doctor2.out" && grep -q 'downloaded to' "$work/doctor2.out" || { cat "$work/doctor2.out" >&2; die "doctor does not see the cached toolchain"; }
-  echo "   downloaded $first files from the mirror once; the second run: 0 downloads"
+  echo "   downloaded $first files from the mirror once; the second run: 0 downloads, started from the start-up cache"
 fi
 echo "check-launcher: OK"

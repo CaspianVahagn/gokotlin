@@ -29,6 +29,7 @@ object WorkerEntry {
         thread.start()
         thread.join()
         failure?.let { throw it }
+        AotCache.afterCommand(args, env) // P-250: once per process, after its first compiling request
         code
     }
 

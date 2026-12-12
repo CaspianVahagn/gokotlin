@@ -615,6 +615,8 @@ class IrToGo(
             // P-61: `fun main(args: Array<String>)` is `func main()` whose first statement is `args := os.Args[1:]`
             if (body !is IrBlockBody) { unsupported(f, "function ${f.name} without a block body"); return null }
             val sig = if (name != null && isProgramEntry(f, name)) Signature() else bodySignature(f, signature(f))
+            // P-256 (Q609): `fun main() = runBlocking { ... }` whose block ends in a value that is not `Unit` (a `Job`, `Any`): Kotlin infers that type for `main`, Go's `main` has no result
+            if (name != null && isProgramEntry(f, name) && !TypeMapper.isNoResult(f.returnType)) droppedResults += f
             reads = readsOf(body)
             localNames = localNamesOf(f, body)
             sharedLocalNames = sharedNamesOf(f, body)
@@ -729,13 +731,9 @@ class IrToGo(
                 statement(s, stmts)
             }
             tail?.let { tailTry(f, it, stmts) }
-            if (!TypeMapper.isNoResult(f.returnType)) {
-                // the body ends in a call of a function that returns `Nothing`: Go does not know that it never comes back
-                val endsInNothingCall = (body.statements.lastOrNull() as? IrCall)?.type?.let { TypeMapper.isNothing(it) } == true && stmts.lastOrNull() is ExprStmt
-                if (endsInNothingCall) {
-                    val at = (stmts.last() as ExprStmt).pos
-                    stmts += ExprStmt(Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at), at)
-                }
+            if (!hasNoResult(f)) {
+                // the body ends in a call of a function that returns `Nothing`, also in the last branch of a `switch` / `if` / `select` (P-256, Q613): Go does not know that it never comes back
+                endNothingCalls(stmts)
                 terminate(stmts)
                 // the body of the tail `try` cannot complete (Kotlin checked that), but Go has to see it as well
                 if (tail != null && !TryShapes.terminating(stmts.lastOrNull())) stmts += unreachable(pos(tail.t))
@@ -743,13 +741,52 @@ class IrToGo(
             Block(stmts, pos(f))
         }
 
+        /**
+         * P-256 (Q613): the Go statements of the calls of functions that return `Nothing` (`fail(..)`, a helper that throws): Go sees an expression statement,
+         * which is no terminating statement. A lookup by identity only ([endNothingCalls]), never iterated.
+         */
+        private val nothingCalls: MutableSet<GoStmt> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /**
+         * P-256 (Q613): makes the end of a function with a result a terminating statement for Go where Kotlin knows that it cannot complete because a path ends in a call
+         * of a `Nothing` function: `panic(rt.Unreachable())` follows that call when it is the last statement of [stmts] or ends the last statement list of an `if` / `else`,
+         * a `switch` or type switch with `default`, a `select` or a block that is the last statement (`fun kind(x: Int): String = when (x) { 1 -> "one"; else -> fail("bad") }`).
+         * A statement that Go already sees as terminating is left as it is.
+         */
+        private fun endNothingCalls(stmts: MutableList<GoStmt>) {
+            val last = stmts.lastOrNull() ?: return
+            if (TryShapes.terminating(last)) return
+            if (last is ExprStmt && last in nothingCalls) { stmts += unreachable(last.pos); return }
+            endedByNothingCalls(last)?.let { stmts[stmts.lastIndex] = it }
+        }
+
+        /** [s] with [endNothingCalls] applied to each of its statement lists that end it; null when [s] has none (a `for`, an `if` without `else`, a `switch` without `default`). */
+        private fun endedByNothingCalls(s: GoStmt): GoStmt? = when (s) {
+            is Block -> s.copy(stmts = endedList(s.stmts))
+            is If -> s.els?.let { e -> s.copy(then = s.then.copy(stmts = endedList(s.then.stmts)), els = endedByNothingCalls(e) ?: e) }
+            is Switch -> if (s.cases.none { it.exprs == null }) null else s.copy(cases = s.cases.map { it.copy(body = endedList(it.body)) })
+            // a type switch without `default` gets one from [terminate]
+            is TypeSwitch -> s.copy(cases = s.cases.map { it.copy(body = endedList(it.body)) })
+            is Select -> s.copy(cases = s.cases.map { it.copy(body = endedList(it.body)) })
+            is Labeled -> endedByNothingCalls(s.stmt)?.let { s.copy(stmt = it) }
+            else -> null
+        }
+
+        private fun endedList(stmts: List<GoStmt>): List<GoStmt> = ArrayList(stmts).also(::endNothingCalls)
+
+        /** P-256 (Q609): the program's `main` with a result type that Kotlin inferred from its expression body; its value is evaluated and dropped. A lookup by identity only. */
+        private val droppedResults: MutableSet<IrFunction> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+        /** True when the Go function of [f] has no result: [f] returns `Unit` or `Nothing`, or it is a `main` whose value is dropped ([droppedResults]). */
+        private fun hasNoResult(f: IrFunction): Boolean = TypeMapper.isNoResult(f.returnType) || f in droppedResults
+
         /** `panic(rt.Unreachable())`: the end of code that Kotlin knows cannot complete and Go does not. */
         private fun unreachable(at: SourcePos?): GoStmt =
             ExprStmt(Call(Ident("panic"), listOf(Call(Selector(Ident(imports.use(Templates.RT)), "Unreachable"), emptyList(), pos = at)), pos = at), at)
 
         /** P-246: the tail `try` of [f] ([TryShapes.tail]), asked once per function. */
         private fun tailOf(f: IrFunction, body: IrBlockBody): TryShapes.Tail? =
-            tails.getOrPut(f) { java.util.Optional.ofNullable(shapes.tail(f, body)) }.orElse(null)
+            tails.getOrPut(f) { java.util.Optional.ofNullable(shapes.tail(f, body, hasResult = !hasNoResult(f))) }.orElse(null)
 
         /**
          * P-246: the signature of the Go function of [f]'s body: the result is named when the tail `try` of the body has a catch handler that sets it
@@ -1292,7 +1329,7 @@ class IrToGo(
                     if (goCalls.handles(e.symbol.owner) && e.type.isMarkedNullable() && e.type.classFqName?.asString() == "kotlin.GoError") {
                         warn(e, "result of `${e.symbol.owner.name.asString()}()` is discarded: it returns the Go error as a value (P-131), it no longer throws; check it (`${e.symbol.owner.name.asString()}()?.let { throw it }`)")
                     }
-                    callStatement(e)?.let { out += it }
+                    callStatement(e)?.let { out += it; if (it is ExprStmt && TypeMapper.isNothing(e.type)) nothingCalls += it }
                 }
                 // `Broken()` as a statement (P-130, Q217): the constructor may run code, `_ = NewBroken()` (the Go call, kept for its effect)
                 is IrConstructorCall -> expr(e)?.let { v -> discarded(v, pos(e))?.let { out += it } }
@@ -1596,10 +1633,10 @@ class IrToGo(
         /** The `return` of [v] from [target] (the function being generated) at the place of [at]. */
         private fun returnOf(target: IrFunction, v: IrExpression, at: IrElement, out: MutableList<GoStmt>) {
             // `return f()` of a function that returns Unit: the call still runs (as a statement), then a bare `return`
-            if (TypeMapper.isNoResult(target.returnType) && !v.isUnitValue()) statement(v, out)
+            if (hasNoResult(target) && !v.isUnitValue()) statement(v, out)
             // `fun fail(): Nothing = throw ...`: the statement ends the function, a `return` after it would be dead code
             if (TypeMapper.isNothing(target.returnType) && cannotComplete(v)) return
-            val value = if (TypeMapper.isNoResult(target.returnType) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
+            val value = if (hasNoResult(target) || v.isUnitValue()) null else exprAs(v, target.returnType) ?: return
             returnValue(at, value, out)
         }
 
@@ -2681,7 +2718,7 @@ class IrToGo(
                 flag = freshTemp()
                 out += VarStmt(flag, GoType.Named(null, if (keys.size == 1) "bool" else "int"), null, p)
             }
-            if (EscapeKey.RETURN in keys && fn != null && fn !is IrConstructor && !TypeMapper.isNoResult(fn.returnType)) {
+            if (EscapeKey.RETURN in keys && fn != null && fn !is IrConstructor && !hasNoResult(fn)) {
                 result = freshTemp()
                 out += VarStmt(result, goType(fn, fn.returnType) ?: return, null, p)
             }
@@ -3285,8 +3322,8 @@ class IrToGo(
             if (c.superQualifierSymbol != null) { unsupported(c, "super call `super.${callee.name}()` of a member outside of the user's code (toString / equals / hashCode are S3-12)"); return null }
             if (StdlibMembers.isAnyMember(callee)) return anyCall(c, callee, p)
             // `xs.toString()`, `xs.hashCode()`, `xs.equals(ys)` of a collection: a fake override of the member of `Any`, structural at run time (P-10, Q169);
-            // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195)
-            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" } == true &&
+            // `p.hashCode()` / `p.equals(q)` of a Pair / Triple too: the methods of rt's tuples, by components (P-195); `Color.entries.toString()` is a list's (P-256, Q608)
+            if (callee.isFakeOverride && (callee.parent as? IrClass)?.kotlinFqName?.asString()?.let { it.startsWith("kotlin.collections.") || it == "kotlin.Pair" || it == "kotlin.Triple" || it == "kotlin.enums.EnumEntries" } == true &&
                 StdlibMembers.overridesAny(callee)) return anyCall(c, callee, p)
             // `it.hasNext()` on a receiver of the library type Iterator / Iterable (S3-19): the Go method of the rt interface
             StdlibMembers.libraryIteratorName(callee)?.let { name ->

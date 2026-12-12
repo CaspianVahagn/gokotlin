@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Stage / WP | compiler runtime and memory (owner 2026-12-12) |
-| Depends on | P-249, P-250, P-252 |
+| Depends on | P-249, P-250, P-252a, P-252c |
 | Route | major |
 | Spec | docs/research/2026-12-compiler-cost-and-bootstrap.md plan step 3; ADR-0032 ("Follow-up for P-51": `gokt serve`), P-188 (machine-wide budget); ADR-0033 |
 

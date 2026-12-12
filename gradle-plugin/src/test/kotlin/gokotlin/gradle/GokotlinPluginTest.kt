@@ -495,6 +495,31 @@ class GokotlinPluginTest {
     }
 
     @Test
+    fun `the first build creates the start-up cache in the background, and a later JVM starts from it (P-250)`(@TempDir dir: Path) {
+        toolchainPresent()
+        val project = sample(dir)
+        val home = dir.resolve("gokt-home").toFile()
+        val slots = dir.resolve("slots").toFile()
+        val env = mapOf("GOKT_AOT" to "on", "GOKT_HOME" to home.path, "GOKT_VERBOSE" to "1")
+        val first = runner(project, "goktBuild", "--info", env = env, slots = slots).build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(first), first.output)
+        assertTrue(first.output.contains("gokt: start-up cache missing: ${home.resolve("aot").path}/gokt-") && first.output.contains("(creating it in the background)"), first.output)
+        // the warm process runs with the worker's options and names the cache of its toolchain
+        val worker = liveWorkers(slots).single().info().commandLine().orElse("")
+        assertTrue(worker.contains("-XX:MaxMetaspaceSize=512m") && worker.contains("-Dgokt.aot.cache=${home.resolve("aot").path}/gokt-"), worker)
+        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(5)
+        fun cache() = home.resolve("aot").listFiles { f -> f.name.endsWith(".aot") }?.singleOrNull()
+        while (cache() == null && System.nanoTime() < deadline) Thread.sleep(500)
+        assertTrue(cache() != null, "no cache after 5 minutes: ${home.resolve("aot").listFiles()?.map { it.name }} ${home.resolve("aot").listFiles { f -> f.name.endsWith(".log") }?.joinToString { it.readText() }}")
+
+        // a JVM of its own (javaexec) for the same toolchain and Java starts from it
+        edit(project.resolve("src/main/kotlin/Main.kt")) { it + "\n// edited\n" }
+        val second = runner(project, "goktBuild", "-Pgokotlin.worker=false", env = env, slots = slots).build()
+        assertEquals(TaskOutcome.SUCCESS, outcome(second), second.output)
+        assertTrue(second.output.contains("gokt: start-up cache used: ${cache()!!.path}"), second.output)
+    }
+
+    @Test
     fun `two projects with different settings in one build get their own output from one warm process, and the environment of each build reaches it (P-49, Q27)`(@TempDir dir: Path) {
         toolchainPresent()
         val root = sample(dir)

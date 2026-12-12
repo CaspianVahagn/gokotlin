@@ -97,3 +97,102 @@ The cost is one more publication artifact (classifier `classpath`, type `txt`) i
 - The JVM still writes the record after every successful build; the toolchain part is computed from the jars the launcher would start the JVM with (`GOKT_JVM_HOME/lib`, else `~/.gokt/jars/<version>/classpath.txt`) and the gokt and Kotlin versions of this launcher, so jars of another version never match.
 - Any doubt hands the build to the JVM as before: `--no-cache`, `--debug` (it compiles a debug binary after the build), an option or value the launcher does not know, no record, a record of another format, an unreadable file, a `module:` dependency (its version is resolved with `go mod download`), compiler jars that are not downloaded yet, `go env GOVERSION` failing, a file name the two sides might order or spell differently (not UTF-8, code points from U+E000), Windows. A false "up to date" is the outcome that must never happen; a needless JVM start only costs time.
 - `gokt run` and `gokt test` keep starting the JVM: after a skipped compile they run `go build` / `go test` with the program target and the test arguments of the JVM CLI, which P-252 moves into the launcher together with the rest of the project resolution. Until then the digest exists twice, held together by `cli/.../NativeDigestTest.kt` (the parts on both sides for the e2e apps, a workspace with a `path:` dependency and a library at the root of a workspace; every input that changes the JVM digest starts the JVM; a no-op build with a failing fake `java` on `PATH`, `JAVA_HOME` and `GOKT_JAVA_HOME`) and by `launcherCheck` (a record the real JVM wrote, from the checkout's jars and from downloaded ones, is decided without a JVM).
+## Amendment (P-250, 2026-12-12): JVM options and the start-up cache of the delegated compiler
+
+- **Options.** A delegated command starts `java <options> -cp <jars> gokotlin.cli.MainKt <argv>`. The options are the ones of a one-shot compiler JVM (`ONE_SHOT_OPTIONS` in `launcher/src/main/kotlin/Aot.kt`, the same list as `CompilerJvm.ONE_SHOT` of the JVM side; `docs/dialect.md` "JVM settings and the start-up cache" has the table of every starter), then the start-up cache, then `GOKT_JVM_OPTS` of the user (split at white space; a `-Xmx` there wins). Before P-250 the JVM got its defaults: a heap limit of a quarter of the RAM and G1.
+- **Start-up cache.** A JDK 25 AOT cache (JEP 483/514/515) per JDK and toolchain: `$GOKT_HOME/aot/gokt-<key>.aot`, the key the first 16 hex digits of the SHA-256 of `<java path>\n<class path>` (the Gradle plugin computes the same key for its toolchain, the `gokt-jvm` script a `cksum` of the same text). The launcher passes `-Dgokt.aot.cache=<file>` always and, when the file exists, `-XX:AOTCache=<file> -Xlog:aot*=off,cds*=off -Dgokt.aot.used=true`. The launcher does not judge the file: the JVM does (it checks the JDK build and the size and time of every jar, and runs without a cache it refuses; it never fails on one, checked on JDK 25.0.5 for a missing, truncated, foreign-JDK and changed-jar cache), and the compiler JVM (`gokotlin.cli.AotCache`) creates a missing or refused cache in the background after a compiling command. `GOKT_AOT=off`, or `-Xshare`, `SharedArchiveFile`, `SharedClassListFile`, `DumpLoadedClassList` or an `AOT…` option in `GOKT_JVM_OPTS`, `JAVA_TOOL_OPTIONS` or `JDK_JAVA_OPTIONS` (with which the JVM would not start, or the user chose a cache) turns the cache off.
+- **`gokt setup`** creates the cache in the foreground after the JDK, the jars and `gokt-bind` (`gokotlin.cli.AotTrainer`: a training build of a project bundled in the cli jar, no network, about 15 s and 100 MB; its output goes to `<file>.log`), so the first build starts from it. A toolchain from before P-250 has no trainer: setup says that no cache was created and still succeeds. The toolchain download of a first build does not train in the foreground: that build runs without the cache and leaves the training to the background (the second build has it).
+- The gate: `launcher/src/test/kotlin/AotTest.kt` (key, options, the switches), `scripts/check-launcher.sh` step 5 (the first build of a fresh `GOKT_HOME` creates the cache, the second starts from it, `gokt: start-up cache used` with `GOKT_VERBOSE=1`; steps 3 and 4 run with `GOKT_AOT=off` so that they create nothing in the real `~/.gokt`), and the release dry run (`gokt setup` creates the cache of the released toolchain, `gokt run` starts from it).
+
+
+## Amendment (P-252, 2026-12-12): project resolution in the launcher. Status: **accepted (owner 2026-12-12)**
+
+Goal of P-252: everything a build decides before it compiles (layout, `gokt.yaml`, dependencies, `go.mod` sync, Go package targets, test arguments, export packaging) is done once, in the native `gokt`, and the JVM gets a resolved compile request. This is the design that was written before any code. The owner decisions are recorded under "Decided"; the work is split into P-252a..d.
+
+### What the code says today
+
+| Caller of the JVM resolution | How | What it would need after P-252 |
+|---|---|---|
+| native `gokt build/run/test/debug/export/api-*` | `delegate`: `java -cp … gokotlin.cli.MainKt <argv>` | resolves itself and sends a request |
+| Gradle plugin | warm worker (`WorkerProtocol`, argv `build`, `stubs`, `api-dump`, `api-check`, `export`) or `javaexec MainKt` (`run`, `debug`) | a request, and the ticket keeps the plugin on the JVM until P-254 |
+| e2e runner | in process: `Gokt.build`, `Gokt.run`, `gokt export` / `api-check` through `Cli.execute` | a request |
+| `gokt-jvm` script | docs, the release zip, the IntelliJ plugin's detection of a checkout's `cli/build/install/gokt/bin/gokt-jvm` | a request, or it stops being a user command |
+| `cli` tests | about 90 in-process builds (`CliTest`, `DependenciesTest`, `ProgramNameTest`, `DebugTest`, `ExportTest`, ...) | a request |
+| `goldenTest` | `bind --sources` (loose sources, no project) and the driver | not affected |
+
+Three findings shape the design:
+
+1. **Go package targets need the parse.** The target of a file (`gen/a/b` or `gen/cmd/<program>`), the Go package name of a library, and the layout checks (several `fun main`, a library with `fun main`, a Kotlin package in two of the project and its libraries, `import go.<library module>`, a file in the default package, two packages in one directory) all depend on each file's package, its `fun main`, and its `go.*` names. Since P-205 these come from the Kotlin parse (`SourceFacts`, cached by content in `SourceFactsCache`), not from the text. The launcher has no Kotlin parser, and the rule "tree, not text" excludes a scanner (`MainDeclaration.kt` is a token scanner the owner accepted for `gokt add` and the Gradle plugin only). So the **target rule and these checks stay in the JVM**. The request carries the rule's inputs (module path, `program:` of `gokt.yaml`, the `gen/` root or the export staging directory). The JVM's response carries the result back: the program target, the Go package name, and the package directories. The launcher keeps them in `build/gokt` next to `last-build`, so that `gokt run` after a skipped compile knows the program target without a JVM.
+2. **The Gradle plugin reads `gokt.yaml` at configuration time** (`ProjectConfig`: `source`, the `path:` libraries as IDE source roots, P-189). That is the IDE model and cannot call a binary during configuration without `providers.exec`. It stays a second reader of the file, outside this ticket, as it was before P-251.
+3. **Older toolchains have no request entry point.** The launcher uses the toolchain version that the project pins (decision 2 of this ADR). A launcher that only sends requests would make every project pinned to 0.6.x or older fail.
+
+### Options: who resolves for the callers that start on the JVM
+
+```mermaid
+flowchart LR
+  subgraph A["A (recommended): the native gokt is the only resolver"]
+    n1["gokt build"] -->|"resolve, go.mod, request"| j1["JVM: CompileMain(request)"]
+    j1 -->|response| n2["gokt: go.mod completion, digest, run / test / export tail"]
+    p["plugin, gokt-jvm, e2e runner, cli tests"] -->|"gokt resolve (subprocess, ms)"| r["request file"]
+    r --> j2["compile in process / warm worker"] -->|"gokt complete (subprocess)"| t["tail"]
+  end
+```
+
+| Option | What | For | Against |
+|---|---|---|---|
+| **A** | Native `gokt` is the only resolver. Hidden commands `gokt resolve <command> [flags]`, which prints the request path or "up to date", and `gokt complete <request>`, which handles the `go.mod` completion, the digest record and the tail of `run` / `test` / `export` / `api-*` / `debug`. The JVM-side front ends (plugin worker and `javaexec`, `gokt-jvm`, e2e runner, cli tests) call them as subprocesses around an in-process compile of the request. Native `gokt build` does the three steps in one process with one JVM start | one implementation of every rule; the plugin's warm worker stays until P-254; `gokt-jvm` keeps working; e2e and cli tests keep compiling in process | **the JVM side needs the native binary.** Plugin: a task `goktNative` like `goktBind` (`go build` from the checkout's `gokt/`, else `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`, available since tag `gokt/vX.Y.Z` is pushed before `vX.Y.Z`). `gokt-jvm`: the `BindSetup` route (checkout: `go build ./gokt`; else `go install` into `~/.gokt/bind/<version>/bin`). Repo tests: one Gradle task builds `build/gokt-native`. The `gokt` module pulls about 20 Go modules (charm), a slower first install than `gokt-bind` |
+| B | The JVM keeps a minimal resolver for its standalone callers | no provisioning | two implementations of every rule again; fails "the JVM no longer reads `gokt.yaml` or walks the tree" |
+| C | Pull P-254's plugin change forward: Gradle tasks call `gokt build`, which starts a one-shot JVM | one resolver, one call | the same provisioning, and Gradle builds lose the warm worker until `gokt serve` (hello 0.9 s → 3.5 to 6 s, genki 8 s → 13 to 19 s) |
+| D | The resolution core as plain Kotlin on a file and process interface, compiled to Go for the launcher and to JVM bytecode for the plugin and CLI | one source | the JVM still walks the tree; the dialect and the JVM stdlib differ; a build setup of its own |
+
+Recommendation: **A.** It is the brief's option (a). With P-254 the plugin's three calls become one `gokt build`.
+
+### Request format (for A; the same for C)
+
+`build/gokt/request.json`, written by the launcher, UTF-8 JSON, every path absolute and every list sorted, so that the same project gives the same bytes:
+
+```json
+{ "format": 1, "gokt": "0.7.0",
+  "command": "compile",                      // "stubs" until P-253 moves binding
+  "root": "...", "module": "example.com/app", "work": ".../build/gokt", "gen": ".../gen",
+  "program": null,                           // `program:` of gokt.yaml
+  "targets": "gen",                          // or {"export": ".../build/gokt/export"} (gokt export, P-44)
+  "sources": [...], "tests": [...], "uncompiledTests": [...],
+  "resources": ".../src/main/resources",
+  "libraries": [{"name": "path: ../lib", "module": "...", "version": null, "dir": "...", "sourceDir": "...", "sources": [...], "resources": "..."}],
+  "bind": {"transitive": true, "extra": [...], "nonNull": [...], "tags": [...], "cache": "...", "dir": "...gokt-bind or bind/ sources"},
+  "linePaths": "relative", "exportCheck": false,
+  "response": ".../build/gokt/response.json" }
+```
+
+The environment travels as it does today: the process environment for a one-shot JVM, the request environment of `WorkerProtocol` for the warm worker. The response is `{"format":1,"exit":0,"program":"gen/cmd/app"|null,"goPackage":"main","packages":[{"kotlin":"a.b","importPath":"…","dir":"…"}]}`, and the diagnostics go to stderr as they do today. The JVM entry point is `gokotlin.cli.CompileMain <request.json>`, plus a `WorkerProtocol` request with args `["compile-request", "<path>"]`, which needs no new framing and no new `VERSION`. It reads nothing but the request and the files the request lists.
+
+Version skew, each case one line on stderr and exit 2:
+- request `format` unknown to the JVM: `gokt: this toolchain (gokotlin X) reads compile requests of format N; the request is format M, written by gokt Y: use gokt X`;
+- old launcher, new toolchain (argv `build` reaches `MainKt` without a resolver): `gokt: gokotlin X compiles requests of the native gokt; run gokt X (go install github.com/CaspianVahagn/gokotlin/gokt@X)`. Under A, `gokt-jvm` resolves through its own native binary instead;
+- new launcher, old toolchain (no `CompileMain` in the jars). See decision 3.
+
+### What moves and what stays (for A)
+
+| Moves to `launcher/` (one implementation) | Stays in the JVM |
+|---|---|
+| `findRoot`, module line, source and test lists, `uncompiledTestFiles`; `Dependencies.resolve` (path and `module:`, MVS, `go mod download -json`), `loadPath` / `loadModule` checks; `syncGoMod`, `completeSums`, `completeGoMod`, `writeSourceRoots`; `resolveTags` / `resolveBindTransitive`, `bindCacheDir`, `goWorkHint`, `GoVersionCheck`; `BuildDigest` compute / store / forget (the launcher's `NoopBuild.kt` becomes the only digest, and `NativeDigestTest` is replaced by launcher tests); `fetchModules`, `run`, `test` with `GoTestArgs`; `Export` packaging (staging, `go.mod`, `api.txt` through `gokt-api`, `--check`); `ApiDump` orchestration; `Debugger` (`go build -N -l`, headless Delve) | `CompileMain`: source facts (parse), the target rule and the layout checks of finding 1, `blankImportProblems` and binding (`GoBindings`, stubs) until P-253, `Driver.compile`, pruning of `gen/`; `WorkerMain`; `gokt bind --sources` for the goldens |
+
+### Decided (owner 2026-12-12)
+
+1. **Option A.** The native `gokt` is the only resolver. The Gradle plugin provisions the native binary (a `goktNative` task: `go build` from a checkout's `gokt/`, else `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`), `gokt-jvm` gets it by the `BindSetup` route, the repo tests build it once. The plugin keeps its warm worker until P-254.
+2. **`gokt-jvm` stays a user command**; it resolves through its native `gokt`.
+3. **Old toolchains get argv as today**: a toolchain older than request format 1 receives the old argv and resolves with its own released code; only a request-format mismatch fails, with one line naming both versions.
+4. **Split into four tickets**: P-252a (request format, `CompileMain`, native build/run/test with the response and the digest), P-252b (export, api-*, debug in the launcher), P-252c (Gradle plugin, `gokt-jvm`, e2e runner and cli tests on requests), P-252d (the JVM's `init` / `add` / `move-root` / `clean` forward to the native `gokt` or are removed).
+5. **Go package targets stay in the JVM** (finding of the design): the target of each file, the Go package name and the layout checks need the Kotlin parse (`SourceFacts`, P-205); the JVM returns them in the response and the launcher stores them.
+
+<details><summary>The questions as asked</summary>
+
+### To decide (owner)
+
+1. **Do the Gradle plugin and `gokt-jvm` provision the native `gokt` binary now?** This is option A (`go install …/gokt@<version>`, or `go build` from a checkout, the way `gokt-bind` and `gokt-api` are provisioned today). The alternatives are C (the plugin calls `gokt` now and loses the warm worker until P-254) or B (rejected by the acceptance criteria).
+2. **Does `gokt-jvm` stay a user command** (it resolves through its native binary), **or does it become internal** (requests only, with docs and the IntelliJ detection pointing at the native `gokt`)? Recommendation: it stays, so that the release zip, the IDE settings and the docs keep working.
+3. **Old toolchain, new launcher.** The acceptance criterion asks for one clear failing line. Read literally, that breaks every project pinned to 0.6.x or older as soon as the user updates `gokt`. Recommendation: send argv as today to toolchains that predate request format 1; those jars resolve with their own released code, not a second copy of ours. Fail with one line only on a format mismatch.
+4. **Scope.** `debug`, `api-dump` and `api-check` orchestrate too: they call `Gokt.build`. `gokt-jvm init/add/move-root/clean` read or write `gokt.yaml` and walk the tree, as copies of the launcher's commands, and `launcherCheck` compares the launcher's `init` with the JVM's. Read literally, "the JVM no longer reads `gokt.yaml`" covers all of them. Recommendation: split P-252 into (a) request format, `CompileMain` and the native `build` / `run` / `test` with the response and digest; (b) `export`, `api-*` and `debug` in the launcher; (c) the plugin, `gokt-jvm`, the e2e runner and the migration of the cli tests to requests; (d) the JVM's `init` / `add` / `move-root` / `clean` forward to the native `gokt`, or are removed. The research note puts the whole of step 2 at 2 to 4 weeks.
+
+</details>

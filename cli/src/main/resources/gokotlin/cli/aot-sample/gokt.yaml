@@ -1,0 +1,2 @@
+# The training project of the start-up cache (P-250): gokt-jvm compiles it once per toolchain with -XX:AOTCacheOutput.
+source: src/main/kotlin

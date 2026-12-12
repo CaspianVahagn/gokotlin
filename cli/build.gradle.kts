@@ -9,6 +9,20 @@ application {
     applicationName = "gokt-jvm"
     // no -Dgokt.bindDir: an absolute path of the build machine would end up in the release zip (P-85). BindSetup finds the checkout's bind/ from the
     // install directory, or installs gokt-bind with `go install`; GOKT_BIND / GOKT_BIND_DIR override
+    // P-250: the options of a compile in a JVM of its own, the same list as CompilerJvm.ONE_SHOT (compiler/driver/src/shared; StartScriptTest compares them)
+    applicationDefaultJvmArgs = listOf("-XX:+UseParallelGC", "-Xmx1536m", "-XX:MaxMetaspaceSize=512m")
+}
+
+// P-250: the Unix script also starts from the toolchain's AOT cache (src/startscript/aot.sh, after the line of the default options); the Windows script has the options only
+tasks.startScripts {
+    val aot = file("src/startscript/aot.sh")
+    inputs.file(aot)
+    doLast {
+        val script = (this as CreateStartScripts).unixScript
+        val text = script.readText()
+        val line = Regex("(?m)^DEFAULT_JVM_OPTS=.*$").find(text) ?: throw GradleException("the start script has no DEFAULT_JVM_OPTS line")
+        script.writeText(text.substring(0, line.range.last + 1) + "\n\n" + aot.readText().trimEnd() + text.substring(line.range.last + 1))
+    }
 }
 
 distributions {
@@ -23,4 +37,6 @@ tasks.withType<Test>().configureEach {
     workingDir = rootProject.projectDir
     // NativeDigestTest (P-251) builds the native gokt from gokt/ and compares its build digest with the JVM's
     inputs.dir(rootProject.file("gokt")).withPropertyName("nativeLauncher")
+    // P-250: the builds of the tests (the InitTest scaffold, gokt-jvm) create no start-up cache in ~/.gokt/aot; AotCacheTest and StartScriptTest use their own directories
+    environment("GOKT_AOT", "off")
 }

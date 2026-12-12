@@ -1,0 +1,25 @@
+true
+not a boolean: yes
+two
+bad code 3
+positive
+An operation is not implemented: negative -1
+1
+fatal is not a level
+80
+8080
+bad port x
+443
+negative port -1
+no scheme
+unknown scheme ftp
+1
+negative
+12
+not a number: z
+localhost
+missing user
+even
+odd 3
+6
+unknown setting color
