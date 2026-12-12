@@ -392,6 +392,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-253 | Binding and stub generation in the native `gokt`; stubs written once per cache key | P-252 | major |
 | [ ] | P-254 | `gokt serve`: one warm compiler per user and toolchain, shared by CLI, Gradle and IDE; per-daemon workers removed | P-249, P-250, P-252 | major |
 | [ ] | P-255 | **On hold (owner discussion: IDE completion must keep every Go declaration).** Less frontend input: stubs pruned to what the sources reach; spike: no FIR checkers on stubs and stdlib | P-253 | research, then major |
+| [ ] | P-256 | Generated Go that does not compile or fails `go vet`: `Nothing` call in a `when` expression body (Q613), `main = runBlocking { }` with a non-Unit value (Q609), code after an all-returning `select` (Q605) | — | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
