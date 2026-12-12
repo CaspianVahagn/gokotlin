@@ -17780,7 +17780,7 @@ Then `./gradlew :<name>:goktRun`, or `gokt run` in `<name>/`. A whole walk-throu
 [Section titled “gokt build”](#gokt-build)
 
 * Finds `go.mod` from the working directory upwards, binds the Go packages the sources import, generates stubs, compiles to `gen/`, prints diagnostics (`src/main/kotlin/Main.kt:2:16: error: ...`) and exits 1 without generating anything on an error.
-* When no input changed, it prints `gokt: gen/ is up to date` and does not run `go` at all. `--no-cache` builds anyway. What the layout reads from each source (its package, `fun main`, its `go.*` names) is kept by content in `build/gokt/source-facts`, so a build with nothing to do parses no file and an edit parses only the edited file; a missing or damaged file there means a parse, never another result.
+* When no input changed, it prints `gokt: gen/ is up to date` and does not run `go` at all. `--no-cache` builds anyway. What the layout reads from each source (its package, `fun main`, its `go.*` names) is kept by content in `build/gokt/source-facts`, so a build with nothing to do parses no file and an edit parses only the edited file; a missing or damaged file there means a parse, never another result. The native `gokt` makes this decision itself and starts no JVM (about 10 ms instead of 0.2 to 0.3 s); `--no-cache`, `--debug`, a `module:` dependency, compiler jars that are not downloaded yet, or anything it cannot judge go to the JVM as before, and `gokt run` / `gokt test` always do.
 * `--debug` writes absolute `//line` paths and a debug binary.
 * `--tests` compiles `src/test/kotlin` without running it.
 * `--export-check` builds as a library whose exported Go names are a promise ([Export to Go](/gokotlin/interop/export-to-go/)).
