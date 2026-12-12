@@ -36,6 +36,18 @@ In the repository settings on GitHub: Settings > Pages > Build and deployment > 
 
    The script refuses to run while `documentation-static/` has uncommitted or untracked changes. Running it again with unchanged docs pushes the same commit.
 
+## Code examples
+
+Kotlin examples on the guide and interop pages are compiled files, not hand-written blocks: `../gokotlinDocs/examples/<section>/<page>/<name>.kt` holds the source and `<name>.go` next to it the Go this compiler generates for it (`<name>.out` the program output, when there is one). A page shows them with `<Example src="<section>/<page>/<name>" />` as the tabs `gokotlin.kt | result.go`. The details are in `../gokotlinDocs/README.md`.
+
+```bash
+mise exec -- ./gradlew :cli:installDist          # in this repository: the CLI the examples are compiled with
+cd ../gokotlinDocs && pnpm run examples          # compile new or changed examples, write <name>.go / <name>.out
+cd ../gokotlinDocs && pnpm run examples:check    # compile all afresh, fail when a stored file differs
+```
+
+A compiler change that alters generated Go shows up as a failing `examples:check`. Run it before `pnpm run publish`, then `pnpm run examples` and review the diff of the `.go` files: it is the user-visible effect of the change.
+
 ## Build prerequisites
 
 The `@neo-grotesque` packages come from a private npm registry with a private certificate authority. `../gokotlinDocs/.npmrc` points the scope at that registry. Node does not read the system certificate store, so run installs and builds with `NODE_USE_SYSTEM_CA=1` (Node 24), or set `NODE_EXTRA_CA_CERTS` to the CA certificate file. A 401 or 404 from the registry means the access token is missing.
