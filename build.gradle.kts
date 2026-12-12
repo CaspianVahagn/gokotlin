@@ -5,7 +5,11 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     id("io.github.caspianvahagn.gokotlin") apply false // the IDE modules below (S8-06)
+    idea
 }
+
+// IntelliJ's Gradle import takes these as excluded folders: agent worktrees (full checkouts, gigabytes) and other generated trees are not indexed
+idea { module { excludeDirs.addAll(listOf(".claude", ".kotlin", "documentation-static", "build").map { file(it) }) } }
 
 // The release version of every artifact (lockstep, T24, docs/release.md): VERSION (JitPack sets it to the tag) > -Pgokt.version > gokt.version of gradle.properties; always `vX.Y.Z`
 // (the Maven version JitPack serves is the tag, and the Go tags are `rt/vX.Y.Z`). gradle-plugin/ computes the same.
@@ -413,6 +417,9 @@ configure((ideModules.map { ":$it" } + ":stdlib").map { project(it) }) {
     }
     // the plugin runs the installed gokt
     tasks.withType<gokotlin.gradle.GoktCommandTask>().configureEach { dependsOn(":cli:installDist") }
+    // IntelliJ's Gradle sync asks every project for this task (the Kotlin build-script model); these modules have no build script of their own, so without it
+    // every sync failed once per module ("Task 'prepareKotlinBuildScriptModel' not found in project ':ide-e2e-json'")
+    if (tasks.findByName("prepareKotlinBuildScriptModel") == null) tasks.register("prepareKotlinBuildScriptModel")
 }
 // the golden and debug cases share one stubs directory per kind (every case module reads it): one `gokt stubs --sources` run each
 listOf("golden", "debug").forEach { kind ->
@@ -429,7 +436,8 @@ listOf("golden", "debug").forEach { kind ->
 tasks.register("ideStubs") {
     group = "ide"
     description = "Writes the Go binding stubs of all IDE modules (docs/ide.md); sync Gradle afterwards"
-    dependsOn(ideModules.filter { n -> listOf("golden", "debug").none { n.startsWith("ide-$it-") } }.map { ":$it:goktStubs" } + listOf("ideStubsGolden", "ideStubsDebug"))
+    dependsOn(ideModules.filter { n -> listOf("golden", "debug").none { n.startsWith("ide-$it-") } }.map { ":$it:goktStubs" } +
+        listOf("golden", "debug").filter { k -> ideModules.any { it.startsWith("ide-$k-") } }.map { "ideStubs${it.replaceFirstChar { c -> c.uppercase() }}" })
 }
 
 tasks.register<Exec>("goktRun") {

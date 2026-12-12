@@ -18,6 +18,8 @@ How the IDE analyses `.kt` files that use the gokotlin stdlib (`package kotlin` 
 | `tests/e2e/<p>/src/main/kotlin`, `tests/cli/<p>/src/main/kotlin` | `:ide-e2e-<p>`, `:ide-cli-<p>` | `stdlib/src` + `<p>/build/gokt/bindings` (the `go.*` stubs) |
 | `tests/golden/<case>/`, `tests/debug/<case>/` | `:ide-golden-<case>`, `:ide-debug-<case>` (one module per case, S8-04) | `stdlib/src` + the stubs of all cases under `build/gokt/ide/ide-golden/bindings` (`ide-debug`) |
 
+**Which test directories are IDE modules** (Gradle property `gokotlin.ideModules`, set in `~/.gradle/gradle.properties` or with `-P`, then sync Gradle): by default only `apps`, the 27 projects of `tests/e2e` and `tests/cli`. The 488 golden and debug cases are one module each, and all of them together (about 515 modules) made a sync slow, memory-hungry, and failed once per module; add the ones you work on: `gokotlin.ideModules=apps,golden/try_*` (a glob over the case directory names), `apps,debug`, `all` or `none`. A case that is not a module is plain text in the IDE (no resolution); `goldenTest` does not depend on it.
+
 Not available without the gokotlin plugin (below): gutter run icons for `fun main`, breakpoints that stop the Go program. Not available at all: gokotlin-specific diagnostics (an unsupported construct is only reported by `gokt build`), automatic stub regeneration.
 
 Known limits:
