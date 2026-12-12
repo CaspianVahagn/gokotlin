@@ -16,7 +16,7 @@ import java.nio.file.Path
  *
  * The cases cover the backend's process-wide registries (`HoistedNames`, `FusedLocals`, `NestedClasses`): collection chains assigned to a `val` (P-138), fused chains (P-142),
  * nested classes, exceptions, lambdas and generics; and the two failures, a frontend error and gokotlin diagnostics after the lowerings, which end a compile half-way. About 40 s;
- * part of `:compiler:driver:test`.
+ * not part of `:compiler:driver:test`: run `./gradlew :compiler:driver:leakTest` (also run by `releaseDryRun`).
  */
 class WarmHeapTest {
     private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver

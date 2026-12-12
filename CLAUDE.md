@@ -56,6 +56,7 @@ documentation-static/     built docs site (generated from ../gokotlinDocs, commi
 ./gradlew releaseDryRun         # publish to mavenLocal + temp Go proxy + native gokt + scaffold from them (S8-10, P-51)
 ./gradlew launcherCheck         # gokt/ up to date, launcher tests, launcher = JVM CLI, downloads from a local mirror (part of check)
 ./gradlew check                 # build + goldenTest
+./gradlew :compiler:driver:leakTest   # warm-compiler heap leak check, ~40 s, not part of check (P-249); releaseDryRun runs it
 ./gradlew :compiler:driver:irDump -Pfiles=path/to/x.kt   # IR dump for debugging (S0-02)
 (cd rt && go vet ./... && go test ./...)
 (cd bind && go vet ./... && go test ./...)

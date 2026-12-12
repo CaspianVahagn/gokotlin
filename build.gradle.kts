@@ -131,8 +131,22 @@ project(":compiler:driver") {
         outputs.upToDateWhen { false } // the Go toolchain is an input
     }
 
+    // P-249: the warm-compiler leak check compiles golden cases 8 times in one JVM (~40 s), so it is not part of `test` / `check`.
+    // `./gradlew :compiler:driver:leakTest`; `releaseDryRun` runs it.
+    tasks.register<Test>("leakTest") {
+        group = "verification"
+        description = "Compiles golden cases repeatedly in one JVM and fails when the retained heap grows per round (warm compiler leak, P-249)"
+        val test = tasks.named<Test>("test").get()
+        testClassesDirs = test.testClassesDirs
+        classpath = test.classpath
+        useJUnitPlatform()
+        filter { includeTestsMatching("gokotlin.driver.WarmHeapTest") }
+        outputs.upToDateWhen { false }
+    }
+
     // The tests read the golden and debug case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
     tasks.named<Test>("test") {
+        filter { excludeTestsMatching("gokotlin.driver.WarmHeapTest") } // leakTest (P-249)
         inputs.files(rootProject.fileTree("tests/golden") { exclude("**/build/**") })
             .withPropertyName("goldenCases").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(rootProject.fileTree("tests/debug") { exclude("**/build/**") })
@@ -253,7 +267,7 @@ tasks.register("publishToMavenLocal") {
 tasks.register<Exec>("releaseDryRun") {
     group = "publishing"
     description = "Release dry run without credentials: mavenLocal + a temporary Go proxy + a gokt init scaffold that builds and runs from them (scripts/release-dry-run.sh, -Pversion=v0.0.0-dry.1)"
-    dependsOn(":cli:installDist")
+    dependsOn(":cli:installDist", ":compiler:driver:leakTest") // leakTest: P-249
     workingDir = rootProject.projectDir
     environment("JAVA_HOME", System.getProperty("java.home"))
     commandLine("bash", "scripts/release-dry-run.sh", providers.gradleProperty("dryVersion").orElse("v0.0.0-dry.1").get())

@@ -98,7 +98,7 @@ The fix: `HoistedNames` holds its locals weakly (`WeakHashMap`, IR elements comp
 | after, `-Xmx2g`: live after a full GC | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB |
 | after: wall time | 29.7 s | 14.7 s | 10.8 s | 7.9 s | 7.7 s | 6.5 s | 7.5 s | 6.7 s | 9.5 s | 8.1 s |
 
-After the fix the heap in use right after a build, before any collection, is 0.35 to 0.74 GB; with `-Xmx1g` and `-Xmx512m` the same series builds as well (6 builds each, all exit 0, 14 MB live; from the third build on 8.4 to 11.4 s at `1g` and 8.4 to 10.5 s at `512m`, against 6.5 to 10.8 s at `2g`, on the shared machine). `compiler/driver` `WarmHeapTest` compiles eight golden cases (two of them failing compiles) eight times in one JVM and fails when the live heap grows by more than 2 MB per round (before the fix: 17 MB per round).
+After the fix the heap in use right after a build, before any collection, is 0.35 to 0.74 GB; with `-Xmx1g` and `-Xmx512m` the same series builds as well (6 builds each, all exit 0, 14 MB live; from the third build on 8.4 to 11.4 s at `1g` and 8.4 to 10.5 s at `512m`, against 6.5 to 10.8 s at `2g`, on the shared machine). `compiler/driver` `WarmHeapTest` compiles eight golden cases (two of them failing compiles) eight times in one JVM and fails when the live heap grows by more than 2 MB per round (before the fix: 17 MB per round). It takes about 40 s, so it is its own task, `./gradlew :compiler:driver:leakTest`, run by `releaseDryRun` and not by `test` / `check`.
 
 **The memory rules, re-checked against these numbers:**
 
