@@ -25,9 +25,15 @@ import go.syscall.SIGTERM
 /** A command line that the table rejects (`Cli.parse`): `gokt: <message>`, the usage line, exit 2. */
 class UsageProblem(message: String) : Exception(message)
 
-/** The options of `gokt build|run|test` as `Cli.parse` reads them: the last value of each flag, and the arguments after `--` (run, test). */
-class ParsedCommand(val flags: Map<String, String>, val program: List<String>) {
+/**
+ * The options of a command as `Cli.parse` reads them: the last value of each flag, and the arguments after `--` (run, test, debug). [repeated] holds every value of each flag in
+ * order (`gokt debug --break A.kt:1 --break B.kt:2`, P-252b).
+ */
+class ParsedCommand(val flags: Map<String, String>, val program: List<String>, val repeated: Map<String, List<String>> = emptyMap()) {
     fun has(name: String): Boolean = flags.containsKey(name)
+
+    /** Every value of [name], in the order of the command line. */
+    fun all(name: String): List<String> = repeated[name] ?: emptyList()
 }
 
 fun parseCommandLine(c: Command, args: List<String>): ParsedCommand {
@@ -35,6 +41,7 @@ fun parseCommandLine(c: Command, args: List<String>): ParsedCommand {
     if (dashes >= 0 && !c.passthrough) throw UsageProblem("gokt ${c.name} takes no program arguments after --")
     val rest = if (dashes >= 0) args.take(dashes) else args
     val flags = HashMap<String, String>() // lookups only
+    val repeated = HashMap<String, List<String>>() // lookups only
     var i = 0
     while (i < rest.size) {
         val a = rest[i++]
@@ -52,8 +59,9 @@ fun parseCommandLine(c: Command, args: List<String>): ParsedCommand {
             i++
             flags[name] = v
         }
+        repeated[name] = (repeated[name] ?: emptyList()) + flags[name]!!
     }
-    return ParsedCommand(flags, if (dashes >= 0) args.drop(dashes + 1) else emptyList())
+    return ParsedCommand(flags, if (dashes >= 0) args.drop(dashes + 1) else emptyList(), repeated)
 }
 
 /** `a,b` -> `[a, b]` (`Gokt.parseTags`): a tag is letters, digits, `_` and `.`; [what] names the source in the message. */
@@ -127,9 +135,9 @@ fun forgetBuildRecord(project: ResolvedProject) {
 
 /**
  * The build part of `build`, `run` and `test` (`Gokt.build`): resolve, check, decide, compile through the request, complete `go.mod`, record. [cwd] is the physical working
- * directory, [classpath] the toolchain's.
+ * directory, [classpath] the toolchain's. With [debug] (`gokt debug`, `build --debug`, P-252b) the `//line` paths are absolute, a different build for the digest.
  */
-fun buildThroughRequest(s: Settings, version: String, classpath: String, p: ParsedCommand, tests: Boolean, cwd: String, tui: gokotlin.tui.Tui?): BuiltProject {
+fun buildThroughRequest(s: Settings, version: String, classpath: String, p: ParsedCommand, tests: Boolean, cwd: String, tui: gokotlin.tui.Tui?, debug: Boolean = false): BuiltProject {
     val transitiveFlag = transitiveFlagOf(p)
     val tagFlag = tagFlagOf(p)
     val exportCheck = p.has("--export-check")
@@ -150,7 +158,7 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     val env = { k: String -> getenv(k) }
     val transitive = resolveTransitive(transitiveFlag, project.config, env)
     val tags = buildTags(tagFlag, project.config)
-    val flags = BuildFlags(false, tests, exportCheck, p.has("--no-cache"), transitiveFlag, tagFlag)
+    val flags = BuildFlags(debug, tests, exportCheck, p.has("--no-cache"), transitiveFlag, tagFlag)
     val toolchain = try {
         toolchainOf(version, classpath)
     } catch (e: NoNativeDecision) {
@@ -169,7 +177,11 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
     if (!prepareGoMod(project)) return BuiltProject(1, project, null, tags)
     writeSourceRoots(project)
-    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck), tui)
+    // P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind
+    val binder = projectBinder(s, version, classpath, project, transitive, tags, goVersion)
+    val stubs = if (binder == null) null else (compileStubs(binder, project) ?: return BuiltProject(1, project, null, tags))
+    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck, if (debug) "absolute" else "relative", null, stubs?.files), tui)
+    if (binder != null) ideStubsAfterCompile(binder, project)
     val response = compiled.second
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
     val program = response.program?.let { "./$it" }
@@ -279,8 +291,9 @@ fun runGoTest(project: ResolvedProject, args: List<String>, tags: List<String>):
 }
 
 /**
- * `gokt build|run|test` with a toolchain that reads compile requests: the build ([buildThroughRequest]), then the program or `go test`. A usage problem is `gokt: <message>`,
- * the usage line and exit 2; a project problem `gokt: <message>` and exit 1.
+ * `gokt build|run|test|debug|export|api-dump|api-check` with a toolchain that reads compile requests: the build ([buildThroughRequest]), then the program, `go test`, the debug
+ * binary and Delve ([debugProgram], P-252b); `export` ([exportCommand]) and `api-*` ([apiCommand]) have flows of their own. A usage problem is `gokt: <message>`, the usage line
+ * and exit 2; a project problem `gokt: <message>` and exit 1.
  */
 fun requestCommand(s: Settings, version: String, classpath: String, c: Command, args: List<String>, tui: gokotlin.tui.Tui?): Int {
     try {
@@ -290,11 +303,25 @@ fun requestCommand(s: Settings, version: String, classpath: String, c: Command, 
         } catch (e: NoNativeDecision) {
             throw GoktException(e.message ?: "the working directory cannot be resolved")
         }
-        val built = buildThroughRequest(s, version, classpath, p, c.name == "test" || p.has("--tests"), cwd, tui)
+        // P-252b: the commands that do more than a build
+        if (c.name == "export") return exportCommand(s, version, classpath, p, cwd, tui)
+        if (c.name == "api-dump" || c.name == "api-check") return apiCommand(s, version, classpath, c.name, p, cwd, tui)
+        val debug = c.name == "debug" || p.has("--debug")
+        val built = buildThroughRequest(s, version, classpath, p, c.name == "test" || p.has("--tests"), cwd, tui, debug)
         if (built.code != 0) return built.code
         val project = built.project!!
         if (c.name == "run") return runProgram(project, built.program, p.program, built.tags)
         if (c.name == "test") return runGoTest(project, p.program, built.tags)
+        if (c.name == "debug") return debugProgram(project, built.program, p, built.tags)
+        if (debug) {
+            // `gokt build --debug`: the binary of the program, built for stepping
+            if (built.program == null) {
+                println("gokt: a library has no binary; the generated Go carries absolute //line paths")
+                return 0
+            }
+            val binary = debugBinary(project, built.program, built.tags) ?: return 1
+            println(binary)
+        }
         return 0
     } catch (e: UsageProblem) {
         note(e.message ?: "usage")
@@ -318,7 +345,7 @@ fun buildRequestCommand(args: List<String>): Int {
         val tagFlag = tagFlagOf(p)
         val transitive = resolveTransitive(transitiveFlag, project.config) { k -> getenv(k) }
         val tags = buildTags(tagFlag, project.config)
-        print(compileRequestJson(project, CompileOptions(transitive, tags, p.has("--export-check"))))
+        print(compileRequestJson(project, CompileOptions(transitive, tags, p.has("--export-check"), if (p.has("--debug")) "absolute" else "relative")))
         return 0
     } catch (e: UsageProblem) {
         note(e.message ?: "usage")

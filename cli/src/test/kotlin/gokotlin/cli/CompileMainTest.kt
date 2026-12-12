@@ -38,7 +38,7 @@ class CompileMainTest {
         if (!Files.isDirectory(dir.resolve(sub))) emptyList() else Files.walk(dir.resolve(sub)).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() }
 
     /** The request as the launcher writes it (launcher/src/main/kotlin/CompileRequest.kt). */
-    private fun request(dir: Path, program: String?, tests: Boolean, format: Int = CompileRequest.FORMAT): Path {
+    private fun request(dir: Path, program: String?, tests: Boolean, format: Int = CompileRequest.FORMAT, targets: String = "\"gen\"", linePaths: String = "relative", exportCheck: Boolean = false, stubs: List<Path>? = null): Path {
         val main = sources(dir, "src/main/kotlin")
         val testFiles = sources(dir, "src/test/kotlin")
         val text = """
@@ -51,15 +51,16 @@ class CompileMainTest {
               "work": ${q(dir.resolve("build/gokt").toString())},
               "gen": ${q(dir.resolve("gen").toString())},
               "program": ${program?.let { q(it) } ?: "null"},
-              "targets": "gen",
+              "targets": $targets,
               "sources": ${list(main)},
               "tests": ${list(if (tests) testFiles else emptyList())},
               "uncompiledTests": ${list(if (tests) emptyList() else testFiles)},
               "resources": ${q(dir.resolve("src/main/resources").toString())},
               "libraries": [],
               "bind": {"transitive": true, "extra": [], "nonNull": [], "tags": [], "cache": ${q(dir.resolve("build/gokt/cache").toString())}},
-              "linePaths": "relative",
-              "exportCheck": false,
+              ${if (stubs == null) "" else "\"stubs\": ${list(stubs)},"}
+              "linePaths": "$linePaths",
+              "exportCheck": $exportCheck,
               "response": ${q(dir.resolve("build/gokt/response.json").toString())}
             }
         """.trimIndent()
@@ -92,7 +93,7 @@ class CompileMainTest {
         assertFalse(Files.exists(viaRequest.resolve("build/gokt/last-build")), "the launcher records the build, not the JVM")
         val response = Files.readString(viaRequest.resolve("build/gokt/response.json"))
         assertEquals(
-            "{\"format\":1,\"exit\":0,\"program\":\"gen/cmd/tool\",\"goPackage\":\"main\",\"packages\":[" +
+            "{\"format\":1,\"exit\":0,\"program\":\"gen/cmd/tool\",\"goPackage\":\"main\",\"toolchain\":${q(BuildInfo.version)},\"kotlin\":${q(BuildInfo.kotlin)},\"packages\":[" +
                 "{\"kotlin\":\"app\",\"importPath\":\"example.com/req/gen/cmd/tool\",\"dir\":${q(viaRequest.resolve("gen/cmd/tool").toString())}}," +
                 "{\"kotlin\":\"app.util\",\"importPath\":\"example.com/req/gen/app/util\",\"dir\":${q(viaRequest.resolve("gen/app/util").toString())}}]}\n",
             response,
@@ -102,6 +103,64 @@ class CompileMainTest {
         assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = true), err.stream, env), err.toString())
         assertTrue(Files.isRegularFile(viaRequest.resolve("gen/app/util/UtilTest_test.go")) || tree(viaRequest.resolve("gen")).keys.any { it.endsWith("_test.go") })
         assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/ with the tests")
+    }
+
+    @Test
+    fun `an export request compiles into the stage with the export targets, as gokt export does (P-252b)`(@TempDir tmp: Path) {
+        val dir = project(tmp.resolve("x"))
+        val stage = dir.resolve("build/gokt/export")
+        for ((linePaths, label) in listOf("relative" to "with //line", "none" to "--no-line")) {
+            val err = Captured()
+            val file = request(dir, null, tests = false, targets = "{\"export\": ${q(stage.toString())}}", linePaths = linePaths, exportCheck = true)
+            assertEquals(0, CompileMain.run(file, err.stream, env), err.toString())
+            val go = Files.readString(stage.resolve("app/util/Util.go"))
+            assertEquals(linePaths == "relative", go.contains("//line "), "$label: $go")
+            assertTrue(Files.isRegularFile(stage.resolve(".program/Main.go")), "the program's package goes to the hidden directory")
+            assertFalse(Files.exists(dir.resolve("gen")), "an export writes no gen/")
+            assertEquals(
+                "{\"format\":1,\"exit\":0,\"program\":\"build/gokt/export/.program\",\"goPackage\":\"main\",\"toolchain\":${q(BuildInfo.version)},\"kotlin\":${q(BuildInfo.kotlin)},\"packages\":[" +
+                    "{\"kotlin\":\"app\",\"importPath\":\"example.com/req/cmd/program\",\"dir\":${q(stage.resolve(".program").toString())}}," +
+                    "{\"kotlin\":\"app.util\",\"importPath\":\"example.com/req/app/util\",\"dir\":${q(stage.resolve("app/util").toString())}}]}\n",
+                Files.readString(dir.resolve("build/gokt/response.json")),
+            )
+        }
+        // the export mode checks hold: an exported overload is an error
+        write(dir.resolve("src/main/kotlin/app/util/Over.kt"), "package app.util\n\nfun show(n: Int): String = \"\" + n\n\nfun show(s: String): String = s\n")
+        val err = Captured()
+        assertEquals(1, CompileMain.run(request(dir, null, tests = false, targets = "{\"export\": ${q(stage.toString())}}", exportCheck = true), err.stream, env))
+        assertTrue(err.toString().contains("Over.kt"), err.toString())
+        val bad = Captured()
+        assertEquals(2, CompileMain.run(request(dir, null, tests = false, targets = "{\"export\": \"rel\"}"), bad.stream, env))
+        assertTrue(bad.toString().contains("'export' is not an absolute path: rel"), bad.toString())
+        val other = Captured()
+        assertEquals(2, CompileMain.run(request(dir, null, tests = false, targets = "\"elsewhere\""), other.stream, env))
+        assertTrue(other.toString().contains("the targets elsewhere are not ones this toolchain writes"), other.toString())
+    }
+
+    @Test
+    fun `a request that names the stubs compiles with them and binds nothing`(@TempDir tmp: Path) {
+        // P-253: the native gokt bound the packages and wrote the stubs; here they come from a build on the command line
+        val viaBuild = project(tmp.resolve("build"))
+        val log = Captured()
+        assertEquals(0, Gokt.build(viaBuild, log.stream, env = env, noCache = true).exitCode, log.toString())
+        val stubs = Files.walk(viaBuild.resolve("build/gokt/bindings")).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() }
+        assertTrue(stubs.isNotEmpty(), "the build bound go.strings")
+
+        val viaRequest = project(tmp.resolve("request"))
+        // no binder: a request that binds would fail with "the bind module is unknown"
+        val noBinder = env.filterKeys { it != "GOKT_BIND_DIR" } + ("GOKT_BIND" to tmp.resolve("no-such-gokt-bind").toString())
+        val err = Captured()
+        assertEquals(0, CompileMain.run(request(viaRequest, null, tests = false, stubs = stubs), err.stream, noBinder), err.toString())
+        assertEquals("", err.toString())
+        assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/")
+        assertFalse(Files.exists(viaRequest.resolve("build/gokt/cache")), "no binding cache: nothing was bound")
+        assertFalse(Files.exists(viaRequest.resolve("build/gokt/bindings")), "no stubs written: the launcher writes them")
+
+        // the same request without the member binds on the JVM, as before P-253 (the test JVM finds the binder through the property gokt.bindDir)
+        val again = Captured()
+        assertEquals(0, CompileMain.run(request(viaRequest, null, tests = false), again.stream, env), again.toString())
+        assertTrue(Files.isDirectory(viaRequest.resolve("build/gokt/cache")) && Files.isDirectory(viaRequest.resolve("build/gokt/bindings")), "the JVM bound")
+        assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/")
     }
 
     @Test
@@ -120,7 +179,7 @@ class CompileMainTest {
         val err = Captured()
         assertEquals(1, CompileMain.run(request(dir, null, tests = false), err.stream, env))
         assertTrue(err.toString().startsWith("gokt: several files declare fun main (a project is one program, whatever their Kotlin packages):\n"), err.toString())
-        assertEquals("{\"format\":1,\"exit\":1,\"program\":null,\"goPackage\":null,\"packages\":[]}\n", Files.readString(dir.resolve("build/gokt/response.json")))
+        assertEquals("{\"format\":1,\"exit\":1,\"program\":null,\"goPackage\":null,\"toolchain\":${q(BuildInfo.version)},\"kotlin\":${q(BuildInfo.kotlin)},\"packages\":[]}\n", Files.readString(dir.resolve("build/gokt/response.json")))
         assertFalse(Files.exists(dir.resolve("gen")))
     }
 

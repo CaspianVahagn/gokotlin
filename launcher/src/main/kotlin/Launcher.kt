@@ -207,6 +207,9 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (first == "build-digest") return buildDigestCommand(s, versionFor(cwd()), argv.drop(1))
         // hidden: the compile request a build here would send, without go.mod changes or a JVM (P-252a, NativeRequestTest compares it with the JVM's own resolution)
         if (first == "build-request") return buildRequestCommand(argv.drop(1))
+        // hidden: the names a source uses and the stubs of a set of sources, as the native binding reads and writes them (P-253, NativeSourceScanTest and NativeStubsTest compare them with the JVM's)
+        if (first == "source-names") return sourceNamesCommand(argv.drop(1))
+        if (first == "bind-stubs") return bindStubsCommand(argv.drop(1))
         val command = CommandTable.find(first)
         if (command == null) {
             // a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper
@@ -266,10 +269,10 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
         }
         if (tui.ui.kind != UiKind.PLAIN && !tui.ui.yes && (command.name == "build" || command.name == "run" || command.name == "test" || command.name == "debug")) readinessNote()
-        if (command.name == "build" || command.name == "run" || command.name == "test") {
+        if (command.name in REQUEST_COMMANDS) {
             val version = versionFor(cwd())
             // P-252a: a toolchain that reads compile requests gets one: the project is resolved here, the JVM only compiles (NativeBuild.kt). The jars are fetched first when
-            // they are not cached; a build with nothing to do then still needs no JVM
+            // they are not cached; a build with nothing to do then still needs no JVM. P-252b: debug, export and api-* too (NativeDebug.kt, NativeExport.kt, NativeApi.kt)
             val cached = cachedClasspath(s, version)
             val classpath = if (cached != null) cached else {
                 ensureJdk(s, tui)
@@ -277,9 +280,7 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             }
             val format = toolchainRequestFormat(classpath)
             if (format != null && format != REQUEST_FORMAT) throw GoktException(requestFormatMismatch(version, format), 2)
-            // `build --debug` compiles a debug binary after the build: the JVM's command line until P-252b
-            val debug = command.name == "build" && rest.takeWhile { it != "--" }.contains("--debug")
-            if (format != null && !debug) return requestCommand(s, version, classpath, command, rest, tui)
+            if (format != null) return requestCommand(s, version, classpath, command, rest, tui)
             // a toolchain from before P-252a: its own command line (ADR-0033, P-252 decision 3); P-251: a build with no changed input ends here, without a JVM
             if (command.name == "build") {
                 val skipped = noopBuild(s, version, rest)
@@ -290,6 +291,9 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         return delegate(s, versionFor(cwd()), argv, tui)
     }
 }
+
+/** The commands that a toolchain reading compile requests gets as a request (P-252a: build, run, test; P-252b: debug, export, api-dump, api-check). */
+val REQUEST_COMMANDS = setOf("build", "run", "test", "debug", "export", "api-dump", "api-check")
 
 /** `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing. */
 fun setup(s: Settings, version: String, tui: Tui? = null): Int {

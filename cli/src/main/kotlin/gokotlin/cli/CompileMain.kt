@@ -41,6 +41,16 @@ class CompileRequest(
     val linePaths: LinePaths,
     val exportCheck: Boolean,
     val response: Path,
+    /**
+     * P-252b: the staging directory of `gokt export` when the request has `"targets": {"export": "<dir>"}`: the packages go to `<dir>/<Kotlin package path>` in export mode
+     * ([Export.compile]); null for `"targets": "gen"`.
+     */
+    val exportStage: Path? = null,
+    /**
+     * P-253: the stub files the native `gokt` bound and generated (the Go packages' stubs, sorted, then the extension sources); the compile reads them and binds nothing. Null
+     * when the request has no `stubs` member (a `gokt` before P-253, or one of another version): the compile binds as before. An optional member, so no new [FORMAT].
+     */
+    val stubs: List<Path>? = null,
 ) {
     companion object {
         /** The request format this toolchain reads; the launcher finds it in the cli jar ([FORMAT_RESOURCE]) before it writes a request. */
@@ -75,17 +85,27 @@ class CompileRequest(
             fun paths(m: Map<*, *>, k: String): List<Path> = strings(m, k).map { Path.of(it).also { p -> if (!p.isAbsolute) fail("'$k' holds a relative path: $p") } }
             fun obj(m: Map<*, *>, k: String): Map<*, *> = m[k] as? Map<*, *> ?: fail("'$k' is not an object")
             if (str(o, "command") != "compile") fail("the command '${o["command"]}' is not one this toolchain runs (compile)")
-            if (o["targets"] != "gen") fail("the targets ${o["targets"]} are not ones this toolchain writes (gen)")
+            val targets = o["targets"]
+            val exportStage = when {
+                targets == "gen" -> null
+                targets is Map<*, *> && targets.keys == setOf("export") -> path(targets, "export")
+                else -> fail("the targets ${o["targets"]} are not ones this toolchain writes (gen, or {\"export\": <dir>})")
+            }
             val libraries = (o["libraries"] as? List<*> ?: fail("'libraries' is not a list")).map { l ->
                 val m = l as? Map<*, *> ?: fail("a library is not an object")
                 Library(str(m, "name"), str(m, "module"), strOrNull(m, "version"), path(m, "dir"), path(m, "sourceDir"), paths(m, "sources"), emptyList(), emptyList(), path(m, "resources"))
             }
             val bind = obj(o, "bind")
-            val linePaths = when (val v = str(o, "linePaths")) { "relative" -> LinePaths.RELATIVE; "absolute" -> LinePaths.ABSOLUTE; else -> fail("linePaths '$v' is neither relative nor absolute") }
+            val linePaths = when (val v = str(o, "linePaths")) {
+                "relative" -> LinePaths.RELATIVE
+                "absolute" -> LinePaths.ABSOLUTE
+                "none" -> LinePaths.NONE
+                else -> fail("linePaths '$v' is not relative, absolute or none")
+            }
             return CompileRequest(
                 format, writer, path(o, "root"), str(o, "module"), path(o, "gen"), strOrNull(o, "program"), paths(o, "sources"), paths(o, "tests"), paths(o, "uncompiledTests"),
                 path(o, "resources"), libraries, bool(bind, "transitive"), strings(bind, "extra"), strings(bind, "nonNull"), strings(bind, "tags"), path(bind, "cache"), linePaths,
-                bool(o, "exportCheck"), path(o, "response"),
+                bool(o, "exportCheck"), path(o, "response"), exportStage, if (o["stubs"] == null) null else paths(o, "stubs"),
             )
         }
     }
@@ -124,19 +144,24 @@ object CompileMain {
             err.println("gokt: ${e.message}")
             return respond(request, 1, null, err)
         }
-        val bindings = try {
+        // P-253: the native gokt bound the Go packages and names the stubs; the bindings are made here only for a request without them.
+        // An export request (P-252b) binds here: the launcher sends no stubs for it, and Export.compile needs the bindings
+        val bindings = if (request.stubs != null && request.exportStage == null) null else try {
             Gokt.bindingsOf(layout, err, null, request.transitive, env, request.tags, request.cache)
         } catch (e: ProjectException) {
             err.println("gokt: ${e.message}")
             return respond(request, 1, layout, err)
         }
-        val code = Gokt.compile(layout, bindings, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, writeSourceRoots = false)
+        val stage = request.exportStage
+        val code = if (stage == null) Gokt.compile(layout, bindings, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, writeSourceRoots = false, givenStubs = request.stubs)
+        // P-252b: `gokt export`; the launcher packages the staged tree (go.mod, api.txt, README, --check) itself
+        else Export.compile(layout, checkNotNull(bindings), stage, request.resources, request.linePaths, err, env, goModReady = true, writeSourceRoots = false)
         return respond(request, code, if (code == 0) layout else null, err)
     }
 
     /** Writes the response of [request] and returns [code] (2 when the response cannot be written). */
     private fun respond(request: CompileRequest, code: Int, layout: ProjectLayout?, err: PrintStream): Int {
-        val text = responseJson(code, layout)
+        val text = responseJson(code, layout, request.exportStage)
         return try {
             Files.createDirectories(request.response.parent)
             Files.writeString(request.response, text)
@@ -147,16 +172,26 @@ object CompileMain {
         }
     }
 
-    /** The response: the exit code and, after a successful compile, the program's directory below the root (null for a library), its Go package and every Kotlin package's target. */
-    internal fun responseJson(code: Int, layout: ProjectLayout?): String {
+    /**
+     * The response: the exit code and, after a successful compile, the program's directory below the root (null for a library), its Go package and every Kotlin package's target;
+     * for an export ([exportStage], P-252b) the targets of the export, the program's directory being the hidden one in the stage that the export leaves out. P-252b: `toolchain`
+     * and `kotlin` name this toolchain's versions (`gokt export` writes them into `go.mod` and the README, as the command line does).
+     */
+    internal fun responseJson(code: Int, layout: ProjectLayout?, exportStage: Path? = null): String {
         val sb = StringBuilder()
         sb.append("{\"format\":").append(CompileRequest.FORMAT).append(",\"exit\":").append(code)
-        sb.append(",\"program\":").append(if (layout != null && layout.isProgram) quote(layout.genDir) else "null")
+        val program = when {
+            layout == null || !layout.isProgram -> null
+            exportStage == null -> layout.genDir
+            else -> layout.root.relativize(exportStage.resolve(ProjectLayout.EXPORT_PROGRAM_DIR)).toString().replace('\\', '/')
+        }
+        sb.append(",\"program\":").append(if (program != null) quote(program) else "null")
         sb.append(",\"goPackage\":").append(if (layout != null) quote(layout.goPackage) else "null")
+        sb.append(",\"toolchain\":").append(quote(BuildInfo.version)).append(",\"kotlin\":").append(quote(BuildInfo.kotlin))
         sb.append(",\"packages\":[")
         if (layout != null) {
             layout.kotlinPackages.forEachIndexed { i, p ->
-                val t = layout.target(p)
+                val t = if (exportStage == null) layout.target(p) else layout.exportTarget(p, exportStage)
                 if (i > 0) sb.append(',')
                 sb.append("{\"kotlin\":").append(quote(p)).append(",\"importPath\":").append(quote(t.importPath)).append(",\"dir\":").append(quote(t.dir.toString())).append('}')
             }

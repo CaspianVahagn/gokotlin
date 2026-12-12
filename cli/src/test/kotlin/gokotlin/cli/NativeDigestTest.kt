@@ -198,7 +198,8 @@ class NativeDigestTest {
             val forced = native(app, changedEnv, "build", *c.flags.toTypedArray())
             assertEquals(99, forced.code, "'${c.name}' must start the JVM: ${forced.err}")
             assertTrue(Files.exists(marker), "'${c.name}': java was started")
-            val main = if (c.name == "--debug") "gokotlin.cli.MainKt build --debug" else "gokotlin.cli.CompileMain ${app.resolve("build/gokt/request.json")}"
+            // P-252b: `build --debug` goes through the request too
+            val main = "gokotlin.cli.CompileMain ${app.resolve("build/gokt/request.json")}"
             assertTrue(Files.readString(marker).trim().endsWith(main), "'${c.name}': ${Files.readString(marker)}")
         }
     }
@@ -244,8 +245,10 @@ class NativeDigestTest {
         assertTrue(decided("--verbose", 0, app, "--verbose", "build").err.startsWith("gokt: project $app\n$warning"))
         jvmStarted("--no-cache", app, "build", "--no-cache")
         record(app, env)
-        val debug = jvmStarted("--debug (a debug binary is compiled after the build: the JVM's command line until P-252b)", app, "build", "--debug")
-        assertTrue(Files.readString(marker).contains("gokotlin.cli.MainKt build --debug"), debug.err)
+        // P-252b: `build --debug` is a compile request with absolute //line paths (the launcher then builds the debug binary)
+        val debug = jvmStarted("--debug", app, "build", "--debug")
+        assertTrue(Files.readString(marker).contains("gokotlin.cli.CompileMain ${app.resolve("build/gokt/request.json")}"), debug.err)
+        assertTrue(Files.readString(app.resolve("build/gokt/request.json")).contains("\n  \"linePaths\": \"absolute\",\n"), debug.err)
         record(app, env)
         // a command line the table rejects: the JVM's lines, said here
         for ((args, line) in listOf(

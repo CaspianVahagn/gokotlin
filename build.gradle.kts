@@ -173,7 +173,11 @@ project(":compiler:driver") {
     }
 }
 project(":cli") {
-    dependencies { "implementation"(project(":compiler:driver")) }
+    dependencies {
+        "implementation"(project(":compiler:driver"))
+        // P-253: NativeBindingTest compares the launcher's source scan with SourceNames and its extension sources with ExtSources
+        "testImplementation"(project(":compiler:frontend-bridge"))
+    }
 
     // the versions of this build (BuildInfo: --version, the gokt-bind version). `gokt init` and its scaffold are the native gokt's since P-252d (launcher/src/main/resources/init)
     val buildPropsDir = layout.buildDirectory.dir("generated/build-properties")

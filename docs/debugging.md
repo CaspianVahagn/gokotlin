@@ -45,7 +45,7 @@ gokt debug --break Main.kt:20 [--break Other.kt:7] [--listen 127.0.0.1:2345] [--
 - IntelliJ with the gokotlin plugin (`intellij-plugin/`, ADR-0012, docs/ide.md "IntelliJ plugin"): gutter breakpoints in `.kt` files and Debug on `fun main` need no `--break`, no Go plugin and no manual attach. The plugin runs `gokt debug --listen 127.0.0.1:0`, reads the port, attaches its own Delve client (JSON-RPC) and sends each breakpoint as `CreateBreakpoint {file: <abs .kt>, line}`, also while the program runs (halt, set, continue). Step over / into / out, frames and locals work; S8-11 completes it (section "IntelliJ debugger" below; GUI checks pending user verification);
 - VS Code: see below.
 
-`dlv` is looked up on `PATH`, then `$(go env GOPATH)/bin/dlv`; without it `gokt debug` says so and the scripted test is skipped. Inlined code maps to its call site (above): you cannot step into an inline function. Debug builds write `gen/` with absolute paths: do not commit it; `gokt run` / `gokt build` rewrite it with relative paths.
+`dlv` is looked up on `PATH`, then `$(go env GOPATH)/bin/dlv`; without it `gokt debug` says so and the scripted test is skipped. The native `gokt` runs the session itself (P-252b): Ctrl+C reaches Delve, which ends the program, and `gokt debug` exits with Delve's exit code. Inlined code maps to its call site (above): you cannot step into an inline function. Debug builds write `gen/` with absolute paths: do not commit it; `gokt run` / `gokt build` rewrite it with relative paths.
 
 ## IntelliJ debugger (S8-11, ADR-0027)
 

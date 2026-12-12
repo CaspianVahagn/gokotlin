@@ -71,17 +71,21 @@ object Gokt {
      * `build/gokt/dependencies.txt` (the native `gokt` writes it itself before a compile request). Returns 0, 1 (project or compile errors) or 2 (an internal error).
      */
     internal fun compile(
-        layout: ProjectLayout, bindings: GoBindings, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
-        writeSourceRoots: Boolean = true,
+        layout: ProjectLayout, bindings: GoBindings?, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
+        writeSourceRoots: Boolean = true, givenStubs: List<Path>? = null,
     ): Int {
         val work = layout.root.resolve("build/gokt")
-        // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
-        val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
-        val stubs = stubsOf(layout, err, bindings, compileStubs, writeSourceRoots) ?: return 1
+        // P-253: the native gokt bound the packages of a compile request and wrote the stubs (and the IDE's set after the compile); [bindings] is null then
+        val stubs = givenStubs ?: run {
+            checkNotNull(bindings) { "a compile without stubs needs the bindings" }
+            // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
+            val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
+            stubsOf(layout, err, bindings, compileStubs, writeSourceRoots) ?: return 1
+        }
         // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
         val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
         // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
-        testStubsAfterBuild(layout, bindings, err, env)
+        if (bindings != null) testStubsAfterBuild(layout, bindings, err, env)
         result.diagnostics.forEach(err::println)
         result.internalError?.let(err::println)
         if (!result.ok) {
@@ -93,18 +97,16 @@ object Gokt {
     }
 
     /**
-     * The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. [goModReady]: the caller ran
-     * [prepareGoMod] already, before it resolved any `go.*` name with [bindings].
+     * The Go binding stubs that the sources of [layout] need (cached below `build/gokt`), with the binder [bindings]; null (the problem is on [err]) when a Go package cannot be
+     * bound. [goModReady]: the caller ran [prepareGoMod] already, before it resolved any `go.*` name with [bindings]. [writeSourceRoots]: write `build/gokt/dependencies.txt`
+     * too (a compile request has it written by the native `gokt`, P-252a/b). [into]: the stubs directory, null for the IDE's.
      */
-    internal fun bindStubs(
-        layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String> = emptyList(),
-        bindings: GoBindings = bindingsOf(layout, err, bindDir, transitive, env, tags), into: Path? = null, goModReady: Boolean = false,
-    ): List<Path>? {
+    internal fun stubsFor(layout: ProjectLayout, err: PrintStream, bindings: GoBindings, env: Map<String, String>, into: Path?, goModReady: Boolean, writeSourceRoots: Boolean): List<Path>? {
         if (!goModReady && !prepareGoMod(layout, err, env)) return null
-        return stubsOf(layout, err, bindings, into, writeSourceRoots = true)
+        return stubsOf(layout, err, bindings, into, writeSourceRoots)
     }
 
-    /** [bindStubs] after the `go.mod` preparation; [writeSourceRoots]: write `build/gokt/dependencies.txt` too (a compile request has it written by the native `gokt`). */
+    /** [stubsFor] after the `go.mod` preparation; [writeSourceRoots]: write `build/gokt/dependencies.txt` too (a compile request has it written by the native `gokt`). */
     private fun stubsOf(layout: ProjectLayout, err: PrintStream, bindings: GoBindings, into: Path?, writeSourceRoots: Boolean): List<Path>? =
         try {
             if (writeSourceRoots) Dependencies.writeSourceRoots(layout)

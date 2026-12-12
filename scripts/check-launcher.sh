@@ -7,8 +7,8 @@
 #  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) write the files and print the text of the fixture
 #     launcher/testdata/scaffold.txt, refusals included (scripts/scaffold-fixture.sh; before P-252d: the same as the JVM CLI's copy of the commands, which is gone); the native gokt at
 #     the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
-#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI (build and run through a compile request, P-252a); a build or a run with
-#     nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM
+#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI (build and run through a compile request, P-252a); so do `export`,
+#     `api-dump`, `api-check` and `build --debug` (orchestrated by the launcher, P-252b); a build or a run with nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
 #
@@ -89,15 +89,16 @@ fun main() {
 }'
 scaffold "$work/p/jvm" "$prog"; cp -R "$work/p/jvm" "$work/p/native"
 # $sub: a directory below the project to run in (P-178)
-viajvm() { (cd "$work/p/jvm/${sub:-}" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" "$@"); }
-vialauncher() { (cd "$work/p/native/${sub:-}" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" "$@"); }
+# $pdir: the pair of projects below $work (default p)
+viajvm() { (cd "$work/${pdir:-p}/jvm/${sub:-}" && env GOWORK=off GOKT_BIND_DIR="$repo/bind" "$jvm/bin/gokt-jvm" "$@"); }
+vialauncher() { (cd "$work/${pdir:-p}/native/${sub:-}" && env GOWORK=off GOKT_JVM_HOME="$jvm" "$gokt" "$@"); }
 run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit code
   local n=$1; shift
   set +e
   viajvm "$@" >"$work/$n.jvm.out" 2>"$work/$n.jvm.err"; echo $? >"$work/$n.jvm.rc"
   vialauncher "$@" >"$work/$n.nat.out" 2>"$work/$n.nat.err"; echo $? >"$work/$n.nat.rc"
   set -e
-  sed -i "s#$work/p/jvm#P#g" "$work/$n.jvm.out" "$work/$n.jvm.err"; sed -i "s#$work/p/native#P#g" "$work/$n.nat.out" "$work/$n.nat.err"
+  sed -i "s#$work/${pdir:-p}/jvm#P#g" "$work/$n.jvm.out" "$work/$n.jvm.err"; sed -i "s#$work/${pdir:-p}/native#P#g" "$work/$n.nat.out" "$work/$n.nat.err"
   cp "$work/$n.jvm.err" "$work/$n.jvm.err2"; cp "$work/$n.nat.err" "$work/$n.nat.err2" # the bind cache lines are for GOKT_VERBOSE only (P-87)
   [ -z "${nat_filter:-}" ] || sed -i "$nat_filter" "$work/$n.nat.out" # what only the launcher's own build leaves behind
   for f in rc out err2; do cmp -s "$work/$n.jvm.$f" "$work/$n.nat.$f" || { diff "$work/$n.jvm.$f" "$work/$n.nat.$f" >&2 || true; die "gokt $*: $f differs between the JVM CLI and the launcher"; }; done
@@ -124,6 +125,23 @@ run_both run run -- a b
 # P-167 (GK-032): `gokt run` exits with the program's status 3 and prints no "exit status" line (the program is started directly, not by go run)
 [ "$(cat "$work/run.nat.rc")" = 3 ] && grep -qx 'args=a,b' "$work/run.nat.out" && ! grep -q 'exit status' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
 run_both bind bind
+# P-252b: export, api-dump, api-check and build --debug are orchestrated by the launcher (the JVM compiles a request); a project with a library package next to the program
+scaffold "$work/x/jvm" "$prog"
+mkdir -p "$work/x/jvm/src/main/kotlin/shapes"
+printf 'package shapes\n\nclass Box(val width: Int) {\n    fun area(): Int = width * width\n}\n' > "$work/x/jvm/src/main/kotlin/shapes/Shapes.kt"
+cp -R "$work/x/jvm" "$work/x/native"
+pdir=x run_both export export --out out
+diff -r "$work/x/jvm/out" "$work/x/native/out" || die "the exported trees differ"
+[ "$(cat "$work/export.nat.out")" = "gokt: exported 1 package (1 Go files) to out" ] || die "gokt export: $(cat "$work/export.nat.out")"
+grep -q '"targets": {"export": ' "$work/x/native/build/gokt/request.json" || die "gokt export did not send an export request"
+pdir=x run_both exportcheck export --out out --check
+pdir=x run_both apidump api-dump
+cmp -s "$work/x/jvm/api.txt" "$work/x/native/api.txt" || die "api.txt differs"
+pdir=x run_both apicheck api-check --strict
+pdir=x run_both debugbuild build --debug
+[ -x "$work/x/native/build/gokt/debug/p" ] && grep -q "^//line $work/x/native/src/main/kotlin/Main.kt:" "$work/x/native/gen/cmd/p/Main.go" || die "gokt build --debug: no debug binary or no absolute //line paths"
+for side in jvm native; do grep -rl "$work/x/$side/" "$work/x/$side/gen" | xargs sed -i "s#$work/x/$side/#P/#g"; done
+diff -r "$work/x/jvm/gen" "$work/x/native/gen" || die "gen/ of build --debug differs"
 run_both bad build --nope
 [ "$(cat "$work/bad.nat.rc")" = 2 ] || die "a usage error must exit 2"
 # P-178 (GK-040): a gokt.yaml without a go.mod stops the search for the project: exit 1 with the same message, the parent project is not built; a subdirectory names its project

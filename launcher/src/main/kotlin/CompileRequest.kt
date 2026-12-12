@@ -54,8 +54,12 @@ fun toolchainRequestFormat(classpath: String): Int? {
 fun requestFormatMismatch(version: String, format: Int): String =
     "gokotlin $version reads compile requests of format $format, this gokt ($GOKT_VERSION) writes format $REQUEST_FORMAT: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
 
-/** What a build asks of the compile, besides the project. */
-class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean)
+/**
+ * What a build asks of the compile, besides the project. [linePaths] is `relative`, `absolute` (`gokt debug`, `build --debug`, P-252b) or `none` (`gokt export --no-line`).
+ * [exportStage]: the staging directory of `gokt export` (`"targets": {"export": <dir>}`, P-252b), null for `"targets": "gen"`.
+ * [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM then binds nothing. Null: the JVM binds (another toolchain version, the hidden `build-request`).
+ */
+class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null)
 
 private fun jsonList(items: List<String>): String = "[" + items.joinToString(",") { jsonString(it) } + "]"
 
@@ -76,7 +80,8 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
     lines.add("\"work\": ${jsonString(project.work)}")
     lines.add("\"gen\": ${jsonString(project.gen)}")
     lines.add("\"program\": ${jsonOrNull(project.config.program)}")
-    lines.add("\"targets\": \"gen\"")
+    val stage = options.exportStage
+    lines.add("\"targets\": " + if (stage == null) "\"gen\"" else "{\"export\": ${jsonString(stage)}}")
     lines.add("\"sources\": ${jsonList(project.mainSources)}")
     lines.add("\"tests\": ${jsonList(project.testSources)}")
     lines.add("\"uncompiledTests\": ${jsonList(project.uncompiledTests)}")
@@ -90,21 +95,26 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
         "\"bind\": {\"transitive\": ${options.transitive}, \"extra\": ${jsonList(project.config.bindExtra)}, \"nonNull\": ${jsonList(project.bindNonNull)}, " +
             "\"tags\": ${jsonList(options.tags)}, \"cache\": ${jsonString(bindCacheDir(project.root))}}",
     )
-    lines.add("\"linePaths\": \"relative\"")
+    // P-253: an optional member, no new format: a toolchain that does not know it ignores it and binds itself
+    if (options.stubs != null) lines.add("\"stubs\": ${jsonList(options.stubs)}")
+    lines.add("\"linePaths\": ${jsonString(options.linePaths)}")
     lines.add("\"exportCheck\": ${options.exportCheck}")
     lines.add("\"response\": ${jsonString(responseFile(project))}")
     return "{\n  " + lines.joinToString(",\n  ") + "\n}\n"
 }
 
-/** The answer of the JVM compiler: [program] is the directory of the `main` package below the root (`gen/cmd/app`), null for a library. */
-class CompileResponse(val exit: Int, val program: String?, val goPackage: String?)
+/**
+ * The answer of the JVM compiler: [program] is the directory of the `main` package below the root (`gen/cmd/app`; for an export the hidden directory in the stage that the
+ * export leaves out), null for a library. [toolchain] and [kotlin] are the versions of the compiler that answered (P-252b, null from a toolchain of P-252a).
+ */
+class CompileResponse(val exit: Int, val program: String?, val goPackage: String?, val toolchain: String? = null, val kotlin: String? = null)
 
 fun parseCompileResponse(text: String): CompileResponse {
     val v = parseJson(text)
     if (v !is JsonObject) throw JsonException("not a JSON object")
     val format = v.int("format") ?: throw JsonException("no format")
     if (format != REQUEST_FORMAT) throw JsonException("format $format, this gokt reads $REQUEST_FORMAT")
-    return CompileResponse(v.int("exit") ?: throw JsonException("no exit code"), v.string("program"), v.string("goPackage"))
+    return CompileResponse(v.int("exit") ?: throw JsonException("no exit code"), v.string("program"), v.string("goPackage"), v.string("toolchain"), v.string("kotlin"))
 }
 
 /**

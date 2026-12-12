@@ -102,12 +102,8 @@ object Export {
         val transitive = Gokt.resolveBindTransitive(bindTransitive, layout.config) { env[it] }
         val tags = try { Gokt.resolveTags(null, layout.config) { env[it] } } catch (e: ProjectException) { err.println("gokt: ${e.message}"); return 1 }
         val bindings = Gokt.bindingsOf(layout, err, null, transitive, env, tags)
-        val stubs = Gokt.bindStubs(layout, err, null, transitive, env, tags, bindings) ?: return 1
-        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = if (noLine) LinePaths.NONE else LinePaths.RELATIVE, env = env, exportCheck = true, marksDir = stage, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
-        Gokt.testStubsAfterBuild(layout, bindings, err, env) // P-173: the IDE keeps the stubs of the tests
-        result.diagnostics.forEach(err::println)
-        result.internalError?.let(err::println)
-        if (!result.ok) return if (result.exitCode == 1) 1 else 2
+        val compiled = compile(layout, bindings, stage, layout.root.resolve(gokotlin.driver.Embeds.DIR), if (noLine) LinePaths.NONE else LinePaths.RELATIVE, err, env, goModReady = false, writeSourceRoots = true)
+        if (compiled != 0) return compiled
         stage.resolve(ProjectLayout.EXPORT_PROGRAM_DIR).toFile().deleteRecursively()
         val packages = Files.walk(stage).use { s -> s.filter { it.toString().endsWith(".go") }.map { stage.relativize(it.parent).toString().replace('\\', '/').ifEmpty { "." } }.toList() }.distinct().sorted()
         if (packages.isEmpty()) { err.println("gokt: nothing to export: the only package is the program's (the package of fun main is not exported)"); return 1 }
@@ -159,6 +155,25 @@ object Export {
         pruneEmptyDirectories(outDir)
         stage.toFile().deleteRecursively()
         out.println("gokt: exported ${packages.size} package${if (packages.size == 1) "" else "s"} (${staged.keys.count { it.endsWith(".go") }} Go files) to $outArg")
+        return 0
+    }
+
+    /**
+     * The compile of an export (P-44): the stubs of the sources, then [Driver.compile] in export mode (`--export-check`) into [stage] with the export targets
+     * ([ProjectLayout.exportTarget]: `<module>/<Kotlin package path>`, the program's package in [ProjectLayout.EXPORT_PROGRAM_DIR]) and `.gokt-marks` there. P-252b shares it
+     * between [run] (the command line) and [CompileMain] (a compile request of the native `gokt`, which does the packaging itself; [goModReady] and no [writeSourceRoots] then:
+     * the launcher prepared `go.mod` and wrote `build/gokt/dependencies.txt`). Returns 0, 1 (project or compile errors, on [err]) or 2 (an internal error).
+     */
+    internal fun compile(
+        layout: ProjectLayout, bindings: gokotlin.driver.GoBindings, stage: Path, resources: Path, linePaths: LinePaths, err: PrintStream, env: Map<String, String>,
+        goModReady: Boolean, writeSourceRoots: Boolean,
+    ): Int {
+        val stubs = Gokt.stubsFor(layout, err, bindings, env, null, goModReady, writeSourceRoots) ?: return 1
+        val result = Driver.compile(layout.sources, stage, layout.root, stubs = stubs, packageName = layout.goPackage, packages = { layout.exportTarget(it, stage) }, linePaths = linePaths, env = env, exportCheck = true, marksDir = stage, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
+        Gokt.testStubsAfterBuild(layout, bindings, err, env) // P-173: the IDE keeps the stubs of the tests
+        result.diagnostics.forEach(err::println)
+        result.internalError?.let(err::println)
+        if (!result.ok) return if (result.exitCode == 1) 1 else 2
         return 0
     }
 
