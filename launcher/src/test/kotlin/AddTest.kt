@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** `gokt init --workspace` and `gokt add` (P-169, P-170) of the launcher: the same table as cli/.../BuildFilesTest.kt, and the files of a workspace. */
+/** `gokt init --workspace` and `gokt add` (P-169, P-170; `gokt-jvm add` runs these since P-252d): the text edits table-driven, and the files of a workspace. */
 class AddTest {
     private val B = BuildFiles.BEGIN
     private val E = BuildFiles.END
@@ -93,8 +93,22 @@ class AddTest {
             Case("flow list with items", "dependencies: [../a]\n", null, "gokt.yaml:1: `dependencies:` holds '[../a]'"),
             Case("scalar", "x: 1\ndependencies: ../a\n", null, "gokt.yaml:2:"),
         )) { BuildFiles.yamlDependency(it, "../core") }
+        assertEquals("src/main/kotlin", BuildFiles.configSource(""))
         assertEquals("kt", BuildFiles.configSource("bind:\n  transitive: true\nsource: ./kt/ # here\n"))
         assertEquals("src/main/kotlin", BuildFiles.configSource("bind:\n  source: x\n"))
+    }
+
+    @Test
+    fun `an edited gokt yaml of the template parses and lists the dependency after the others`() {
+        val template = addTemplate("gokt.yaml.tmpl", emptyList())
+        var text = template
+        for (p in listOf("../core", "../util", "..")) text = BuildFiles.yamlDependency(text, p).text
+        assertEquals(listOf<String?>("../core", "../util", ".."), GoktYaml.parse(text).dependencies.map { it.path })
+        // the comments of the template are all still there
+        val lines = text.split("\n")
+        for (line in template.split("\n")) if (line.startsWith("#")) assertTrue(lines.contains(line), line)
+        val withBlock = "source: src/main/kotlin # here\ndependencies:\n  - module: github.com/x/y@v1.2.3\n"
+        assertEquals(listOf<String?>("github.com/x/y", null), GoktYaml.parse(BuildFiles.yamlDependency(withBlock, "./core").text).dependencies.map { it.module })
     }
 
     @Test
@@ -103,11 +117,17 @@ class AddTest {
         assertEquals("v0.4.0", rtRequireOf(mod))
         assertEquals("\nreplace github.com/CaspianVahagn/gokotlin/rt => ../../gokotlin/rt", rtReplaceOf(mod))
         assertEquals("\nreplace github.com/CaspianVahagn/gokotlin/rt v0.4.0 => ../rt", rtReplaceOf("replace (\n\tgithub.com/CaspianVahagn/gokotlin/rt v0.4.0 => ./rt\n)\n"))
+        assertEquals("\nreplace github.com/CaspianVahagn/gokotlin/rt => /abs/rt", rtReplaceOf("replace github.com/CaspianVahagn/gokotlin/rt => /abs/rt\n"))
         assertEquals("", rtReplaceOf("module x\n"))
+        assertEquals("v1.0.0", rtRequireOf("require github.com/CaspianVahagn/gokotlin/rt v1.0.0\n"))
+        assertNull(rtRequireOf("module x\n"))
         assertEquals("app_a", goIdentOf("app-a"))
         assertEquals("_9lives", goIdentOf("9lives"))
+        assertEquals("v1_2", goIdentOf("v1.2"))
         assertNull(projectNameProblem("app-a", false))
-        for (bad in listOf("", "-x", "a/b", "a b", "x.", "a..b")) assertNotNull(projectNameProblem(bad, false), bad)
+        assertNull(projectNameProblem("core", true))
+        for (bad in listOf("", "-x", "a/b", "a b", "x.", "a..b", "\u00fc")) assertNotNull(projectNameProblem(bad, false), bad)
+        for (reserved in listOf("build", "gen", "src", "gradle", "buildSrc")) assertNotNull(projectNameProblem(reserved, false), reserved)
         for (keyword in listOf("type", "fun", "go", "kotlin", "main", "object")) assertNotNull(projectNameProblem(keyword, true), keyword)
         assertNull(projectNameProblem("type", false))
     }

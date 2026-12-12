@@ -81,24 +81,15 @@ object Cli {
         val rest = args.drop(1)
         val beforeDashes = rest.takeWhile { it != "--" }
         if ("--help" in beforeDashes || "-h" in beforeDashes) { out.print(CommandTable.help(command)); return 0 }
+        // P-252d: init, add (--move-root) and clean exist once, in the native gokt; its usage errors are its own
+        if (command.name in NativeGokt.commands) return NativeGokt.forward(listOf(command.name) + rest, cwd, out, err, env)
         try {
-            val p = if (command.name == "init" || command.name == "add") null else parse(command, rest)
+            val p = parse(command, rest)
             return when (command.name) {
-                "init" -> {
-                    val opts = Init.parse(rest, err) ?: run { err.println("usage: gokt ${command.name} ${command.synopsis}  (gokt init --help)"); return 2 }
-                    // the directory is relative to [cwd] (the working directory of a process; a test passes another)
-                    val dir = InitOptions(cwd.resolve(opts.dir), opts.module, opts.name, opts.force, opts.localRt?.let { cwd.resolve(it) }, opts.version, opts.mavenLocal, opts.workspace)
-                    try { Init.run(dir, out, err) } catch (e: ProjectException) { err.println("gokt: ${e.message}"); 1 }
-                }
-                "add" -> {
-                    val opts = Add.parse(rest, err) ?: run { err.println("usage: gokt add ${Add.USAGE}  (gokt add --help)"); return 2 }
-                    Add.run(opts, cwd, out, err)
-                }
-                "clean" -> Clean.run(cwd, p!!.has("--all"), out, err, env)
-                "api-dump", "api-check" -> ApiDump.run(command.name, cwd, p!!.last("--dir"), p.last(if (command.name == "api-dump") "--out" else "--api"), p.has("--strict"), out, err, env)
-                "export" -> Export.run(cwd, p!!.last("--out") ?: throw UsageError("gokt export needs --out <dir>"), p.has("--no-line"), p.has("--check"), bindTransitive(p), out, err, env)
-                "bind" -> bind(p!!, cwd, out, err, env)
-                else -> buildCommand(command.name, p!!, cwd, out, err, programOut, env)
+                "api-dump", "api-check" -> ApiDump.run(command.name, cwd, p.last("--dir"), p.last(if (command.name == "api-dump") "--out" else "--api"), p.has("--strict"), out, err, env)
+                "export" -> Export.run(cwd, p.last("--out") ?: throw UsageError("gokt export needs --out <dir>"), p.has("--no-line"), p.has("--check"), bindTransitive(p), out, err, env)
+                "bind" -> bind(p, cwd, out, err, env)
+                else -> buildCommand(command.name, p, cwd, out, err, programOut, env)
             }
         } catch (e: UsageError) {
             err.println("gokt: ${e.message}")

@@ -3,7 +3,6 @@ package gokotlin.cli
 import gokotlin.driver.ProjectConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -13,12 +12,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `gokt add app|lib <name> --move-root <dir>` (P-174): the root project moves into `<dir>/`, the root becomes a workspace, the files that name paths are rewritten, and a refusal writes
- * nothing. The text rewrites are table-checked here and in the launcher's `MoveRootTest`; the native launcher writes the same files (launcherCheck); the Gradle side is GokotlinPluginTest.
+ * `gokt add app|lib <name> --move-root <dir>` (P-174) through `gokt-jvm`, which runs the native gokt (P-252d): the root project moves into `<dir>/`, the root becomes a workspace,
+ * the files that name paths are rewritten, a refusal writes nothing, and the moved project still builds and runs with the JVM compiler. The text rewrites are table-checked in the
+ * launcher's `MoveRootTest`; the Gradle side is GokotlinPluginTest.
  */
 class MoveRootTest {
     private val repo = Path.of(System.getProperty("gokt.repoRoot"))
     private val env = System.getenv() + mapOf("GOKT_BIND_DIR" to repo.resolve("bind").toString(), "GOPROXY" to "off", "GOFLAGS" to "-mod=mod")
+    private val END = "// gokt:projects end"
 
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
@@ -178,9 +179,9 @@ class MoveRootTest {
             refused(1, "build.gradle.kts cannot be split safely", "add", "app", "app1", "--move-root", "app0")
         }
         Files.writeString(root.resolve("build.gradle.kts"), build)
-        Files.writeString(root.resolve("settings.gradle.kts"), read(root.resolve("settings.gradle.kts")) + BuildFiles.END + "\n")
+        Files.writeString(root.resolve("settings.gradle.kts"), read(root.resolve("settings.gradle.kts")) + END + "\n")
         refused(1, "settings.gradle.kts: the markers", "add", "app", "app1", "--move-root", "app0")
-        Files.writeString(root.resolve("settings.gradle.kts"), read(root.resolve("settings.gradle.kts")).removeSuffix(BuildFiles.END + "\n"))
+        Files.writeString(root.resolve("settings.gradle.kts"), read(root.resolve("settings.gradle.kts")).removeSuffix(END + "\n"))
         Files.writeString(root.resolve("gokt.yaml"), "source: .\n")
         refused(1, "--move-root: source: . is the root directory itself", "add", "app", "app1", "--move-root", "app0")
         Files.writeString(root.resolve("gokt.yaml"), "source: src/main/kotlin\n")
@@ -189,53 +190,5 @@ class MoveRootTest {
         assertTrue(read(root.resolve("build.gradle.kts")).contains("id(\"io.github.caspianvahagn.gokotlin\") version \"v0.9.0\" apply false"))
         assertTrue(read(root.resolve("app0/build.gradle.kts")).startsWith("plugins {\n    id(\"io.github.caspianvahagn.gokotlin\")\n}\n"))
         assertTrue(Files.isRegularFile(root.resolve("docs/x.go")))
-    }
-
-    @Test
-    fun `the text rewrites of the move keep every other byte`() {
-        val id = "id(\"io.github.caspianvahagn.gokotlin\")"
-        assertEquals(Pair("ROOT($id version \"v1\" apply false)", "plugins { $id } // pinned\n"),
-            MoveRoot.splitBuild("plugins { $id version \"v1\" } // pinned\n", "")?.let { Pair(rootLine(it.first), it.second) })
-        assertEquals(Pair("ROOT($id apply false)", "plugins {\r\n    $id\r\n    base\r\n}\r\n"), MoveRoot.splitBuild("plugins {\r\n    $id\r\n    base\r\n}\r\n", "")?.let { Pair(rootLine(it.first), it.second) })
-        val catalog = "[plugins]\n\"gokt-plugin\" = { id = \"io.github.caspianvahagn.gokotlin\", version = \"v2\" }\n"
-        assertEquals(Pair("ROOT(alias(libs.plugins.gokt.plugin) apply false)", "plugins {\n    $id\n}\n"), MoveRoot.splitBuild("plugins {\n    alias(libs.plugins.gokt.plugin)\n}\n", catalog)?.let { Pair(rootLine(it.first), it.second) })
-        assertNull(MoveRoot.splitBuild("plugins {\n    alias(libs.plugins.other)\n}\n", catalog), "an alias of another plugin")
-        assertNull(MoveRoot.splitBuild("plugins {\n    // $id\n}\n", ""), "a comment is no declaration")
-        assertNull(MoveRoot.splitBuild("subprojects { }\nplugins { $id }\n", ""))
-
-        assertEquals("dependencies:\n  - path: \"../../lib\" # outside\n  - module: x@v1\n  -   path:   '../core'\n",
-            MoveRoot.rewriteYamlPaths("dependencies:\n  - path: \"../lib\" # outside\n  - module: x@v1\n  -   path:   './core'\n", false) { if (it == "../lib") "../../lib" else if (it == "./core") "../core" else null })
-        assertEquals("source: a\npath: x\n", MoveRoot.rewriteYamlPaths("source: s\npath: x\n", true) { "a" }, "a top-level path: is no dependency")
-        assertEquals("replace a => ../x\r\nreplace (\r\n\tb v1 => ../y // c\r\n\tc => d v2\r\n)\r\n",
-            MoveRoot.rewriteGoModReplaces("replace a => ./x\r\nreplace (\r\n\tb v1 => ./y // c\r\n\tc => d v2\r\n)\r\n") { "../" + it.removePrefix("./") })
-        assertEquals("file(\"N\") project.file(\"N\") layout.projectDirectory.file(\"N\") rootProject.file(\"o\") myfile(\"o\") buildDirectory.file(\"o\") file(\"\$x\") file(\"\")",
-            MoveRoot.rewriteFileCalls("file(\"o\") project.file(\"o\") layout.projectDirectory.file(\"o\") rootProject.file(\"o\") myfile(\"o\") buildDirectory.file(\"o\") file(\"\$x\") file(\"\")") { "N" })
-        assertEquals("go 1.26\n\nuse (\n\t./d // the root\n\t./core\n)\n", MoveRoot.goWorkMoved("go 1.26\n\nuse (\n\t. // the root\n\t./core\n)\n", "d"))
-        assertEquals("use ./d\r\nuse ./x\r\n", MoveRoot.goWorkMoved("use ./\r\nuse ./x\r\n", "d"))
-        assertEquals("<configuration default=\"false\" name=\"d goktRun\" type=\"GradleRunConfiguration\">\n<option value=\":d:goktRun\" />\n<option value=\"goktRunner x\" />\n",
-            MoveRoot.rewriteRunConfiguration("<configuration default=\"false\" name=\"goktRun\" type=\"GradleRunConfiguration\">\n<option value=\"goktRun\" />\n<option value=\"goktRunner x\" />\n", "d"))
-        assertEquals("a/\n/gen\n/d/gen\n#/src\n", MoveRoot.gitignoreCopies("a/\n/gen\n#/src\n", "d", listOf("gen", "src")))
-        assertEquals("/gen\n/d/gen\n", MoveRoot.gitignoreCopies("/gen\n/d/gen\n", "d", listOf("gen")), "a copy that is there already is not added again")
-
-        val root = Path.of("/w")
-        val moved = listOf("go.mod", "src")
-        val newBase = root.resolve("d")
-        assertEquals("../core", MoveRoot.remap(root, "d", moved, root, newBase, "./core", false))
-        assertEquals("../core", MoveRoot.remap(root, "d", moved, root, newBase, "core", false))
-        assertEquals(null, MoveRoot.remap(root, "d", moved, root, newBase, "src/main/kotlin", false))
-        assertEquals("../../x", MoveRoot.remap(root, "d", moved, root, newBase, "../x", true))
-        assertEquals("../d", MoveRoot.remap(root, "d", moved, root.resolve("web"), root.resolve("web"), "..", false))
-        assertEquals("../d", MoveRoot.remap(root, "d", moved, root.resolve("web"), root.resolve("web"), "../", true))
-        assertEquals("../d/src/x", MoveRoot.remap(root, "d", moved, root.resolve("web"), root.resolve("web"), "../src/x", true))
-        assertEquals(null, MoveRoot.remap(root, "d", moved, root.resolve("web"), root.resolve("web"), "../other", true))
-        assertEquals("/w/d/src", MoveRoot.remap(root, "d", moved, root, newBase, "/w/src", false))
-        assertEquals(null, MoveRoot.remap(root, "d", moved, root, newBase, "/elsewhere", false))
-    }
-
-    /** The plugin line of a split root script, `ROOT(<line>)`, after checking the text around it. */
-    private fun rootLine(text: String): String {
-        val lines = text.lines()
-        assertEquals("plugins {", lines[1]); assertEquals("}", lines[3]); assertEquals("", lines[4]); assertEquals(5, lines.size)
-        return "ROOT(${lines[2].trim()})"
     }
 }

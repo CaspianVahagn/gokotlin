@@ -27,20 +27,21 @@ object BindSetup {
     }
 
     /** `<checkout>/bind` when [lib] is `<checkout>/cli/build/install/gokt/lib`. */
-    fun checkoutBind(lib: Path?): Path? {
+    fun checkoutBind(lib: Path?): Path? = checkoutRoot(lib)?.resolve("bind")?.takeIf { Files.isRegularFile(it.resolve("go.mod")) }
+
+    /** `<checkout>` when [lib] is `<checkout>/cli/build/install/gokt/lib` (the distribution of `:cli:installDist`), else null. */
+    fun checkoutRoot(lib: Path?): Path? {
         val repo = lib?.toAbsolutePath()?.normalize()?.let { generateSequence(it) { p -> p.parent }.drop(5).firstOrNull() } ?: return null
-        val bind = repo.resolve("bind")
-        val looksLikeCheckout = lib.toAbsolutePath().normalize() == repo.resolve("cli/build/install/gokt/lib")
-        return bind.takeIf { looksLikeCheckout && Files.isRegularFile(it.resolve("go.mod")) }
+        return repo.takeIf { lib.toAbsolutePath().normalize() == repo.resolve("cli/build/install/gokt/lib") }
     }
 
     /** The `lib/` directory of the running distribution (the directory of the jar this class came from), or null when not run from a jar. */
-    private fun codeLib(): Path? = runCatching {
+    internal fun codeLib(): Path? = runCatching {
         Path.of(BindSetup::class.java.protectionDomain.codeSource.location.toURI()).takeIf { it.toString().endsWith(".jar") }?.parent
     }.getOrNull()
 
     private fun installed(env: Map<String, String>, err: PrintStream): Path? {
-        val version = Init.goktVersion
+        val version = BuildInfo.version
         val home = env["GOKT_HOME"]?.takeIf { it.isNotBlank() }?.let { Path.of(it) } ?: Path.of(System.getProperty("user.home"), ".gokt")
         val bin = home.resolve("bind").resolve(version).resolve("bin")
         val windows = System.getProperty("os.name").lowercase().startsWith("windows")

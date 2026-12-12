@@ -2,11 +2,11 @@ import go.path.filepath.clean
 import go.path.filepath.join
 import go.path.filepath.relResult
 
-/** What the move of the root project does (a port of cli/.../MoveRoot.kt `Plan`): [moves] go into [dir]; then [writes] are written and [deletes] removed; [rewritten] for the report. */
+/** What the move of the root project does: [moves] go into [dir]; then [writes] are written and [deletes] removed; [rewritten] for the report. */
 class MovePlan(val dir: String, val moves: List<String>, val writes: List<Pair<String, String>>, val deletes: List<String>, val rewritten: List<String>)
 
 /**
- * `gokt add app|lib <name> --move-root <dir>` (P-174): a port of cli/.../MoveRoot.kt with the same files and texts (launcherCheck). The root project of a single-project build moves
+ * `gokt add app|lib <name> --move-root <dir>` (P-174; also `gokt-jvm add`, P-252d). The root project of a single-project build moves
  * into `<dir>/` and the root becomes a workspace (P-169); [plan] computes every move and every rewritten file first, a problem refuses the move and nothing is written.
  */
 object MoveRoot {
@@ -123,7 +123,7 @@ object MoveRoot {
         return null
     }
 
-    /** The directories below [root] that hold a `go.mod` (see cli/.../MoveRoot.kt `modulesBelow`). */
+    /** The directories below [root] that hold a `go.mod`. */
     fun modulesBelow(root: String, rel: String, owned: List<String>): List<String> {
         val out = mutableListOf<String>()
         val dir = if (rel.isEmpty()) root else join(root, rel)
@@ -365,7 +365,7 @@ object MoveRoot {
     }
 
     /**
-     * The root and the project build script of the root script [build] (see cli/.../MoveRoot.kt): the root declares only the gokotlin plugin with `apply false`, the project gets [build]
+     * The root and the project build script of the root script [build]: the root declares only the gokotlin plugin with `apply false`, the project gets [build]
      * whose plugin line applies it without a version. Null when the script cannot be split safely.
      */
     fun splitBuild(build: String, catalog: String): Pair<String, String>? {

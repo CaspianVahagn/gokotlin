@@ -16,7 +16,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
-// `gokt init` arguments (a port of cli/.../Init.kt: the same files, the same texts).
+// `gokt init` arguments (`gokt-jvm init` runs this one too, P-252d).
 //
 //line src/main/kotlin/Init.kt:16:1
 type InitOptions struct {
@@ -46,7 +46,7 @@ func NewInitOptions(dir string, module *string, name *string, force bool, localR
 //line src/main/kotlin/Init.kt:35:1
 var _embed_InitFiles embed.FS
 
-// The files of `gokt init` (src/main/resources/init, copied from cli/src/main/resources/init and the Gradle wrapper by scripts/launcher-gen.go).
+// The files of `gokt init` (src/main/resources/init: templates/ is their source, the Gradle wrapper and gradlew are copied by scripts/launcher-gen.go).
 //
 //line src/main/kotlin/Init.kt:35:1
 var InitFiles = &_embed_InitFiles
@@ -181,7 +181,7 @@ func ParseInit(args []string) *InitOptions {
 	return NewInitOptions(_t2, module, name, force, localRt, version, mavenLocal, workspace)
 }
 
-// The last part of a derived module path, the way the JVM CLI makes it: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`.
+// The last part of a derived module path: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`.
 //
 //line src/main/kotlin/Init.kt:96:1
 func DeriveModulePart(dirName string) string {

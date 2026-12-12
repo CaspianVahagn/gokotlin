@@ -12,7 +12,7 @@ import go.path.filepath.join
 import gokotlin.GoEmbed
 import gokotlin.embedded
 
-/** `gokt init` arguments (a port of cli/.../Init.kt: the same files, the same texts). */
+/** `gokt init` arguments (`gokt-jvm init` runs this one too, P-252d). */
 class InitOptions(
     val dir: String,
     /** Go module path; null derives `example.com/<directory name>`. */
@@ -30,7 +30,7 @@ class InitOptions(
     val workspace: Boolean = false,
 )
 
-/** The files of `gokt init` (src/main/resources/init, copied from cli/src/main/resources/init and the Gradle wrapper by scripts/launcher-gen.go). */
+/** The files of `gokt init` (src/main/resources/init: templates/ is their source, the Gradle wrapper and gradlew are copied by scripts/launcher-gen.go). */
 @GoEmbed("init")
 val initFiles: FS = embedded()
 
@@ -92,7 +92,7 @@ fun parseInit(args: List<String>): InitOptions? {
     return InitOptions(dir ?: "", module, name, force, localRt, version, mavenLocal, workspace)
 }
 
-/** The last part of a derived module path, the way the JVM CLI makes it: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`. */
+/** The last part of a derived module path: the directory name in lower case, other characters than letters, digits, `-`, `_`, `.` as `-`. */
 fun deriveModulePart(dirName: String): String {
     val sb = StringBuilder()
     for (c in dirName.lowercase()) sb.append(if (c.isLetterOrDigit() || c == '-' || c == '_' || c == '.') c else '-')

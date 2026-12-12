@@ -383,7 +383,7 @@ func (b *BuildFilesType) GoDirective(text string) *string {
 	return nil
 }
 
-// Go's ordering of two `go` versions (P-186, `go/version.Compare` without the prefix): see cli/.../BuildFiles.kt.
+// Go's ordering of two `go` versions (P-186, `go/version.Compare` without the prefix).
 //
 //line src/main/kotlin/BuildFiles.kt:123:5
 func (b *BuildFilesType) CompareGoVersions(a string, b_ string) int {
@@ -867,8 +867,8 @@ func init() {
 	rt.RegisterClassName(new(BuildFilesType), "BuildFiles")
 }
 
-// The text edits of `gokt add` (P-169, P-170) on `settings.gradle.kts`, `go.work` and `gokt.yaml`: a port of cli/.../BuildFiles.kt that gives the same bytes (launcherCheck compares
-// the files that both write). Lines go between the markers [BEGIN] and [END] (appended once to a file without them); a line that is there already is not added again; markers that
+// The text edits of `gokt add` (P-169, P-170) on `settings.gradle.kts`, `go.work` and `gokt.yaml` (the only implementation since P-252d; launcherCheck pins the
+// files of a known flow to launcher/testdata/scaffold.txt). Lines go between the markers [BEGIN] and [END] (appended once to a file without them); a line that is there already is not added again; markers that
 // are not one pair in this order are a problem that names the line to add by hand, and the text stays as it is. Every other line is kept byte for byte.
 //
 //line src/main/kotlin/BuildFiles.kt:9:1

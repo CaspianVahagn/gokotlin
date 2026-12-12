@@ -16,14 +16,15 @@ import go.path.filepath.relResult
 import go.unicode.utf8.validString
 
 /**
- * P-251: `gokt build` with nothing to do is decided here, without a JVM. The JVM compiler records a digest of the inputs of every successful build in
- * `build/gokt/last-build` (cli/.../BuildDigest.kt, P-04); this file computes the same digest with the same definition, and when it and the untouched `gen/` match the
- * record, the native `gokt` prints what the JVM prints for a skipped build and ends. ADR-0033 amendment (P-251): the launcher owns the no-op decision.
+ * P-251, P-252a: the build digest of the native `gokt`, recorded in `build/gokt/last-build` with the digest of `gen/` and the program (`program ./gen/cmd/<name>` or `-`).
+ * A build whose digest, `gen/` and program match the record is skipped without a JVM; `gokt run` and `gokt test` then go on to `go build` / `go test` (NativeBuild.kt).
+ * The definition is the one of cli/.../BuildDigest.kt (format 5, P-04), which the JVM keeps for its command line until P-252c; a record without a `program` line was written
+ * there and is not trusted by a build through a compile request. ADR-0033 amendments P-251 and P-252.
  *
- * Any doubt hands the build to the JVM as before ([NoNativeDecision]): an option this file does not know, a missing record, an unreadable file, a `module:` dependency (its version
- * is resolved with `go mod download`), a name the two sides might order or spell differently, Windows. A wrong "up to date" is the one outcome that must never happen; a needless
- * JVM start only costs time. The digest parts are the JVM's ([digestParts]); cli/.../NativeDigestTest.kt compares the two on the e2e apps, a workspace and a path dependency,
- * and each input that changes the JVM digest. Only `build` is decided here: `run` and `test` go on to `go build` / `go test` with the arguments of the JVM CLI, which P-252 moves.
+ * Any doubt means a compile ([NoNativeDecision]): an option this file does not know, a missing record, an unreadable file, a name the launcher and the JVM might order or spell
+ * differently, Windows. A wrong "up to date" is the one outcome that must never happen; a needless compile only costs time. With a toolchain from before P-252a
+ * ([computeNativeDigest]) a `module:` dependency is a doubt too (its version is resolved with `go mod download`); through a request it is resolved here ([projectDigest]).
+ * cli/.../NativeDigestTest.kt tests this digest: every input change compiles, nothing to do starts no JVM.
  */
 class NoNativeDecision(reason: String) : Exception(reason)
 
@@ -242,87 +243,13 @@ fun localReplacesDigest(moduleDir: String): String {
     return sha256Text(sb.toString())
 }
 
-// ---- the project, as ProjectLayout and Dependencies load it
+// ---- the project (Resolve.kt)
 
-/** A `path:` library of the project (`Library` of cli/.../Dependencies.kt). */
-class NativeLibrary(val name: String, val module: String, val dir: String, val sourceDir: String, val sources: List<String>)
-
-/** What the digest reads of a project (`ProjectLayout`): the root, its settings, its own sources (with the tests when they are built) and its libraries. */
-class NativeLayout(val root: String, val config: GoktYaml, val appSources: List<String>, val libraries: List<NativeLibrary>)
-
-/** The directory with a `go.mod`, [start] or its nearest parent (`ProjectLayout.findRoot`); a `gokt.yaml` without a `go.mod` on the way is the JVM's error. */
-fun digestRoot(start: String): String {
-    var d = clean(start)
-    while (true) {
-        if (isRegularFile(join(d, "go.mod"))) return d
-        if (isRegularFile(join(d, GoktYaml.FILE))) doubt("a gokt.yaml without go.mod")
-        val up = parentOf(d)
-        if (up == d) doubt("no go.mod")
-        d = up
-    }
-}
-
-/** The `module` line of a `go.mod` as `Dependencies.moduleOf`. */
-private fun moduleOf(goMod: String): String? {
-    for (raw in goMod.lines()) {
-        val line = raw.substringBefore("//").trim()
-        if (line.startsWith("module ")) return line.removePrefix("module ").trim().trimStart('"').trimEnd('"')
-    }
-    return null
-}
-
-fun loadNativeLayout(start: String, tests: Boolean): NativeLayout {
-    val root = digestRoot(start)
-    var module: String? = null
-    for (raw in readText(join(root, "go.mod")).lines()) {
-        val line = raw.trim()
-        if (line.startsWith("module ")) {
-            module = line.removePrefix("module ").trim().trimStart('"').trimEnd('"')
-            break
-        }
-    }
-    if (module == null) doubt("go.mod has no module line")
-    val config = GoktYaml.load(root)
-    val srcDir = join(root, config.source)
-    if (!isDirectory(srcDir)) doubt("no source directory")
-    val mainSources = kotlinFilesBelow(srcDir)
-    if (mainSources.isEmpty()) doubt("no Kotlin sources")
-    val testDir = join(root, config.testSource)
-    val testSources = if (tests && isDirectory(testDir)) kotlinFilesBelow(testDir) else emptyList()
-    val libraries = pathLibraries(root, config)
-    val own = mainSources + testSources
-    val libraryFiles = libraries.flatMap { it.sources }.toSet()
-    val app = if (libraryFiles.isEmpty()) own else own.filter { it !in libraryFiles }
-    return NativeLayout(root, config, app, libraries)
-}
-
-/** The libraries of `dependencies:` (`Dependencies.resolve`) when all are `path:` ones and they require no module; a `module:` one is resolved by the JVM. */
-private fun pathLibraries(root: String, config: GoktYaml): List<NativeLibrary> {
-    val out = ArrayList<NativeLibrary>()
-    for (d in config.dependencies) {
-        val path = d.path ?: doubt("a module: dependency")
-        val name = d.toString()
-        val dir = resolveClean(root, path)
-        if (!isDirectory(dir)) doubt("$name is not a directory")
-        val goMod = join(dir, "go.mod")
-        if (!isRegularFile(goMod)) doubt("$name has no go.mod")
-        val module = moduleOf(readText(goMod)) ?: doubt("$name has no module line")
-        val libConfig = GoktYaml.load(dir)
-        if (libConfig.dependencies.isNotEmpty()) doubt("$name has dependencies of its own")
-        val sourceDir = join(dir, libConfig.source)
-        if (!isDirectory(sourceDir)) doubt("$name has no source directory")
-        val sources = kotlinFilesBelow(sourceDir)
-        if (sources.isEmpty()) doubt("$name has no Kotlin sources")
-        if (out.any { it.module == module }) doubt("two path: dependencies are the module $module")
-        out.add(NativeLibrary(name, module, dir, sourceDir, sources))
-    }
-    return out
-}
-
-/** `BuildDigest.dependencyLine` of a `path:` library: its name, `go.mod`, `gokt.yaml`, resources and every source. */
-private fun dependencyLine(lib: NativeLibrary): String {
+/** `BuildDigest.dependencyLine`: the name of a `module:` library (the module cache holds one content per version); for a `path:` one its name, `go.mod`, `gokt.yaml`, resources and every source. */
+private fun dependencyLine(lib: ResolvedLibrary): String {
+    if (!lib.isPath) return lib.name
     val files = lib.sources.joinToString(",") { "${relSlash(lib.sourceDir, it)}:${fileSha(it)}" }
-    return "${lib.name} go.mod=${hashOrAbsent(join(lib.dir, "go.mod"))} gokt.yaml=${hashOrAbsent(join(lib.dir, GoktYaml.FILE))} resources=${treeDigest(join(lib.dir, GoktYaml.RESOURCES))} $files"
+    return "${lib.name} go.mod=${hashOrAbsent(join(lib.dir, "go.mod"))} gokt.yaml=${hashOrAbsent(join(lib.dir, GoktYaml.FILE))} resources=${treeDigest(lib.resourcesDir)} $files"
 }
 
 // ---- the toolchain and Go
@@ -399,7 +326,7 @@ fun resolveTagList(flag: List<String>?, config: GoktYaml, env: (String) -> Strin
  * replaces. A change here is a change of the JVM's `BuildDigest` first (and of its FORMAT); NativeDigestTest fails when the two differ.
  */
 fun digestParts(
-    layout: NativeLayout, debug: Boolean, transitive: Boolean, tests: Boolean, exportCheck: Boolean, tags: List<String>,
+    layout: ResolvedProject, debug: Boolean, transitive: Boolean, tests: Boolean, exportCheck: Boolean, tags: List<String>,
     toolchain: String, goVersion: String, env: (String) -> String,
 ): List<Pair<String, String>> {
     val root = layout.root
@@ -434,16 +361,34 @@ fun physicalCwd(): String {
     return evalSymlinksResult(wd).getOrNull() ?: doubt("cannot resolve $wd")
 }
 
+/** The fingerprint of the toolchain of [version] on [classpath] (`BuildDigest.toolchainFingerprint`). */
+fun toolchainOf(version: String, classpath: String): String = toolchainFingerprint("$version $KOTLIN_VERSION", classpath)
+
+/**
+ * The digest of a build of [project] (P-252a: the one digest of a build through a compile request; P-251: the no-op decision of a toolchain that gets a command line). Any doubt
+ * ([NoNativeDecision]) is null: the build then compiles and records nothing.
+ */
+fun projectDigest(project: ResolvedProject, flags: BuildFlags, transitive: Boolean, tags: List<String>, toolchain: String, goVersion: String?): NativeDigest? {
+    try {
+        if (go.runtime.GOOS == "windows") doubt("Windows paths compare and print differently")
+        if (goVersion == null) doubt("go env GOVERSION failed")
+        val env = { k: String -> getenv(k) }
+        return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env))
+    } catch (e: NoNativeDecision) {
+        return null
+    }
+}
+
+/** The digest of a build in [cwd] for a toolchain that gets a command line (P-251): a `module:` dependency is the JVM's to resolve, any doubt throws. */
 fun computeNativeDigest(s: Settings, version: String, flags: BuildFlags, cwd: String): NativeDigest {
     if (go.runtime.GOOS == "windows") doubt("Windows paths compare and print differently")
-    val layout = loadNativeLayout(cwd, flags.tests)
+    val project = resolveProject(cwd, flags.tests) { _, _, _ -> doubt("a module: dependency") }
     val env = { k: String -> getenv(k) }
-    val transitive = resolveTransitive(flags.bindTransitive, layout.config, env)
-    val tags = resolveTagList(flags.tags, layout.config, env)
+    val transitive = resolveTransitive(flags.bindTransitive, project.config, env)
+    val tags = resolveTagList(flags.tags, project.config, env)
     val classpath = cachedClasspath(s, version) ?: doubt("the compiler of $version is not cached")
-    val toolchain = toolchainFingerprint("$version $KOTLIN_VERSION", classpath)
     val goVersion = goToolchainVersion() ?: doubt("go env GOVERSION failed")
-    return NativeDigest(layout.root, digestParts(layout, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchain, goVersion, env))
+    return NativeDigest(project.root, digestParts(project, flags.debug, transitive, flags.tests, flags.exportCheck, tags, toolchainOf(version, classpath), goVersion, env))
 }
 
 /** The `key value` lines of `build/gokt/last-build` (`BuildDigest.read`, a later line wins); null when there is no such file. */
@@ -459,7 +404,8 @@ fun lastBuild(root: String): List<Pair<String, String>>? {
     return out
 }
 
-private fun recorded(record: List<Pair<String, String>>, key: String): String? = record.lastOrNull { it.first == key }?.second
+/** The value of [key] in a `last-build` record (a later line wins). */
+fun recorded(record: List<Pair<String, String>>, key: String): String? = record.lastOrNull { it.first == key }?.second
 
 // ---- go.work (Gokt.goWorkHint, P-239)
 
@@ -478,7 +424,8 @@ fun goWorkUseDirs(text: String): List<String> {
     return out
 }
 
-private fun sameDirectory(a: String, b: String): Boolean {
+/** True when [a] and [b] are the same directory (`Files.isSameFile`). */
+fun sameDirectory(a: String, b: String): Boolean {
     if (a == b) return true
     val x = statResult(a).getOrNull() ?: return false
     val y = statResult(b).getOrNull() ?: return false

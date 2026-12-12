@@ -10,16 +10,13 @@ import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** `gokt init` (S8-07). */
+/** `gokt init` (S8-07) of `gokt-jvm`, which runs the native gokt since P-252d (the test task sets GOKT_NATIVE to the checkout's, built by `:nativeGokt`): the scaffold builds and runs. */
 class InitTest {
     private val repo = Path.of(System.getProperty("gokt.repoRoot"))
 
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
-    private fun init(dir: Path, vararg args: String, log: Captured = Captured()): Int {
-        val opts = Init.parse(args.toList() + dir.toString(), log.stream) ?: return 2
-        return Init.run(opts, log.stream, log.stream)
-    }
+    private fun init(dir: Path, vararg args: String, log: Captured = Captured()): Int = Cli.execute(listOf("init") + args + dir.toString(), dir.parent, log.stream, log.stream)
 
     private fun snapshot(dir: Path) = Files.walk(dir).use { s ->
         s.filter { Files.isRegularFile(it) }.sorted().map { dir.relativize(it).toString() to Files.readAllBytes(it).toList() }.toList()

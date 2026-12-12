@@ -1,7 +1,7 @@
 /**
  * P-206 (Q553): whether a Kotlin source declares the program's top-level `fun main(...)`, for `gokt add` ([mainFileOf]) without a Kotlin parser. A copy of
  * `compiler/driver/src/shared/kotlin/gokotlin/driver/MainDeclaration.kt` (the Gradle plugin's rule; keep the two bodies the same, the rule is described there): the tokens
- * `fun`, `main` and `(` at the top level of the file, outside comments, strings and character literals, not right after `=`. The JVM `gokt add` reads the parse; the corpus
+ * `fun`, `main` and `(` at the top level of the file, outside comments, strings and character literals, not right after `=`. `gokt build` reads the parse; the corpus
  * `tests/main-detection` (MainDeclarationTest here, MainDetectionCorpusTest in cli) checks that they agree.
  */
 

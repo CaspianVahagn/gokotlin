@@ -46,20 +46,8 @@ object Gokt {
         val bindings = bindingsOf(layout, err, bindDir, transitive, env, goTags)
         // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved (testsBindMore resolves the names of the tests) or a package is bound
         if (!prepareGoMod(layout, err, env)) return BuildOutcome(1, layout)
-        // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
-        val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
-        val stubs = bindStubs(layout, err, bindDir, transitive, env, goTags, bindings, compileStubs, goModReady = true) ?: return BuildOutcome(1, layout)
-        // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
-        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = layout.root.resolve(gokotlin.driver.Embeds.DIR), libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
-        // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
-        testStubsAfterBuild(layout, bindings, err, env)
-        result.diagnostics.forEach(err::println)
-        result.internalError?.let(err::println)
-        if (!result.ok) {
-            layout.root.resolve("gen").toFile().deleteRecursively()
-            return BuildOutcome(if (result.exitCode == 1) 1 else 2, layout)
-        }
-        gokotlin.driver.OutputFiles.prune(gen, result.outputs, removeEmptyRoot = true)
+        val code = compile(layout, bindings, err, env, gen, layout.root.resolve(gokotlin.driver.Embeds.DIR), if (debug) LinePaths.ABSOLUTE else LinePaths.RELATIVE, exportCheck)
+        if (code != 0) return BuildOutcome(code, layout)
         // P-179 (GK-041): the indirect requirements and the checksums of the libraries' Go modules, so that a plain `go build` of gen/ works; a failure is a warning and keeps the next build from being skipped
         if (layout.libraries.isNotEmpty()) {
             val goMod = layout.root.resolve("go.mod")
@@ -77,6 +65,34 @@ object Gokt {
     }
 
     /**
+     * The compile of a resolved [layout] into [gen] (the part of a build after the project resolution and the `go.mod` preparation; P-252a shares it between [build] and
+     * [CompileMain]): the stubs of the sources (P-173: of the tests too when they bind more, for the IDE), [Driver.compile], the diagnostics on [err], then `gen/` pruned to the
+     * files of this compile, or removed when the compile failed. [resources] is the directory the `@GoEmbed` patterns of the project resolve against. [writeSourceRoots]: write
+     * `build/gokt/dependencies.txt` (the native `gokt` writes it itself before a compile request). Returns 0, 1 (project or compile errors) or 2 (an internal error).
+     */
+    internal fun compile(
+        layout: ProjectLayout, bindings: GoBindings, err: PrintStream, env: Map<String, String>, gen: Path, resources: Path, linePaths: LinePaths, exportCheck: Boolean,
+        writeSourceRoots: Boolean = true,
+    ): Int {
+        val work = layout.root.resolve("build/gokt")
+        // P-173 / P-188: the compile sees the stubs of the sources alone; when the tests bind more, those go to a directory of their own and the IDE's (sources and tests) is written once, below
+        val compileStubs = if (testsBindMore(layout, bindings)) work.resolve(COMPILE_STUBS) else null.also { work.resolve(COMPILE_STUBS).toFile().deleteRecursively() }
+        val stubs = stubsOf(layout, err, bindings, compileStubs, writeSourceRoots) ?: return 1
+        // P-188: gen/ is not deleted first; the compile writes only the files whose bytes changed and the rest is removed below (gen/ is a source root of the IDE, a rewritten file is indexed again)
+        val result = Driver.compile(layout.sources, layout.outDir, layout.root, stubs = stubs, packageName = layout.goPackage, packages = layout::target, linePaths = linePaths, env = env, testSources = layout.testSources.toSet(), exportCheck = exportCheck, marksDir = gen, resources = resources, libraryFiles = layout.libraryOf, libraryResources = layout.libraryResources)
+        // P-173: the compile above saw the stubs of the sources only; the IDE directory gets the ones of the tests back
+        testStubsAfterBuild(layout, bindings, err, env)
+        result.diagnostics.forEach(err::println)
+        result.internalError?.let(err::println)
+        if (!result.ok) {
+            gen.toFile().deleteRecursively()
+            return if (result.exitCode == 1) 1 else 2
+        }
+        gokotlin.driver.OutputFiles.prune(gen, result.outputs, removeEmptyRoot = true)
+        return 0
+    }
+
+    /**
      * The Go binding stubs that the sources of [layout] need (cached below `build/gokt`); null (the problem is on [err]) when a Go package cannot be bound. [goModReady]: the caller ran
      * [prepareGoMod] already, before it resolved any `go.*` name with [bindings].
      */
@@ -85,17 +101,20 @@ object Gokt {
         bindings: GoBindings = bindingsOf(layout, err, bindDir, transitive, env, tags), into: Path? = null, goModReady: Boolean = false,
     ): List<Path>? {
         if (!goModReady && !prepareGoMod(layout, err, env)) return null
-        return try {
-            Dependencies.writeSourceRoots(layout)
+        return stubsOf(layout, err, bindings, into, writeSourceRoots = true)
+    }
+
+    /** [bindStubs] after the `go.mod` preparation; [writeSourceRoots]: write `build/gokt/dependencies.txt` too (a compile request has it written by the native `gokt`). */
+    private fun stubsOf(layout: ProjectLayout, err: PrintStream, bindings: GoBindings, into: Path?, writeSourceRoots: Boolean): List<Path>? =
+        try {
+            if (writeSourceRoots) Dependencies.writeSourceRoots(layout)
             val blank = bindings.blankImportProblems(layout.sources, layout.root)
-            if (blank.isNotEmpty()) { blank.forEach(err::println); return null }
-            bindings.stubsFor("", bindings.request(layout.sources), into)
+            if (blank.isNotEmpty()) { blank.forEach(err::println); null } else bindings.stubsFor("", bindings.request(layout.sources), into)
         } catch (e: ProjectException) {
             err.println("gokt: ${e.message}"); null
         } catch (e: Exception) {
             err.println("gokt: cannot bind the Go packages: ${e.message}"); null
         }
-    }
 
     /**
      * The Go modules that the libraries import must be in `go.mod`, with their checksums in `go.sum`, before their packages are named or bound (P-145, ADR-0045 #5; P-238): the
@@ -142,8 +161,8 @@ object Gokt {
         } catch (e: Exception) { false }
     }
 
-    internal fun bindingsOf(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String>): GoBindings {
-        val cache = bindCacheDir(layout.root)
+    /** The binder of [layout]; [cache] is the binding cache ([bindCacheDir], or the one a compile request names). */
+    internal fun bindingsOf(layout: ProjectLayout, err: PrintStream, bindDir: Path?, transitive: Boolean, env: Map<String, String>, tags: List<String>, cache: Path = bindCacheDir(layout.root)): GoBindings {
         if (verboseEnabled(env) && cache != layout.root.resolve("build/gokt/cache")) err.println("gokt: binding cache $cache (shared by the projects of ${cache.parent.parent.parent.resolve("go.work")})")
         return GoBindings(bindDir ?: defaultBindDir(env), layout.root.resolve("build/gokt"), layout.root, transitive, { err.println("gokt: $it") }, layout.config.bindExtra, env, tags, layout.bindNonNull, cache)
     }

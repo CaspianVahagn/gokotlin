@@ -205,6 +205,8 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (first == "tui-demo") return tuiDemo(tui)
         // hidden: the digest of a build as this front end computes it (P-251, NativeDigestTest compares it with the JVM's)
         if (first == "build-digest") return buildDigestCommand(s, versionFor(cwd()), argv.drop(1))
+        // hidden: the compile request a build here would send, without go.mod changes or a JVM (P-252a, NativeRequestTest compares it with the JVM's own resolution)
+        if (first == "build-request") return buildRequestCommand(argv.drop(1))
         val command = CommandTable.find(first)
         if (command == null) {
             // a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper
@@ -264,10 +266,26 @@ class Launcher(private val s: Settings, private val tui: Tui) {
             return setup(s, flags["--version"]?.let { normalizeVersion(it) } ?: versionFor(cwd()), tui)
         }
         if (tui.ui.kind != UiKind.PLAIN && !tui.ui.yes && (command.name == "build" || command.name == "run" || command.name == "test" || command.name == "debug")) readinessNote()
-        // P-251: a build with no changed input ends here, without a JVM (NoopBuild.kt); anything else, and any doubt, goes to the JVM compiler
-        if (command.name == "build") {
-            val skipped = noopBuild(s, versionFor(cwd()), rest)
-            if (skipped != null) return skipped
+        if (command.name == "build" || command.name == "run" || command.name == "test") {
+            val version = versionFor(cwd())
+            // P-252a: a toolchain that reads compile requests gets one: the project is resolved here, the JVM only compiles (NativeBuild.kt). The jars are fetched first when
+            // they are not cached; a build with nothing to do then still needs no JVM
+            val cached = cachedClasspath(s, version)
+            val classpath = if (cached != null) cached else {
+                ensureJdk(s, tui)
+                ensureCompiler(s, version)
+            }
+            val format = toolchainRequestFormat(classpath)
+            if (format != null && format != REQUEST_FORMAT) throw GoktException(requestFormatMismatch(version, format), 2)
+            // `build --debug` compiles a debug binary after the build: the JVM's command line until P-252b
+            val debug = command.name == "build" && rest.takeWhile { it != "--" }.contains("--debug")
+            if (format != null && !debug) return requestCommand(s, version, classpath, command, rest, tui)
+            // a toolchain from before P-252a: its own command line (ADR-0033, P-252 decision 3); P-251: a build with no changed input ends here, without a JVM
+            if (command.name == "build") {
+                val skipped = noopBuild(s, version, rest)
+                if (skipped != null) return skipped
+            }
+            return delegate(s, version, argv, tui)
         }
         return delegate(s, versionFor(cwd()), argv, tui)
     }

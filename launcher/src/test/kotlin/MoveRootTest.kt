@@ -5,7 +5,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** `gokt add --move-root` (P-174) of the launcher: the table of cli/.../MoveRootTest.kt against the port, and a move on disk. launcherCheck compares the files with the JVM CLI. */
+/** `gokt add --move-root` (P-174; `gokt-jvm add` runs it since P-252d): the text rewrites table-checked, and a move on disk. launcherCheck pins a whole flow (launcher/testdata/scaffold.txt). */
 class MoveRootTest {
     private val v = "v1.2.3"
 

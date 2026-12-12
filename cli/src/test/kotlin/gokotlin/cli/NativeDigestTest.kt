@@ -15,10 +15,10 @@ import java.nio.file.attribute.FileTime
 import java.util.concurrent.CompletableFuture
 
 /**
- * P-251: the native `gokt` decides a `gokt build` with nothing to do itself (launcher/src/main/kotlin/NoopBuild.kt), with its own copy of the build digest ([BuildDigest]).
- * This test holds the two together until P-252 leaves one: the parts that the launcher computes (its hidden `gokt build-digest`) equal the JVM's for the e2e apps, a
- * workspace with a `path:` dependency and a library at the root of a workspace; every input that changes the JVM digest changes the native one and makes `gokt build`
- * start the JVM; a build with nothing to do starts no `java` (a fake one that fails is first on PATH, JAVA_HOME and GOKT_JAVA_HOME) and prints the JVM's lines.
+ * P-251, P-252a: the native `gokt` owns the build digest (launcher/src/main/kotlin/NoopBuild.kt, the one implementation for a toolchain that reads compile requests): it records
+ * a successful build with the program the JVM named, decides the next `gokt build` / `gokt run` with nothing to do without a JVM (a fake `java` that fails is first on PATH,
+ * JAVA_HOME and GOKT_JAVA_HOME), and every input of the digest makes it compile again. A toolchain from before P-252a (no request format in its cli jar) gets its command line as
+ * before, and a toolchain of another request format is refused in one line.
  */
 class NativeDigestTest {
     companion object {
@@ -66,43 +66,6 @@ class NativeDigestTest {
         return r.out.lines().filter { it.isNotEmpty() && !it.startsWith("gen=") }.associate { it.substringBefore('=') to it.substringAfter('=') }
     }
 
-    /** The JVM digest of a build in [dir] with the command-line [flags] (`--tests`, `--debug`, `--export-check`, `--tags=a,b`, `--bind-transitive=0|1`), as `Gokt.build` computes it. */
-    private fun jvmDigest(dir: Path, env: Map<String, String>, classPath: String, flags: List<String>): BuildDigest {
-        val tests = "--tests" in flags
-        val tagFlag = flags.firstOrNull { it.startsWith("--tags=") }?.let { Gokt.parseTags(it.removePrefix("--tags="), "--tags") }
-        val transitiveFlag = flags.firstOrNull { it.startsWith("--bind-transitive=") }?.let { it.endsWith("=1") }
-        val layout = ProjectLayout.load(dir, tests, env)
-        return BuildDigest.compute(
-            layout, "--debug" in flags, Gokt.resolveBindTransitive(transitiveFlag, layout.config) { env[it] }, toolchain = BuildDigest.toolchainFingerprint(classPath), env = env,
-            tests = tests, exportCheck = "--export-check" in flags, tags = Gokt.resolveTags(tagFlag, layout.config) { env[it] },
-        )
-    }
-
-    private fun jvmParts(dir: Path, env: Map<String, String>, classPath: String, flags: List<String>): Map<String, String> =
-        jvmDigest(dir, env, classPath, flags).let { d -> LinkedHashMap(d.parts).also { it["inputs"] = d.value } }
-
-    private fun assertSameParts(dir: Path, env: Map<String, String>, classPath: String, flags: List<String>, what: String) {
-        val jvm = jvmParts(dir, env, classPath, flags)
-        val native = nativeParts(dir, env, flags)
-        assertEquals(jvm.keys.toList(), native.keys.toList(), "$what: the parts, in order")
-        for ((k, v) in jvm) assertEquals(v, native[k], "$what: part $k")
-    }
-
-    // ---- the parts on real projects
-
-    @Test
-    fun `the e2e apps have the same digest on both sides, with and without the tests`(@TempDir tmp: Path) {
-        val env = baseEnv(installed, tmp)
-        val cp = jars(installed)
-        val apps = Files.list(repo.resolve("tests/e2e")).use { s -> s.filter { Files.isRegularFile(it.resolve("go.mod")) }.sorted().toList() }
-        assertTrue(apps.size >= 20, "the e2e apps: $apps")
-        for (app in apps) {
-            val dir = app.toRealPath()
-            assertSameParts(dir, env, cp, emptyList(), app.fileName.toString())
-            assertSameParts(dir, env, cp, listOf("--tests"), "${app.fileName} --tests")
-        }
-    }
-
     /**
      * A Gradle workspace (settings.gradle.kts, go.work) with a library `lib` (resources), an app `app` that uses it (`path: ../lib`), its own resources, tests, a `replace` of
      * a local Go module and a go.sum, and a library at the root of a second workspace that its app reaches as `path: ..` (genki's layout).
@@ -127,62 +90,65 @@ class NativeDigestTest {
         return ws
     }
 
-    @Test
-    fun `a workspace, its path dependency and a library at the root of a workspace have the same digest on both sides`(@TempDir tmp: Path) {
-        val env = baseEnv(installed, tmp)
-        val cp = jars(installed)
-        val ws = workspace(tmp).toRealPath()
-        for (flags in listOf(emptyList(), listOf("--tests"), listOf("--debug", "--export-check", "--tags=b,a", "--bind-transitive=0"))) {
-            assertSameParts(ws.resolve("app"), env, cp, flags, "app $flags")
-            assertSameParts(ws.resolve("lib"), env, cp, flags, "lib $flags")
-            assertSameParts(ws.resolve("app/src/main/kotlin"), env, cp, flags, "a directory below the app $flags")
-        }
-        // genki's layout: the library is the root of the build, its app a directory below it that depends on `path: ..`
-        val root = tmp.resolve("rootlib").also { Files.createDirectories(it) }.toRealPath()
-        write(root.resolve("go.mod"), "module example.com/rootlib\n\ngo 1.26\n")
-        write(root.resolve("src/main/kotlin/core/Core.kt"), "package core\n\nfun answer(): Int = 42\n")
-        write(root.resolve("app/go.mod"), "module example.com/rootlib/app\n\ngo 1.26\n\nreplace example.com/rootlib => ..\n")
-        write(root.resolve("app/gokt.yaml"), "dependencies:\n  - path: ..\nprogram: tool\n")
-        write(root.resolve("app/src/main/kotlin/tool/Main.kt"), "package tool\n\nfun main() {\n    println(core.answer())\n}\n")
-        write(root.resolve("gen/core/core.go"), "package core\n") // gen/ and build/ of the replaced root are not part of the replace digest
-        assertSameParts(root.resolve("app"), env, cp, emptyList(), "path: ..")
-        assertSameParts(root, env, cp, emptyList(), "the root library")
-    }
-
     // ---- every input forces a build; nothing to do starts no JVM
 
-    /** A JDK 25 whose `java` fails and leaves a marker: started, it is the proof that the launcher handed the build to the JVM. */
+    /** A JDK 25 whose `java` fails and leaves its arguments in a marker: started, it is the proof that the launcher handed the build to the JVM. */
     private fun fakeJdk(tmp: Path): Path {
         val jdk = tmp.resolve("fakejdk")
         write(jdk.resolve("release"), "JAVA_VERSION=\"25.0.0\"\n")
-        val java = write(jdk.resolve("bin/java"), "#!/bin/sh\necho \"fake java $*\" >&2\ntouch \"${tmp.resolve("java-started")}\"\nexit 99\n")
+        val java = write(jdk.resolve("bin/java"), "#!/bin/sh\necho \"fake java $*\" >&2\necho \"$*\" > \"${tmp.resolve("java-started")}\"\nexit 99\n")
         java.toFile().setExecutable(true)
         return jdk
     }
 
-    /** A JVM distribution of two jars: the toolchain the native fingerprint reads (no JVM starts from it, the fake java fails first). */
-    private fun fakeJvmHome(tmp: Path): Path {
+    /**
+     * A JVM distribution of a few jars: the toolchain the native fingerprint reads (no JVM starts from it, the fake java fails first). With [format] its cli jar names the
+     * compile request format it reads (`gokotlin/cli/compile-request-format`); without, it is a toolchain from before P-252a.
+     */
+    private fun fakeJvmHome(tmp: Path, format: String? = "1"): Path {
         val home = tmp.resolve("jvmhome")
         write(home.resolve("lib/a.jar"), "a")
         write(home.resolve("lib/b.jar"), "bb")
+        if (format != null) {
+            java.util.zip.ZipOutputStream(Files.newOutputStream(home.resolve("lib/cli-v0.0.0-test.jar"))).use { z ->
+                z.putNextEntry(java.util.zip.ZipEntry("gokotlin/cli/Other.class"))
+                z.write(byteArrayOf(1))
+                z.putNextEntry(java.util.zip.ZipEntry(CompileRequest.FORMAT_RESOURCE))
+                z.write("$format\n".toByteArray())
+            }
+        }
         return home
+    }
+
+    /** Records the current inputs of [dir] as a successful build of a program in `./gen/cmd/app`, the way the native `gokt` does after a compile (its own digest, `gokt build-digest`). */
+    private fun record(dir: Path, env: Map<String, String>, flags: List<String> = emptyList()) {
+        val r = native(dir, env, "build-digest", *flags.toTypedArray())
+        assertEquals(0, r.code, "gokt build-digest in $dir: ${r.err}")
+        val v = r.out.lines().filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        write(dir.resolve("build/gokt/last-build"), "inputs ${v.getValue("inputs")}\ngen ${v.getValue("gen")}\nprogram ./gen/cmd/app\n")
     }
 
     private class Change(val name: String, val flags: List<String> = emptyList(), val env: Map<String, String> = emptyMap(), val apply: (Path) -> Unit = {})
 
     private fun append(file: Path, text: String) { Files.writeString(file, Files.readString(file) + text) }
 
+    private fun fakeEnv(tmp: Path, jdk: Path, jvmHome: Path): Map<String, String> =
+        baseEnv(jvmHome, tmp) + mapOf("JAVA_HOME" to jdk.toString(), "GOKT_JAVA_HOME" to jdk.toString(), "PATH" to "${jdk.resolve("bin")}:${System.getenv("PATH")}")
+
     @Test
-    fun `every input that changes the JVM digest changes the native one and starts the JVM, nothing to do starts none`(@TempDir tmpDir: Path) {
+    fun `every input of the digest starts the JVM, nothing to do starts none`(@TempDir tmpDir: Path) {
         val tmp = tmpDir.toRealPath()
         val ws = workspace(tmp)
         val app = ws.resolve("app")
         val jdk = fakeJdk(tmp)
         val jvmHome = fakeJvmHome(tmp)
-        val cp = jars(jvmHome)
         val fakeGo = write(tmp.resolve("fakego/go"), "#!/bin/sh\necho go1.99.0\n").also { it.toFile().setExecutable(true) }.parent
         val marker = tmp.resolve("java-started")
-        val env = baseEnv(jvmHome, tmp) + mapOf("JAVA_HOME" to jdk.toString(), "GOKT_JAVA_HOME" to jdk.toString(), "PATH" to "${jdk.resolve("bin")}:${System.getenv("PATH")}")
+        val env = fakeEnv(tmp, jdk, jvmHome)
+        // the workspace's go.work does not use the app: the warning of P-239 comes first, as on the JVM
+        val upToDate = "gokt: warning: ${ws.resolve("go.work")} does not use this project, so go build, go vet and gopls in $app stop with \"main module ... does not contain package\"; " +
+            "add the line `use ./app` to it (gokt builds with GOWORK=off and does not need it)\n" +
+            "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)\n"
         val changes = listOf(
             Change("a source") { append(it.resolve("app/src/main/kotlin/app/Main.kt"), "// edited\n") },
             Change("a new source") { write(it.resolve("app/src/main/kotlin/app/More.kt"), "package app\n\nval more = 1\n") },
@@ -215,75 +181,163 @@ class NativeDigestTest {
             Change("gen/ touched") { write(it.resolve("app/gen/extra.go"), "package extra\n") },
         )
         for (c in changes) {
-            val cpNow = jars(jvmHome)
-            // the last build: what Gokt.build records after a successful build of the current inputs
-            val recorded = jvmDigest(app, env, cpNow, emptyList())
-            BuildDigest.store(app.resolve("build/gokt"), recorded, app.resolve("gen"))
+            record(app, env)
             Files.deleteIfExists(marker)
             val noop = native(app, env, "build")
             assertEquals(0, noop.code, "before '${c.name}': nothing to do: ${noop.err}")
             assertFalse(Files.exists(marker), "before '${c.name}': nothing to do starts no java: ${noop.err}")
-            // the JVM's lines for the same skipped build (no compile happens: the record matches)
-            val jvmErr = ByteArrayOutputStream()
-            val outcome = Gokt.build(app, PrintStream(jvmErr, true), env = env, toolchain = BuildDigest.toolchainFingerprint(cpNow))
-            assertTrue(outcome.skipped, "before '${c.name}': the JVM skips too")
-            assertEquals(jvmErr.toString(), noop.err, "before '${c.name}': the launcher prints what the JVM prints")
+            assertEquals(upToDate, noop.err, "before '${c.name}'")
+            val digestBefore = native(app, env, "build-digest").out
 
             c.apply(ws)
             val changedEnv = env + c.env
-            val after = jvmParts(app, changedEnv, jars(jvmHome), c.flags)
-            if (c.name != "gen/ touched") { // a touched gen/ leaves the inputs as they are: the record of gen/ differs
-                assertNotEquals(recorded.value, after["inputs"], "'${c.name}' changes the JVM digest")
-                assertEquals(after, nativeParts(app, changedEnv, c.flags), "'${c.name}': the native parts")
+            if (c.name != "gen/ touched" && c.flags.isEmpty()) {
+                val after = native(app, changedEnv, "build-digest").out
+                assertNotEquals(digestBefore.lines().first { it.startsWith("inputs=") }, after.lines().first { it.startsWith("inputs=") }, "'${c.name}' changes the digest")
             }
             val forced = native(app, changedEnv, "build", *c.flags.toTypedArray())
-            assertEquals(99, forced.code, "'${c.name}' must hand the build to the JVM: ${forced.err}")
+            assertEquals(99, forced.code, "'${c.name}' must start the JVM: ${forced.err}")
             assertTrue(Files.exists(marker), "'${c.name}': java was started")
+            val main = if (c.name == "--debug") "gokotlin.cli.MainKt build --debug" else "gokotlin.cli.CompileMain ${app.resolve("build/gokt/request.json")}"
+            assertTrue(Files.readString(marker).trim().endsWith(main), "'${c.name}': ${Files.readString(marker)}")
         }
     }
 
     @Test
-    fun `the launcher hands the build to the JVM when it cannot decide`(@TempDir tmpDir: Path) {
+    fun `what the launcher decides itself and what it hands to the JVM`(@TempDir tmpDir: Path) {
         val tmp = tmpDir.toRealPath()
         val ws = workspace(tmp)
         val app = ws.resolve("app")
         val jdk = fakeJdk(tmp)
-        val jvmHome = fakeJvmHome(tmp)
         val marker = tmp.resolve("java-started")
-        val env = baseEnv(jvmHome, tmp) + mapOf("JAVA_HOME" to jdk.toString(), "GOKT_JAVA_HOME" to jdk.toString(), "PATH" to "${jdk.resolve("bin")}:${System.getenv("PATH")}")
-        fun jvmStarted(what: String, dir: Path, vararg args: String) {
+        val env = fakeEnv(tmp, jdk, fakeJvmHome(tmp))
+        fun jvmStarted(what: String, dir: Path, vararg args: String): Run {
             Files.deleteIfExists(marker)
             val r = native(dir, env, *args)
             assertEquals(99, r.code, "$what: ${r.err}")
             assertTrue(Files.exists(marker), "$what: java was started")
+            return r
         }
-        jvmStarted("no last build", app, "build")
-        BuildDigest.store(app.resolve("build/gokt"), jvmDigest(app, env, jars(jvmHome), emptyList()), app.resolve("gen"))
-        assertEquals(0, native(app, env, "build").code, "recorded: nothing to do")
+        fun decided(what: String, code: Int, dir: Path, vararg args: String): Run {
+            Files.deleteIfExists(marker)
+            val r = native(dir, env, *args)
+            assertEquals(code, r.code, "$what: ${r.err}")
+            assertFalse(Files.exists(marker), "$what: no java")
+            return r
+        }
+        val first = jvmStarted("no last build", app, "build")
+        assertEquals("", first.out)
+        // the go.work of the workspace does not use app: the warning, then the compile request
+        assertTrue(first.err.startsWith("gokt: warning: ${ws.resolve("go.work")} does not use this project"), first.err)
+        val request = Files.readString(app.resolve("build/gokt/request.json"))
+        assertTrue(request.contains("\"libraries\": [{\"name\": \"path: ../lib\", \"module\": \"example.com/lib\""), request)
+        assertTrue(request.contains("\"uncompiledTests\": [\"${app.resolve("src/test/kotlin/app/MainTest.kt")}\"]"), request)
+        assertEquals(app.resolve("../lib/src/main/kotlin").normalize().toString() + "\n", Files.readString(app.resolve("build/gokt/dependencies.txt")))
+        assertFalse(Files.exists(app.resolve("build/gokt/last-build")), "a failed compile records nothing")
+
+        record(app, env)
+        val warning = "gokt: warning: ${ws.resolve("go.work")} does not use this project"
+        val skipped = decided("recorded: nothing to do", 0, app, "build")
+        assertTrue(skipped.err.startsWith(warning) && skipped.err.endsWith("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)\n"), skipped.err)
         // the lines of a skipped build in a directory below the project and with --verbose: `gokt: project <root>` first, as the JVM prints it
-        for ((dir, verbose) in listOf(app.resolve("src/main/kotlin") to false, app to true)) {
-            val jvmErr = ByteArrayOutputStream()
-            assertTrue(Gokt.build(dir, PrintStream(jvmErr, true), env = if (verbose) env + ("GOKT_VERBOSE" to "1") else env, toolchain = BuildDigest.toolchainFingerprint(jars(jvmHome))).skipped)
-            val r = if (verbose) native(dir, env, "--verbose", "build") else native(dir, env, "build")
-            assertEquals(0, r.code, r.err)
-            assertTrue(jvmErr.toString().startsWith("gokt: project $app\n"), jvmErr.toString())
-            assertEquals(jvmErr.toString(), r.err, "in $dir, verbose $verbose")
-        }
+        assertTrue(decided("below the project", 0, app.resolve("src/main/kotlin"), "build").err.startsWith("gokt: project $app\n$warning"))
+        assertTrue(decided("--verbose", 0, app, "--verbose", "build").err.startsWith("gokt: project $app\n$warning"))
         jvmStarted("--no-cache", app, "build", "--no-cache")
-        jvmStarted("--debug (a debug binary is compiled after the build)", app, "build", "--debug")
-        jvmStarted("an unknown option", app, "build", "--frob")
-        jvmStarted("an argument", app, "build", "x")
-        jvmStarted("a bad --bind-transitive", app, "build", "--bind-transitive=2")
-        jvmStarted("a bad --tags", app, "build", "--tags=a-b")
-        jvmStarted("run is not decided here", app, "run")
-        jvmStarted("test is not decided here", app, "test")
-        Files.writeString(app.resolve("build/gokt/last-build"), "inputs x\ngen y\n")
+        record(app, env)
+        val debug = jvmStarted("--debug (a debug binary is compiled after the build: the JVM's command line until P-252b)", app, "build", "--debug")
+        assertTrue(Files.readString(marker).contains("gokotlin.cli.MainKt build --debug"), debug.err)
+        record(app, env)
+        // a command line the table rejects: the JVM's lines, said here
+        for ((args, line) in listOf(
+            listOf("build", "--frob") to "gokt: unknown option '--frob' for gokt build",
+            listOf("build", "x") to "gokt: unexpected argument 'x' for gokt build",
+            listOf("build", "--bind-transitive=2") to "gokt: --bind-transitive needs 0 or 1, got '2'",
+            listOf("build", "--tags=a-b") to "gokt: --tags needs Go build tags (letters, digits, _ and .) separated by commas, got 'a-b'",
+            listOf("build", "--", "x") to "gokt: gokt build takes no program arguments after --",
+        )) {
+            val r = decided(args.joinToString(" "), 2, app, *args.toTypedArray())
+            assertEquals("$line\nusage: gokt build [options]  (gokt build --help)\n", r.err)
+        }
+        Files.deleteIfExists(marker)
+        val badTags = native(app, env + ("GOKT_TAGS" to "a b"), "build")
+        assertEquals(1, badTags.code)
+        assertFalse(Files.exists(marker), "a bad GOKT_TAGS: no java")
+        assertTrue(badTags.err.endsWith("gokt: GOKT_TAGS needs Go build tags (letters, digits, _ and .) separated by commas, got 'a b'\n"), badTags.err)
+        // a record of the JVM's command line (no program line) is not trusted by a request toolchain
+        Files.writeString(app.resolve("build/gokt/last-build"), Files.readString(app.resolve("build/gokt/last-build")).lines().filter { !it.startsWith("program ") }.joinToString("\n"))
+        jvmStarted("a record without the program", app, "build")
+        Files.writeString(app.resolve("build/gokt/last-build"), "inputs x\ngen y\nprogram ./gen/cmd/app\n")
         jvmStarted("another record", app, "build")
-        // a `module:` dependency: its version is resolved with go mod download, by the JVM
+        // run and test are decided here too: their build is the same digest, so run starts no JVM after a recorded build (the program is the record's)
+        record(app, env)
+        val run = decided("run after a recorded build: go build of the recorded program", 1, app, "run")
+        assertTrue(run.err.contains("gokt: gen/ is up to date"), run.err)
+        // a `module:` dependency is resolved here (go mod download -json): offline and unknown, it is the JVM's message without a JVM
         Files.writeString(app.resolve("gokt.yaml"), Files.readString(app.resolve("gokt.yaml")).replace("  - path: ../lib\n", "  - path: ../lib\n  - module: example.com/remote@v1.0.0\n"))
-        val r = native(app, env, "build-digest")
-        assertEquals(3, r.code)
-        assertTrue(r.err.contains("delegate: a module: dependency"), r.err)
-        jvmStarted("a module: dependency", app, "build")
+        val remote = native(app, env + mapOf("GOPROXY" to "off", "GOFLAGS" to "-mod=mod"), "build")
+        assertEquals(1, remote.code, remote.err)
+        assertTrue(remote.err.contains("gokt: cannot fetch the dependency example.com/remote@v1.0.0: ") && remote.err.trim().endsWith("(required by gokt.yaml:5)"), remote.err)
+    }
+
+    @Test
+    fun `a toolchain without the request format gets its command line, one of another format is refused in one line`(@TempDir tmpDir: Path) {
+        val tmp = tmpDir.toRealPath()
+        val ws = workspace(tmp)
+        val app = ws.resolve("app")
+        val jdk = fakeJdk(tmp)
+        val marker = tmp.resolve("java-started")
+        // before P-252a: build, run and test reach MainKt with their arguments; a build with nothing to do is still decided here (P-251)
+        val old = fakeEnv(tmp, jdk, fakeJvmHome(tmp.resolve("old").also { Files.createDirectories(it) }, format = null))
+        for (args in listOf(listOf("build", "--frob"), listOf("run", "--", "a"), listOf("test", "--", "-run", "X"))) {
+            Files.deleteIfExists(marker)
+            assertEquals(99, native(app, old, *args.toTypedArray()).code)
+            assertTrue(Files.readString(marker).trim().endsWith("gokotlin.cli.MainKt " + args.joinToString(" ")), Files.readString(marker))
+        }
+        record(app, old)
+        Files.deleteIfExists(marker)
+        assertEquals(0, native(app, old, "build").code)
+        assertFalse(Files.exists(marker))
+        assertFalse(Files.exists(app.resolve("build/gokt/request.json")), "no request for a toolchain that cannot read one")
+        // another format: one line, no JVM
+        val other = fakeEnv(tmp, jdk, fakeJvmHome(tmp.resolve("new").also { Files.createDirectories(it) }, format = "2"))
+        Files.deleteIfExists(marker)
+        val r = native(app, other, "build")
+        assertEquals(2, r.code)
+        assertFalse(Files.exists(marker))
+        val version = Files.readString(repo.resolve("launcher/src/main/kotlin/Build.kt")).substringAfter("GOKT_VERSION = \"").substringBefore('"')
+        assertEquals("gokt: gokotlin $version reads compile requests of format 2, this gokt ($version) writes format 1: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)\n", r.err)
+    }
+
+    @Test
+    fun `a real build records the program, and run and build after it start no JVM`(@TempDir tmpDir: Path) {
+        val tmp = tmpDir.toRealPath()
+        val ws = workspace(tmp)
+        val app = ws.resolve("app")
+        write(app.resolve("go.mod"), "module example.com/app\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
+        Files.delete(app.resolve("go.sum"))
+        val env = baseEnv(installed, tmp) - "GOKT_BIND" + ("GOKT_BIND_DIR" to repo.resolve("bind").toString()) + ("GOWORK" to "off")
+        val built = native(app, env, "build")
+        assertEquals(0, built.code, built.err)
+        assertTrue(Files.readString(app.resolve("build/gokt/last-build")).endsWith("\nprogram ./gen/cmd/app\n"), Files.readString(app.resolve("build/gokt/last-build")))
+        assertTrue(Files.readString(app.resolve("build/gokt/response.json")).contains("\"program\":\"gen/cmd/app\""))
+        // the same gen/ as the JVM's own command line
+        val copy = tmp.resolve("copy")
+        app.toFile().copyRecursively(copy.resolve("app").toFile())
+        ws.resolve("lib").toFile().copyRecursively(copy.resolve("lib").toFile())
+        copy.resolve("app/gen").toFile().deleteRecursively()
+        val log = ByteArrayOutputStream()
+        assertEquals(0, Gokt.build(copy.resolve("app"), PrintStream(log, true), env = env, noCache = true).exitCode, log.toString())
+        fun tree(d: Path) = Files.walk(d).use { s -> s.filter { Files.isRegularFile(it) }.toList() }.associate { d.relativize(it).toString() to Files.readString(it) }
+        assertEquals(tree(copy.resolve("app/gen")).mapValues { (_, v) -> v.replace(copy.toString(), ws.toString()) }, tree(app.resolve("gen")))
+
+        val jdk = fakeJdk(tmp)
+        val noJava = env + mapOf("JAVA_HOME" to jdk.toString(), "GOKT_JAVA_HOME" to jdk.toString(), "PATH" to "${jdk.resolve("bin")}:${System.getenv("PATH")}")
+        val again = native(app, noJava, "build")
+        assertEquals(0, again.code, again.err)
+        assertEquals("gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)\n", again.err)
+        val run = native(app, noJava, "run")
+        assertEquals(0, run.code, run.err)
+        assertEquals("hello ws\n", run.out)
+        assertFalse(Files.exists(tmp.resolve("java-started")), "no JVM for a build or a run with nothing to compile")
     }
 }

@@ -175,17 +175,15 @@ project(":compiler:driver") {
 project(":cli") {
     dependencies { "implementation"(project(":compiler:driver")) }
 
-    // S8-07 `gokt init`: the scaffold carries this repository's Gradle wrapper (one copy, not committed twice) and the versions of this build
-    val initResources = layout.buildDirectory.dir("generated/init-resources")
-    val syncInit = tasks.register<Sync>("syncInitResources") {
-        into(initResources)
-        from(rootProject.file("gradle/wrapper")) { include("gradle-wrapper.jar", "gradle-wrapper.properties"); into("init/gradle/wrapper") }
-        from(rootProject.projectDir) { include("gradlew", "gradlew.bat"); into("init") }
+    // the versions of this build (BuildInfo: --version, the gokt-bind version). `gokt init` and its scaffold are the native gokt's since P-252d (launcher/src/main/resources/init)
+    val buildPropsDir = layout.buildDirectory.dir("generated/build-properties")
+    val buildProps = tasks.register("buildProperties") {
         val props = "version=$goktVersion\nkotlin=${rootProject.libs.versions.kotlin.get()}\ngo=1.26\n"
         inputs.property("buildProperties", props)
-        doLast { initResources.get().asFile.resolve("gokt-build.properties").writeText(props) }
+        outputs.dir(buildPropsDir)
+        doLast { buildPropsDir.get().asFile.also { it.mkdirs() }.resolve("gokt-build.properties").writeText(props) }
     }
-    extensions.configure<org.gradle.api.tasks.SourceSetContainer> { named("main") { resources.srcDir(syncInit.map { initResources }) } }
+    extensions.configure<org.gradle.api.tasks.SourceSetContainer> { named("main") { resources.srcDir(buildProps.map { buildPropsDir }) } }
 
     // P-51 (ADR-0033 amendment): the classpath manifest the native `gokt` launcher fetches next to the cli jar instead of resolving POMs. One line per jar of the runtime
     // classpath, in classpath order: `<repo> <group> <artifact> <version> <sha256>`; repo is `jitpack` (the gokotlin modules) or `central`. Published as the entry `classpath.txt`
@@ -435,14 +433,30 @@ tasks.register<Exec>("launcherSync") {
     environment("JAVA_HOME", System.getProperty("java.home"))
     commandLine("bash", "scripts/launcher-sync.sh")
 }
+// P-252d: the native gokt of this checkout, which `gokt-jvm init|add|clean` run; the cli tests get it as GOKT_NATIVE (an installed gokt-jvm of the checkout builds the same file itself)
+val nativeGokt = tasks.register<Exec>("nativeGokt") {
+    group = "build"
+    description = "Builds the native gokt of this checkout (gokt/, kept current by launcherSync) into build/gokt-native"
+    val bin = layout.buildDirectory.file("gokt-native/" + if (System.getProperty("os.name").lowercase().startsWith("windows")) "gokt.exe" else "gokt")
+    inputs.dir(rootProject.file("gokt")).withPropertyName("module")
+    inputs.dir(rootProject.file("rt")).withPropertyName("rt")
+    inputs.file(rootProject.file("go.work")).withPropertyName("goWork")
+    outputs.file(bin)
+    workingDir = rootProject.projectDir
+    // the checkout's go.work resolves rt; a GOWORK=off or GOFLAGS=-mod=mod of the caller would break that
+    environment("GOWORK", "")
+    environment("GOFLAGS", "")
+    commandLine("go", "build", "-o", bin.get().asFile.absolutePath, "./gokt")
+}
 tasks.register<Exec>("launcherCheck") {
     group = "verification"
-    description = "The gate of the native launcher: gokt/ is up to date, vets, builds; the launcher's tests; init/build/run/bind equal the JVM CLI; the downloads from a local mirror (scripts/check-launcher.sh)"
+    description = "The gate of the native launcher: gokt/ is up to date, vets, builds; the launcher's tests; init and add as in launcher/testdata/scaffold.txt, build/run/bind equal the JVM CLI; the downloads from a local mirror (scripts/check-launcher.sh)"
     dependsOn(":cli:installDist", ":cli:classpathManifestJar")
     workingDir = rootProject.projectDir
     environment("JAVA_HOME", System.getProperty("java.home"))
     commandLine("bash", "scripts/check-launcher.sh")
     inputs.dir(rootProject.file("launcher/src"))
+    inputs.dir(rootProject.file("launcher/testdata"))
     inputs.dir(rootProject.file("gokt"))
     inputs.dir(rootProject.file("scripts"))
     outputs.upToDateWhen { false } // the Go toolchain and the machine's JDK are inputs too

@@ -127,7 +127,7 @@ class CliTest {
     }
 
     @Test
-    fun `P-206 a project whose only entry is an annotated suspend fun main after a license comment is a program for gokt build and gokt add`(@TempDir dir: Path) {
+    fun `P-206 a project whose only entry is an annotated suspend fun main after a license comment is a program for gokt build`(@TempDir dir: Path) {
         Files.writeString(dir.resolve("go.mod"), "module example.com/susp\n\ngo 1.26\n\nrequire github.com/CaspianVahagn/gokotlin/rt v0.0.0\n\nreplace github.com/CaspianVahagn/gokotlin/rt => ${repo.resolve("rt")}\n")
         val src = Files.createDirectories(dir.resolve("src/main/kotlin"))
         Files.writeString(src.resolve("Main.kt"), "/*\n * Copyright 2026 The Authors. Licensed under the Apache License 2.0.\n */\npackage app\n\n@Suppress(\"RedundantSuspendModifier\")\nsuspend fun main() {\n    println(\"suspended\")\n}\n")
@@ -138,7 +138,6 @@ class CliTest {
         val out = ByteArrayOutputStream()
         assertEquals(0, Gokt.run(built.layout!!, emptyList(), stdout = out))
         assertEquals("suspended\n", out.toString())
-        assertEquals("src/main/kotlin/Main.kt", Add.mainFile(dir)) // `gokt add dep` refuses it as a library, `gokt add` names it a program
     }
 
     @Test

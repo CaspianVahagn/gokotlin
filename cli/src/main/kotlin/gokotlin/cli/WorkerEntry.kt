@@ -16,7 +16,10 @@ object WorkerEntry {
     private val lock = Any()
     private var served = 0
 
-    /** Runs `gokt <args>` in [cwd] with [env] and returns its exit code (0 ok, 1 project or compile error, 2 usage or internal error); messages go to stdout / stderr of this process. */
+    /**
+     * Runs `gokt <args>` in [cwd] with [env] and returns its exit code (0 ok, 1 project or compile error, 2 usage or internal error); messages go to stdout / stderr of this process.
+     * P-252a: `["compile-request", "<request.json>"]` runs a compile request of the native `gokt` ([CompileMain]; a relative path is below [cwd]) instead of a command line.
+     */
     @JvmStatic
     fun run(args: List<String>, cwd: String, env: Map<String, String>): Int = synchronized(lock) {
         served++
@@ -24,12 +27,15 @@ object WorkerEntry {
         var code = 2
         var failure: Throwable? = null
         val thread = Thread(null, {
-            try { code = Cli.execute(args, Path.of(cwd), System.out, System.err, null, env) } catch (t: Throwable) { failure = t }
+            try {
+                code = if (args.firstOrNull() == CompileMain.WORKER_KIND && args.size == 2) CompileMain.run(Path.of(cwd).resolve(args[1]), System.err, env)
+                else Cli.execute(args, Path.of(cwd), System.out, System.err, null, env)
+            } catch (t: Throwable) { failure = t }
         }, "gokt-worker-request", 64L shl 20)
         thread.start()
         thread.join()
         failure?.let { throw it }
-        AotCache.afterCommand(args, env) // P-250: once per process, after its first compiling request
+        AotCache.afterCommand(if (args.firstOrNull() == CompileMain.WORKER_KIND) listOf("build") else args, env) // P-250: once per process, after its first compiling request
         code
     }
 

@@ -13,7 +13,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
-// `gokt add` arguments (a port of cli/.../Add.kt: the same files, the same texts). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]).
+// `gokt add` arguments (`gokt-jvm add` runs this one too, P-252d). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]).
 //
 //line src/main/kotlin/Add.kt:9:1
 type AddOptions struct {
@@ -378,7 +378,7 @@ func collectKotlinFiles(dir string, rel string, into *[]string) {
 }
 
 // The relative path of the first `.kt` file of the project [dir] that declares `fun main`, or null for a library. P-206 (Q553): the text rule [mainDeclaredIn] (`suspend`,
-// annotated, indented, over several lines; not in comments or strings), which agrees with the parse of the JVM `gokt add` on the corpus `tests/main-detection`.
+// annotated, indented, over several lines; not in comments or strings), which agrees with the parse of `gokt build` on the corpus `tests/main-detection`.
 //
 //line src/main/kotlin/Add.kt:148:1
 func MainFileOf(dir string) *string {
@@ -666,7 +666,7 @@ func modulePrefixOf(root string) string {
 	return "example.com/" + DeriveModulePart(filepath.Base(root))
 }
 
-// How the build at a root gets gokotlin (see cli/.../Add.kt `Setup`).
+// How the build at a root gets gokotlin: the version, the local checkout or published artifacts, whether the root declares the plugin.
 //
 //line src/main/kotlin/Add.kt:252:1
 type buildSetup struct {
@@ -734,7 +734,7 @@ func setupOf(root string) *buildSetup {
 	return newBuildSetup(repo, version, RtReplaceOf(goMod), shared, !strings.Contains(settings, "dependencyResolutionManagement"), strings.Contains(build, "mavenLocal()") || strings.Contains(settings, "mavenLocal()"))
 }
 
-// `gokt add` (P-169, P-170): see cli/.../Add.kt. Returns the exit code.
+// `gokt add` (P-169, P-170; also `gokt-jvm add`, P-252d). Returns the exit code.
 //
 //line src/main/kotlin/Add.kt:273:1
 func RunAdd(o *AddOptions, cwd string) int {

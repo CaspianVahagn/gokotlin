@@ -4,7 +4,7 @@ import go.path.filepath.join
 /** What a plain `clean` keeps below `build/gokt`: the built `gokt-bind` (`gokt-bind` by the CLI, `bin/` by the Gradle plugin) and the binding cache. */
 private val KEPT = listOf("gokt-bind", "gokt-api", "bin", "cache")
 
-/** `gokt clean [--all]` (P-03): the same as the JVM CLI. Returns the exit code. */
+/** `gokt clean [--all]` (P-03; also `gokt-jvm clean`, P-252d). Returns the exit code. */
 fun clean(cwd: String, all: Boolean): Int {
     val root = findProjectRoot(cwd)
     if (root == null) {

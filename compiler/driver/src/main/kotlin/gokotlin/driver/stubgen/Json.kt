@@ -1,10 +1,10 @@
 package gokotlin.driver.stubgen
 
 /**
- * A small JSON reader for the `gokt-bind` files (schema v1): objects are [Map]s in file order, arrays [List]s, numbers [Long] (or [Double]
+ * A small JSON reader for the `gokt-bind` files (schema v1) and the compile requests of the native `gokt` (P-252a, `gokotlin.cli.CompileRequest`): objects are [Map]s in file order, arrays [List]s, numbers [Long] (or [Double]
  * with a fraction or exponent), `null` is null. The driver has no JSON dependency and the schema needs nothing more.
  */
-internal object Json {
+object Json {
     fun parse(text: String): Any? {
         val p = Parser(text)
         p.skip()

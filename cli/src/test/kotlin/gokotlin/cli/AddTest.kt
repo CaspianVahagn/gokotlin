@@ -12,12 +12,17 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * `gokt init --workspace` and `gokt add` (P-169, P-170): the files, the refusals that change nothing, and `gokt build` / `gokt run` inside each project. The Gradle side
- * (`./gradlew :app-a:goktRun goktTest`) is GokotlinPluginTest in gradle-plugin; the native launcher writes the same files (launcherCheck).
+ * `gokt init --workspace` and `gokt add` (P-169, P-170) through `gokt-jvm`, which runs the native gokt (P-252d; GOKT_NATIVE of the test task): the files, the refusals that change
+ * nothing, and `gokt build` / `gokt run` of the JVM compiler inside each project. The Gradle side (`./gradlew :app-a:goktRun goktTest`) is GokotlinPluginTest in gradle-plugin.
  */
 class AddTest {
     private val repo = Path.of(System.getProperty("gokt.repoRoot"))
     private val env = System.getenv() + mapOf("GOKT_BIND_DIR" to repo.resolve("bind").toString(), "GOPROXY" to "off", "GOFLAGS" to "-mod=mod")
+
+    // the markers of `gokt add` (launcher/src/main/kotlin/BuildFiles.kt)
+    private val BEGIN = "// gokt:projects begin"
+    private val END = "// gokt:projects end"
+    private val SETTINGS_INTRO = "// gokotlin projects of this build: gokt add writes the include lines between the markers; keep them."
 
     private class Captured { val bytes = ByteArrayOutputStream(); val stream = PrintStream(bytes, true); override fun toString() = bytes.toString() }
 
@@ -76,7 +81,7 @@ class AddTest {
         assertTrue(ok(ws, "add", "dep", "app-a", "core").contains("lists core already"))
         assertEquals(2, gokt(ws, "add", "lib").first)
         assertEquals(before, snapshot(ws))
-        Files.writeString(ws.resolve("go.work"), read(ws.resolve("go.work")) + BuildFiles.BEGIN + "\n")
+        Files.writeString(ws.resolve("go.work"), read(ws.resolve("go.work")) + BEGIN + "\n")
         val broken = snapshot(ws)
         val refused = gokt(ws, "add", "lib", "util")
         assertEquals(1, refused.first); assertTrue(refused.third.contains("add by hand:\n  use ./util") && refused.third.contains("nothing was written"), refused.third)
@@ -103,7 +108,7 @@ class AddTest {
         ok(root, "add", "app", "app1", "--uses", "core")
         assertEquals(listOf("use .", "use ./core", "use ./app1"), read(root.resolve("go.work")).lines().filter { it.startsWith("use ") })
         assertTrue(read(root.resolve("go.work")).startsWith("go 1.26\n"))
-        assertEquals(rootFiles["settings.gradle.kts"] + "\n${BuildFiles.SETTINGS_INTRO}\n${BuildFiles.BEGIN}\ninclude(\"core\")\ninclude(\"app1\")\n${BuildFiles.END}\n", read(root.resolve("settings.gradle.kts")))
+        assertEquals(rootFiles["settings.gradle.kts"] + "\n${SETTINGS_INTRO}\n${BEGIN}\ninclude(\"core\")\ninclude(\"app1\")\n${END}\n", read(root.resolve("settings.gradle.kts")))
         // the files of the root project are the same, apart from the build files that list the projects
         val changed = snapshot(root).filter { (k, v) -> rootFiles[k] != null && rootFiles[k] != v }.keys
         assertEquals(setOf("settings.gradle.kts"), changed)
@@ -150,8 +155,8 @@ class AddTest {
         Files.writeString(root.resolve("src/main/kotlin/Main.kt"), "import core.greeting\n\nfun main() {\n    println(greeting(\"shop\"))\n}\n")
 
         ok(root, "add", "lib", "core")
-        assertEquals(settings + "\n${BuildFiles.SETTINGS_INTRO}\n${BuildFiles.BEGIN}\ninclude(\"core\")\n${BuildFiles.END}\n", read(root.resolve("settings.gradle.kts")))
-        assertEquals(read(repo.resolve("cli/src/main/resources/init/templates/build.gradle.kts.local.tmpl")).replace("@@REPO@@", repo.toString()), read(root.resolve("core/build.gradle.kts")))
+        assertEquals(settings + "\n${SETTINGS_INTRO}\n${BEGIN}\ninclude(\"core\")\n${END}\n", read(root.resolve("settings.gradle.kts")))
+        assertEquals(read(repo.resolve("launcher/src/main/resources/init/templates/build.gradle.kts.local.tmpl")).replace("@@REPO@@", repo.toString()), read(root.resolve("core/build.gradle.kts")))
         assertTrue(ok(root, "add", "dep", ".", "core").contains("- path: ./core"))
         assertEquals("# the shop's settings\nsource: src/main/kotlin # sources\n\ndependencies:   # libraries\n  # nothing yet\n  - path: ./core\n\nbind:\n  transitive: true # keep\n", read(root.resolve("gokt.yaml")))
         assertTrue(ok(root, "run").contains("hello, shop"))
@@ -178,7 +183,7 @@ class AddTest {
         Files.writeString(bare.resolve("settings.gradle.kts"), "rootProject.name = \"bare\"\n")
         val out = ok(bare, "add", "lib", "util")
         assertTrue(out.contains("apply false"), out)
-        assertTrue(read(bare.resolve("util/build.gradle.kts")).contains("id(\"io.github.caspianvahagn.gokotlin\") version \"${Init.goktVersion}\""))
+        assertTrue(read(bare.resolve("util/build.gradle.kts")).contains("id(\"io.github.caspianvahagn.gokotlin\") version \"${BuildInfo.version}\""))
         assertEquals(listOf("use ./util"), read(bare.resolve("go.work")).lines().filter { it.startsWith("use ") })
 
         // go.work gets the go line of the root module when that is newer than 1.26
@@ -213,7 +218,7 @@ class AddTest {
         assertTrue(read(root.resolve("go.work")).startsWith("go 1.26.3\n"))
         // a refused edit (broken markers) writes nothing, also not the go line that is due
         Files.writeString(root.resolve("util/go.mod"), read(root.resolve("util/go.mod")).replace("\ngo 1.26\n", "\ngo 1.26.4\n"))
-        Files.writeString(root.resolve("go.work"), read(root.resolve("go.work")) + BuildFiles.END + "\n")
+        Files.writeString(root.resolve("go.work"), read(root.resolve("go.work")) + END + "\n")
         val before = snapshot(root)
         assertEquals(1, gokt(root, "add", "lib", "more").first)
         assertEquals(before, snapshot(root))

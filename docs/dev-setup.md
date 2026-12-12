@@ -86,7 +86,7 @@ The same gate runs on the owner's Woodpecker CI (linux/arm64) on every push to `
 ```bash
 mise exec -- ./gradlew :cli:installDist          # the JVM CLI: cli/build/install/gokt/bin/gokt-jvm
 export JAVA_HOME=$(mise -C /path/to/gokotlin where java)
-gokt-jvm init ~/hello --local-rt /path/to/gokotlin/rt   # go.mod replaces rt with the checkout's rt/
+gokt-jvm init ~/hello --local-rt /path/to/gokotlin/rt   # go.mod replaces rt with the checkout's rt/; runs the checkout's native gokt (build/gokt-native, P-252d)
 cd ~/hello && /path/to/gokotlin/cli/build/install/gokt/bin/gokt-jvm run
 GOKT_JVM_HOME=/path/to/gokotlin/cli/build/install/gokt gokt run   # the same with the native launcher
 ```

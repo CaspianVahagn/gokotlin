@@ -12,7 +12,7 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
-// What the move of the root project does (a port of cli/.../MoveRoot.kt `Plan`): [moves] go into [dir]; then [writes] are written and [deletes] removed; [rewritten] for the report.
+// What the move of the root project does: [moves] go into [dir]; then [writes] are written and [deletes] removed; [rewritten] for the report.
 //
 //line src/main/kotlin/MoveRoot.kt:6:1
 type MovePlan struct {
@@ -455,7 +455,7 @@ func (m *MoveRootType) firstGoFile(root string, rel string) *string {
 	return nil
 }
 
-// The directories below [root] that hold a `go.mod` (see cli/.../MoveRoot.kt `modulesBelow`).
+// The directories below [root] that hold a `go.mod`.
 //
 //line src/main/kotlin/MoveRoot.kt:127:5
 func (m *MoveRootType) ModulesBelow(root string, rel string, owned []string) []string {
@@ -1204,7 +1204,7 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 	return result_1
 }
 
-// The root and the project build script of the root script [build] (see cli/.../MoveRoot.kt): the root declares only the gokotlin plugin with `apply false`, the project gets [build]
+// The root and the project build script of the root script [build]: the root declares only the gokotlin plugin with `apply false`, the project gets [build]
 // whose plugin line applies it without a version. Null when the script cannot be split safely.
 //
 //line src/main/kotlin/MoveRoot.kt:371:5
@@ -1461,7 +1461,7 @@ var moveRootValue *MoveRootType
 //line src/main/kotlin/MoveRoot.kt:12:1
 var moveRootClassInit = rt.ClassInit{Name: "MoveRoot"}
 
-// `gokt add app|lib <name> --move-root <dir>` (P-174): a port of cli/.../MoveRoot.kt with the same files and texts (launcherCheck). The root project of a single-project build moves
+// `gokt add app|lib <name> --move-root <dir>` (P-174; also `gokt-jvm add`, P-252d). The root project of a single-project build moves
 // into `<dir>/` and the root becomes a workspace (P-169); [plan] computes every move and every rewritten file first, a problem refuses the move and nothing is written.
 //
 //line src/main/kotlin/MoveRoot.kt:12:1

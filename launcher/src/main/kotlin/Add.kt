@@ -5,7 +5,7 @@ import go.path.filepath.join
 import go.path.filepath.relResult
 import go.regexp.mustCompile
 
-/** `gokt add` arguments (a port of cli/.../Add.kt: the same files, the same texts). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]). */
+/** `gokt add` arguments (`gokt-jvm add` runs this one too, P-252d). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]). */
 class AddOptions(val kind: String, val names: List<String>, val uses: List<String>, val module: String?, val moveRoot: String? = null)
 
 const val ADD_USAGE = "app <name> [--uses a,b] [--module <go module path>] [--move-root <dir>] | lib <name> [--module <go module path>] [--move-root <dir>] | dep <project> <lib>..."
@@ -143,7 +143,7 @@ private fun collectKotlinFiles(dir: String, rel: String, into: MutableList<Strin
 
 /**
  * The relative path of the first `.kt` file of the project [dir] that declares `fun main`, or null for a library. P-206 (Q553): the text rule [mainDeclaredIn] (`suspend`,
- * annotated, indented, over several lines; not in comments or strings), which agrees with the parse of the JVM `gokt add` on the corpus `tests/main-detection`.
+ * annotated, indented, over several lines; not in comments or strings), which agrees with the parse of `gokt build` on the corpus `tests/main-detection`.
  */
 fun mainFileOf(dir: String): String? {
     val source = BuildFiles.configSource(readIfExists(join(dir, "gokt.yaml")))
@@ -248,7 +248,7 @@ private fun modulePrefixOf(root: String): String {
     return "example.com/" + deriveModulePart(base(root))
 }
 
-/** How the build at a root gets gokotlin (see cli/.../Add.kt `Setup`). */
+/** How the build at a root gets gokotlin: the version, the local checkout or published artifacts, whether the root declares the plugin. */
 private class BuildSetup(val repo: String?, val version: String, val rtReplace: String, val pluginShared: Boolean, val repositories: Boolean, val mavenLocal: Boolean)
 
 private fun setupOf(root: String): BuildSetup {
@@ -269,7 +269,7 @@ private fun setupOf(root: String): BuildSetup {
     return BuildSetup(repo, version, rtReplaceOf(goMod), shared, !settings.contains("dependencyResolutionManagement"), build.contains("mavenLocal()") || settings.contains("mavenLocal()"))
 }
 
-/** `gokt add` (P-169, P-170): see cli/.../Add.kt. Returns the exit code. */
+/** `gokt add` (P-169, P-170; also `gokt-jvm add`, P-252d). Returns the exit code. */
 fun runAdd(o: AddOptions, cwd: String): Int {
     val root = gradleRootOf(cwd) ?: return 1
     val settings = readIfExists(join(root, "settings.gradle.kts"))

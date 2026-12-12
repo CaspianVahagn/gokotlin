@@ -1,0 +1,134 @@
+import go.archive.zip.openReader
+import go.io.readAll
+import go.os.remove
+import go.path.filepath.base
+import go.path.filepath.join
+
+/**
+ * P-252a: the compile request of the native `gokt` to the JVM compiler (ADR-0033 amendment "P-252"): `build/gokt/request.json`, read by `gokotlin.cli.CompileMain`
+ * (cli/.../CompileMain.kt). UTF-8 JSON, every path absolute, the file lists sorted, the libraries in resolution order, so that the same project gives the same bytes.
+ * The JVM answers in `build/gokt/response.json`: the exit code, the program's directory, the Go package and the target of every Kotlin package (ADR finding 5: the targets
+ * need the parse of the sources and stay in the JVM).
+ */
+
+/** The request format this `gokt` writes; a toolchain says which one it reads in its cli jar ([toolchainRequestFormat]). */
+const val REQUEST_FORMAT = 1
+
+/** The resource of the cli jar that holds the request format of the toolchain (`CompileRequest.FORMAT_RESOURCE`). */
+const val REQUEST_FORMAT_RESOURCE = "gokotlin/cli/compile-request-format"
+
+/**
+ * The request format that the toolchain on [classpath] reads, from the resource [REQUEST_FORMAT_RESOURCE] of its cli jar (`cli-<version>.jar`); null when it has none: a toolchain
+ * from before P-252a, which gets the command line of `gokt` as before (ADR-0033 decision 3 of P-252). An unreadable value is 0 (a mismatch, said in one line).
+ */
+fun toolchainRequestFormat(classpath: String): Int? {
+    for (entry in classpath.split(pathListSeparator())) {
+        val name = base(entry)
+        if (!name.startsWith("cli-") || !name.endsWith(".jar") || !isRegularFile(entry)) continue
+        val z = try {
+            openReader(entry)
+        } catch (e: GoError) {
+            return null
+        }
+        try {
+            for (f in z.file) {
+                if (f.name != REQUEST_FORMAT_RESOURCE) continue
+                val rc = f.open()
+                try {
+                    return readAll(rc).decodeToString().trim().toIntOrNull() ?: 0
+                } finally {
+                    rc.close()
+                }
+            }
+        } catch (e: GoError) {
+            return 0
+        } finally {
+            z.close()
+        }
+        return null
+    }
+    return null
+}
+
+/** The line for a toolchain of [version] that reads request format [format] instead of [REQUEST_FORMAT]: the `gokt` of that version writes what it reads. */
+fun requestFormatMismatch(version: String, format: Int): String =
+    "gokotlin $version reads compile requests of format $format, this gokt ($GOKT_VERSION) writes format $REQUEST_FORMAT: use gokt $version (go install github.com/CaspianVahagn/gokotlin/gokt@$version)"
+
+/** What a build asks of the compile, besides the project. */
+class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean)
+
+private fun jsonList(items: List<String>): String = "[" + items.joinToString(",") { jsonString(it) } + "]"
+
+private fun jsonOrNull(text: String?): String = if (text == null) "null" else jsonString(text)
+
+fun requestFile(project: ResolvedProject): String = join(project.work, "request.json")
+
+fun responseFile(project: ResolvedProject): String = join(project.work, "response.json")
+
+/** The request for [project] with [options], as JSON text (one member per line, in the order of the ADR). */
+fun compileRequestJson(project: ResolvedProject, options: CompileOptions): String {
+    val lines = ArrayList<String>()
+    lines.add("\"format\": $REQUEST_FORMAT")
+    lines.add("\"gokt\": ${jsonString(GOKT_VERSION)}")
+    lines.add("\"command\": \"compile\"")
+    lines.add("\"root\": ${jsonString(project.root)}")
+    lines.add("\"module\": ${jsonString(project.module)}")
+    lines.add("\"work\": ${jsonString(project.work)}")
+    lines.add("\"gen\": ${jsonString(project.gen)}")
+    lines.add("\"program\": ${jsonOrNull(project.config.program)}")
+    lines.add("\"targets\": \"gen\"")
+    lines.add("\"sources\": ${jsonList(project.mainSources)}")
+    lines.add("\"tests\": ${jsonList(project.testSources)}")
+    lines.add("\"uncompiledTests\": ${jsonList(project.uncompiledTests)}")
+    lines.add("\"resources\": ${jsonString(join(project.root, GoktYaml.RESOURCES))}")
+    val libraries = project.libraries.map { l ->
+        "{\"name\": ${jsonString(l.name)}, \"module\": ${jsonString(l.module)}, \"version\": ${jsonOrNull(l.version)}, \"dir\": ${jsonString(l.dir)}, " +
+            "\"sourceDir\": ${jsonString(l.sourceDir)}, \"sources\": ${jsonList(l.sources)}, \"resources\": ${jsonString(l.resourcesDir)}}"
+    }
+    lines.add("\"libraries\": [" + libraries.joinToString(", ") + "]")
+    lines.add(
+        "\"bind\": {\"transitive\": ${options.transitive}, \"extra\": ${jsonList(project.config.bindExtra)}, \"nonNull\": ${jsonList(project.bindNonNull)}, " +
+            "\"tags\": ${jsonList(options.tags)}, \"cache\": ${jsonString(bindCacheDir(project.root))}}",
+    )
+    lines.add("\"linePaths\": \"relative\"")
+    lines.add("\"exportCheck\": ${options.exportCheck}")
+    lines.add("\"response\": ${jsonString(responseFile(project))}")
+    return "{\n  " + lines.joinToString(",\n  ") + "\n}\n"
+}
+
+/** The answer of the JVM compiler: [program] is the directory of the `main` package below the root (`gen/cmd/app`), null for a library. */
+class CompileResponse(val exit: Int, val program: String?, val goPackage: String?)
+
+fun parseCompileResponse(text: String): CompileResponse {
+    val v = parseJson(text)
+    if (v !is JsonObject) throw JsonException("not a JSON object")
+    val format = v.int("format") ?: throw JsonException("no format")
+    if (format != REQUEST_FORMAT) throw JsonException("format $format, this gokt reads $REQUEST_FORMAT")
+    return CompileResponse(v.int("exit") ?: throw JsonException("no exit code"), v.string("program"), v.string("goPackage"))
+}
+
+/**
+ * Compiles [project]: writes the request, starts `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME`
+ * and the binder's environment as for a command line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
+ */
+fun compileViaJvm(s: Settings, version: String, classpath: String, project: ResolvedProject, options: CompileOptions, tui: gokotlin.tui.Tui?): Pair<Int, CompileResponse?> {
+    val request = requestFile(project)
+    val response = responseFile(project)
+    writeText(request, compileRequestJson(project, options))
+    if (exists(response)) remove(response)
+    val jdk = ensureJdk(s, tui)
+    val java = join(jdk.home, "bin", javaExecutable())
+    val env = listOf("JAVA_HOME=${jdk.home}") + bindEnvironment(s, version)
+    val code = runInherited(java, compilerOptions(s, java, classpath) + listOf("-cp", classpath, "gokotlin.cli.CompileMain", request), env, null)
+    if (code != 0) return Pair(code, null)
+    val answer = try {
+        parseCompileResponse(readText(response))
+    } catch (e: JsonException) {
+        note("the compiler's response $response cannot be read: ${e.message}")
+        return Pair(2, null)
+    } catch (e: GoError) {
+        note("the compiler wrote no response ($response): ${e.message}")
+        return Pair(2, null)
+    }
+    return Pair(answer.exit, answer)
+}

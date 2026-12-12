@@ -41,6 +41,8 @@ class ProjectLayout private constructor(
     val config: ProjectConfig = ProjectConfig(),
     /** The gokotlin libraries of the project (P-145): `path:` ones in the order of `gokt.yaml`, then the module ones by path. Their files are in [sources]. */
     val libraries: List<Library> = emptyList(),
+    /** P-252a: the [uncompiledTestFiles] as a compile request lists them (the native `gokt` walked the test directory); null: walked here (the argv path). */
+    private val uncompiledTests: List<Path>? = null,
 ) {
     /** The files of [sources] that belong to a library, not to the project. */
     val librarySources: Set<Path> = libraries.flatMap { it.sources }.toSet()
@@ -62,6 +64,7 @@ class ProjectLayout private constructor(
      * for the IDE, which analyses the tests with the sources (P-45). Empty when the layout compiles the tests (they are in [sources]) or there is no test directory. Sorted.
      */
     val uncompiledTestFiles: List<Path> get() {
+        uncompiledTests?.let { return it }
         val dir = root.resolve(config.testSource)
         if (testSources.isNotEmpty() || !Files.isDirectory(dir)) return emptyList()
         val compiled = sources.toSet()
@@ -144,6 +147,18 @@ class ProjectLayout private constructor(
             val testDir = root.resolve(config.testSource)
             val testSources = if (tests && Files.isDirectory(testDir)) kotlinFiles(testDir) else emptyList()
             val libraries = Dependencies.resolve(root, config, fetcher ?: GoModDownload(root, env))
+            return of(root, module, config, mainSources, testSources, libraries, null)
+        }
+
+        /**
+         * The layout of resolved inputs (P-252a): the project at [root] with the Go module [module], its settings [config], its own [mainSources] and [testSources] (sorted) and
+         * its [libraries]. What needs the parse of the files is decided here, from [SourceFactsCache]: the program, the Go package of every Kotlin package and the layout checks
+         * (several `fun main`, the dependency boundary, a file in the default package, two packages in one directory). [load] resolves the inputs from the tree; a compile
+         * request ([CompileRequest]) brings them resolved by the native `gokt`, with [uncompiledTests] (null: the test directory of [config] is walked when they are asked for).
+         */
+        fun of(
+            root: Path, module: String, config: ProjectConfig, mainSources: List<Path>, testSources: List<Path>, libraries: List<Library>, uncompiledTests: List<Path>?,
+        ): ProjectLayout {
             val librarySources = libraries.flatMap { it.sources }
             val sources = mainSources + testSources + librarySources
 
@@ -169,10 +184,10 @@ class ProjectLayout private constructor(
             }
             val layout = if (main != null) {
                 val name = config.program ?: mainPkg!!.substringAfterLast('.').ifEmpty { module.substringAfterLast('/') }.let(::goIdent)
-                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config, libraries)
+                ProjectLayout(root, module, sources, testSources, "main", "gen/cmd/$name", main, packages, config, libraries, uncompiledTests)
             } else {
                 val pkg = mainSources.map { pkgOf(it) }.distinct().sorted().first() // a package that only has tests does not name the library
-                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config, libraries)
+                ProjectLayout(root, module, sources, testSources, goIdent(pkg.substringAfterLast('.')), "gen/" + pkg.replace('.', '/'), null, packages, config, libraries, uncompiledTests)
             }
             for (f in sources) layout.packageOf[f] = pkgOf(f)
             val dirs = packages.groupBy { layout.target(it).dir }

@@ -70,7 +70,7 @@ class InitCleanTest {
     }
 
     @Test
-    fun `the init command line is parsed like the JVM one`() {
+    fun `the init command line is parsed`() {
         val o = parseInit(listOf("demo", "--module", "m/x", "--gokt-version", "0.3.0", "--force", "--maven-local"))!!
         assertEquals("demo", o.dir)
         assertEquals("m/x", o.module)

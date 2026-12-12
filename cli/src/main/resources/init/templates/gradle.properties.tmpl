@@ -1,5 +1,0 @@
-# The gokotlin tasks (goktBuild, goktRun, goktTest, ...) are configuration-cache compatible (P-91): no "Consider enabling configuration cache" hint.
-org.gradle.configuration-cache=true
-# The Gradle daemon: Gradle's default (-Xmx512m -XX:MaxMetaspaceSize=384m) runs out of metaspace with the Kotlin Gradle plugin of the IDE model, and no heap dump lands in the project.
-# The gokotlin compiler runs in a JVM of its own, with its own settings (docs: JVM settings and the start-up cache).
-org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -XX:-HeapDumpOnOutOfMemoryError

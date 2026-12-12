@@ -4,9 +4,11 @@
 #  1. gokt/ and the generated launcher sources are what the JVM compiler makes of launcher/ (scripts/launcher-sync.sh --check)
 #  2. gokt/ is gofmt-clean, vets and builds; the unit tests of the launcher (launcher/src/test, kotlin.test) pass; the stripped binary is at most 15 MB (ADR-0040 section 5,
 #     the unstripped size is printed; GOKT_SIZE_BUDGET_MB=<n> lowers or raises the limit for a scratch run that proves the gate fails: it is not a way to lift the limit, change SIZE_BUDGET_MB below with a note in the ADR)
-#  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) of the launcher write the same files and print the same text as the
-#     JVM CLI, refusals included; the native gokt at the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
-#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI; a build with nothing to do starts no JVM (P-251); a signal reaches the JVM
+#  3. `gokt init` (also --workspace) and `gokt add` (P-169, P-170, --move-root P-174, the go line of go.work P-186) write the files and print the text of the fixture
+#     launcher/testdata/scaffold.txt, refusals included (scripts/scaffold-fixture.sh; before P-252d: the same as the JVM CLI's copy of the commands, which is gone); the native gokt at
+#     the root of a workspace lists the tasks of every project, syncs and checks them all (P-172)
+#  4. `gokt build|run|bind` through the launcher give the same gen/, output and exit codes as the JVM CLI (build and run through a compile request, P-252a); a build or a run with
+#     nothing to compile starts no JVM (P-251, P-252a); a signal reaches the JVM
 #  5. no JDK on the machine: the JDK and the compiler jars are downloaded from a local mirror (no network), their checksums are verified, a second run downloads nothing,
 #     a damaged jar is refused, --no-download refuses to fetch a JDK; the first run prints at most 4 `gokt:` lines and no URL (GOKT_VERBOSE=1 shows the URLs, P-88)
 #
@@ -46,6 +48,8 @@ step "2/5 the workspace: rt, bind and gokt build together; gokt/ vets and builds
 mkdir -p "$work/bin"
 (cd "$repo" && go build -o "$work/bin/gokt" ./gokt && go build -o "$work/bin/mirror" scripts/launcher-mirror.go)
 gokt=$work/bin/gokt
+# P-252d: gokt-jvm init|add|clean run the native gokt; here the one under test
+export GOKT_NATIVE=$gokt
 # the size budget (P-102a, ADR-0040 section 5): the stripped launcher, measured with exactly this command
 SIZE_BUDGET_MB=15
 budget_mb=${GOKT_SIZE_BUDGET_MB:-$SIZE_BUDGET_MB}
@@ -59,84 +63,23 @@ echo "   size: stripped $stripped bytes ($((stripped / 1000000)).$((stripped / 1
 
 # a project that builds against the checkout (--local-rt), the same one for the JVM CLI and the launcher
 scaffold() { # <dir> <program source>
-  env -u GOKT_HOME "$jvm/bin/gokt-jvm" init "$1" --module example.com/p --local-rt "$repo/rt" >/dev/null
+  "$gokt" init "$1" --module example.com/p --local-rt "$repo/rt" >/dev/null
   printf 'plugins { id("io.github.caspianvahagn.gokotlin") version "%s" }\n' "$mfver" > "$1/build.gradle.kts"
   printf '%s\n' "$2" > "$1/src/main/kotlin/Main.kt"
 }
 
-step "3/5 gokt init: same files, same text as the JVM CLI"
-mkdir -p "$work/init/jvm" "$work/init/native"
-for variant in "--module example.com/demo" "" "--name Shop --gokt-version 0.3.0 --maven-local" "--local-rt $repo/rt --module example.com/demo" "--workspace" "--workspace --module example.com/ws --gokt-version 0.3.0 --maven-local" "--workspace --local-rt $repo/rt"; do
-  rm -rf "$work/init/jvm/demo" "$work/init/native/demo"
-  # shellcheck disable=SC2086
-  (cd "$work/init/jvm" && "$jvm/bin/gokt-jvm" init demo $variant >"$work/init/jvm.out" 2>"$work/init/jvm.err"; echo $? >"$work/init/jvm.rc")
-  # shellcheck disable=SC2086
-  (cd "$work/init/native" && env -u JAVA_HOME PATH=/usr/bin:/bin "$gokt" init demo $variant >"$work/init/native.out" 2>"$work/init/native.err"; echo $? >"$work/init/native.rc")
-  sed -i "s#$work/init/jvm#X#g" "$work/init/jvm.out" "$work/init/jvm.err"; sed -i "s#$work/init/native#X#g" "$work/init/native.out" "$work/init/native.err"
-  for f in rc out err; do cmp -s "$work/init/jvm.$f" "$work/init/native.$f" || { diff "$work/init/jvm.$f" "$work/init/native.$f" >&2 || true; die "gokt init $variant: $f differs"; }; done
-  diff -r "$work/init/jvm/demo" "$work/init/native/demo" || die "gokt init $variant: the files differ"
-  [ "$(cd "$work/init/jvm/demo" && find . -type f -perm -u+x | sort)" = "$(cd "$work/init/native/demo" && find . -type f -perm -u+x | sort)" ] || die "gokt init $variant: the executable files differ"
-done
-# a non-empty directory and a bad --local-rt: the same refusal
-for variant in "--module a/b" "--local-rt /nonexistent"; do
-  for who in jvm native; do
-    rm -rf "$work/init/$who/full"; mkdir -p "$work/init/$who/full" && : > "$work/init/$who/full/x"
-    if [ $who = jvm ]; then cmd=("$jvm/bin/gokt-jvm"); else cmd=("$gokt"); fi
-    # shellcheck disable=SC2086
-    (cd "$work/init/$who" && "${cmd[@]}" init full $variant >"$who.out" 2>"$who.err"; echo $? >"$who.rc") || true
-    sed -i "s#$work/init/$who#X#g" "$work/init/$who/$who.out" "$work/init/$who/$who.err"
-  done
-  for f in rc out err; do cmp -s "$work/init/jvm/jvm.$f" "$work/init/native/native.$f" || die "gokt init $variant (refused): $f differs"; done
-done
-# gokt add (P-169, P-170): a workspace and a grown single project, with the refusals (an existing name, a bad name, a program as a library, broken markers) that write nothing
-addflow() { # <gokt command...>: runs in the current directory, which holds the projects; prints every exit code
-  "$@" init ws --workspace --module example.com/ws; echo "rc=$?"
-  (cd ws && "$@" add lib core; echo "rc=$?"
-    "$@" add app app-a --uses core; echo "rc=$?"
-    (cd core && "$@" add app app-b --uses=core; echo "rc=$?")
-    "$@" add app app-a; echo "rc=$?"
-    "$@" add lib type; echo "rc=$?"
-    "$@" add app x --uses app-a; echo "rc=$?"
-    "$@" add dep core app-a; echo "rc=$?"
-    "$@" add dep app-a core; echo "rc=$?"
-    "$@" add lib util; echo "rc=$?"
-    "$@" add dep app-b util; echo "rc=$?"
-    "$@" add frob; echo "rc=$?"
-    printf '// gokt:projects end\n' >> go.work
-    "$@" add lib broken; echo "rc=$?")
-  "$@" init app0 --module example.com/app0 --gokt-version 0.3.0 >/dev/null 2>&1
-  (cd app0 && "$@" add lib core; echo "rc=$?"
-    "$@" add app app1 --uses core; echo "rc=$?"
-    "$@" add app app2 --uses .; echo "rc=$?"
-    "$@" add dep . core; echo "rc=$?"
-    "$@" add dep . core; echo "rc=$?")
-  # P-174: --move-root, the refusals first (they write nothing); P-186: the root module's newer go line is the go line of the go.work that the move creates
-  "$@" init mv --module example.com/mv --gokt-version 0.3.0 >/dev/null 2>&1
-  (cd mv && "$@" add app app1 --move-root src; echo "rc=$?"
-    "$@" add app app1 --move-root app1; echo "rc=$?"
-    mkdir tools && printf 'package tools\n' > tools/gen.go
-    "$@" add app app1 --move-root mv; echo "rc=$?"
-    rm -r tools
-    printf '\nreplace example.com/x => ../x\n' >> go.mod
-    mkdir -p examples/x && printf 'module example.com/mv/x\n\ngo 1.26\n\nreplace example.com/mv => ../..\n' > examples/x/go.mod && printf 'dependencies:\n  - path: ../..\n' > examples/x/gokt.yaml
-    sed -i 's/^go 1.26$/go 1.26.0/' go.mod
-    "$@" add app app1 --uses mv --move-root mv; echo "rc=$?"
-    "$@" add lib core --move-root mv; echo "rc=$?"
-    "$@" add app app1 --uses core; echo "rc=$?"
-    "$@" add lib more --move-root again; echo "rc=$?")
-  "$@" add lib nowhere; echo "rc=$?"
-}
-rm -rf "$work/add" && mkdir -p "$work/add/jvm" "$work/add/native"
-(cd "$work/add/jvm" && set +e && addflow "$jvm/bin/gokt-jvm" >"$work/add/jvm.out" 2>"$work/add/jvm.err")
-(cd "$work/add/native" && set +e && addflow env -u JAVA_HOME PATH=/usr/bin:/bin "$gokt" >"$work/add/native.out" 2>"$work/add/native.err")
-sed -i "s#$work/add/jvm#X#g" "$work/add/jvm.out" "$work/add/jvm.err"; sed -i "s#$work/add/native#X#g" "$work/add/native.out" "$work/add/native.err"
-for f in out err; do cmp -s "$work/add/jvm.$f" "$work/add/native.$f" || { diff "$work/add/jvm.$f" "$work/add/native.$f" >&2 || true; die "gokt add: $f differs"; }; done
-diff -r "$work/add/jvm" "$work/add/native" -x '*.out' -x '*.err' || die "gokt add: the files differ"
-[ "$(grep -c '^rc=0$' "$work/add/native.out")" = 13 ] || { cat "$work/add/native.out" "$work/add/native.err" >&2; die "gokt add: not the expected exit codes"; }
-mv=$work/add/native/mv
+step "3/5 gokt init and gokt add: the files and the text of launcher/testdata/scaffold.txt"
+"$repo/scripts/scaffold-fixture.sh" --gokt "$gokt" --work "$work/scaffold"
+mv=$work/scaffold/add/mv
 [ -f "$mv/mv/go.mod" ] && [ ! -e "$mv/go.mod" ] && [ ! -e "$mv/src" ] && grep -qx 'replace example.com/x => ../../x' "$mv/mv/go.mod" && grep -qx 'replace example.com/mv => ../../mv' "$mv/examples/x/go.mod" && grep -qx 'gokt.modulePrefix=example.com/mv' "$mv/gradle.properties" \
-  && [ "$(head -1 "$mv/go.work")" = "go 1.26.0" ] && grep -q '<option value=":mv:goktRun" />' "$mv/.run/mv-goktRun.run.xml" || die "gokt add --move-root: not the expected files: $(cat "$work/add/native.out")"
-echo "   init: identical"
+  && [ "$(head -1 "$mv/go.work")" = "go 1.26.0" ] && grep -q '<option value=":mv:goktRun" />' "$mv/.run/mv-goktRun.run.xml" || die "gokt add --move-root: not the expected files"
+# gokt-jvm init is the native one (P-252d): the same files and text
+mkdir -p "$work/fwd/jvm" "$work/fwd/native"
+(cd "$work/fwd/jvm" && "$jvm/bin/gokt-jvm" init demo --workspace --module example.com/ws >"$work/fwd/jvm.out" 2>"$work/fwd/jvm.err")
+(cd "$work/fwd/native" && "$gokt" init demo --workspace --module example.com/ws >"$work/fwd/native.out" 2>"$work/fwd/native.err")
+sed -i "s#$work/fwd/jvm#X#g" "$work/fwd/jvm.out"; sed -i "s#$work/fwd/native#X#g" "$work/fwd/native.out"
+cmp -s "$work/fwd/jvm.out" "$work/fwd/native.out" && cmp -s "$work/fwd/jvm.err" "$work/fwd/native.err" && diff -r "$work/fwd/jvm/demo" "$work/fwd/native/demo" || die "gokt-jvm init is not gokt init"
+echo "   init, add: as in the fixture; gokt-jvm init runs the native gokt"
 
 step "4/5 build, run, bind through the launcher = the JVM CLI; signals are forwarded"
 prog='import go.os.exit
@@ -156,6 +99,7 @@ run_both() { # <name> <args...>: same stdout, stderr (paths normalized) and exit
   set -e
   sed -i "s#$work/p/jvm#P#g" "$work/$n.jvm.out" "$work/$n.jvm.err"; sed -i "s#$work/p/native#P#g" "$work/$n.nat.out" "$work/$n.nat.err"
   cp "$work/$n.jvm.err" "$work/$n.jvm.err2"; cp "$work/$n.nat.err" "$work/$n.nat.err2" # the bind cache lines are for GOKT_VERBOSE only (P-87)
+  [ -z "${nat_filter:-}" ] || sed -i "$nat_filter" "$work/$n.nat.out" # what only the launcher's own build leaves behind
   for f in rc out err2; do cmp -s "$work/$n.jvm.$f" "$work/$n.nat.$f" || { diff "$work/$n.jvm.$f" "$work/$n.nat.$f" >&2 || true; die "gokt $*: $f differs between the JVM CLI and the launcher"; }; done
   echo "   gokt $*: rc=$(cat "$work/$n.nat.rc"), same output"
 }
@@ -168,6 +112,14 @@ printf '#!/bin/sh\necho "java started" >&2\nexit 99\n' > "$nojava/bin/java"; chm
 (cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" JAVA_HOME="$nojava" GOKT_JAVA_HOME="$nojava" PATH="$nojava/bin:$PATH" "$gokt" build >"$work/nojava.out" 2>"$work/nojava.err") \
   && [ "$(cat "$work/nojava.err")" = "gokt: gen/ is up to date (no input changed since the last build; --no-cache builds anyway)" ] || die "a build with nothing to do must not start java: $(cat "$work/nojava.err")"
 echo "   gokt build with nothing to do: decided by the launcher, no JVM"
+# P-252a: the toolchain of the checkout reads compile requests: the launcher resolved the project and sent one; the record names the program, so a run with nothing to compile needs no JVM either
+[ -f "$work/p/native/build/gokt/request.json" ] && grep -q '"command": "compile"' "$work/p/native/build/gokt/request.json" || die "the launcher did not send a compile request"
+grep -q '^program \./gen/cmd/[A-Za-z_][A-Za-z0-9_]*$' "$work/p/native/build/gokt/last-build" || die "the record of the build does not name the program: $(cat "$work/p/native/build/gokt/last-build")"
+set +e
+(cd "$work/p/native" && env GOWORK=off GOKT_JVM_HOME="$jvm" JAVA_HOME="$nojava" GOKT_JAVA_HOME="$nojava" PATH="$nojava/bin:$PATH" "$gokt" run -- n >"$work/nojava-run.out" 2>"$work/nojava-run.err"); rc=$?
+set -e
+[ "$rc" = 3 ] && grep -qx 'args=n' "$work/nojava-run.out" && ! grep -q 'java started' "$work/nojava-run.err" || die "gokt run with nothing to compile must not start java (exit $rc): $(cat "$work/nojava-run.err")"
+echo "   gokt run with nothing to compile: the program of the record, no JVM"
 run_both run run -- a b
 # P-167 (GK-032): `gokt run` exits with the program's status 3 and prints no "exit status" line (the program is started directly, not by go run)
 [ "$(cat "$work/run.nat.rc")" = 3 ] && grep -qx 'args=a,b' "$work/run.nat.out" && ! grep -q 'exit status' "$work/run.nat.err" || die "gokt run: the exit code or the arguments of the program did not come through"
@@ -192,8 +144,10 @@ grep -qx 'gokt: project P' "$work/subdir.nat.err" || die "gokt build in src/ doe
 printf 'fun main() { val x: Int = "no" }\n' > "$work/p/jvm/src/main/kotlin/Main.kt"; cp "$work/p/jvm/src/main/kotlin/Main.kt" "$work/p/native/src/main/kotlin/Main.kt"
 run_both broken build
 [ "$(cat "$work/broken.nat.rc")" = 1 ] || die "a compile error must exit 1"
-run_both clean clean
+# P-252a: the launcher's builds went through compile requests, so its build/gokt also holds the request and the JVM's response, which clean removes and names
+nat_filter='s#, build/gokt/request.json, build/gokt/response.json##' run_both clean clean
 [ ! -e "$work/p/native/gen" ] || die "clean left gen/"
+[ ! -e "$work/p/native/build/gokt/request.json" ] || die "clean left build/gokt/request.json"
 
 # P-102c: plain mode (no terminal here) keeps the usage of `gokt` without arguments, and `tasks` / `help <x>` / `doctor` keep line output; none of them needs the JVM
 # a copy without the Gradle wrapper: `tasks` must not start a Gradle (which would download a distribution), the check stays offline
@@ -211,7 +165,7 @@ echo "   gokt, tasks, help <command>, doctor: plain output"
 
 # P-172: the root of a workspace (no go.mod; the one of step 3): the tasks of every project by path, gokt sync runs goktSync of all, doctor checks the root and lists the projects.
 # A stand-in gradlew answers goktTasks with one line per project, as Gradle started in the root does, so nothing is downloaded and no JVM starts
-cp -R "$work/add/native/ws" "$work/wsroot"
+cp -R "$work/scaffold/add/ws" "$work/wsroot"
 cat > "$work/wsroot/gradlew" <<'GRADLEW'
 #!/bin/sh
 echo "gradlew $*" >> "$(dirname "$0")/gradlew.log"

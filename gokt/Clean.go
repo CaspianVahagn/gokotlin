@@ -16,7 +16,7 @@ import (
 //line src/main/kotlin/Clean.kt:5:9
 var kEPT = []string{"gokt-bind", "gokt-api", "bin", "cache"}
 
-// `gokt clean [--all]` (P-03): the same as the JVM CLI. Returns the exit code.
+// `gokt clean [--all]` (P-03; also `gokt-jvm clean`, P-252d). Returns the exit code.
 //
 //line src/main/kotlin/Clean.kt:8:1
 func Clean(cwd string, all bool) int {

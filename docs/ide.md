@@ -79,7 +79,7 @@ Without the Gradle plugin the old way still works inside this repository: module
 
 The TestKit sample (`tests/plugin/sample`, Gradle side, see the Completion note of S8-06) cannot show the IDE. Reproduce with a scaffold from this checkout:
 
-1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH).
+1. `./gradlew :cli:installDist`, then `cli/build/install/gokt/bin/gokt-jvm init /tmp/gk-sample --local-rt $PWD/rt` (needs `java` and `go` on PATH; `gokt-jvm init` runs the checkout's native `gokt`, which it builds into `build/gokt-native`, P-252d; `go run ./gokt init …` does the same without a JVM).
 2. IntelliJ: File | Open `/tmp/gk-sample`, import as a Gradle project with the Gradle JVM = Temurin 25. Do not click "Configure Kotlin in project".
 3. Run the shared configuration **goktRun** (or `./gradlew goktRun` in `/tmp/gk-sample`): `HELLO, GOKOTLIN`. With the gokotlin IntelliJ plugin nothing else is needed (see "goktSync after a sync" below); without it run `./gradlew goktSync` and sync Gradle.
 4. Project Structure | Modules: `gk-sample.main` shows Module SDK `gokotlin` (the plugin sets it, P-97, P-223); `listOf(1).isEmpty()` and `1 !in listOf(2)` show no red.
