@@ -140,6 +140,9 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
     }
 
     private fun decl(d: GoDecl) {
+        // the doc comment (P-247) comes first; a //line directive after it stays in the comment group, which `go doc` leaves out of the text
+        val doc = when (d) { is FuncDecl -> d.doc; is TypeDecl -> d.doc; is VarDecl -> d.doc; is ConstDecl -> d.doc; is ConstGroup -> emptyList() }
+        if (doc.isNotEmpty()) { docLines(doc); lastPos = null }
         // a function's first //line precedes `func` even when the implied position already matches (spec 02: Delve frames show the .kt name)
         if (d is FuncDecl && d.pos != null) lastPos = null
         // directives (`//go:embed`) come first and directly above the declaration; they shift the implied line, so the next //line is always written
@@ -181,6 +184,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 w("const ("); nl()
                 indent++
                 d.specs.forEach { sp ->
+                    docLines(sp.doc)
                     w(sp.name)
                     sp.type?.let { w(" "); type(it) }
                     sp.value?.let { w(" = "); expr(it) }
@@ -196,6 +200,11 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
                 nl()
             }
         }
+    }
+
+    /** The lines of a doc comment (P-247): `// text`, an empty line `//`. */
+    private fun docLines(doc: List<String>) {
+        for (line in doc) { raw(if (line.isEmpty()) "//" else "// $line"); nl() }
     }
 
     private fun typeParams(tps: List<TypeParam>) {
@@ -581,7 +590,8 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
             // Row cells are tab-terminated except the last; multi-line types end alignment runs.
             Row(cells, multiline = '\n' in ty)
         }
-        align(rows).forEach { w(it); nl() }
+        // a field's doc comment goes above it; the fields stay one run of alignment, as gofmt aligns them across comment lines
+        align(rows).forEachIndexed { i, row -> docLines(t.fields[i].doc); w(row); nl() }
         indent--
         w("}")
     }
@@ -590,7 +600,7 @@ class Printer(private val lineDirectives: LineDirectivePolicy = LineDirectivePol
         if (t.methods.isEmpty() && t.embeds.isEmpty()) { w("interface{}"); return }
         w("interface {"); nl()
         indent++
-        t.methods.forEach { m -> w(m.name); signature(m.sig); nl() }
+        t.methods.forEach { m -> docLines(m.doc); w(m.name); signature(m.sig); nl() }
         t.embeds.forEach { type(it); nl() }
         indent--
         w("}")

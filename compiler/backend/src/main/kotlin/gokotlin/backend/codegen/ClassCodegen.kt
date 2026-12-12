@@ -58,6 +58,9 @@ class GoArgs(val args: List<GoExpr>, val ellipsis: Boolean)
 /** What [ClassCodegen] needs from the generator of one file (IrToGo's `FileGen`): positions, diagnostics and the generation of bodies. */
 interface ClassHost {
     fun pos(e: IrElement): SourcePos?
+
+    /** The doc comment of [d] (its KDoc, P-247; for the getter of a property the property's), empty without one. */
+    fun doc(d: org.jetbrains.kotlin.ir.declarations.IrDeclaration): List<String> = emptyList()
     fun unsupported(e: IrElement, what: String)
 
     /** A diagnostic that is not about an unsupported construct (the message is as it is, at the position of [e]). */
@@ -196,7 +199,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         fun virtualMember(f: IrSimpleFunction) {
             if (!virtual || f.isFakeOverride) return
             val name = names.method(f) ?: return
-            if (f.typeParameters.isEmpty()) vmethods += Method(name, host.signature(f))
+            if (f.typeParameters.isEmpty()) vmethods += Method(name, host.signature(f), host.doc(f))
         }
         // an abstract generic member has no body that could report it (`method`): Go interface methods cannot be generic
         fun abstractMember(f: IrSimpleFunction) {
@@ -213,7 +216,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                     d.backingField?.let { f ->
                         val name = names.field(d)
                         val type = host.goType(d, f.type)
-                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++ })
+                        // P-247: the KDoc of a property is on its field, or on its getter when it has accessor methods
+                        if (name == null || type == null) failed = true else fields += Field(name, type, goTag(d, name, classKeys).also { if (it != null) tagged++ }, if (names.hasAccessorMethods(d)) emptyList() else host.doc(d))
                         names.lateinitFlag(d)?.let { fields += Field(it, GoType.Named(null, "bool")) }
                     }
                 }
@@ -258,13 +262,14 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 (if (c.declarations.none { it is IrSimpleFunction && names.method(it) == null && StdlibMembers.inheritedIteratorName(it) != null }) emptyList()
                 else c.superTypes.filter { TypeMapper.isIterable(it) || TypeMapper.isIterator(it) }.map { t -> host.goType(c, t) ?: return })
             val marker = names.marker(c)
-            decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c))
+            decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(listOf(Method(marker, Signature())) + vmethods, embeds), pos = host.pos(c), doc = host.doc(c))
             decls += TypeDecl(structName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
             decls += ctors
             decls += FuncDecl(Receiver(recv, self), marker, sig = Signature(), body = Block(emptyList(), host.pos(c)), pos = host.pos(c))
             selfDecls(c, tps, recv, self, structName, typeName)?.let { decls += it }
         } else {
-            decls += TypeDecl(typeName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c))
+            // the name the user sees of an object is its value: the KDoc is there ([objectInstance])
+            decls += TypeDecl(typeName, tparams = tps, type = GoType.Struct(fields), pos = host.pos(c), doc = if (c.kind == ClassKind.OBJECT) emptyList() else host.doc(c))
             decls += ctors
         }
         decls += members
@@ -528,7 +533,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val ctor = c.declarations.filterIsInstance<IrConstructor>().singleOrNull() ?: run { host.unsupported(c, "object ${c.name} without one constructor"); return }
         val newFn = names.constructor(ctor) ?: run { host.unsupported(c, "constructor of object ${c.name} has no Go name"); return }
         if (objectHasConstInit(c)) {
-            decls += VarDecl(global, init = Call(Ident(newFn), emptyList(), pos = at), pos = at)
+            decls += VarDecl(global, init = Call(Ident(newFn), emptyList(), pos = at), pos = at, doc = host.doc(c))
             return
         }
         val ptr = GoType.Pointer(GoType.Named(null, typeName))
@@ -538,7 +543,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         decls += VarDecl(clinit, init = classInitValue(c.name.asString(), at), pos = at)
         val runInit = ExprStmt(Call(Selector(Ident(clinit), "Run"), listOf(FuncLit(Signature(), Block(listOf(ExprStmt(Call(Ident(newFn), emptyList(), pos = at), at)), at), at)), pos = at), at)
         val body = Block(listOf(runInit, Return(listOf(Ident(instance)), at)), at)
-        decls += FuncDecl(null, global, sig = Signature(emptyList(), listOf(Param(null, ptr))), body = body, pos = at)
+        decls += FuncDecl(null, global, sig = Signature(emptyList(), listOf(Param(null, ptr))), body = body, pos = at, doc = host.doc(c))
     }
 
     /** `rt.ClassInit{Name: "Config"}`: the state of the initialisation of the class [name] (the name is in the message of `NoClassDefFoundError`). */
@@ -678,7 +683,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val name = names.top(f) ?: run { host.unsupported(f, "companion function ${f.name} has no Go name"); return }
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "companion function ${f.name} without a block body"); return }
         val block = host.functionBody(f, body)
-        decls += FuncDecl(null, name, tparams = tps, sig = host.signature(f), body = if (trigger == null) block else block.copy(stmts = listOf(trigger) + block.stmts), pos = host.pos(f))
+        decls += FuncDecl(null, name, tparams = tps, sig = host.signature(f), body = if (trigger == null) block else block.copy(stmts = listOf(trigger) + block.stmts), pos = host.pos(f), doc = host.doc(f))
     }
 
     private fun companionProperty(p: IrProperty, decls: MutableList<GoDecl>) {
@@ -725,7 +730,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         }
         val getName = names.property(p) ?: return
         val trigger = classInitTrigger(comp, at)!!
-        accessors += FuncDecl(null, getName, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(trigger, Return(listOf(Ident(raw)), at)), at), pos = at)
+        accessors += FuncDecl(null, getName, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(trigger, Return(listOf(Ident(raw)), at)), at), pos = at, doc = host.doc(p))
         if (p.setter != null) {
             val setName = names.companionSetter(p) ?: return
             val v = "v"
@@ -770,7 +775,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
                 host.unsupported(f, if (name == null) "member ${f.name} has no Go name" else genericMember(f)); failed = true; return
             }
             val sig = host.signature(f)
-            if (f.visibility != DescriptorVisibilities.PRIVATE) methods += Method(name, sig)
+            if (f.visibility != DescriptorVisibilities.PRIVATE) methods += Method(name, sig, host.doc(f))
             val body = f.body ?: return
             val fn = names.defaultFunction(f) ?: run { host.unsupported(f, "default member ${f.name} has no Go name"); failed = true; return }
             val block = (body as? IrBlockBody)?.let { host.functionBody(f, it) } ?: run { host.unsupported(f, "default member ${f.name} without a block body"); failed = true; return }
@@ -789,7 +794,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val own = methods.map { it.name }.toSet()
         val iterables = c.superTypes.filter { (TypeMapper.isIterable(it) && "Iterator" !in own) || (TypeMapper.isIterator(it) && !own.containsAll(listOf("HasNext", "Next"))) }
             .map { t -> host.goType(c, t) ?: return }
-        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables), pos = host.pos(c))
+        decls += TypeDecl(typeName, tparams = tps, type = GoType.Interface(methods, embeds + iterables), pos = host.pos(c), doc = host.doc(c))
         decls += funcs
         samFuncDecls(c, tps)?.let { decls += it }
     }
@@ -915,7 +920,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val ctor = c.declarations.filterIsInstance<IrConstructor>().firstOrNull { it.isPrimary } ?: run { host.unsupported(c, "value class ${c.name} without a primary constructor"); return }
         val newFn = valueConstructor(c, ctor, recv, self, field) ?: return
         if (failed) return
-        decls += TypeDecl(typeName, type = underlying, pos = at)
+        decls += TypeDecl(typeName, type = underlying, pos = at, doc = host.doc(c))
         decls += newFn
         decls += members
         decls += sealedMarkers(c, recv, self)
@@ -926,7 +931,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val name = names.method(a) ?: run { host.unsupported(p, "property ${p.name} has no Go accessor name"); return null }
         val at = host.pos(p)
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, underlying))),
-            body = Block(listOf(Return(listOf(Conversion(underlying, Ident(recv), at)), at)), at), pos = at)
+            body = Block(listOf(Return(listOf(Conversion(underlying, Ident(recv), at)), at)), at), pos = at, doc = host.doc(p))
     }
 
     /**
@@ -953,7 +958,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             out += Return(listOf(Ident(recv)), p)
             Block(out, p)
         } ?: return null
-        return FuncDecl(null, name, sig = sig, body = block, pos = p)
+        return FuncDecl(null, name, sig = sig, body = block, pos = p, doc = host.doc(ctor))
     }
 
     // ------------------------------------------------------------ enums (S3-04)
@@ -1041,8 +1046,8 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             else if (!entryBodyInit(c, e, entryVars, initBody)) failed = true
         }
         if (failed) return
-        decls += TypeDecl(typeName, type = GoType.Named(null, "int"), pos = at)
-        decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null) }, at)
+        decls += TypeDecl(typeName, type = GoType.Named(null, "int"), pos = at, doc = host.doc(c))
+        decls += ConstGroup(entries.mapIndexed { i, e -> ConstSpec(entryNames[i], if (i == 0) self else null, if (i == 0) Ident("iota") else null, host.doc(e)) }, at)
         if (entriesVar != null) decls += VarDecl(entriesVar, init = CompositeLit(GoType.Slice(self), entryNames.map { Ident(it) }, at), pos = at)
         decls += VarDecl(namesVar, init = CompositeLit(GoType.Array(null, string), entries.map { BasicLit.string(it.name.asString(), at) }, at), pos = at)
         decls += tables
@@ -1143,7 +1148,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = ArrayList<GoStmt>()
         if (cases.isNotEmpty()) body += Switch(tag = Ident(recv), cases = cases, pos = at)
         body += fallback
-        return FuncDecl(Receiver(recv, self), name, sig = sig, body = Block(body, at), pos = at)
+        return FuncDecl(Receiver(recv, self), name, sig = sig, body = Block(body, at), pos = at, doc = host.doc(f))
     }
 
     /** The statement of a case of [dispatch]: the call of the entry's function, or the value of an overriding property that is set by its initialiser. */
@@ -1384,7 +1389,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             return FuncDecl(Receiver(recv, self), name, sig = Signature(listOf(Param(v, type))), body = Block(listOf(Assign(listOf(field), "=", listOf(Ident(v)), host.pos(p))), host.pos(p)), pos = host.pos(p))
         }
         val type = host.goType(p, a.returnType) ?: return null
-        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p))
+        return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))), body = Block(listOf(Return(listOf(field), host.pos(p))), host.pos(p)), pos = host.pos(p), doc = host.doc(p))
     }
 
     /**
@@ -1411,7 +1416,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val unset: GoExpr = if (flag != null) Unary("!", flag, at) else Binary("==", field, Ident("nil"), at)
         val fail = ExprStmt(Call(Selector(Ident(host.importPkg(Templates.RT)), "LateinitFailed"), listOf(BasicLit.string(p.name.asString(), at)), pos = at), at)
         return FuncDecl(Receiver(recv, self), name, sig = Signature(emptyList(), listOf(Param(null, type))),
-            body = Block(listOf(If(cond = unset, then = Block(listOf(fail), at), pos = at), Return(listOf(field), at)), at), pos = at)
+            body = Block(listOf(If(cond = unset, then = Block(listOf(fail), at), pos = at), Return(listOf(field), at)), at), pos = at, doc = host.doc(p))
     }
 
     /**
@@ -1551,15 +1556,15 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         // `@Throws` (P-39): this method is the unexported panicking body, the exported name is the `(T, error)` wrapper written after the members
         names.throwsBody(f)?.let { bodyName ->
             val at = host.pos(f)
-            wrappers += FuncDecl(Receiver(recv, self), name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(host.importPkg(Templates.RT), Selector(Ident(recv, at), bodyName, at), sig, at, f.isSuspend), pos = at)
+            wrappers += FuncDecl(Receiver(recv, self), name, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(host.importPkg(Templates.RT), Selector(Ident(recv, at), bodyName, at), sig, at, f.isSuspend), pos = at, doc = host.doc(f))
             return FuncDecl(Receiver(recv, self), bodyName, sig = sig, body = host.functionBody(f, body), pos = at)
         }
         // P-113: the member is the Go method with several results
         if (goMethod != null && GoImplements.directMulti(f, goMethod)) {
             val direct = interfaces.directSignature(f, goMethod) ?: return null
-            return FuncDecl(Receiver(recv, self), name, sig = direct, body = host.functionBody(f, body), pos = host.pos(f))
+            return FuncDecl(Receiver(recv, self), name, sig = direct, body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
         }
-        return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f))
+        return FuncDecl(Receiver(recv, self), name, sig = sig, body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
     }
 
     /** True when a member [f] overrides one of an open class that implements the same Go method: that class has the wrapper and its `self` dispatch reaches [f] (P-46). */
@@ -1598,7 +1603,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
         val body = f.body as? IrBlockBody ?: run { host.unsupported(f, "member function ${f.name} without a block body"); return null }
         val own = generics.typeParams(f, f) ?: return null
         val sig = host.signature(f)
-        return FuncDecl(null, name, tparams = classTps + own, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f))
+        return FuncDecl(null, name, tparams = classTps + own, sig = Signature(listOf(Param(recv, self)) + sig.params, sig.results, sig.variadic), body = host.functionBody(f, body), pos = host.pos(f), doc = host.doc(f))
     }
 
     /** A captured value of an anonymous object as a constructor parameter [param], which the constructor stores in the struct field [field] (S3-17). */
@@ -1704,7 +1709,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             alloc += selves(c, recv, p)
             alloc += ExprStmt(Call(Ident(initName), listOf<GoExpr>(Ident(recv)) + callParams, sig.variadic, pos = p), p)
             alloc += Return(listOf(Ident(recv)), p)
-            out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Named(null, typeName, selfArgs))), sig.variadic), body = Block(alloc, p), pos = p)
+            out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Named(null, typeName, selfArgs))), sig.variadic), body = Block(alloc, p), pos = p, doc = host.doc(ctor))
             return true
         }
         val full = ArrayList<GoStmt>()
@@ -1718,7 +1723,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             full += stmts
         }
         full += Return(listOf(Ident(recv)), p)
-        out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Pointer(structType))), sig.variadic), body = Block(full, p), pos = p)
+        out += FuncDecl(null, newName, tparams = tps, sig = Signature(params, listOf(Param(null, GoType.Pointer(structType))), sig.variadic), body = Block(full, p), pos = p, doc = host.doc(ctor))
         return true
     }
 
@@ -1830,7 +1835,7 @@ class ClassCodegen(private val host: ClassHost, private val names: GoNaming) {
             }
             Block(out, p)
         } ?: return null
-        return FuncDecl(null, name, tparams = tps, sig = sig, body = block, pos = p)
+        return FuncDecl(null, name, tparams = tps, sig = sig, body = block, pos = p, doc = host.doc(ctor))
     }
 
     // ------------------------------------------------------------ uses

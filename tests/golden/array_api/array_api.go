@@ -68,10 +68,10 @@ func main() {
 //line array_api.kt:14:5
 	fmt.Println(rt.ToString(flags))
 //line array_api.kt:16:5
-	copy_ := append([]int{}, squares...)
-	copy_[0] = 100
+	copy := append([]int{}, squares...)
+	copy[0] = 100
 	fmt.Println(squares[0])
-	fmt.Println(copy_[0])
+	fmt.Println(copy[0])
 	fmt.Println(rt.ToString(rt.Resize(squares, 7)))
 	fmt.Println(rt.ToString(rt.Resize(squares, 2)))
 	fmt.Println(rt.ToString(append([]int{}, squares[1:4]...)))
@@ -97,7 +97,7 @@ func main() {
 	fmt.Println(rt.ToString(filled))
 //line array_api.kt:31:5
 	fmt.Println(slices.Equal(squares, []int{0, 1, 4, 9, 16}))
-	fmt.Println(slices.Equal(squares, copy_))
+	fmt.Println(slices.Equal(squares, copy))
 	fmt.Println(rt.Equals([]*Item{NewItem("a"), NewItem("b")}, []*Item{NewItem("a"), NewItem("b")}))
 	fmt.Println(rt.Equals([]float64{1.5, 2.0}, []float64{1.5, 2.0}))
 //line array_api.kt:36:5

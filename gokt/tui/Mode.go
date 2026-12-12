@@ -10,10 +10,16 @@ import (
 	"github.com/charmbracelet/x/term"
 )
 
+// The switches of the command line (`gokt --plain`, `--yes`, `--accessible`), before the command. The environment variables `GOKT_PLAIN=1`, `GOKT_YES=1` and
+// `GOKT_ACCESSIBLE=1` set the same switches ([uiMode] reads both).
+//
 //line src/main/kotlin/tui/Mode.kt:11:1
 type UiFlags struct {
-	Plain      bool
-	Yes        bool
+	// No huh, no spinner, no colours: the plain line output.
+	Plain bool
+	// Take the default of every prompt, show no prompt. Separate from [plain]: on a terminal the spinner and the progress bar are still shown.
+	Yes bool
+	// Plain numbered / line prompts for screen readers (huh accessible mode), no cursor movement.
 	Accessible bool
 }
 
@@ -23,13 +29,18 @@ func NewUiFlags(plain bool, yes bool, accessible bool) *UiFlags {
 	return &UiFlags{Plain: plain, Yes: yes, Accessible: accessible}
 }
 
+// How the user interface looks.
+//
 //line src/main/kotlin/tui/Mode.kt:21:1
 type UiKind int
 
 //line src/main/kotlin/tui/Mode.kt:21:1
 const (
+	// huh forms, spinner and progress bar with colours.
 	UiKindFull UiKind = iota
+	// huh accessible mode: line prompts without cursor movement and without colours. Also works on a piped stdin.
 	UiKindAccessible
+	// No library at all: today's plain lines. Prompts take their defaults (see [Ui.linePrompts]).
 	UiKindPlain
 )
 
@@ -63,11 +74,17 @@ func UiKindValueOf(name string) UiKind {
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.UiKind."+name), nil))
 }
 
+// The decision of [uiMode].
+//
 //line src/main/kotlin/tui/Mode.kt:35:1
 type Ui struct {
-	Kind        UiKind
-	Yes         bool
-	Colors      bool
+	// FULL, ACCESSIBLE or PLAIN.
+	Kind UiKind
+	// True under `--yes` / `GOKT_YES=1`: every prompt takes its default and shows nothing.
+	Yes bool
+	// False for `NO_COLOR` and for every kind but FULL.
+	Colors bool
+	// True when the user asked for `--plain` on a terminal: prompts are asked as numbered lines (by this package, not by huh) instead of taking the default.
 	LinePrompts bool
 }
 
@@ -77,8 +94,11 @@ func NewUi(kind UiKind, yes bool, colors bool, linePrompts bool) *Ui {
 	return &Ui{Kind: kind, Yes: yes, Colors: colors, LinePrompts: linePrompts}
 }
 
+// What [uiMode] needs to know about one standard stream: whether it is a terminal. The only place that looks is [processStream].
+//
 //line src/main/kotlin/tui/Mode.kt:47:1
 type Stream struct {
+	// True when the stream is attached to a terminal.
 	IsTerminal bool
 }
 
@@ -88,12 +108,16 @@ func NewStream(isTerminal bool) *Stream {
 	return &Stream{IsTerminal: isTerminal}
 }
 
+// Looks at [file] once: a [Stream] that is a terminal or not. The only call of the terminal check of this package.
+//
 //line src/main/kotlin/tui/Mode.kt:53:1
 func ProcessStream(file *os.File) *Stream {
 //line src/main/kotlin/tui/Mode.kt:53:87
 	return NewStream(file != nil && term.IsTerminal(uintptr(uint64(file.Fd()))))
 }
 
+// The process environment as a map (`KEY=value` lines split at the first `=`).
+//
 //line src/main/kotlin/tui/Mode.kt:56:1
 func ProcessEnv() map[string]string {
 	env := map[string]string{}
@@ -126,6 +150,12 @@ func map_text(m map[string]string, key string) string {
 	return _t2
 }
 
+// The one decision of the package: which user interface to use. Nothing else inspects the terminal or the environment.
+//
+// Order: `--plain` (`GOKT_PLAIN=1`) is [UiKind.PLAIN]; `--accessible` (`GOKT_ACCESSIBLE=1`) is [UiKind.ACCESSIBLE]; `CI` set and not `false` / `0` is PLAIN;
+// `TERM=dumb` is ACCESSIBLE with a terminal stdin and PLAIN without; a stdin or stdout that is not a terminal is PLAIN; everything else is [UiKind.FULL].
+// `NO_COLOR` (non-empty) switches the colours off. `--yes` (`GOKT_YES=1`) is independent of the kind.
+//
 //line src/main/kotlin/tui/Mode.kt:74:1
 func UiMode(env map[string]string, stdin *Stream, stdout *Stream, flags *UiFlags) *Ui {
 	yes := flags.Yes || map_text(env, "GOKT_YES") == "1"

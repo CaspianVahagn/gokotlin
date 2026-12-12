@@ -16,7 +16,7 @@ const MAX = 10
 const LABEL = "lbl"
 
 //line toplevel_props.kt:3:7
-const BIG int64 = 1099511627776
+const BIG int64 = 1 << 40
 
 //line toplevel_props.kt:4:7
 const RATIO = 0.5

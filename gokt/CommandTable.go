@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// One option of a command: `--name`, or `--name <value>` when [value] names the argument. A copy of cli/.../CommandTable.kt (a test compares the two).
+//
 //line src/main/kotlin/CommandTable.kt:2:1
 type Flag struct {
 	Name  string
@@ -34,7 +36,8 @@ type Command struct {
 	Passthrough bool
 	Positional  bool
 	Exit        *string
-	Native      bool
+	// True for the commands that only the native front end has (`doctor`, `setup`): they are not in the table of the JVM CLI.
+	Native bool
 }
 
 //line src/main/kotlin/CommandTable.kt:4:14
@@ -49,6 +52,7 @@ type CommandTableType struct {
 	BindTransitive *Flag
 	Tags           *Flag
 	JvmCommands    []*Command
+	// The commands only this front end has.
 	NativeCommands []*Command
 	Commands       []*Command
 	GlobalFlags    []*Flag
@@ -148,6 +152,8 @@ func (c *CommandTableType) commandLine(c_ *Command) string {
 	return _t1 + _t2
 }
 
+// The usage text of [list]: one line per command, the global options and the exit codes (the text of the JVM CLI when [list] is its table).
+//
 //line src/main/kotlin/CommandTable.kt:170:5
 func (c *CommandTableType) Usage(list []*Command) string {
 //line src/main/kotlin/CommandTable.kt:170:57
@@ -220,6 +226,8 @@ func (c *CommandTableType) Usage(list []*Command) string {
 	return builder.String()
 }
 
+// The help of one command: synopsis, summary, options, exit code.
+//
 //line src/main/kotlin/CommandTable.kt:184:5
 func (c *CommandTableType) Help(c_ *Command) string {
 //line src/main/kotlin/CommandTable.kt:184:36

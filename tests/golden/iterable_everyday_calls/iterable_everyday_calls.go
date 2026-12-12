@@ -36,6 +36,8 @@ func (s *Sq) String() string {
 	return "Sq(" + strconv.Itoa(s.Side) + ")"
 }
 
+// Counts the elements it hands out, so a test sees where an early exit stopped.
+//
 //line iterable_everyday_calls.kt:14:1
 type Counted struct {
 	items     []int

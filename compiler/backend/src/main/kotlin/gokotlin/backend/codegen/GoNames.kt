@@ -77,6 +77,12 @@ object GoNameRules {
 
     private val TEMPORARY = Regex("_t[0-9]+")
 
+    /** The predeclared values: a local of their name is always escaped (`nil_`), shadowed they would read as the literal (P-245). */
+    val PREDECLARED_VALUES: Set<String> = linkedSetOf("nil", "true", "false")
+
+    /** True for a name of the shape of the compiler temporaries, `_t<digits>`. */
+    fun isTemporaryShape(name: String): Boolean = TEMPORARY.matches(name)
+
     /** Characters that are not allowed in a Go identifier become `_`; an empty result or a leading digit gets a `_` prefix. */
     fun sanitize(name: String): String {
         if (GoSyntax.isValidIdentifier(name)) return name
@@ -141,6 +147,9 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
     private val functions = HashMap<IrSimpleFunction, String>() // lookups only, never iterated
     private val properties = HashMap<IrProperty, String>()
     private val locals = HashMap<IrDeclaration, String>()
+    /** P-245: see [softLocals]; lookups only, [softOrder] keeps the order. */
+    private val softNames = HashMap<IrDeclaration, String>()
+    private val softOrder = ArrayList<IrDeclaration>()
     private val types = HashMap<IrClass, String>()
     private val constructors = HashMap<IrConstructor, String>()
     private val fields = HashMap<IrProperty, String>()
@@ -1152,12 +1161,41 @@ class GoNaming(userFiles: List<IrFile>, private val packages: PackageMap? = null
             mapping[raw] = n
         }
         for (d in shown) if (d !in receivers) locals[d] = mapping.getValue(rawName(d)!!)
+        val wanted = HashMap<IrDeclaration, String>() // lookups only: the name a receiver would have had
         for (d in receivers) {
             var n = (d as IrValueParameter).let { if (isReceiverLambda(d.parent)) lambdaReceiverName(it) else receiverName(it.type) }
+            wanted[d] = n
             while (!fine(n) || n in claimed || n in mapping.values) n += "_"
             locals[d] = n
         }
+        // P-245: a name escaped only because of what the code around it MIGHT name (an import, a predeclared or package-level name, the receiver, `ctx`) is a
+        // candidate to keep: IrToGo keeps it when the generated Go of its top-level declaration names nothing of that name ([softName])
+        val taken = shown.map { locals.getValue(it) }.toHashSet()
+        for (d in shown) {
+            val name = locals.getValue(d)
+            val want = wanted[d] ?: GoNameRules.sanitize(rawName(d)!!)
+            if (name == want || hardEscape(want) || want in taken) continue
+            // the raw names of the compiler temporaries and special declarations of the body, other than the user's names of this very spelling
+            if (found.any { o -> !isNamed(o) && rawName(o) == want }) continue
+            if (softNames.put(d, want) == null) softOrder += d
+        }
     }
+
+    /** P-245: names that are escaped wherever they appear: invalid, a keyword, the blank `_`, a temporary's shape, and the predeclared values `nil`, `true`, `false` (shadowed they read as the literal). */
+    private fun hardEscape(n: String): Boolean =
+        !GoSyntax.isValidIdentifier(n) || n in GoSyntax.KEYWORDS || n == "_" || GoNameRules.isTemporaryShape(n) || n in GoNameRules.PREDECLARED_VALUES
+
+    /**
+     * P-245: the locals whose Go name is escaped ([local]: `bytes_`) only because the code around them might name something of their Kotlin name (an imported package, a
+     * predeclared function or type, a package-level name, the receiver, the context parameter `ctx`), in the order they were named; [softName] is the name each would keep.
+     */
+    val softLocals: List<IrDeclaration> get() = softOrder
+
+    /** P-245: the Kotlin name that the local [d] keeps in Go when nothing of that name is used where it is declared; null when its name is not escaped for that reason. */
+    fun softName(d: IrDeclaration): String? = softNames[d]
+
+    /** P-245: the Go name of the local [d] is [name] from now on (IrToGo keeps a [softName], or puts the escaped name back). */
+    fun renameLocal(d: IrDeclaration, name: String) { locals[d] = name }
 
     /** True for a lambda with a receiver (`Html.() -> Unit`, S3-15): its receiver is the first parameter, named `this` (see [lambdaReceiverName]). */
     private fun isReceiverLambda(parent: Any?): Boolean =

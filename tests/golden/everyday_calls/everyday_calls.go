@@ -255,10 +255,10 @@ loop2:
 	_t19 := map[int]int{1: 2}
 //line everyday_calls.kt:25:5
 	fmt.Println(len(_t19) > 0)
-	copy_ := append([]int{}, xs...)
-	copy_ = append(copy_, 5)
+	copy := append([]int{}, xs...)
+	copy = append(copy, 5)
 	fmt.Println(rt.ToString(xs))
-	fmt.Println(rt.ToString(copy_))
+	fmt.Println(rt.ToString(copy))
 	fmt.Println(rt.ToString(append([]int{}, xs...)))
 	ms := map[int]struct{}{}
 //line everyday_calls.kt:31:16

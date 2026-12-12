@@ -16,9 +16,9 @@ type Name struct {
 }
 
 //line go_stringer_tostring.kt:9:11
-func NewName(n_ string) *Name {
+func NewName(n string) *Name {
 //line go_stringer_tostring.kt:9:11
-	return &Name{N: n_}
+	return &Name{N: n}
 }
 
 //line go_stringer_tostring.kt:10:14

@@ -17,6 +17,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// The meaning of a colour in the output: the roles of the Rose Pine palette (pine ok, gold warning, love error, foam info, iris accent, muted).
+//
 //line src/main/kotlin/tui/Tui.kt:25:1
 type Role int
 
@@ -69,6 +71,9 @@ func RoleValueOf(name string) Role {
 	panic(rt.NewIllegalArgumentException(rt.Ptr("No enum constant gokotlin.tui.Role."+name), nil))
 }
 
+// A prompt was cancelled (Ctrl+C) or the terminal failed: the form did not complete.
+//
+//line src/main/kotlin/tui/Tui.kt:28:1
 type TuiException struct {
 	rt.ExceptionBase
 }
@@ -89,6 +94,8 @@ func (t *TuiException) Kind() string {
 	return "TuiException"
 }
 
+// What a failed huh run says to the user: Ctrl+C is huh's `user aborted` in a form and `program was killed: program was interrupted` in a spinner, both are "user aborted".
+//
 //line src/main/kotlin/tui/Tui.kt:31:1
 func AbortMessage(e rt.Exception) string {
 	_t1 := e.Message()
@@ -116,9 +123,13 @@ func AbortMessage(e rt.Exception) string {
 	return _t2
 }
 
+// The groups of a form; fill it with [group].
+//
 //line src/main/kotlin/tui/Tui.kt:37:1
 type FormBuilder struct {
-	Groups      *[]*GroupBuilder
+	// The groups in the order they were declared.
+	Groups *[]*GroupBuilder
+	// The line printed when the form took its defaults because nobody could answer (`--yes`, no terminal); null prints nothing.
 	DefaultLine *string
 }
 
@@ -134,26 +145,35 @@ func NewFormBuilder() *FormBuilder {
 	return f
 }
 
+// A group is one page of the form (huh `Group`): its fields are shown together.
+//
 //line src/main/kotlin/tui/Tui.kt:45:5
-func FormBuilder_group[R any](f *FormBuilder, title string, description string, init_ func(*GroupBuilder) R) R {
+func FormBuilder_group[R any](f *FormBuilder, title string, description string, init func(*GroupBuilder) R) R {
 	g := NewGroupBuilder(title, description)
-	result := init_(g)
+	result := init(g)
 	_t1 := f.Groups
 //line src/main/kotlin/tui/Tui.kt:48:16
 	*_t1 = append(*_t1, g)
 	return result
 }
 
+// The line printed when the form took its defaults ([defaultLine]).
+//
 //line src/main/kotlin/tui/Tui.kt:53:5
 func (f *FormBuilder) OnDefault(line string) {
 	f.DefaultLine = rt.Ptr(line)
 }
 
+// The fields of one group. Each call returns the [Answer] holder of the field, filled after the form ran.
+//
 //line src/main/kotlin/tui/Tui.kt:59:1
 type GroupBuilder struct {
-	Title       string
+	// The title of the page; empty for none.
+	Title string
+	// The text under the title; empty for none.
 	Description string
-	Items       *[]Item
+	// The fields in the order they were declared.
+	Items *[]Item
 }
 
 //line src/main/kotlin/tui/Tui.kt:59:19
@@ -166,6 +186,8 @@ func NewGroupBuilder(title string, description string) *GroupBuilder {
 	return g
 }
 
+// A text that is shown and needs no answer.
+//
 //line src/main/kotlin/tui/Tui.kt:69:5
 func (g *GroupBuilder) Note(title string, body string) {
 	_t1 := g.Items
@@ -175,10 +197,12 @@ func (g *GroupBuilder) Note(title string, body string) {
 	*_t1 = append(*_t1, _t2)
 }
 
+// A choice from the options declared in [init] with `option(label, value)`; the answer is the value of the chosen option (the first one, or the `default = true` one, before the form ran).
+//
 //line src/main/kotlin/tui/Tui.kt:74:5
-func GroupBuilder_select[T any](g *GroupBuilder, title string, description string, init_ func(*SelectBuilder[T])) *Answer[T] {
+func GroupBuilder_select[T any](g *GroupBuilder, title string, description string, init func(*SelectBuilder[T])) *Answer[T] {
 	builder := NewSelectBuilder[T]()
-	init_(builder)
+	init(builder)
 	if len(*builder.Choices) == 0 {
 //line src/main/kotlin/tui/Tui.kt:77:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr("select \""+title+"\" has no option"), nil))
@@ -193,10 +217,12 @@ func GroupBuilder_select[T any](g *GroupBuilder, title string, description strin
 	return answer
 }
 
+// Several choices from the options declared in [init]; the answer is the list of the chosen values in the order of the options (the `default = true` ones before the form ran).
+//
 //line src/main/kotlin/tui/Tui.kt:84:5
-func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description string, init_ func(*SelectBuilder[T])) *Answer[[]T] {
+func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description string, init func(*SelectBuilder[T])) *Answer[[]T] {
 	builder := NewSelectBuilder[T]()
-	init_(builder)
+	init(builder)
 	if len(*builder.Choices) == 0 {
 //line src/main/kotlin/tui/Tui.kt:87:40
 		panic(rt.NewIllegalArgumentException(rt.Ptr("multiSelect \""+title+"\" has no option"), nil))
@@ -217,6 +243,8 @@ func GroupBuilder_multiSelect[T any](g *GroupBuilder, title string, description 
 	return answer
 }
 
+// A yes / no question; [default] is the answer when the user just presses Enter and under `--yes`.
+//
 //line src/main/kotlin/tui/Tui.kt:96:5
 func (g *GroupBuilder) Confirm(title string, default_ bool, description string) *Answer[bool] {
 	answer := NewAnswer(default_)
@@ -228,10 +256,12 @@ func (g *GroupBuilder) Confirm(title string, default_ bool, description string) 
 	return answer
 }
 
+// A line of text; [default] is the initial text and the answer under `--yes`; `validate { }` in [init] rejects a text with a message.
+//
 //line src/main/kotlin/tui/Tui.kt:103:5
-func (g *GroupBuilder) Input(title string, default_ string, description string, init_ func(*InputBuilder)) *Answer[string] {
+func (g *GroupBuilder) Input(title string, default_ string, description string, init func(*InputBuilder)) *Answer[string] {
 	builder := NewInputBuilder()
-	init_(builder)
+	init(builder)
 	answer := NewAnswer(default_)
 	_t1 := g.Items
 //line src/main/kotlin/tui/Tui.kt:107:19
@@ -241,9 +271,17 @@ func (g *GroupBuilder) Input(title string, default_ string, description string, 
 	return answer
 }
 
+// The user interface of one run: the decision [ui] of [uiMode], the streams and the environment. Every helper has its plain fallback inside, so the code that
+// uses it never asks whether it is on a terminal.
+//
+// [input] and [output] are the streams of the process when null. The forms, the spinner and the progress line draw on [output]; a program whose stdout
+// carries data (the launcher) passes stderr.
+//
 //line src/main/kotlin/tui/Tui.kt:119:1
 type Tui struct {
-	Ui     *Ui
+	// The decision of [uiMode].
+	Ui *Ui
+	// The environment ([processEnv]); `GOKT_THEME=dark|light` is read from it.
 	Env    map[string]string
 	input  io.Reader
 	output io.Writer
@@ -357,6 +395,9 @@ func (t *Tui) darkOverride() *bool {
 	return _t2
 }
 
+// [text] in the colour of [role] on a terminal that shows colours (the doctor lines, the palette); the text unchanged in plain and accessible mode and with `NO_COLOR`,
+// so a plain run never has an escape sequence.
+//
 //line src/main/kotlin/tui/Tui.kt:150:5
 func (t *Tui) Paint(role Role, text string) string {
 	if !t.Ui.Colors {
@@ -406,15 +447,21 @@ func (t *Tui) Paint(role Role, text string) string {
 	return style.Render(text)
 }
 
+// Prints one line on the output of this interface.
+//
 //line src/main/kotlin/tui/Tui.kt:166:5
 func (t *Tui) Say(text string) {
 	rt.Must(fmt.Fprintln(t.writer(), text))
 }
 
+// Builds a form from the groups declared in [init], runs it and returns what [init] returned (usually the [Answer] holders of the fields).
+// Under `--yes`, without a terminal and in plain mode nothing is shown and every holder keeps its default; `--plain` on a terminal asks numbered line prompts.
+// Throws [TuiException] when the user cancels.
+//
 //line src/main/kotlin/tui/Tui.kt:175:5
-func Tui_form[R any](t *Tui, init_ func(*FormBuilder) R) R {
+func Tui_form[R any](t *Tui, init func(*FormBuilder) R) R {
 	builder := NewFormBuilder()
-	result := init_(builder)
+	result := init(builder)
 	if t.Ui.Yes || t.Ui.Kind == UiKindPlain && !t.Ui.LinePrompts {
 		line := builder.DefaultLine
 		if line != nil {
@@ -493,8 +540,10 @@ func (t *Tui) runForm(builder *FormBuilder) {
 	}()
 }
 
+// One question: the chosen value. [onDefault] is printed when the default was taken because nobody could answer.
+//
 //line src/main/kotlin/tui/Tui.kt:211:5
-func Tui_select[T any](t *Tui, title string, onDefault *string, init_ func(*SelectBuilder[T])) T {
+func Tui_select[T any](t *Tui, title string, onDefault *string, init func(*SelectBuilder[T])) T {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[T] {
 		if onDefault != nil {
 //line src/main/kotlin/tui/Tui.kt:213:36
@@ -503,13 +552,15 @@ func Tui_select[T any](t *Tui, title string, onDefault *string, init_ func(*Sele
 //line src/main/kotlin/tui/Tui.kt:214:46
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[T] {
 //line src/main/kotlin/tui/Tui.kt:214:44
-			return GroupBuilder_select(_this1, title, "", init_)
+			return GroupBuilder_select(_this1, title, "", init)
 		})
 	})
 //line src/main/kotlin/tui/Tui.kt:216:9
 	return answer.Value
 }
 
+// One yes / no question.
+//
 //line src/main/kotlin/tui/Tui.kt:220:5
 func (t *Tui) Confirm(title string, default_ bool, onDefault *string) bool {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[bool] {
@@ -527,8 +578,10 @@ func (t *Tui) Confirm(title string, default_ bool, onDefault *string) bool {
 	return answer.Value
 }
 
+// One line of text.
+//
 //line src/main/kotlin/tui/Tui.kt:229:5
-func (t *Tui) Input(title string, default_ string, onDefault *string, init_ func(*InputBuilder)) string {
+func (t *Tui) Input(title string, default_ string, onDefault *string, init func(*InputBuilder)) string {
 	answer := Tui_form(t, func(this *FormBuilder) *Answer[string] {
 		if onDefault != nil {
 //line src/main/kotlin/tui/Tui.kt:231:36
@@ -537,13 +590,16 @@ func (t *Tui) Input(title string, default_ string, onDefault *string, init_ func
 //line src/main/kotlin/tui/Tui.kt:232:54
 		return FormBuilder_group(this, "", "", func(_this1 *GroupBuilder) *Answer[string] {
 //line src/main/kotlin/tui/Tui.kt:232:52
-			return _this1.Input(title, default_, "", init_)
+			return _this1.Input(title, default_, "", init)
 		})
 	})
 //line src/main/kotlin/tui/Tui.kt:234:9
 	return answer.Value
 }
 
+// Runs [work] behind a spinner titled [label] (huh spinner). In plain mode [plainLine] is printed instead (null: nothing). An exception of [work] ends the
+// spinner cleanly and is thrown again afterwards.
+//
 //line src/main/kotlin/tui/Tui.kt:241:5
 func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	if t.Ui.Kind == UiKindPlain {
@@ -612,6 +668,8 @@ func (t *Tui) WithSpinner(label string, plainLine *string, work func()) {
 	}
 }
 
+// [withSpinner] for a [work] that returns a value. (Q466: `Unit` as a type argument of a function type is unsupported, so this is a second function.)
+//
 //line src/main/kotlin/tui/Tui.kt:267:5
 func Tui_withSpinnerResult[T any](t *Tui, label string, plainLine *string, work func() T) T {
 	box := []T{}
@@ -623,6 +681,9 @@ func Tui_withSpinnerResult[T any](t *Tui, label string, plainLine *string, work 
 	return box[0]
 }
 
+// Runs [work] with a progress line of [total] units: [Progress.set] / [Progress.advance] redraw `label  [bar] 42%` on one line (a `\r` line, no Bubble
+// Tea program, Q462). Plain and accessible mode print [plainLine] once (null: nothing) and draw nothing.
+//
 //line src/main/kotlin/tui/Tui.kt:277:5
 func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*Progress)) {
 	if t.Ui.Kind != UiKindFull {
@@ -667,6 +728,8 @@ func (t *Tui) Progress(total int64, label string, plainLine *string, work func(*
 	}()
 }
 
+// [progress] for a [work] that returns a value (Q466).
+//
 //line src/main/kotlin/tui/Tui.kt:298:5
 func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *string, work func(*Progress) T) T {
 	box := []T{}
@@ -678,6 +741,8 @@ func Tui_progressResult[T any](t *Tui, total int64, label string, plainLine *str
 	return box[0]
 }
 
+// The [Tui] of the process: [flags] and the environment decide, [out] is where the interface draws (stdout by default).
+//
 //line src/main/kotlin/tui/Tui.kt:129:9
 func TuiProcess(flags *UiFlags, out *os.File) *Tui {
 	env := ProcessEnv()
@@ -686,6 +751,8 @@ func TuiProcess(flags *UiFlags, out *os.File) *Tui {
 	return NewTui(UiMode(env, _t1, ProcessStream(out), flags), env, nil, rt.IfaceOrNil[io.Writer](out))
 }
 
+// The handle of a [Tui.progress] block. [draw] is false in plain and accessible mode: the calls only count.
+//
 //line src/main/kotlin/tui/Tui.kt:306:1
 type Progress struct {
 	draw   bool
@@ -704,6 +771,8 @@ func NewProgress(draw bool, bar *progress.Model, total int64, label string, out 
 	return &Progress{draw: draw, bar: bar, total: total, label: label, out: out, done: 0, drawn: -1, active: false}
 }
 
+// Sets the number of finished units (clamped to the total) and redraws the line when the percentage changed.
+//
 //line src/main/kotlin/tui/Tui.kt:318:5
 func (p *Progress) Set(units int64) {
 	var _t1 int64
@@ -742,11 +811,15 @@ func (p *Progress) Set(units int64) {
 	rt.Must(fmt.Fprint(p.out, "\r"+p.label+"  "+p.view(percent)))
 }
 
+// Adds [units] to the finished ones.
+//
 //line src/main/kotlin/tui/Tui.kt:329:5
 func (p *Progress) Advance(units int64) {
 	p.Set(p.done + units)
 }
 
+// The bar as text: the Bubbles bar with colours, `[####----]` without.
+//
 //line src/main/kotlin/tui/Tui.kt:334:13
 func (p *Progress) view(percent int) string {
 	if p.bar != nil {
@@ -758,6 +831,8 @@ func (p *Progress) view(percent int) string {
 	return "[" + strings.Repeat("#", filled) + strings.Repeat("-", 30-filled) + "] " + strconv.Itoa(percent) + "%"
 }
 
+// Ends the line after the last redraw.
+//
 //line src/main/kotlin/tui/Tui.kt:341:5
 func (p *Progress) Finish() {
 	if p.active {
@@ -766,6 +841,8 @@ func (p *Progress) Finish() {
 	}
 }
 
+// The spinner's styles in the Rose Pine colours (or none).
+//
 //line src/main/kotlin/tui/Tui.kt:347:1
 type SpinnerTheme struct {
 	colors bool
@@ -778,6 +855,8 @@ func NewSpinnerTheme(colors bool, dark *bool) *SpinnerTheme {
 	return &SpinnerTheme{colors: colors, dark: dark}
 }
 
+// The styles of the spinner glyph and its title.
+//
 //line src/main/kotlin/tui/Tui.kt:349:14
 func (s *SpinnerTheme) Theme(isDark bool) *spinner.Styles {
 	s_ := &spinner.Styles{}

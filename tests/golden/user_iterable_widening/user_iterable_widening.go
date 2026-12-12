@@ -515,12 +515,12 @@ func main() {
 	fmt.Println(Total(PairOf(bag).First))
 	fmt.Println(Total(WidenPair(&rt.Pair[*Bag, int]{First: bag, Second: 2}).First))
 //line user_iterable_widening.kt:154:5
-	make_ := func() rt.Iterable[Shape] {
+	make := func() rt.Iterable[Shape] {
 //line user_iterable_widening.kt:154:44
 		return rt.WidenIterable[Shape, *Sq](bag)
 	}
 //line user_iterable_widening.kt:155:5
-	fmt.Println(Total(make_()))
+	fmt.Println(Total(make()))
 	var chosen rt.Iterable[Shape]
 //line user_iterable_widening.kt:156:39
 	if bag.Count() > 1 {

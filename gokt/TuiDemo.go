@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// A JDK of the demo: a Kotlin class as the type of a select (Go's `*Jdk`).
+//
 //line src/main/kotlin/TuiDemo.kt:8:1
 type Jdk struct {
 	Path    string
@@ -23,6 +25,9 @@ func NewJdk(path string, version string) *Jdk {
 	return &Jdk{Path: path, Version: version}
 }
 
+// The answers of the demo form.
+//
+//line src/main/kotlin/TuiDemo.kt:11:1
 type DemoAnswers struct {
 	Jdk   *tui.Answer[*Jdk]
 	Shell *tui.Answer[string]
@@ -37,6 +42,9 @@ func NewDemoAnswers(jdk *tui.Answer[*Jdk], shell *tui.Answer[string], tools *tui
 	return &DemoAnswers{Jdk: jdk, Shell: shell, Tools: tools, Ok: ok, Name: name}
 }
 
+// `gokt tui-demo` (hidden): every widget of `gokotlin.tui` once, the manual check of the interface on a terminal (also a light one: `GOKT_THEME=light`), with
+// `--plain` (prompts as lines), `--yes` (defaults) and `--accessible`. Prints the answers on stdout as `key=value` lines at the end.
+//
 //line src/main/kotlin/TuiDemo.kt:23:1
 func TuiDemo(tui_ *tui.Tui) int {
 	a := tui.Tui_form(tui_, func(this *tui.FormBuilder) *DemoAnswers {

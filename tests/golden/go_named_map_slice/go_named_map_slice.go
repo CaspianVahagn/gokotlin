@@ -38,9 +38,9 @@ func main() {
 //line go_named_map_slice.kt:14:5
 	fmt.Println(result)
 //line go_named_map_slice.kt:16:5
-	copy_ := h.Clone()
-	copy_.Del("X-Count")
-	fmt.Println(h.Get("X-Count") + " / '" + copy_.Get("X-Count") + "'")
+	copy := h.Clone()
+	copy.Del("X-Count")
+	fmt.Println(h.Get("X-Count") + " / '" + copy.Get("X-Count") + "'")
 //line go_named_map_slice.kt:20:5
 	req := rt.NonNil(rt.Must(http.NewRequest("GET", "http://example.com/", nil)), "http.NewRequest")
 	req.Header = make(http.Header)

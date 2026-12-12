@@ -16,6 +16,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// The path of the archive entry [name] below [root], or an error when it would land outside (`..`, an absolute name): an archive is untrusted input.
+//
 //line src/main/kotlin/Archive.kt:23:9
 func entryPath(root string, name string) string {
 	target := filepath.Join(root, filepath.FromSlash(name))
@@ -46,6 +48,8 @@ func writeEntry(target string, src io.Reader, mode fs.FileMode) {
 	rt.Check(os.Chmod(target, mode))
 }
 
+// Extracts the `.tar.gz` [archive] into [root] (entries below directories that do not exist yet are created); a symlink must stay inside [root].
+//
 //line src/main/kotlin/Archive.kt:42:1
 func ExtractTarGz(archive string, root string) {
 	f := rt.NonNil(rt.Must(os.Open(archive)), "os.Open")
@@ -120,6 +124,8 @@ func ExtractTarGz(archive string, root string) {
 	}()
 }
 
+// Extracts the `.zip` [archive] into [root] (the JDK of Windows).
+//
 //line src/main/kotlin/Archive.kt:74:1
 func ExtractZip(archive string, root string) {
 	z := rt.NonNil(rt.Must(zip.OpenReader(archive)), "zip.OpenReader")

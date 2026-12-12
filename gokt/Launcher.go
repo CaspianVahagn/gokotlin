@@ -16,6 +16,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// The command line of the native `gokt` (ADR-0033): the table of cli/.../CommandTable.kt, the commands that need no JVM here, the rest handed to the JVM compiler.
+//
 //line src/main/kotlin/Launcher.kt:10:1
 type Launcher struct {
 	s   *Settings
@@ -41,6 +43,8 @@ func (l *Launcher) usageError(c *Command, message string) int {
 	return 2
 }
 
+// The options of a native command, checked against the table like the JVM CLI does: `--flag`, `--flag value` and `--flag=value`. Null with a message printed for a bad line.
+//
 //line src/main/kotlin/Launcher.kt:20:13
 func (l *Launcher) parseFlags(c *Command, args []string) map[string]string {
 	found := map[string]string{}
@@ -148,6 +152,8 @@ func (l *Launcher) VersionLine() string {
 	return "gokt " + GOKT_VERSION + " (Kotlin " + KOTLIN_VERSION + ")"
 }
 
+// The wrapper of the build that the project at [root] belongs to (the root of a workspace, P-169); Gradle started in [root] runs the tasks of that project.
+//
 //line src/main/kotlin/Launcher.kt:63:13
 func (l *Launcher) gradlew(root string) string {
 //line src/main/kotlin/Launcher.kt:63:54
@@ -172,6 +178,8 @@ func (l *Launcher) hasGradlew(root string) bool {
 	return IsFile(filepath.Join(GradleRootFor(root), "gradlew"))
 }
 
+// The JDK 25 that gokt found (never downloads), for `JAVA_HOME` of `./gradlew`; null when there is none or it cannot be told.
+//
 //line src/main/kotlin/Launcher.kt:68:13
 func (l *Launcher) javaHome(root string) *string {
 //line src/main/kotlin/Launcher.kt:68:51
@@ -209,6 +217,8 @@ func (l *Launcher) javaHome(root string) *string {
 	return _t1
 }
 
+// The Gradle tasks of the project at [root]: the cache while the build files are unchanged and not [refresh], else Gradle's answer behind a spinner.
+//
 //line src/main/kotlin/Launcher.kt:75:13
 func (l *Launcher) loadTasks(root string, refresh bool) *TaskList {
 	if !refresh {
@@ -236,6 +246,8 @@ func (l *Launcher) loadTasks(root string, refresh bool) *TaskList {
 	})
 }
 
+// `gokt tasks`: the commands and the Gradle tasks as lines on stdout, or one JSON line with `--json`. At the root of a workspace the tasks of every project, by path (P-172).
+//
 //line src/main/kotlin/Launcher.kt:87:13
 func (l *Launcher) tasksCommand(flags map[string]string) int {
 	root := FindGradleDir(l.cwd())
@@ -266,6 +278,8 @@ func (l *Launcher) tasksCommand(flags map[string]string) int {
 	return 0
 }
 
+// `gokt help <name>`: the help of a command (as `gokt <name> --help`), else the text of a Gradle task of the project.
+//
 //line src/main/kotlin/Launcher.kt:97:13
 func (l *Launcher) helpTopic(name string) int {
 	command := CommandTable().Find(name)
@@ -306,6 +320,8 @@ func (l *Launcher) helpTopic(name string) int {
 	return 2
 }
 
+// Runs a palette entry: a Gradle task through the wrapper (its output streamed as it is), a command of this front end as if it was typed, with arguments asked for where it needs them.
+//
 //line src/main/kotlin/Launcher.kt:120:13
 func (l *Launcher) runEntry(root string, e *Entry) int {
 	if e.Gradle {
@@ -361,6 +377,8 @@ func (l *Launcher) runEntry(root string, e *Entry) int {
 	return l.Execute(result_1)
 }
 
+// `gokt` without arguments on a terminal in a project: the palette of the commands and the Gradle tasks.
+//
 //line src/main/kotlin/Launcher.kt:132:13
 func (l *Launcher) palette(root string) int {
 	list := l.loadTasks(root, false)
@@ -379,6 +397,9 @@ func (l *Launcher) palette(root string) int {
 	return l.runEntry(root, entry)
 }
 
+// `gokt sync`: `./gradlew goktSync` where there is a wrapper and the plugin; else the compiler's `bind` and `build`, which write the same files. At the root of a workspace
+// (P-172) the same for every project: `./gradlew goktSync` there runs the task of each one.
+//
 //line src/main/kotlin/Launcher.kt:142:13
 func (l *Launcher) syncCommand() int {
 	workspace := FindWorkspaceRoot(l.cwd())
@@ -425,6 +446,8 @@ func (l *Launcher) syncCommand() int {
 	return Delegate(l.s, version, []string{"build"}, l.tui, nil)
 }
 
+// `gokt sync` at the root of the workspace [ws] (P-172): `./gradlew goktSync` of all projects, else `bind` and `build` of the compiler in each project, in the order of their paths.
+//
 //line src/main/kotlin/Launcher.kt:157:13
 func (l *Launcher) syncWorkspace(ws string) int {
 	projects := IncludedProjects(ws)
@@ -470,6 +493,8 @@ func (l *Launcher) syncWorkspace(ws string) int {
 	return 0
 }
 
+// Before `build` / `run` on a terminal: the problems of the project readiness, a few lines on stderr (plain mode says nothing: its output stays the JVM compiler's).
+//
 //line src/main/kotlin/Launcher.kt:176:13
 func (l *Launcher) readinessNote() {
 	_t1 := FindProjectRoot(l.cwd())
@@ -792,6 +817,8 @@ func (l *Launcher) Execute(argv []string) int {
 	return Delegate(l.s, VersionFor(l.cwd()), argv, l.tui, nil)
 }
 
+// `gokt setup`: fetch the JDK, the compiler jars and `gokt-bind` of [version] now, build nothing.
+//
 //line src/main/kotlin/Launcher.kt:270:1
 func Setup(s *Settings, version string, tui_ *tui.Tui) int {
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))

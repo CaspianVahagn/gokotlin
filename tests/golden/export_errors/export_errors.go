@@ -98,16 +98,16 @@ func total(parts ...int) int {
 		panic(rt.NewIllegalArgumentException(rt.Ptr("no parts"), nil))
 	}
 //line export_errors.kt:25:18
-	total_ := 0
+	total := 0
 //line export_errors.kt:25:18
 	_t1 := len(parts)
 //line export_errors.kt:25:18
 	for i := 0; i < _t1; i++ {
 //line export_errors.kt:25:18
-		total_ += parts[i]
+		total += parts[i]
 	}
 //line export_errors.kt:25:5
-	return total_
+	return total
 }
 
 //line export_errors.kt:23:1

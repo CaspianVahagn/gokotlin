@@ -130,12 +130,12 @@ func main() {
 	defer rt.Uncaught()
 //line list_copy_slices_clone.kt:41:5
 	xs := []int{1, 2, 3}
-	copy_ := append([]int{}, xs...)
+	copy := append([]int{}, xs...)
 	mutable := append([]int{}, xs...)
 	mutable = append(mutable, 4)
 	mutable[0] = 10
 	fmt.Println(rt.ToString(xs))
-	fmt.Println(rt.ToString(copy_))
+	fmt.Println(rt.ToString(copy))
 	fmt.Println(rt.ToString(mutable))
 //line list_copy_slices_clone.kt:51:5
 	names := []string{"a", "b"}

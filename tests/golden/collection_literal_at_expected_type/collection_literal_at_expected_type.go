@@ -19,9 +19,9 @@ type Sq struct {
 }
 
 //line collection_literal_at_expected_type.kt:7:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line collection_literal_at_expected_type.kt:7:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line collection_literal_at_expected_type.kt:8:14

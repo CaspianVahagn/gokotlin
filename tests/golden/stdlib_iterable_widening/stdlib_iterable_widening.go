@@ -302,12 +302,12 @@ func main() {
 	}
 //line stdlib_iterable_widening.kt:73:5
 	fmt.Println(Total(chosen))
-	make_ := func() rt.Iterable[Shape] {
+	make := func() rt.Iterable[Shape] {
 //line stdlib_iterable_widening.kt:74:44
 		return rt.WidenIterable[Shape, *Sq](sqs)
 	}
 //line stdlib_iterable_widening.kt:75:5
-	fmt.Println(Total(make_()))
+	fmt.Println(Total(make()))
 	var v rt.Iterable[Shape] = rt.WidenIterable[Shape, *Sq](sqs)
 	fmt.Println(Total(v))
 	v = rt.WidenIterable[Shape, *Sq](bag)

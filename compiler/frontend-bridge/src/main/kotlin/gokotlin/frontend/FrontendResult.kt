@@ -20,6 +20,8 @@ sealed interface FrontendResult {
         /** IR files that come from the caller's sources, in the order given; the rest of `irModule.files` is stdlib. */
         val userFiles: List<IrFile>,
         override val diagnostics: List<Diagnostic>,
+        /** The KDoc of the user's declarations and the written form of their integer constants (P-247). */
+        val sourceForms: SourceForms = SourceForms.NONE,
     ) : FrontendResult {
         val stdlibFiles: List<IrFile> get() = irModule.files.filter { f -> userFiles.none { it === f } }
     }

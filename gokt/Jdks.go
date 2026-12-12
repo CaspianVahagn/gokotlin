@@ -14,6 +14,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// A JDK on this machine: where it is, what its `release` file says (no process is started) and which source reported it.
+//
 //line src/main/kotlin/Jdks.kt:6:1
 type JdkInfo struct {
 	Home    string
@@ -29,6 +31,10 @@ func NewJdkInfo(home string, vendor string, version string, major int, source st
 	return &JdkInfo{Home: home, Vendor: vendor, Version: version, Major: major, Source: source}
 }
 
+// What the discovery looks at, so that a test can give it fake directory trees and a fake `mise` / `java_home`: [userHome], the environment [vars], the OS name
+// [goos], a [root] that is put before the system locations (`/usr/lib/jvm`, `/Library/Java/JavaVirtualMachines`, ...; empty on a real machine), the working
+// directory [cwd] (project pins are looked up from there) and [run], which starts an optional command and returns its output, null when it is missing or fails.
+//
 //line src/main/kotlin/Jdks.kt:13:1
 type JdkEnv struct {
 	UserHome string
@@ -63,6 +69,8 @@ func (j *JdkEnv) V(name string) string {
 	return _t2
 }
 
+// [p] below the fake root, or [p] itself.
+//
 //line src/main/kotlin/Jdks.kt:24:5
 func (j *JdkEnv) Sys(p string) string {
 //line src/main/kotlin/Jdks.kt:24:34
@@ -79,6 +87,8 @@ func (j *JdkEnv) Sys(p string) string {
 	return _t1
 }
 
+// The environment of this process.
+//
 //line src/main/kotlin/Jdks.kt:28:9
 func JdkEnvProcess(cwd string) *JdkEnv {
 	return NewJdkEnv(HomeDir(), tui.ProcessEnv(), "linux", "", cwd, func(name string, args []string) *string {
@@ -87,6 +97,8 @@ func JdkEnvProcess(cwd string) *JdkEnv {
 	})
 }
 
+// The output of a command (standard output and standard error: `java_home -V` writes to stderr), or null when it cannot be run or fails.
+//
 //line src/main/kotlin/Jdks.kt:34:1
 func CaptureAll(name string, args []string) *string {
 	if rt.ResultOf(exec.LookPath(name)).IsFailure() {
@@ -120,6 +132,8 @@ func CaptureAll(name string, args []string) *string {
 	return rt.Ptr(strutil.Trim(rt.DecodeToString(out)))
 }
 
+// The major version of a `JAVA_VERSION` text: `25.0.1` is 25, `26-ea` is 26, the old `1.8.0_292` is 8; 0 when it cannot be read.
+//
 //line src/main/kotlin/Jdks.kt:42:1
 func ParseMajor(version string) int {
 	parts := strings.Split(version, ".")
@@ -243,6 +257,8 @@ func ParseMajor(version string) int {
 	return n
 }
 
+// The numbers of a version text in order (`25.0.1+9` is 25, 0, 1, 9), for ordering.
+//
 //line src/main/kotlin/Jdks.kt:51:9
 func versionParts(version string) []int {
 	parts := []int{}
@@ -291,6 +307,8 @@ func versionParts(version string) []int {
 	return parts
 }
 
+// True when version text [a] is newer than [b].
+//
 //line src/main/kotlin/Jdks.kt:67:1
 func NewerVersion(a string, b string) bool {
 	x := versionParts(a)
@@ -359,6 +377,8 @@ func unquote(s string) string {
 	return _t4
 }
 
+// The JDK at [dir] (a JDK home, or a macOS bundle with `Contents/Home`), read from `bin/java` and the `release` file; null when it is none.
+//
 //line src/main/kotlin/Jdks.kt:83:1
 func ReadJdk(dir string, source string) *JdkInfo {
 	home := JdkHomeIn(dir)
@@ -418,6 +438,8 @@ func ReadJdk(dir string, source string) *JdkInfo {
 	return NewJdkInfo(home, vendor, version, major, source)
 }
 
+// The JDKs in the directories below [parent] whose names [accept]s, newest first.
+//
 //line src/main/kotlin/Jdks.kt:100:9
 func jdksBelow(parent string, source string, accept func(string) bool) []*JdkInfo {
 	found := []*JdkInfo{}
@@ -536,6 +558,8 @@ func gradleDir(env *JdkEnv) string {
 	return filepath.Join(_t1, "jdks")
 }
 
+// The JDK that `java` on PATH starts, when `bin/java` is below a JDK home.
+//
 //line src/main/kotlin/Jdks.kt:140:9
 func javaOnPath(env *JdkEnv) *JdkInfo {
 	for _, d := range strings.Split(env.V("PATH"), PathListSeparator()) {
@@ -577,6 +601,8 @@ func javaOnPath(env *JdkEnv) *JdkInfo {
 	return nil
 }
 
+// The JDKs of the macOS `java_home -V` listing: the path is the last field of every line.
+//
 //line src/main/kotlin/Jdks.kt:152:9
 func javaHomeListing(env *JdkEnv) []string {
 	_t1 := env.Run("/usr/libexec/java_home", []string{"-V"})
@@ -722,6 +748,10 @@ func systemJdks(env *JdkEnv) []*JdkInfo {
 	return found
 }
 
+// Every JDK that the sources below report, in the documented order: GOKT_JAVA_HOME, JAVA_HOME, `java` on PATH, the JDK this launcher downloaded, SDKMAN, mise
+// (`mise where java`, then its install directory), asdf, jenv, IntelliJ (`~/.jdks`), Gradle toolchains, the system locations. A JDK that two sources report
+// (a symlink, `current`) is listed once, under the first source. Every JDK is in the list whatever its version: [usable] tells the ones of version 25 or newer.
+//
 //line src/main/kotlin/Jdks.kt:211:1
 func DiscoverJdks(s *Settings, env *JdkEnv) []*JdkInfo {
 	all := []*JdkInfo{}
@@ -831,12 +861,17 @@ func DiscoverJdks(s *Settings, env *JdkEnv) []*JdkInfo {
 	return unique
 }
 
+// A JDK of the required version or newer.
+//
 //line src/main/kotlin/Jdks.kt:239:1
 func Usable(j *JdkInfo) bool {
 //line src/main/kotlin/Jdks.kt:239:59
 	return j.Major >= REQUIRED_JAVA
 }
 
+// A project's JDK pin: the file it is in, and the text of the pin (`temurin-25`, `25.0.1-tem`).
+//
+//line src/main/kotlin/Jdks.kt:242:1
 type JdkPin struct {
 	File  string
 	Kind  string
@@ -950,6 +985,8 @@ func pinInFile(file string, kind string) *string {
 	return nil
 }
 
+// The nearest pin of a JDK from [cwd] upwards: `.sdkmanrc` (`java=25.0.1-tem`), `mise.toml` / `.mise.toml` (`java = "temurin-25"`), `.tool-versions` (`java temurin-25.0.1`).
+//
 //line src/main/kotlin/Jdks.kt:269:1
 func FindJdkPin(cwd string, userHome string) *JdkPin {
 	d := Absolute(cwd)
@@ -1034,6 +1071,8 @@ func vendorWord(text string) string {
 	return trimDashes(text[0:i])
 }
 
+// True when the install directory [name] is what the pin [pin] names: `temurin-25` is `temurin-25.0.1`, `25` is `25.0.1-tem`, `25.0.1-tem` is itself.
+//
 //line src/main/kotlin/Jdks.kt:302:1
 func PinMatches(name string, pin string) bool {
 	if name == pin {
@@ -1058,6 +1097,8 @@ func PinMatches(name string, pin string) bool {
 	return nameVersion == pinVersion || strings.HasPrefix(nameVersion, pinVersion+".") || strings.HasPrefix(nameVersion, pinVersion+"-") || strings.HasPrefix(nameVersion, pinVersion+"+")
 }
 
+// The JDK that the pin names, found where its manager keeps JDKs; null when it is not installed.
+//
 //line src/main/kotlin/Jdks.kt:314:1
 func ResolvePin(pin *JdkPin, env *JdkEnv) *JdkInfo {
 	label := pin.File
@@ -1087,6 +1128,8 @@ func ResolvePin(pin *JdkPin, env *JdkEnv) *JdkInfo {
 	return nil
 }
 
+// What [resolveJdk] decided: [choice] (null: no JDK 25 anywhere), whether a person should be asked ([needsChoice]: nothing was chosen before and only manager installs exist), and every JDK found.
+//
 //line src/main/kotlin/Jdks.kt:331:1
 type JdkResolution struct {
 	Choice      *JdkChoice
@@ -1106,6 +1149,10 @@ func choiceOf(j *JdkInfo, source string) *JdkChoice {
 	return NewJdkChoice(j.Home, source, j.Major)
 }
 
+// The JDK to use, in this order: GOKT_JAVA_HOME (an error when it is no JDK 25); the project's pin when the JDK it names is installed and is 25 or newer;
+// the choice stored in `~/.gokt/config`; JAVA_HOME; `java` on PATH; the JDK this launcher downloaded; else the first JDK 25 of the managers and system
+// locations, marked [JdkResolution.needsChoice].
+//
 //line src/main/kotlin/Jdks.kt:340:1
 func ResolveJdk(s *Settings, env *JdkEnv) *JdkResolution {
 	all := DiscoverJdks(s, env)

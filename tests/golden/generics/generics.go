@@ -190,9 +190,9 @@ type Square struct {
 }
 
 //line generics.kt:40:13
-func NewSquare(s_ float64) *Square {
+func NewSquare(s float64) *Square {
 //line generics.kt:40:13
-	return &Square{S: s_}
+	return &Square{S: s}
 }
 
 //line generics.kt:41:14

@@ -11,9 +11,13 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// What a plain `clean` keeps below `build/gokt`: the built `gokt-bind` (`gokt-bind` by the CLI, `bin/` by the Gradle plugin) and the binding cache.
+//
 //line src/main/kotlin/Clean.kt:5:9
 var kEPT = []string{"gokt-bind", "gokt-api", "bin", "cache"}
 
+// `gokt clean [--all]` (P-03): the same as the JVM CLI. Returns the exit code.
+//
 //line src/main/kotlin/Clean.kt:8:1
 func Clean(cwd string, all bool) int {
 	root := FindProjectRoot(cwd)

@@ -109,9 +109,9 @@ func String_shoutDefaultMark() string {
 }
 
 //line Lib.kt:30:1
-func Produce(make_ func() string) string {
+func Produce(make func() string) string {
 //line Lib.kt:30:85
-	return make_()
+	return make()
 }
 
 //line Lib.kt:30:34

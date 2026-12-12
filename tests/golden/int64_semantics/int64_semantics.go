@@ -10,19 +10,19 @@ import (
 )
 
 //line int64_semantics.kt:3:7
-const K = 2147483648
+const K = 2147483647 + 1
 
 //line int64_semantics.kt:4:7
-const K2 = 2147483647
+const K2 = K - 1
 
 //line int64_semantics.kt:5:7
-const SH = 1099511627776
+const SH = 1 << 40
 
 //line int64_semantics.kt:6:7
-const SH31 = 2147483648
+const SH31 = 1 << 31
 
 //line int64_semantics.kt:7:7
-const MUL = 10000000000
+const MUL = 100000 * 100000
 
 //line int64_semantics.kt:8:7
 const LI = 3000000000

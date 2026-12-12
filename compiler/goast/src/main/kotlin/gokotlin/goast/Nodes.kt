@@ -88,6 +88,8 @@ data class FuncDecl(
     val sig: Signature = Signature(),
     val body: Block,
     override val pos: SourcePos? = null,
+    /** The doc comment, one entry per line without the `//` (P-247): written directly above the declaration. */
+    val doc: List<String> = emptyList(),
 ) : GoDecl {
     init { GoNames.requireIdentifier(name, "function name") }
 }
@@ -99,6 +101,8 @@ data class TypeDecl(
     /** `type A = B` when true. */
     val alias: Boolean = false,
     override val pos: SourcePos? = null,
+    /** The doc comment, one entry per line without the `//` (P-247): written directly above the declaration. */
+    val doc: List<String> = emptyList(),
 ) : GoDecl {
     init { GoNames.requireIdentifier(name, "type name") }
 }
@@ -110,6 +114,8 @@ data class VarDecl(
     override val pos: SourcePos? = null,
     /** Compiler directives written on the lines before the declaration, without the `//` (`go:embed notes.txt`, P-117, ADR-0041). */
     val directives: List<String> = emptyList(),
+    /** The doc comment, one entry per line without the `//` (P-247): written directly above the declaration. */
+    val doc: List<String> = emptyList(),
 ) : GoDecl {
     init {
         GoNames.requireIdentifier(name, "variable name")
@@ -127,12 +133,14 @@ data class ConstDecl(
     val iota: Boolean = false,
     val type: GoType? = null,
     override val pos: SourcePos? = null,
+    /** The doc comment, one entry per line without the `//` (P-247): written directly above the declaration. */
+    val doc: List<String> = emptyList(),
 ) : GoDecl {
     init { GoNames.requireIdentifier(name, "constant name") }
 }
 
 /** One line of a [ConstGroup]: `Name Type = value`; both [type] and [value] may be omitted (the line repeats the previous expression, with `iota` one higher). */
-data class ConstSpec(val name: String, val type: GoType? = null, val value: GoExpr? = null) {
+data class ConstSpec(val name: String, val type: GoType? = null, val value: GoExpr? = null, val doc: List<String> = emptyList()) {
     init { GoNames.requireIdentifier(name, "constant name") }
 }
 

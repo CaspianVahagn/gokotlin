@@ -395,12 +395,12 @@ func main() {
 //line user_iterator_widening.kt:125:29
 		fmt.Println(rt.Str(_t2))
 	}
-	make_ := func() rt.Iterator[Shape] {
+	make := func() rt.Iterator[Shape] {
 //line user_iterator_widening.kt:127:48
 		return rt.WidenIterator[Shape, *Sq](NewSqIt(2))
 	}
 //line user_iterator_widening.kt:128:5
-	fmt.Println(Sum(make_()))
+	fmt.Println(Sum(make()))
 	f := func() *SqIt {
 //line user_iterator_widening.kt:129:34
 		return NewSqIt(1)

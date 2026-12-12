@@ -38,9 +38,9 @@ type Square struct {
 }
 
 //line top_level_iface_var.kt:18:13
-func NewSquare(s_ int) *Square {
+func NewSquare(s int) *Square {
 //line top_level_iface_var.kt:18:13
-	return &Square{S: s_}
+	return &Square{S: s}
 }
 
 //line top_level_iface_var.kt:19:14

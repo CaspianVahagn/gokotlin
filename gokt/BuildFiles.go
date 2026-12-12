@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// What a text edit of a build file gives: the new [text] (the old one when nothing changed or the edit is refused), whether it [changed], and a [problem] when it cannot be done safely.
+//
 //line src/main/kotlin/BuildFiles.kt:2:1
 type TextEdit struct {
 	Text    string
@@ -71,6 +73,8 @@ func (b *BuildFilesType) withBlankLine(text string, nl string) string {
 	return s
 }
 
+// The spaces and tabs at the start of [line].
+//
 //line src/main/kotlin/BuildFiles.kt:26:13
 func (b *BuildFilesType) leading(line string) string {
 	i := 0
@@ -356,6 +360,8 @@ func (b *BuildFilesType) GoWorkUse(text string, dirs []string) *TextEdit {
 	return b.AddToBlock(text, result_1, "go.work", "// gokotlin projects of this build: gokt add writes the use lines between the markers; keep them.")
 }
 
+// The version of the first `go` directive of a `go.mod` / `go.work` [text], or null.
+//
 //line src/main/kotlin/BuildFiles.kt:111:5
 func (b *BuildFilesType) GoDirective(text string) *string {
 	for _, raw := range strings.Split(text, "\n") {
@@ -392,6 +398,8 @@ func (b *BuildFilesType) GoDirective(text string) *string {
 	return nil
 }
 
+// Go's ordering of two `go` versions (P-186, `go/version.Compare` without the prefix): see cli/.../BuildFiles.kt.
+//
 //line src/main/kotlin/BuildFiles.kt:123:5
 func (b *BuildFilesType) CompareGoVersions(a string, b_ string) int {
 	x := b.parseGoVersion(a)
@@ -593,6 +601,8 @@ func (b *BuildFilesType) parseGoVersion(v string) []string {
 	return _t9
 }
 
+// The `go` line of a `go.work` [text] raised to [version] when that is newer (P-186); never lowered, added at the top when missing.
+//
 //line src/main/kotlin/BuildFiles.kt:169:5
 func (b *BuildFilesType) GoWorkGo(text string, version string) *TextEdit {
 	lines := append([]string{}, strings.Split(text, "\n")...)
@@ -661,8 +671,8 @@ func (b *BuildFilesType) GoWorkGo(text string, version string) *TextEdit {
 }
 
 //line src/main/kotlin/BuildFiles.kt:185:5
-func (b *BuildFilesType) NewGoWork(template_ string, goVersion string, dirs []string) string {
-	_t1 := strings.ReplaceAll(template_, "@@GO@@", goVersion)
+func (b *BuildFilesType) NewGoWork(template string, goVersion string, dirs []string) string {
+	_t1 := strings.ReplaceAll(template, "@@GO@@", goVersion)
 //line src/main/kotlin/BuildFiles.kt:186:72
 	result := ""
 //line src/main/kotlin/BuildFiles.kt:186:72
@@ -900,5 +910,9 @@ func init() {
 	rt.RegisterClassName(new(BuildFilesType), "BuildFiles")
 }
 
+// The text edits of `gokt add` (P-169, P-170) on `settings.gradle.kts`, `go.work` and `gokt.yaml`: a port of cli/.../BuildFiles.kt that gives the same bytes (launcherCheck compares
+// the files that both write). Lines go between the markers [BEGIN] and [END] (appended once to a file without them); a line that is there already is not added again; markers that
+// are not one pair in this order are a problem that names the line to add by hand, and the text stays as it is. Every other line is kept byte for byte.
+//
 //line src/main/kotlin/BuildFiles.kt:9:1
 var BuildFiles = newBuildFiles()

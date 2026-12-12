@@ -196,9 +196,9 @@ func SortKey[T, K any](xs []T, f func(T) K) []T {
 }
 
 //line generics_stdlib.kt:22:1
-func Total[T, R any](xs []T, init_ R, f func(R, T) R) R {
+func Total[T, R any](xs []T, init R, f func(R, T) R) R {
 //line generics_stdlib.kt:22:64
-	accumulator := init_
+	accumulator := init
 //line generics_stdlib.kt:22:64
 	for _, element := range xs {
 //line generics_stdlib.kt:22:64

@@ -114,9 +114,9 @@ func UnitValueOf(name string) Unit {
 }
 
 //line src/main/kotlin/shapes/Shapes.kt:25:1
-func Total(shapes_ []Shape) float64 {
+func Total(shapes []Shape) float64 {
 	sum := 0.0
-	for _, s := range shapes_ {
+	for _, s := range shapes {
 //line src/main/kotlin/shapes/Shapes.kt:27:23
 		sum += s.Area()
 	}
@@ -125,9 +125,9 @@ func Total(shapes_ []Shape) float64 {
 }
 
 //line src/main/kotlin/shapes/Shapes.kt:31:1
-func Largest(shapes_ []Shape) *rt.Pair[string, float64] {
-	best := shapes_[0]
-	for _, s := range shapes_ {
+func Largest(shapes []Shape) *rt.Pair[string, float64] {
+	best := shapes[0]
+	for _, s := range shapes {
 //line src/main/kotlin/shapes/Shapes.kt:33:27
 		if s.Area() > best.Area() {
 //line src/main/kotlin/shapes/Shapes.kt:33:51

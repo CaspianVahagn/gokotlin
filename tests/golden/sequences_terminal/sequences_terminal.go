@@ -94,9 +94,9 @@ func main() {
 		*result_1 = append(*result_1, element)
 	}
 //line sequences_terminal.kt:8:5
-	copy_ := result_1
-	*copy_ = append(*copy_, 0)
-	fmt.Println(rt.ToString(copy_))
+	copy := result_1
+	*copy = append(*copy, 0)
+	fmt.Println(rt.ToString(copy))
 	count := 0
 //line sequences_terminal.kt:11:21
 	for range numbers {

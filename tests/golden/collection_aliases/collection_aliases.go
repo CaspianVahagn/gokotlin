@@ -29,9 +29,9 @@ func main() {
 	sized := result
 	Fill(sized)
 	fmt.Println(rt.ToString(sized))
-	copy_ := append([]int{}, list...)
-	copy_ = append(copy_, 3)
-	fmt.Println(len(copy_))
+	copy := append([]int{}, list...)
+	copy = append(copy, 3)
+	fmt.Println(len(copy))
 	fmt.Println(len(list))
 	hm := map[string]int{}
 	hm["b"] = 2

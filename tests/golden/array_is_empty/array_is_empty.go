@@ -13,12 +13,12 @@ func main() {
 //line array_is_empty.kt:2:1
 	defer rt.Uncaught()
 	ints := make([]int, 0)
-	bytes_ := make([]int8, 3)
+	bytes := make([]int8, 3)
 	names := []string{"a", "b"}
 	fmt.Println(len(ints) == 0)
 	fmt.Println(len(ints) > 0)
-	fmt.Println(len(bytes_) == 0)
-	fmt.Println(len(bytes_) > 0)
+	fmt.Println(len(bytes) == 0)
+	fmt.Println(len(bytes) > 0)
 	fmt.Println(len(names) == 0)
 	fmt.Println(len(names) > 0)
 }

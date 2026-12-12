@@ -12,6 +12,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// What the move of the root project does (a port of cli/.../MoveRoot.kt `Plan`): [moves] go into [dir]; then [writes] are written and [deletes] removed; [rewritten] for the report.
+//
 //line src/main/kotlin/MoveRoot.kt:6:1
 type MovePlan struct {
 	Dir       string
@@ -65,6 +67,8 @@ func (m *MoveRootType) read(p string) string {
 	return _t1
 }
 
+// The plan of moving the root project of the build at [root] into [dir]; the plan, or null and the problem that refuses it. [module] is the module path of the root's `go.mod`.
+//
 //line src/main/kotlin/MoveRoot.kt:21:5
 func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*MovePlan, *string] {
 	if !IsFile(filepath.Join(root, "go.mod")) {
@@ -404,6 +408,8 @@ func (m *MoveRootType) Plan(root string, dir string, module string) *rt.Pair[*Mo
 	return &rt.Pair[*MovePlan, *string]{First: NewMovePlan(dir, moved, *writes, deletes, *rewritten), Second: nil}
 }
 
+// A refused plan: no plan, and the [problem].
+//
 //line src/main/kotlin/MoveRoot.kt:104:13
 func (m *MoveRootType) refused(problem string) *rt.Pair[*MovePlan, *string] {
 //line src/main/kotlin/MoveRoot.kt:104:89
@@ -421,6 +427,8 @@ func (m *MoveRootType) put(writes *[]*rt.Pair[string, string], rewritten *[]stri
 	*rewritten = append(*rewritten, path)
 }
 
+// The first `.go` file of the entry [rel] of [root] (itself, or below it in sorted order), not looking into hidden directories, symbolic links and nested modules (a `go.mod`); null when there is none.
+//
 //line src/main/kotlin/MoveRoot.kt:113:13
 func (m *MoveRootType) firstGoFile(root string, rel string) *string {
 	p := filepath.Join(root, rel)
@@ -465,6 +473,8 @@ func (m *MoveRootType) firstGoFile(root string, rel string) *string {
 	return nil
 }
 
+// The directories below [root] that hold a `go.mod` (see cli/.../MoveRoot.kt `modulesBelow`).
+//
 //line src/main/kotlin/MoveRoot.kt:127:5
 func (m *MoveRootType) ModulesBelow(root string, rel string, owned []string) []string {
 	out := []string{}
@@ -510,6 +520,8 @@ func (m *MoveRootType) ModulesBelow(root string, rel string, owned []string) []s
 	return out
 }
 
+// Does the move: [MovePlan.moves] into the new directory, then the writes and deletes.
+//
 //line src/main/kotlin/MoveRoot.kt:142:5
 func (m *MoveRootType) Apply(root string, plan *MovePlan) {
 	target := filepath.Join(root, plan.Dir)
@@ -534,6 +546,8 @@ func (m *MoveRootType) Apply(root string, plan *MovePlan) {
 	}
 }
 
+// `go.work` after the move: a `use .` (also `./`, also in a block) is `use ./<dir>`; every other byte is kept.
+//
 //line src/main/kotlin/MoveRoot.kt:151:5
 func (m *MoveRootType) GoWorkMoved(text string, dir string) string {
 	out := []string{}
@@ -588,6 +602,8 @@ func (m *MoveRootType) GoWorkMoved(text string, dir string) string {
 	return result
 }
 
+// The scalar value of the top-level key [key] of a `gokt.yaml` [text] (quotes removed), or null.
+//
 //line src/main/kotlin/MoveRoot.kt:179:13
 func (m *MoveRootType) yamlScalar(text string, key string) *string {
 	for _, raw := range strings.Split(text, "\n") {
@@ -613,6 +629,8 @@ func (m *MoveRootType) yamlScalar(text string, key string) *string {
 	return nil
 }
 
+// [text] of a `gokt.yaml` with the values of `path:` items (with [own] also the top-level `source:` and `test:`) replaced where [map] gives a new one; quotes and comments kept.
+//
 //line src/main/kotlin/MoveRoot.kt:190:5
 func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string) *string) string {
 	lines := append([]string{}, strings.Split(text, "\n")...)
@@ -733,6 +751,8 @@ func (m *MoveRootType) RewriteYamlPaths(text string, own bool, map_ func(string)
 	return result
 }
 
+// [text] of a `go.mod` with the file-system targets of its `replace` lines (single and in blocks) replaced where [map] gives a new one.
+//
 //line src/main/kotlin/MoveRoot.kt:223:5
 func (m *MoveRootType) RewriteGoModReplaces(text string, map_ func(string) *string) string {
 	lines := append([]string{}, strings.Split(text, "\n")...)
@@ -843,6 +863,9 @@ func (m *MoveRootType) RewriteGoModReplaces(text string, map_ func(string) *stri
 	return result_1
 }
 
+// [text] with the string literals of the project-relative `file("...")` calls (`file(`, `project.file(`, `projectDirectory.file(`) replaced where [map] gives a new path; another
+// receiver (`rootProject.file(`, `buildDirectory.file(`), a longer name (`myfile(`) and a `$` template stay.
+//
 //line src/main/kotlin/MoveRoot.kt:256:5
 func (m *MoveRootType) RewriteFileCalls(text string, map_ func(string) *string) string {
 	sb := new(strings.Builder)
@@ -914,6 +937,8 @@ func (m *MoveRootType) isLetter(c rune) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
+// An IntelliJ Gradle run configuration [text] whose `gokt*` tasks are the project's: `goktRun` is `:<dir>:goktRun`, a configuration named `goktRun` is `<dir> goktRun` (as `gokt add` names them).
+//
 //line src/main/kotlin/MoveRoot.kt:286:5
 func (m *MoveRootType) RewriteRunConfiguration(text string, dir string) string {
 	marker := "<option value=\"gokt"
@@ -972,6 +997,10 @@ func (m *MoveRootType) RewriteRunConfiguration(text string, dir string) string {
 	return s[0:vs] + dir + " " + s[vs:]
 }
 
+// Where [path] (as written in a file of the directory [base] before the move) points after the move of the entries [owned] of [root] into `<root>/<dir>`, written from [newBase], the
+// directory of that file after the move; null when the text stays. A relative path stays relative (with [goPath] it starts with `./` or `../`, as a `replace` of `go.mod` must), an
+// absolute one absolute.
+//
 //line src/main/kotlin/MoveRoot.kt:320:5
 func (m *MoveRootType) Remap(root string, dir string, owned []string, base string, newBase string, path string, goPath bool) *string {
 	p := strings.ReplaceAll(path, "\\", "/")
@@ -1126,6 +1155,8 @@ func (m *MoveRootType) movedTo(root string, dir string, owned []string, t string
 	return _t5
 }
 
+// [text] of a `.gitignore` with a copy below `/<dir>/` after each anchored pattern of a moved entry (`/gen/`, `src/x.txt`); unanchored ones (`gen/`) match there already.
+//
 //line src/main/kotlin/MoveRoot.kt:347:5
 func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) string {
 	lines := strings.Split(text, "\n")
@@ -1205,8 +1236,8 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 			_t2 = ""
 		}
 //line src/main/kotlin/MoveRoot.kt:361:13
-		copy_ := _t2 + "/" + dir + "/" + rel
-		if !slices.Contains(have, copy_) {
+		copy := _t2 + "/" + dir + "/" + rel
+		if !slices.Contains(have, copy) {
 //line src/main/kotlin/MoveRoot.kt:362:47
 			var _t3 string
 //line src/main/kotlin/MoveRoot.kt:362:51
@@ -1218,7 +1249,7 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 				_t3 = ""
 			}
 //line src/main/kotlin/MoveRoot.kt:362:36
-			out = append(out, copy_+_t3)
+			out = append(out, copy+_t3)
 		}
 	}
 //line src/main/kotlin/MoveRoot.kt:364:20
@@ -1239,6 +1270,9 @@ func (m *MoveRootType) GitignoreCopies(text string, dir string, owned []string) 
 	return result_1
 }
 
+// The root and the project build script of the root script [build] (see cli/.../MoveRoot.kt): the root declares only the gokotlin plugin with `apply false`, the project gets [build]
+// whose plugin line applies it without a version. Null when the script cannot be split safely.
+//
 //line src/main/kotlin/MoveRoot.kt:371:5
 func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string, string] {
 	if strings.Contains(build, "allprojects") || strings.Contains(build, "subprojects") {
@@ -1402,12 +1436,16 @@ func (m *MoveRootType) SplitBuild(build string, catalog string) *rt.Pair[string,
 	return &rt.Pair[string, string]{First: root, Second: result}
 }
 
+// True when [s] is blank or only the closing `}` of the plugins block.
+//
 //line src/main/kotlin/MoveRoot.kt:428:13
 func (m *MoveRootType) onlyClosing(s string) bool {
 //line src/main/kotlin/MoveRoot.kt:428:88
 	return len(strutil.Trim(s)) == 0 || strutil.Trim(s) == "}"
 }
 
+// True when the version catalog [catalog] has an entry for the accessor `libs.plugins.<alias>` (`a.b` is the key `a-b`, `a.b` or `a_b`) that names the gokotlin plugin.
+//
 //line src/main/kotlin/MoveRoot.kt:431:13
 func (m *MoveRootType) aliasNamesPlugin(catalog string, alias string) bool {
 	for _, raw := range strings.Split(catalog, "\n") {
@@ -1489,6 +1527,9 @@ var moveRootValue *MoveRootType
 //line src/main/kotlin/MoveRoot.kt:12:1
 var moveRootClassInit = rt.ClassInit{Name: "MoveRoot"}
 
+// `gokt add app|lib <name> --move-root <dir>` (P-174): a port of cli/.../MoveRoot.kt with the same files and texts (launcherCheck). The root project of a single-project build moves
+// into `<dir>/` and the root becomes a workspace (P-169); [plan] computes every move and every rewritten file first, a problem refuses the move and nothing is written.
+//
 //line src/main/kotlin/MoveRoot.kt:12:1
 func MoveRoot() *MoveRootType {
 //line src/main/kotlin/MoveRoot.kt:12:1

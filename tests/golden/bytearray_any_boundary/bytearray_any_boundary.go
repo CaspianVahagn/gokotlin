@@ -86,26 +86,26 @@ func Supplier(f func() any) string {
 func main() {
 //line bytearray_any_boundary.kt:38:1
 	defer rt.Uncaught()
-	bytes_ := rt.EncodeToByteArray("x")
+	bytes := rt.EncodeToByteArray("x")
 //line bytearray_any_boundary.kt:42:5
-	var b any = rt.Bytes(bytes_)
+	var b any = rt.Bytes(bytes)
 	fmt.Println(fmt.Sprintf("%T", b))
-	fmt.Println(fmt.Sprintf("%T %v", rt.Bytes(bytes_), rt.Bytes(bytes_)))
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.Bytes(bytes_))))))
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.Bytes(bytes_))))))
+	fmt.Println(fmt.Sprintf("%T %v", rt.Bytes(bytes), rt.Bytes(bytes)))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.Bytes(bytes))))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.Bytes(bytes))))))
 	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.BytesList([][]int8{rt.EncodeToByteArray("x"), rt.EncodeToByteArray("yz")}))))))
-	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.BytesValues(map[string][]int8{"k": bytes_}))))))
+	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(rt.BytesValues(map[string][]int8{"k": bytes}))))))
 	items := &[]any{}
-	*items = append(*items, rt.Bytes(bytes_))
+	*items = append(*items, rt.Bytes(bytes))
 	*items = append(*items, 1)
 	fmt.Println(rt.DecodeToString(rt.Int8s(rt.Must(json.Marshal(items)))))
 	fmt.Println(Supplier(func() any {
 //line bytearray_any_boundary.kt:53:29
-		return rt.Bytes(bytes_)
+		return rt.Bytes(bytes)
 	}))
 //line bytearray_any_boundary.kt:56:5
 	var none []int8 = nil
-	some := bytes_
+	some := bytes
 	var noneAny any = rt.BytesOrNil(none)
 	fmt.Println(noneAny == nil)
 	fmt.Println(fmt.Sprintf("%T %T", rt.BytesOrNil(none), rt.BytesOrNil(some)))
@@ -116,7 +116,7 @@ func main() {
 //line bytearray_any_boundary.kt:68:5
 	back := rt.As[[]int8](b, "kotlin.ByteArray")
 	back[0] = 65
-	fmt.Println(rt.DecodeToString(bytes_))
+	fmt.Println(rt.DecodeToString(bytes))
 	fmt.Println(rt.Const(rt.Unbytes(b).([]int8), true))
 	_t1 := rt.Unbytes(b).([]int8)
 //line bytearray_any_boundary.kt:72:32
@@ -145,7 +145,7 @@ func main() {
 //line bytearray_any_boundary.kt:73:5
 	fmt.Println(rt.Str(_t4))
 	fmt.Println(Describe(rt.Bytes(rt.Unbytes(b).([]int8))))
-	fmt.Println(Describe(rt.Bytes(bytes_)))
+	fmt.Println(Describe(rt.Bytes(bytes)))
 	fmt.Println(Describe(rt.BytesOrNil(none)))
 	fmt.Println(Describe(rt.BytesOrNil(some)))
 	fmt.Println(Describe("s"))
@@ -181,5 +181,5 @@ func main() {
 	fmt.Println(true)
 //line bytearray_any_boundary.kt:102:5
 	fmt.Println(rt.Unbytes(b).([]int8))
-	fmt.Println(rt.Equals(b, bytes_))
+	fmt.Println(rt.Equals(b, bytes))
 }

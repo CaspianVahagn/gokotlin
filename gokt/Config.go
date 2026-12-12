@@ -11,12 +11,16 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// `~/.gokt/config`: one `key=value` per line, `#` starts a comment. Today the key `jdk` (the JDK that the user chose); other keys and comments are kept as they are.
+//
 //line src/main/kotlin/Config.kt:4:1
 func ConfigFile(home string) string {
 //line src/main/kotlin/Config.kt:4:60
 	return filepath.Join(home, "config")
 }
 
+// The value of [key] in `<home>/config`, or null when the file or the key is missing.
+//
 //line src/main/kotlin/Config.kt:7:1
 func ConfigValue(home string, key string) *string {
 	file := ConfigFile(home)
@@ -42,6 +46,8 @@ func ConfigValue(home string, key string) *string {
 	return nil
 }
 
+// Sets [key] to [value] (null removes it) in `<home>/config`; the other lines stay, a new key is appended.
+//
 //line src/main/kotlin/Config.kt:20:1
 func SetConfigValue(home string, key string, value *string) {
 	file := ConfigFile(home)

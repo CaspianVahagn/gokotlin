@@ -2,11 +2,13 @@ package gokotlin.goast
 
 enum class ChanDir { BOTH, SEND, RECV }
 
-data class Field(val name: String?, val type: GoType, val tag: String? = null) {
+/** [doc]: the doc comment lines of the field (P-247), written above it. */
+data class Field(val name: String?, val type: GoType, val tag: String? = null, val doc: List<String> = emptyList()) {
     init { name?.let { GoNames.requireIdentifier(it, "field name") } }
 }
 
-data class Method(val name: String, val sig: Signature) {
+/** [doc]: the doc comment lines of the method (P-247), written above it. */
+data class Method(val name: String, val sig: Signature, val doc: List<String> = emptyList()) {
     init { GoNames.requireIdentifier(name, "method name") }
 }
 

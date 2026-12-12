@@ -20,9 +20,9 @@ type Sq struct {
 }
 
 //line mutable_list_iterable_view.kt:7:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line mutable_list_iterable_view.kt:7:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line mutable_list_iterable_view.kt:8:14

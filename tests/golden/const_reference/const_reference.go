@@ -20,7 +20,7 @@ const LIMIT = 25
 const DEBUG = false
 
 //line const_reference.kt:9:7
-const BIG int64 = 12000000000
+const BIG int64 = 12_000_000_000
 
 //line const_reference.kt:10:7
 const GREETING = "hello, 25"

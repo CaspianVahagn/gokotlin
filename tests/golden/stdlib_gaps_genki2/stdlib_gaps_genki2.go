@@ -14,19 +14,19 @@ func main() {
 //line stdlib_gaps_genki2.kt:2:1
 	defer rt.Uncaught()
 	m := map[string]string{"a": "1", "b": "2"}
-	copy_ := map[string]string{}
+	copy := map[string]string{}
 //line stdlib_gaps_genki2.kt:4:18
 	for key, value := range m {
 //line stdlib_gaps_genki2.kt:4:18
-		copy_[key] = value
+		copy[key] = value
 	}
 //line stdlib_gaps_genki2.kt:5:5
-	copy_["c"] = "3"
+	copy["c"] = "3"
 	fmt.Println(len(m))
-	fmt.Println(len(copy_))
+	fmt.Println(len(copy))
 	back := map[string]string{}
 //line stdlib_gaps_genki2.kt:8:21
-	for key, value := range copy_ {
+	for key, value := range copy {
 //line stdlib_gaps_genki2.kt:8:21
 		back[key] = value
 	}

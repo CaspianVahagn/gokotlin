@@ -127,6 +127,8 @@ internal object Pipeline {
             val constProblems = IntConstRewriter().run(outputs.flatMap { it.fir })
             if (constProblems.isNotEmpty()) return fail(constProblems.map { constDiagnostic(it, options) })
             // S3-14: a multi-field value class has no representation in fir2ir (an internal error there): reported as unsupported before it
+            // P-247: the const initializers as written, before fir2ir replaces them by stubs
+            val constDrafts = SourceFormsCollector.constDrafts(firFiles)
             val valueProblems = ValueClassGuard.run(outputs.flatMap { it.fir })
             if (valueProblems.isNotEmpty()) return fail(valueProblems.map { constDiagnostic(it, options, "VALUE_CLASS") })
 
@@ -158,7 +160,8 @@ internal object Pipeline {
             val userPaths = userSources.map { it.path }
             val userFiles = userPaths.mapNotNull { p -> ir.irModuleFragment.files.firstOrNull { it.fileEntry.name == p } }
             ConstReferences.run(userFiles) // P-125: a read of a top-level `const val` is its name again, not the folded value
-            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles))
+            val forms = SourceFormsCollector.collect(userFiles, constDrafts) // P-247: KDoc and constants as written
+            return FrontendResult.Success(ir.irModuleFragment, ir.irBuiltIns, ir.symbolTable, userFiles, collect(diagnostics, options, firFiles), forms)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             return fail(listOf(Diagnostic(Severity.ERROR, null, 0, 0, "internal compiler error: $e\n" + e.stackTrace.take(15).joinToString("\n") { "    at $it" }, "INTERNAL")))

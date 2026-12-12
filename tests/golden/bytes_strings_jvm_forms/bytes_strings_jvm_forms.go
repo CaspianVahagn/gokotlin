@@ -12,12 +12,12 @@ import (
 func main() {
 //line bytes_strings_jvm_forms.kt:2:1
 	defer rt.Uncaught()
-	bytes_ := rt.EncodeToByteArray("h\u00e9llo")
-	fmt.Println(len(bytes_))
-	fmt.Println(rt.DecodeToString(bytes_))
-	fmt.Println(rt.DecodeToString(bytes_))
-	fmt.Println(rt.DecodeToString(bytes_))
+	bytes := rt.EncodeToByteArray("h\u00e9llo")
+	fmt.Println(len(bytes))
+	fmt.Println(rt.DecodeToString(bytes))
+	fmt.Println(rt.DecodeToString(bytes))
+	fmt.Println(rt.DecodeToString(bytes))
 	fmt.Println(rt.DecodeToString(rt.EncodeToByteArray("x")) + rt.DecodeToString(rt.EncodeToByteArray("abc")))
-	list := bytes_
+	list := bytes
 	fmt.Println(len(rt.DecodeToString(list)))
 }

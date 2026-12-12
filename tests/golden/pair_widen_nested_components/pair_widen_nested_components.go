@@ -20,9 +20,9 @@ type Sq struct {
 }
 
 //line pair_widen_nested_components.kt:2:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line pair_widen_nested_components.kt:2:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line pair_widen_nested_components.kt:2:41

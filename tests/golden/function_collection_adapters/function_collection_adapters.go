@@ -19,9 +19,9 @@ type Sq struct {
 }
 
 //line function_collection_adapters.kt:7:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line function_collection_adapters.kt:7:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line function_collection_adapters.kt:8:14

@@ -8,6 +8,11 @@ fun show(n: Int): String = "n:$n"
 
 fun show(s: String): String = "s:$s"
 
+/**
+ * Parses a user name.
+ *
+ * @param strict counts twice
+ */
 @GoName("ParseUser")
 fun parse(s: String, strict: Boolean): Int {
     require(s.isNotEmpty()) { "empty" }
@@ -15,7 +20,12 @@ fun parse(s: String, strict: Boolean): Int {
 }
 
 // a class `Counter` and a top-level `counter`: the variable is named, not numbered
-class Counter(@GoName("Value") var n: Int) {
+/** Counts up. */
+class Counter(
+    /** The current count. */
+    @GoName("Value") var n: Int,
+) {
+    /** Adds one and returns the count. */
     @GoName("Bump")
     fun inc(): Int {
         n += 1
@@ -23,16 +33,19 @@ class Counter(@GoName("Value") var n: Int) {
     }
 
     companion object {
+        /** A counter that starts at 10. */
         @GoName("StartCounter")
         fun create(): Counter = Counter(10)
     }
 }
 
+/** The running tally. */
 @GoName("Tally")
 var counter = 0
 
 @GoName("Pt")
 class Point(val x: Int, val y: Int) {
+    /** A point on the x axis. */
     @GoName("NewPtOnAxis")
     constructor(x: Int) : this(x, 0)
 
@@ -52,13 +65,21 @@ class Box<T>(val item: T) {
     fun <R> transform(f: (T) -> R): R = f(item)
 }
 
-enum class Color { RED, GREEN }
+/** Two colours. */
+enum class Color {
+    /** The first colour. */
+    RED,
+    GREEN,
+}
 
+/** Knows its size. */
 object Registry {
     fun size(): Int = 2
 }
 
+/** Something with a name. */
 interface Named {
+    /** The name. */
     fun name(): String
 }
 

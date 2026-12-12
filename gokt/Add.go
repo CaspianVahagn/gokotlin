@@ -13,6 +13,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// `gokt add` arguments (a port of cli/.../Add.kt: the same files, the same texts). [kind] `app`, `lib` or `dep`; [moveRoot] `--move-root <dir>` (P-174, [MoveRoot]).
+//
 //line src/main/kotlin/Add.kt:9:1
 type AddOptions struct {
 	Kind     string
@@ -50,9 +52,13 @@ var nOT_A_PACKAGE = []string{"as", "break", "class", "continue", "do", "else", "
 //line src/main/kotlin/Add.kt:25:15
 const rT_MODULE_PATH = "github.com/CaspianVahagn/gokotlin/rt"
 
+// The lowest `go` line of a `go.work` that gokt writes: the Go that gokotlin needs.
+//
 //line src/main/kotlin/Add.kt:28:15
 const gO_WORK_BASELINE = "1.26"
 
+// `add app|lib <name> [--uses a,b] [--module m]` / `add dep <project> <lib>...`; null with a message on stderr for a bad command line.
+//
 //line src/main/kotlin/Add.kt:31:1
 func ParseAdd(args []string) *AddOptions {
 	positional := []string{}
@@ -278,6 +284,8 @@ func readIfExists(path string) string {
 	return _t1
 }
 
+// [name] as a Go identifier (the `program:` of an app, the Kotlin package of a library).
+//
 //line src/main/kotlin/Add.kt:103:1
 func GoIdentOf(name string) string {
 	sb := new(strings.Builder)
@@ -344,6 +352,8 @@ func ProjectNameProblem(name string, library bool) *string {
 	return nil
 }
 
+// The directory with `settings.gradle.kts`: [start] or its nearest parent; null with a message when there is none, or a Groovy one is nearer.
+//
 //line src/main/kotlin/Add.kt:120:9
 func gradleRootOf(start string) *string {
 	d := filepath.Clean(rt.Must(filepath.Abs(start)))
@@ -384,6 +394,9 @@ func collectKotlinFiles(dir string, rel string, into *[]string) {
 	}
 }
 
+// The relative path of the first `.kt` file of the project [dir] that declares `fun main`, or null for a library. P-206 (Q553): the text rule [mainDeclaredIn] (`suspend`,
+// annotated, indented, over several lines; not in comments or strings), which agrees with the parse of the JVM `gokt add` on the corpus `tests/main-detection`.
+//
 //line src/main/kotlin/Add.kt:148:1
 func MainFileOf(dir string) *string {
 	source := BuildFiles.ConfigSource(readIfExists(filepath.Join(dir, "gokt.yaml")))
@@ -447,10 +460,10 @@ func libraryProblem(root string, lib string) *string {
 		return rt.Ptr(label + " is not a gokotlin project of this build: " + dir + " has no go.mod")
 	}
 //line src/main/kotlin/Add.kt:167:5
-	main_ := MainFileOf(dir)
-	if main_ != nil {
+	main := MainFileOf(dir)
+	if main != nil {
 //line src/main/kotlin/Add.kt:168:23
-		return rt.Ptr(label + " is a program (" + *main_ + " declares fun main): a dependency must be a library")
+		return rt.Ptr(label + " is a program (" + *main + " declares fun main): a dependency must be a library")
 	}
 //line src/main/kotlin/Add.kt:169:5
 	return nil
@@ -687,6 +700,8 @@ func modulePrefixOf(root string) string {
 	return "example.com/" + DeriveModulePart(filepath.Base(root))
 }
 
+// How the build at a root gets gokotlin (see cli/.../Add.kt `Setup`).
+//
 //line src/main/kotlin/Add.kt:252:1
 type buildSetup struct {
 	Repo         *string
@@ -758,6 +773,8 @@ func setupOf(root string) *buildSetup {
 	return newBuildSetup(repo, version, RtReplaceOf(goMod), shared, !strings.Contains(settings, "dependencyResolutionManagement"), strings.Contains(build, "mavenLocal()") || strings.Contains(settings, "mavenLocal()"))
 }
 
+// `gokt add` (P-169, P-170): see cli/.../Add.kt. Returns the exit code.
+//
 //line src/main/kotlin/Add.kt:273:1
 func RunAdd(o *AddOptions, cwd string) int {
 	_t1 := gradleRootOf(cwd)

@@ -9,14 +9,22 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// What the environment says about where things live and whether the network may be used.
+//
 //line src/main/kotlin/Settings.kt:7:1
 type Settings struct {
-	Home       string
+	// `~/.gokt` (GOKT_HOME): the JDK, the compiler jars per version, `gokt-bind` per version.
+	Home string
+	// `--no-download` / GOKT_NO_DOWNLOAD=1: never fetch a JDK (the jars and `gokt-bind` are still fetched: they are the compiler).
 	NoDownload bool
-	MavenUrl   *string
-	JdkUrl     *string
-	JavaHome   *string
-	JvmHome    *string
+	// GOKT_MAVEN_URL: one repository (http(s):// or file://) for the gokotlin jars and for the third-party jars, instead of JitPack and Maven Central.
+	MavenUrl *string
+	// GOKT_JDK_URL: the JDK archive to download instead of the Adoptium one; its checksum is read from `<url>.sha256.txt`.
+	JdkUrl *string
+	// GOKT_JAVA_HOME: a JDK 25 that is used as it is.
+	JavaHome *string
+	// GOKT_JVM_HOME: an installed JVM distribution (`cli/build/install/gokt`, `./gradlew :cli:installDist`); its `lib/` is the classpath. Development and the release dry run.
+	JvmHome *string
 }
 
 //line src/main/kotlin/Settings.kt:7:15
@@ -90,6 +98,8 @@ func SettingsFromEnvironment(noDownloadFlag bool) *Settings {
 	return NewSettings(home, _t1, _t3, _t5, _t7, _t9)
 }
 
+// The `os` and `arch` words of the Adoptium API for this machine.
+//
 //line src/main/kotlin/Settings.kt:38:1
 func AdoptiumOs() string {
 //line src/main/kotlin/Settings.kt:38:34

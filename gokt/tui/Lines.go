@@ -14,6 +14,10 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// The plain prompts: numbered choices and lines read from [input] and written to [out], with no escape sequence. Used when the user gave `--plain` on a
+// terminal, and by every helper when nobody can answer (then the prompts are not asked, the defaults are taken).
+// Reading ends at the end of the input: the default is taken, so a prompt never blocks a script.
+//
 //line src/main/kotlin/tui/Lines.kt:15:1
 type Lines struct {
 	out     io.Writer
@@ -29,6 +33,8 @@ func NewLines(input io.Reader, out io.Writer) *Lines {
 	return l
 }
 
+// Prints one line.
+//
 //line src/main/kotlin/tui/Lines.kt:19:5
 func (l *Lines) Say(text string) {
 	rt.Must(fmt.Fprintln(l.out, text))
@@ -50,6 +56,8 @@ func (l *Lines) readLine() *string {
 	return _t1
 }
 
+// A numbered list; the number or Enter (the default, 1-based in the prompt) answers. Returns the zero-based index.
+//
 //line src/main/kotlin/tui/Lines.kt:26:5
 func (l *Lines) Choose(title string, labels []string, default_ int) int {
 	l.Say(title)
@@ -89,6 +97,8 @@ func (l *Lines) Choose(title string, labels []string, default_ int) int {
 	}
 }
 
+// A numbered list; several numbers separated by commas answer, Enter takes [defaults] (zero-based). Returns the zero-based indexes in the order of the list.
+//
 //line src/main/kotlin/tui/Lines.kt:40:5
 func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int {
 	l.Say(title)
@@ -157,6 +167,8 @@ func (l *Lines) ChooseMany(title string, labels []string, defaults []int) []int 
 	}
 }
 
+// `title [Y/n]`; y / yes / n / no, Enter takes [default].
+//
 //line src/main/kotlin/tui/Lines.kt:60:5
 func (l *Lines) YesNo(title string, default_ bool) bool {
 	for {
@@ -205,6 +217,8 @@ func (l *Lines) YesNo(title string, default_ bool) bool {
 	}
 }
 
+// `title [default]: `; Enter takes [default]; a [check] message is printed and the line asked again.
+//
 //line src/main/kotlin/tui/Lines.kt:73:5
 func (l *Lines) Line(title string, default_ string, check func(string) *string) string {
 	for {

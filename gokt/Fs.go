@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt"
 )
 
+// Path of [parts] below each other with the separator of this OS.
+//
 //line src/main/kotlin/Fs.kt:12:1
 func Path(first string, more ...string) string {
 	p := first
@@ -104,6 +106,8 @@ func IsFile(path string) bool {
 	return !info.IsDir()
 }
 
+// The names (not the paths) in [dir], sorted; empty when it does not exist.
+//
 //line src/main/kotlin/Fs.kt:34:1
 func ListNames(dir string) []string {
 	_t1 := rt.ResultOf(os.ReadDir(dir))
@@ -160,6 +164,8 @@ func WriteText(path string, text string) {
 	}()
 }
 
+// The home directory of the user, or the current directory when it cannot be found.
+//
 //line src/main/kotlin/Fs.kt:52:1
 func HomeDir() string {
 //line src/main/kotlin/Fs.kt:52:51
@@ -195,7 +201,7 @@ func Absolute(path string) string {
 }
 
 //line src/main/kotlin/Fs.kt:56:1
-func Hex(bytes_ []int8) string {
+func Hex(bytes []int8) string {
 //line src/main/kotlin/Fs.kt:56:58
-	return hex.EncodeToString(rt.Bytes(bytes_))
+	return hex.EncodeToString(rt.Bytes(bytes))
 }

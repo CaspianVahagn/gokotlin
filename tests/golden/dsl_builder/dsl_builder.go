@@ -32,9 +32,9 @@ func (t *Tag) Text(s string) {
 }
 
 //line dsl_builder.kt:14:5
-func (t *Tag) Tag(name string, init_ func(*Tag)) {
+func (t *Tag) Tag(name string, init func(*Tag)) {
 	t_ := NewTag(name)
-	init_(t_)
+	init(t_)
 	t.Children = t.Children + t_.Render()
 }
 
@@ -55,13 +55,13 @@ func NewHtml() *Html {
 }
 
 //line dsl_builder.kt:25:5
-func (h *Html) Head(init_ func(*Tag)) {
-	h.Children = h.Children + Build("head", init_)
+func (h *Html) Head(init func(*Tag)) {
+	h.Children = h.Children + Build("head", init)
 }
 
 //line dsl_builder.kt:28:5
-func (h *Html) Body(init_ func(*Tag)) {
-	h.Children = h.Children + Build("body", init_)
+func (h *Html) Body(init func(*Tag)) {
+	h.Children = h.Children + Build("body", init)
 }
 
 //line dsl_builder.kt:31:5
@@ -71,16 +71,16 @@ func (h *Html) Render() string {
 }
 
 //line dsl_builder.kt:34:1
-func Build(name string, init_ func(*Tag)) string {
+func Build(name string, init func(*Tag)) string {
 	t := NewTag(name)
-	init_(t)
+	init(t)
 	return t.Render()
 }
 
 //line dsl_builder.kt:40:1
-func Html_2(init_ func(*Html)) *Html {
+func Html_2(init func(*Html)) *Html {
 	h := NewHtml()
-	init_(h)
+	init(h)
 	return h
 }
 

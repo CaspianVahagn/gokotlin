@@ -35,9 +35,9 @@ type Sq struct {
 }
 
 //line generics_list_widening.kt:10:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line generics_list_widening.kt:10:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line generics_list_widening.kt:11:14

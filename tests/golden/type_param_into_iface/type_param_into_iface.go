@@ -217,9 +217,9 @@ type NHolder struct {
 }
 
 //line type_param_into_iface.kt:37:14
-func NewNHolder(n_ Named) *NHolder {
+func NewNHolder(n Named) *NHolder {
 //line type_param_into_iface.kt:37:14
-	return &NHolder{N: n_}
+	return &NHolder{N: n}
 }
 
 //line type_param_into_iface.kt:39:1

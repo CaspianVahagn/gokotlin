@@ -26,9 +26,9 @@ type Doc struct {
 }
 
 //line nil_slice_copies.kt:9:10
-func NewDoc(names []string, ints []int, longs []int64, doubles []float64, floats []float32, shorts []int16, bools []bool, chars []rune, bytes_ []int8) *Doc {
+func NewDoc(names []string, ints []int, longs []int64, doubles []float64, floats []float32, shorts []int16, bools []bool, chars []rune, bytes []int8) *Doc {
 //line nil_slice_copies.kt:9:10
-	return &Doc{Names: names, Ints: ints, Longs: longs, Doubles: doubles, Floats: floats, Shorts: shorts, Bools: bools, Chars: chars, Bytes: bytes_}
+	return &Doc{Names: names, Ints: ints, Longs: longs, Doubles: doubles, Floats: floats, Shorts: shorts, Bools: bools, Chars: chars, Bytes: bytes}
 }
 
 //line nil_slice_copies.kt:21:1
@@ -38,8 +38,8 @@ func Json(x any) string {
 }
 
 //line nil_slice_copies.kt:23:1
-func Report(name string, copy_ any) {
-	fmt.Println(name + " " + strconv.FormatBool(copy_ == nil) + " " + Json(copy_))
+func Report(name string, copy any) {
+	fmt.Println(name + " " + strconv.FormatBool(copy == nil) + " " + Json(copy))
 }
 
 //line nil_slice_copies.kt:27:1

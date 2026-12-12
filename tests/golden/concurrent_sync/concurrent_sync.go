@@ -129,9 +129,9 @@ func main() {
 	counter := NewCounter()
 	registry := NewRegistry()
 	hits := &atomic.Int64{}
-	bytes_ := &atomic.Int64{}
+	bytes := &atomic.Int64{}
 	closed := &atomic.Bool{}
-	init_ := &sync.Once{}
+	init := &sync.Once{}
 	initialised := 0
 //line concurrent_sync.kt:36:5
 	wg := &sync.WaitGroup{}
@@ -139,9 +139,9 @@ func main() {
 		wg.Go(func() {
 			counter.Inc()
 			hits.Add(1)
-			bytes_.Add(10)
+			bytes.Add(10)
 			registry.Put("k"+strconv.Itoa(i%5), i)
-			init_.Do(func() {
+			init.Do(func() {
 //line concurrent_sync.kt:43:27
 				initialised++
 			})
@@ -150,7 +150,7 @@ func main() {
 //line concurrent_sync.kt:46:8
 	wg.Wait()
 	closed.Store(true)
-	fmt.Println("counter=" + strconv.Itoa(counter.Get()) + " hits=" + strconv.FormatInt(hits.Load(), 10) + " bytes=" + strconv.FormatInt(bytes_.Load(), 10) + " closed=" + strconv.FormatBool(closed.Load()) + " initialised=" + strconv.Itoa(initialised))
+	fmt.Println("counter=" + strconv.Itoa(counter.Get()) + " hits=" + strconv.FormatInt(hits.Load(), 10) + " bytes=" + strconv.FormatInt(bytes.Load(), 10) + " closed=" + strconv.FormatBool(closed.Load()) + " initialised=" + strconv.Itoa(initialised))
 	fmt.Println("keys=" + strconv.FormatBool(registry.Find("k0") != nil) + " missing=" + rt.Str(registry.Find("zz")))
 //line concurrent_sync.kt:52:5
 	mu := &sync.Mutex{}

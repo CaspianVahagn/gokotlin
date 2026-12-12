@@ -10,22 +10,31 @@ import (
 
 //line src/main/kotlin/tui/Theme.kt:15:1
 type PaletteType struct {
-	LOVE_MAIN      string
-	LOVE_DAWN      string
-	GOLD_MAIN      string
-	GOLD_DAWN      string
-	PINE_MAIN      string
-	PINE_DAWN      string
-	FOAM_MAIN      string
-	FOAM_DAWN      string
-	IRIS_MAIN      string
-	IRIS_DAWN      string
-	MUTED_MAIN     string
-	MUTED_DAWN     string
-	SUBTLE_MAIN    string
-	SUBTLE_DAWN    string
-	TEXT_MAIN      string
-	TEXT_DAWN      string
+	// Error: love.
+	LOVE_MAIN string
+	LOVE_DAWN string
+	// Warning: gold.
+	GOLD_MAIN string
+	GOLD_DAWN string
+	// Success: pine.
+	PINE_MAIN string
+	PINE_DAWN string
+	// Info: foam.
+	FOAM_MAIN string
+	FOAM_DAWN string
+	// Accent: iris.
+	IRIS_MAIN string
+	IRIS_DAWN string
+	// Muted text (descriptions, placeholders).
+	MUTED_MAIN string
+	MUTED_DAWN string
+	// Subtle text (blurred titles, unselected options).
+	SUBTLE_MAIN string
+	SUBTLE_DAWN string
+	// Normal text.
+	TEXT_MAIN string
+	TEXT_DAWN string
+	// Highlight of the focused option.
 	HIGHLIGHT_MAIN string
 	HIGHLIGHT_DAWN string
 }
@@ -42,11 +51,18 @@ func init() {
 	rt.RegisterClassName(new(PaletteType), "Palette")
 }
 
+// The Rose Pine palette: `main` on a dark terminal, `dawn` on a light one. Every role is one pair of hex colours; the semantic names are the ones of the
+// launcher output (error = love, warning = gold, success = pine, info = foam, accent = iris).
+//
 //line src/main/kotlin/tui/Theme.kt:15:1
 var Palette = newPalette()
 
+// The Rose Pine theme of huh. huh calls [theme] with the background it queried, so a light terminal gets `dawn` without code of ours; [dark] forces one
+// of the two (`GOKT_THEME=dark|light`, tests).
+//
 //line src/main/kotlin/tui/Theme.kt:57:1
 type RosePine struct {
+	// True: always `main`; false: always `dawn`; null: what the terminal says.
 	Dark *bool
 }
 
@@ -56,6 +72,8 @@ func NewRosePine(dark *bool) *RosePine {
 	return &RosePine{Dark: dark}
 }
 
+// The huh styles for a terminal with a dark ([isDark]) or light background.
+//
 //line src/main/kotlin/tui/Theme.kt:62:14
 func (r *RosePine) Theme(isDark bool) *huh.Styles {
 	_t1 := r.Dark
@@ -121,6 +139,9 @@ func (r *RosePine) Theme(isDark bool) *huh.Styles {
 //line src/main/kotlin/tui/Theme.kt:57:1
 var _ huh.Theme = (*RosePine)(nil)
 
+// A theme without colours: huh's base theme with the colours of the buttons and the placeholder taken out. Used in accessible mode and with `NO_COLOR`,
+// where a colour escape sequence would be noise (huh writes the theme's sequences even in accessible mode, Q463).
+//
 //line src/main/kotlin/tui/Theme.kt:117:1
 type NoColorTheme struct{}
 
@@ -130,6 +151,8 @@ func NewNoColorTheme() *NoColorTheme {
 	return &NoColorTheme{}
 }
 
+// The base styles, without colours.
+//
 //line src/main/kotlin/tui/Theme.kt:119:14
 func (n *NoColorTheme) Theme(isDark bool) *huh.Styles {
 	s := huh.ThemeBase(isDark)

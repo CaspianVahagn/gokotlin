@@ -15,7 +15,7 @@ const MAXI = 9223372036854775807
 const MINI = -9223372036854775808
 
 //line int_consts.kt:4:7
-const NEXT = 9223372036854775806
+const NEXT = MAXI - 1
 
 //line int_consts.kt:5:7
 const BITS = 64
@@ -24,7 +24,7 @@ const BITS = 64
 const ALL = 9223372036854775807
 
 //line int_consts.kt:7:7
-const BIGL int64 = 12000000000
+const BIGL int64 = 3_000_000_000 * 4
 
 //line int_consts.kt:8:7
 const GREETING = "max=9223372036854775807"

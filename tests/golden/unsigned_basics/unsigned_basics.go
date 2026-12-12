@@ -59,12 +59,12 @@ func main() {
 	fmt.Println(uint(255))
 	fmt.Println("a=" + strconv.FormatUint(uint64(a), 10) + " b=" + strconv.FormatUint(uint64(b), 10))
 //line unsigned_basics.kt:31:5
-	var byte_ uint8 = 200
-	fmt.Println(byte_)
-	fmt.Println(uint(byte_) + uint(byte_))
-	fmt.Println(uint8(uint(byte_) + uint(byte_)))
-	fmt.Println(int(byte_))
-	fmt.Println(int8(byte_))
+	var byte uint8 = 200
+	fmt.Println(byte)
+	fmt.Println(uint(byte) + uint(byte))
+	fmt.Println(uint8(uint(byte) + uint(byte)))
+	fmt.Println(int(byte))
+	fmt.Println(int8(byte))
 	var bits uint8 = 240
 	fmt.Println(bits & 60)
 	fmt.Println(bits | 15)

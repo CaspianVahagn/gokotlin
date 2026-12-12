@@ -118,9 +118,9 @@ type Dot struct {
 }
 
 //line equality.kt:17:10
-func NewDot(d_ int) *Dot {
+func NewDot(d int) *Dot {
 //line equality.kt:17:10
-	return &Dot{D: d_}
+	return &Dot{D: d}
 }
 
 //line equality.kt:18:14

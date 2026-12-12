@@ -102,7 +102,15 @@ class EmbedUse(val kotlinPackage: String, val file: String, val line: Int, val c
 /** The annotation of the embedded files (`stdlib/src/gokotlin/GoEmbed.kt`). */
 const val EMBED_ANNOTATION = "gokotlin.GoEmbed"
 
-class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: String = "main", private val packages: PackageMap? = null, private val testFiles: Set<String> = emptySet(), private val exportCheck: Boolean = false) {
+class IrToGo(
+    private val diagnostics: GoktDiagnostics,
+    private val packageName: String = "main",
+    private val packages: PackageMap? = null,
+    private val testFiles: Set<String> = emptySet(),
+    private val exportCheck: Boolean = false,
+    /** The KDoc of the declarations and the written form of the constants (P-247). */
+    private val sourceForms: gokotlin.frontend.SourceForms = gokotlin.frontend.SourceForms.NONE,
+) {
     /** Q56: a declaration that got `Foo_2` because `Foo` was taken is reported as a warning at its position (the build goes on). */
     private fun reportRenames(names: GoNaming, users: Set<IrFile>) {
         // in source order: the files as given, the offset in the file (the naming pass finds the members after the package level)
@@ -164,8 +172,70 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         // the mapping of a class type needs the Go name of the class
         return TypeMapper.withClassNames(names::type, names::typeParam, names::keyType) {
             val erased = ErasedClasses.scan(userFiles)
-            userFiles.map { FileGen(it, users, names, referenced, lists, erased, keyClasses).generate() }
+            userFiles.map { file -> generateFile(file, names) { FileGen(file, users, names, referenced, lists, erased, keyClasses) } }
         }
+    }
+
+    /**
+     * P-245: the Go of [file], with the locals that [GoNaming] escaped only to be safe ([GoNaming.softLocals]: `bytes_` for a parameter `bytes`, as the file might import
+     * `bytes`) called as in Kotlin wherever the Go function that declares them names nothing of that name. The file is generated once with the escaped names; when a
+     * Go top-level declaration has such a local and does not use its Kotlin name, the file is generated again with that name kept. Of the second result, the Go of a
+     * Kotlin top-level declaration (a unit) is taken when each of its Go declarations is the first one with only those names changed ([ScopeNames.renamedOnly], a
+     * renaming that merges no two names: Go resolves every name as before); a unit that differs otherwise keeps its first version (and its locals their escaped
+     * names). The diagnostics, imports and `@GoEmbed` uses are those of the first generation.
+     */
+    private fun generateFile(file: IrFile, names: GoNaming, gen: () -> FileGen): GoFile {
+        val diagnosticsBefore = diagnostics.all.size
+        val first = gen()
+        val result = first.generate()
+        // a file with an error is not built: there is nothing to make readable
+        if (diagnostics.all.drop(diagnosticsBefore).any { !it.warning }) return result
+        val units = first.units(result.decls)
+        val unitIndex = java.util.IdentityHashMap<IrDeclaration, Int>().also { m -> file.declarations.forEachIndexed { i, d -> m[d] = i } }
+        val used = java.util.IdentityHashMap<GoDecl, Set<String>>() // lookups only
+        fun usedIn(d: GoDecl): Set<String> = used.getOrPut(d) { ScopeNames.of(listOf(d)) }
+        val kept = LinkedHashMap<IrDeclaration, Kept>()
+        for (d in names.softLocals) {
+            val soft = names.softName(d) ?: continue
+            val unit = unitOf(d, file, unitIndex) ?: continue
+            val escaped = names.local(d)
+            // Go scopes a local to its function: what counts is the Go top-level declarations of the unit that name the local
+            if (escaped == soft || units[unit].any { g -> escaped in usedIn(g) && soft in usedIn(g) }) continue
+            kept[d] = Kept(unit, escaped, soft)
+        }
+        if (kept.isEmpty()) return result
+        for ((d, k) in kept) names.renameLocal(d, k.soft)
+        val diagnosticsMark = diagnostics.all.size
+        val embedsMark = embedUses.size
+        val second = gen()
+        val again = second.generate()
+        // the diagnostics and the @GoEmbed uses are those of the first generation
+        for (d in diagnostics.all.drop(diagnosticsMark)) diagnostics.withdraw(d)
+        while (embedUses.size > embedsMark) embedUses.removeAt(embedUses.size - 1)
+        val units2 = second.units(again.decls)
+        val decls = ArrayList<GoDecl>()
+        for (i in units.indices) {
+            val renamed = kept.values.filter { it.unit == i }.associate { it.escaped to it.soft }
+            val same = renamed.isNotEmpty() && units2.size == units.size && units2[i].size == units[i].size && units[i].indices.all { j -> ScopeNames.renamedOnly(listOf(units[i][j]), listOf(units2[i][j]), renamed) }
+            if (same) { decls += units2[i]; continue }
+            decls += units[i]
+            for ((d, k) in kept) if (k.unit == i) names.renameLocal(d, k.escaped)
+        }
+        return result.copy(decls = decls)
+    }
+
+    /** A local of [generateFile] that keeps its Kotlin name [soft] instead of [escaped] if its top-level declaration (the [unit]-th of the file) allows. */
+    private class Kept(val unit: Int, val escaped: String, val soft: String)
+
+    /** The index in [file]'s declarations of the top-level declaration that holds [d]; null when its parents do not lead there. */
+    private fun unitOf(d: IrDeclaration, file: IrFile, index: java.util.IdentityHashMap<IrDeclaration, Int>): Int? {
+        var x: IrDeclaration = d
+        repeat(1000) {
+            val p = runCatching { x.parent }.getOrNull() ?: return null
+            if (p === file) return index[x]
+            x = p as? IrDeclaration ?: return null
+        }
+        return null
     }
 
     /**
@@ -249,9 +319,16 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
 
         fun generate(): GoFile = TypeMapper.withGoQualifier(imports::use) { names.inFile(file, { imports.use(it.importPath, it.name) }) { generateFile() } }
 
+        /** Where the Go of each declaration of the file starts in the declarations of the [GoFile] (P-245), set by [generate]. */
+        private val unitStarts = ArrayList<Int>()
+
+        /** The declarations of [decls] (those of the [GoFile] this generated) per declaration of the file, in order. */
+        fun units(decls: List<GoDecl>): List<List<GoDecl>> = unitStarts.indices.map { i -> decls.subList(unitStarts[i], unitStarts.getOrElse(i + 1) { decls.size }) }
+
         private fun generateFile(): GoFile {
             val decls = ArrayList<GoDecl>()
             for (d in file.declarations) {
+                unitStarts += decls.size
                 when (d) {
                     // a body-less function is an intrinsic (S2-06, nothing to emit) or reported where it is called
                     is IrSimpleFunction -> if (d.body != null && (!d.isInline || d.symbol in referencedInline)) function(d)?.let { decls += it; throwsWrapper(d)?.let { w -> decls += w } }
@@ -286,6 +363,10 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
         // ------------------------------------------------------------ positions and diagnostics
 
         override fun importPkg(path: String, packageName: String?): String = imports.use(path, packageName)
+
+        // P-247: a getter that is a Go function or method has the KDoc of its property
+        override fun doc(d: IrDeclaration): List<String> =
+            sourceForms.doc(d).ifEmpty { (d as? IrSimpleFunction)?.correspondingPropertySymbol?.owner?.takeIf { it.getter === d }?.let(sourceForms::doc).orEmpty() }
 
         override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { Ident(it, pos(at)) }
 
@@ -360,16 +441,69 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val name = names.property(p)?.let { ident(p, it) } ?: return
             val type = goType(p, field.type) ?: return
             // a top-level `lateinit var` is the holder `rt.Lateinit[T]`: its reads and writes check and mark it (P-21, Q193)
-            if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p)); return }
+            if (p.isLateinit && field.initializer == null) { decls += VarDecl(name, lateinitType(type), pos = pos(p), doc = doc(p)); return }
             embedAnnotation(p)?.let { embedVariable(p, it, field, name, type, decls); return }
             val initExpr = field.initializer?.expression ?: run { unsupported(p, "property ${p.name} without an initializer"); return }
-            val init = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
-            if (init == null) return
-            // P-217: a property is declared at its type by the rule of a local
-            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || GoTyping.isTyped(init))
+            val folded = if (initExpr is IrBlock && initExpr.origin == GoktOrigins.INIT_FUNC) initFunc(initExpr) else exprAs(initExpr, field.type)
+            if (folded == null) return
+            // P-247: a `const val` as written (`1 << 10`), when Go gives that the value of the constant
+            val source = if (p.isConst && initExpr is IrConst) constSource(p, initExpr) else null
+            val init = source ?: folded
+            // P-217: a property is declared at its type by the rule of a local; a constant as written has its type unless it is Go's default (a reference to an
+            // untyped `Int` constant does not make a `Long` one `int64`)
+            val natural = !needsDeclaredType(field.type, p.isVar, initExpr.type) && (TypeMapper.fqName(field.type) in TypeMapper.CONST_DEFAULTS || (source == null && GoTyping.isTyped(init)))
             val goType = if (natural) null else type
-            decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p))
-            else VarDecl(name, goType, init, pos(p))
+            decls += if (p.isConst && initExpr is IrConst) ConstDecl(name, init, type = goType, pos = pos(p), doc = doc(p))
+            else VarDecl(name, goType, init, pos(p), doc = doc(p))
+        }
+
+        /**
+         * P-247: the initializer of the integer `const val` [p] as written ([gokotlin.frontend.ConstForm]: `1 << 10`, `0x7f`, `KIB << 10`), or null when Go would not give it the
+         * value [folded] that Kotlin gives the constant. Go evaluates a constant expression exactly; the form is evaluated the same way here, each step within 64 bits,
+         * and must come out at the folded value (a 64-bit wrap or a shift by 64 or more, which the dialect folds like Go's run-time arithmetic, does not). A reference is to another integer `const val` of the
+         * program that is a Go constant: of an `Int` constant (untyped in Go) from any one, of a `Long` constant (`int64`) from a `Long` one.
+         */
+        private fun constSource(p: IrProperty, folded: IrConst): GoExpr? {
+            val form = sourceForms.constForm(p) ?: return null
+            val expected = (folded.value as? Number)?.toLong()?.let(java.math.BigInteger::valueOf) ?: return null
+            val own = TypeMapper.fqName(p.backingField?.type ?: return null)
+            val min = java.math.BigInteger.valueOf(Long.MIN_VALUE)
+            val max = java.math.BigInteger.valueOf(Long.MAX_VALUE)
+            fun refValue(t: IrProperty): java.math.BigInteger? {
+                val kind = TypeMapper.fqName(t.backingField?.type ?: return null)
+                val allowed = when (own) { "kotlin.Int" -> kind == "kotlin.Int"; "kotlin.Long" -> kind == "kotlin.Int" || kind == "kotlin.Long"; else -> false }
+                if (!allowed || !t.isConst || (t.parent !is IrFile && (t.parent as? IrClass)?.isCompanion != true)) return null
+                return ((t.backingField?.initializer?.expression as? IrConst)?.value as? Number)?.toLong()?.let(java.math.BigInteger::valueOf)
+            }
+            fun eval(f: gokotlin.frontend.ConstForm): java.math.BigInteger? {
+                val v = when (f) {
+                    is gokotlin.frontend.ConstForm.Literal -> f.value
+                    is gokotlin.frontend.ConstForm.Ref -> refValue(f.property)
+                    is gokotlin.frontend.ConstForm.Unary -> eval(f.x)?.let { x -> when (f.op) { "-" -> x.negate(); "+" -> x; "^" -> x.not(); else -> null } }
+                    is gokotlin.frontend.ConstForm.Binary -> {
+                        val l = eval(f.l) ?: return null
+                        val r = eval(f.r) ?: return null
+                        when (f.op) {
+                            "+" -> l.add(r); "-" -> l.subtract(r); "*" -> l.multiply(r)
+                            "/" -> if (r.signum() == 0) null else l.divide(r) // Go truncates toward zero, as BigInteger does
+                            "%" -> if (r.signum() == 0) null else l.rem(r)
+                            "&" -> l.and(r); "|" -> l.or(r); "^" -> l.xor(r)
+                            "<<" -> if (r.signum() < 0 || r > java.math.BigInteger.valueOf(64)) null else l.shiftLeft(r.toInt())
+                            ">>" -> if (r.signum() < 0) null else if (r > java.math.BigInteger.valueOf(64)) (if (l.signum() < 0) java.math.BigInteger.ONE.negate() else java.math.BigInteger.ZERO) else l.shiftRight(r.toInt())
+                            else -> null
+                        }
+                    }
+                }
+                return v?.takeIf { it >= min && it <= max }
+            }
+            if (eval(form) != expected) return null
+            fun expr(f: gokotlin.frontend.ConstForm): GoExpr? = when (f) {
+                is gokotlin.frontend.ConstForm.Literal -> BasicLit(LitKind.INT, f.text)
+                is gokotlin.frontend.ConstForm.Ref -> names.property(f.property)?.let { QualifiedName.expr(it) }
+                is gokotlin.frontend.ConstForm.Unary -> expr(f.x)?.let { Unary(f.op, it) }
+                is gokotlin.frontend.ConstForm.Binary -> expr(f.l)?.let { l -> expr(f.r)?.let { r -> Binary(f.op, l, r) } }
+            }
+            return expr(form)
         }
 
         /** `@GoEmbed` is for a top-level property: the Go directive has no place on a field. */
@@ -411,17 +545,17 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             embedUses += EmbedUse(file.packageFqName.asString(), file.fileEntry.name, at?.line ?: 0, at?.col ?: 0, patterns, kind)
             val directive = listOf("go:embed " + patterns.joinToString(" ") { embedQuote(it) })
             when (kind) {
-                "string" -> decls += VarDecl(name, type, null, at, directive)
+                "string" -> decls += VarDecl(name, type, null, at, directive, doc(p))
                 // Kotlin's ByteArray is `[]int8` and an FS is passed as a pointer: the file variable has Go's type, the property is a view of it (the same memory)
                 "bytes" -> {
                     val raw = "_embed_$name"
                     decls += VarDecl(raw, GoType.Slice(GoType.Named(null, "byte")), null, at, directive)
-                    decls += VarDecl(name, null, Call(Selector(Ident(imports.use(Templates.RT), at), "Int8s", at), listOf(Ident(raw, at)), pos = at), at)
+                    decls += VarDecl(name, null, Call(Selector(Ident(imports.use(Templates.RT), at), "Int8s", at), listOf(Ident(raw, at)), pos = at), at, doc = doc(p))
                 }
                 else -> {
                     val raw = "_embed_$name"
                     decls += VarDecl(raw, (type as? GoType.Pointer)?.elem ?: type, null, at, directive)
-                    decls += VarDecl(name, null, Unary("&", Ident(raw, at), at), at)
+                    decls += VarDecl(name, null, Unary("&", Ident(raw, at), at), at, doc = doc(p))
                 }
             }
         }
@@ -470,7 +604,9 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
             val block = functionBody0(f, body)
             if (name == null) return null
-            return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block, programArgs(f)) else block, pos = pos(f))
+            // a `@Throws` function has its KDoc on the exported wrapper ([throwsWrapper])
+            val doc = if (names.throwsBody(f) != null) emptyList() else doc(f)
+            return FuncDecl(null, name, tparams = tps, sig = sig, body = if (isProgramEntry(f, name)) withUncaughtHandler(f, block, programArgs(f)) else block, pos = pos(f), doc = doc)
         }
 
         /** `func ParseUser(s string) (int, error)` of a `@Throws` function: the body under `rt.Try` (P-39); null for any other function. */
@@ -480,7 +616,7 @@ class IrToGo(private val diagnostics: GoktDiagnostics, private val packageName: 
             val sig = signature(f)
             val at = pos(f)
             val tps = if (f.typeParameters.isEmpty()) emptyList() else generics.typeParams(f, f) ?: return null
-            return FuncDecl(null, name, tparams = tps, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(imports.use(Templates.RT), Ident(body, at), sig, at, f.isSuspend, tps.map { GoType.Named(null, it.name) }), pos = at)
+            return FuncDecl(null, name, tparams = tps, sig = GoThrows.signature(sig), body = GoThrows.wrapperBody(imports.use(Templates.RT), Ident(body, at), sig, at, f.isSuspend, tps.map { GoType.Named(null, it.name) }), pos = at, doc = doc(f))
         }
 
         /**

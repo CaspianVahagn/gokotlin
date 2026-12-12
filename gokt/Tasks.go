@@ -11,6 +11,8 @@ import (
 	"github.com/CaspianVahagn/gokotlin/rt/strutil"
 )
 
+// One line of the palette and of `gokt tasks`: a command of this front end (`build`) or a Gradle task (`goktSync`), with the text that describes it.
+//
 //line src/main/kotlin/Tasks.kt:4:1
 type Entry struct {
 	Name    string
@@ -28,6 +30,8 @@ func NewEntry(name string, group string, summary string, gradle bool) *Entry {
 //line src/main/kotlin/Tasks.kt:6:15
 const cOMMANDS_GROUP = "gokt commands"
 
+// The commands of [commands] and then the [tasks], in the order of the table and then by group (the plugin's `gokotlin` group first) and name.
+//
 //line src/main/kotlin/Tasks.kt:9:1
 func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 	out := []*Entry{}
@@ -104,6 +108,8 @@ func EntriesOf(commands []*Command, tasks []*GradleTask) []*Entry {
 	return out
 }
 
+// The plugin's `gokotlin` group first, the others by name, `other` last.
+//
 //line src/main/kotlin/Tasks.kt:20:9
 func orderedGroups(groups []string) []string {
 	rank := func(g string) int {
@@ -146,6 +152,8 @@ func orderedGroups(groups []string) []string {
 	return result
 }
 
+// `gokt tasks`: the commands and the Gradle tasks, grouped, one line per entry (the plain text that agents read).
+//
 //line src/main/kotlin/Tasks.kt:26:1
 func TasksText(entries []*Entry, source string) string {
 	sb := new(strings.Builder)
@@ -238,6 +246,8 @@ func TasksText(entries []*Entry, source string) string {
 	return sb.String()
 }
 
+// `gokt tasks --json`: one JSON line, `[{"name":...,"kind":"command"|"gradle","group":...,"description":...}]`.
+//
 //line src/main/kotlin/Tasks.kt:42:1
 func TasksJson(entries []*Entry) string {
 	sb := new(strings.Builder)
@@ -288,12 +298,18 @@ func TasksJson(entries []*Entry) string {
 	return sb.String()
 }
 
+// The longest name column of the palette: a longer name pushes its description further right.
+//
 //line src/main/kotlin/Tasks.kt:56:15
 const nAME_COLUMN = 22
 
+// The longest description of a palette line; the full text is `gokt help <name>`.
+//
 //line src/main/kotlin/Tasks.kt:59:15
 const sUMMARY_LENGTH = 46
 
+// The label of a palette line: the name padded to the widest one (at most [NAME_COLUMN]), then the first line of the summary, shortened.
+//
 //line src/main/kotlin/Tasks.kt:62:1
 func PaletteLabel(e *Entry, width int) string {
 	_t1 := strutil.Lines(e.Summary)
@@ -353,12 +369,16 @@ func PaletteLabel(e *Entry, width int) string {
 	return _t5
 }
 
+// True for a command that cannot run without something typed after it (`export --out <dir>`, `init [dir]`, `run -- args`): the palette asks for the arguments.
+//
 //line src/main/kotlin/Tasks.kt:70:1
 func AsksForArguments(c *Command) bool {
 //line src/main/kotlin/Tasks.kt:70:102
 	return c.Positional || c.Passthrough || strings.Contains(c.Synopsis, "<")
 }
 
+// The text of `gokt help <name>` for a Gradle task: name, group, description and how it runs.
+//
 //line src/main/kotlin/Tasks.kt:73:1
 func TaskHelp(t *GradleTask) string {
 //line src/main/kotlin/Tasks.kt:73:39
@@ -373,6 +393,9 @@ func TaskHelp(t *GradleTask) string {
 	return builder.String()
 }
 
+// The palette (P-102c): a filterable select of every [Entry], the one the user takes is returned (null when there is nothing to choose from). The commands come first, then the
+// Gradle tasks with their group; the line shows the description. Cancelling (Ctrl+C) is the [gokotlin.tui.TuiException] of the form.
+//
 //line src/main/kotlin/Tasks.kt:87:1
 func PickEntry(tui_ *tui.Tui, entries []*Entry) *Entry {
 	if len(entries) == 0 {

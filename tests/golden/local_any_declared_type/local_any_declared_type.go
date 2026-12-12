@@ -21,9 +21,9 @@ type Sq struct {
 }
 
 //line local_any_declared_type.kt:3:9
-func NewSq(s_ int) *Sq {
+func NewSq(s int) *Sq {
 //line local_any_declared_type.kt:3:9
-	return &Sq{S: s_}
+	return &Sq{S: s}
 }
 
 //line local_any_declared_type.kt:3:41

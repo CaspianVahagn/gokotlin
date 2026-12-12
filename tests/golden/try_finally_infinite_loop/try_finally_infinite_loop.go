@@ -478,9 +478,9 @@ type Square struct {
 }
 
 //line try_finally_infinite_loop.kt:159:13
-func NewSquare(s_ int) *Square {
+func NewSquare(s int) *Square {
 //line try_finally_infinite_loop.kt:159:13
-	return &Square{S: s_}
+	return &Square{S: s}
 }
 
 //line try_finally_infinite_loop.kt:159:1

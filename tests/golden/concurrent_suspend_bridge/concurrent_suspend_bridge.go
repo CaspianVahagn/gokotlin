@@ -198,7 +198,7 @@ func main() {
 //line concurrent_suspend_bridge.kt:84:38
 	_t5 := time.Millisecond * 50
 //line concurrent_suspend_bridge.kt:84:5
-	ctx_, cancel := context.WithTimeout(_t4, _t5)
+	ctx, cancel := context.WithTimeout(_t4, _t5)
 	defer func() {
 //line concurrent_suspend_bridge.kt:85:13
 		cancel()
@@ -218,7 +218,7 @@ func main() {
 			}
 //line concurrent_suspend_bridge.kt:86:5
 		}()
-		Sleepy(ctx_)
+		Sleepy(ctx)
 //line concurrent_suspend_bridge.kt:86:5
 	}()
 }

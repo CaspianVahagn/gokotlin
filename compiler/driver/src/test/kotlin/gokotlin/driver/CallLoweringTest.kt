@@ -145,7 +145,7 @@ class CallLoweringTest {
     fun `const val is a Go const, other properties are package variables`(@TempDir dir: Path) {
         val code = go(dir, "const val MAX = 10\nconst val BIG = 1L shl 40\nval greeting = \"hi \" + name()\nvar counter = 0\nprivate fun name() = \"x\"\nfun main() {\n    counter++\n    println(counter + MAX)\n}\n")
         assertTrue("const MAX = 10" in code, code)
-        assertTrue("const BIG int64 = 1099511627776" in code, code)
+        assertTrue("const BIG int64 = 1 << 40" in code, code) // as written (P-247)
         assertTrue("var Greeting = \"hi \" + name()" in code, code)
         assertTrue("var Counter = 0" in code, code)
         assertTrue("\tCounter++" in code, code)

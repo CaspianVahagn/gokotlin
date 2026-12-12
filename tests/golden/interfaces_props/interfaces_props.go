@@ -89,9 +89,9 @@ type Named struct {
 }
 
 //line interfaces_props.kt:12:12
-func NewNamed(n_ string) *Named {
+func NewNamed(n string) *Named {
 //line interfaces_props.kt:12:12
-	return &Named{N: n_, count_: 0}
+	return &Named{N: n, count_: 0}
 }
 
 //line interfaces_props.kt:13:14
