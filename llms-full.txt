@@ -3514,6 +3514,7 @@ func Record(ok bool) {
 * `const val MAX = 10` is a Go `const`, and a read of a `String`, `Int`, `Long` or `Boolean` constant uses its name in the Go code (`db.Exec(SCHEMA)`, or `DEFAULT_GREETING` in `Greet` above). Any other top-level `val` is a package `var`.
 * A `val x by lazy { }` at top level is initialized on first read.
 * A top-level property of an interface type or of `Any` is declared at that type even when its first value is a class or an `Int` (`var current: Shape = Circle(1)` is `var Current Shape = NewCircle(1)`), and a top-level `var` of an `Iterable` or `Iterator` type even when its first value is a list. So `current = Square(3)` and `kept = otherIterable` work later.
+* A top-level `var` of a nullable value type is written like a property of a class: `private var cached: String? = null` is `var cached *string = nil`, and `cached = id` stores the box `cached = rt.Ptr(id)` (also for `Int?`, `Long?`, an enum, and a companion’s or an object’s property).
 * A local of type `Any`, `Any?` or `Comparable<*>` is declared as `any` whenever its first value has another Go type: `var localAny: Any = count` is `var localAny any = count`, so a later `localAny = "t"` compiles and `val v: Any = name; if (v is String) v.length` tests the interface. A first value that is already an `Any` keeps the short form (`same := v`).
 
 ## Integer literals
@@ -4625,7 +4626,7 @@ func AllPaidAbove(staff []*Employee, minimum int) bool {
 
 [Section titled “MutableList is a reference”](#mutablelist-is-a-reference)
 
-A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. `addDefaultTags` takes a `*[]string` and appends through it. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe: a local that nobody else can reach stays a bare slice.
+A `MutableList` is a reference as in Kotlin: what a callee adds is seen by the owner. `addDefaultTags` takes a `*[]string` and appends through it. The compiler decides whether a variable is a pointer or a bare slice, and it changes nothing you can observe: a local that nobody else can reach stays a bare slice. The variable of a `for` loop over a `List<MutableList<T>>` (an array, the values of a `Map<K, MutableList<T>>`, an inlined `forEach { b -> }`) is the element itself, the pointer: `b.size` is `len(*b)`, and `b.add(x)` is `*b = append(*b, x)`, which changes the list inside the outer collection as in Kotlin.
 
 gokotlin.kt
 
@@ -12082,6 +12083,8 @@ no token: log in first
 
 A boxed value (`*int`) is made by `rt.Ptr(v)` and never written afterwards, so copying the pointer copies the value. A smart cast reads the box: `if (n != null) n + 1` is `*n + 1`. `n == 3` is `rt.EqVal(n, 3)`, which compares values, never addresses. `n == x` with `x: Any` is `rt.Equals(n, x)`: an `Int?` holding 5 equals an `Any` holding 5. `m[k]` of a `Map<String, Double?>` is `m[k]` (the map holds the boxes; a missing key and a stored null are both `nil`), and `mapOf("a" to 1.5, "b" to null)` boxes its values.
 
+A `MutableList<T>?` is the box `*[]T`, nil for null. Every collection function works through a safe call on it: `m[k]?.distinct()` reads the slice in the box after the null test (`_t3 := *_t1`), and `m[k]?.size` is `len(*_t1)`.
+
 Given where Go has `any` (`Any?`, or the `Comparable<*>?` that Kotlin infers for `mapOf("n" to d, "s" to "x")`), a box is its value or nil (`rt.AnyOrNil`), also as an element of a `vararg xs: Any?` or of a Go `...any` (`sprint(n)` of `val n: Int? = 3` prints `3`, not the address of the box), a value of a type parameter that may be a box or a typed nil is `rt.Erase(t)` there ([Generics](/gokotlin/guide/generics/#differs-from-jvm-kotlin)), and a value of such a type is tested and cast like an `Any`: `m["n"] is Double`, `m["n"] as Double`, `m["s"] as? String` and `when (m["n"]) { is Double -> ... }` work directly on the mixed literal and give Kotlin’s answer (a missing key is `false`, a `NullPointerException` for `as`, `null` for `as?`). A cast *to* `Comparable` is still reported.
 
 ## Smart casts to a nullable type
@@ -17720,7 +17723,7 @@ gokotlin is alpha. The language, Go interop, Go-native concurrency (recommended)
 
 `gokt <command> --help` lists the options. `--verbose` works on every command (before it or after it, but not after `--`) and is the same as `GOKT_VERBOSE=1`.
 
-The JVM distribution’s `gokt-jvm init`, `add` and `clean` run the native `gokt` (the same files and lines); install it with `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`.
+The JVM distribution’s `gokt-jvm` runs the native `gokt` for every command except `help` and `version`. The native `gokt` resolves, binds and runs Go; it hands each compile back to the `gokt-jvm` that started it. `gokt-jvm` uses `GOKT_NATIVE`, a checkout’s `gokt/`, `~/.gokt/bind/<version>/bin/gokt`, or a `gokt` on `PATH` of the same version. Otherwise it installs one there with `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`, from the Go module cache first.
 
 ## The palette, tasks and doctor
 
@@ -17810,17 +17813,17 @@ Everything after `--` goes to `go test`. A package there replaces `./...`: `gokt
 
 [Section titled “Environment”](#environment)
 
-| Variable                      | Effect                                                                                                                                                                                                                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GOKT_VERBOSE=1`, `--verbose` | show the `bind cache hit` and `bind cache miss` lines, download URLs, and whether the compiler started from its start-up cache (`gokt: start-up cache used`, `missing` or `refused`)                                                                     |
-| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the start-up cache, the stored JDK choice)                                                                                                                                       |
-| `GOKT_NATIVE`                 | the native `gokt` that `gokt-jvm init`, `add` and `clean` run; without it `gokt-jvm` takes a checkout’s `gokt/` (built into `build/gokt-native`), `~/.gokt/bind/<version>/bin/gokt`, or `gokt` on `PATH`, and says how to install one when there is none |
-| `GOKT_AOT=off`                | no start-up cache, neither used nor created (to clear it, delete `~/.gokt/aot`)                                                                                                                                                                          |
-| `GOKT_JVM_OPTS`               | JVM options for the compiler, after gokotlin’s own (`-XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m`), e.g. `GOKT_JVM_OPTS=-Xmx4g` for a project that needs a bigger heap                                                                        |
-| `GOKT_JAVA_HOME`, `JAVA_HOME` | which JDK 25 to use                                                                                                                                                                                                                                      |
-| `GOKT_NO_DOWNLOAD=1`          | never download a JDK                                                                                                                                                                                                                                     |
-| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the stored JDK choice)                                                                                                                                                           |
-| `GOKT_BIND_TRANSITIVE=0`      | do not bind packages that imported packages mention                                                                                                                                                                                                      |
+| Variable                      | Effect                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GOKT_VERBOSE=1`, `--verbose` | show the `bind cache hit` and `bind cache miss` lines, download URLs, and whether the compiler started from its start-up cache (`gokt: start-up cache used`, `missing` or `refused`)                                                                                                                |
+| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the start-up cache, the stored JDK choice)                                                                                                                                                                                  |
+| `GOKT_NATIVE`                 | the native `gokt` that `gokt-jvm` and the Gradle plugin run; without it `gokt-jvm` takes a checkout’s `gokt/` (built into `build/gokt-native`), `~/.gokt/bind/<version>/bin/gokt`, or a `gokt` on `PATH` of the same version, and installs one into `~/.gokt/bind/<version>/bin` when there is none |
+| `GOKT_AOT=off`                | no start-up cache, neither used nor created (to clear it, delete `~/.gokt/aot`)                                                                                                                                                                                                                     |
+| `GOKT_JVM_OPTS`               | JVM options for the compiler, after gokotlin’s own (`-XX:+UseParallelGC -Xmx1536m -XX:MaxMetaspaceSize=512m`), e.g. `GOKT_JVM_OPTS=-Xmx4g` for a project that needs a bigger heap                                                                                                                   |
+| `GOKT_JAVA_HOME`, `JAVA_HOME` | which JDK 25 to use                                                                                                                                                                                                                                                                                 |
+| `GOKT_NO_DOWNLOAD=1`          | never download a JDK                                                                                                                                                                                                                                                                                |
+| `GOKT_HOME`                   | move the cache from `~/.gokt` (the JDK, the compiler jars, `gokt-bind`, the stored JDK choice)                                                                                                                                                                                                      |
+| `GOKT_BIND_TRANSITIVE=0`      | do not bind packages that imported packages mention                                                                                                                                                                                                                                                 |
 
 ## Gradle
 
@@ -17999,18 +18002,19 @@ plugins { id("io.github.caspianvahagn.gokotlin") version "vX.Y.Z" }
 
 The plugin models the project for the IDE (stdlib sources, Go stubs) and adds tasks:
 
-| Task                                                           | Does                                                                                                                                                                        |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it |
-| `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                           |
-| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs of the sources and tests to `build/gokt/bindings`                                                                                       |
-| `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                              |
-| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                           |
-| `goktTest`                                                     | `gokt test`; flags with `--args="-run TestX -v"`                                                                                                                            |
-| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                         |
-| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                        |
+| Task                                                           | Does                                                                                                                                                                                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goktTasks`                                                    | prints every task of the project, custom ones included, with group and description as one JSON line (`./gradlew -q goktTasks`); `gokt tasks` and the `gokt` palette read it                                                     |
+| `goktSync`                                                     | `goktStdlib`, `goktStubs`, `goktBuild` (and `goktApiCheck` when `api.txt` exists): brings the project up to date; up to date when nothing changed                                                                               |
+| `goktStubs`                                                    | `gokt bind`: write the `go.*` stubs of the sources and tests to `build/gokt/bindings` (no compile)                                                                                                                              |
+| `goktBuild`                                                    | `gokt build`; up to date when no input changed                                                                                                                                                                                  |
+| `goktRun`                                                      | `gokt run`; program arguments with `--args="a b"`                                                                                                                                                                               |
+| `goktTest`                                                     | `gokt test`, with the build tags of the project; flags with `--args="-run TestX -v"`                                                                                                                                            |
+| `goktDebug`                                                    | `gokt debug`; needs `dlv` on `PATH`                                                                                                                                                                                             |
+| `goktNative`                                                   | provides the native `gokt` that the tasks run: `go install github.com/CaspianVahagn/gokotlin/gokt@<version>`, from the Go module cache first (offline once cached), into `build/gokt/bin/gokt`; `GOKT_NATIVE` names one instead |
+| `goktApiDump`, `goktApiCheck`, `goktExport`, `goktExportCheck` | the library tasks of [Export to Go](/gokotlin/interop/export-to-go/)                                                                                                                                                            |
 
-Gradle itself must run on JDK 25. The plugin keeps a warm compiler JVM per Gradle daemon, so repeated builds are fast. `goktSync` writes only the files below `build/gokt` and `gen/` whose content changed, so a sync that changes nothing does not make the IDE index them again.
+Gradle itself must run on JDK 25. Each task runs the native `gokt`, which hands its compile back to the plugin’s warm compiler JVM (one per Gradle daemon), so repeated builds are fast. `goktSync` writes only the files below `build/gokt` and `gen/` whose content changed, so a sync that changes nothing does not make the IDE index them again.
 
 ### Warm compiler memory
 
@@ -18022,14 +18026,14 @@ Set these Gradle properties in `~/.gradle/gradle.properties`, so that every buil
 
 | Property                       | Default           | Does                                                                              |
 | ------------------------------ | ----------------- | --------------------------------------------------------------------------------- |
-| `gokotlin.worker`              | `true`            | `false`: no warm compiler, a JVM per task                                         |
+| `gokotlin.worker`              | `true`            | `false`: no warm compiler, a JVM per compile                                      |
 | `gokotlin.worker.maxProcesses` | `2`               | warm compilers of all Gradle daemons of the user together; `1` on a small machine |
 | `gokotlin.worker.maxHeap`      | `2g`              | heap of a warm compiler, and of the JVM a task starts when no slot is free        |
 | `gokotlin.worker.idleMinutes`  | `10`              | an unused warm compiler ends after this time and frees its slot                   |
 | `gokotlin.worker.restartAfter` | `200`             | a fresh warm compiler replaces one after this many builds                         |
 | `gokotlin.worker.slotDir`      | `~/.gokt/workers` | where the slots are                                                               |
 
-`./gradlew --info goktBuild` logs which warm compiler served a build (`gokt warm compiler pid 4711: request 3`).
+`./gradlew --info goktBuild` logs which warm compiler served a build (`gokt warm compiler pid 4711: request 3 (gokt build)`).
 
 ## Setup in IntelliJ IDEA
 
@@ -18129,10 +18133,13 @@ After the first build `gokt` also creates a **start-up cache** of the compiler: 
 | the downloaded JDK                                               | `~/.gokt/jdk/temurin-25`                                             |
 | the compiler jars of each version                                | `~/.gokt/jars/<version>`                                             |
 | `gokt-bind` of each version                                      | `~/.gokt/bind/<version>/bin`                                         |
+| the native `gokt` that `gokt-jvm` installs when there is none    | `~/.gokt/bind/<version>/bin/gokt`                                    |
 | the compiler’s start-up cache (one per JDK and compiler version) | `~/.gokt/aot`                                                        |
 | the JDK you chose (`gokt jdk --choose`)                          | `~/.gokt/config`                                                     |
 | the warm compiler slots of the Gradle plugin                     | `~/.gokt/workers`                                                    |
 | the Go modules (`rt`, `gokt-bind`’s sources, your dependencies)  | Go’s module cache, `$(go env GOMODCACHE)`, by default `~/go/pkg/mod` |
+
+Plugin users: the Gradle plugin installs `gokt` of its version into the project’s `build/gokt/bin` (`go install`, the Go module cache first).
 
 `~` is `HOME`. A build under another `HOME` (a test that keeps credentials out of the real home, a container user) finds none of it and downloads the JDK, the jars and `gokt-bind` again and fills a new module cache. To keep the caches, point `GOKT_HOME` at the old `.gokt` and `GOMODCACHE` at the old module cache, or build before you switch `HOME`. The module cache is read-only on disk: remove it with `go clean -modcache` (or `chmod -R u+w` first), not a plain `rm -rf`.
 

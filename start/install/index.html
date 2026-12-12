@@ -99,6 +99,10 @@
 <td><code dir="auto">~/.gokt/bind/&lt;version&gt;/bin</code></td>
 </tr>
 <tr>
+<td>the native <code dir="auto">gokt</code> that <code dir="auto">gokt-jvm</code> installs when there is none</td>
+<td><code dir="auto">~/.gokt/bind/&lt;version&gt;/bin/gokt</code></td>
+</tr>
+<tr>
 <td>the compiler’s start-up cache (one per JDK and compiler version)</td>
 <td><code dir="auto">~/.gokt/aot</code></td>
 </tr>
@@ -116,6 +120,7 @@
 </tr>
 </tbody>
 </table>
+<p>Plugin users: the Gradle plugin installs <code dir="auto">gokt</code> of its version into the project’s <code dir="auto">build/gokt/bin</code> (<code dir="auto">go install</code>, the Go module cache first).</p>
 <p><code dir="auto">~</code> is <code dir="auto">HOME</code>. A build under another <code dir="auto">HOME</code> (a test that keeps credentials out of the real home, a container user) finds none of it and downloads the JDK, the jars and <code dir="auto">gokt-bind</code> again and fills a new module cache. To keep the caches, point <code dir="auto">GOKT_HOME</code> at the old <code dir="auto">.gokt</code> and <code dir="auto">GOMODCACHE</code> at the old module cache, or build before you switch <code dir="auto">HOME</code>. The module cache is read-only on disk: remove it with <code dir="auto">go clean -modcache</code> (or <code dir="auto">chmod -R u+w</code> first), not a plain <code dir="auto">rm -rf</code>.</p>
 <p>To clear the start-up cache, delete <code dir="auto">~/.gokt/aot</code> (the next build makes it again). <code dir="auto">GOKT_AOT=off</code> turns it off. <code dir="auto">--verbose</code> shows <code dir="auto">gokt: start-up cache used</code>, <code dir="auto">missing</code> or <code dir="auto">refused</code> after a build.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-gokt-finds-a-jdk">How <code dir="auto">gokt</code> finds a JDK</h2><a class="sl-anchor-link" href="#how-gokt-finds-a-jdk"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How gokt finds a JDK”</span></a></div>
