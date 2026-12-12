@@ -385,7 +385,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [x] | P-246 | `try` without closures: Go errors as `if err != nil`, whole-body `try` with the function's `defer`, `finally`/`use` as `defer` (ADR-0006 amendment) | P-242, P-243 | major |
 | [x] | P-247 | KDoc as Go doc comments; constants as written (`1 << 10`, `1_000_000`) | — | major |
 | [ ] | P-248 | `use { }` and other inlined / nested `try` shapes without closures; several Go calls in one error check (follow-up of P-246) | P-246 | major |
-| [ ] | P-249 | Warm compiler worker: no heap growth across builds (Q612, ~235 MB per genki build, OOM at `-Xmx2g`) | — | major |
+| [x] | P-249 | Warm compiler worker: no heap growth across builds (Q612, ~235 MB per genki build, OOM at `-Xmx2g`) | — | major |
 | [ ] | P-250 | JVM runtime tuning: JDK 25 AOT cache per toolchain, measured heap/GC/JIT per process, `org.gradle.jvmargs` in repo and scaffold | — | major |
 | [ ] | P-251 | No JVM for a no-op build: the build digest in the native `gokt` | — | major |
 | [ ] | P-252 | Project resolution (layout, `gokt.yaml`, dependencies, go.mod, test args, export) in the native `gokt`; the JVM gets a resolved compile request | P-251 | major |

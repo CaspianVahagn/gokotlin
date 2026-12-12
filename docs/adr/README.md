@@ -44,7 +44,7 @@ Decisions that change or extend the locked plan (`gokotlin-implementation-plan.m
 | 0029 | coroutines-on-goroutines | Accepted | P-02 |
 | 0030 | export-to-go | Accepted | P-01 |
 | 0031 | kotlin-test-and-gokt-test | Accepted | P-45 |
-| 0032 | warm-compiler-and-preanalysed-stdlib | Accepted | P-49, P-188 |
+| 0032 | warm-compiler-and-preanalysed-stdlib | Accepted | P-49, P-188, P-249 |
 | 0033 | native-gokt-launcher | Accepted | P-51 |
 | 0034 | go-version-range | Accepted | P-50 |
 | 0035 | license-apache-2 | Accepted | Q221 |

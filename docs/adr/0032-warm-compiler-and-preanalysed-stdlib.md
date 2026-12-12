@@ -81,6 +81,31 @@ The RSS of a process is its committed heap plus about 0.5 to 0.75 GB outside the
 
 **No rewrites of unchanged IDE files.** `build/gokt/bindings`, `build/gokt/stdlib` and `gen/` are source roots of IntelliJ (`GoktSyncRunner`), and a rewritten file is indexed again even when its bytes are the same: genki had 87 + 88 + 87 stubs, all of `gen/` (34 + 37 + 35 files) and, after a new toolchain, 3 x 62 stdlib files rewritten by one `goktSync` after a comment edit. The writers now compare the bytes and write only a changed file, and remove the files that are no longer generated afterwards (`OutputFiles`, a source file shared by the driver and the plugin like `WorkerProtocol`): the stubs (`StubGenerator`, the `gokotlin-ext` sources), `gen/` (`gokt build` no longer deletes it before the compile; the Go files, `.gokt-marks` and the `@GoEmbed` copies are written file by file and the rest is pruned; a failed build still removes `gen/`), and `goktStdlib` (its own extraction instead of Gradle's `sync`, which copies every file). `gokt build` compiles with the stubs of the sources alone (P-173); when the tests bind more, those stubs now go to `build/gokt/compile-stubs` instead of being written to the IDE's directory and replaced by the full set right after. A second `goktSync`, `goktSync --rerun-tasks` and a sync after an edit that changes no output now touch no file there (TestKit test; genki by hand: 0 files).
 
+## Amended in P-249 (2026-12-12): no heap growth across builds; the memory rules re-checked
+
+**The leak (Q612, Q532).** A warm process kept every build: the heap in use after a full collection grew by about 240 MB per genki build, and with the plugin's `-Xmx2g` the ninth build of genki's app and root alternately died with `OutOfMemoryError`. The 1.16 GB "live" of the P-188 table above was this leak, not the working set. The retaining path (JFR `OldObjectSample` with `path-to-gc-roots=true`; all 121 sampled old objects of the builds had it):
+
+`HoistedNames.original` (a static `IdentityHashMap<IrVariable, Name>` of the backend, P-138) -> an `IrVariable` of the user's code -> its parent `IrFunction` -> `IrFile` -> `IrModuleFragment` -> every `IrFile` -> `FirMetadataSource.File` -> `FirFile` -> `KtLightSourceElement` -> `PsiBuilderImpl` (its token arrays and markers): the whole IR, FIR and light tree of the build, stdlib and binding stubs included. The map removed a local only when it gave the local its old name back; the locals that kept the name of their `val` (the usual case) stayed in it for the life of the process.
+
+The fix: `HoistedNames` holds its locals weakly (`WeakHashMap`, IR elements compare by identity), like the two other process-wide registries of the backend, `FusedLocals` and `NestedClasses` (Q190). Nothing else holds a build: the IntelliJ application and project environment that `Pipeline.environmentReady` creates once do not grow, and the per-request sessions, configurations and IR become garbage when the request ends. No Kotlin compiler internals were touched (ADR-0001 unchanged).
+
+**Measured** (genki copy, one `WorkerMain`, `gokt build --no-cache` of `app` and the root alternately, `jcmd GC.run` then `GC.heap_info` after each build; the machine was shared with another build, so wall times vary by about 2 s):
+
+| Build | 1 (app) | 2 (root) | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| before, `-Xmx2g`: live after a full GC | 262 MB | 500 MB | 747 MB | 986 MB | 1233 MB | 1472 MB | 1719 MB | 1959 MB | `OutOfMemoryError` | |
+| before: wall time | 25.8 s | 12.0 s | 9.8 s | 8.0 s | 9.0 s | 7.4 s | 9.3 s | 20.3 s | | |
+| after, `-Xmx2g`: live after a full GC | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB | 14 MB |
+| after: wall time | 29.7 s | 14.7 s | 10.8 s | 7.9 s | 7.7 s | 6.5 s | 7.5 s | 6.7 s | 9.5 s | 8.1 s |
+
+After the fix the heap in use right after a build, before any collection, is 0.35 to 0.74 GB; with `-Xmx1g` and `-Xmx512m` the same series builds as well (6 builds each, all exit 0, 14 MB live; from the third build on 8.4 to 11.4 s at `1g` and 8.4 to 10.5 s at `512m`, against 6.5 to 10.8 s at `2g`, on the shared machine). `compiler/driver` `WarmHeapTest` compiles eight golden cases (two of them failing compiles) eight times in one JVM and fails when the live heap grows by more than 2 MB per round (before the fix: 17 MB per round).
+
+**The memory rules, re-checked against these numbers:**
+
+- `-Xmx2g`: kept here. A genki build needs less than 512 MB, so `1g` would do and would bound the RSS of an idle process lower (G1 does not give committed heap back, P-188); the heap and GC settings of every compiler JVM are P-250's, which re-measures them now that the live set is flat.
+- 60 % rule (collect when more than 60 % of the heap is in use after a request, retire when it still is): kept as a safety net. It no longer fires for genki (at most 0.74 GB of 1.2 GB before a collection, 14 MB after one); it bounds a future leak, which would otherwise end in an `OutOfMemoryError` (Q531).
+- Replacement after 200 builds: kept as a safety net, at the price of one cold start (about 25 s for genki) per 200 builds. Twenty builds showed no growth at all, so the number does not need to be lower.
+
 ## Follow-up for P-51 (not done here)
 
 A `gokt serve` per-user daemon (owner decision 2, option a) would give the shell CLI and the native launcher the same warm compiler: `WorkerMain` and `WorkerProtocol` are already the request loop of such a daemon (a pipe today, a unix socket there, with the key, idle exit and replacement rules above, plus authentication of the socket). Not built: no CLI daemon in P-49.

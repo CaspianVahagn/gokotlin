@@ -73,6 +73,7 @@ pie title genki app, main thread (cold build, 19.6 s)
 
 - A warm process takes hello from 6.1 s to 0.9 s, but **genki only from 19 s to 7.5 to 8 s**: for a real project the frontend work itself is the cost, not only JVM start and JIT.
 - **Leak (new finding, Q612):** the heap after each genki build grows by about 235 MB. With `-Xmx2g` (the Gradle plugin's setting) the worker dies with `OutOfMemoryError` in the Kotlin parser during the second genki-app build; with `-Xmx4g` the 17th build hits the limit (46 s, then the worker is gone). The plugin's 60 % rule and its fallback to a JVM of its own hide this from the user, at the price of a cold build. ADR-0032 had seen 1.16 GB live for genki.
+- **Fixed in P-249 (2026-12-12):** the backend's `HoistedNames` registry held each build's IR, and through it the FIR and the light trees, in a static map. Since then a warm process holds 14 MB after a full collection after every genki build (20 builds of app and root alternately at `-Xmx2g`); numbers in ADR-0032 ("Amended in P-249").
 
 ### Cheap JVM-level levers (measured, no code change)
 
