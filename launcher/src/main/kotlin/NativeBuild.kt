@@ -177,11 +177,12 @@ fun buildThroughRequest(s: Settings, version: String, classpath: String, p: Pars
     // P-238 (GK-059): go.mod and go.sum hold the libraries' modules before a Go name is resolved or a package is bound
     if (!prepareGoMod(project)) return BuiltProject(1, project, null, tags)
     writeSourceRoots(project)
-    // P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind
+    // P-253: the Go packages are bound and their stubs written here; the request names the stubs, so the JVM runs no go list and no gokt-bind. P-260: a toolchain of another
+    // version is refused here, before a JVM starts (it would refuse a request without stubs, and the stubs of this gokt do not fit its compiler)
     val binder = projectBinder(s, version, classpath, project, transitive, tags, goVersion)
-    val stubs = if (binder == null) null else (compileStubs(binder, project) ?: return BuiltProject(1, project, null, tags))
-    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck, if (debug) "absolute" else "relative", null, stubs?.files), tui)
-    if (binder != null) ideStubsAfterCompile(binder, project)
+    val stubs = compileStubs(binder, project) ?: return BuiltProject(1, project, null, tags)
+    val compiled = compileViaJvm(s, version, classpath, project, CompileOptions(transitive, tags, exportCheck, if (debug) "absolute" else "relative", null, stubs.files), tui)
+    ideStubsAfterCompile(binder, project)
     val response = compiled.second
     if (compiled.first != 0 || response == null) return BuiltProject(if (compiled.first == 0) 2 else compiled.first, project, null, tags)
     val program = response.program?.let { "./$it" }

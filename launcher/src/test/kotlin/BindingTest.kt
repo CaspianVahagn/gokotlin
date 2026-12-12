@@ -1,13 +1,16 @@
 import go.path.filepath.join
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * P-253: the pieces of the native binding that do not need Go tools: the names of a source ([scanSource]), the literals and names of the stubs (as the JVM writes them), the
- * header of an extension source, and the writing of generated trees (P-188: an unchanged file is not written). cli's NativeBindingTest compares the whole with the JVM.
+ * header of an extension source, and the writing of generated trees (P-188: an unchanged file is not written). P-260 (the JVM's stub generator is gone): the name table, the
+ * packages a bind package names and the schema check, which were unit tests of the JVM generator. The binder with Go tools is BinderTest; the generator's output is tested by
+ * compiler/driver/.../stubgen/StubGeneratorTest.kt through the hidden `gokt stub-gen`.
  */
 class BindingTest {
     private fun names(list: List<ScanName>): List<String> = list.map { "${it.names.joinToString(".")}@${it.line}:${it.column}" }
@@ -97,5 +100,36 @@ class BindingTest {
         assertFalse(exists(join(dir, "go", "b")))
         pruneTree(join(dir, "go"), emptyList(), true)
         assertFalse(exists(join(dir, "go")))
+    }
+
+    @Test
+    fun `lowerCamel table`() {
+        val cases = listOf(
+            Pair("Get", "get"), Pair("ServeHTTP", "serveHTTP"), Pair("URL", "url"), Pair("HTTPServer", "httpServer"), Pair("ID", "id"), Pair("X509Cert", "x509Cert"),
+            Pair("a", "a"), Pair("", ""),
+        )
+        for (c in cases) assertEquals(c.second, stubLowerCamel(c.first), c.first)
+    }
+
+    private fun named(n: String, pkg: String): String = "{\"kind\":\"named\",\"name\":\"$n\",\"pkg\":\"$pkg\"}"
+
+    private fun bindPackageJson(path: String, types: String, funcs: String, schema: Int = 1): String =
+        "{\"schemaVersion\":$schema,\"path\":\"$path\",\"name\":\"${path.substringAfterLast("/")}\",\"module\":\"std\",\"moduleVersion\":\"\",\"goVersion\":\"go1.27\"," +
+            "\"types\":[$types],\"funcs\":[$funcs],\"values\":[]}"
+
+    @Test
+    fun `a package names the packages of its exported API once, not itself`() {
+        val types = "{\"name\":\"T\",\"kind\":\"struct\",\"fields\":[{\"name\":\"U\",\"type\":{\"kind\":\"pointer\",\"elem\":${named("URL", "net/url")}},\"embedded\":false}," +
+            "{\"name\":\"Self\",\"type\":{\"kind\":\"pointer\",\"elem\":${named("T", "p")}},\"embedded\":false}]}"
+        val funcs = "{\"name\":\"F\",\"variadic\":false,\"params\":[{\"name\":\"c\",\"type\":${named("Conn", "net")}}," +
+            "{\"name\":\"e\",\"type\":{\"kind\":\"func\",\"params\":[{\"name\":\"x\",\"type\":${named("Time", "time")}}],\"results\":[]}}]," +
+            "\"results\":[{\"name\":\"\",\"type\":{\"kind\":\"slice\",\"elem\":${named("X", "a/b")}}}]}"
+        assertEquals(listOf("a/b", "net", "net/url", "time"), referencedPackagesOf(parseBindPackage(bindPackageJson("p", types, funcs))))
+    }
+
+    @Test
+    fun `a bind file of another schema version is refused`() {
+        val e = assertFailsWith<StubGenException> { parseBindPackage(bindPackageJson("p", "", "", 2)) }
+        assertTrue(e.message!!.contains("schema version 2"), e.message)
     }
 }

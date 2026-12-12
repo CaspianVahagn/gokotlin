@@ -57,7 +57,8 @@ fun requestFormatMismatch(version: String, format: Int): String =
 /**
  * What a build asks of the compile, besides the project. [linePaths] is `relative`, `absolute` (`gokt debug`, `build --debug`, P-252b) or `none` (`gokt export --no-line`).
  * [exportStage]: the staging directory of `gokt export` (`"targets": {"export": <dir>}`, P-252b), null for `"targets": "gen"`.
- * [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM then binds nothing. Null: the JVM binds (another toolchain version, the hidden `build-request`).
+ * [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM binds nothing. Null only for the hidden `build-request`, which shows the resolution: P-260,
+ * a toolchain refuses a request without stubs (`CompileRequest.noStubs`).
  */
 class CompileOptions(val transitive: Boolean, val tags: List<String>, val exportCheck: Boolean, val linePaths: String = "relative", val exportStage: String? = null, val stubs: List<String>? = null)
 
@@ -95,7 +96,7 @@ fun compileRequestJson(project: ResolvedProject, options: CompileOptions): Strin
         "\"bind\": {\"transitive\": ${options.transitive}, \"extra\": ${jsonList(project.config.bindExtra)}, \"nonNull\": ${jsonList(project.bindNonNull)}, " +
             "\"tags\": ${jsonList(options.tags)}, \"cache\": ${jsonString(bindCacheDir(project.root))}}",
     )
-    // P-253: an optional member, no new format: a toolchain that does not know it ignores it and binds itself
+    // P-253: an optional member, no new format: a toolchain before P-260 that does not know it ignores it and binds itself; one of P-260 or later refuses a request without it
     if (options.stubs != null) lines.add("\"stubs\": ${jsonList(options.stubs)}")
     lines.add("\"linePaths\": ${jsonString(options.linePaths)}")
     lines.add("\"exportCheck\": ${options.exportCheck}")

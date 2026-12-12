@@ -399,7 +399,7 @@ Findings and open questions go to `docs/open-questions.md`; they do not block a 
 | [ ] | P-257 | Stdlib gaps hit by the launcher: `String.startsWith(prefix, startIndex)`, `StringBuilder.isNotEmpty()` / `clear()` / `setLength(0)` (Q615, Q620) | — | drone |
 | [ ] | P-258 | Stdlib gaps hit by the native binding: `String.toULongOrNull()`, `arrayListOf`, `sortedWith` on a `Set` / `Iterable`, `List.single()` (Q630) | — | drone |
 | [x] | P-259 | Generated Go that does not compile: non-null value assigned to a top-level `var x: String?`, the loop variable over a `List<MutableList<T>>`; `MutableList?` safe calls unsupported (Q631) | — | major |
-| [ ] | P-260 | The JVM binder and stub generator go: driver tests and goldens on the native `gokt`'s stubs; what a request without stubs gets (Q634, from P-252c) | P-252c, P-253 | major |
+| [x] | P-260 | The JVM binder and stub generator go: driver tests and goldens on the native `gokt`'s stubs; what a request without stubs gets (Q634, from P-252c) | P-252c, P-253 | major |
 
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |

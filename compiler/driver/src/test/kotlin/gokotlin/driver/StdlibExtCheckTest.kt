@@ -11,7 +11,7 @@ import java.nio.file.Path
 /** `:stdlib:checkStdlibExt` (P-98, ADR-0038): every extension analyses with the stubs of its Go packages, and is all-inline. */
 class StdlibExtCheckTest {
     private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
-    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+    private val bindings = NativeStubs(repo.resolve("build/test-bindings")) // P-260: the native gokt binds
 
     @Test
     fun `the extensions are packaged and name their Go packages`() {

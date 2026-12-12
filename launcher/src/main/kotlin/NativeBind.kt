@@ -16,11 +16,11 @@ const val COMPILE_STUBS = "compile-stubs"
 
 /**
  * The binder of [project] for a build with the toolchain of [version] on [classpath]: its binding cache ([bindCacheDir], said with `GOKT_VERBOSE=1` when it is a workspace's), the
- * binder of that version ([bindEnvironment]) and the extension sources of the toolchain. Null when [version] is not this `gokt`'s: the stubs follow the stdlib of their
- * compiler, so another toolchain binds itself (it ignores no field: the request then has no `"stubs"`).
+ * binder of that version ([bindEnvironment]) and the extension sources of the toolchain. The stubs follow the stdlib of their compiler, so [version] must be this `gokt`'s;
+ * another one is refused in one line, exit 2 ([otherVersionStubs]; P-260: the toolchain has no binder of its own; a build is refused here, after the no-op decision and before a JVM starts).
  */
-fun projectBinder(s: Settings, version: String, classpath: String, project: ResolvedProject, transitive: Boolean, tags: List<String>, goVersion: String?): GoBinder? {
-    if (version != GOKT_VERSION) return null
+fun projectBinder(s: Settings, version: String, classpath: String, project: ResolvedProject, transitive: Boolean, tags: List<String>, goVersion: String?): GoBinder {
+    if (version != GOKT_VERSION) throw GoktException(otherVersionStubs(version), 2)
     val cache = bindCacheDir(project.root)
     if (verboseOutput() && cache != join(project.root, "build", "gokt", "cache")) {
         note("binding cache $cache (shared by the projects of ${join(parentOf(parentOf(parentOf(cache))), "go.work")})")
@@ -118,7 +118,7 @@ fun bindCommand(s: Settings, version: String, classpath: String, p: ParsedComman
     if (project.root != clean(cwd) || verboseOutput()) note("project ${project.root}")
     val tags = buildTags(tagFlag, project.config)
     val transitive = resolveTransitive(transitiveFlag, project.config) { k -> getenv(k) }
-    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion()) ?: throw GoktException(otherVersionStubs(version))
+    val binder = projectBinder(s, version, classpath, project, transitive, tags, goToolchainVersion())
     if (!prepareGoMod(project)) return 1
     try {
         writeSourceRoots(project)

@@ -1,8 +1,11 @@
 import go.os.getenv
+import go.path.filepath.base
+import go.path.filepath.join
 
 /**
- * P-253: the hidden commands that hold the native binding to the JVM's while both exist (NativeSourceScanTest, NativeStubsTest of cli/src/test): not in the command table, so the
- * usage is unchanged.
+ * The hidden commands of the native binding, for the tests outside the launcher: not in the command table, so the usage is unchanged. P-253: `source-names` (cli's
+ * NativeSourceScanTest holds the scan and the JVM's `SourceNames` together) and `bind-stubs`; P-260 (the JVM binder is gone): `bind-stubs` gives the golden runner and the
+ * driver tests the stubs of loose sources, `stub-gen` runs the stub generator alone (compiler/driver/.../stubgen/StubGeneratorTest.kt).
  */
 
 /** One line per name and file annotation of a source as [scanSource] reads it; the strings as the hex of their UTF-8 bytes (`SourceNames` of the JVM prints the same). */
@@ -72,5 +75,57 @@ fun bindStubsCommand(args: List<String>): Int {
         note("cannot bind the Go packages: ${e.message}")
         return 1
     }
+    return 0
+}
+
+/**
+ * P-260: `gokt stub-gen --out <dir> [--non-null a,b] <bind.json>...`: the stubs of bind JSON files below `--out` as a build writes them (`go/<path>.kt`, an unchanged file not
+ * written again, stale ones of `<out>/go` removed, P-188), with the stub generator alone: no `go list`, no `gokt-bind`, no cache. The files are read in the order of their
+ * names, as the binding cache returns them. stdout: `warning <text>` per `bind.nonNull` warning, then `file <path>` per stub, sorted by path. A bind file that cannot be read
+ * is `gokt: <message>` and exit 1.
+ */
+fun stubGenCommand(args: List<String>): Int {
+    var out: String? = null
+    var nonNull: List<String> = emptyList()
+    val files = ArrayList<String>()
+    var i = 0
+    while (i < args.size) {
+        val a = args[i++]
+        if (a == "--out" || a == "--non-null") {
+            if (i >= args.size) {
+                note("$a needs a value")
+                return 2
+            }
+            val v = args[i++]
+            if (a == "--out") out = absolute(v) else nonNull = v.split(",").filter { it.isNotEmpty() }
+        } else if (a.startsWith("--")) {
+            note("unknown option $a")
+            return 2
+        } else {
+            files.add(absolute(a))
+        }
+    }
+    val dir = out
+    if (dir == null) {
+        note("usage: gokt stub-gen --out <dir> [--non-null a,b] <bind.json>...")
+        return 2
+    }
+    val packages = try {
+        files.sortedBy { base(it) }.map { parseBindPackage(readText(it)) }
+    } catch (e: StubGenException) {
+        note(e.message ?: "bind JSON")
+        return 1
+    }
+    val warnings = ArrayList<String>()
+    val stubs = generateStubs(packages, nonNull) { w -> warnings.add(w) }
+    val written = ArrayList<String>()
+    for (f in stubs) {
+        val target = join(dir, f.path)
+        writeIfChanged(target, f.text)
+        written.add(target)
+    }
+    pruneTree(join(dir, "go"), written, true)
+    for (w in warnings) println("warning $w")
+    for (f in written.sorted()) println("file $f")
     return 0
 }

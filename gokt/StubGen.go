@@ -15,8 +15,8 @@ import (
 )
 
 // P-253: the Kotlin stub generator of the native `gokt` (S5-04): `gokt-bind` JSON -> `external` Kotlin declarations, one `.kt` file per Go package under `go/<import path>.kt`.
-// The port of compiler/driver/.../stubgen/StubGenerator.kt, PackageStub.kt and NonNullSymbols.kt; the output is byte-identical to theirs (cli/.../NativeStubsTest.kt checks it
-// while the JVM generator exists for `gokt-jvm`). Pure text generation, deterministic. The mapping table is in docs/spec/06-go-interop.md#stub-mapping, the decisions ADR-0009.
+// Ported from the JVM's `stubgen/StubGenerator.kt`, `PackageStub.kt` and `NonNullSymbols.kt` (byte-identical output; the JVM generator was removed in P-260).
+// Tested by compiler/driver/src/test/.../stubgen/StubGeneratorTest.kt through the hidden `gokt stub-gen`. Pure text generation, deterministic. The mapping table is in docs/spec/06-go-interop.md#stub-mapping, the decisions ADR-0009.
 //
 //line src/main/kotlin/StubGen.kt:9:7
 const STUB_FILE_SUPPRESS = "@file:Suppress(\"WRONG_MODIFIER_TARGET\", \"NON_ABSTRACT_FUNCTION_WITH_NO_BODY\", \"MUST_BE_INITIALIZED_OR_BE_ABSTRACT\", \"MUST_BE_INITIALIZED\", \"ABSTRACT_MEMBER_NOT_IMPLEMENTED\", \"REDECLARATION\", \"NOTHING_TO_INLINE\")"

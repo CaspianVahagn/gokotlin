@@ -42,7 +42,7 @@ class LineCoverageTest {
     private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
 
     /** The Go bindings of the cases that call Go (S5-07): the real `gokt-bind` over the standard library, cached below `build/`. */
-    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+    private val bindings = NativeStubs(repo.resolve("build/test-bindings")) // P-260: the native gokt binds
 
     private fun generate(kt: Path): List<GoFile> {
         val stubs = bindings.stubsFor(kt.fileName.toString().removeSuffix(".kt"), listOf(kt))

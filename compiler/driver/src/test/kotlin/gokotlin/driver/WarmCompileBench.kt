@@ -35,7 +35,7 @@ class WarmCompileBench {
         series("frontend of golden fib") { FrontendBridge.analyze(listOf(fib), FrontendOptions(root = repo)) }
         series("Driver.compile of golden fib (frontend, lowerings, Go, gofmt)") { Driver.compile(listOf(fib), dir.resolve("out"), repo) }
         val http = repo.resolve("tests/golden/go_transitive/go_transitive.kt")
-        val stubs = GoBindings(repo.resolve("bind"), dir.resolve("work"), null, true).stubsFor("t", listOf(http))
+        val stubs = NativeStubs(dir.resolve("work")).stubsFor("t", listOf(http)) // P-260: the native gokt binds
         val lines = stubs.sumOf { Files.readAllLines(it).size }
         println("BENCH go_transitive stubs: ${stubs.size} files, $lines lines")
         series("Driver.compile of go_transitive (net/http + transitive stubs)") { Driver.compile(listOf(http), dir.resolve("out2"), repo, stubs = stubs) }

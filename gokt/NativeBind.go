@@ -29,14 +29,14 @@ func NewNativeStubs(files []string) *NativeStubs {
 const COMPILE_STUBS = "compile-stubs"
 
 // The binder of [project] for a build with the toolchain of [version] on [classpath]: its binding cache ([bindCacheDir], said with `GOKT_VERBOSE=1` when it is a workspace's), the
-// binder of that version ([bindEnvironment]) and the extension sources of the toolchain. Null when [version] is not this `gokt`'s: the stubs follow the stdlib of their
-// compiler, so another toolchain binds itself (it ignores no field: the request then has no `"stubs"`).
+// binder of that version ([bindEnvironment]) and the extension sources of the toolchain. The stubs follow the stdlib of their compiler, so [version] must be this `gokt`'s;
+// another one is refused in one line, exit 2 ([otherVersionStubs]; P-260: the toolchain has no binder of its own; a build is refused here, after the no-op decision and before a JVM starts).
 //
 //line src/main/kotlin/NativeBind.kt:22:1
 func ProjectBinder(s *Settings, version string, classpath string, project *ResolvedProject, transitive bool, tags []string, goVersion *string) *GoBinder {
 	if version != GOKT_VERSION {
 //line src/main/kotlin/NativeBind.kt:23:34
-		return nil
+		panic(NewGoktException(OtherVersionStubs(version), 2))
 	}
 //line src/main/kotlin/NativeBind.kt:24:5
 	cache := BindCacheDir(project.Root)
@@ -331,15 +331,8 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line src/main/kotlin/NativeBind.kt:120:88
 		return os.Getenv(k)
 	})
-//line src/main/kotlin/NativeBind.kt:121:18
-	_t2 := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
-//line src/main/kotlin/NativeBind.kt:121:18
-	if _t2 == nil {
-//line src/main/kotlin/NativeBind.kt:121:107
-		panic(NewGoktException(OtherVersionStubs(version), 1))
-	}
 //line src/main/kotlin/NativeBind.kt:121:5
-	binder := _t2
+	binder := ProjectBinder(s, version, classpath, project, transitive, tags, GoToolchainVersion())
 	if !PrepareGoMod(project) {
 //line src/main/kotlin/NativeBind.kt:122:33
 		return 1
@@ -347,15 +340,15 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line src/main/kotlin/NativeBind.kt:123:5
 	defer func() {
 //line src/main/kotlin/NativeBind.kt:123:5
-		if _t3 := recover(); _t3 != nil {
+		if _t2 := recover(); _t2 != nil {
 //line src/main/kotlin/NativeBind.kt:123:5
-			switch e := rt.ToThrowable(_t3).(type) {
+			switch e := rt.ToThrowable(_t2).(type) {
 			case rt.Exception:
 //line src/main/kotlin/NativeBind.kt:149:9
 				result_2 = bindFailure(e)
 			default:
 //line src/main/kotlin/NativeBind.kt:123:5
-				panic(_t3)
+				panic(_t2)
 			}
 		}
 //line src/main/kotlin/NativeBind.kt:123:5
@@ -369,13 +362,13 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line src/main/kotlin/NativeBind.kt:129:13
 			defer func() {
 //line src/main/kotlin/NativeBind.kt:129:13
-				if _t4 := recover(); _t4 != nil {
+				if _t3 := recover(); _t3 != nil {
 //line src/main/kotlin/NativeBind.kt:129:13
-					switch rt.ToThrowable(_t4).(type) {
+					switch rt.ToThrowable(_t3).(type) {
 					case rt.Exception:
 					default:
 //line src/main/kotlin/NativeBind.kt:129:13
-						panic(_t4)
+						panic(_t3)
 					}
 				}
 //line src/main/kotlin/NativeBind.kt:129:13
@@ -405,16 +398,16 @@ func BindCommand(s *Settings, version string, classpath string, p *ParsedCommand
 //line src/main/kotlin/NativeBind.kt:138:13
 			defer func() {
 //line src/main/kotlin/NativeBind.kt:138:13
-				if _t5 := recover(); _t5 != nil {
+				if _t4 := recover(); _t4 != nil {
 //line src/main/kotlin/NativeBind.kt:138:13
-					switch e := rt.ToThrowable(_t5).(type) {
+					switch e := rt.ToThrowable(_t4).(type) {
 					case rt.Exception:
 //line src/main/kotlin/NativeBind.kt:141:24
 						binder.StubsFor(own, into)
 						Note("warning: the stubs cover the sources only, the Go packages that the tests import cannot be bound: " + rt.Str(e.Message()))
 					default:
 //line src/main/kotlin/NativeBind.kt:138:13
-						panic(_t5)
+						panic(_t4)
 					}
 				}
 //line src/main/kotlin/NativeBind.kt:138:13

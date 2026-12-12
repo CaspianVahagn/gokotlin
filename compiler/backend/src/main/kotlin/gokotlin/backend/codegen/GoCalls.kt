@@ -551,7 +551,7 @@ class GoCalls(private val host: ClassHost) {
     }
 
     /**
-     * P-47: the Go array type of the token `bytes[N]` / `arr[N]` ([gokotlin.driver.stubgen.TypeMapper.conv]); the element of `arr` is the Go type of the Kotlin list's type argument.
+     * P-47: the Go array type of the token `bytes[N]` / `arr[N]` (the `conv` of the stub generator's type mapper, `launcher/src/main/kotlin/StubTypes.kt`); the element of `arr` is the Go type of the Kotlin list's type argument.
      * Null after a diagnostic.
      */
     private fun arrayType(token: String, kotlinType: IrType?, at: IrElement, stub: GoStub): GoType.Array? {
@@ -602,7 +602,7 @@ class GoCalls(private val host: ClassHost) {
 
     /**
      * P-65: a Kotlin lambda (or function value) where Go takes a function whose signature Kotlin's function type does not have: the parameters that Go passes (`error`, `[]byte`) become
-     * the Kotlin values and the result becomes an `error` again. The token `fn:<params>><result>` is [funcConv][gokotlin.driver.stubgen.TypeMapper]'s of the stub.
+     * the Kotlin values and the result becomes an `error` again. The token `fn:<params>><result>` is the `funcConv` of the stub generator's type mapper (`launcher/src/main/kotlin/StubTypes.kt`).
      *
      * ```go
      * client.CheckRedirect = func(p0 *http.Request, p1 []*http.Request) error { return rt.ErrorOf(<lambda>(p0, p1)) }

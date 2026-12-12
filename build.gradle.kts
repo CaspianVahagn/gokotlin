@@ -144,6 +144,14 @@ project(":compiler:driver") {
         outputs.upToDateWhen { false }
     }
 
+    // P-260: the Go binding stubs of the tests (NativeStubs: GoCallsTest, LineCoverageTest, StdlibExtCheckTest of checkStdlibExt, the stubgen tests, ...) come from the
+    // native gokt of this checkout, the only binder and stub generator: every test task gets it as GOKT_NATIVE
+    tasks.withType<Test>().configureEach {
+        val native = rootProject.tasks.named<Exec>("nativeGokt")
+        dependsOn(native)
+        environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
+    }
+
     // The tests read the golden and debug case sources (S8-12): declare them so the build cache cannot replay a result from before an edit.
     tasks.named<Test>("test") {
         filter { excludeTestsMatching("gokotlin.driver.WarmHeapTest") } // leakTest (P-249)
@@ -175,7 +183,7 @@ project(":compiler:driver") {
 project(":cli") {
     dependencies {
         "implementation"(project(":compiler:driver"))
-        // P-253: NativeBindingTest compares the launcher's source scan with SourceNames and its extension sources with ExtSources
+        // P-253: NativeSourceScanTest compares the launcher's source scan with SourceNames
         "testImplementation"(project(":compiler:frontend-bridge"))
     }
 
@@ -235,7 +243,7 @@ val publishedModules = mapOf(
     ":compiler:goast" to "Go AST model and printer of the gokotlin compiler",
     ":compiler:frontend-bridge" to "The only module that touches the Kotlin compiler (FIR) internals; also carries the gokotlin stdlib sources",
     ":compiler:backend" to "gokotlin IR lowerings and the IR to Go AST translation",
-    ":compiler:driver" to "Compiler driver: wires frontend and backend, binds Go packages, writes the .go files",
+    ":compiler:driver" to "Compiler driver: wires frontend and backend, writes the .go files",
     ":cli" to "The gokt command (build, run, stubs, init, debug); its runtime classpath is the toolchain of the gokotlin Gradle plugin",
 )
 publishedModules.forEach { (path, text) ->
@@ -290,6 +298,10 @@ project(":tests:runner") {
         mainClass.set("gokotlin.tests.GoldenRunnerKt")
         workingDir = rootProject.projectDir
         val case = providers.gradleProperty("case").orNull
+        // P-260: the stubs of the cases that name Go packages are the native gokt's (its hidden bind-stubs, NativeBind.kt of the runner)
+        val native = rootProject.tasks.named<Exec>("nativeGokt")
+        dependsOn(native)
+        environment("GOKT_NATIVE", native.get().outputs.files.singleFile.absolutePath)
         args = listOf("--golden", "tests/golden", "--golden", "tests/debug", "--work", "build/golden", "--rt", "rt") +
             (if (!case.isNullOrBlank()) listOf("--case", case) else emptyList()) +
             (if (providers.gradleProperty("updateGolden").isPresent) listOf("--update-golden") else emptyList())

@@ -11,7 +11,7 @@ import java.nio.file.Path
 /** S5-07: calls into Go through the real bindings (`gokt-bind` over the standard library) and the Go that they generate. */
 class GoCallsTest {
     private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
-    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+    private val bindings = NativeStubs(repo.resolve("build/test-bindings")) // P-260: the native gokt binds
 
     private fun compile(dir: Path, source: String): Pair<CompileResult, String> {
         val kt = dir.resolve("t.kt")
@@ -68,58 +68,4 @@ class GoCallsTest {
     }
 }
 
-/** P-60: the packages that the binder finds in the sources: plain imports, `as` aliases and qualified names with no import. */
-class GoImportScanTest {
-    private val repo: Path = Path.of("../..").toAbsolutePath().normalize()
-    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
-
-    @Test
-    fun `an aliased import and a qualified name bind their package, an unbound name binds nothing`() {
-        val source = """
-            import go.archive.tar.newReader as tarReader
-            import go.compress.gzip.newReader as gzipReader
-            import go.os.*
-
-            fun main() {
-                println(go.path.filepath.base("a/b"))
-                println(go.nosuch.pkg.f(1))
-            }
-        """.trimIndent() + "\n"
-        assertEquals(listOf("archive/tar", "compress/gzip", "os", "path/filepath"), bindings.importedPackages(source))
-    }
-
-    @Test
-    fun `P-200 every form of a directive binds its package, a name in a comment or string binds nothing`() {
-        val source = """
-            import go.fmt.println // print
-            import go.strings.toUpper;
-            import go.crypto.`md5`.sum
-            import go.compress
-                .gzip.newReader
-              import go.unicode.utf8.*
-            import go.bytes.Buffer; import go.encoding.`hex`.encodeToString as hexOf
-
-            // go.os.Args in a comment, go.net.http in KDoc and a string
-            /** [go.net.http.get] */
-            fun main() {
-                println("go.net.url.parse")
-                println(go
-                    .path
-                    .base("a/b"))
-                val t: go.time.Duration? = null
-            }
-        """.trimIndent() + "\n"
-        assertEquals(
-            listOf("fmt", "strings", "crypto/md5", "compress/gzip", "unicode/utf8", "bytes", "encoding/hex", "path", "time"),
-            bindings.importedPackages(source),
-        )
-    }
-
-    @Test
-    fun `P-200 the request selects an extension by its parsed import, not by a comment`(@TempDir dir: Path) {
-        val a = dir.resolve("a.kt").also { Files.writeString(it, "import gokotlin.concurrent.group\n// gokotlin.http is not used here\nfun main() {}\n") }
-        val r = bindings.request(listOf(a))
-        assertEquals(listOf("concurrent"), r.extensions)
-        assertEquals(listOf("context", "sync", "sync/atomic", "time"), r.packages)
-    }
-}
+// P-260: GoImportScanTest (the packages that the binder finds in the sources, P-60 / P-200) moved to the native binder's tests, launcher/src/test/kotlin/BinderTest.kt

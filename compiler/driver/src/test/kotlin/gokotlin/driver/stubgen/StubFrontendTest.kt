@@ -1,5 +1,6 @@
 package gokotlin.driver.stubgen
 
+import gokotlin.driver.NativeStubs
 import gokotlin.frontend.FrontendBridge
 import gokotlin.frontend.FrontendOptions
 import gokotlin.frontend.FrontendResult
@@ -11,7 +12,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** S5-04 acceptance: the stubs of the S5-01 package set (the golden bind JSON of `bind/testdata/go1.27`) compile in the frontend with zero errors. */
+/**
+ * S5-04 acceptance: the stubs of the S5-01 package set (the golden bind JSON of `bind/testdata/go1.27`) compile in the frontend with zero errors. P-260: the stubs are the
+ * native `gokt`'s ([NativeStubs.generate], its hidden `stub-gen`), the only stub generator.
+ */
 class StubFrontendTest {
     private fun repoRoot(): Path {
         var d: Path? = Path.of("").toAbsolutePath()
@@ -29,7 +33,7 @@ class StubFrontendTest {
             listOf("context.json", "encoding_json.json", "fmt.json", "github.com_google_uuid.json", "io.json", "net_http.json", "strings.json"),
             json.map { it.fileName.toString() },
         )
-        val stubs = StubGenerator.generate(json, dir.resolve("bindings"))
+        val stubs = NativeStubs.generate(json, dir.resolve("bindings")).files
         assertTrue(stubs.size >= 7, "one file per package: $stubs")
         val user = dir.resolve("use.kt")
         Files.writeString(user, """
@@ -95,7 +99,7 @@ class StubFrontendTest {
         """.trimIndent()
         val bindJson = dir.resolve("syn.json")
         Files.writeString(bindJson, json)
-        val stubs = StubGenerator.generate(listOf(bindJson), dir.resolve("bindings"))
+        val stubs = NativeStubs.generate(listOf(bindJson), dir.resolve("bindings")).files
         val user = dir.resolve("use.kt")
         Files.writeString(user, "import go.syn.*\n\nfun main() {\n    val f = File()\n    println(f.id)\n    println(Max)\n    val rc: ReadCloser = f\n    println(rc)\n    val c: Char = KeyUp\n    println(when (c) { KeyUp -> c.code; else -> 0 })\n}\n")
         val result = FrontendBridge.analyze(listOf(user), FrontendOptions(root = dir, stubSources = stubs))
@@ -105,7 +109,7 @@ class StubFrontendTest {
 
     /** The driver passes the stubs to the frontend and generates no Go for them; a program that does not call Go yet compiles as before (the calls are S5-07). */
     @Test fun `the driver compiles a program next to the stubs and writes no Go for them`(@TempDir dir: Path) {
-        val stubs = StubGenerator.generate(jsonFiles(), dir.resolve("bindings"))
+        val stubs = NativeStubs.generate(jsonFiles(), dir.resolve("bindings")).files
         val src = dir.resolve("hello.kt")
         Files.writeString(src, "import go.strings.*\n\nfun main() {\n    println(\"hi\")\n}\n")
         val r = gokotlin.driver.Driver.compile(listOf(src), dir.resolve("out"), dir, stubs = stubs)

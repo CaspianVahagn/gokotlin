@@ -1,7 +1,6 @@
 package gokotlin.cli
 
 import gokotlin.driver.SourceFacts
-import gokotlin.driver.stubgen.NameMapper
 import java.nio.file.Path
 import java.util.TreeMap
 
@@ -71,6 +70,15 @@ object Dependencies {
         return problems
     }
 
-    /** `github.com/x/y-z` as the Kotlin name of its stub package: `github.com.x.y_z` ([NameMapper.sanitize] per dot-separated part, as `gokt-bind` stubs are named). */
-    private fun dottedOf(module: String): String = module.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { NameMapper.sanitize(it) } }
+    /** `github.com/x/y-z` as the Kotlin name of its stub package: `github.com.x.y_z` ([sanitize] per dot-separated part, as the native `gokt` names the stub packages). */
+    private fun dottedOf(module: String): String = module.split('/').joinToString(".") { seg -> seg.split('.').joinToString(".") { sanitize(it) } }
+
+    /**
+     * A part of a Go import path as a Kotlin name: characters that are not allowed in an identifier become `_`, a leading digit gets a `_` in front (the stub generator's
+     * `NameMapper.sanitize`, P-260: kept here, its only JVM user; the native one is `stubSanitize` of `launcher/src/main/kotlin/StubTypes.kt`).
+     */
+    internal fun sanitize(part: String): String {
+        val s = part.map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("")
+        return if (s.isEmpty() || s[0].isDigit()) "_$s" else s
+    }
 }

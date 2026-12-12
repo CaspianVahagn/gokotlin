@@ -45,8 +45,8 @@ object Driver {
     /**
      * Compiles [sources] into `<outDir>/<kt basename>.go`, all in Go package `main` (package mapping is S1-10 / S8-01).
      * Paths in diagnostics and (with [LinePaths.RELATIVE]) in `//line` directives are rendered relative to [root] when
-     * the source lies below it, with forward slashes; [LinePaths.ABSOLUTE] writes absolute paths (machine specific). [stubs] are the Go binding stubs of
-     * `StubGenerator` (S5-04): analysed with the program, no Go is generated for them. [packageName] is the Go package of every written file (`gokt build`, S8-01).
+     * the source lies below it, with forward slashes; [LinePaths.ABSOLUTE] writes absolute paths (machine specific). [stubs] are the Go binding stubs (S5-04, written
+     * by the native `gokt`'s stub generator since P-260): analysed with the program, no Go is generated for them. [packageName] is the Go package of every written file (`gokt build`, S8-01).
      * With [packages] (S8-02) every Kotlin package is a Go package of its own: [packages] tells where, files are written into `PackageTarget.dir` (created), [outDir] is unused,
      * and a dependency cycle between packages, or a use of the `main` package by another, is a diagnostic (Go has no import cycles and cannot import `main`).
      * [env] is the environment of `gofmt` (null: the one of this process; a warm compiler passes the one of the request, P-49).

@@ -1,5 +1,6 @@
 package gokotlin.driver.stubgen
 
+import gokotlin.driver.NativeStubs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -8,8 +9,35 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** One test per row of the mapping table (docs/spec/06-go-interop.md#stub-mapping, plan S5.3) over small bind JSON documents, plus the omitted-API and keyword cases. */
+/**
+ * One test per row of the mapping table (docs/spec/06-go-interop.md#stub-mapping, plan S5.3) over small bind JSON documents, plus the omitted-API and keyword cases.
+ * P-260: the generator under test is the native `gokt`'s (launcher/src/main/kotlin/StubGen.kt, through its hidden `gokt stub-gen`, [NativeStubs.generate]); the JVM generator
+ * these cases were written for is gone. [StubGenerator] below keeps its call shapes. The name table, the referenced packages and the bind JSON model are unit tests of the
+ * launcher (launcher/src/test/kotlin/BindingTest.kt).
+ */
 class StubGeneratorTest {
+    /** One generated stub file: [path] relative to the bindings root (`go/net/http.kt`), [text] its content. */
+    private class StubFile(val path: String, val text: String)
+
+    /** The old JVM entry points over the native generator: bind JSON texts in, stub files out (any input order); or bind JSON files in, the stubs written below a directory. */
+    private object StubGenerator {
+        fun generate(packages: List<String>, nonNull: List<String> = emptyList(), warn: (String) -> Unit = {}): List<StubFile> {
+            val dir = Files.createTempDirectory("gokt-stub-gen")
+            try {
+                val json = packages.mapIndexed { i, text -> dir.resolve("json/p%03d.json".format(i)).also { Files.createDirectories(it.parent); Files.writeString(it, text) } }
+                val out = dir.resolve("out")
+                val r = NativeStubs.generate(json, out, nonNull)
+                r.warnings.forEach(warn)
+                return r.files.map { StubFile(out.relativize(it).toString().replace('\\', '/'), Files.readString(it)) }
+            } finally {
+                dir.toFile().deleteRecursively()
+            }
+        }
+
+        fun generate(files: List<Path>, outDir: Path, nonNull: List<String> = emptyList(), warn: (String) -> Unit = {}): List<Path> =
+            NativeStubs.generate(files, outDir, nonNull).also { it.warnings.forEach(warn) }.files
+    }
+
     // ------------------------------------------------------------ bind JSON builders
 
     private fun basic(n: String) = """{"kind":"basic","name":"$n"}"""
@@ -44,7 +72,7 @@ class StubGeneratorTest {
         """{"schemaVersion":1,"path":"$path","name":"${path.substringAfterLast('/')}","module":"$module","moduleVersion":"","goVersion":"go1.27","types":[$types],"funcs":[$funcs],"values":[$values]}"""
 
     private fun gen(vararg docs: String): Map<String, String> =
-        StubGenerator.generate(docs.map { BindPackage.parse(it) }).associate { it.path to it.text }
+        StubGenerator.generate(docs.toList()).associate { it.path to it.text }
 
     private fun one(path: String, types: String = "", funcs: String = "", values: String = "", module: String = "std"): String =
         gen(pkg(path, types, funcs, values, module)).getValue("go/$path.kt")
@@ -91,10 +119,7 @@ class StubGeneratorTest {
         assertHas(text, "public external class HTTPServer", "fun listenAndServe()", "fun serveHTTP()", "fun url()", "fun newRequest()")
     }
 
-    @Test fun `lowerCamel table`() {
-        val cases = mapOf("Get" to "get", "ServeHTTP" to "serveHTTP", "URL" to "url", "HTTPServer" to "httpServer", "ID" to "id", "X509Cert" to "x509Cert", "a" to "a", "" to "")
-        for ((go, kt) in cases) assertEquals(kt, NameMapper.lowerCamel(go), go)
-    }
+    // P-260: the lowerCamel table is a unit test of the launcher (BindingTest, `stubLowerCamel`)
 
     @Test fun `Go keywords and Kotlin keywords are escaped with backticks`() {
         val text = one("p", funcs = fn("In", params = p("val", int) + "," + p("object", string) + "," + p("fun", int)) + "," + fn("Fun") + "," + fn("Is"))
@@ -229,13 +254,7 @@ class StubGeneratorTest {
         assertHas(text, "public var next: Request?", "public var method: String", "fun `do`(r: Request?, rs: List<Request>, cb: (Request) -> Unit): Request?")
     }
 
-    @Test fun `a package names the packages of its exported API once, not itself`() {
-        val bound = BindPackage.parse(pkg(
-            "p", types = struct("T", fields = field("U", ptr(named("URL", "net/url"))) + "," + field("Self", ptr(named("T", "p")))),
-            funcs = fn("F", params = p("c", named("Conn", "net")) + "," + p("e", func(params = p("x", named("Time", "time")))), results = p("", slice(named("X", "a/b")))),
-        ))
-        assertEquals(listOf("a/b", "net", "net/url", "time"), bound.referencedPackages())
-    }
+    // P-260: the packages that a bind package names (`referencedPackagesOf`) are a unit test of the launcher (BindingTest)
 
     @Test fun `a pointer to a basic type is the nullable Kotlin type and a pointer to a slice a MutableList`() {
         val text = one("p", funcs = fn("F", params = p("a", ptr(int)) + "," + p("b", ptr(slice(string))), results = p("", ptr(string))))
@@ -454,7 +473,7 @@ class StubGeneratorTest {
             pkg("net/http", types = iface("Context", methods = method("Done", results = p("", int))) + "," +
                 struct("Request", methods = method("Context", results = p("", ctx), ptrRecv = true) + "," + method("Other", results = p("", ctx), ptrRecv = true)),
                 values = variable("Global", ctx)),
-        ).map { BindPackage.parse(it) }, listOf(
+        ), listOf(
             "charm.land/lipgloss/v2.Color", "encoding/base64.StdEncoding", "net/http.Request.Context",
             "charm.land/lipgloss/v2.Width", "encoding/base64.Pad", "encoding/base64.Missing", "net/http.Context.Done", "nope/pkg.Thing", "net/http.Request.Missing",
         )) { warnings += it }.associate { it.path to it.text }
@@ -479,17 +498,17 @@ class StubGeneratorTest {
         val ctx = named("Context", "context")
         val cancel = named("CancelFunc", "context")
         val warnings = ArrayList<String>()
-        val text = StubGenerator.generate(listOf(BindPackage.parse(pkg("context",
+        val text = StubGenerator.generate(listOf(pkg("context",
             types = iface("Context", methods = method("Done", results = p("", int))) + "," + namedType("CancelFunc", func()),
             funcs = fn("Background", results = p("", ctx)) + "," + fn("WithCancel", p("parent", ctx), p("ctx", ctx) + "," + p("cancel", cancel)) + "," +
                 fn("Cause", p("c", ctx), p("", error)),
-        )))) { warnings += it }.single { it.path == "go/context.kt" }.text
+        ))) { warnings += it }.single { it.path == "go/context.kt" }.text
         assertHas(text,
             "nonNull = \"0\")\npublic external fun background(): Context\n",
             "results = 2, nonNull = \"0,1\")\npublic external fun withCancel(parent: Context?): Pair<Context, CancelFunc>\n",
         )
         assertEquals(emptyList<String>(), warnings)
-        assertTrue(StubGenerator.generate(listOf(BindPackage.parse(pkg("p", funcs = fn("A"))))) { warnings += it }.isNotEmpty())
+        assertTrue(StubGenerator.generate(listOf(pkg("p", funcs = fn("A")))) { warnings += it }.isNotEmpty())
         assertEquals(emptyList<String>(), warnings, "a default of a package that is not bound is silent")
     }
 
@@ -570,7 +589,7 @@ class StubGeneratorTest {
             pkg("net/http", types = iface("ResponseWriter", methods = method("WriteHeader", p("code", int))),
                 funcs = fn("MaxBytesReader", p("w", named("ResponseWriter", "net/http")) + "," + p("r", named("ReadCloser", "io")) + "," + p("n", basic("int64")), p("", named("ReadCloser", "io")))),
             pkg("bufio", types = struct("Scanner"), funcs = fn("NewScanner", p("r", reader), p("", ptr(named("Scanner", "bufio"))))),
-        ).map { BindPackage.parse(it) }) { warnings += it }.associate { it.path to it.text }
+        )) { warnings += it }.associate { it.path to it.text }
         val os = files.getValue("go/os.kt")
         assertHas(os,
             "@gokotlin.GoName(name = \"Stdin\", pkg = \"os\", nonNull = \"0\")\npublic external var stdin: File\n",
@@ -600,7 +619,7 @@ class StubGeneratorTest {
             pkg("net/url", types = struct("URL", fields = field("Path", string))),
             pkg("net/http", types = struct("Request", fields = field("Method", string) + "," + field("URL", url) + "," + field("Body", named("Reader", "net/http")) + "," + field("Other", url)) + "," +
                 iface("Reader", methods = method("Read", results = p("", int))) + "," + struct("Outer", fields = field("Request", named("Request", "net/http"), embedded = true))),
-        ).map { BindPackage.parse(it) }, listOf("net/http.Request.Body", "net/http.Request.Method", "net/http.Request.Nope")) { warnings += it }.associate { it.path to it.text }
+        ), listOf("net/http.Request.Body", "net/http.Request.Method", "net/http.Request.Nope")) { warnings += it }.associate { it.path to it.text }
         val http = files.getValue("go/net/http.kt")
         assertHas(http,
             "@gokotlin.GoName(name = \"URL\", nonNull = \"0\")\n    public var url: go.net.url.URL\n",
@@ -962,11 +981,11 @@ class StubGeneratorTest {
     @Test fun `every file says that it is generated and the output does not depend on the order of the input`() {
         val a = pkg("a", types = struct("A"), funcs = fn("F", results = p("", named("T", "c"))))
         val b = pkg("b", types = struct("B"))
-        val first = StubGenerator.generate(listOf(a, b).map { BindPackage.parse(it) })
-        val second = StubGenerator.generate(listOf(b, a).map { BindPackage.parse(it) })
+        val first = StubGenerator.generate(listOf(a, b))
+        val second = StubGenerator.generate(listOf(b, a))
         assertEquals(first.map { it.path to it.text }, second.map { it.path to it.text })
         for (f in first) assertTrue(f.text.startsWith("// Code generated by gokotlin"), f.path)
-        assertEquals(first.map { it.text }, StubGenerator.generate(listOf(a, b).map { BindPackage.parse(it) }).map { it.text })
+        assertEquals(first.map { it.text }, StubGenerator.generate(listOf(a, b)).map { it.text })
     }
 
     @Test fun `files are written below the bindings directory and stale ones are removed`(@TempDir dir: Path) {
@@ -983,8 +1002,9 @@ class StubGeneratorTest {
         assertEquals(again, Files.readString(out.resolve("go/net/http.kt")))
     }
 
-    @Test fun `a bind file of another schema version is refused`() {
-        val e = org.junit.jupiter.api.assertThrows<StubGenException> { BindPackage.parse(pkg("p").replace("\"schemaVersion\":1", "\"schemaVersion\":2")) }
-        assertTrue(e.message!!.contains("schema version 2"))
+    @Test fun `a bind file of another schema version is refused`(@TempDir dir: Path) {
+        val (code, err) = NativeStubs.refusal(pkg("p").replace("\"schemaVersion\":1", "\"schemaVersion\":2"), dir)
+        assertEquals(1, code, err)
+        assertTrue(err.contains("schema version 2"), err)
     }
 }

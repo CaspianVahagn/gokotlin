@@ -33,7 +33,7 @@ import java.nio.file.Path
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CollectionChainFusionTest {
     private val repo: Path = Path.of("../..").toAbsolutePath().normalize() // test working dir is compiler/driver
-    private val bindings = GoBindings(repo.resolve("bind"), repo.resolve("build/test-bindings"))
+    private val bindings = NativeStubs(repo.resolve("build/test-bindings")) // P-260: the native gokt binds
 
     private val source = """
         import go.image.Point

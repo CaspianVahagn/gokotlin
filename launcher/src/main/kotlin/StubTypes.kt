@@ -1,9 +1,9 @@
 import go.unicode.toLower
 
 /**
- * P-253: Go name -> Kotlin name and Go type -> Kotlin type of the native stub generator, the port of compiler/driver/.../stubgen/NameMapper.kt and TypeMapper.kt
- * (docs/spec/06-go-interop.md#stub-mapping, ADR-0009). The stubs must be byte-identical to the JVM generator's (cli/.../NativeStubsTest.kt), so the character classes are
- * the JVM's: a `Char` of the JVM is a UTF-16 code unit, and a code point above U+FFFF is two surrogates, none of them a letter or a digit ([jvmLetter], ...).
+ * P-253: Go name -> Kotlin name and Go type -> Kotlin type of the native stub generator, ported from the JVM's `stubgen/NameMapper.kt` and
+ * `TypeMapper.kt` (removed in P-260; docs/spec/06-go-interop.md#stub-mapping, ADR-0009). The stubs were byte-identical to the JVM generator's, and the JVM compiler reads them as
+ * Kotlin source, so the character classes stay the JVM's: a `Char` of the JVM is a UTF-16 code unit, and a code point above U+FFFF is two surrogates, none of them a letter or a digit ([jvmLetter], ...).
  */
 
 /** `Character.isLetter` of the UTF-16 units of [c]. */

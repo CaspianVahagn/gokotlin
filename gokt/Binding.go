@@ -498,7 +498,7 @@ const STUB_SET_FORMAT = 1
 //line src/main/kotlin/Binding.kt:154:7
 const BIND_CACHE_SCHEMA = 1
 
-// What `gokt-bind` records (`BindingCache.DATA_REVISION`): keep it equal to the JVM's, the two share the cache entries.
+// What `gokt-bind` records (`BindingCache.DATA_REVISION` of the removed JVM binder, whose entries stay valid): bump it when `gokt-bind` writes other JSON.
 //
 //line src/main/kotlin/Binding.kt:157:7
 const BIND_DATA_REVISION = 12

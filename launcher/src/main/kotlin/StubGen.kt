@@ -2,8 +2,8 @@ import go.regexp.mustCompile
 
 /**
  * P-253: the Kotlin stub generator of the native `gokt` (S5-04): `gokt-bind` JSON -> `external` Kotlin declarations, one `.kt` file per Go package under `go/<import path>.kt`.
- * The port of compiler/driver/.../stubgen/StubGenerator.kt, PackageStub.kt and NonNullSymbols.kt; the output is byte-identical to theirs (cli/.../NativeStubsTest.kt checks it
- * while the JVM generator exists for `gokt-jvm`). Pure text generation, deterministic. The mapping table is in docs/spec/06-go-interop.md#stub-mapping, the decisions ADR-0009.
+ * Ported from the JVM's `stubgen/StubGenerator.kt`, `PackageStub.kt` and `NonNullSymbols.kt` (byte-identical output; the JVM generator was removed in P-260).
+ * Tested by compiler/driver/src/test/.../stubgen/StubGeneratorTest.kt through the hidden `gokt stub-gen`. Pure text generation, deterministic. The mapping table is in docs/spec/06-go-interop.md#stub-mapping, the decisions ADR-0009.
  */
 
 const val STUB_FILE_SUPPRESS =

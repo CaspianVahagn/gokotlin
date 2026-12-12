@@ -11,7 +11,7 @@ stdlib/src/gokotlin/**    gokotlin-specific markers (gokotlin.internal.GoIntrins
 stdlib/ext/<name>/**      compiler-shipped extension sources (P-98, ADR-0038): package gokotlin.<name>, all `inline`, analysed with the project's Go binding stubs only when imported (`http`, `concurrent`; P-99 also allows `external` stub declarations and bodiless `SelectScope` case extensions)
 ```
 
-Extensions are **not** part of the stdlib-mode analysis: `:compiler:frontend-bridge` copies `stdlib/ext` to the resources `gokotlin-ext/` (task `syncExtResources`, `ExtSources` loads them), each file names its Go packages in a `// gokt-ext-go: net/http time` header line, and `GoBindings.stubsFor` adds the file and binds those packages when a source imports `gokotlin.<name>`. `./gradlew :stdlib:checkStdlibExt` analyses every extension with the stubs of its Go packages and enforces the all-inline rule.
+Extensions are **not** part of the stdlib-mode analysis: `:compiler:frontend-bridge` copies `stdlib/ext` to the resources `gokotlin-ext/` (task `syncExtResources`, `ExtSources` loads them), each file names its Go packages in a `// gokt-ext-go: net/http time` header line, and the native `gokt`'s binder (`GoBinder.stubsFor`, launcher/src/main/kotlin/Binding.kt) adds the file and binds those packages when a source imports `gokotlin.<name>`. `./gradlew :stdlib:checkStdlibExt` analyses every extension with the stubs of its Go packages and enforces the all-inline rule.
 
 Packaging: `:compiler:frontend-bridge` copies `stdlib/src` into its resources (`gokotlin-stdlib/` plus `index.txt`, task
 `syncStdlibResources`) and `StdlibSources` loads them from the classpath, so a dev run and the distributed jar behave the same.

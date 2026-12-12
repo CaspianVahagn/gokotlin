@@ -1,6 +1,5 @@
 package gokotlin.cli
 
-import gokotlin.driver.stubgen.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue

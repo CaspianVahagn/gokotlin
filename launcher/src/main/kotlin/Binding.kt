@@ -20,8 +20,8 @@ import go.path.filepath.join
 
 /**
  * P-253: the Go bindings of a build in the native `gokt`: the Go packages that the sources name ([scanSource]), `go list` to resolve them, `gokt-bind` through the binding cache
- * (keys of ADR-0036 and P-183, shared with the JVM's `BindingCache`) and the Kotlin stubs ([generateStubs]). The port of compiler/driver/.../GoBindings.kt, BindingCache.kt and
- * BindRunner.kt; the JVM keeps them for `gokt-jvm` and the Gradle plugin until P-252c.
+ * (keys of ADR-0036 and P-183) and the Kotlin stubs ([generateStubs]). Ported from the JVM's `GoBindings`, `BindingCache` and `BindRunner` (compiler/driver), which
+ * P-260 removed: this is the only binder; the names in parentheses below are of that former JVM code. The tests are launcher/src/test/kotlin/BinderTest.kt.
  *
  * New here: the stubs of a set of bind JSON entries are generated once and kept next to the entries (`<cache>/stubs/<key>`, [stubSetDir]); a build copies them into
  * `build/gokt/bindings` (the IDE's source root) or `build/gokt/compile-stubs`, writing only the files whose bytes changed (P-188). The key is the entries (each a content key
@@ -153,7 +153,7 @@ const val STUB_SET_FORMAT = 1
 /** The binding cache's gokt-bind JSON schema version (`BindingCache.SCHEMA_VERSION`). */
 const val BIND_CACHE_SCHEMA = 1
 
-/** What `gokt-bind` records (`BindingCache.DATA_REVISION`): keep it equal to the JVM's, the two share the cache entries. */
+/** What `gokt-bind` records (`BindingCache.DATA_REVISION` of the removed JVM binder, whose entries stay valid): bump it when `gokt-bind` writes other JSON. */
 const val BIND_DATA_REVISION = 12
 
 /** The characters of candidate paths per batched `go list` of [GoBinder.probe]. */

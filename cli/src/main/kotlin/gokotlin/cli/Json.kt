@@ -1,8 +1,9 @@
-package gokotlin.driver.stubgen
+package gokotlin.cli
 
 /**
- * A small JSON reader for the `gokt-bind` files (schema v1) and the compile requests of the native `gokt` (P-252a, `gokotlin.cli.CompileRequest`): objects are [Map]s in file order, arrays [List]s, numbers [Long] (or [Double]
- * with a fraction or exponent), `null` is null. The driver has no JSON dependency and the schema needs nothing more.
+ * A small JSON reader for the compile requests of the native `gokt` ([CompileRequest], P-252a): objects are [Map]s in file order, arrays [List]s, numbers [Long] (or [Double]
+ * with a fraction or exponent), `null` is null. The toolchain has no JSON dependency and the request needs nothing more. P-260: moved here from the driver's stub generator,
+ * which is gone (the native `gokt` reads the bind JSON).
  */
 object Json {
     fun parse(text: String): Any? {
@@ -17,7 +18,7 @@ object Json {
     private class Parser(val s: String) {
         var i = 0
 
-        fun fail(what: String): Nothing = throw StubGenException("bind JSON: $what at offset $i")
+        fun fail(what: String): Nothing = throw JsonException("$what at offset $i")
 
         fun skip() { while (i < s.length && s[i].isWhitespace()) i++ }
 
@@ -103,5 +104,5 @@ object Json {
     }
 }
 
-/** A stub could not be generated (malformed bind JSON); an API that merely cannot be translated is omitted with a comment instead. */
-class StubGenException(message: String) : RuntimeException(message)
+/** A text that is no JSON: the message says what and where (`unexpected end at offset 12`). */
+class JsonException(message: String) : RuntimeException(message)

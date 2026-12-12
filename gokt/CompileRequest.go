@@ -158,9 +158,10 @@ func RequestFormatMismatch(version string, format int) string {
 
 // What a build asks of the compile, besides the project. [linePaths] is `relative`, `absolute` (`gokt debug`, `build --debug`, P-252b) or `none` (`gokt export --no-line`).
 // [exportStage]: the staging directory of `gokt export` (`"targets": {"export": <dir>}`, P-252b), null for `"targets": "gen"`.
-// [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM then binds nothing. Null: the JVM binds (another toolchain version, the hidden `build-request`).
+// [stubs] (P-253): the stub files the native `gokt` made ([compileStubs]); the JVM binds nothing. Null only for the hidden `build-request`, which shows the resolution: P-260,
+// a toolchain refuses a request without stubs (`CompileRequest.noStubs`).
 //
-//line src/main/kotlin/CompileRequest.kt:62:1
+//line src/main/kotlin/CompileRequest.kt:63:1
 type CompileOptions struct {
 	Transitive  bool
 	Tags        []string
@@ -170,60 +171,60 @@ type CompileOptions struct {
 	Stubs       []string
 }
 
-//line src/main/kotlin/CompileRequest.kt:62:21
+//line src/main/kotlin/CompileRequest.kt:63:21
 func NewCompileOptions(transitive bool, tags []string, exportCheck bool, linePaths string, exportStage *string, stubs []string) *CompileOptions {
-//line src/main/kotlin/CompileRequest.kt:62:21
+//line src/main/kotlin/CompileRequest.kt:63:21
 	return &CompileOptions{Transitive: transitive, Tags: tags, ExportCheck: exportCheck, LinePaths: linePaths, ExportStage: exportStage, Stubs: stubs}
 }
 
-//line src/main/kotlin/CompileRequest.kt:64:9
+//line src/main/kotlin/CompileRequest.kt:65:9
 func jsonList(items []string) string {
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 	result := ""
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 	_t1 := len(items)
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 	for i := 0; i < _t1; i++ {
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 		if i > 0 {
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 			result += ","
 		}
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 		_t2 := items[i]
-//line src/main/kotlin/CompileRequest.kt:64:65
+//line src/main/kotlin/CompileRequest.kt:65:65
 		result += JsonString(_t2)
 	}
-//line src/main/kotlin/CompileRequest.kt:64:107
+//line src/main/kotlin/CompileRequest.kt:65:107
 	return "[" + result + "]"
 }
 
-//line src/main/kotlin/CompileRequest.kt:66:9
+//line src/main/kotlin/CompileRequest.kt:67:9
 func jsonOrNull(text *string) string {
-//line src/main/kotlin/CompileRequest.kt:66:53
+//line src/main/kotlin/CompileRequest.kt:67:53
 	if text == nil {
-//line src/main/kotlin/CompileRequest.kt:66:67
+//line src/main/kotlin/CompileRequest.kt:67:67
 		return "null"
 	}
-//line src/main/kotlin/CompileRequest.kt:66:79
+//line src/main/kotlin/CompileRequest.kt:67:79
 	return JsonString(*text)
 }
 
-//line src/main/kotlin/CompileRequest.kt:68:1
+//line src/main/kotlin/CompileRequest.kt:69:1
 func RequestFile(project *ResolvedProject) string {
-//line src/main/kotlin/CompileRequest.kt:68:87
+//line src/main/kotlin/CompileRequest.kt:69:87
 	return filepath.Join(project.Work(), "request.json")
 }
 
-//line src/main/kotlin/CompileRequest.kt:70:1
+//line src/main/kotlin/CompileRequest.kt:71:1
 func ResponseFile(project *ResolvedProject) string {
-//line src/main/kotlin/CompileRequest.kt:70:89
+//line src/main/kotlin/CompileRequest.kt:71:89
 	return filepath.Join(project.Work(), "response.json")
 }
 
 // The request for [project] with [options], as JSON text (one member per line, in the order of the ADR).
 //
-//line src/main/kotlin/CompileRequest.kt:73:1
+//line src/main/kotlin/CompileRequest.kt:74:1
 func CompileRequestJson(project *ResolvedProject, options *CompileOptions) string {
 	lines := []string{}
 	lines = append(lines, "\"format\": "+strconv.Itoa(REQUEST_FORMAT))
@@ -236,75 +237,75 @@ func CompileRequestJson(project *ResolvedProject, options *CompileOptions) strin
 	lines = append(lines, "\"program\": "+jsonOrNull(project.Config.Program))
 	stage := options.ExportStage
 	var _t1 string
-//line src/main/kotlin/CompileRequest.kt:84:37
+//line src/main/kotlin/CompileRequest.kt:85:37
 	if stage == nil {
-//line src/main/kotlin/CompileRequest.kt:84:52
+//line src/main/kotlin/CompileRequest.kt:85:52
 		_t1 = "\"gen\""
 	} else {
-//line src/main/kotlin/CompileRequest.kt:84:67
+//line src/main/kotlin/CompileRequest.kt:85:67
 		_t1 = "{\"export\": " + JsonString(*stage) + "}"
 	}
-//line src/main/kotlin/CompileRequest.kt:84:11
+//line src/main/kotlin/CompileRequest.kt:85:11
 	lines = append(lines, "\"targets\": "+_t1)
 	lines = append(lines, "\"sources\": "+jsonList(project.MainSources))
 	lines = append(lines, "\"tests\": "+jsonList(project.TestSources))
 	lines = append(lines, "\"uncompiledTests\": "+jsonList(project.UncompiledTests))
 	lines = append(lines, "\"resources\": "+JsonString(filepath.Join(project.Root, "src/main/resources")))
 	_t2 := project.Libraries
-//line src/main/kotlin/CompileRequest.kt:89:39
+//line src/main/kotlin/CompileRequest.kt:90:39
 	libraries := make([]string, 0, len(_t2))
-//line src/main/kotlin/CompileRequest.kt:89:39
+//line src/main/kotlin/CompileRequest.kt:90:39
 	for _, l := range _t2 {
-//line src/main/kotlin/CompileRequest.kt:89:39
+//line src/main/kotlin/CompileRequest.kt:90:39
 		libraries = append(libraries, "{\"name\": "+JsonString(l.Name)+", \"module\": "+JsonString(l.Module)+", \"version\": "+jsonOrNull(l.Version)+", \"dir\": "+JsonString(l.Dir)+", \"sourceDir\": "+JsonString(l.SourceDir)+", \"sources\": "+jsonList(l.Sources)+", \"resources\": "+JsonString(l.ResourcesDir())+"}")
 	}
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 	result_1 := ""
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 	_t3 := len(libraries)
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 	for i := 0; i < _t3; i++ {
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 		if i > 0 {
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 			result_1 += ", "
 		}
-//line src/main/kotlin/CompileRequest.kt:93:46
+//line src/main/kotlin/CompileRequest.kt:94:46
 		result_1 += libraries[i]
 	}
-//line src/main/kotlin/CompileRequest.kt:93:11
+//line src/main/kotlin/CompileRequest.kt:94:11
 	lines = append(lines, "\"libraries\": ["+result_1+"]")
 	lines = append(lines, "\"bind\": {\"transitive\": "+strconv.FormatBool(options.Transitive)+", \"extra\": "+jsonList(project.Config.BindExtra)+", \"nonNull\": "+jsonList(project.BindNonNull())+", \"tags\": "+jsonList(options.Tags)+", \"cache\": "+JsonString(BindCacheDir(project.Root))+"}")
-//line src/main/kotlin/CompileRequest.kt:99:9
+//line src/main/kotlin/CompileRequest.kt:100:9
 	if options.Stubs != nil {
-//line src/main/kotlin/CompileRequest.kt:99:38
+//line src/main/kotlin/CompileRequest.kt:100:38
 		lines = append(lines, "\"stubs\": "+jsonList(options.Stubs))
 	}
-//line src/main/kotlin/CompileRequest.kt:100:11
+//line src/main/kotlin/CompileRequest.kt:101:11
 	lines = append(lines, "\"linePaths\": "+JsonString(options.LinePaths))
 	lines = append(lines, "\"exportCheck\": "+strconv.FormatBool(options.ExportCheck))
 	lines = append(lines, "\"response\": "+JsonString(ResponseFile(project)))
 	result_2 := ""
-//line src/main/kotlin/CompileRequest.kt:103:28
+//line src/main/kotlin/CompileRequest.kt:104:28
 	_t4 := len(lines)
-//line src/main/kotlin/CompileRequest.kt:103:28
+//line src/main/kotlin/CompileRequest.kt:104:28
 	for i := 0; i < _t4; i++ {
-//line src/main/kotlin/CompileRequest.kt:103:28
+//line src/main/kotlin/CompileRequest.kt:104:28
 		if i > 0 {
-//line src/main/kotlin/CompileRequest.kt:103:28
+//line src/main/kotlin/CompileRequest.kt:104:28
 			result_2 += ",\n  "
 		}
-//line src/main/kotlin/CompileRequest.kt:103:28
+//line src/main/kotlin/CompileRequest.kt:104:28
 		result_2 += lines[i]
 	}
-//line src/main/kotlin/CompileRequest.kt:103:5
+//line src/main/kotlin/CompileRequest.kt:104:5
 	return "{\n  " + result_2 + "\n}\n"
 }
 
 // The answer of the JVM compiler: [program] is the directory of the `main` package below the root (`gen/cmd/app`; for an export the hidden directory in the stage that the
 // export leaves out), null for a library. [toolchain] and [kotlin] are the versions of the compiler that answered (P-252b, null from a toolchain of P-252a).
 //
-//line src/main/kotlin/CompileRequest.kt:110:1
+//line src/main/kotlin/CompileRequest.kt:111:1
 type CompileResponse struct {
 	Exit      int
 	Program   *string
@@ -313,147 +314,147 @@ type CompileResponse struct {
 	Kotlin    *string
 }
 
-//line src/main/kotlin/CompileRequest.kt:110:22
+//line src/main/kotlin/CompileRequest.kt:111:22
 func NewCompileResponse(exit int, program *string, goPackage *string, toolchain *string, kotlin *string) *CompileResponse {
-//line src/main/kotlin/CompileRequest.kt:110:22
+//line src/main/kotlin/CompileRequest.kt:111:22
 	return &CompileResponse{Exit: exit, Program: program, GoPackage: goPackage, Toolchain: toolchain, Kotlin: kotlin}
 }
 
-//line src/main/kotlin/CompileRequest.kt:112:1
+//line src/main/kotlin/CompileRequest.kt:113:1
 func ParseCompileResponse(text string) *CompileResponse {
 	v := ParseJson(text)
 	if !rt.Is[*JsonObject](v) {
-//line src/main/kotlin/CompileRequest.kt:114:27
+//line src/main/kotlin/CompileRequest.kt:115:27
 		panic(NewJsonException("not a JSON object"))
 	}
-//line src/main/kotlin/CompileRequest.kt:115:18
+//line src/main/kotlin/CompileRequest.kt:116:18
 	_t1 := v.(*JsonObject).Int("format")
-//line src/main/kotlin/CompileRequest.kt:115:18
+//line src/main/kotlin/CompileRequest.kt:116:18
 	if _t1 == nil {
-//line src/main/kotlin/CompileRequest.kt:115:37
+//line src/main/kotlin/CompileRequest.kt:116:37
 		panic(NewJsonException("no format"))
 	}
-//line src/main/kotlin/CompileRequest.kt:115:5
+//line src/main/kotlin/CompileRequest.kt:116:5
 	format := *_t1
 	if format != REQUEST_FORMAT {
-//line src/main/kotlin/CompileRequest.kt:116:35
+//line src/main/kotlin/CompileRequest.kt:117:35
 		panic(NewJsonException("format " + strconv.Itoa(format) + ", this gokt reads " + strconv.Itoa(REQUEST_FORMAT)))
 	}
-//line src/main/kotlin/CompileRequest.kt:117:28
+//line src/main/kotlin/CompileRequest.kt:118:28
 	_t2 := v.(*JsonObject).Int("exit")
-//line src/main/kotlin/CompileRequest.kt:117:28
+//line src/main/kotlin/CompileRequest.kt:118:28
 	if _t2 == nil {
-//line src/main/kotlin/CompileRequest.kt:117:45
+//line src/main/kotlin/CompileRequest.kt:118:45
 		panic(NewJsonException("no exit code"))
 	}
-//line src/main/kotlin/CompileRequest.kt:117:5
+//line src/main/kotlin/CompileRequest.kt:118:5
 	return NewCompileResponse(*_t2, v.(*JsonObject).String("program"), v.(*JsonObject).String("goPackage"), v.(*JsonObject).String("toolchain"), v.(*JsonObject).String("kotlin"))
 }
 
 // Compiles [project]: writes the request, starts `java <options> -cp <classpath> gokotlin.cli.CompileMain <request>` (the options and the start-up cache of P-250, `JAVA_HOME`
 // and the binder's environment as for a command line), and reads the response. The exit code of the JVM and the response (null when the compile failed).
 //
-//line src/main/kotlin/CompileRequest.kt:124:1
+//line src/main/kotlin/CompileRequest.kt:125:1
 func CompileViaJvm(s *Settings, version string, classpath string, project *ResolvedProject, options *CompileOptions, tui_ *tui.Tui) *rt.Pair[int, *CompileResponse] {
-//line src/main/kotlin/CompileRequest.kt:126:5
+//line src/main/kotlin/CompileRequest.kt:127:5
 	server := s.CompileServer
 	if server != nil {
-//line src/main/kotlin/CompileRequest.kt:127:25
+//line src/main/kotlin/CompileRequest.kt:128:25
 		return CompileViaServer(server, project, options)
 	}
-//line src/main/kotlin/CompileRequest.kt:128:5
+//line src/main/kotlin/CompileRequest.kt:129:5
 	request := RequestFile(project)
 	response := ResponseFile(project)
 	WriteText(request, CompileRequestJson(project, options))
 	if Exists(response) {
-//line src/main/kotlin/CompileRequest.kt:131:27
+//line src/main/kotlin/CompileRequest.kt:132:27
 		rt.Check(os.Remove(response))
 	}
-//line src/main/kotlin/CompileRequest.kt:132:5
+//line src/main/kotlin/CompileRequest.kt:133:5
 	jdk := EnsureJdk(s, tui_, JdkEnvProcess(rt.Must(os.Getwd())))
 	java := filepath.Join(jdk.Home, "bin", JavaExecutable())
 	_t1 := []string{"JAVA_HOME=" + jdk.Home}
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 	_t2 := BindEnvironment(s, version)
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 	env := make([]string, 0, len(_t1)+len(_t2))
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 	for _, x := range _t1 {
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 		env = append(env, x)
 	}
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 	for _, x_1 := range _t2 {
-//line src/main/kotlin/CompileRequest.kt:134:15
+//line src/main/kotlin/CompileRequest.kt:135:15
 		env = append(env, x_1)
 	}
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 	_t3 := CompilerOptions(s, java, classpath, func(it string) string {
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 		return os.Getenv(it)
 	})
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 	_t4 := []string{"-cp", classpath, "gokotlin.cli.CompileMain", request}
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 	result_1 := make([]string, 0, len(_t3)+len(_t4))
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 	for _, x := range _t3 {
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 		result_1 = append(result_1, x)
 	}
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 	for _, x_2 := range _t4 {
-//line src/main/kotlin/CompileRequest.kt:135:35
+//line src/main/kotlin/CompileRequest.kt:136:35
 		result_1 = append(result_1, x_2)
 	}
-//line src/main/kotlin/CompileRequest.kt:135:5
+//line src/main/kotlin/CompileRequest.kt:136:5
 	code := RunInherited(java, result_1, env, nil)
 	if code != 0 {
-//line src/main/kotlin/CompileRequest.kt:136:20
+//line src/main/kotlin/CompileRequest.kt:137:20
 		return &rt.Pair[int, *CompileResponse]{First: code, Second: nil}
 	}
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 	var _t5 *CompileResponse
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 	var _t6 bool
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 	var _t7 *rt.Pair[int, *CompileResponse]
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 	func() {
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 		defer func() {
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 			if _t8 := recover(); _t8 != nil {
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 				switch e := rt.ToThrowable(_t8).(type) {
 				case *JsonException:
-//line src/main/kotlin/CompileRequest.kt:140:9
+//line src/main/kotlin/CompileRequest.kt:141:9
 					Note("the compiler's response " + response + " cannot be read: " + rt.Str(e.Message()))
 					_t7 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
-//line src/main/kotlin/CompileRequest.kt:141:9
+//line src/main/kotlin/CompileRequest.kt:142:9
 					_t6 = true
 				case rt.GoError:
 					Note("the compiler wrote no response (" + response + "): " + rt.Str(e.Message()))
 					_t7 = &rt.Pair[int, *CompileResponse]{First: 2, Second: nil}
-//line src/main/kotlin/CompileRequest.kt:144:9
+//line src/main/kotlin/CompileRequest.kt:145:9
 					_t6 = true
 				default:
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 					panic(_t8)
 				}
 			}
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 		}()
 		_t5 = ParseCompileResponse(ReadText(response))
-//line src/main/kotlin/CompileRequest.kt:137:18
+//line src/main/kotlin/CompileRequest.kt:138:18
 	}()
-//line src/main/kotlin/CompileRequest.kt:141:9
+//line src/main/kotlin/CompileRequest.kt:142:9
 	if _t6 {
-//line src/main/kotlin/CompileRequest.kt:141:9
+//line src/main/kotlin/CompileRequest.kt:142:9
 		return _t7
 	}
-//line src/main/kotlin/CompileRequest.kt:137:5
+//line src/main/kotlin/CompileRequest.kt:138:5
 	answer := _t5
-//line src/main/kotlin/CompileRequest.kt:146:5
+//line src/main/kotlin/CompileRequest.kt:147:5
 	return &rt.Pair[int, *CompileResponse]{First: answer.Exit, Second: answer}
 }

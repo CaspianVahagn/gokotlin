@@ -213,9 +213,11 @@ class Launcher(private val s: Settings, private val tui: Tui) {
         if (first == "build-digest") return buildDigestCommand(s, versionFor(cwd()), argv.drop(1))
         // hidden: the compile request a build here would send, without go.mod changes or a JVM (P-252a, NativeRequestTest compares it with the JVM's own resolution)
         if (first == "build-request") return buildRequestCommand(argv.drop(1))
-        // hidden: the names a source uses and the stubs of a set of sources, as the native binding reads and writes them (P-253, NativeSourceScanTest and NativeStubsTest compare them with the JVM's)
+        // hidden: the names a source uses (P-253, NativeSourceScanTest compares them with the JVM's parse), the stubs of a set of sources (the golden runner and the driver
+        // tests, P-260) and the stub generator alone (StubGeneratorTest, P-260); BindCommands.kt
         if (first == "source-names") return sourceNamesCommand(argv.drop(1))
         if (first == "bind-stubs") return bindStubsCommand(argv.drop(1))
+        if (first == "stub-gen") return stubGenCommand(argv.drop(1))
         val command = CommandTable.find(first)
         if (command == null) {
             // a Gradle task of the project that the cache knows (gokt goktSync; gokt :app-a:goktRun at the root of a workspace): run through the wrapper

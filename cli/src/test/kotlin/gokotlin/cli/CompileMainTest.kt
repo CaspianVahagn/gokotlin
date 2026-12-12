@@ -12,7 +12,7 @@ import java.nio.file.Path
 
 /**
  * P-252a: the JVM end of a compile request of the native `gokt` ([CompileMain], [CompileRequest]): it reads nothing but the request and the files it lists, compiles what
- * `gokt build` compiles, answers with the program and the package targets, and refuses a request of another format in one line.
+ * `gokt build` compiles, answers with the program and the package targets, and refuses a request of another format in one line. P-260: and a request without stubs.
  */
 class CompileMainTest {
     private val repo = Path.of(System.getProperty("gokt.repoRoot"))
@@ -37,8 +37,24 @@ class CompileMainTest {
     private fun sources(dir: Path, sub: String): List<Path> =
         if (!Files.isDirectory(dir.resolve(sub))) emptyList() else Files.walk(dir.resolve(sub)).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() }
 
-    /** The request as the launcher writes it (launcher/src/main/kotlin/CompileRequest.kt). */
-    private fun request(dir: Path, program: String?, tests: Boolean, format: Int = CompileRequest.FORMAT, targets: String = "\"gen\"", linePaths: String = "relative", exportCheck: Boolean = false, stubs: List<Path>? = null): Path {
+    private val stubCache = HashMap<Path, List<Path>>()
+
+    /** The stubs of the project in [dir] as the native `gokt` writes them (`gokt bind`: the Go packages' stubs, the extension sources), sorted. */
+    private fun stubsOf(dir: Path): List<Path> = stubCache.getOrPut(dir) {
+        val log = Captured()
+        val bindings = TestBuild.stubs(dir, log.stream, env = env) ?: error("gokt bind failed in $dir: $log")
+        Files.walk(bindings).use { s -> s.filter { it.toString().endsWith(".kt") }.sorted().toList() }
+    }
+
+    /**
+     * The request as the launcher writes it (launcher/src/main/kotlin/CompileRequest.kt), with the [stubs] it names (default: the native `gokt`'s of the project, [stubsOf]);
+     * [noStubs] leaves the member out, as a `gokt` of another version or the hidden `build-request` does.
+     */
+    private fun request(
+        dir: Path, program: String?, tests: Boolean, format: Int = CompileRequest.FORMAT, targets: String = "\"gen\"", linePaths: String = "relative", exportCheck: Boolean = false,
+        stubs: List<Path>? = null, noStubs: Boolean = false,
+    ): Path {
+        val named = if (noStubs) null else stubs ?: stubsOf(dir)
         val main = sources(dir, "src/main/kotlin")
         val testFiles = sources(dir, "src/test/kotlin")
         val text = """
@@ -58,7 +74,7 @@ class CompileMainTest {
               "resources": ${q(dir.resolve("src/main/resources").toString())},
               "libraries": [],
               "bind": {"transitive": true, "extra": [], "nonNull": [], "tags": [], "cache": ${q(dir.resolve("build/gokt/cache").toString())}},
-              ${if (stubs == null) "" else "\"stubs\": ${list(stubs)},"}
+              ${if (named == null) "" else "\"stubs\": ${list(named)},"}
               "linePaths": "$linePaths",
               "exportCheck": $exportCheck,
               "response": ${q(dir.resolve("build/gokt/response.json").toString())}
@@ -87,7 +103,8 @@ class CompileMainTest {
         // the JVM must not read gokt.yaml: a broken one changes nothing, the request's program wins
         write(viaRequest.resolve("gokt.yaml"), "source: elsewhere\nprogram: wrong\nfrob: 1\n")
         val err = Captured()
-        assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = false), err.stream, env), err.toString())
+        // the stubs of the same sources: `gokt bind` here would read the broken gokt.yaml (the native gokt resolves, not the JVM)
+        assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = false, stubs = stubsOf(viaBuild)), err.stream, env), err.toString())
         assertEquals("", err.toString())
         assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/")
         assertFalse(Files.exists(viaRequest.resolve("build/gokt/last-build")), "the launcher records the build, not the JVM")
@@ -100,7 +117,7 @@ class CompileMainTest {
         )
         // the tests: _test.go next to the code they test, as gokt build --tests writes them
         assertEquals(0, TestBuild.build(viaBuild, log.stream, env = env, noCache = true, tests = true).exitCode, log.toString())
-        assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = true), err.stream, env), err.toString())
+        assertEquals(0, CompileMain.run(request(viaRequest, "tool", tests = true, stubs = stubsOf(viaBuild)), err.stream, env), err.toString())
         assertTrue(Files.isRegularFile(viaRequest.resolve("gen/app/util/UtilTest_test.go")) || tree(viaRequest.resolve("gen")).keys.any { it.endsWith("_test.go") })
         assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/ with the tests")
     }
@@ -156,11 +173,31 @@ class CompileMainTest {
         assertFalse(Files.exists(viaRequest.resolve("build/gokt/cache")), "no binding cache: nothing was bound")
         assertFalse(Files.exists(viaRequest.resolve("build/gokt/bindings")), "no stubs written: the launcher writes them")
 
-        // the same request without the member binds on the JVM, as before P-253 (the test JVM finds the binder through the property gokt.bindDir)
-        val again = Captured()
-        assertEquals(0, CompileMain.run(request(viaRequest, null, tests = false), again.stream, env), again.toString())
-        assertTrue(Files.isDirectory(viaRequest.resolve("build/gokt/cache")) && Files.isDirectory(viaRequest.resolve("build/gokt/bindings")), "the JVM bound")
-        assertEquals(tree(viaBuild.resolve("gen")), tree(viaRequest.resolve("gen")), "the same gen/")
+    }
+
+    @Test
+    fun `a request without stubs is refused in one line that names both versions, and nothing is compiled or bound (P-260)`(@TempDir tmp: Path) {
+        // a gokt of another version (or before P-253) leaves the member out; this toolchain has no binder of its own any more (ADR-0033 "Implemented: P-260")
+        val dir = project(tmp.resolve("n"))
+        val file = request(dir, null, tests = false, noStubs = true)
+        val err = Captured()
+        assertEquals(2, CompileMain.run(file, err.stream, env))
+        val v = BuildInfo.version
+        assertEquals(
+            "gokt: the compile request $file (gokt v9.9.9-test) names no Go binding stubs: this toolchain (gokotlin $v) compiles with the stubs of the native gokt of its own " +
+                "version and binds nothing itself: use gokt $v (go install github.com/CaspianVahagn/gokotlin/gokt@$v)\n",
+            err.toString(),
+        )
+        assertFalse(Files.exists(dir.resolve("gen")), "nothing compiled")
+        assertFalse(Files.exists(dir.resolve("build/gokt/response.json")), "no response: the request is not one of this toolchain, as for another format")
+        assertFalse(Files.exists(dir.resolve("build/gokt/cache")) || Files.exists(dir.resolve("build/gokt/bindings")), "nothing bound")
+        // an export request without stubs alike, and through the warm worker
+        val export = request(dir, null, tests = false, targets = "{\"export\": ${q(dir.resolve("build/gokt/export").toString())}}", noStubs = true)
+        val err2 = Captured()
+        assertEquals(2, CompileMain.run(export, err2.stream, env))
+        assertTrue(err2.toString().contains("names no Go binding stubs"), err2.toString())
+        assertEquals(2, WorkerEntry.run(listOf(CompileMain.WORKER_KIND, dir.relativize(file).toString()), dir.toString(), env))
+        assertFalse(Files.exists(dir.resolve("gen")) || Files.exists(dir.resolve("build/gokt/export")), "nothing compiled")
     }
 
     @Test
@@ -175,9 +212,10 @@ class CompileMainTest {
     @Test
     fun `a layout problem of the parse is exit 1 with the JVM's message and a response without targets`(@TempDir tmp: Path) {
         val dir = project(tmp.resolve("two"))
+        val stubs = stubsOf(dir)
         write(dir.resolve("src/main/kotlin/app/util/Other.kt"), "package app.util\n\nfun main() {}\n")
         val err = Captured()
-        assertEquals(1, CompileMain.run(request(dir, null, tests = false), err.stream, env))
+        assertEquals(1, CompileMain.run(request(dir, null, tests = false, stubs = stubs), err.stream, env))
         assertTrue(err.toString().startsWith("gokt: several files declare fun main (a project is one program, whatever their Kotlin packages):\n"), err.toString())
         assertEquals("{\"format\":1,\"exit\":1,\"program\":null,\"goPackage\":null,\"toolchain\":${q(BuildInfo.version)},\"kotlin\":${q(BuildInfo.kotlin)},\"packages\":[]}\n", Files.readString(dir.resolve("build/gokt/response.json")))
         assertFalse(Files.exists(dir.resolve("gen")))

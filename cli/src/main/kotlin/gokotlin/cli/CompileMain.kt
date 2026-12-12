@@ -2,8 +2,6 @@ package gokotlin.cli
 
 import gokotlin.driver.LinePaths
 import gokotlin.driver.ProjectConfig
-import gokotlin.driver.stubgen.Json
-import gokotlin.driver.stubgen.StubGenException
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,7 +46,9 @@ class CompileRequest(
     val exportStage: Path? = null,
     /**
      * P-253: the stub files the native `gokt` bound and generated (the Go packages' stubs, sorted, then the extension sources); the compile reads them and binds nothing. Null
-     * when the request has no `stubs` member (a `gokt` before P-253, or one of another version): the compile binds as before. An optional member, so no new [FORMAT].
+     * when the request has no `stubs` member: a `gokt` before P-253, or one of another version, or the hidden `gokt build-request` (which only shows the resolution). P-260:
+     * the toolchain has no binder of its own any more, so [CompileMain] refuses such a request in one line ([noStubs], ADR-0033 "Implemented: P-260"); the member stays
+     * optional in the format, which is not bumped.
      */
     val stubs: List<Path>? = null,
 ) {
@@ -65,8 +65,8 @@ class CompileRequest(
         }
 
         fun parse(text: String, file: Path): CompileRequest {
-            val json = try { Json.parse(text) } catch (e: StubGenException) {
-                throw RequestException("the compile request $file is no JSON: ${e.message?.removePrefix("bind JSON: ")}")
+            val json = try { Json.parse(text) } catch (e: JsonException) {
+                throw RequestException("the compile request $file is no JSON: ${e.message}")
             } catch (e: IndexOutOfBoundsException) {
                 throw RequestException("the compile request $file is no JSON: it ends too early")
             }
@@ -110,6 +110,14 @@ class CompileRequest(
         }
     }
 
+    /**
+     * P-260: the line for a request without `"stubs"` (exit 2): the stubs follow the stdlib annotations of their compiler and the bind JSON of its `gokt-bind`, so only the
+     * native `gokt` of this toolchain's version writes the stubs this compiler reads, and it always names them.
+     */
+    fun noStubs(file: Path): String =
+        "the compile request $file (gokt $gokt) names no Go binding stubs: this toolchain (gokotlin ${BuildInfo.version}) compiles with the stubs of the native gokt of its own " +
+            "version and binds nothing itself: use gokt ${BuildInfo.version} (go install github.com/CaspianVahagn/gokotlin/gokt@${BuildInfo.version})"
+
     /** The settings the compile reads, as `gokt.yaml` would give them; the native `gokt` resolved them (sources, tests and dependencies are in the request itself). */
     val config: ProjectConfig get() = ProjectConfig(bindTransitive = transitive, bindExtra = extra, bindNonNull = nonNull, buildTags = tags, program = program)
 }
@@ -128,34 +136,30 @@ object CompileMain {
     @JvmStatic
     fun main(args: Array<String>) {
         if (args.size != 1) { System.err.println("usage: java -cp <gokotlin toolchain> gokotlin.cli.CompileMain <request.json>"); exitProcess(2) }
-        val env = BindSetup.environment(listOf("build"), System.getenv(), System.err)
+        // P-260: no gokt-bind to provide ([BindSetup]): the native gokt bound the packages and the request names the stubs
+        val env = System.getenv()
         val code = run(Path.of(args[0]).toAbsolutePath(), System.err, env)
         // P-250: a missing or refused start-up cache is created in the background for the next compile
         AotCache.afterCommand(listOf("build"), env)
         exitProcess(code)
     }
 
-    /** Runs the request in [file] with the environment [env] (the binder, the Go tools); messages to [err]. Returns the exit code; the response is written for 0 and 1. */
+    /** Runs the request in [file] with the environment [env] (of the Go tools that the compile starts); messages to [err]. Returns the exit code; the response is written for 0 and 1. */
     fun run(file: Path, err: PrintStream, env: Map<String, String>): Int {
         val request = try { CompileRequest.read(file) } catch (e: RequestException) { err.println("gokt: ${e.message}"); return 2 }
+        // P-260: the native gokt of this version binds and names the stubs; a request without them comes from another gokt (or from `gokt build-request`), and this toolchain
+        // has no binder of its own: one line naming both versions, as for a request of another format
+        val stubs = request.stubs ?: run { err.println("gokt: ${request.noStubs(file)}"); return 2 }
         val layout = try {
-            ProjectLayout.of(request.root, request.module, request.config, request.sources, request.tests, request.libraries, request.uncompiledTests)
+            ProjectLayout.of(request.root, request.module, request.config, request.sources, request.tests, request.libraries)
         } catch (e: ProjectException) {
             err.println("gokt: ${e.message}")
             return respond(request, 1, null, err)
         }
-        // P-253: the native gokt bound the Go packages and names the stubs (P-252c: for an export too); the bindings are made here only for a request without them
-        // (a gokt of another version, whose stubs would not fit this compiler)
-        val bindings = if (request.stubs != null) null else try {
-            Gokt.bindingsOf(layout, err, null, request.transitive, env, request.tags, request.cache)
-        } catch (e: ProjectException) {
-            err.println("gokt: ${e.message}")
-            return respond(request, 1, layout, err)
-        }
         val stage = request.exportStage
-        val code = if (stage == null) Gokt.compile(layout, bindings, err, env, request.gen, request.resources, request.linePaths, request.exportCheck, givenStubs = request.stubs)
+        val code = if (stage == null) Gokt.compile(layout, stubs, err, env, request.gen, request.resources, request.linePaths, request.exportCheck)
         // P-252b: `gokt export`; the launcher packages the staged tree (go.mod, api.txt, README, --check) itself
-        else Export.compile(layout, bindings, request.stubs, stage, request.resources, request.linePaths, err, env)
+        else Export.compile(layout, stubs, stage, request.resources, request.linePaths, err, env)
         return respond(request, code, if (code == 0) layout else null, err)
     }
 

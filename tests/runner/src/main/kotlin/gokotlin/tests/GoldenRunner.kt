@@ -1,7 +1,6 @@
 package gokotlin.tests
 
 import gokotlin.driver.Driver
-import gokotlin.driver.GoBindings
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
@@ -18,7 +17,7 @@ import java.util.concurrent.Executors
  * - A case with `<name>.packages` is compiled as a multi-package project (S8-02, P-41): every Kotlin package is a Go package (`<case module>/<package path>`); the package of the file with `fun main` is the program. Expected `.go` files sit next to the sources by file name.
  * - [updateGolden]: rewrite (or create) the expected `.go` files instead of failing on a golden diff; nothing else is written.
  * - [afterCompile]: test hook that may alter the generated files (used to prove the gofmt and vet FAIL kinds).
- * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`; null for a runner whose cases call no Go.
+ * - [bindings]: the Go bindings (S5-07) of the cases that `import go.<package>`, the native `gokt`'s ([NativeBind], P-260); null for a runner whose cases call no Go.
  */
 class GoldenRunner(
     private val goldenRoot: Path,
@@ -27,7 +26,7 @@ class GoldenRunner(
     private val updateGolden: Boolean = false,
     private val afterCompile: (Case, List<Path>) -> Unit = { _, _ -> },
     private val parallelism: Int = minOf(4, Runtime.getRuntime().availableProcessors()),
-    private val bindings: GoBindings? = null,
+    private val bindings: NativeBind? = null,
 ) {
     /** The frontend bridge is one-at-a-time (Q27); everything after compilation runs in parallel. */
     private val compileLock = Any()
@@ -231,6 +230,11 @@ fun main(args: Array<String>) {
     val rt = Path.of(opt("--rt") ?: "rt").toAbsolutePath()
     val only = opt("--case")?.takeIf { it.isNotBlank() }
     val update = "--update-golden" in args
+    // P-260: the native gokt of this checkout binds the cases' Go packages (the Gradle task goldenTest builds it: nativeGokt)
+    if (System.getenv("GOKT_NATIVE").isNullOrBlank()) {
+        System.err.println("GOKT_NATIVE is not set: the golden cases are bound by the native gokt of this checkout (./gradlew goldenTest builds it, task nativeGokt)")
+        kotlin.system.exitProcess(2)
+    }
     if (only != null && goldens.none { g -> Case.discover(g).any { it.name == only } }) {
         System.err.println("no case '$only' in ${goldens.joinToString()} (cwd $cwd)")
         kotlin.system.exitProcess(2)
@@ -238,7 +242,7 @@ fun main(args: Array<String>) {
     // several roots (golden + debug): one work directory per root, results concatenated in root order
     val results = StrictSkip.apply(goldens.flatMapIndexed { i, g ->
         val work = if (goldens.size == 1) workBase else workBase.resolve(g.fileName.toString())
-        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update, bindings = GoBindings(Path.of("bind").toAbsolutePath(), work.resolve("_bindings"))).runAll(only)
+        if (only != null && Case.discover(g).none { it.name == only }) emptyList() else GoldenRunner(g, work, rt, update, bindings = NativeBind.fromEnvironment(Path.of("bind").toAbsolutePath(), work.resolve("_bindings"))).runAll(only)
     }, StrictSkip.enabled())
     print(GoldenRunner.summary(results))
     kotlin.system.exitProcess(if (results.any { it.status == Status.FAIL }) 1 else 0)
