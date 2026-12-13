@@ -100,3 +100,93 @@ public inline operator fun <K, V> Map<K, V>.minus(key: K): Map<K, V> {
     }
     return result
 }
+
+// Entry walks (P-305, GK-113): like `forEach`, the lambdas take the `Map.Entry`, one `for k, v := range m` loop per call, in the order of the Go map (D14).
+
+public inline fun <K, V, R> Map<K, V>.map(transform: (Map.Entry<K, V>) -> R): List<R> {
+    val result = mutableListOf<R>()
+    result.ensureCapacity(size)
+    for ((key, value) in this) {
+        result.add(transform(mapEntry(key, value)))
+    }
+    return result
+}
+
+public inline fun <K, V, R : Any> Map<K, V>.mapNotNull(transform: (Map.Entry<K, V>) -> R?): List<R> {
+    val result = mutableListOf<R>()
+    for ((key, value) in this) {
+        val mapped = transform(mapEntry(key, value))
+        if (mapped != null) {
+            result.add(mapped!!)
+        }
+    }
+    return result
+}
+
+/** `transform` returns a `List` (Kotlin: `Iterable`), as for `List.flatMap`. */
+public inline fun <K, V, R> Map<K, V>.flatMap(transform: (Map.Entry<K, V>) -> List<R>): List<R> {
+    val result = mutableListOf<R>()
+    for ((key, value) in this) {
+        for (inner in transform(mapEntry(key, value))) {
+            result.add(inner)
+        }
+    }
+    return result
+}
+
+public inline fun <K, V> Map<K, V>.filterNot(predicate: (Map.Entry<K, V>) -> Boolean): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        if (!predicate(mapEntry(key, value))) {
+            result[key] = value
+        }
+    }
+    return result
+}
+
+public inline fun <K, V> Map<K, V>.filterValues(predicate: (V) -> Boolean): Map<K, V> {
+    val result = mutableMapOf<K, V>()
+    for ((key, value) in this) {
+        if (predicate(value)) {
+            result[key] = value
+        }
+    }
+    return result
+}
+
+public inline fun <K, V> Map<K, V>.any(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+    for ((key, value) in this) {
+        if (predicate(mapEntry(key, value))) {
+            return true
+        }
+    }
+    return false
+}
+
+public inline fun <K, V> Map<K, V>.all(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+    for ((key, value) in this) {
+        if (!predicate(mapEntry(key, value))) {
+            return false
+        }
+    }
+    return true
+}
+
+public inline fun <K, V> Map<K, V>.none(predicate: (Map.Entry<K, V>) -> Boolean): Boolean {
+    for ((key, value) in this) {
+        if (predicate(mapEntry(key, value))) {
+            return false
+        }
+    }
+    return true
+}
+
+public inline fun <K, V> Map<K, V>.count(predicate: (Map.Entry<K, V>) -> Boolean): Int {
+    var n = 0
+    for ((key, value) in this) {
+        if (predicate(mapEntry(key, value))) {
+            n++
+        }
+    }
+    return n
+}
