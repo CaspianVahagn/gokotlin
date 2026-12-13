@@ -384,6 +384,16 @@ class IrToGo(
 
         override fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr? = local(at, d)?.let { goErrorRead(d, Ident(it, pos(at))) }
 
+        override fun preset(e: IrExpression): GoExpr? = presets[e]
+
+        /**
+         * P-304: the locals that hold a func value that Go made as Go's value, with the Go call that made it (`GoCalls.goFuncLocalsOf`), of the functions generated so far: merged,
+         * not replaced, so that a body generated inside another one (a member of a local class) leaves the outer function's locals in place. A lookup by symbol only.
+         */
+        private var goFuncLocals: Map<IrSymbol, IrCall> = emptyMap()
+
+        override fun goFuncLocal(d: IrValueDeclaration): IrCall? = goFuncLocals[d.symbol]
+
         // ------------------------------------------------------------ P-287: a lambda written in the signature of the Go func type it is passed as
 
         /** The parameters of the lambdas of [goFuncLit] that Go passes as an `error`: Kotlin reads each as the `GoError?` `rt.WrapError(err)`. A lookup by identity only. */
@@ -643,6 +653,7 @@ class IrToGo(
             sharedLocalNames = sharedNamesOf(f, f.body!!)
             madeNames.clear()
             splitLookups = splitLookupsOf(f.body!!)
+            goFuncLocals = goFuncLocals + goCalls.goFuncLocalsOf(f.body!!)
             tryCopies = tryCopiesOf(f, f.body!!)
             return funcLit(f)?.let { Call(it, emptyList(), pos = pos(b)) }
         }
@@ -672,6 +683,7 @@ class IrToGo(
             sharedLocalNames = sharedNamesOf(f, body)
             madeNames.clear()
             splitLookups = splitLookupsOf(body)
+            goFuncLocals = goFuncLocals + goCalls.goFuncLocalsOf(body)
             tryCopies = tryCopiesOf(f, body)
             if (f.origin == GoktOrigins.TEST_ENTRY || f.origin == GoktOrigins.TEST_IGNORED) return name?.let { testFunction(f, it, body) }
             val block = functionBody0(f, body)
@@ -1016,6 +1028,7 @@ class IrToGo(
             sharedLocalNames = sharedNamesOf(f, body)
             madeNames.clear()
             splitLookups = splitLookupsOf(body)
+            goFuncLocals = goFuncLocals + goCalls.goFuncLocalsOf(body)
             tryCopies = tryCopiesOf(f, body)
             return enter(f, block)
         }
@@ -1663,6 +1676,12 @@ class IrToGo(
                 return
             }
             val name = local(v, v) ?: return
+            // P-304: a local that holds a func value that Go made and goes only back to Go: Go's value itself, `opt := optlib.WithHost("h1")`
+            goFuncLocals[v.symbol]?.let { producer ->
+                out += Assign(listOf(Ident(name)), ":=", listOf(goCalls.goFuncValue(producer) ?: return), pos(v))
+                if (v.symbol !in reads) out += Assign(listOf(Ident("_")), "=", listOf(Ident(name)), pos(v))
+                return
+            }
             // a local `lateinit var` is the holder `rt.Lateinit[T]` (P-21, Q193)
             if (v.isLateinit) {
                 out += VarStmt(name, lateinitType(goType(v, v.type) ?: return), null, pos(v))
@@ -2413,7 +2432,7 @@ class IrToGo(
                     (classes.capturedRead(e, e.symbol.owner) ?: local(e, e.symbol.owner)?.let { Ident(it, p) })?.let { lateinitCall(it, "Get", listOf(BasicLit.string(e.symbol.owner.let { d -> (d as IrVariable).name.asString() }, p)), p) }
                 } else classes.capturedRead(e, e.symbol.owner) ?: if (e.symbol.owner.let { it is org.jetbrains.kotlin.ir.declarations.IrValueParameter && it.kind == IrParameterKind.DispatchReceiver }) {
                     classes.thisValue(e.symbol.owner as org.jetbrains.kotlin.ir.declarations.IrValueParameter, e) ?: run { unsupported(e, "this of a class that is not generated"); null }
-                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { goErrorRead(e.symbol.owner, Ident(it, p)) }
+                } else if (lists.isPrivate(e.symbol)) { unsupported(e, "list ${e.symbol.owner.name} used as a MutableList value here (it is a plain slice, not a boxed list; copy it with toList() or pass it as a List)"); null } else local(e, e.symbol.owner)?.let { goErrorRead(e.symbol.owner, Ident(it, p)) }?.let { g -> goFuncLocals[e.symbol]?.let { goCalls.goFuncRead(g, it, e.type, e) } ?: g }
                 is IrCall -> (presets[e] ?: call(e))?.let { optResult(e, it) }
                 is IrConstructorCall -> constructorCall(e)
                 is IrFunctionExpression -> funcLit(e.function)

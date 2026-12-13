@@ -780,6 +780,24 @@ class StubGeneratorTest {
         assertLacks(text, "class WalkDirFunc", "class Action", "GoNamedType(name = \"WalkDirFunc\"")
     }
 
+    @Test fun `P-304 a named function type with an error whose signature names an unexported type stays a class, its values pass through without a conversion`() {
+        val pkg = "example.com/optlib"
+        val text = one(pkg, module = pkg, types = namedType("Opt", func(params = p("c", ptr(named("clientConfig", pkg))), results = p("", error))) + "," +
+            namedType("Each", func(params = p("xs", slice(named("item", pkg))) + "," + p("err", error))) + "," +
+            namedType("Keyed", func(params = p("m", map(string, ptr(named("hidden", pkg)))), results = p("", error))) + "," +
+            namedType("Option", func(params = p("c", ptr(named("Config", pkg))), results = p("", error))) + "," + struct("Config"),
+            funcs = fn("New", params = p("opts", slice(named("Opt", pkg))), variadic = true, results = p("", error)) + "," +
+                fn("WithHost", params = p("h", string), results = p("", named("Opt", pkg))) + "," +
+                fn("Connect", params = p("opts", slice(named("Option", pkg))), variadic = true, results = p("", error)))
+        assertHas(text, "public external class Opt {", "public external class Each {", "public external class Keyed {",
+            "@gokotlin.GoName(recv = \"call\", error = true)\n    public operator fun invoke(c: clientConfig?)",
+            "@gokotlin.GoName(name = \"New\", pkg = \"example.com/optlib\", error = true)\npublic external fun new(vararg opts: Opt?)",
+            "nonNull = \"0\")\npublic external fun withHost(h: String): Opt\n",
+            // an exported signature keeps the alias of P-287
+            "public typealias Option = (Config) -> GoError?", "params = \"fn:>error\")\npublic external fun connect(vararg opts: Option?)")
+        assertLacks(text, "typealias Opt ", "typealias Each", "typealias Keyed", "params = \"fn:>error\")\npublic external fun new(", "returns = \"fn:>error\")\npublic external fun withHost(")
+    }
+
     @Test fun `a named map type whose methods are Go-side hooks is a typealias, one with methods Kotlin could call stays a class`() {
         val text = one("gin", types = namedType("H", map(string, any), methods = method("MarshalXML", results = p("", error))) + "," +
             namedType("Header", map(string, slice(string)), methods = method("Get", params = p("k", string), results = p("", string))) + "," +

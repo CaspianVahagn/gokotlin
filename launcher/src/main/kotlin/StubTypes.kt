@@ -472,11 +472,30 @@ class TypeMapper(private val index: PackageIndex, private val pkg: String, priva
     fun funcAliasConv(decl: BindType): String? {
         val u = decl.underlying ?: return null
         if (decl.kind != "named" || u.kind != "func" || decl.typeParams.isNotEmpty() || u.variadic || u.results.size > 1 || !decl.methods.all { isGoHook(it.name) }) return null
+        // P-304 (GK-112): a signature that names an unexported Go type (`type Opt func(*clientConfig) error`) stays the class of v0.7.1: no lambda can be written for it outside its
+        // package (the wrapper would name `*clientConfig`), and a value that Go made goes back to Go as it is, an opaque value
+        if (namesUnexported(u)) return null
         val c = funcConv(u)
         if (!c.startsWith("fn:")) return null
         val tokens = c.removePrefix("fn:").replace(">", ";").split(";")
         return if (tokens.all { it == "" || it == "error" }) c else null
     }
+
+    /**
+     * P-304: [t] names a Go type that is not exported (`*clientConfig`), anywhere in it: an element, a key, a type argument, a parameter or result of a func type, a field or a method
+     * (or its name) of a struct or interface literal. Go code outside the type's package cannot write such a type.
+     */
+    fun namesUnexported(t: TypeRef): Boolean {
+        if (t.kind == "named" && t.pkg.isNotEmpty() && !isExportedName(t.name)) return true
+        if (t.kind == "struct" && t.fields.any { (!it.embedded && !isExportedName(it.name)) || namesUnexported(it.type) }) return true
+        if (t.kind == "interface" && t.methods.any { m -> !isExportedName(m.name) || m.params.any { namesUnexported(it.type) } || m.results.any { namesUnexported(it.type) } }) return true
+        if (t.elem != null && namesUnexported(t.elem)) return true
+        if (t.key != null && namesUnexported(t.key)) return true
+        return t.args.any { namesUnexported(it) } || t.params.any { namesUnexported(it.type) } || t.results.any { namesUnexported(it.type) } || t.embeds.any { namesUnexported(it) }
+    }
+
+    /** Go's rule of an exported identifier: its first letter is an upper-case letter (`token.IsExported`). */
+    private fun isExportedName(name: String): Boolean = name.isNotEmpty() && go.unicode.isUpper(name.first())
 
     /** `iter.Seq[V]` and `iter.Seq2[K, V]` (P-80). */
     fun isIterator(t: TypeRef): Boolean = t.pkg == "iter" && ((t.name == "Seq" && t.args.size == 1) || (t.name == "Seq2" && t.args.size == 2))

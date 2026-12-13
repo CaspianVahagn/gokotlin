@@ -91,3 +91,32 @@ named func type with an `error` a class that Kotlin could call but not build: `w
 Golden `go_func_type_error_result` (`fs.WalkDir`, `filepath.Walk`, `skipDir` also from an inlined `forEach`, another error, a thrown exception and its
 identity, the `walkDirResult` twin, a lambda without a handler, a function value of the alias, a lambda with a `try`, `exec.Cmd.Cancel` returning and
 throwing, a `func(w, r, error)` field without result); `go_field_writes` and `go_func_field_reads` now show the literal form of `CheckRedirect`.
+
+## Amended in P-304 (2026-12-13): Go's func values go back to Go as they are (GK-112)
+
+Amendment P-287 made every named func type with an `error` an alias of its Kotlin function type, and every Go position of it carries the `fn:` conversion. That broke
+the functional options of Go libraries in two ways: moby's `type Opt func(*clientConfig) error` became `typealias Opt = (clientConfig) -> GoError?`, so the value of
+`client.WithHostFromEnv()` was read as a Kotlin function (the reader of P-76) and had to be wrapped again for `client.New`, and that wrapper names the unexported
+`*clientConfig`, which Go code outside the package cannot (`unsupported: call of the Go New: a function value of this type has no conversion to Go yet`, also through a
+`val` and for a spread). v0.7.1 had compiled `new(withHostFromEnv(), withAPIVersionNegotiation())`.
+
+1. **Stub: an unexported type in the signature keeps the class.** `TypeMapper.funcAliasConv` gives no alias for a func type whose signature names an unexported Go
+   type anywhere (a parameter or result, through a pointer, slice, map, type argument, or a func / struct / interface literal: `TypeMapper.namesUnexported`). Such a
+   type is the class of v0.7.1 (`@GoName(..., recv = "value") class Opt` with its `invoke`), its positions carry no conversion, and its values pass through as opaque Go
+   values: directly, through a `val`, as a spread of a `List<Opt>`. No Kotlin lambda can be written for it, which no Go code outside its package can either.
+2. **Backend: a func value that Go made is not converted.** For a func type that keeps the conversion (an alias with an exported signature such as `type Option
+   func(*Config) error`, or an unnamed one such as `http.Client.CheckRedirect`), a value whose producer is Go is passed to a Go parameter, a `vararg` element or a Go
+   field unchanged (`GoCalls.goMade`): the call of a Go function or method, or the read of a Go field or package variable, whose single result has the same `fn:`
+   conversion and the same Kotlin function type as the place it goes to; the call is generated without the reader (`call(..., raw = true)`). A `val` initialised by
+   such a call holds Go's value (`opt := opts.WithHost("h1")`) when every read of it goes back to Go in that way and none is in a local class (`goFuncLocalsOf`, decided
+   per function before its code is generated; a read that takes another way after all gets the reader, so the local is never used as the wrong type). Everything else is
+   Kotlin's function value and goes through the wrapper of P-65 as before: a lambda, a function reference, a `val` that Kotlin also calls, a `var`, an element of a
+   collection. A spread of a Kotlin array of such values into a Go variadic is reported (each element needs the wrapper). The origin is decided on the IR: after the
+   alias the type is the plain Kotlin function type, so the producer (the Go stub call) is what tells a Go value from a Kotlin one.
+3. **Kept:** a value that took the Kotlin way and goes back to Go is read and wrapped (two closures), which behaves like Go's own value except that a Go runtime error in
+   the Go function becomes the returned error through `rt.Caught` (amendment P-287, 3). The functional options keep the non-null check of P-160 (`rt.NonNil(opts.WithHost("h1"), ...)`).
+   Two different named Go func types of one signature are one Kotlin function type: Go's value of the one passed where Go takes the other is a Go build error (Q761).
+
+Golden `go_func_pass_through` (`CheckRedirect` and `DialContext` from Go into another field, directly and through a `val`, a `val` that Kotlin also calls), e2e
+`go_func_options` (a local Go module with both shapes: options of an unexported config directly, through a `val` and as a spread; options of an exported config
+directly, through a `val`, next to a lambda and a function value, a failing option, a Go field written from another), `StubGeneratorTest` (P-304 case).

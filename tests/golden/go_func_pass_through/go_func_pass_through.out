@@ -1,0 +1,8 @@
+policy: redirect to /b
+302 Found
+200 OK
+200 OK
+policy: redirect to /a
+true
+policy: redirect to /b
+302 Found

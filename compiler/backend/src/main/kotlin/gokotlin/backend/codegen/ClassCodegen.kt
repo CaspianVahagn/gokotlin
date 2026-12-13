@@ -111,6 +111,12 @@ interface ClassHost {
     /** The Go expression that reads the local or parameter [d] at [at] in the function being generated (IrToGo's `local`). */
     fun valueRead(at: IrElement, d: IrValueDeclaration): GoExpr?
 
+    /** P-246: the Go value that an error check set for the Go call [e] while its statement is generated, or null. */
+    fun preset(e: IrExpression): GoExpr? = null
+
+    /** P-304: the Go call whose func value the local [d] holds as Go's value (`GoCalls.goFuncLocalsOf`), or null for any other local. */
+    fun goFuncLocal(d: IrValueDeclaration): IrCall? = null
+
     /** The Go variable of the local function [f] at [at] (a Go func value, S3-26). */
     fun localFunctionRead(at: IrElement, f: IrSimpleFunction): GoExpr?
 

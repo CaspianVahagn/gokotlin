@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConstKind
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isUnit
+import org.jetbrains.kotlin.ir.types.makeNotNull
 import org.jetbrains.kotlin.ir.util.resolveFakeOverride
 import org.jetbrains.kotlin.ir.util.substitute
 import org.jetbrains.kotlin.ir.types.IrType
@@ -58,14 +59,17 @@ class GoCalls(private val host: ClassHost) {
 
     private fun isGeneric(callee: IrSimpleFunction): Boolean = callee.typeParameters.isNotEmpty() || (callee.parent as? IrClass)?.typeParameters?.isNotEmpty() == true
 
-    /** The Go expression for the call [c] of the stub function or property getter [callee]; null after a diagnostic. */
-    fun call(c: IrCall, callee: IrSimpleFunction): GoExpr? {
+    /**
+     * The Go expression for the call [c] of the stub function or property getter [callee]; null after a diagnostic. [raw] (P-304): a func value that the call returns is Go's value
+     * as it is, without the reader of [funcReader] (see [goFuncProducer]).
+     */
+    fun call(c: IrCall, callee: IrSimpleFunction, raw: Boolean = false): GoExpr? {
         val stub = GoStub.ofFunction(callee) ?: run { host.unsupported(c, "call of ${callee.name}: a declaration of a Go binding without its @GoName"); return null }
         val targs = goTypeArguments(c, callee, stub) ?: return null
         val property = callee.correspondingPropertySymbol?.owner
         if (property != null) {
             if (property.setter === callee) { host.unsupported(c, "assignment to the Go ${describe(callee, stub)} used as a value"); return null }
-            return read(c, callee, stub)
+            return read(c, callee, stub, raw)
         }
         val p = host.pos(c)
         val receiver = receiver(c, callee) ?: if (callee.dispatchReceiverParameter != null) return null else null
@@ -79,7 +83,7 @@ class GoCalls(private val host: ClassHost) {
         if (mixedUse(c, callee, stub)) return null
         val args = arguments(c, callee, stub) ?: return null
         val goCall = Call(fn, args.args, ellipsis = args.ellipsis, targs = targs, pos = p)
-        return results(c, callee, stub, goCall)
+        return results(c, callee, stub, goCall, raw)
     }
 
     /**
@@ -185,6 +189,8 @@ class GoCalls(private val host: ClassHost) {
         // P-287: a lambda written at the place is the Go func literal of the field's type itself (`cmd.Cancel = func() error { ... }`)
         val token = stub.returns.firstOrNull().orEmpty()
         directLambda(value, token)?.let { return Assign(listOf(target), "=", listOf(goLambda(it, token) ?: return null), p) }
+        // P-304: a func value that Go made (`c2.checkRedirect = c1.checkRedirect`) is stored as it is
+        goMade(value, token, type)?.let { return Assign(listOf(target), "=", listOf(it() ?: return null), p) }
         val given = host.exprAs(value, type) ?: return null
         // P-65: a `MutableList` is the pointer `*[]T`, the field is the slice itself: the slice is stored (`cmd.Env = *l`). Go and Kotlin hold the same elements from then on, but not the same
         // length: an `add` to the list that happens later is not seen by the field (docs/dialect.md, Calling Go)
@@ -364,13 +370,14 @@ class GoCalls(private val host: ClassHost) {
     }
 
     /** `x.Name` / `pkg.Name`; a `MutableList` or a struct held by value is the address of the place, so that a change through it is a change of the Go value. */
-    private fun read(c: IrCall, callee: IrSimpleFunction, stub: GoStub): GoExpr? {
+    private fun read(c: IrCall, callee: IrSimpleFunction, stub: GoStub, raw: Boolean = false): GoExpr? {
         val p = host.pos(c)
         val place = place(c, callee, stub) ?: return null
         val token = stub.returns.firstOrNull().orEmpty()
         if (TypeMapper.isMutableList(callee.returnType)) return Unary("&", place, p)
-        return when (token) {
-            "val" -> Unary("&", place, p)
+        return when {
+            token == "val" -> Unary("&", place, p)
+            raw && token.startsWith("fn:") -> nonNull(place, 0, callee, stub, p)
             else -> convertResult(nonNull(place, 0, callee, stub, p), token, c.type, c, stub)
         }
     }
@@ -470,6 +477,7 @@ class GoCalls(private val host: ClassHost) {
                         PointerArg.Copy -> {}
                     }
                 }
+                goMade(a, token, type)?.let { args += it() ?: return null; continue }
                 val direct = directLambda(a, token)
                 if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
                 args += aliasConverted(convertArgument(host.exprAs(a, type) ?: return null, token, c, stub, type) ?: return null, a, type, token, c)
@@ -480,6 +488,8 @@ class GoCalls(private val host: ClassHost) {
             val parts = a.elements.map { if (it is IrSpreadElement) it.expression to true else (it as IrExpression) to false }
             if (parts.any { it.second }) {
                 // P-115: a spread of Go structs by value (token `val`) is converted as a slice, `rt.DerefAll(list)...`
+                // P-304: the elements of a Kotlin array of function values are Kotlin's (a value that Go made was read through the reader of P-76): each needs the wrapper of P-65
+                if (parts.size == 1 && token.startsWith("fn:")) { host.unsupported(c, "a spread of function values into the Go variadic '${param.name}' of ${callee.name}: Go's func type has an `error` where Kotlin's has a GoError, so each value needs a conversion that a spread cannot make (pass the values one by one, `${callee.name}(a, b)`)"); return null }
                 if (parts.size != 1 || (token.isNotEmpty() && token != "val")) { host.unsupported(c, "a spread argument mixed with others, or of a type that needs a conversion, in the call of the Go function ${callee.name}"); return null }
                 // P-120 (Q475): a variadic of a defined Go func type (`...tea.Cmd`) takes `[]tea.Cmd`; the Kotlin array is `[]func() uv.Event`, which Go does not convert, so `rt.ConvertAll[tea.Cmd](xs)...`
                 val named = param.varargElementType?.let { GoImplements.namedType(it) }
@@ -493,7 +503,13 @@ class GoCalls(private val host: ClassHost) {
                 // P-221 (Q568): each element is converted to the element type as a single argument is: a box (`Int?`) given to a `...any` is its value or nil
                 // (`rt.AnyOrNil`), a nil class pointer a nil interface (`rt.IfaceOrNil`); P-219: a value of a type parameter is Kotlin's `Any?` of it (`rt.Erase`)
                 val elem = param.varargElementType!!.let { if (subst.isEmpty()) it else it.substitute(subst) }
-                for ((e, _) in parts) args += convertArgument(host.exprAs(e, elem) ?: return null, token, c, stub) ?: return null
+                for ((e, _) in parts) {
+                    // P-304: an element that Go made goes back as it is; a lambda written at the place is Go's func literal (P-287), another function value gets the wrapper (P-65)
+                    goMade(e, token, elem)?.let { args += it() ?: return null; continue }
+                    val direct = directLambda(e, token)
+                    if (direct != null) { args += goLambda(direct, token) ?: return null; continue }
+                    args += convertArgument(host.exprAs(e, elem) ?: return null, token, c, stub, elem) ?: return null
+                }
             }
         }
         return GoArgs(args, ellipsis)
@@ -603,6 +619,137 @@ class GoCalls(private val host: ClassHost) {
             }
             FuncResult(tok, go)
         }
+    }
+
+    // ------------------------------------------------------------ P-304: func values that Go made go back as they are
+
+    /**
+     * P-304 (GK-112): the call [e] when it is a func value that Go made: the call of a Go function or method, or the read of a Go field or package variable, whose single
+     * result is a Go func type with the `fn:` conversion of P-65 (`optlib.WithHost(h)` of `type Option func(*Config) error`, `client.CheckRedirect`). Null for anything else,
+     * also for a call whose value an error check of P-246 has taken already ([ClassHost.preset]).
+     */
+    fun goFuncProducer(e: IrExpression?): IrCall? {
+        val c = e as? IrCall ?: return null
+        val callee = c.symbol.owner
+        val stub = GoStub.ofFunction(callee) ?: return null
+        if (!producedToken(callee, stub).startsWith("fn:") || host.preset(c) != null) return null
+        return c
+    }
+
+    /** The `fn:` token of the single result of the Go function or getter [callee] ([goFuncProducer]); empty when it has none. */
+    private fun producedToken(callee: IrSimpleFunction, stub: GoStub): String {
+        val property = callee.correspondingPropertySymbol?.owner
+        if (property != null && property.getter !== callee) return ""
+        if (stub.recv == "convert" || stub.recv == "operator" || stub.recv == "copy" || stub.asResult) return ""
+        if (property == null && stub.results != 1) return ""
+        return stub.returns.firstOrNull().orEmpty()
+    }
+
+    /**
+     * P-304: Go's value of [producer] fits where Go takes the func type of the `fn:` conversion [token] as the Kotlin type [expected]: the same conversion and the same Kotlin
+     * function type, so the same Go signature (Kotlin's types are those of Go's). A Go named type and the func literal type of its signature are assignable either way; two named
+     * types of one signature are not (Go reports the build error, Q761).
+     */
+    private fun fits(producer: IrCall, token: String, expected: IrType): Boolean {
+        if (!token.startsWith("fn:")) return false
+        val stub = GoStub.ofFunction(producer.symbol.owner) ?: return false
+        if (producedToken(producer.symbol.owner, stub) != token) return false
+        val want = TypeMapper.map(expected.makeNotNull()) ?: return false
+        return want == TypeMapper.map(producer.type.makeNotNull())
+    }
+
+    /**
+     * P-304: the argument [a] of a Go parameter (or the value of a Go field) of the `fn:` conversion [token] and the Kotlin type [expected] when Go made it: a [goFuncProducer] call,
+     * or the read of a local that holds one as Go's value ([ClassHost.goFuncLocal], see [goFuncLocalsOf]). The value goes to Go as it is, without the wrapper of [funcWrapper] (and
+     * without the reader of [funcReader] before it). Null for anything else: a Kotlin lambda, a function reference, any other function value keep the conversion.
+     */
+    private fun goMade(a: IrExpression, token: String, expected: IrType): (() -> GoExpr?)? {
+        if (!token.startsWith("fn:")) return null
+        val producer = goFuncProducer(a)
+        if (producer != null && fits(producer, token, expected)) return { call(producer, producer.symbol.owner, raw = true) }
+        val read = a as? IrGetValue ?: return null
+        val local = host.goFuncLocal(read.symbol.owner) ?: return null
+        if (!fits(local, token, expected)) return null
+        return { host.valueRead(read, read.symbol.owner) }
+    }
+
+    /** P-304: Go's value of the [goFuncProducer] call [producer], the initializer of a local of [goFuncLocalsOf]; null after a diagnostic. */
+    fun goFuncValue(producer: IrCall): GoExpr? = call(producer, producer.symbol.owner, raw = true)
+
+    /**
+     * P-304: a read of a local of [goFuncLocalsOf] that the codegen of a Go argument did not take ([goMade]), as the Kotlin function value: the reader of P-76 around Go's
+     * value [value]. [goFuncLocalsOf] only keeps locals whose every read goes to Go, so this is the net under a read that took another way.
+     */
+    fun goFuncRead(value: GoExpr, producer: IrCall, kotlinType: IrType, at: IrElement): GoExpr? {
+        val stub = GoStub.ofFunction(producer.symbol.owner) ?: return value
+        return funcReader(value, producedToken(producer.symbol.owner, stub), kotlinType, at, stub)
+    }
+
+    /**
+     * P-304: the locals of [body] that hold a func value that Go made as Go's value (`opt := optlib.WithHost("h1")`), by the variable: a `val` initialised by a
+     * [goFuncProducer] call (one without an `error` result, which an error check of P-246 may take) and read only as the argument of a Go parameter or the value of a Go
+     * field that [fits] it, outside a local class or object (which reads its captured values through fields). Every read is then Go's value itself ([goMade]); a local with
+     * any other read keeps the Kotlin function value of P-76.
+     */
+    fun goFuncLocalsOf(body: IrElement): Map<org.jetbrains.kotlin.ir.symbols.IrSymbol, IrCall> {
+        val candidates = HashMap<org.jetbrains.kotlin.ir.symbols.IrSymbol, IrCall>() // lookups only
+        body.acceptChildren(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitVariable(declaration: org.jetbrains.kotlin.ir.declarations.IrVariable) {
+                val producer = goFuncProducer(declaration.initializer)
+                if (producer != null && !declaration.isVar && !declaration.isLateinit && declaration.origin != org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.FOR_LOOP_VARIABLE &&
+                    GoStub.ofFunction(producer.symbol.owner)?.error == false && TypeMapper.map(declaration.type.makeNotNull()) == TypeMapper.map(producer.type.makeNotNull())) candidates[declaration.symbol] = producer
+                super.visitVariable(declaration)
+            }
+        }, null)
+        if (candidates.isEmpty()) return emptyMap()
+        val passed = HashSet<org.jetbrains.kotlin.ir.symbols.IrSymbol>() // lookups only
+        val other = HashSet<org.jetbrains.kotlin.ir.symbols.IrSymbol>() // lookups only
+        body.acceptChildren(object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+            var inClass = 0
+            override fun visitElement(element: IrElement) = element.acceptChildren(this, null)
+            override fun visitClass(declaration: IrClass) { inClass++; try { super.visitClass(declaration) } finally { inClass-- } }
+            override fun visitGetValue(expression: IrGetValue) { if (expression.symbol in candidates) other += expression.symbol }
+            override fun visitSetValue(expression: org.jetbrains.kotlin.ir.expressions.IrSetValue) { other += expression.symbol; super.visitSetValue(expression) }
+            /** [a] is a read of a candidate that goes to Go as it is: counted, not visited further. */
+            fun goes(a: IrExpression?, token: String, expected: IrType): Boolean {
+                val read = a as? IrGetValue ?: return false
+                val producer = candidates[read.symbol] ?: return false
+                if (inClass > 0 || !fits(producer, token, expected)) return false
+                passed += read.symbol
+                return true
+            }
+            override fun visitCall(expression: IrCall) {
+                val callee = expression.symbol.owner
+                val stub = GoStub.ofFunction(callee)
+                if (stub == null) { super.visitCall(expression); return }
+                val property = callee.correspondingPropertySymbol?.owner
+                // the value of a Go field write ([write])
+                if (property != null && property.setter === callee) {
+                    val value = expression.arguments.lastOrNull()
+                    if (goes(value, stub.returns.firstOrNull().orEmpty(), callee.parameters.last().type)) { expression.arguments.dropLast(1).forEach { it?.accept(this, null) }; return }
+                    super.visitCall(expression); return
+                }
+                // the arguments as [arguments] sees them
+                val subst = substitution(expression, callee)
+                var position = 0
+                for ((i, param) in callee.parameters.withIndex()) {
+                    val a = expression.arguments.getOrNull(i)
+                    if (param.kind != IrParameterKind.Regular) { a?.accept(this, null); continue }
+                    val token = stub.params.getOrNull(position++).orEmpty()
+                    val elem = param.varargElementType
+                    if (elem == null) {
+                        if (!goes(a, token, if (subst.isEmpty()) param.type else param.type.substitute(subst))) a?.accept(this, null)
+                    } else if (a is IrVararg && a.elements.none { it is IrSpreadElement }) {
+                        val t = if (subst.isEmpty()) elem else elem.substitute(subst)
+                        for (e in a.elements) if (!goes(e as? IrExpression, token, t)) e.accept(this, null)
+                    } else a?.accept(this, null)
+                }
+            }
+        }, null)
+        val out = HashMap<org.jetbrains.kotlin.ir.symbols.IrSymbol, IrCall>() // lookups only
+        for ((symbol, producer) in candidates) if (symbol in passed && symbol !in other) out[symbol] = producer
+        return out
     }
 
     /**
@@ -880,7 +1027,7 @@ class GoCalls(private val host: ClassHost) {
     }
 
     /** The call [goCall] with its results as Kotlin has them: the `error` thrown (or returned as a `Result`), several values a `Pair` / `Triple`, conversions. */
-    private fun results(c: IrCall, callee: IrSimpleFunction, stub: GoStub, goCall: Call): GoExpr? {
+    private fun results(c: IrCall, callee: IrSimpleFunction, stub: GoStub, goCall: Call, raw: Boolean = false): GoExpr? {
         val p = host.pos(c)
         val n = stub.results
         val conv = stub.returns
@@ -897,13 +1044,15 @@ class GoCalls(private val host: ClassHost) {
             }
             return rtCall(helper, goCall, pos = p)
         }
+        // P-304: the func value that Go returns, as it is (no reader)
+        val keep = raw && n == 1 && conv.firstOrNull().orEmpty().startsWith("fn:")
         if (stub.error) {
             val value = when (n) { 0 -> rtCall("Check", goCall, pos = p); 1 -> rtCall("Must", goCall, pos = p); else -> rtCall("Must$n", goCall, pos = p) }
-            return if (n == 1) convertResult(nonNull(value, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub) else value
+            return if (n == 1) (if (keep) nonNull(value, 0, callee, stub, p) else convertResult(nonNull(value, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)) else value
         }
         return when (n) {
             0 -> goCall
-            1 -> convertResult(nonNull(goCall, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)
+            1 -> if (keep) nonNull(goCall, 0, callee, stub, p) else convertResult(nonNull(goCall, 0, callee, stub, p), conv.firstOrNull().orEmpty(), c.type, c, stub)
             2 -> rtCall("MakePair", goCall, pos = p)
             else -> rtCall("MakeTriple", goCall, pos = p)
         }

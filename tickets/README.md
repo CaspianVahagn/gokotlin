@@ -455,6 +455,18 @@ GK-042 is P-198 (parked); GK-068 is won't fix (CHANGELOG).
 | [x] | P-302 | `::class.simpleName` (class literal and instance) does not resolve, D19 unverified | — | scout |
 | [x] | P-303 | Go package qualifiers generated on demand only (P-295 cost: +49 % stubs, +12 % build) | P-295 | major |
 
+## Genki findings (`genki/docs/gokotlin-findings.md`, open on v0.8.0-alpha)
+
+GK-112 is a regression of P-287. Reproduced on v0.8.0-alpha 2026-12-13: GK-112, GK-113, GK-116 (patterns 2, 3 in the goldens).
+
+| ✓ | ID | Title | Depends on | Route |
+|---|---|---|---|---|
+| [x] | P-304 | **Regression.** Go value of an aliased func type back to Go: `client.New(client.WithHostFromEnv())` (GK-112, P-287) | — | major |
+| [ ] | P-305 | `Map.map { (k, v) -> }`, `mapNotNull`, `flatMap`, `any`/`all`/`count` on a `Map` (GK-113) | — | scout |
+| [ ] | P-306 | Release warms proxy/sum.golang.org for every module path; hint names `GONOSUMDB` (GK-114) | — | scout |
+| [ ] | P-307 | Test fixtures of a `path:` dependency in the consumer's tests, or a message (GK-115) | — (option A, owner 2026-12-13) | scout |
+| [ ] | P-308 | Small redundancies in the Go of the inlined DSLs (GK-116) | — | major |
+
 ## DOC · Documentation site
 | ✓ | ID | Title | Depends on | Route |
 |---|---|---|---|---|

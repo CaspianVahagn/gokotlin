@@ -7,6 +7,7 @@ Release notes per version (changed / new / fixed, newest first; `scripts/github-
 ### Fixed
 
 - IntelliJ plugin: supports IntelliJ IDEA 2026.3 (`untilBuild` 263.*). The 2026.3 update disabled the 0.6/0.7/0.8 plugin, the gokotlin modules got the JDK as module SDK, and a `for` over a `List` showed false red (`compareTo` / members unresolved on the loop variable)
+- P-304 (regression of P-287, GK-112): Go's functional options compile again: `new(withHostFromEnv(), withAPIVersionNegotiation())` of moby's `client` failed with `a function value of this type has no conversion to Go yet` (also through a `val` and as a spread). A named Go func type whose signature names an unexported type (`type Opt func(*clientConfig) error`) is a class again, its values pass through as they are. For a func type with an `error` that stays an alias (`type Option func(*Config) error`, `http.Client.CheckRedirect`), a value that Go made (a Go call, a Go field, a `val` holding one that only goes back to Go) is passed to Go unchanged instead of read and wrapped again; a lambda as a `vararg` element of such a type compiles (ADR-0038 amendment)
 
 ## v0.8.0-alpha (2026-12-13)
 
