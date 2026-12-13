@@ -135,9 +135,19 @@
 <td>compare what the calls did, not their <code dir="auto">Unit</code> results (Q717)</td>
 </tr>
 <tr>
-<td><code dir="auto">sha256.new()</code> after <code dir="auto">import go.crypto.sha256</code></td>
-<td><code dir="auto">Go packages are imported with .* or by member: import go.crypto.sha256.* or import go.crypto.sha256.&lt;member&gt;</code></td>
-<td><code dir="auto">import go.crypto.sha256.new</code> and <code dir="auto">new()</code>, or <code dir="auto">import go.crypto.sha256.*</code> (P-295)</td>
+<td><code dir="auto">val p = sha256</code> after <code dir="auto">import go.crypto.sha256</code> (a qualifier used as a value)</td>
+<td><code dir="auto">unsupported: the Go package crypto/sha256 used as a value ...</code></td>
+<td>the call of its member, <code dir="auto">sha256.new()</code> (P-295)</td>
+</tr>
+<tr>
+<td><code dir="auto">sha256.new()</code> after <code dir="auto">import go.hash</code> (a package with only types has no qualifier)</td>
+<td><code dir="auto">Go packages are imported with .* or by member: import go.hash.* or import go.hash.&lt;member&gt;</code></td>
+<td><code dir="auto">import go.hash.*</code>, or a member import (P-165)</td>
+</tr>
+<tr>
+<td><code dir="auto">json.Decoder</code> after <code dir="auto">import go.encoding.json</code> (a type is not a member of the qualifier)</td>
+<td><code dir="auto">Unresolved reference</code> with the hint to import the type</td>
+<td><code dir="auto">import go.encoding.json.Decoder</code> (P-295)</td>
 </tr>
 </tbody>
 </table>
